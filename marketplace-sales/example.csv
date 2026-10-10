@@ -1,0 +1,4 @@
+marketplace,external_id,sku,sold_at,quantity,amount,kind
+wb,demo-wb-1,sku-1,2026-10-10,2,1200.50,sale
+ozon,demo-ozon-1,sku-2,2026-10-10,1,800.00,sale
+wb,demo-wb-return-1,sku-1,2026-10-10,1,600.25,return
