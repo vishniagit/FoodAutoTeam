@@ -30,6 +30,13 @@ def suggestions(offer, skus):
     return [{'id':s.id,'code':s.code,'name':s.name,'similarity':round(score,3)} for score,s in sorted(matches,key=lambda x:(-x[0],x[1].code))[:3] if score >= .9]
 
 
+def same_item(offer, sku):
+    """An offer whose seller article is the SKU code is that SKU, one to one."""
+    if offer.unit_factor is not None or offer.article.strip().upper() != sku.code.strip().upper(): return False
+    offer.unit_factor, offer.packaging = 1, 'single'
+    return True
+
+
 def import_assortment(db, tenant, *, actor_id='system:assortment', archive_demo=False):
     """Caller commits or rolls back the entire operation, including dry-run."""
     writer_lease(db)
@@ -50,9 +57,13 @@ def import_assortment(db, tenant, *, actor_id='system:assortment', archive_demo=
         by_code.setdefault(sku.code.strip().upper(), []).append(sku)
         if sku.ean: by_ean.setdefault(sku.ean, []).append(sku)
     report = {'tenant_id':tenant,'offers':len(offers),'created':0,'linked':0,'already_linked':0,'archived_demo':0,'needs_decision':[],'bundles':[]}
+    report['units_confirmed'] = 0
     for offer in offers:
         if offer.sku_id:
-            if any(s.id == offer.sku_id for s in skus): report['already_linked'] += 1
+            linked = next((s for s in skus if s.id == offer.sku_id), None)
+            if linked:
+                report['already_linked'] += 1
+                if same_item(offer, linked): report['units_confirmed'] += 1
             else: report['needs_decision'].append({'offer_id':offer.id,'reason':'invalid_existing_link'})
             continue
         article = offer.article.strip().upper()
@@ -98,8 +109,10 @@ def import_assortment(db, tenant, *, actor_id='system:assortment', archive_demo=
             if bundle: report['bundles'].append({'sku_id':sku.id,'code':code,'name':name,'requires_bom':True})
         claim(db,offer,offer.version)
         offer.sku_id = sku.id
-        # Pack multiplier is unknown until reviewed; do not infer it from a name.
+        # Pack multiplier is unknown until reviewed unless the SKU is this very
+        # marketplace item (same seller article); never inferred from a name.
         offer.confirmed_by = actor_id
+        if same_item(offer, sku): report['units_confirmed'] += 1
         report['linked'] += 1
         resolve_task(db,tenant,'marketplace_mapping',offer.id)
         log(db,user,'assortment.offer_linked',{'offer_id':offer.id,'sku_id':sku.id,'method':'article' if exact else 'ean' if barcode_matches else 'created'})

@@ -138,6 +138,27 @@ def test_stockout_is_one_task_per_product_and_marketplace(client):
         assert run(db,r)['created']==0
 
 
+def test_recommendation_uses_channels_with_known_stock(client):
+    sku,a,b=facts(client)
+    with Session(app.state.engine) as db:
+        db.execute(update(Fact).where(Fact.kind=='stocks',Fact.account_id==a).values(updated_at=now()-timedelta(days=3)))
+        db.query(Fact).filter(Fact.kind=='stocks',Fact.account_id==a).delete();db.commit()
+    login(client)
+    item=next(i for i in client.get('/v2/supply/recommendations').json()['items'] if i['id']==sku)
+    # Ozon only: 30 sold, 5 in stock, 21 + 14 lead days of cover.
+    assert item['reason'] is None and item['stock']==5 and item['quantity']==30
+    assert item['note']=='Без учёта WB: нет данных'
+
+
+def test_import_confirms_one_to_one_units_only_for_same_article(client):
+    a,b,o1,o2=sources()
+    with Session(app.state.engine) as db:
+        db.add(Offer(tenant_id='demo',account_id=b,external_sku='789',article='999',name='Гранола',barcodes=['4600956004280']));db.flush()
+        report=import_assortment(db,'demo');db.commit()
+        units={o.external_sku:o.unit_factor for o in db.scalars(select(Offer).where(Offer.tenant_id=='demo'))}
+        assert units['123']==1 and units['456']==1 and units['789'] is None and report['units_confirmed']==2
+
+
 def test_disabled_and_stale_rule_config(client):
     login(client)
     body={'code':'S1','version':0,'mode':'observe','config':{'days':21,'lead_days':14}}

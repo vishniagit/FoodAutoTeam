@@ -178,16 +178,23 @@ def recommendations(user=Depends(require('procurement.read')),db=Depends(db_sess
         moq=max(supplier.moq,condition.moq or 1) if current else 1
         pack=supplier.pack_size if current else 1
         threshold=21+lead
-        if p['days_stock'] is not None and Decimal(p['days_stock'])>=threshold:continue
+        # Stock cannot move between marketplaces: each channel with complete
+        # sales and a known stock is calculated on its own; others are named.
+        usable={k:c for k,c in p['channels'].items() if c['sales_complete'] and c['stock'] is not None}
+        missing=sorted(k.upper() for k in p['channels'] if k not in usable)
+        units=sum(c['units'] for c in usable.values());stock=sum(c['stock'] for c in usable.values()) if usable else None
+        days=(Decimal(stock)*30/Decimal(units)).quantize(Decimal('.1')) if usable and units else None
+        if days is not None and days>=threshold and not missing:continue
         reason=None
-        if p['stock'] is None or not p['sales_complete'] or not p['stock_complete']:reason='Не хватает загруженных продаж или остатков'
+        if not usable:reason='Нет продаж за 30 дней или остатков ни по одной площадке'
         elif not p['unit_factor_confirmed']:reason='Подтвердите единицы продажи и упаковки'
-        elif not p['units']:reason='Нет продаж для расчёта потребности'
+        elif not units:reason='Нет продаж за 30 дней'
         needed=None
         if not reason:
-            raw=max(Decimal(0),Decimal(p['units'])*threshold/30-Decimal(p['stock']))
-            needed=int((max(raw,Decimal(moq))/pack).to_integral_value(rounding=ROUND_CEILING))*pack
-        items.append({**{k:p[k] for k in ('id','code','name','version','stock','days_stock')},'quantity':needed,'reason':reason,'supplier_id':supplier.id if current else None,'supplier_name':supplier.name if current else None,'supplier_version':supplier.version if current else None,'lead_days':lead,'moq':moq,'pack_size':pack})
+            raw=sum((max(Decimal(0),Decimal(c['units'])*threshold/30-Decimal(c['stock'])) for c in usable.values()),Decimal(0))
+            needed=int((max(raw,Decimal(moq))/pack).to_integral_value(rounding=ROUND_CEILING))*pack if raw>0 else 0
+        items.append({**{k:p[k] for k in ('id','code','name','version')},'stock':stock,'days_stock':str(days) if days is not None else None,
+            'quantity':needed,'reason':reason,'note':'Без учёта '+', '.join(missing)+': нет данных' if missing and usable else None,'supplier_id':supplier.id if current else None,'supplier_name':supplier.name if current else None,'supplier_version':supplier.version if current else None,'lead_days':lead,'moq':moq,'pack_size':pack})
     return {'items':items,'suppliers':[{'id':s.id,'name':s.name,'version':s.version,'moq':s.moq,'pack_size':s.pack_size,'lead_days':s.lead_days} for s in suppliers.values()]}
 
 class OrderLine(BaseModel):
