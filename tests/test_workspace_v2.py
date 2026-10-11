@@ -122,6 +122,22 @@ def test_observe_dedupe_and_close_only_confirmed_signal(client):
         assert run(db,r)['closed']==1;db.commit()
 
 
+def test_stockout_is_one_task_per_product_and_marketplace(client):
+    sku,a,b=facts(client)
+    with Session(app.state.engine) as db:
+        db.execute(update(Fact).where(Fact.kind=='stocks',Fact.account_id==b).values(quantity=0))
+        # A second empty Ozon warehouse must not raise a second task.
+        db.add(Fact(tenant_id='demo',account_id=b,kind='stocks',source_id='stock2',external_sku='456',day=now().date(),category='available_stock_count',amount=None,quantity=0,warehouse='Other',raw={},payload_hash='0'*64,job_id='x'))
+        old=Task(tenant_id='demo',source='v2.s2',object_ref=b+':456:Warehouse',title='old',role='logistician',priority='high',due_at=now())
+        db.add(old);db.flush()
+        r=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S2'));r.mode='active'
+        result=run(db,r);db.flush()
+        assert result['signals']==1 and result['created']==1 and result['closed']==1
+        task=db.scalar(select(Task).where(Task.source=='v2.s2',Task.status!='done'))
+        assert task.object_ref==sku+':'+b and 'Гранола' in task.title and '30 шт.' in task.title
+        assert run(db,r)['created']==0
+
+
 def test_disabled_and_stale_rule_config(client):
     login(client)
     body={'code':'S1','version':0,'mode':'observe','config':{'days':21,'lead_days':14}}

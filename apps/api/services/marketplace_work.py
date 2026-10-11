@@ -274,11 +274,9 @@ def finish_capture(db, job, account):
         indicators = stock_indicators(db, job.tenant_id, [account.id])
         for (_, sku), indicator in indicators.items():
             ref = account.id+':'+sku
-            if indicator['risk'] == 'depleted':
-                offer = db.scalar(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id, Offer.external_sku == sku))
-                exception_task(db, job.tenant_id, 'marketplace_stockout', ref,
-                    f'Подготовить пополнение {account.provider.upper()}: {offer.name if offer else sku}. Доступный запас исчерпан.', 'buyer')
-            elif indicator['available'] > 0:
+            # Stock-out tasks come from automation rule S2 (one per product and
+            # marketplace); this only closes tasks raised by earlier versions.
+            if indicator['risk'] != 'depleted':
                 resolve_task(db, job.tenant_id, 'marketplace_stockout', ref)
     stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
     stream.last_success_at, stream.error = now(), None

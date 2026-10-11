@@ -172,14 +172,12 @@ def test_coverage_uses_available_stock_and_complete_sales_and_deduplicates_cases
     with Session(app.state.engine) as db:
         values=service.stock_indicators(db,'demo',[account['id']])[account['id'],'123']
         assert values['available']==0 and values['coverage_days']=='0.0' and values['risk']=='depleted'
-        assert db.scalar(select(func.count()).select_from(Task).where(Task.source=='marketplace_stockout',Task.status!='done'))==1
+        # Stock-out tasks are owned by automation rule S2, not the capture step.
+        assert db.scalar(select(func.count()).select_from(Task).where(Task.source=='marketplace_stockout'))==0
         db.execute(update(Fact).where(Fact.kind=='stocks').values(updated_at=now()-timedelta(hours=3)))
         db.commit()
         values=service.stock_indicators(db,'demo',[account['id']])[account['id'],'123']
         assert values['coverage_days'] is None and values['risk']=='unknown'
-    finish(capture(client,account,'stocks'),[{**raw,'quantity':4}])
-    with Session(app.state.engine) as db:
-        assert db.scalar(select(Task.status).where(Task.source=='marketplace_stockout'))=='done'
 
 
 def test_incomplete_sales_never_produce_confident_coverage_or_stockout(client,monkeypatch):

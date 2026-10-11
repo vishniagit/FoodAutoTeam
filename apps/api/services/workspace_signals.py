@@ -47,13 +47,29 @@ def candidates(db,rule,instant):
                 if b['units']>0 and Decimal(a['units'])*100 <= Decimal(b['units'])*(100-rule.config['drop_percent']):
                     active[sku.id]=f'Проверить падение продаж: {sku.name}. Цена, остаток, рейтинг, реклама.'
         if code=='S2':
+            # One signal per product and marketplace: Ozon spreads stock over
+            # dozens of warehouses, so an empty warehouse alone is normal.
             accounts={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
             jobs=list(db.scalars(select(Job).where(Job.tenant_id==tenant,Job.kind=='sales',Job.status=='done',Job.since<=end,Job.until>=start)))
             sales={(a,s):q for a,s,q in db.execute(select(Fact.account_id,Fact.external_sku,func.sum(Fact.quantity)).where(Fact.tenant_id==tenant,Fact.kind=='sales',Fact.category=='sale',Fact.day>=start,Fact.day<=end).group_by(Fact.account_id,Fact.external_sku))}
+            offers={(o.account_id,o.external_sku):o.sku_id for o in db.scalars(select(Offer).where(Offer.tenant_id==tenant,Offer.sku_id.is_not(None)))}
+            names={sku.id:sku.name for sku in skus};totals={}
             for a,s,w,q in db.execute(select(Fact.account_id,Fact.external_sku,Fact.warehouse,func.sum(Fact.quantity)).where(Fact.tenant_id==tenant,Fact.kind=='stocks',Fact.updated_at>=instant-timedelta(hours=25),Fact.category.in_(('quantity','available_stock_count'))).group_by(Fact.account_id,Fact.external_sku,Fact.warehouse)):
                 if a not in accounts or not coverage([j for j in jobs if j.account_id==a],start,end):continue
-                ref=a+':'+s+':'+(w or '');known.add(ref)
-                if q==0 and sales.get((a,s),0)>0:active[ref]=f'Пополнить {accounts[a].provider.upper()} {w or "склад"}: товар {s}'
+                # Earlier versions raised one task per warehouse; mark those
+                # references known so the next active run closes them.
+                known.add(a+':'+s+':'+(w or ''))
+                sku_id=offers.get((a,s))
+                if sku_id not in names:continue
+                stock,sold=totals.get((sku_id,a),(0,0))
+                totals[sku_id,a]=(stock+(q or 0),sold)
+            for (a,s),q in sales.items():
+                if (offers.get((a,s)),a) in totals:
+                    stock,sold=totals[offers[a,s],a];totals[offers[a,s],a]=(stock,sold+(q or 0))
+            for (sku_id,a),(stock,sold) in totals.items():
+                ref=sku_id+':'+a;known.add(ref)
+                if stock==0 and sold>0:
+                    active[ref]=f'Нет в наличии на {accounts[a].provider.upper()}: {names[sku_id]}. Продано {sold} шт. за 30 дней'
     elif code=='S6':
         for r in db.scalars(select(Review).where(Review.tenant_id==tenant)):
             known.add(r.id)
