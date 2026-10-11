@@ -16,7 +16,7 @@ from .sla import utc
 CATALOG = {
     'S1':{'name':'Товар заканчивается','role':'buyer','config':{'days':21,'lead_days':0}},
     'S2':{'name':'Нет остатка на маркетплейсе','role':'logistician','config':{}},
-    'S3':{'name':'Падение продаж','role':'marketplace_manager','config':{'drop_percent':30}},
+    'S3':{'name':'Падение продаж','role':'marketplace_manager','config':{'drop_percent':30,'min_units':10}},
     'S6':{'name':'Низкая оценка в отзыве','role':'marketplace_manager','config':{'rating':3}},
     'S8':{'name':'Предложение без товара','role':'product_manager','config':{}},
     'S13':{'name':'Ошибка подключения','role':'admin','config':{}},
@@ -29,21 +29,13 @@ def candidates(db,rule,instant):
         start,end=period(until=utc(instant).date())
         skus=list(db.scalars(select(SKU).where(SKU.tenant_id==tenant,SKU.status=='active')))
         values=metrics(db,tenant,[s.id for s in skus],start,end)
-        if code=='S3':
-            recent=metrics(db,tenant,[s.id for s in skus],end-timedelta(days=6),end)
-            previous=metrics(db,tenant,[s.id for s in skus],end-timedelta(days=13),end-timedelta(days=7))
         for sku in skus:
             m=values[sku.id]
             if code=='S1':
                 if m['days_stock'] is None or not m['unit_factor_confirmed']:continue
                 known.add(sku.id);threshold=rule.config['days']+rule.config['lead_days']
                 if Decimal(m['days_stock']) < threshold:active[sku.id]=sku.name
-            elif code=='S3':
-                a,b=recent[sku.id],previous[sku.id]
-                if not a['sales_complete'] or not b['sales_complete']:continue
-                known.add(sku.id)
-                if b['units']>0 and Decimal(a['units'])*100 <= Decimal(b['units'])*(100-rule.config['drop_percent']):
-                    active[sku.id]=f'Проверить падение продаж: {sku.name}. Цена, остаток, рейтинг, реклама.'
+        if code=='S3':active,known=drops(db,rule,skus,end)
         if code=='S2':
             # One signal per product and marketplace: Ozon spreads stock over
             # dozens of warehouses, so an empty warehouse alone is normal.
@@ -93,6 +85,43 @@ def candidates(db,rule,instant):
             if s.error:
                 provider=accounts[s.account_id].provider.upper() if s.account_id in accounts else ''
                 active[s.id]=f'Исправить загрузку {provider} · {kinds.get(s.kind,s.kind)}: {s.error}'
+    return active,known
+
+
+def drops(db,rule,skus,today):
+    """Last 7 complete days against the weekly average of the 3 weeks before.
+
+    A marketplace where the product is out of stock now is left out: rule S2
+    already raises that cause. Low-volume products are skipped as noise.
+    """
+    tenant=rule.tenant_id;end=today-timedelta(days=1);start=end-timedelta(days=27);split=end-timedelta(days=6)
+    drop=rule.config['drop_percent'];minimum=rule.config.get('min_units',10)
+    accounts={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
+    jobs=list(db.scalars(select(Job).where(Job.tenant_id==tenant,Job.kind=='sales',Job.status=='done',Job.since<=end,Job.until>=start)))
+    ready={a for a in accounts if coverage([j for j in jobs if j.account_id==a],start,end)}
+    names={s.id:s.name for s in skus}
+    linked=and_(Offer.tenant_id==Fact.tenant_id,Offer.account_id==Fact.account_id,Offer.external_sku==Fact.external_sku)
+    units={}
+    for sku_id,account,recent,quantity in db.execute(select(Offer.sku_id,Fact.account_id,Fact.day>=split,func.sum(Fact.quantity*func.coalesce(Offer.unit_factor,1))).join(Offer,linked).where(
+            Fact.tenant_id==tenant,Fact.kind=='sales',Fact.category=='sale',Fact.day>=start,Fact.day<=end,Offer.sku_id.in_(names)).group_by(Offer.sku_id,Fact.account_id,Fact.day>=split)):
+        units.setdefault((sku_id,account),[0,0])[1 if recent else 0]+=quantity or 0
+    empty=set()
+    for sku_id,account,quantity in db.execute(select(Offer.sku_id,Fact.account_id,func.sum(Fact.quantity)).join(Offer,linked).where(
+            Fact.tenant_id==tenant,Fact.kind=='stocks',Fact.category.in_(('quantity','available_stock_count')),Fact.updated_at>=now()-timedelta(hours=25),Offer.sku_id.in_(names)).group_by(Offer.sku_id,Fact.account_id)):
+        if not quantity:empty.add((sku_id,account))
+    active,known={},set()
+    for sku_id,name in names.items():
+        loaded=[(a,u) for (s,a),u in units.items() if s==sku_id and a in ready]
+        if not loaded:continue
+        # Known even when every marketplace is out of stock: that cause is S2.
+        known.add(sku_id)
+        channels=[(accounts[a],u) for a,u in loaded if (sku_id,a) not in empty]
+        if not channels:continue
+        before=Decimal(sum(u[0] for _,u in channels))/3;after=sum(u[1] for _,u in channels)
+        if before<minimum or Decimal(after)*100>before*(100-drop):continue
+        percent=int((before-after)*100/before)
+        parts=[f'{a.provider.upper()} {u[1]} вместо {round(u[0]/3)}' for a,u in sorted(channels,key=lambda c:c[0].provider) if u[0]]
+        active[sku_id]=f'Продажи упали на {percent} %: {name}. За неделю {after} шт., обычно {round(before)} ({", ".join(parts)}). Проверьте цену, рейтинг, рекламу'
     return active,known
 
 

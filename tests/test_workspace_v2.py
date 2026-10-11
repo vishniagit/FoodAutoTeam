@@ -76,7 +76,7 @@ def test_real_metrics_and_financial_redaction(client):
     assert not {'revenue','cost','margin','price'}&p.keys()
     assert all('revenue' not in c for c in p['channels'].values())
     assert client.get('/v2/products/'+sku+'/history').status_code==403
-    assert all('amount' not in r for r in client.get('/v2/products/'+sku+'/sales').json()['items'])
+    assert all('revenue' not in c for w in client.get('/v2/products/'+sku+'/sales').json()['weeks'] for c in w['channels'].values())
 
 
 def test_unknown_sources_are_not_zero_inventory(client):
@@ -239,3 +239,43 @@ def test_product_card_lists_marketplace_tasks(client):
         db.add(Task(tenant_id="demo",source="v2.s2",object_ref=sku+":"+b,title="Нет в наличии",role="head",priority="high",due_at=now()));db.commit()
     login(client)
     assert [t["title"] for t in client.get("/v2/products/"+sku+"/summary").json()["tasks"]]==["Нет в наличии"]
+
+
+def test_sales_drop_uses_complete_weeks_and_skips_out_of_stock_marketplace(client):
+    a,b,o1,o2=sources();today=now().date();n=0
+    with Session(app.state.engine) as db:
+        import_assortment(db,"demo");db.flush()
+        for o in db.scalars(select(Offer).where(Offer.id.in_([o1,o2]))):o.unit_factor=1
+        sku=db.scalar(select(Offer).where(Offer.id==o1)).sku_id
+        for account in (a,b):
+            job=Job(tenant_id="demo",account_id=account,stream_id="synthetic",kind="sales",since=today-timedelta(days=40),until=today,status="done",next_attempt_at=now());db.add(job);db.flush()
+            external="123" if account==a else "456"
+            # 10 a week before, 2 in the last complete week; today is partial and ignored.
+            for days,quantity in [(9,10),(16,10),(23,10),(3,0 if account==b else 2),(0,100)]:
+                n+=1;db.add(Fact(tenant_id="demo",account_id=account,kind="sales",source_id=f"s{n}",external_sku=external,day=today-timedelta(days=days),category="sale",amount=Decimal(100),quantity=quantity,raw={},payload_hash="0"*64,job_id=job.id))
+            if account==b:db.add(Fact(tenant_id="demo",account_id=b,kind="stocks",source_id="empty",external_sku="456",day=today,category="available_stock_count",amount=None,quantity=0,raw={},payload_hash="0"*64,job_id=job.id))
+        r=db.scalar(select(Rule).where(Rule.tenant_id=="demo",Rule.code=="S3"));r.mode="active"
+        assert run(db,r)["created"]==1
+        task=db.scalar(select(Task).where(Task.source=="v2.s3",Task.object_ref==sku))
+        # Ozon is out of stock (rule S2 covers it), so only WB is compared.
+        assert task.title.startswith("Продажи упали на 80 %") and "WB 2 вместо 10" in task.title and "OZON" not in task.title
+        r.config={**r.config,"min_units":50}
+        assert run(db,r)["closed"]==1
+        # Out of stock everywhere: the drop task closes, S2 owns the cause.
+        r.config={**r.config,"min_units":1};assert run(db,r)["created"]==1
+        db.add(Fact(tenant_id="demo",account_id=a,kind="stocks",source_id="empty-wb",external_sku="123",day=today,category="quantity",amount=None,quantity=0,raw={},payload_hash="0"*64,job_id=job.id))
+        assert run(db,r)["closed"]==1;db.commit()
+
+
+def test_product_sales_by_week_and_stock_by_warehouse(client):
+    sku,a,b=facts(client)
+    with Session(app.state.engine) as db:
+        db.execute(update(Fact).where(Fact.kind=='sales').values(day=now().date()-timedelta(days=1)));db.commit()
+    login(client);data=client.get('/v2/products/'+sku+'/sales').json()
+    last=data['weeks'][-1]
+    assert len(data['weeks'])==8 and last['until']==data['complete_until']
+    assert last['channels']['wb']['units']==60 and last['channels']['ozon']['units']==30 and last['channels']['wb']['revenue']=='100.25'
+    stock=client.get('/v2/products/'+sku+'/stock').json()
+    # Only provider-available quantities count, not overlapping statuses.
+    assert {p['provider']:p['total'] for p in stock['providers']}=={'wb':10,'ozon':5} and stock['missing']==[]
+    assert stock['providers'][0]['warehouses']==[{'name':'Warehouse','units':5}]

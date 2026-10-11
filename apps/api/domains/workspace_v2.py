@@ -80,8 +80,45 @@ def product_tab(sku_id:str,tab:Literal['data','channels','sales','stock','histor
     if tab=='sales':
         sums=query.with_only_columns(Fact.day,Account.provider,func.sum(Fact.quantity*func.coalesce(Offer.unit_factor,1))).where(Fact.category=='sale').group_by(Fact.day,Account.provider).order_by(Fact.day)
         daily=[{'day':str(day),'provider':provider,'units':units or 0} for day,provider,units in db.execute(sums)]
+    if tab=='sales':return {'daily':daily,**weekly(db,user,sku_id)}
+    if tab=='stock':return stock_view(db,user,sku_id)
     rows=db.execute(query.order_by(Fact.day.desc(),Fact.id).limit(500)).all()
     return {'daily':daily,'items':[{'id':f.id,'provider':p,'day':f.day,'category':f.category,'quantity':f.quantity,'warehouse':f.warehouse,'updated_at':f.updated_at,**({'amount':str(f.amount) if f.amount is not None else None} if 'finance.read' in permissions(user) else {})} for f,p in rows],'limit':500}
+
+def weekly(db,user,sku_id):
+    """Eight complete weeks ending yesterday, per marketplace."""
+    from datetime import timedelta
+    from ..models import now
+    from zoneinfo import ZoneInfo
+    end=now().astimezone(ZoneInfo('Europe/Moscow')).date()-timedelta(days=1);start=end-timedelta(days=55)
+    linked=and_(Offer.tenant_id==Fact.tenant_id,Offer.account_id==Fact.account_id,Offer.external_sku==Fact.external_sku)
+    rows=db.execute(select(Fact.day,Account.provider,Fact.category,func.sum(Fact.quantity*func.coalesce(Offer.unit_factor,1)),func.sum(Fact.amount)).join(Offer,linked).join(Account,and_(Account.id==Fact.account_id,Account.tenant_id==Fact.tenant_id)).where(
+        Fact.tenant_id==user['tenant_id'],Offer.sku_id==sku_id,Fact.kind=='sales',Fact.day>=start,Fact.day<=end).group_by(Fact.day,Account.provider,Fact.category)).all()
+    finance='finance.read' in permissions(user)
+    weeks=[{'since':str(start+timedelta(days=7*i)),'until':str(start+timedelta(days=7*i+6)),'channels':{}} for i in range(8)]
+    for day,provider,category,units,amount in rows:
+        week=weeks[(day-start).days//7]['channels'].setdefault(provider,{'units':0,'returns':0,**({'revenue':Decimal(0)} if finance else {})})
+        week['returns' if category=='return' else 'units']+=abs(units or 0)
+        if finance:week['revenue']+=(-abs(amount or 0) if category=='return' else abs(amount or 0))
+    for week in weeks:
+        for channel in week['channels'].values():
+            if finance:channel['revenue']=str(channel['revenue'])
+    return {'weeks':weeks,'complete_until':str(end)}
+
+def stock_view(db,user,sku_id):
+    """Available stock per marketplace and warehouse from the current snapshot."""
+    linked=and_(Offer.tenant_id==Fact.tenant_id,Offer.account_id==Fact.account_id,Offer.external_sku==Fact.external_sku)
+    rows=db.execute(select(Account.provider,Fact.warehouse,func.sum(Fact.quantity*func.coalesce(Offer.unit_factor,1)),func.max(Fact.updated_at)).join(Offer,linked).join(Account,and_(Account.id==Fact.account_id,Account.tenant_id==Fact.tenant_id)).where(
+        Fact.tenant_id==user['tenant_id'],Offer.sku_id==sku_id,Fact.kind=='stocks',Fact.category.in_(('quantity','available_stock_count'))).group_by(Account.provider,Fact.warehouse)).all()
+    providers={}
+    for provider,warehouse,units,updated in rows:
+        item=providers.setdefault(provider,{'provider':provider,'total':0,'warehouses':[],'empty':0,'updated_at':None})
+        item['total']+=units or 0;item['updated_at']=max(item['updated_at'],updated) if item['updated_at'] else updated
+        if units:item['warehouses'].append({'name':warehouse or 'Без названия','units':units})
+        else:item['empty']+=1
+    for item in providers.values():item['warehouses'].sort(key=lambda w:-w['units'])
+    linked_providers=sorted({a for a, in db.execute(select(Account.provider).join(Offer,and_(Offer.account_id==Account.id,Offer.tenant_id==Account.tenant_id)).where(Offer.tenant_id==user['tenant_id'],Offer.sku_id==sku_id))})
+    return {'providers':[providers[p] for p in sorted(providers)],'missing':[p for p in linked_providers if p not in providers]}
 
 @router.get('/me/day')
 def day(user=Depends(require('tasks.read')),db=Depends(db_session)):
@@ -124,7 +161,7 @@ def rules(user=Depends(require('automation.write')),db=Depends(db_session)):
     from ..services.workspace_signals import CATALOG
     from ..workspace_v2_models import WorkspaceSignalRule
     saved={r.code:r for r in db.scalars(select(WorkspaceSignalRule).where(WorkspaceSignalRule.tenant_id==user['tenant_id']))}
-    return {'items':[{'code':code,**definition,'mode':saved[code].mode if code in saved else 'disabled','version':saved[code].version if code in saved else 0,'config':saved[code].config if code in saved else definition['config'],'last_result':saved[code].last_result if code in saved else None} for code,definition in CATALOG.items()]}
+    return {'items':[{'code':code,**definition,'mode':saved[code].mode if code in saved else 'disabled','version':saved[code].version if code in saved else 0,'config':{**definition['config'],**saved[code].config} if code in saved else definition['config'],'last_result':saved[code].last_result if code in saved else None} for code,definition in CATALOG.items()]}
 
 class RuleConfig(BaseModel):
     code:Literal['S1','S2','S3','S6','S8','S13']
@@ -140,7 +177,7 @@ def configure(body:RuleConfig,user=Depends(require('automation.write')),db=Depen
     writer_lease(db)
     definition=CATALOG[body.code];config={**definition['config'],**body.config}
     if set(config)!=set(definition['config']) or any(type(v)!=int for v in config.values()):raise HTTPException(422,'Неизвестные параметры правила')
-    bounds={'days':(1,365),'lead_days':(0,365),'drop_percent':(1,100),'rating':(1,5)}
+    bounds={'days':(1,365),'lead_days':(0,365),'drop_percent':(1,100),'min_units':(1,10000),'rating':(1,5)}
     if any(not bounds[k][0]<=v<=bounds[k][1] for k,v in config.items()):raise HTTPException(422,'Порог вне допустимого диапазона')
     rule=db.scalar(select(WorkspaceSignalRule).where(WorkspaceSignalRule.tenant_id==user['tenant_id'],WorkspaceSignalRule.code==body.code).with_for_update())
     if (rule.version if rule else 0)!=body.version:raise HTTPException(409,'Правило изменено. Обновите настройки')

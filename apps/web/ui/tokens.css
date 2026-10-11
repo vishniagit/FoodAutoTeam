@@ -246,3 +246,14 @@
 .fat-nowrap{white-space:nowrap;}
 .fat-unit td,.fat-sales td,.fat-pnl td{vertical-align:middle;}
 @media(max-width:800px){.fat-kpi-main{grid-column:1/-1;}}
+.fat-checklist{list-style:none;padding:0;margin:0;display:grid;gap:0;}
+.fat-checklist li{padding:12px 0;border-top:1px solid var(--fat-border);}
+.fat-checklist li:first-child{border-top:0;padding-top:0;}
+.fat-checklist a,.fat-checklist span{font-weight:600;}
+.fat-checklist small{display:block;color:var(--fat-muted);font-size:12px;margin-top:2px;}
+.fat-warehouses{list-style:none;margin:0;padding:0 20px 16px;display:grid;gap:8px;}
+.fat-warehouses li{display:grid;grid-template-columns:minmax(120px,240px) minmax(0,1fr) 56px;gap:12px;align-items:center;font-size:13px;}
+.fat-warehouses i{display:block;height:8px;border-radius:4px;opacity:.75;}
+.fat-warehouses strong{text-align:right;font-variant-numeric:tabular-nums;}
+.fat-panel-head h2 .fat-badge{margin-right:6px;}
+@media(max-width:800px){.fat-warehouses li{grid-template-columns:minmax(0,1fr) 48px;}.fat-warehouses i{grid-column:1/-1;grid-row:2;}}
