@@ -1,0 +1,49 @@
+"""Buyer reviews loaded from marketplaces: what to answer and how products are rated."""
+from .marketplace_reports import today as moscow_today
+from datetime import timedelta
+from decimal import Decimal
+from sqlalchemy import select
+from ..models import now
+from ..workspace_models import Review
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceStream as Stream
+from .money_v2 import catalog, PROVIDERS
+
+OPEN = ('new', 'draft', 'escalated')
+
+
+def overview(db, user):
+    tenant = user['tenant_id']
+    accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+    offers, skus, photos = catalog(db, tenant)
+    facts = {(accounts[a].provider, s): (day, raw) for a, s, day, raw in db.execute(select(Fact.account_id, Fact.source_id, Fact.day, Fact.raw).where(
+        Fact.tenant_id == tenant, Fact.kind == 'reviews')) if a in accounts}
+    channel_provider = {'WB': 'wb', 'Ozon': 'ozon'}
+    since = moscow_today()-timedelta(days=30)
+    items, ratings = [], {}
+    for r in db.scalars(select(Review).where(Review.tenant_id == tenant)):
+        day, raw = facts.get((channel_provider.get(r.channel, ''), r.source_id), (None, {}))
+        details = (raw or {}).get('productDetails') or {}
+        product = skus.get(r.sku_id)
+        item = {'id': r.id, 'channel': r.channel, 'rating': r.rating, 'text': r.text, 'status': r.status, 'safety_flag': r.safety_flag,
+                'day': str(day) if day else str(r.created_at.date()), 'answer': ((raw or {}).get('answer') or {}).get('text') or None,
+                'sku_id': r.sku_id or None, 'name': product.name if product else details.get('productName') or 'Товар не связан',
+                'code': product.code if product else details.get('supplierArticle') or '', 'photo_url': photos.get(r.sku_id)}
+        items.append(item)
+        if r.sku_id and day and day >= since:
+            b = ratings.setdefault(r.sku_id, [0, 0, 0])
+            b[0] += 1; b[1] += r.rating; b[2] += 1 if r.rating <= 3 else 0
+    open_items = [i for i in items if i['status'] in OPEN]
+    # Safety first, then the lowest rating, newest first within a rating.
+    open_items.sort(key=lambda i: i['day'], reverse=True)
+    open_items.sort(key=lambda i: (not i['safety_flag'], i['rating']))
+    answered = sorted((i for i in items if i['status'] not in OPEN), key=lambda i: i['day'], reverse=True)[:100]
+    products = sorted(({'id': id, 'name': skus[id].name, 'code': skus[id].code, 'photo_url': photos.get(id), 'reviews': b[0],
+                        'average': str((Decimal(b[1])/b[0]).quantize(Decimal('.01'))), 'negative': b[2]} for id, b in ratings.items() if id in skus),
+                      key=lambda p: (Decimal(p['average']), -p['reviews']))
+    streams = {accounts[s.account_id].provider: s for s in db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.kind == 'reviews')) if s.account_id in accounts}
+    sources = [{'provider': p, 'name': PROVIDERS.get(p, p), 'enabled': bool(streams.get(p) and streams[p].enabled), 'updated_at': streams[p].last_success_at if p in streams else None,
+                'limitation': 'Отзывы Ozon доступны только с подпиской Premium Plus' if p == 'ozon' else None} for p in sorted({a.provider for a in accounts.values()}, reverse=True)]
+    last30 = [i for i in items if i['day'] >= str(since)]
+    return {'sources': sources, 'open': open_items, 'answered': answered, 'products': products,
+            'summary': {'open': len(open_items), 'negative_open': sum(1 for i in open_items if i['rating'] <= 3), 'safety_open': sum(1 for i in open_items if i['safety_flag']),
+                        'average_30': str((Decimal(sum(i['rating'] for i in last30))/len(last30)).quantize(Decimal('.01'))) if last30 else None, 'count_30': len(last30)}}

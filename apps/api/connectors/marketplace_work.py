@@ -2,7 +2,7 @@
 import os
 import base64
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from .http import LocalLimiter, Method, ResponseError, SafeHTTPClient
 from .marketplace_sales import WB_SALES, OZON_ACCRUALS, WB_CARDS, OZON_PRODUCTS, configured, metadata
 
@@ -12,12 +12,19 @@ OZON_LIST = Method('ozon.catalog', 'POST', '/v3/product/list', 'catalog')
 # WB statistics returns at most ~80 000 rows per response.
 WB_SALES_PAGE = 80000
 OZON_STOCKS = Method('ozon.stocks', 'POST', '/v1/analytics/stocks', 'stocks')
+WB_FEEDBACKS = Method('wb.feedbacks', 'GET', '/api/v1/feedbacks', 'reviews')
+# WB feedbacks: skip+take <= 199 990; 5 000 per page exceeds the 20 s read
+# timeout for a large cabinet, 1 000 does not.
+WB_FEEDBACKS_PAGE = 1000
 # Verified with a read-only recorded FBO account response, 2026-10-11.
 CONTRACTS = {
     ('wb', 'sales'): ('https://statistics-api.wildberries.ru', WB_SALES, 61),
     ('wb', 'catalog'): ('https://content-api.wildberries.ru', WB_CARDS, 1),
     ('wb', 'stocks'): ('https://seller-analytics-api.wildberries.ru', WB_STOCKS, 21),
     ('wb', 'finance'): ('https://finance-api.wildberries.ru', WB_FINANCE, 61),
+    # Read-only; verified against the connected account, 2026-10-11. Faster
+    # paging got a multi-minute 429 lockout from WB.
+    ('wb', 'reviews'): ('https://feedbacks-api.wildberries.ru', WB_FEEDBACKS, 30),
     ('ozon', 'sales'): ('https://api-seller.ozon.ru', OZON_ACCRUALS, 1),
     ('ozon', 'finance'): ('https://api-seller.ozon.ru', OZON_ACCRUALS, 1),
     ('ozon', 'catalog'): ('https://api-seller.ozon.ru', OZON_LIST, 1),
@@ -83,6 +90,18 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
                 offset = checkpoint.get('offset', 0)
                 rows = response_list(await client.request(WB_STOCKS, {'limit': 10000, 'offset': offset}), 'data.items')
                 return rows, {'offset': offset+len(rows)}, len(rows) < 10000
+            if kind == 'reviews':
+                # All unanswered feedbacks first, then answered ones created
+                # since the window start.
+                answered, skip = checkpoint.get('answered', False), checkpoint.get('skip', 0)
+                params = {'isAnswered': 'true' if answered else 'false', 'take': WB_FEEDBACKS_PAGE, 'skip': skip, 'order': 'dateDesc'}
+                if answered: params['dateFrom'] = int(datetime.combine(since, time.min, tzinfo=timezone.utc).timestamp())
+                rows = response_list(await client.request(WB_FEEDBACKS, params), 'data.feedbacks')
+                if len(rows) == WB_FEEDBACKS_PAGE:
+                    if skip+2*WB_FEEDBACKS_PAGE > 199990: raise ResponseError('review_page_limit')
+                    return rows, {'answered': answered, 'skip': skip+len(rows)}, False
+                if not answered: return rows, {'answered': True, 'skip': 0}, False
+                return rows, {'answered': True, 'skip': skip+len(rows)}, True
             if kind == 'finance':
                 cursor = checkpoint.get('rrdId', 0)
                 rows = response_list(await client.request(WB_FINANCE, {'dateFrom': str(since), 'dateTo': str(until),

@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import select,func,update
 from sqlalchemy.orm import Session
 from test_api import client,login
+from apps.api.services.marketplace_reports import today as moscow_today
 from apps.api.main import app
 from apps.api.models import SKU,Task,now
 from apps.api.marketplace_work_models import MarketplaceAccount as Account,MarketplaceOffer as Offer,MarketplaceFact as Fact,MarketplaceJob as Job,MarketplaceStream as Stream
@@ -53,7 +54,7 @@ def test_name_similarity_requires_decision(client):
 
 
 def facts(client):
-    a,b,o1,o2=sources();end=now().date();start=end-timedelta(days=29)
+    a,b,o1,o2=sources();end=moscow_today();start=end-timedelta(days=29)
     with Session(app.state.engine) as db:
         import_assortment(db,'demo');db.flush()
         offers=list(db.scalars(select(Offer).where(Offer.id.in_([o1,o2]))))
@@ -127,7 +128,7 @@ def test_stockout_is_one_task_per_product_and_marketplace(client):
     with Session(app.state.engine) as db:
         db.execute(update(Fact).where(Fact.kind=='stocks',Fact.account_id==b).values(quantity=0))
         # A second empty Ozon warehouse must not raise a second task.
-        db.add(Fact(tenant_id='demo',account_id=b,kind='stocks',source_id='stock2',external_sku='456',day=now().date(),category='available_stock_count',amount=None,quantity=0,warehouse='Other',raw={},payload_hash='0'*64,job_id='x'))
+        db.add(Fact(tenant_id='demo',account_id=b,kind='stocks',source_id='stock2',external_sku='456',day=moscow_today(),category='available_stock_count',amount=None,quantity=0,warehouse='Other',raw={},payload_hash='0'*64,job_id='x'))
         old=Task(tenant_id='demo',source='v2.s2',object_ref=b+':456:Warehouse',title='old',role='logistician',priority='high',due_at=now())
         db.add(old);db.flush()
         r=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S2'));r.mode='active'
@@ -194,7 +195,7 @@ def batch(client):
         sku=db.scalar(select(SKU).where(SKU.tenant_id=='demo',SKU.code=='ST-001'))
         supplier=Supplier(tenant_id='demo',name='New supplier',country='RU',language='ru',status='active',lead_days=14,moq=10,pack_size=5)
         db.add(supplier);db.commit()
-        return {'idempotency_key':str(uuid4()),'items':[{'sku_id':sku.id,'sku_version':sku.version,'supplier_id':supplier.id,'supplier_version':1,'quantity':10,'unit_cost':'100.25','expected_on':str(now().date()+timedelta(days=14))}]}
+        return {'idempotency_key':str(uuid4()),'items':[{'sku_id':sku.id,'sku_version':sku.version,'supplier_id':supplier.id,'supplier_version':1,'quantity':10,'unit_cost':'100.25','expected_on':str(moscow_today()+timedelta(days=14))}]}
 
 
 def test_batch_preview_idempotent_and_stale_versions(client):
@@ -242,7 +243,7 @@ def test_product_card_lists_marketplace_tasks(client):
 
 
 def test_sales_drop_uses_complete_weeks_and_skips_out_of_stock_marketplace(client):
-    a,b,o1,o2=sources();today=now().date();n=0
+    a,b,o1,o2=sources();today=moscow_today();n=0
     with Session(app.state.engine) as db:
         import_assortment(db,"demo");db.flush()
         for o in db.scalars(select(Offer).where(Offer.id.in_([o1,o2]))):o.unit_factor=1
@@ -270,7 +271,7 @@ def test_sales_drop_uses_complete_weeks_and_skips_out_of_stock_marketplace(clien
 def test_product_sales_by_week_and_stock_by_warehouse(client):
     sku,a,b=facts(client)
     with Session(app.state.engine) as db:
-        db.execute(update(Fact).where(Fact.kind=='sales').values(day=now().date()-timedelta(days=1)));db.commit()
+        db.execute(update(Fact).where(Fact.kind=='sales').values(day=moscow_today()-timedelta(days=1)));db.commit()
     login(client);data=client.get('/v2/products/'+sku+'/sales').json()
     last=data['weeks'][-1]
     assert len(data['weeks'])==8 and last['until']==data['complete_until']
@@ -279,3 +280,29 @@ def test_product_sales_by_week_and_stock_by_warehouse(client):
     # Only provider-available quantities count, not overlapping statuses.
     assert {p['provider']:p['total'] for p in stock['providers']}=={'wb':10,'ozon':5} and stock['missing']==[]
     assert stock['providers'][0]['warehouses']==[{'name':'Warehouse','units':5}]
+
+
+def test_low_rating_task_names_product_and_flags_safety(client):
+    from apps.api.workspace_models import Review
+    with Session(app.state.engine) as db:
+        sku=db.scalar(select(SKU).where(SKU.tenant_id=='demo').limit(1))
+        db.add(Review(tenant_id='demo',channel='WB',source_id='r-low',sku_id=sku.id,text='Плесень внутри',rating=2,status='escalated',safety_flag=True))
+        r=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S6')) or Rule(tenant_id='demo',code='S6',config={'rating':3})
+        r.mode='active';db.add(r);db.flush()
+        assert run(db,r)['created']>=1
+        task=db.scalar(select(Task).where(Task.source=='v2.s6',Task.object_ref==db.scalar(select(Review.id).where(Review.source_id=='r-low'))))
+        assert task.title==f'Безопасность продукта! Ответить на отзыв 2★ WB · {sku.name}: Плесень внутри'
+        db.execute(update(Review).where(Review.source_id=='r-low').values(status='answered'))
+        assert run(db,r)['closed']>=1;db.commit()
+
+
+def test_team_roles_show_open_work_and_who_covers_it(client):
+    from apps.api.workspace_models import Employee
+    from apps.api.services.operations import exception_task
+    with Session(app.state.engine) as db:
+        exception_task(db,'demo','v2.s2','x:1','Нет в наличии','logistician')
+        db.add(Employee(tenant_id='demo',name='Анна',subject='anna',roles=['buyer'],active=True));db.commit()
+    login(client);data=client.get('/v2/team/roles').json()
+    roles={r['role']:r for r in data['roles']}
+    assert roles['logistician']['open']>=1 and roles['logistician']['automatic']>=1 and roles['logistician']['people']==[]
+    assert roles['buyer']['people']==['Анна'] and data['can_manage']

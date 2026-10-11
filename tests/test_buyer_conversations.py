@@ -152,11 +152,13 @@ def test_explicit_elapsed_sla_frozen_and_closed_is_not_response(engine):
 
 def test_explicit_company_calendar_holiday_and_hash_stale(engine,monkeypatch):
     fixed=datetime(2026,10,9,18,tzinfo=timezone.utc)
+    # Build the request before freezing time: body() dates it from the real clock.
+    template=body()
     monkeypatch.setattr(service,'now',lambda:fixed)
     with Session(engine) as db:
         db.add(BusinessCalendar(tenant_id='one',timezone='Europe/Moscow',workweek=[0,1,2,3,4],start_minute=540,end_minute=1080,overrides=[{'date':'2026-10-05','working':False,'reason':'Manual company holiday'}],version=3));db.commit()
         captured=service.calendar(db,'one')
-        initial=body().model_copy(update={'received_at':datetime(2026,10,2,14,30,tzinfo=timezone.utc),'sla':service.SLA(basis='business_calendar',minutes=60,source_ref='Declared company SLA',calendar_version=3,calendar_hash=captured['hash'])})
+        initial=template.model_copy(update={'received_at':datetime(2026,10,2,14,30,tzinfo=timezone.utc),'sla':service.SLA(basis='business_calendar',minutes=60,source_ref='Declared company SLA',calendar_version=3,calendar_hash=captured['hash'])})
         result=service.create(db,USER,initial);db.commit()
         assert service.utc(db.get(BuyerThread,result['id']).due_at)==datetime(2026,10,6,6,30,tzinfo=timezone.utc)
         saved=db.scalar(select(BusinessCalendar));saved.version=4;db.commit()

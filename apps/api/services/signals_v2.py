@@ -1,4 +1,5 @@
 """Sales deviations in one place: drops, growth, stock-outs, one-region stock."""
+from .marketplace_reports import today as moscow_today
 from decimal import Decimal
 from sqlalchemy import select
 from ..models import SKU, Task, now
@@ -19,7 +20,7 @@ def overview(db, user):
         Task.tenant_id == tenant, Task.source.in_(('v2.s2', 'v2.s3')), Task.status.not_in(('done', 'cancelled'))))}
     head = lambda id: {'id': id, 'name': products[id].name, 'code': products[id].code, 'photo_url': photos.get(id)} if id in products else {'id': id, 'name': next((s.name for s in skus if s.id == id), ''), 'code': '', 'photo_url': None}
     drops, growth, period = [], [], None
-    for sku_id, change in weekly_changes(db, tenant, skus, now().date()).items():
+    for sku_id, change in weekly_changes(db, tenant, skus, moscow_today()).items():
         before, after = change['before'], change['after']
         period = {'since': str(change['since']), 'until': str(change['until'])}
         if change['all_empty'] or before < minimum and after < minimum: continue

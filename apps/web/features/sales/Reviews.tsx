@@ -1,0 +1,39 @@
+'use client';
+import {useState} from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import {usePathname} from 'next/navigation';
+import {useQuery} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {number,timestamp} from '../../lib/format';
+import {EntityHeader,Tabs,Badge,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {routes,allowed} from '../../lib/nav';
+import {useSession} from '../workspace/AppShell';
+type Review={id:string;channel:string;rating:number;text:string;status:string;safety_flag:boolean;day:string;answer:string|null;sku_id:string|null;name:string;code:string;photo_url:string|null};
+type Overview={sources:{provider:string;name:string;enabled:boolean;updated_at:string|null;limitation:string|null}[];open:Review[];answered:Review[];products:{id:string;name:string;code:string;photo_url:string|null;reviews:number;average:string;negative:number}[];summary:{open:number;negative_open:number;safety_open:number;average_30:string|null;count_30:number}};
+const short=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+const stars=(n:number)=>'★'.repeat(n)+'☆'.repeat(5-n);
+function Card({r}:{r:Review}){return <li className={'fat-review'+(r.safety_flag?' fat-review-danger':r.rating<=3?' fat-review-bad':'')}>
+ <div className="fat-review-head"><span className={'fat-stars fat-stars-'+r.rating} aria-label={r.rating+' из 5'}>{stars(r.rating)}</span><Badge tone={r.channel==='WB'?'wb':'ozon'}>{r.channel}</Badge>{r.safety_flag&&<Badge tone="error">Безопасность продукта</Badge>}<small>{short(r.day)}</small></div>
+ <div className="fat-review-product">{r.photo_url&&<Image src={r.photo_url} alt="" width={28} height={28} unoptimized/>}{r.sku_id?<Link href={'/products/'+r.sku_id+'/sales'}>{r.name}</Link>:<span>{r.name}</span>}</div>
+ <p>{r.text}</p>{r.answer&&<blockquote><small>Ответ продавца</small>{r.answer}</blockquote>}
+</li>;}
+export function Reviews(){const user=useSession(),path=usePathname();const [view,setView]=useState<'open'|'answered'|'products'>('open');
+ const query=useQuery({queryKey:['sales-reviews'],queryFn:()=>api<Overview>('/v2/sales/reviews')});
+ const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
+ const header=<EntityHeader title="Отзывы покупателей" description="На что ответить и как оценивают товары" action={<a className="fat-button fat-button-secondary" href="https://seller.wildberries.ru/feedback-and-questions/feedbacks" target="_blank" rel="noreferrer">Ответить в кабинете WB</a>}/>;
+ if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ const d=query.data,s=d.summary;
+ return <>{header}<Tabs active={path} items={tabs}/>
+ {d.sources.filter(x=>x.limitation||!x.enabled).map(x=><p key={x.provider} className="fat-notice">{x.name}: {x.limitation??'загрузка отзывов выключена — включите поток «Отзывы» в подключениях.'}</p>)}
+ <div className="fat-kpis">
+  <article className={'fat-kpi'+(s.safety_open?' fat-kpi-alert':'')}><span>Без ответа</span><strong>{number(s.open)}</strong><small>{s.negative_open} негативных · {s.safety_open} о безопасности</small></article>
+  <article className="fat-kpi"><span>Средняя оценка за 30 дней</span><strong>{s.average_30?number(s.average_30)+' ★':'—'}</strong><small>{number(s.count_30)} отзывов</small></article>
+  <article className="fat-kpi"><span>Товары с оценкой ниже 4,5</span><strong>{d.products.filter(p=>Number(p.average)<4.5).length}</strong><small>за 30 дней</small></article>
+ </div>
+ <div className="fat-segmented fat-view-switch" role="group" aria-label="Показать"><button aria-pressed={view==='open'} onClick={()=>setView('open')}>Ждут ответа · {d.open.length}</button><button aria-pressed={view==='products'} onClick={()=>setView('products')}>Оценки товаров</button><button aria-pressed={view==='answered'} onClick={()=>setView('answered')}>С ответом</button></div>
+ {view==='products'?(d.products.length?<section className="fat-panel fat-flush"><div className="fat-table-wrap fat-borderless" style={{borderTop:0}}><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th className="fat-num">Средняя оценка</th><th className="fat-num">Отзывов за 30 дней</th><th className="fat-num">Из них 1–3 ★</th></tr></thead><tbody>{d.products.map(p=><tr key={p.id}><td><div className="fat-product-cell">{p.photo_url?<Image src={p.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link href={'/products/'+p.id+'/sales'}>{p.name}</Link><small>{p.code}</small></div></div></td><td className="fat-num" data-label="Средняя"><Badge tone={Number(p.average)<4?'error':Number(p.average)<4.5?'warning':'success'}>{number(p.average)} ★</Badge></td><td className="fat-num" data-label="Отзывов">{number(p.reviews)}</td><td className="fat-num" data-label="1–3 ★">{p.negative||<span className="fat-muted">0</span>}</td></tr>)}</tbody></table></div></section>:<EmptyState title="Оценок пока нет" description="За 30 дней отзывов по связанным товарам нет."/>)
+ :(view==='open'?d.open:d.answered).length?<ul className="fat-reviews">{(view==='open'?d.open:d.answered).map(r=><Card key={r.id} r={r}/>)}</ul>:<EmptyState title={view==='open'?'На все отзывы есть ответ':'Отзывов с ответом нет'} description="Отзывы загружаются с площадки каждый час."/>}
+ <p className="fat-muted fat-footnote">Отзывы загружаются только для чтения: ответить можно в кабинете площадки. Отзывы со словами об отравлении, плесени, просрочке и т. п. помечаются «Безопасность продукта» и идут первыми. Обновлено: {d.sources.filter(x=>x.enabled).map(x=>`${x.name} ${timestamp(x.updated_at)}`).join(', ')||'—'}. Ручной учёт и черновики ответов — <Link href="/sales/reviews/drafts">черновики</Link>.</p>
+ </>;}

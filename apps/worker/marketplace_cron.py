@@ -9,7 +9,7 @@ from apps.api.database import require_current_schema
 from apps.api.models import Audit, now
 from apps.api.marketplace_work_models import MarketplaceAccount as Account, MarketplaceStream as Stream, MarketplaceJob as Job, MarketplacePage as Page
 from apps.api.connectors.marketplace_sales import configured
-from apps.api.connectors.marketplace_work import request_interval
+from apps.api.connectors.marketplace_work import CONTRACTS, request_interval
 from apps.api.services import marketplace_work as work
 
 
@@ -21,6 +21,9 @@ def enable_schedules(engine):
         for account in accounts:
             if not configured(account.provider): continue
             for stream in db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.account_id == account.id)):
+                # A stream without a verified source contract (Ozon reviews
+                # need Premium Plus) stays off instead of queueing jobs.
+                if (account.provider, stream.kind) not in CONTRACTS: continue
                 seconds = request_interval(account.provider, stream.kind)
                 minutes = max(work.KINDS[stream.kind], (seconds+59)//60)
                 # Pacing applies to manual captures and cron equally. Restore it

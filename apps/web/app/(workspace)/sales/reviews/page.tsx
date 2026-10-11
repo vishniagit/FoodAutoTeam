@@ -1,2 +1,2 @@
-import {Section} from '../../../../features/workspace/Section';
-export default function Page(){return <Section title="Отзывы и вопросы" root="/sales" module="reviews"/>;}
+import {Reviews} from '../../../../features/sales/Reviews';
+export default function Page(){return <Reviews/>;}

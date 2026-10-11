@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from test_api import client,login
 from test_workspace_v2 import sources
+from apps.api.services.marketplace_reports import today as moscow_today
 from apps.api.main import app
 from apps.api.models import now
 from apps.api.marketplace_work_models import MarketplaceOffer as Offer,MarketplaceFact as Fact,MarketplaceJob as Job
@@ -14,7 +15,7 @@ money=lambda value:{'amount':str(value),'currency':'RUB'}
 
 
 def seed(stock,sales):
-    a,b,o1,o2=sources();today=now().date()
+    a,b,o1,o2=sources();today=moscow_today()
     with Session(app.state.engine) as db:
         import_assortment(db,'demo');db.flush()
         for o in db.scalars(select(Offer).where(Offer.id.in_([o1,o2]))):o.unit_factor=1

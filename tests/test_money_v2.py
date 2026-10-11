@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from test_api import client,login
 from test_workspace_v2 import sources
+from apps.api.services.marketplace_reports import today as moscow_today
 from apps.api.main import app
 from apps.api.models import SKU,now
 from apps.api.marketplace_work_models import MarketplaceOffer as Offer,MarketplaceFact as Fact,MarketplaceJob as Job
@@ -31,7 +32,7 @@ def seed(rows,since,until):
 
 
 def test_sales_overview_compares_periods_and_keeps_unlinked_offers(client):
-    end=now().date();start=end-timedelta(days=29);before=start-timedelta(days=5)
+    end=moscow_today();start=end-timedelta(days=29);before=start-timedelta(days=5)
     sku=seed([('wb','sales','123',end,'sale',Decimal(1000),2,{}),('wb','sales','123',end,'return',Decimal(-500),-1,{}),
               ('wb','sales','123',before,'sale',Decimal(800),1,{}),('ozon','sales','999',end,'sale',Decimal(300),1,{})],start-timedelta(days=30),end)
     login(client);r=client.get('/v2/sales/overview');assert r.status_code==200,r.text
@@ -48,7 +49,7 @@ def test_sales_overview_compares_periods_and_keeps_unlinked_offers(client):
 
 
 def test_finance_breaks_down_ozon_fees_and_marks_wb_gaps(client):
-    end=now().date();start=end-timedelta(days=29)
+    end=moscow_today();start=end-timedelta(days=29)
     posting={'accrual_id':1,'date':str(end),'total_amount':money('1105'),'accrued_category':'POSTING','posting':{'products':[{'sku':456,'quantity':2,
         'commission':{'seller_price':money(1000),'sale_amount':money(2000),'sale_commission':money(-800)},
         'delivery':{'services':[{'type_id':32,'accrued':money(-100)}]}}]}}
@@ -75,3 +76,18 @@ def test_finance_breaks_down_ozon_fees_and_marks_wb_gaps(client):
     login(client,'buyer')
     assert client.get('/v2/finance/overview').status_code==403
     assert client.patch('/v2/products/'+sku+'/cost',json={'version':r.json()['version'],'cost':'1'}).status_code==403
+
+
+def test_payout_periods_half_month_for_ozon_and_weeks_for_wb(client):
+    from apps.api.services.payouts_v2 import period_of
+    from datetime import date
+    assert period_of('ozon',date(2026,9,15))==(date(2026,9,1),date(2026,9,15)) and period_of('ozon',date(2026,9,16))==(date(2026,9,16),date(2026,9,30))
+    assert period_of('wb',date(2026,10,8))==(date(2026,10,5),date(2026,10,11))
+    end=moscow_today();start=end-timedelta(days=60)
+    seed([('ozon','finance','',end,'unclassified',None,None,{'accrual_id':1,'total_amount':money(100)}),('ozon','finance','',end,'unclassified',None,None,{'accrual_id':2,'total_amount':money(-30)}),
+          ('wb','sales','123',end,'sale',Decimal(1000),1,{'forPay':700}),('wb','sales','123',end,'return',Decimal(-1000),-1,{'forPay':-700}),('wb','sales','123',end,'sale',Decimal(500),1,{'forPay':350})],start,end)
+    login(client);items=client.get('/v2/finance/payouts').json()['items']
+    ozon=next(p for p in items if p['provider']=='ozon');wb=next(p for p in items if p['provider']=='wb')
+    assert Decimal(ozon['amount'])==70 and ozon['operations']==2 and not ozon['closed']
+    assert Decimal(wb['amount'])==350 and wb['without']==['логистика','хранение','штрафы']
+    login(client,'buyer');assert client.get('/v2/finance/payouts').status_code==403

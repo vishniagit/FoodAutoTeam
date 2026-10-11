@@ -1,5 +1,6 @@
 """Conservative signals from complete loaded facts; observe never mutates tasks."""
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 from decimal import Decimal, ROUND_CEILING
 from sqlalchemy import select, update, or_, and_, func
 from sqlalchemy.orm import Session
@@ -26,7 +27,8 @@ CATALOG = {
 def candidates(db,rule,instant):
     tenant=rule.tenant_id;code=rule.code;active={};known=set()
     if code in ('S1','S2','S3'):
-        start,end=period(until=utc(instant).date())
+        # Business days are Moscow days, like every report.
+        start,end=period(until=utc(instant).astimezone(ZoneInfo('Europe/Moscow')).date())
         skus=list(db.scalars(select(SKU).where(SKU.tenant_id==tenant,SKU.status=='active')))
         values=metrics(db,tenant,[s.id for s in skus],start,end)
         for sku in skus:
@@ -66,10 +68,12 @@ def candidates(db,rule,instant):
             names=sorted(active.values());known={'supply'} if known else set()
             active={'supply':f'Заказать товары: {len(names)} поз. заканчиваются (запас меньше {rule.config["days"]+rule.config["lead_days"]} дн.)'} if names else {}
     elif code=='S6':
+        names=dict(db.execute(select(SKU.id,SKU.name).where(SKU.tenant_id==tenant)).all())
         for r in db.scalars(select(Review).where(Review.tenant_id==tenant)):
             known.add(r.id)
             if r.rating<=rule.config['rating'] and r.status not in ('answered','published','closed'):
-                active[r.id]=f'Ответить на отзыв {r.rating}★: {r.text[:100]}'
+                product=names.get(r.sku_id,'товар не связан')
+                active[r.id]=('Безопасность продукта! ' if r.safety_flag else '')+f'Ответить на отзыв {r.rating}★ {r.channel} · {product}: {r.text[:90]}'
     elif code=='S8':
         accounts_by_id={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
         for o in db.scalars(select(Offer).where(Offer.tenant_id==tenant)):

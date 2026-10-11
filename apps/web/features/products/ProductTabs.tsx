@@ -1,8 +1,12 @@
 'use client';
 import Link from 'next/link';
+import {useQuery} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {useSession} from '../workspace/AppShell';
+import {CostInput} from '../finance/Finance';
 import {ResponsiveContainer,BarChart,Bar,XAxis,YAxis,Tooltip,CartesianGrid} from 'recharts';
 import {money,number,timestamp} from '../../lib/format';
-import {Badge,EmptyState} from '../../ui';
+import {Badge,EmptyState,Skeleton,ErrorState} from '../../ui';
 import {PROVIDER_COLORS,Delta,change} from '../sales/Sales';
 type Channel={units:number;returns:number;revenue?:string};
 type Week={since:string;until:string;channels:Record<string,Channel>};
@@ -41,3 +45,20 @@ export function ProductStock({id,data}:{id:string;data:Stock}){
   {p.warehouses.length?<ul className="fat-warehouses">{p.warehouses.map(w=><li key={w.name}><span>{w.name}</span><i style={{width:Math.max(4,w.units*100/Math.max(...p.warehouses.map(x=>x.units)))+'%',background:PROVIDER_COLORS[p.provider]}}/><strong>{number(w.units)}</strong></li>)}</ul>:<p className="fat-muted" style={{padding:'0 20px 20px'}}>Товара нет ни на одном складе.</p>}
  </section>)}
  </>;}
+type Price={provider:string;units:number;units_before:number;seller_price:string|null;previous_price:string|null;price_change:number|null;buyer_price:string|null;marketplace_discount:number|null;payout:string|null;payout_share:number|null;includes_logistics:boolean;cost?:string|null;version?:number;profit?:string|null;margin?:number|null};
+export function ProductEconomics({id}:{id:string}){const user=useSession();const canEdit=user.permissions.includes('catalog.write')||user.roles.includes('finance');
+ const allowedPrices=user.permissions.includes('sales.read');
+ const query=useQuery({queryKey:['sales-prices',id],queryFn:()=>api<{items:Price[]}>('/v2/sales/prices?sku_id='+encodeURIComponent(id)),enabled:allowedPrices});
+ if(!allowedPrices)return <EmptyState title="Нет доступа к ценам" description="Экономика товара видна ролям с доступом к продажам."/>;
+ if(query.isPending)return <Skeleton/>;if(query.error)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
+ const items=query.data.items;if(!items.length)return <EmptyState title="Продаж за 4 недели нет" description="Экономика считается по фактическим продажам на площадках."/>;
+ const finance=items.some(p=>'cost' in p);const version=items.find(p=>p.version)?.version;const cost=items.find(p=>p.cost)?.cost??null;
+ return <>{finance&&<section className="fat-panel fat-cost-panel"><h2>Себестоимость единицы</h2>{canEdit&&version?<CostInput id={id} version={version} value={cost}/>:<strong>{cost?money(cost):'не указана'}</strong>}<small className="fat-muted">Закупочная цена одной штуки товара. Для наборов умножается на число штук в предложении.</small></section>}
+ <div className="fat-grid">{items.map(p=><section className="fat-panel" key={p.provider}><h2><Badge tone={p.provider}>{NAMES[p.provider]??p.provider}</Badge> {number(p.units)} шт. за неделю</h2>
+  <dl className="fat-econ">
+   <div><dt>Цена продавца</dt><dd>{money(p.seller_price)}{p.price_change!==null&&Math.abs(p.price_change)>=1&&<small>{p.price_change>0?'+':''}{number(p.price_change)} % к трём неделям до этого</small>}</dd></div>
+   <div><dt>Платит покупатель</dt><dd>{money(p.buyer_price)}{p.marketplace_discount!==null&&<small>скидка площадки {number(p.marketplace_discount)} %</small>}</dd></div>
+   <div><dt>Удерживает площадка</dt><dd>{p.seller_price&&p.payout?money(Number(p.seller_price)-Number(p.payout)):'—'}<small>{p.includes_logistics?'комиссия и доставка':'комиссия, без логистики'}</small></dd></div>
+   <div><dt>Получаем с 1 шт.</dt><dd><strong>{money(p.payout)}</strong>{p.payout_share!==null&&<small>{number(p.payout_share)} % цены</small>}</dd></div>
+   {finance&&<><div><dt>Себестоимость</dt><dd>{p.cost?money(p.cost):'—'}</dd></div><div className="fat-econ-result"><dt>Прибыль с 1 шт.</dt><dd>{p.profit?<strong className={Number(p.profit)<0?'fat-negative':''}>{money(p.profit)}</strong>:'укажите себестоимость'}{p.margin!==null&&p.margin!==undefined&&<small>маржа {number(p.margin)} %</small>}</dd></div></>}
+  </dl></section>)}</div></>;}

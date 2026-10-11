@@ -17,7 +17,7 @@ from ..connectors.http import ConnectorError, RateLimitError, ResponseError
 from . import marketplace_reports as legacy
 from .operations import exception_task, resolve_task, emit
 
-KINDS = {'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440}
+KINDS = {'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60}
 EXPENSES = {'cost': 'Себестоимость периода', 'commission': 'Комиссии', 'logistics': 'Логистика',
     'storage': 'Хранение', 'ads': 'Реклама', 'other': 'Прочие расходы товара',
     'overhead': 'Общие расходы', 'tax': 'Налоги'}
@@ -99,6 +99,10 @@ def schedule(db):
             else:
                 if missing: end = missing[-1]
                 start = max(history_start, end-timedelta(days=30))
+        if stream.kind == 'reviews':
+            # Answered reviews: 90 days on the first load, then the last 30.
+            loaded = db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.stream_id == stream.id, Job.status == 'done').limit(1))
+            start = end-timedelta(days=30 if loaded else 89)
         enqueue(db, stream, start, end)
         stream.next_run_at = now()+timedelta(minutes=stream.interval_minutes)
 
@@ -268,6 +272,8 @@ def finish_capture(db, job, account):
         job.result = {'operations': len(rows), 'classification': 'required'}
         if rows: exception_task(db, job.tenant_id, 'marketplace_finance', account.id,
             f'Проверить финансовые операции {account.label} и подтвердить затраты периода', 'finance')
+    elif job.kind == 'reviews':
+        capture_reviews(db, job, account, rows)
     for offer in db.scalars(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id, Offer.sku_id.is_(None))):
         exception_task(db, job.tenant_id, 'marketplace_mapping', offer.id,
             f'Связать товар {account.provider.upper()}: {offer.name or offer.article or offer.external_sku}', 'product_manager')
@@ -289,6 +295,43 @@ def finish_capture(db, job, account):
         if not coverage(done, end-timedelta(days=89), end): stream.next_run_at = now()
     resolve_task(db, job.tenant_id, 'marketplace_sync', stream.id)
     emit(db, job.tenant_id, 'marketplace.captured', {'job_id': job.id, 'kind': job.kind, 'account_id': account.id})
+
+
+def capture_reviews(db, job, account, rows):
+    """Store feedbacks as facts (rating history) and as reviews to answer.
+
+    The buyer's name is not stored. Food-safety words escalate a review.
+    """
+    from ..workspace_models import Review
+    from .buyer_conversations import SAFETY
+    from datetime import datetime as moment
+    channel = {'wb': 'WB', 'ozon': 'Ozon'}[account.provider]
+    linked = {o.external_sku: o.sku_id for o in db.scalars(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id))}
+    seen = set()
+    for raw in rows:
+        identity, rating = raw.get('id'), raw.get('productValuation')
+        if not identity or isinstance(rating, bool) or not isinstance(rating, int) or not 1 <= rating <= 5: raise ResponseError('invalid_review')
+        if identity in seen: continue
+        seen.add(identity)
+        try: created = moment.fromisoformat(str(raw.get('createdDate')).replace('Z', '+00:00'))
+        except ValueError: raise ResponseError('invalid_review_date') from None
+        raw = {key: value for key, value in raw.items() if key != 'userName'}
+        sku = str((raw.get('productDetails') or {}).get('nmId') or '')
+        save_fact(db, job, str(identity), sku, created.date(), 'review', None, rating, raw)
+        text = '\n'.join(part for part in (raw.get('text') or '', 'Достоинства: '+raw['pros'] if raw.get('pros') else '', 'Недостатки: '+raw['cons'] if raw.get('cons') else '') if part)[:4000] or 'Без текста'
+        answered = bool((raw.get('answer') or {}).get('text'))
+        unsafe = any(word in text.casefold() for word in SAFETY)
+        review = db.scalar(select(Review).where(Review.tenant_id == job.tenant_id, Review.channel == channel, Review.source_id == str(identity)))
+        if review is None:
+            review = Review(tenant_id=job.tenant_id, channel=channel, source_id=str(identity), sku_id=linked.get(sku) or '', text=text, rating=rating,
+                            safety_flag=unsafe, status='answered' if answered else 'escalated' if unsafe else 'new')
+            db.add(review); db.flush()
+            if rating < 4 and not answered: emit(db, job.tenant_id, 'review.negative_received', {'review_id': review.id, 'safety_flag': unsafe})
+        else:
+            review.text, review.rating, review.safety_flag = text, rating, review.safety_flag or unsafe
+            review.sku_id = linked.get(sku) or review.sku_id
+            if answered and review.status not in ('answered', 'published', 'closed'): review.status = 'answered'
+    job.result = {'reviews': len(seen)}
 
 
 async def process_one(engine, lease):

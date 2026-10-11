@@ -5,6 +5,7 @@ the seller set; buyer price is what the buyer paid after the marketplace's
 own discount; payout is what the marketplace transfers for one unit (Ozon:
 after commission and delivery, WB: after commission, before logistics).
 """
+from .marketplace_reports import today as moscow_today
 from datetime import timedelta
 from decimal import Decimal
 from sqlalchemy import select
@@ -35,7 +36,7 @@ def overview(db, user):
     tenant = user['tenant_id']
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
     offers, skus, photos = catalog(db, tenant)
-    end = now().date()-timedelta(days=1); split = end-timedelta(days=6); start = end-timedelta(days=27)
+    end = moscow_today()-timedelta(days=1); split = end-timedelta(days=6); start = end-timedelta(days=27)
     sums = {}
     for account_id, external, day, raw in db.execute(select(Fact.account_id, Fact.external_sku, Fact.day, Fact.raw).where(
             Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.day >= start, Fact.day <= end)):

@@ -356,7 +356,9 @@ def test_cron_enable_is_idempotent_and_retains_source_cooldown(client,monkeypatc
     enable_schedules(app.state.engine)
     with Session(app.state.engine) as db:
         versions={stream.id:stream.version for stream in db.scalars(select(Stream))}
-        assert all(stream.enabled for stream in db.scalars(select(Stream)))
+        from apps.api.connectors.marketplace_work import CONTRACTS
+        kinds={(a.provider,s.kind):s.enabled for s,a in db.execute(select(Stream,Account).join(Account,Account.id==Stream.account_id))}
+        assert all(on==((p,k) in CONTRACTS) for (p,k),on in kinds.items()) and not kinds['ozon','reviews']
         assert service.instant(db.get(Job,identity).next_attempt_at)>=deadline
     enable_schedules(app.state.engine)
     with Session(app.state.engine) as db:assert versions=={stream.id:stream.version for stream in db.scalars(select(Stream))}
@@ -420,3 +422,34 @@ def test_stored_response_is_reprocessed_without_new_request(client,monkeypatch):
     with Session(app.state.engine) as db:
         assert db.get(Job,identity).status=='done'
         assert db.scalar(select(func.count()).select_from(Fact).where(Fact.kind=='sales'))==1
+
+
+def feedback(identity,rating,text='Вкусно',answer=None,nm=123):
+    return {'id':identity,'productValuation':rating,'text':text,'pros':'','cons':'','createdDate':str(DAY)+'T09:00:00Z','userName':'Покупатель',
+            'answer':{'text':answer} if answer else None,'productDetails':{'nmId':nm,'supplierArticle':'ST-001','productName':'Synthetic product'}}
+
+
+def test_wb_reviews_unanswered_first_then_answered_since_window():
+    source=FakeClient({'data':{'feedbacks':[feedback('f1',5)]}})
+    rows,cursor,done=asyncio.run(fetch_page('wb','reviews',DAY,DAY,{},client=source))
+    assert not done and cursor=={'answered':True,'skip':0} and source.calls[0]==('/api/v1/feedbacks',{'isAnswered':'false','take':1000,'skip':0,'order':'dateDesc'})
+    rows,cursor,done=asyncio.run(fetch_page('wb','reviews',DAY,DAY,cursor,client=source))
+    assert done and source.calls[1][1]['isAnswered']=='true' and source.calls[1][1]['dateFrom']==1791590400
+    with pytest.raises(ResponseError):asyncio.run(fetch_page('wb','reviews',DAY,DAY,{},client=FakeClient({'data':{}})))
+
+
+def test_reviews_capture_escalates_safety_and_drops_buyer_name(client,monkeypatch):
+    accounts=setup(client,monkeypatch)
+    rows=[feedback('f1',1,'Отравился после зефира'),feedback('f2',2,'Сухой'),feedback('f3',5,'Отлично',answer='Спасибо!'),feedback('f2',2,'Сухой')]
+    finish(capture(client,accounts['wb'],'reviews'),rows)
+    from apps.api.workspace_models import Review
+    with Session(app.state.engine) as db:
+        reviews={r.source_id:r for r in db.scalars(select(Review).where(Review.channel=='WB'))}
+        assert reviews['f1'].status=='escalated' and reviews['f1'].safety_flag and reviews['f2'].status=='new' and reviews['f3'].status=='answered'
+        facts=list(db.scalars(select(Fact).where(Fact.kind=='reviews')))
+        assert len(facts)==3 and all('userName' not in f.raw for f in facts) and {f.quantity for f in facts}=={1,2,5}
+    data=client.get('/v2/sales/reviews').json()
+    assert [r['rating'] for r in data['open']]==[1,2] and data['open'][0]['safety_flag'] and data['summary']['safety_open']==1
+    assert data['answered'][0]['answer']=='Спасибо!'
+    finish(capture(client,accounts['wb'],'reviews'),[feedback('f2',2,'Сухой',answer='Учтём')])
+    with Session(app.state.engine) as db:assert db.scalar(select(Review).where(Review.source_id=='f2')).status=='answered'

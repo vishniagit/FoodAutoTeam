@@ -1,4 +1,5 @@
 """Morning brief: yesterday against the usual same weekday, and what needs attention."""
+from .marketplace_reports import today as moscow_today
 from datetime import timedelta
 from decimal import Decimal
 from sqlalchemy import select, func
@@ -18,7 +19,7 @@ def brief(db, user):
     tenant, allowed = user['tenant_id'], permissions(user)
     result = {'day': None, 'providers': [], 'attention': []}
     if 'marketplace_reports.read' in allowed:
-        yesterday = now().date()-timedelta(days=1)
+        yesterday = moscow_today()-timedelta(days=1)
         same = [yesterday-timedelta(days=7*i) for i in range(1, 5)]
         accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
         rows = db.execute(select(Fact.account_id, Fact.day, Fact.category, func.sum(Fact.amount), func.sum(Fact.quantity)).where(

@@ -395,12 +395,45 @@ def sales_signals(user=Depends(require('sales.read')),db=Depends(db_session)):
 
 
 @router.get('/sales/prices')
-def sales_prices(user=Depends(require('sales.read')),db=Depends(db_session)):
+def sales_prices(sku_id:str|None=Query(None,max_length=100),user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import prices_v2
-    return prices_v2.overview(db,user)
+    result=prices_v2.overview(db,user)
+    if sku_id:result['items']=[i for i in result['items'] if i['id']==sku_id]
+    return result
 
 
 @router.get('/me/brief')
 def morning_brief(user=Depends(require('tasks.read')),db=Depends(db_session)):
     from ..services import brief_v2
     return brief_v2.brief(db,user)
+
+
+@router.get('/finance/payouts')
+def finance_payouts(user=Depends(require('finance.read')),db=Depends(db_session)):
+    from ..services import payouts_v2
+    return payouts_v2.overview(db,user)
+
+
+@router.get('/sales/reviews')
+def sales_reviews(user=Depends(require('reviews.read')),db=Depends(db_session)):
+    from ..services import reviews_v2
+    return reviews_v2.overview(db,user)
+
+
+@router.get('/team/roles')
+def team_roles(user=Depends(require('team.read')),db=Depends(db_session)):
+    """Open work per role queue and who covers it."""
+    from ..security import ROLES
+    from ..workspace_models import Employee
+    from ..models import now
+    from ..services.sla import utc
+    tenant=user['tenant_id'];current=now()
+    people=[e for e in db.scalars(select(Employee).where(Employee.tenant_id==tenant,Employee.active.is_(True)).order_by(Employee.name))]
+    tasks=list(db.scalars(select(Task).where(Task.tenant_id==tenant,Task.status.not_in(('done','cancelled')))))
+    rows=[]
+    for code,name in ROLES.items():
+        mine=[t for t in tasks if t.role==code]
+        rows.append({'role':code,'name':name,'open':len(mine),'overdue':sum(1 for t in mine if t.due_at and utc(t.due_at)<current),
+                     'automatic':sum(1 for t in mine if t.source!='manual'),'people':[e.name for e in people if code in (e.roles or [])]})
+    rows.sort(key=lambda r:(-r['open'],r['name']))
+    return {'roles':rows,'people':len(people),'can_manage':'team.write' in permissions(user)}

@@ -5,6 +5,7 @@ turnover grade. Its per-warehouse average daily sales overstate real sales,
 so the sales rate comes from loaded sales of the last 28 complete days. A marketplace without stock access is
 listed as missing, never as zero stock.
 """
+from .marketplace_reports import today as moscow_today
 from datetime import timedelta
 from decimal import Decimal
 from sqlalchemy import select, func
@@ -54,7 +55,7 @@ def overview(db, user):
         c['available'] += units
         if units: c['products'].add(offer.sku_id)
         if grade in DEFICIT: c['deficit'].add(offer.sku_id)
-    end = now().date()-timedelta(days=1)
+    end = moscow_today()-timedelta(days=1)
     for account_id, external, quantity in db.execute(select(Fact.account_id, Fact.external_sku, func.sum(Fact.quantity)).where(
             Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.day > end-timedelta(days=28), Fact.day <= end).group_by(Fact.account_id, Fact.external_sku)):
         offer = offers.get((account_id, external))
