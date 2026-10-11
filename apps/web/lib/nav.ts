@@ -16,6 +16,7 @@ export const routes:NavItem[] = [
   {href:'/sales/signals',label:'Сигналы продаж',permission:'sales.read'},
   {href:'/sales/prices',label:'Цены и акции',permission:'sales.read'},
   {href:'/sales/reviews',label:'Отзывы и вопросы',permission:'reviews.read'},
+  {href:'/sales/report',label:'Детальный отчёт',permission:'marketplace_reports.read'},
   {href:'/supply/orders',label:'Заказы поставщикам',permission:'procurement.read'},
   {href:'/supply/stock',label:'Остатки по складам',permission:'catalog.read'},
   {href:'/supply/shipments',label:'Поставки',permission:'procurement.read'},

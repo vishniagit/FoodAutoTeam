@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useState} from 'react';
 import dynamic from 'next/dynamic';
-import {useRouter,useSearchParams} from 'next/navigation';
+import {useRouter,usePathname,useSearchParams} from 'next/navigation';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import type {SKU} from '../../lib/types';
@@ -37,14 +37,14 @@ const Reviews=dynamic(()=>import('../../components/GrowthBoundedWorkspaces').the
 const Finance=dynamic(()=>import('../../components/FinanceWorkspace').then(m=>m.FinanceWorkspace),{loading});
 const modulePermission:Record<string,string>={sales:'marketplace_reports.read',signals:'sales.read',changes:'sales.read',prices:'finance.read',planning:'procurement.read',orders:'procurement.read',suppliers:'suppliers.read',shipments:'procurement.read',rfq:'suppliers.read',unit:'finance.read',payouts:'finance.read',expenses:'finance.read',cash:'procurement.read',team:'team.read',workload:'tasks.read',processes:'tasks.read',knowledge:'tasks.read',access:'team.write',notifications:'notifications.read',queue:'audit.read',launch:'ideas.read',content:'content.read',ideas:'ideas.read',reviews:'reviews.read',sources:'integrations.read',stocks:'catalog.read',profit:'finance.read',finance:'finance.read'};
 export function LegacyModule({module}:{module:string}){
- const user=useSession(),router=useRouter(),params=useSearchParams(),client=useQueryClient();const [toast,setToast]=useState('');const [context,setContext]=useState<OperatingContext>(()=>({...initialOperatingContext(),...(params.get('from')&&params.get('to')?{since:params.get('from')!,until:params.get('to')!}: {})}));const [revision,setRevision]=useState(0);
+ const user=useSession(),router=useRouter(),pathname=usePathname(),params=useSearchParams(),client=useQueryClient();const [toast,setToast]=useState('');const [context,setContext]=useState<OperatingContext>(()=>({...initialOperatingContext(),...(params.get('from')&&params.get('to')?{since:params.get('from')!,until:params.get('to')!}: {})}));const [revision,setRevision]=useState(0);
  const search=params.toString();
  const onSalesPeriod=useCallback((since:string,until:string)=>{
    const next=new URLSearchParams(search);
    if(next.get('from')===since&&next.get('to')===until)return;
    next.set('from',since);next.set('to',until);
-   router.replace('/sales?'+next.toString(),{scroll:false});
- },[search,router]);
+   router.replace(pathname+'?'+next.toString(),{scroll:false});
+ },[search,router,pathname]);
  const catalog=useQuery({queryKey:['legacy-catalog'],queryFn:()=>api<SKU[]>('/catalog'),enabled:module==='finance'});
  async function changed(){setRevision(v=>v+1);await client.invalidateQueries({queryKey:['products']});await client.invalidateQueries({queryKey:['day']});}
  const permission=modulePermission[module];if(permission&&!user.permissions.includes(permission))return <ErrorState error={new Error('Нет права открывать этот блок')}/>;

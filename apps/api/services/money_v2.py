@@ -1,0 +1,272 @@
+"""Sales and finance read models for the new workspace.
+
+Amounts come only from loaded marketplace operations. A part that no source
+reports (WB logistics without finance access, product cost not entered) is
+returned as unknown and listed in `gaps`, never as zero.
+"""
+from collections import defaultdict
+from datetime import timedelta
+from decimal import Decimal
+from sqlalchemy import select, func
+from ..models import SKU
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceJob as Job
+from .marketplace_work import coverage
+
+ZERO = Decimal(0)
+GROUPS = {
+    'commission': 'Комиссия площадки', 'logistics': 'Логистика и доставка', 'storage': 'Хранение и размещение',
+    'ads': 'Реклама и продвижение', 'acquiring': 'Эквайринг', 'services': 'Подписки и сервисы',
+    'penalties': 'Штрафы', 'compensation': 'Компенсации', 'other': 'Прочее',
+}
+# Ozon accrual type ids (/v1/finance/accrual/types) grouped into report lines.
+OZON_TYPES = {
+    'commission': {69},
+    'acquiring': {1},
+    'logistics': {2, 6, 9, 12, 13, 16, 17, 21, 28, 29, 30, 32, 40, 42, 43, 44, 45, 53, 56, 58, 59, 64, 67, 71, 73, 77, 88, 97, 98, 99, 100,
+                  101, 106, 107, 110, 111, 112, 113, 114, 115, 120, 121, 131, 132, 133, 134, 135},
+    'storage': {46, 60, 78, 79, 102},
+    'ads': {3, 4, 5, 19, 23, 31, 33, 36, 41, 47, 48, 49, 50, 54, 55, 61, 70, 74, 75, 80, 87, 96, 116, 119, 130},
+    'services': {15, 24, 27, 34, 35, 37, 38, 39, 51, 52, 76, 82, 84, 85, 86, 95, 103, 105, 108, 109, 117, 118, 125, 126, 127, 128, 129},
+    'penalties': {14, 89, 90, 91, 92, 93, 94},
+    'compensation': {8, 10, 25, 81, 104},
+}
+OZON_GROUP = {type_id: group for group, ids in OZON_TYPES.items() for type_id in ids}
+PROVIDERS = {'wb': 'Wildberries', 'ozon': 'Ozon'}
+
+
+def amount(value):
+    if not isinstance(value, dict) or value.get('amount') in (None, ''): return ZERO
+    return Decimal(str(value['amount']))
+
+
+def previous(since, until):
+    end = since-timedelta(days=1)
+    return end-(until-since), end
+
+
+def accounts_of(db, tenant):
+    return {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant).order_by(Account.provider, Account.label))}
+
+
+def complete(db, tenant, account_id, kind, since, until):
+    jobs = db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id == account_id, Job.kind == kind, Job.status == 'done',
+                                        Job.since <= until, Job.until >= since))
+    return coverage(list(jobs), since, until)
+
+
+def catalog(db, tenant):
+    """Offer → product link and product fields used by both reports."""
+    offers = {(o.account_id, o.external_sku): o for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant))}
+    ids = {o.sku_id for o in offers.values() if o.sku_id}
+    skus = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.id.in_(ids)))} if ids else {}
+    from ..workspace_v2_models import WorkspaceProductDetail
+    photos = {d.sku_id: d.photo_url for d in db.scalars(select(WorkspaceProductDetail).where(WorkspaceProductDetail.tenant_id == tenant, WorkspaceProductDetail.sku_id.in_(ids)))} if ids else {}
+    return offers, skus, photos
+
+
+def row_key(offers, skus, account, external):
+    offer = offers.get((account.id, external))
+    if offer and offer.sku_id in skus: return offer.sku_id
+    return 'offer:'+account.id+':'+external
+
+
+def row_head(key, offers, skus, photos, account=None, external=''):
+    if key in skus:
+        s = skus[key]
+        return {'id': s.id, 'code': s.code, 'name': s.name, 'photo_url': photos.get(s.id), 'linked': True}
+    offer = offers.get((account.id, external)) if account else None
+    name = (offer.name or offer.article) if offer else ''
+    return {'id': None, 'code': (offer.article if offer else '') or external, 'name': name or f'Товар {external}',
+            'photo_url': None, 'linked': False, 'provider': account.provider if account else None}
+
+
+def sales(db, user, since, until):
+    tenant = user['tenant_id']
+    prev_since, prev_until = previous(since, until)
+    accounts = accounts_of(db, tenant)
+    offers, skus, photos = catalog(db, tenant)
+    rows = db.execute(select(Fact.account_id, Fact.external_sku, Fact.day, Fact.category, func.sum(Fact.amount), func.sum(Fact.quantity), func.max(Fact.updated_at))
+                      .where(Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.day >= prev_since, Fact.day <= until)
+                      .group_by(Fact.account_id, Fact.external_sku, Fact.day, Fact.category)).all()
+    empty = lambda: {'revenue': ZERO, 'returns_amount': ZERO, 'units': 0, 'returns': 0}
+    totals = {(a, p): empty() for a in accounts for p in ('current', 'previous')}
+    daily = defaultdict(lambda: defaultdict(lambda: ZERO))
+    products, updated = {}, None
+    for account_id, external, day, category, total, quantity, changed in rows:
+        account = accounts.get(account_id)
+        if not account: continue
+        part = 'current' if day >= since else 'previous'
+        value, units, is_return = abs(total or ZERO), abs(quantity or 0), category == 'return'
+        bucket = totals[(account_id, part)]
+        if is_return: bucket['returns_amount'] += value; bucket['returns'] += units
+        else: bucket['revenue'] += value; bucket['units'] += units
+        net = -value if is_return else value
+        key = row_key(offers, skus, account, external)
+        if key not in products:
+            products[key] = {**row_head(key, offers, skus, photos, account, external), 'revenue': ZERO, 'previous_revenue': ZERO, 'units': 0, 'returns': 0, 'channels': {}}
+        item = products[key]
+        if part == 'previous':
+            item['previous_revenue'] += net
+            continue
+        daily[str(day)][account.provider] += net
+        if is_return: item['returns'] += units
+        else: item['units'] += units
+        item['revenue'] += net
+        channel = item['channels'].setdefault(account.provider, {'revenue': ZERO, 'units': 0})
+        channel['revenue'] += net; channel['units'] += 0 if is_return else units
+        updated = max(updated, changed) if updated else changed
+
+    def view(bucket):
+        net = bucket['revenue']-bucket['returns_amount']
+        return {'revenue': str(bucket['revenue']), 'returns_amount': str(bucket['returns_amount']), 'net': str(net),
+                'units': bucket['units'], 'returns': bucket['returns'],
+                'average': str((bucket['revenue']/bucket['units']).quantize(Decimal('.01'))) if bucket['units'] else None}
+    providers, sums = [], {p: empty() for p in ('current', 'previous')}
+    for account in accounts.values():
+        ok = complete(db, tenant, account.id, 'sales', since, until)
+        ok_prev = complete(db, tenant, account.id, 'sales', prev_since, prev_until)
+        for part in sums:
+            for k, v in totals[(account.id, part)].items(): sums[part][k] += v
+        providers.append({'provider': account.provider, 'label': account.label, 'name': PROVIDERS.get(account.provider, account.provider),
+                          'complete': ok, 'previous_complete': ok_prev,
+                          'current': view(totals[(account.id, 'current')]), 'previous': view(totals[(account.id, 'previous')])})
+    days, cursor = [], since
+    while cursor <= until:
+        values = daily.get(str(cursor), {})
+        days.append({'day': str(cursor), **{a.provider: str(values.get(a.provider, ZERO)) for a in accounts.values()}})
+        cursor += timedelta(days=1)
+    items = [p for p in products.values() if p['revenue'] or p['units'] or p['returns']]
+    for p in products.values():
+        p['revenue'], p['previous_revenue'] = str(p['revenue']), str(p['previous_revenue'])
+        for c in p['channels'].values(): c['revenue'] = str(c['revenue'])
+    items.sort(key=lambda p: -Decimal(p['revenue']))
+    return {'since': str(since), 'until': str(until), 'previous': {'since': str(prev_since), 'until': str(prev_until)},
+            'complete': all(p['complete'] for p in providers), 'previous_complete': all(p['previous_complete'] for p in providers),
+            'total': {'current': view(sums['current']), 'previous': view(sums['previous'])},
+            'providers': providers, 'daily': days, 'products': items, 'updated_at': updated}
+
+
+def ozon_operations(raw):
+    """Split one Ozon accrual into (sku, group, amount) parts plus revenue.
+
+    Parts that the payload does not explain are booked as `other`, so the
+    parts always add up to the operation's total_amount.
+    """
+    total = amount(raw.get('total_amount'))
+    parts, sales = [], []
+    for product in (raw.get('posting') or {}).get('products') or []:
+        sku = str(product.get('sku') or '')
+        commission = product.get('commission') or {}
+        quantity = product.get('quantity') or 0
+        if commission:
+            revenue = amount(commission.get('sale_amount')) or amount(commission.get('seller_price'))*quantity
+            sales.append((sku, revenue, -abs(quantity) if revenue < 0 else abs(quantity)))
+            parts.append((sku, 'revenue', revenue))
+            parts.append((sku, 'commission', amount(commission.get('sale_commission') or commission.get('commission'))))
+        for service in (product.get('delivery') or {}).get('services') or []:
+            parts.append((sku, OZON_GROUP.get(service.get('type_id'), 'other'), amount(service.get('accrued'))))
+    for item in (raw.get('item_fees') or {}).get('fees') or []:
+        sku = str(item.get('sku') or '')
+        for fee in item.get('fees') or []:
+            parts.append((sku, OZON_GROUP.get(fee.get('type_id'), 'other'), amount(fee.get('accrued'))))
+    fee = raw.get('non_item_fee')
+    if fee: parts.append(('', OZON_GROUP.get(fee.get('type_id'), 'other'), amount(fee.get('accrued'))))
+    rest = total-sum(v for _, _, v in parts)
+    if rest:
+        skus = {s for s, _, _ in parts if s}
+        parts.append((skus.pop() if len(skus) == 1 else '', 'other', rest))
+    return total, parts, sales
+
+
+def finance(db, user, since, until):
+    tenant = user['tenant_id']
+    accounts = accounts_of(db, tenant)
+    offers, skus, photos = catalog(db, tenant)
+    providers, products = [], {}
+
+    def product(account, external):
+        key = row_key(offers, skus, account, external) if external else 'shared:'+account.id
+        if key not in products:
+            head = row_head(key, offers, skus, photos, account, external) if external else {'id': None, 'code': '', 'name': 'Общие расходы '+PROVIDERS.get(account.provider, account.provider), 'photo_url': None, 'linked': False, 'shared': True}
+            products[key] = {**head, 'units': 0, 'revenue': ZERO, 'fees': ZERO, 'payout': ZERO, 'fees_complete': True, 'providers': set()}
+        products[key]['providers'].add(account.provider)
+        return products[key]
+
+    def factor(account, external):
+        offer = offers.get((account.id, external))
+        return offer.unit_factor if offer and offer.unit_factor else 1
+
+    for account in accounts.values():
+        lines, revenue, payout, unknown = defaultdict(lambda: ZERO), ZERO, ZERO, []
+        if account.provider == 'ozon':
+            kind, source = 'finance', 'начисления по операциям'
+            for (raw,) in db.execute(select(Fact.raw).where(Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'finance', Fact.day >= since, Fact.day <= until)):
+                total, parts, sold = ozon_operations(raw)
+                payout += total
+                for sku, _, units in sold:
+                    product(account, sku)['units'] += units*factor(account, sku)
+                for sku, group, value in parts:
+                    item = product(account, sku)
+                    item['payout'] += value
+                    if group == 'revenue': revenue += value; item['revenue'] += value
+                    else: lines[group] += value; item['fees'] += value
+        else:
+            kind, source = 'sales', 'продажи, сумма к перечислению'
+            unknown = ['logistics', 'storage', 'ads', 'penalties']
+            for external, category, value, quantity, raw in db.execute(select(Fact.external_sku, Fact.category, Fact.amount, Fact.quantity, Fact.raw).where(
+                    Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'sales', Fact.day >= since, Fact.day <= until)):
+                sign = -1 if category == 'return' else 1
+                gross, paid = sign*abs(value or ZERO), sign*abs(Decimal(str(raw.get('forPay') or 0)))
+                item = product(account, external)
+                item['units'] += sign*abs(quantity or 0)*factor(account, external); item['revenue'] += gross; item['payout'] += paid
+                item['fees'] += paid-gross; item['fees_complete'] = False
+                revenue += gross; payout += paid; lines['commission'] += paid-gross
+        ok = complete(db, tenant, account.id, kind, since, until)
+        providers.append({'provider': account.provider, 'label': account.label, 'name': PROVIDERS.get(account.provider, account.provider),
+                          'source': source, 'complete': ok, 'revenue': str(revenue), 'payout': str(payout), 'fees': str(payout-revenue),
+                          'lines': [{'key': k, 'label': GROUPS[k], 'amount': str(lines[k])} for k in GROUPS if lines.get(k)],
+                          'unknown': [{'key': k, 'label': GROUPS[k]} for k in unknown]})
+
+    cost_missing, cogs, covered_revenue, revenue_total = [], ZERO, ZERO, ZERO
+    items = []
+    for item in products.values():
+        sku = skus.get(item['id']) if item['id'] else None
+        units = item['units']
+        cost = sku.cost if sku and sku.cost and sku.cost > 0 else None
+        item['cost'] = str(cost) if cost is not None else None
+        item['version'] = sku.version if sku else None
+        revenue_total += item['revenue']
+        if item.get('shared'): item['cogs'] = None
+        elif cost is not None:
+            item['cogs'] = cost*units; cogs += item['cogs']; covered_revenue += item['revenue']
+        else:
+            item['cogs'] = None
+            if item['revenue'] > 0 and sku: cost_missing.append(sku.id)
+        item['profit'] = item['payout'] if item.get('shared') else item['payout']-item['cogs'] if item['cogs'] is not None else None
+        item['margin'] = str((item['profit']*100/item['revenue']).quantize(Decimal('.1'))) if item['profit'] is not None and item['revenue'] > 0 else None
+        for k in ('revenue', 'fees', 'payout', 'cogs', 'profit'):
+            item[k] = str(item[k]) if item[k] is not None else None
+        item['providers'] = sorted(item['providers'])
+        if item['revenue'] != '0' or item['payout'] != '0': items.append(item)
+    items.sort(key=lambda p: (bool(p.get('shared')), -Decimal(p['revenue'])))
+    payout = sum((Decimal(p['payout']) for p in providers), ZERO)
+    revenue = sum((Decimal(p['revenue']) for p in providers), ZERO)
+    coverage_share = (covered_revenue*100/revenue_total).quantize(Decimal('1')) if revenue_total > 0 else None
+    gaps = []
+    if cost_missing:
+        gaps.append({'key': 'cost', 'title': f'Себестоимость не указана у {len(cost_missing)} товаров',
+                     'description': 'Без неё прибыль считается только по товарам с себестоимостью. Укажите закупочную цену за единицу в таблице ниже.', 'count': len(cost_missing)})
+    for p in providers:
+        if p['unknown']:
+            gaps.append({'key': 'access:'+p['provider'], 'title': f'{p["name"]}: нет финансового отчёта',
+                         'description': 'Логистика, хранение, реклама и штрафы не загружены — токену не хватает прав «Финансы» и «Аналитика». Сейчас учтена только комиссия из продаж.', 'href': '/settings/integrations'})
+        if not p['complete']:
+            gaps.append({'key': 'period:'+p['provider'], 'title': f'{p["name"]}: данные за период загружены не полностью',
+                         'description': 'Часть дней ещё не загружена — суммы могут быть меньше фактических.', 'href': '/settings/integrations'})
+    return {'since': str(since), 'until': str(until), 'providers': providers,
+            'total': {'revenue': str(revenue), 'fees': str(payout-revenue), 'payout': str(payout), 'cogs': str(cogs),
+                      'cost_coverage': str(coverage_share) if coverage_share is not None else None,
+                      'profit': str(payout-cogs) if not cost_missing else None,
+                      'profit_known': str(sum((Decimal(p['profit']) for p in items if p['profit'] is not None), ZERO)),
+                      'complete': not gaps},
+            'groups': [{'key': k, 'label': v} for k, v in GROUPS.items()], 'products': items, 'gaps': gaps}

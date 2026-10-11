@@ -310,3 +310,36 @@ def edit_bundle(sku_id:str,body:BundleEdit,user=Depends(require('catalog.write')
     if detail:detail.is_bundle=bool(body.components)
     else:db.add(WorkspaceProductDetail(tenant_id=user['tenant_id'],sku_id=sku_id,is_bundle=bool(body.components)))
     return bundle_update(sku_id,validated,user,db)
+
+
+@router.get('/sales/overview')
+def sales_overview(since:date|None=None,until:date|None=None,user=Depends(require('marketplace_reports.read')),db=Depends(db_session)):
+    from ..services import money_v2
+    start,end=read.period(since,until)
+    return money_v2.sales(db,user,start,end)
+
+@router.get('/finance/overview')
+def finance_overview(since:date|None=None,until:date|None=None,user=Depends(require('finance.read')),db=Depends(db_session)):
+    from ..services import money_v2
+    start,end=read.period(since,until)
+    return money_v2.finance(db,user,start,end)
+
+class CostEdit(BaseModel):
+    version:int=Field(ge=1)
+    cost:Decimal=Field(gt=0,le=10000000,max_digits=18,decimal_places=2)
+
+@router.patch('/products/{sku_id}/cost')
+def edit_cost(sku_id:str,body:CostEdit,user=Depends(require('finance.read')),db=Depends(db_session)):
+    from .catalog import invalidate_approvals
+    if 'catalog.write' not in permissions(user) and 'finance' not in user['roles']:raise HTTPException(403,'Нет права менять себестоимость')
+    sku=db.scalar(select(SKU).where(SKU.tenant_id==user['tenant_id'],SKU.id==sku_id).with_for_update())
+    if not sku:raise HTTPException(404,'Товар не найден')
+    if sku.version!=body.version:raise HTTPException(409,'Карточка изменилась. Обновите данные')
+    if sku.cost!=body.cost:
+        before=sku.cost
+        claim(db,sku,body.version)
+        sku.cost=body.cost
+        invalidate_approvals(db,sku,user)
+        log(db,user,'catalog.cost_updated',{'id':sku.id,'before':str(before),'after':str(body.cost)})
+    db.commit()
+    return {'id':sku.id,'version':sku.version,'cost':str(sku.cost)}
