@@ -1,0 +1,132 @@
+"""One resumable read per call. The worker owns durable pagination and limits."""
+import os
+import base64
+import json
+from datetime import date, timedelta
+from .http import LocalLimiter, Method, ResponseError, SafeHTTPClient
+from .marketplace_sales import WB_SALES, OZON_ACCRUALS, WB_CARDS, OZON_PRODUCTS, configured, metadata
+
+WB_STOCKS = Method('wb.stocks', 'POST', '/api/analytics/v1/stocks-report/wb-warehouses', 'stocks')
+WB_FINANCE = Method('wb.finance', 'POST', '/api/finance/v1/sales-reports/detailed', 'finance')
+OZON_LIST = Method('ozon.catalog', 'POST', '/v3/product/list', 'catalog')
+OZON_STOCKS = Method('ozon.stocks', 'POST', '/v1/analytics/stocks', 'stocks')
+# Verified with a read-only recorded FBO account response, 2026-10-11.
+CONTRACTS = {
+    ('wb', 'sales'): ('https://statistics-api.wildberries.ru', WB_SALES, 61),
+    ('wb', 'catalog'): ('https://content-api.wildberries.ru', WB_CARDS, 1),
+    ('wb', 'stocks'): ('https://seller-analytics-api.wildberries.ru', WB_STOCKS, 21),
+    ('wb', 'finance'): ('https://finance-api.wildberries.ru', WB_FINANCE, 61),
+    ('ozon', 'sales'): ('https://api-seller.ozon.ru', OZON_ACCRUALS, 1),
+    ('ozon', 'finance'): ('https://api-seller.ozon.ru', OZON_ACCRUALS, 1),
+    ('ozon', 'catalog'): ('https://api-seller.ozon.ru', OZON_LIST, 1),
+    ('ozon', 'stocks'): ('https://api-seller.ozon.ru', OZON_STOCKS, 1),
+}
+
+
+def request_interval(provider, kind):
+    """Pacing only; decoded claims never authorize access to application data."""
+    if provider == 'wb' and kind == 'sales':
+        try:
+            encoded = os.environ.get('WB_API_TOKEN', '').split('.')[1]
+            claims = json.loads(base64.urlsafe_b64decode(encoded + '=' * (-len(encoded) % 4)))
+            if isinstance(claims, dict) and claims.get('acc') == 1:
+                # Conservative pacing for the basic token: this connected
+                # account returned a two-hour cooldown on statistics requests.
+                return 7201
+        except (IndexError, ValueError, TypeError):
+            pass
+    return CONTRACTS[provider, kind][2]
+
+
+def response_list(data, key=None):
+    if key:
+        for part in key.split('.'):
+            if not isinstance(data, dict): raise ResponseError('unexpected_response_schema')
+            data = data.get(part)
+    if not isinstance(data, list) or any(not isinstance(row, dict) for row in data):
+        raise ResponseError('unexpected_response_schema')
+    return data
+
+
+def client_for(provider, kind):
+    if not configured(provider): raise ResponseError('credentials_missing')
+    if (provider, kind) not in CONTRACTS: raise ResponseError('contract_not_verified')
+    base, _, _ = CONTRACTS[provider, kind]
+    headers = {'Authorization': os.environ['WB_API_TOKEN']} if provider == 'wb' else {
+        'Client-Id': os.environ['OZON_CLIENT_ID'], 'Api-Key': os.environ['OZON_API_KEY']}
+    # Persistent reservations enforce the actual interval; transport never sleeps.
+    return SafeHTTPClient(account_key=provider, base_url=base, headers=headers,
+                          limiter=LocalLimiter(0), metadata_hook=metadata, attempts=1)
+
+
+async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
+    if (provider, kind) not in CONTRACTS: raise ResponseError('contract_not_verified')
+    owned = client is None
+    client = client or client_for(provider, kind)
+    try:
+        if provider == 'wb':
+            if kind == 'sales':
+                # flag=1 returns the whole sale/return day, without the moving
+                # lastChangeDate tail that may never empty on an active shop.
+                # Existing cursor pages remain immutable; daily rechecks are
+                # deduplicated when the complete window is published.
+                day = date.fromisoformat(checkpoint.get('day', str(since)))
+                if not since <= day <= until: raise ResponseError('invalid_pagination_day')
+                rows = response_list(await client.request(WB_SALES, {'dateFrom': str(day), 'flag': 1}))
+                if any(not isinstance(row.get('date'), str) or row['date'][:10] != str(day) for row in rows):
+                    raise ResponseError('unexpected_sales_day')
+                return rows, {'day': str(day+timedelta(days=1))}, day >= until
+            if kind == 'stocks':
+                offset = checkpoint.get('offset', 0)
+                rows = response_list(await client.request(WB_STOCKS, {'limit': 10000, 'offset': offset}), 'data.items')
+                return rows, {'offset': offset+len(rows)}, len(rows) < 10000
+            if kind == 'finance':
+                cursor = checkpoint.get('rrdId', 0)
+                rows = response_list(await client.request(WB_FINANCE, {'dateFrom': str(since), 'dateTo': str(until),
+                    'period': 'daily', 'limit': 10000, 'rrdId': cursor}))
+                if not rows: return rows, checkpoint, True
+                next_cursor = rows[-1].get('rrdId')
+                if not isinstance(next_cursor, int) or next_cursor <= cursor: raise ResponseError('pagination_cursor_did_not_advance')
+                return rows, {'rrdId': next_cursor}, False
+            cursor = {'limit': 100, **checkpoint}
+            data = await client.request(WB_CARDS, {'settings': {'sort': {'ascending': False}, 'cursor': cursor, 'filter': {'withPhoto': -1}}})
+            rows = response_list(data, 'cards')
+            page_cursor = data.get('cursor') or {}
+            if not rows or page_cursor.get('total', 0) < 100: return rows, checkpoint, True
+            next_cursor = {key: page_cursor.get(key) for key in ('updatedAt', 'nmID')}
+            if not all(next_cursor.values()) or next_cursor == checkpoint: raise ResponseError('pagination_cursor_did_not_advance')
+            return rows, next_cursor, False
+        if kind == 'stocks':
+            skus = checkpoint.get('skus', [])
+            offset = checkpoint.get('offset', 0)
+            if not skus: raise ResponseError('catalog_required_for_stocks')
+            rows = response_list(await client.request(OZON_STOCKS, {'skus': [int(value) for value in skus[offset:offset+100]]}), 'items')
+            return rows, {'skus': skus, 'offset': offset+100}, offset+100 >= len(skus)
+        if kind in ('sales', 'finance'):
+            day = date.fromisoformat(checkpoint.get('day', str(since)))
+            cursor = checkpoint.get('last_id', '')
+            data = await client.request(OZON_ACCRUALS, {'date': str(day), 'last_id': cursor})
+            rows = response_list(data, 'accruals')
+            next_cursor = data.get('last_id')
+            if next_cursor not in (None, ''):
+                if not isinstance(next_cursor, str) or next_cursor == cursor: raise ResponseError('pagination_cursor_did_not_advance')
+                return rows, {'day': str(day), 'last_id': next_cursor}, False
+            return rows, {'day': str(day+timedelta(days=1)), 'last_id': ''}, day >= until
+        # Full catalog enumeration, including invisible/archived offers. Each
+        # info request is a separate durable step with its own reservation.
+        if checkpoint.get('stage') == 'info':
+            data = await client.request(OZON_PRODUCTS, {'product_id': checkpoint['product_ids']})
+            rows = response_list(data, 'items')
+            return rows, {'last_id': checkpoint['next_id']}, checkpoint['done']
+        cursor = checkpoint.get('last_id', '')
+        data = await client.request(OZON_LIST, {'filter': {'visibility': 'ALL'}, 'last_id': cursor, 'limit': 1000})
+        rows = response_list(data, 'result.items')
+        result = data['result']
+        if not rows: return [], checkpoint, True
+        product_ids = [str(row['product_id']) for row in rows if row.get('product_id')]
+        if len(product_ids) != len(rows): raise ResponseError('missing_product_id')
+        next_id = result.get('last_id', '')
+        if next_id and next_id == cursor: raise ResponseError('pagination_cursor_did_not_advance')
+        return [], {'stage': 'info', 'product_ids': product_ids, 'next_id': next_id, 'done': not next_id}, False
+    finally:
+        if owned: await client.close()

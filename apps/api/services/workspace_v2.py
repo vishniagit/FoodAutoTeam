@@ -1,0 +1,139 @@
+"""Tenant-scoped read models. Missing sources stay unknown rather than zero."""
+from datetime import date, timedelta
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+from sqlalchemy import select, func, and_, or_, String
+from ..models import SKU, Task, now
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceJob as Job, MarketplaceStream as Stream
+from ..security import permissions
+from .access_scope_guard import sku_predicates, context_for_actor
+from .task_visibility import query_visible_tasks
+from .task_presenter import task_dict
+from .marketplace_work import coverage
+
+
+def period(since=None, until=None):
+    from fastapi import HTTPException
+    end = until or now().astimezone(ZoneInfo('Europe/Moscow')).date()
+    start = since or end-timedelta(days=29)
+    if start > end or (end-start).days > 365: raise HTTPException(422,'Выберите период до 366 дней с корректными датами')
+    return start,end
+
+
+def source_status(db, tenant):
+    rows = db.execute(select(Stream,Account).join(Account,and_(Account.id == Stream.account_id,Account.tenant_id == Stream.tenant_id)).where(Stream.tenant_id == tenant).order_by(Account.provider,Stream.kind)).all()
+    return [{'id':s.id,'provider':a.provider,'account':a.label,'kind':s.kind,'enabled':s.enabled,'last_success_at':s.last_success_at,
+             'status':'error' if s.error else 'ready' if s.last_success_at else 'pending','has_error':bool(s.error)} for s,a in rows]
+
+
+def metrics(db, tenant, ids, since, until):
+    if not ids: return {}
+    # Offers uniquely identify each provider's fact. Every join includes tenant.
+    linked = and_(Offer.tenant_id == Fact.tenant_id,Offer.account_id == Fact.account_id,Offer.external_sku == Fact.external_sku)
+    base = select(Offer.sku_id,Fact.account_id,Fact.kind,Fact.category,func.sum(Fact.quantity * func.coalesce(Offer.unit_factor,1)),func.sum(Fact.amount),func.max(Fact.updated_at)).join(Offer,linked).where(
+        Fact.tenant_id == tenant,Offer.sku_id.in_(ids),or_(and_(Fact.kind == 'sales',Fact.day >= since,Fact.day <= until),and_(Fact.kind == 'stocks',Fact.category.in_(('quantity','available_stock_count'))))).group_by(Offer.sku_id,Fact.account_id,Fact.kind,Fact.category)
+    offers = list(db.scalars(select(Offer).where(Offer.tenant_id == tenant,Offer.sku_id.in_(ids))))
+    accounts = {a.id:a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+    jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant,Job.kind == 'sales',Job.status == 'done',Job.since <= until,Job.until >= since)))
+    complete = {a:coverage([j for j in jobs if j.account_id == a],since,until) for a in accounts}
+    result = {id:{'units':0,'returns':0,'revenue':Decimal(0),'stock':None,'days_stock':None,'sales_complete':True,'channels':{},'updated_at':None,'unit_factor_confirmed':True,'stock_complete':False,'_stock_accounts':set(),'_linked_accounts':set()} for id in ids}
+    for offer in offers:
+        if offer.account_id not in accounts: continue
+        m = result[offer.sku_id]; m['_linked_accounts'].add(offer.account_id); provider = accounts[offer.account_id].provider
+        if offer.unit_factor is None: m['unit_factor_confirmed'] = False
+        m['sales_complete'] &= complete.get(offer.account_id,False)
+        m['channels'].setdefault(provider,{'units':0,'returns':0,'revenue':Decimal(0),'stock':None,'sales_complete':complete.get(offer.account_id,False)})
+    for id,account,kind,category,units,amount,updated in db.execute(base):
+        if account not in accounts: continue
+        m = result[id]; channel = m['channels'].get(accounts[account].provider)
+        if not channel: continue
+        if kind == 'stocks':
+            from .sla import utc
+            if utc(updated) >= now()-timedelta(hours=25): m['_stock_accounts'].add(account)
+            m['stock'] = (m['stock'] or 0)+(units or 0)
+            channel['stock'] = (channel['stock'] or 0)+(units or 0)
+        else:
+            key = 'returns' if category == 'return' else 'units'
+            m[key] += abs(units or 0); channel[key] += abs(units or 0)
+            m['revenue'] += amount or Decimal(0); channel['revenue'] += amount or Decimal(0)
+        m['updated_at'] = max(m['updated_at'],updated) if m['updated_at'] else updated
+    days = (until-since).days+1
+    for m in result.values():
+        # No loaded source = unknown. Coverage and factor caveats are explicit.
+        if not m['channels']: m['sales_complete'] = False
+        m['stock_complete'] = bool(m['_linked_accounts']) and m['_linked_accounts'] <= m['_stock_accounts']
+        del m['_linked_accounts']; del m['_stock_accounts']
+        if m['stock'] is not None and m['units'] > 0 and m['sales_complete'] and m['stock_complete']:
+            m['days_stock'] = str((Decimal(m['stock'])*days/Decimal(m['units'])).quantize(Decimal('.1')))
+        m['revenue'] = str(m['revenue'])
+        for channel in m['channels'].values(): channel['revenue'] = str(channel['revenue'])
+    return result
+
+
+def products(db,user,since,until,*,q='',status='active',offset=0,limit=100):
+    query = select(SKU).where(*sku_predicates(db,context_for_actor(user)))
+    if user['tenant_id'] != 'demo': query = query.where(SKU.code.not_in([f'ST-{i:03d}' for i in range(1,7)]))
+    if status: query = query.where(SKU.status == status)
+    if q:
+        escaped = q.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')
+        pattern = '%'+escaped+'%'
+        offer_ids = select(Offer.sku_id).where(Offer.tenant_id == user['tenant_id'],or_(Offer.external_sku.ilike(pattern,escape='\\'),Offer.article.ilike(pattern,escape='\\'),func.cast(Offer.barcodes, String).ilike(pattern,escape='\\')))
+        query = query.where(or_(SKU.name.ilike(pattern,escape='\\'),SKU.code.ilike(pattern,escape='\\'),SKU.ean.ilike(pattern,escape='\\'),SKU.id.in_(offer_ids)))
+    count = db.scalar(select(func.count()).select_from(query.subquery()))
+    rows = list(db.scalars(query.order_by(SKU.name,SKU.id).offset(offset).limit(limit)))
+    values = metrics(db,user['tenant_id'],[s.id for s in rows],since,until)
+    can_finance = 'finance.read' in permissions(user)
+    from ..workspace_v2_models import WorkspaceProductDetail
+    details={d.sku_id:d for d in db.scalars(select(WorkspaceProductDetail).where(WorkspaceProductDetail.tenant_id==user['tenant_id'],WorkspaceProductDetail.sku_id.in_([s.id for s in rows])))}
+    items = []
+    for s in rows:
+        item = {k:getattr(s,k) for k in ('id','code','name','category','brand','ean','status','version')}
+        detail=details.get(s.id)
+        item.update(photo_url=detail.photo_url if detail else None,is_bundle=detail.is_bundle if detail else False)
+        item.update(values[s.id])
+        if can_finance:
+            item.update(cost=str(s.cost) if s.cost else None,price=str(s.price) if s.price else None,margin=str(((s.price-s.cost)*100/s.price).quantize(Decimal('.1'))) if s.price and s.cost else None)
+        else:
+            item.pop('revenue',None)
+            for channel in item['channels'].values(): channel.pop('revenue',None)
+        items.append(item)
+    return {'items':items,'total':count,'offset':offset,'limit':limit,'since':str(since),'until':str(until)}
+
+
+def product(db,user,id,since,until):
+    from fastapi import HTTPException
+    sku = db.scalar(select(SKU).where(*sku_predicates(db,context_for_actor(user)),SKU.id == id))
+    if not sku: raise HTTPException(404,'Товар не найден')
+    item = {k:getattr(sku,k) for k in ('id','code','name','category','brand','ean','status','version')}
+    from ..workspace_v2_models import WorkspaceProductDetail
+    detail=db.scalar(select(WorkspaceProductDetail).where(WorkspaceProductDetail.tenant_id==user['tenant_id'],WorkspaceProductDetail.sku_id==sku.id))
+    item.update(photo_url=detail.photo_url if detail else None,is_bundle=detail.is_bundle if detail else False)
+    item.update(metrics(db,user['tenant_id'],[sku.id],since,until)[sku.id])
+    if 'finance.read' in permissions(user):
+        item.update(cost=str(sku.cost) if sku.cost else None,price=str(sku.price) if sku.price else None,margin=str(((sku.price-sku.cost)*100/sku.price).quantize(Decimal('.1'))) if sku.price and sku.cost else None)
+    else:
+        item.pop('revenue',None)
+        for channel in item['channels'].values(): channel.pop('revenue',None)
+    return item
+
+
+def day(db,user):
+    since,until = period()
+    tasks = list(db.scalars(query_visible_tasks(user).where(Task.status.not_in(('done','cancelled'))).order_by(Task.due_at,Task.id).limit(100)))
+    items = [task_dict(t,db,user) for t in tasks]
+    result = {'roles':user['roles'],'tasks':items,'signals':[t for t in items if t['source'] != 'manual'],
+              'decisions':[t for t in items if t['status'] == 'waiting' and t['can_update'] and 'tasks.approve' in permissions(user)],
+              'integrations':source_status(db,user['tenant_id']),'kpis':[],'generated_at':now()}
+    if 'approvals.read' in permissions(user):
+        from ..domains.approvals import approvals
+        result['approvals'] = [a for a in approvals(user,db) if a.get('can_decide')]
+    else: result['approvals'] = []
+    if 'catalog.read' in permissions(user):
+        catalog = products(db,user,since,until,limit=1000)
+        result['kpis'].append({'label':'Товаров в работе','value':str(catalog['total']),'href':'/products'})
+        low = sum(1 for p in catalog['items'] if p['days_stock'] is not None and Decimal(p['days_stock']) < 21)
+        result['kpis'].append({'label':'Заканчиваются','value':str(low),'href':'/supply'})
+        if 'finance.read' in permissions(user):
+            revenue = sum((Decimal(p['revenue']) for p in catalog['items']),Decimal(0))
+            result['kpis'].append({'label':'Выручка за 30 дней','value':str(revenue),'format':'money','href':'/sales','complete':all(p['sales_complete'] for p in catalog['items'])})
+    return result

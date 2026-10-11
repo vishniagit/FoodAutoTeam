@@ -1,0 +1,3 @@
+'use client';
+import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,Tooltip,CartesianGrid,Legend} from 'recharts';
+export function Chart({data}:{data:{day:string;wb:number;ozon:number}[]}){return <div className="fat-chart" role="img" aria-label="Продажи по дням WB и Ozon"><ResponsiveContainer width="100%" height="100%"><LineChart data={data}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="day" tickFormatter={d=>String(d).slice(5)}/><YAxis/><Tooltip/><Legend/><Line type="monotone" dataKey="wb" name="WB" stroke="#8a36b6" dot={false}/><Line type="monotone" dataKey="ozon" name="Ozon" stroke="#2467c0" dot={false}/></LineChart></ResponsiveContainer></div>;}

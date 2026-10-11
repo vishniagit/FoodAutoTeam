@@ -1,0 +1,21 @@
+# v0.44 · реализация истории дизайна
+
+Продолжение исходного15_content_design: снимок каждой новой композиции и версии согласования, отдельные исходное/готовое изображения, замороженный пресет и комментарий. Никакого восстановления отсутствующих прошлых версий.
+
+Prep: отдельные22 SQLite tests passed/1 native-unconfigured skip; actual PostgreSQL1 passed1.30s; Ruff4files0. NEW unmounted frontend18 focused passed1.72s/TS/scopedlint2files0/0. Эти результаты не заменяют проверки реальных writehooks/миграции/подключённого интерфейса.
+
+Интеграция ef44ac902b31 после d29483be7160 подключена. API/Home0.44, рабочая миграция применена без сброса, Alembic check подтвердил отсутствие дрейфа. Capture выполняется в одной транзакции с прежними CAS, render, audit, review tasks и approval execution. Старый проект перед первым будущим изменением получает только observed_current с неизвестными временем и автором исходного действия. Assets остаются insert-only. История25/exact≤64KiB, SHA-chain проверяет выбранный снимок и непосредственного предшественника; не заявляет проверку всей цепочки или повторный хеш PNG.
+
+Проверки подключения: backend101 passed/5 native-unconfigured skips; вся миграционная совместимость152 passed/95 native-unconfigured skips; повторный финальный write/read25 passed/2 skips; отдельный фактический PostgreSQL8 passed. Это разные выборки, их числа не складываются в число уникальных тестов. Root frontend focus81 passed/4 files, typecheck passed, lint166 files0 errors/0 warnings. Общие backend/frontend и production build пока выполняются; полного принятого прогона44 ещё нет.
+
+Нативный PostgreSQL17.11: roundtrip base/head проверил21 неизменяемую таблицу и42 запрещённых UPDATE/DELETE. Restore сверил37 таблиц и отклонил44 запрещённых изменения. Отчёт: artifacts/backups/postgres-test-b186632794ab47c19997af3193168fc5.json; dump300492 bytes, SHA2564f5cae7661c6213d93f3ca4be45dfdd9909b846a4ff73d70fa882cf967cd5222. Обе временные базы удалены с проверкой OID. Реальные рабочие данные не использовались как приёмка.
+
+Далее общий backend-прогон после замораживания44. Новая подготовка TaskTransition45 остаётся standalone metadata/NEW files и не считается реализацией44.
+
+Root общий frontend:730 passed/67 files (82.39s), исключён неподключённый task-transition-workspace будущей45. Production build и встроенная TypeScript-проверка прошли. OpenAPI экспортирован0.44; Ruff main чистый; heuristic secrets scanner0 findings (только текущие текстовые файлы); document coverage107/107 означает лишь совпадение ID требований.
+
+Production-browser проверка существующего проекта «Гранола · студийная карточка», версия3: история открывается только по явному выбору, GET страницыlimit25; снимков прежних композиций нет, это явно показано. Business POST/PUT/PATCH не выполнялись. Console warnings/errors отсутствовали. Desktop1265 и mobile375: scrollWidth равен clientWidth. Скриншоты artifacts/designer-history-v44-production.jpg и designer-history-v44-mobile.jpg; мобильный кадр показывает библиотеку, граница истории подтверждена DOM и desktop кадром. Временная вкладка закрыта, viewport восстановлен. Локальный dev снова запущен на3000 после проверки сборки.
+
+Рабочий SQLite backup artifacts/backups/slimteam-v44-20261006.db, integrity ok, проверен2026-10-06T04:57:08.075805Z; SHA2563beb12afe84446c6fa209d0271612defbce84d531cd674b80e4c52f130926728. Восстановлены26tasks/7SKU/68audit/1designproject/2assets/0newrevisions; старые бизнес-данные не пересозданы, история не заполнена искусственно. Полный backend44 ещё выполняется (исключён будущий tests/test_task_transitions.py).
+
+Итог первого полного backend44:2444 passed/140 skipped/1 failed,1371.25s (22:51), одно прежнее предупреждение Starlette/httpx. Единственная ошибка tests/test_monthly_restore_seed.py ожидала33 таблицы/40 защит после расширения fixture до37/44. Root обновил ожидания и добавил явную проверку observed_current дизайн-снимкаv7 с неизвестными первоначальными автором/временем. Повтор затронутого restore-блока:34 passed1.77s, Ruff чистый. Runtime для исправления не менялся. Чистый повтор всего backend44 отдельно не запускался; нельзя обозначать исходный полный прогон как полностью зелёный. Следующее подключение45 будет проверяться самостоятельным общим прогоном.

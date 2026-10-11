@@ -1,0 +1,26 @@
+/* Scoped workspace controls; global panels intentionally do not supply form styles. */
+.forecast-quality-workspace {display:grid;gap:22px;min-width:0}
+.forecast-quality-workspace .panel {padding:24px;min-width:0}
+.forecast-quality-workspace h2 {margin-bottom:12px}
+.forecast-quality-workspace p {line-height:1.7;margin:12px 0;overflow-wrap:anywhere}
+.forecast-quality-workspace li {line-height:1.7}
+.forecast-quality-workspace label {font-size:13px;font-weight:500;line-height:1.5}
+.forecast-quality-workspace input:not([type=checkbox]),.forecast-quality-workspace select,.forecast-quality-workspace textarea {width:100%;min-width:0;min-height:42px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--dark);padding:10px 12px;font:inherit}
+.forecast-quality-workspace button {min-height:42px;padding:10px 14px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--green);text-align:left;line-height:1.5}
+.forecast-quality-workspace button:hover:not(:disabled) {background:var(--soft)}
+.forecast-quality-workspace form fieldset>button {background:var(--green);color:#fff;border-color:var(--green)}
+.forecast-quality-workspace form fieldset>button:hover:not(:disabled) {background:#1c513c}
+.forecast-quality-workspace input[type=checkbox] {accent-color:var(--green);min-width:16px;min-height:16px}
+.forecast-quality-workspace details {padding:14px;border:1px solid var(--border);border-radius:10px}
+.forecast-quality-workspace summary {cursor:pointer;line-height:1.6}
+.forecast-quality-workspace .table-scroll {max-width:100%;overflow-x:auto}
+@media(max-width:640px) {.forecast-quality-workspace .panel {padding:18px} .forecast-quality-workspace button {width:100%}}
+.forecast-quality-workspace fieldset {display:grid;gap:14px;border:0;padding:0;margin:16px 0;min-width:0}
+.forecast-quality-workspace label {display:grid;gap:6px;min-width:0;margin:12px 0}
+.forecast-quality-workspace input[type=checkbox] {width:auto;margin-right:8px}
+.forecast-quality-workspace button {width:fit-content;max-width:100%;white-space:normal}
+.forecast-quality-workspace .forecast-quality-policy {display:grid;grid-template-columns:minmax(130px,240px) minmax(0,1fr);gap:8px 16px;padding:16px;background:var(--surface-alt,#f6f8fb);border-radius:12px}
+.forecast-quality-workspace .forecast-quality-policy dt {font-weight:600}
+.forecast-quality-workspace .forecast-quality-policy dd {margin:0;overflow-wrap:anywhere}
+.forecast-quality-workspace .panel>p>button {margin-left:12px}
+@media(max-width:600px){.forecast-quality-workspace .forecast-quality-policy{grid-template-columns:1fr;gap:4px}.forecast-quality-workspace .forecast-quality-policy dd{margin-bottom:10px}}

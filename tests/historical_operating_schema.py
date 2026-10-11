@@ -1,0 +1,17 @@
+"""Tables introduced after v60 are outside earlier revision comparisons.
+
+Current-head drift is checked separately without this filter. Older tests keep
+checking every table, column and index belonging to their frozen revision.
+"""
+POST_V60_TABLES = {
+    'discussion_messages', 'discussion_reads',
+    'workspace_signal_rules', 'workspace_order_batches', 'workspace_product_details',
+    'marketplace_accounts', 'marketplace_sync_streams', 'marketplace_sync_jobs',
+    'marketplace_sync_pages', 'marketplace_offers', 'marketplace_facts',
+    'marketplace_expense_imports',
+}
+
+
+def post_v60_object(obj, name, kind):
+    table = name if kind == 'table' else getattr(getattr(obj, 'table', None), 'name', None)
+    return table in POST_V60_TABLES

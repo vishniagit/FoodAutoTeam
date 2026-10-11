@@ -1,0 +1,29 @@
+"""UNAPPLIED template; assign the actual parent/revision at integration GO.
+
+Standalone RACIBase stays outside runtime Base until then. Copy all columns,
+constraints and ix_process_raci_history from raci_models into a normal Alembic
+op.create_table migration before registering metadata. This executable template
+creates the independent exact table/DDL for isolated rehearsal only.
+"""
+from alembic import op
+import sqlalchemy as sa
+from apps.api.raci_models import ProcessRACIRevision
+
+revision='ROOT_ASSIGN_V47_REVISION'
+down_revision='ROOT_ASSIGN_ACTUAL_PARENT'
+branch_labels=None
+depends_on=None
+
+
+def upgrade():
+    ProcessRACIRevision.__table__.create(op.get_bind())
+
+
+def downgrade():
+    bind=op.get_bind()
+    if bind.dialect.name=='postgresql':op.execute('LOCK TABLE process_raci_revisions IN ACCESS EXCLUSIVE MODE')
+    elif bind.dialect.name=='sqlite':op.execute('UPDATE process_raci_revisions SET id=id WHERE 1=0')
+    if bind.scalar(sa.text('SELECT EXISTS(SELECT 1 FROM process_raci_revisions)')):
+        raise RuntimeError('Cannot downgrade populated RACI history')
+    op.drop_table('process_raci_revisions')
+    if bind.dialect.name=='postgresql':op.execute('DROP FUNCTION slim_process_raci_guard()')

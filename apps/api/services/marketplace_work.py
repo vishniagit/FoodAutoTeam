@@ -1,0 +1,535 @@
+"""Durable capture, explicit SKU mapping and honest management reporting."""
+import asyncio
+import hashlib
+import json
+import os
+from collections import defaultdict
+from datetime import date, timedelta, timezone
+from decimal import Decimal
+from uuid import uuid4
+from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy.orm import Session
+from ..models import SKU, now
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceStream as Stream, MarketplaceJob as Job, MarketplacePage as Page, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceExpenseImport as ExpenseImport
+from ..connectors.marketplace_work import CONTRACTS, fetch_page, request_interval
+from ..connectors.marketplace_sales import configured
+from ..connectors.http import ConnectorError, RateLimitError, ResponseError
+from . import marketplace_reports as legacy
+from .operations import exception_task, resolve_task, emit
+
+KINDS = {'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440}
+EXPENSES = {'cost': 'Себестоимость периода', 'commission': 'Комиссии', 'logistics': 'Логистика',
+    'storage': 'Хранение', 'ads': 'Реклама', 'other': 'Прочие расходы товара',
+    'overhead': 'Общие расходы', 'tax': 'Налоги'}
+ACTIVE = ('queued', 'running', 'retry')
+
+
+def digest(payload):
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
+
+
+def instant(value):
+    return value.replace(tzinfo=timezone.utc) if value and value.tzinfo is None else value
+
+
+def configured_tenant():
+    return os.getenv('MARKETPLACE_TENANT_ID', 'demo' if os.getenv('DEMO_MODE') == 'true' else '')
+
+
+def account_key(provider):
+    return os.getenv(provider.upper()+'_ACCOUNT_ID', '').strip() or (os.getenv('OZON_CLIENT_ID', '').strip() if provider == 'ozon' else 'primary') or 'primary'
+
+
+def ensure_accounts(db, tenant):
+    accounts = []
+    for provider in legacy.PROVIDERS:
+        key = account_key(provider)
+        account = db.scalar(select(Account).where(Account.tenant_id == tenant, Account.provider == provider, Account.account_key == key))
+        if not account:
+            account = Account(tenant_id=tenant, provider=provider, account_key=key, label=provider.upper()+' · основной кабинет', secret_ref='env:'+provider)
+            db.add(account); db.flush()
+        accounts.append(account)
+        for kind, minutes in KINDS.items():
+            if not db.scalar(select(Stream).where(Stream.tenant_id == tenant, Stream.account_id == account.id, Stream.kind == kind)):
+                db.add(Stream(tenant_id=tenant, account_id=account.id, kind=kind, interval_minutes=minutes, enabled=False))
+    db.flush()
+    return accounts
+
+
+def enqueue(db, stream, since, until):
+    existing = db.scalar(select(Job).where(Job.tenant_id == stream.tenant_id, Job.stream_id == stream.id, Job.status.in_(ACTIVE)))
+    if existing: return existing, False
+    job = Job(tenant_id=stream.tenant_id, account_id=stream.account_id, stream_id=stream.id,
+              kind=stream.kind, since=since, until=until,
+              next_attempt_at=max(now(), instant(stream.next_request_at)) if stream.next_request_at else now())
+    db.add(job); db.flush()
+    return job, True
+
+
+def public_job(job, provider=None):
+    status = 'queued' if job.status == 'retry' else job.status
+    results = {provider: {'ok': job.status == 'done', **({'error': job.error} if job.error else {})}} if provider and job.status not in ACTIVE else {}
+    return {'id': job.id, 'kind': job.kind, 'since': str(job.since), 'until': str(job.until), 'status': status,
+            'progress': job.error or ('Загрузка завершена' if job.status == 'done' else f'Сохранено страниц: {job.pages}. Продолжит фоновый обработчик.'),
+            'results': results, 'next_attempt_at': instant(job.next_attempt_at),
+            'waiting': job.status in ACTIVE and instant(job.next_attempt_at) > now(), 'pages': job.pages, 'attempts': job.attempts}
+
+
+def schedule(db):
+    tenant = configured_tenant()
+    if not tenant: return
+    accounts = {account.id: account for account in ensure_accounts(db, tenant)}
+    for stream in db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.enabled.is_(True),
+            or_(Stream.next_run_at.is_(None), Stream.next_run_at <= now())).with_for_update()):
+        account = accounts.get(stream.account_id)
+        if not account or not configured(account.provider): continue
+        end = legacy.today()
+        # Initial history is split into <=31-day jobs by moving backwards after
+        # each successful window. Subsequent runs recheck the recent 31 days.
+        start = end
+        if stream.kind in ('sales', 'finance'):
+            history_start = end-timedelta(days=89)
+            done = db.scalars(select(Job).where(Job.tenant_id == tenant, Job.stream_id == stream.id, Job.status == 'done')).all()
+            missing = [history_start+timedelta(days=i) for i in range(90) if not coverage(done, history_start+timedelta(days=i), history_start+timedelta(days=i))]
+            if account.provider == 'wb' and stream.kind == 'sales':
+                # One complete day per job becomes available immediately.
+                # Oldest missing days are rescued before the 90-day boundary.
+                if missing: end = missing[0]
+                else:
+                    recent = [end-timedelta(days=i) for i in range(31)]
+                    end = min(recent, key=lambda day: max(instant(job.updated_at) for job in done if job.since <= day <= job.until))
+                start = end
+            else:
+                if missing: end = missing[-1]
+                start = max(history_start, end-timedelta(days=30))
+        enqueue(db, stream, start, end)
+        stream.next_run_at = now()+timedelta(minutes=stream.interval_minutes)
+
+
+def claim_job(engine):
+    with Session(engine) as db:
+        schedule(db); db.commit()
+        current = now()
+        query = select(Job).where(Job.status.in_(ACTIVE), Job.next_attempt_at <= current,
+            or_(Job.lease_until.is_(None), Job.lease_until <= current)).order_by(Job.next_attempt_at, Job.created_at).limit(20)
+        for job in db.scalars(query):
+            account = db.scalar(select(Account).where(Account.id == job.account_id, Account.tenant_id == job.tenant_id))
+            if not account or job.tenant_id != configured_tenant() or account.account_key != account_key(account.provider): continue
+            if not configured(account.provider) or (account.provider, job.kind) not in CONTRACTS: continue
+            if account.provider == 'ozon' and job.kind == 'stocks' and not job.checkpoint.get('skus'):
+                catalog = db.scalar(select(Job).where(Job.tenant_id == job.tenant_id, Job.account_id == account.id, Job.kind == 'catalog', Job.status == 'done').limit(1))
+                skus = db.scalars(select(Offer.external_sku).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id).order_by(Offer.external_sku)).all()
+                if not catalog or not skus:
+                    job.next_attempt_at = current+timedelta(seconds=60)
+                    job.error = 'Для полного запаса Ozon сначала загрузите весь каталог.'
+                    db.commit(); continue
+                job.checkpoint = {'skus': list(skus), 'offset': 0}
+            token = str(uuid4())
+            # CAS reservations fence concurrent processes on both SQLite and PG.
+            reserved = db.execute(update(Account).where(Account.id == account.id, Account.tenant_id == job.tenant_id,
+                or_(Account.next_request_at.is_(None), Account.next_request_at <= current)).values(
+                next_request_at=current+timedelta(seconds=61 if account.provider == 'wb' else 1)).execution_options(synchronize_session=False))
+            if not reserved.rowcount: db.rollback(); continue
+            # The account reservation serializes the check and lease below.
+            # A cron and the normal worker must not overlap source requests.
+            busy = db.scalar(select(Job.id).where(Job.tenant_id == job.tenant_id,
+                Job.account_id == account.id, Job.status == 'running', Job.lease_until > current).limit(1))
+            stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
+            if busy or not stream or (stream.next_request_at and instant(stream.next_request_at) > current):
+                db.rollback(); continue
+            changed = db.execute(update(Job).where(Job.id == job.id, Job.status.in_(ACTIVE), Job.next_attempt_at <= current,
+                or_(Job.lease_until.is_(None), Job.lease_until <= current)).values(status='running', lease_token=token,
+                lease_until=current+timedelta(seconds=180), attempts=Job.attempts+1).execution_options(synchronize_session=False))
+            if not changed.rowcount: db.rollback(); continue
+            stream.next_request_at = current+timedelta(seconds=request_interval(account.provider, job.kind))
+            db.commit(); db.refresh(job)
+            return {'id': job.id, 'tenant': job.tenant_id, 'provider': account.provider, 'kind': job.kind,
+                    'since': job.since, 'until': job.until, 'checkpoint': job.checkpoint, 'token': token}
+    return None
+
+
+def upsert_offer(db, account, sku, article='', name='', barcodes=None, authoritative=False):
+    if not sku or len(str(sku)) > 120: raise ResponseError('missing_sales_sku')
+    offer = db.scalar(select(Offer).where(Offer.tenant_id == account.tenant_id, Offer.account_id == account.id, Offer.external_sku == str(sku)).with_for_update())
+    if not offer:
+        offer = Offer(tenant_id=account.tenant_id, account_id=account.id, external_sku=str(sku), article=article[:200], name=name[:500], barcodes=barcodes or [])
+        db.add(offer); db.flush()
+    else:
+        changes = {}
+        if article and article[:200] != offer.article: changes['article'] = article[:200]
+        if name and (authoritative or not offer.name) and name[:500] != offer.name: changes['name'] = name[:500]
+        if barcodes is not None and barcodes != offer.barcodes: changes['barcodes'] = barcodes
+        if changes:
+            changed = db.execute(update(Offer).where(Offer.id == offer.id, Offer.tenant_id == offer.tenant_id, Offer.version == offer.version).values(**changes, version=Offer.version+1).execution_options(synchronize_session=False))
+            if not changed.rowcount: raise ResponseError('offer_version_conflict')
+            db.refresh(offer)
+    return offer
+
+
+def normalized_sales(provider, rows, since, until):
+    if provider == 'wb':
+        unique = {}
+        for raw in rows:
+            key = (str(raw.get('saleID')), str(raw.get('nmId')), str(raw.get('barcode', '')))
+            old = unique.get(key)
+            if old is None or str(raw.get('lastChangeDate', '')) >= str(old.get('lastChangeDate', '')): unique[key] = raw
+        for key, raw in unique.items():
+            records = legacy.wb_rows([raw], since, until)
+            for record in records: yield digest(key), record, raw
+    else:
+        unique = {str(raw.get('accrual_id')): raw for raw in rows}
+        for identity, raw in unique.items():
+            if identity in ('None', ''): raise ResponseError('missing_ozon_operation_id')
+            for i, product in enumerate((raw.get('posting') or {}).get('products', [])):
+                records = legacy.ozon_rows([{**raw, 'posting': {'products': [product]}}], since, until)
+                for record in records: yield identity+':'+str(i), record, raw
+
+
+def save_fact(db, job, source_id, sku, day, category, amount, quantity, raw, warehouse=None):
+    fingerprint = digest(raw)
+    fact = db.scalar(select(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == job.account_id,
+        Fact.kind == job.kind, Fact.source_id == source_id))
+    values = dict(external_sku=sku, day=day, category=category, amount=amount, quantity=quantity,
+                  raw=raw, warehouse=warehouse, payload_hash=fingerprint, job_id=job.id)
+    if fact:
+        if fact.payload_hash != fingerprint: fact.revision += 1
+        for key, value in values.items(): setattr(fact, key, value)
+    else: db.add(Fact(tenant_id=job.tenant_id, account_id=job.account_id, kind=job.kind, source_id=source_id, **values))
+
+
+def finish_capture(db, job, account):
+    rows = []
+    for payload in db.scalars(select(Page.payload).where(Page.tenant_id == job.tenant_id, Page.job_id == job.id).order_by(Page.number)):
+        rows.extend(payload)
+        if len(rows) > 1_000_000: raise ResponseError('report_size_limit')
+    if job.kind == 'sales':
+        # No page becomes visible until the complete window passes validation.
+        report = legacy.build_report(account.provider, rows, job.since, job.until)
+        records = list(normalized_sales(account.provider, rows, job.since, job.until))
+        if account.provider == 'ozon':
+            identities = {identity for identity, _, _ in records}
+            for previous in db.scalars(select(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'sales', Fact.day >= job.since, Fact.day <= job.until)):
+                if previous.source_id not in identities: db.delete(previous)
+        for identity, record, raw in records:
+            upsert_offer(db, account, record['sku'], record['article'], record['name'])
+            sign = -1 if record['kind'] == 'return' else 1
+            save_fact(db, job, identity, record['sku'], date.fromisoformat(record['day']), record['kind'],
+                record['amount']*sign, record['quantity']*sign, raw)
+        job.result = {'report': report, 'operations': report['operation_count']}
+        if records:
+            exception_task(db, job.tenant_id, 'marketplace_costs', account.id,
+                f'Подтвердить себестоимость, расходы и сверку выручки {account.label}', 'finance')
+    elif job.kind == 'catalog':
+        for raw in rows:
+            if account.provider == 'wb':
+                upsert_offer(db, account, raw.get('nmID'), str(raw.get('vendorCode') or ''), str(raw.get('title') or ''),
+                    sorted({str(code) for size in raw.get('sizes', []) for code in size.get('skus', [])}), authoritative=True)
+            else:
+                identities = {str(raw['sku'])} if raw.get('sku') else set()
+                identities.update(str(source['sku']) for source in raw.get('sources', []) if source.get('sku'))
+                if not identities: raise ResponseError('missing_sales_sku')
+                for sku in identities: upsert_offer(db, account, sku, str(raw.get('offer_id') or ''), str(raw.get('name') or ''), raw.get('barcodes', []), authoritative=True)
+        from .assortment import import_assortment
+        mapping = import_assortment(db, job.tenant_id)
+        job.result = {'cards': len(rows), 'assortment': mapping}
+    elif job.kind == 'stocks':
+        # A successful full snapshot supersedes the active stock, never failed pages.
+        db.execute(delete(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'stocks'))
+        seen = set()
+        for raw in rows:
+            if account.provider == 'wb':
+                sku, size, warehouse = str(raw.get('nmId') or ''), str(raw.get('chrtId') or ''), str(raw.get('warehouseId') or '')
+                categories = ('quantity', 'inWayToClient', 'inWayFromClient')
+            else:
+                sku, size, warehouse = str(raw.get('sku') or ''), 'fbo', str(raw.get('warehouse_id') or '')
+                categories = tuple(key for key in raw if key.endswith('_stock_count') or key.startswith(('inbound_', 'outbound_')) or key == 'stock_not_being_sold')
+                if 'available_stock_count' not in raw: raise ResponseError('missing_stock_quantity')
+            if not sku or not size or not warehouse: raise ResponseError('invalid_stock_identity')
+            key = (sku, size, warehouse)
+            if key in seen: raise ResponseError('duplicate_stock_row')
+            seen.add(key); upsert_offer(db, account, sku)
+            for category in categories:
+                quantity = raw.get(category)
+                if quantity is None: continue
+                if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 0: raise ResponseError('invalid_stock_quantity')
+                save_fact(db, job, digest([*key, category]), sku, legacy.today(), category, None, quantity, raw, str(raw.get('warehouseName') or raw.get('warehouse_name') or warehouse))
+        job.result = {'rows': len(rows), 'batch_attribution': 'unknown'}
+    elif job.kind == 'finance':
+        for raw in rows:
+            identity = raw.get('rrdId') if account.provider == 'wb' else raw.get('accrual_id')
+            if identity in (None, ''): raise ResponseError('missing_finance_identity')
+            # Preserve every operation and its source dates. Classification and
+            # financial reconciliation are an explicit financier action.
+            day = str(raw.get('rrDate') or raw.get('date') or raw.get('saleDt') or '')[:10]
+            try: parsed = date.fromisoformat(day)
+            except ValueError: raise ResponseError('invalid_finance_date') from None
+            sku = str(raw.get('nmId') or '')
+            save_fact(db, job, str(identity), sku, parsed, 'unclassified', None, None, raw)
+        job.result = {'operations': len(rows), 'classification': 'required'}
+        if rows: exception_task(db, job.tenant_id, 'marketplace_finance', account.id,
+            f'Проверить финансовые операции {account.label} и подтвердить затраты периода', 'finance')
+    for offer in db.scalars(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id, Offer.sku_id.is_(None))):
+        exception_task(db, job.tenant_id, 'marketplace_mapping', offer.id,
+            f'Связать товар {account.provider.upper()}: {offer.name or offer.article or offer.external_sku}', 'product_manager')
+    job.status, job.error, job.lease_token, job.lease_until = 'done', None, None, None
+    db.flush()
+    if job.kind in ('stocks', 'sales'):
+        indicators = stock_indicators(db, job.tenant_id, [account.id])
+        for (_, sku), indicator in indicators.items():
+            ref = account.id+':'+sku
+            if indicator['risk'] == 'depleted':
+                offer = db.scalar(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id, Offer.external_sku == sku))
+                exception_task(db, job.tenant_id, 'marketplace_stockout', ref,
+                    f'Подготовить пополнение {account.provider.upper()}: {offer.name if offer else sku}. Доступный запас исчерпан.', 'buyer')
+            elif indicator['available'] > 0:
+                resolve_task(db, job.tenant_id, 'marketplace_stockout', ref)
+    stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
+    stream.last_success_at, stream.error = now(), None
+    if stream.enabled and job.kind in ('sales', 'finance'):
+        done = db.scalars(select(Job).where(Job.tenant_id == job.tenant_id, Job.stream_id == job.stream_id, Job.status == 'done')).all()
+        end = legacy.today()
+        if not coverage(done, end-timedelta(days=89), end): stream.next_run_at = now()
+    resolve_task(db, job.tenant_id, 'marketplace_sync', stream.id)
+    emit(db, job.tenant_id, 'marketplace.captured', {'job_id': job.id, 'kind': job.kind, 'account_id': account.id})
+
+
+async def process_one(engine, lease):
+    try:
+        if lease['provider'] == 'wb' and lease['kind'] == 'sales' and (legacy.today()-lease['since']).days >= 90:
+            raise ResponseError('wb_history_limit')
+        rows, checkpoint, done = await fetch_page(lease['provider'], lease['kind'], lease['since'], lease['until'], lease['checkpoint'])
+        with Session(engine) as db:
+            job = db.scalar(select(Job).where(Job.id == lease['id'], Job.tenant_id == lease['tenant'], Job.lease_token == lease['token']).with_for_update())
+            if not job: return False
+            # Force a write fence on SQLite as well as a PG row lock before using
+            # any response from a potentially expired worker.
+            if not db.execute(update(Job).where(Job.id == job.id, Job.lease_token == lease['token']).values(updated_at=now())).rowcount: return False
+            if job.pages >= 2000: raise ResponseError('pagination_limit_exceeded')
+            if not done and checkpoint == job.checkpoint: raise ResponseError('pagination_cursor_did_not_advance')
+            if not done and any(value == checkpoint for value in db.scalars(select(Page.next_cursor).where(Page.job_id == job.id, Page.tenant_id == job.tenant_id))):
+                raise ResponseError('pagination_cursor_did_not_advance')
+            db.add(Page(tenant_id=job.tenant_id, job_id=job.id, number=job.pages+1, request_cursor=job.checkpoint,
+                next_cursor=checkpoint, payload=rows, payload_hash=digest(rows)))
+            job.pages += 1; job.checkpoint = checkpoint; job.error = None; db.flush()
+            if done:
+                account = db.scalar(select(Account).where(Account.id == job.account_id, Account.tenant_id == job.tenant_id).with_for_update())
+                finish_capture(db, job, account)
+            else:
+                job.status, job.lease_token, job.lease_until = 'queued', None, None
+                stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
+                stream.error = None
+                job.next_attempt_at = max(now(), instant(stream.next_request_at))
+            db.commit()
+        return True
+    except Exception as error:
+        with Session(engine) as db:
+            job = db.scalar(select(Job).where(Job.id == lease['id'], Job.tenant_id == lease['tenant'], Job.lease_token == lease['token']).with_for_update())
+            if not job: return False
+            terminal = isinstance(error, ResponseError) or (isinstance(error, ConnectorError) and error.status in (401,403,404))
+            job.status = 'failed' if terminal or job.attempts >= 100 else 'retry'
+            delay = 86400 if isinstance(error, ConnectorError) and error.status in (401,403,404) else getattr(error, 'retry_after', min(3600, 30*2**min(job.attempts, 7)))
+            job.error = legacy.error_message(error) if not isinstance(error, ResponseError) else 'Ответ источника не прошёл проверку. Проверьте контракт и доступы; прежние данные сохранены.'
+            job.next_attempt_at = now()+timedelta(seconds=delay)
+            job.lease_token = job.lease_until = None
+            stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
+            stream.error = job.error
+            job.next_attempt_at = max(instant(job.next_attempt_at), instant(stream.next_request_at)) if stream.next_request_at else job.next_attempt_at
+            if terminal: stream.next_run_at = job.next_attempt_at
+            if isinstance(error, RateLimitError):
+                stream.next_request_at = job.next_attempt_at
+                db.execute(update(Account).where(Account.id == job.account_id, Account.tenant_id == job.tenant_id).values(next_request_at=job.next_attempt_at))
+            exception_task(db, job.tenant_id, 'marketplace_sync', stream.id, f'Восстановить загрузку {lease["provider"].upper()} · {job.kind}', 'admin')
+            db.commit()
+        return False
+
+
+def tick(engine):
+    lease = claim_job(engine)
+    if not lease: return {'processed': 0}
+    succeeded = asyncio.run(process_one(engine, lease))
+    return {'processed': 1, 'failed': int(not succeeded)}
+
+
+def coverage(jobs, since, until):
+    intervals = sorted((max(row.since, since), min(row.until, until)) for row in jobs if row.status == 'done' and row.since <= until and row.until >= since)
+    cursor = since
+    for left, right in intervals:
+        if left > cursor: return False
+        cursor = max(cursor, right+timedelta(days=1))
+    return cursor > until
+
+
+def stock_indicators(db, tenant, account_ids):
+    """Observed-sales coverage estimate, never a forecast of unconstrained demand.
+
+    Source stock statuses overlap: only the provider's available field counts.
+    Lack of source/period coverage and stale snapshots explicitly block a risk.
+    """
+    end = legacy.today()-timedelta(days=1); start = end-timedelta(days=27)
+    stock = db.execute(select(Fact.account_id, Fact.external_sku, func.sum(Fact.quantity), func.min(Fact.updated_at)).where(
+        Fact.tenant_id == tenant, Fact.account_id.in_(account_ids), Fact.kind == 'stocks',
+        Fact.category.in_(('quantity', 'available_stock_count'))).group_by(Fact.account_id, Fact.external_sku)).all()
+    jobs = db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id.in_(account_ids), Job.kind == 'sales',
+        Job.status == 'done', Job.since <= end, Job.until >= start)).all()
+    complete = {account: coverage([job for job in jobs if job.account_id == account], start, end) for account in account_ids}
+    sales = {(account, sku): units for account, sku, units in db.execute(select(Fact.account_id, Fact.external_sku, func.sum(Fact.quantity)).where(
+        Fact.tenant_id == tenant, Fact.account_id.in_(account_ids), Fact.kind == 'sales', Fact.category == 'sale',
+        Fact.day >= start, Fact.day <= end).group_by(Fact.account_id, Fact.external_sku))}
+    output = {}
+    for account, sku, available, observed_at in stock:
+        fresh = (now()-instant(observed_at)).total_seconds() <= 7200
+        units = sales.get((account, sku), 0)
+        daily = Decimal(units)/28 if complete.get(account) else None
+        days = Decimal(available)/daily if daily and daily > 0 and fresh else None
+        limitation = 'Недостаточно полных исходных продаж за последние 28 закрытых дней.' if daily is None else 'Снимок запасов старше двух часов.' if not fresh else 'Продаж за период нет; покрытие не определяется.' if not units else 'Оценка по фактическим продажам; дни дефицита и срок поставки не подтверждены.'
+        output[(account, sku)] = {'available': available, 'daily_sales': format(daily, '.2f') if daily is not None else None,
+            'coverage_days': format(days, '.1f') if days is not None else None, 'since': str(start), 'until': str(end),
+            'risk': 'depleted' if fresh and daily and daily > 0 and available == 0 else 'unknown',
+            'status': 'estimate' if days is not None else 'unavailable', 'limitation': limitation}
+    return output
+
+
+def stock_report(db, tenant, account_id=None, q='', offset=0, limit=25, status='available'):
+    query = select(Fact, Offer, Account).join(Account, (Account.id == Fact.account_id)&(Account.tenant_id == Fact.tenant_id)).outerjoin(
+        Offer, (Offer.account_id == Fact.account_id)&(Offer.tenant_id == Fact.tenant_id)&(Offer.external_sku == Fact.external_sku)).where(Fact.tenant_id == tenant, Fact.kind == 'stocks')
+    if account_id: query = query.where(Fact.account_id == account_id)
+    if status == 'available': query = query.where(Fact.category.in_(('quantity', 'available_stock_count')))
+    elif status != 'all': query = query.where(Fact.category == status)
+    if q: query = query.where(or_(Offer.name.ilike('%'+q+'%'), Offer.article.ilike('%'+q+'%'), Fact.external_sku.ilike('%'+q+'%')))
+    rows = db.execute(query.order_by(Account.provider, Fact.external_sku, Fact.warehouse, Fact.category).offset(offset).limit(limit+1)).all()
+    indicators = stock_indicators(db, tenant, {account.id for _, _, account in rows})
+    return {'items': [{'id': fact.id, 'provider': account.provider, 'account': account.label, 'external_sku': fact.external_sku,
+        'name': offer.name if offer else '', 'sku_id': offer.sku_id if offer else None, 'warehouse': fact.warehouse, 'status': fact.category,
+        'quantity': fact.quantity, 'observed_at': fact.updated_at, 'source_id': fact.source_id, 'job_id': fact.job_id,
+        'lot_id': None, 'expiry': None, 'coverage': indicators.get((account.id, fact.external_sku))} for fact, offer, account in rows[:limit]], 'has_more': len(rows)>limit,
+        'batch_attribution': 'Связь с партиями и сроки годности источник не подтверждает.'}
+
+
+def profit_report(db, tenant, since, until, account_id=None):
+    accounts = db.scalars(select(Account).where(Account.tenant_id == tenant, *([Account.id == account_id] if account_id else []))).all()
+    account_ids = {account.id for account in accounts}
+    facts = db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.day >= since, Fact.day <= until, Fact.account_id.in_(account_ids))).all()
+    jobs = db.scalars(select(Job).where(Job.tenant_id == tenant, Job.kind == 'sales', Job.status == 'done', Job.account_id.in_(account_ids), Job.since <= until, Job.until >= since)).all()
+    offers = { (row.account_id, row.external_sku): row for row in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.account_id.in_(account_ids))) }
+    products = {row.id: row for row in db.scalars(select(SKU).where(SKU.tenant_id == tenant))}
+    items = {}; revenue = Decimal(0); gaps = []
+    for fact in facts:
+        offer = offers.get((fact.account_id, fact.external_sku))
+        sku_id = offer.sku_id if offer else None
+        key = sku_id or fact.account_id+':'+fact.external_sku
+        item = items.setdefault(key, {'key': key, 'sku_id': sku_id, 'name': products[sku_id].name if sku_id in products else offer.name if offer else fact.external_sku,
+            'revenue': Decimal(0), 'expenses': Decimal(0), 'units': 0, 'mapping_confirmed': bool(sku_id)})
+        item['revenue'] += fact.amount; revenue += fact.amount
+        item['units'] += fact.quantity * (offer.unit_factor or 1) if sku_id else fact.quantity
+    for account in accounts:
+        if not coverage([job for job in jobs if job.account_id == account.id], since, until):
+            gaps.append({'kind': 'sales', 'account': account.label, 'message': 'Продажи не покрывают весь выбранный период.'})
+    if not accounts: gaps.append({'kind': 'accounts', 'message': 'Кабинеты ещё не подключены.'})
+    if any(not item['mapping_confirmed'] for item in items.values()): gaps.append({'kind': 'mapping', 'message': 'Часть предложений не связана с внутренними товарами.'})
+    imports = db.scalars(select(ExpenseImport).where(ExpenseImport.tenant_id == tenant, ExpenseImport.status == 'confirmed', ExpenseImport.since <= until, ExpenseImport.until >= since)).all()
+    amounts = defaultdict(lambda: Decimal(0)); evidence = []; unallocated = Decimal(0)
+    components = {account.id: set() for account in accounts}; organizational = set()
+    for batch in imports:
+        payload = batch.payload
+        evidence.append({'id': batch.id, 'source': batch.source_note, 'confirmed_by': batch.confirmed_by, 'confirmed_at': batch.confirmed_at, 'version': batch.version})
+        if batch.since <= since and batch.until >= until:
+            target = components.get(payload.get('account_id')) if payload.get('account_id') else organizational
+            if target is not None: target.update(payload.get('complete_components', []))
+        for row in payload['rows']:
+            if not str(since) <= row['day'] <= str(until): continue
+            if account_id and payload.get('account_id') != account_id: continue
+            if payload.get('account_id') and payload['account_id'] not in account_ids: continue
+            amount = Decimal(row['amount']); amounts[row['category']] += amount
+            sku_id = row.get('sku_id')
+            if sku_id:
+                item = items.setdefault(sku_id, {'key': sku_id, 'sku_id': sku_id, 'name': products[sku_id].name,
+                    'revenue': Decimal(0), 'expenses': Decimal(0), 'units': 0, 'mapping_confirmed': True})
+                item['expenses'] += amount
+            elif row['category'] not in ('overhead', 'tax'): unallocated += amount
+    for account in accounts:
+        reconciled = False
+        relevant = sorted((fact for fact in facts if fact.account_id == account.id), key=lambda fact: fact.id)
+        fingerprint = digest([[fact.id, fact.payload_hash] for fact in relevant])
+        for batch in imports:
+            if batch.payload.get('account_id') == account.id and batch.since == since and batch.until == until and batch.payload.get('sales_fingerprint') == fingerprint:
+                reconciled = True
+        if not reconciled: gaps.append({'kind': 'reconciliation', 'account': account.label, 'message': 'Выручка периода не сверена финансистом с исходными документами.'})
+    required = set(EXPENSES)-{'overhead','tax'}
+    for account in accounts:
+        missing = required-components[account.id]
+        if missing: gaps.append({'kind': 'costs', 'account': account.label, 'message': 'Не подтверждена полнота: '+', '.join(EXPENSES[k] for k in sorted(missing))})
+    if not account_id:
+        for component in {'overhead', 'tax'}-organizational: gaps.append({'kind': component, 'message': 'Не подтверждены '+EXPENSES[component].lower()+'.'})
+    if unallocated: gaps.append({'kind': 'allocation', 'message': 'Есть нераспределённые расходы; прибыль отдельных SKU неполна.'})
+    if until == legacy.today(): gaps.append({'kind': 'open_period', 'message': 'Сегодняшний день ещё не закрыт.'})
+    blocking_gaps = [gap for gap in gaps if gap['kind'] != 'allocation']
+    expenses = sum(amounts.values(), Decimal(0))
+    for item in items.values():
+        item['known_result'] = format(item['revenue']-item['expenses'], '.2f')
+        item['profit'] = item['known_result'] if not gaps else None
+        item['revenue'], item['expenses'] = format(item['revenue'], '.2f'), format(item['expenses'], '.2f')
+    return {'since': str(since), 'until': str(until), 'methodology': 'management-v1', 'revenue': format(revenue, '.2f'),
+        'expenses': format(expenses, '.2f'), 'known_result': format(revenue-expenses, '.2f'),
+        'profit': format(revenue-expenses, '.2f') if not blocking_gaps else None, 'status': 'confirmed' if not blocking_gaps else 'incomplete',
+        'components': [{'category': key, 'label': value, 'amount': format(amounts[key], '.2f')} for key, value in EXPENSES.items()],
+        'unallocated': format(unallocated, '.2f'), 'gaps': gaps, 'products': list(items.values()), 'sources': evidence,
+        'sales_sources': [{'job_id': job.id, 'since': str(job.since), 'until': str(job.until), 'loaded_at': job.updated_at} for job in jobs],
+        'revenue_basis': 'WB: цена продавца из статистики; Ozon: дата товарного начисления. Сверка с финансовыми документами обязательна.'}
+
+
+def read_reports(db, tenant, since, until):
+    result = legacy.read_reports(tenant, since, until)
+    from ..workspace_models import ImportBatch
+    for source in result['sources']:
+        account = db.scalar(select(Account).where(Account.tenant_id == tenant, Account.provider == source['provider'], Account.account_key == account_key(source['provider'])))
+        if not account: continue
+        stream = db.scalar(select(Stream).where(Stream.tenant_id == tenant, Stream.account_id == account.id, Stream.kind == 'sales'))
+        deadlines = [instant(value) for value in (account.next_request_at, stream.next_request_at if stream else None) if value]
+        source['next_retry_at'] = max(deadlines).isoformat() if deadlines and max(deadlines)>now() else None
+        jobs = db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id == account.id, Job.kind == 'sales', Job.status == 'done', Job.since <= until, Job.until >= since)).all()
+        if not coverage(jobs, since, until):
+            saved = db.scalar(select(ImportBatch).where(ImportBatch.tenant_id == tenant, ImportBatch.stream == 'marketplace-history:'+account.id, ImportBatch.source_key == str(since)+':'+str(until)))
+            if saved: source['report'] = saved.payload
+            continue
+        facts = db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'sales', Fact.day >= since, Fact.day <= until)).all()
+        offers = {offer.external_sku: offer for offer in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.account_id == account.id))}
+        totals, daily, products = legacy.empty_totals(), {}, {}
+        for fact in facts:
+            offer = offers.get(fact.external_sku)
+            record = {'day': str(fact.day), 'kind': fact.category, 'quantity': abs(fact.quantity), 'amount': abs(fact.amount)}
+            legacy.add(totals, record); legacy.add(daily.setdefault(record['day'], legacy.empty_totals()), record)
+            bucket = products.setdefault(fact.external_sku, {**legacy.empty_totals(), 'sku': fact.external_sku,
+                'name': offer.name if offer else '', 'article': offer.article if offer else ''})
+            legacy.add(bucket, record)
+        source['report'] = {'provider': source['provider'], 'since': str(since), 'until': str(until),
+            'updated_at': max(instant(job.updated_at) for job in jobs).isoformat(), 'notes': legacy.NOTES[source['provider']],
+            'totals': legacy.serialize(totals), 'operation_count': len(facts),
+            'daily': [{'day': day, **legacy.serialize(values)} for day, values in sorted(daily.items())],
+            'products': [legacy.serialize(values) for values in sorted(products.values(), key=lambda row: row['sales_amount']-row['returns_amount'], reverse=True)]}
+    return result
+
+
+def latest_period(db, tenant):
+    row = db.scalar(select(Job).where(Job.tenant_id == tenant, Job.kind == 'sales', Job.status == 'done').order_by(Job.until.desc(), Job.created_at.desc()).limit(1))
+    return {'since': str(row.since), 'until': str(row.until)} if row else legacy.latest_report_period(tenant)
+
+
+def grouped_job(db, tenant, identity):
+    ids = identity.split('~')
+    if len(ids)>2: return None
+    jobs = db.scalars(select(Job).where(Job.id.in_(ids), Job.tenant_id == tenant, Job.kind == 'sales')).all()
+    if len(jobs)!=len(ids): return None
+    accounts = {row.id: row.provider for row in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+    result = public_job(jobs[0]); result['id'] = identity
+    active = [job for job in jobs if job.status in ACTIVE]
+    if active:
+        result['status'] = 'running'
+        result['next_attempt_at'] = min(instant(job.next_attempt_at) for job in active)
+        result['waiting'] = all(public_job(job)['waiting'] for job in active)
+        result['pages'] = sum(job.pages for job in jobs)
+        result['progress'] = ' · '.join(accounts[job.account_id].upper()+': '+public_job(job)['progress'] for job in active)
+    else:
+        success = sum(job.status == 'done' for job in jobs)
+        result['status'] = 'done' if success==len(jobs) else 'partial' if success else 'failed'
+    result['results'] = {accounts[job.account_id]: {'ok': job.status=='done', **({'error': job.error} if job.error else {})} for job in jobs if job.status not in ACTIVE}
+    return result

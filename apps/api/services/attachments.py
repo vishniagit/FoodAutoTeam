@@ -1,0 +1,108 @@
+import base64
+import binascii
+import hashlib
+import re
+import struct
+from fastapi import HTTPException
+from sqlalchemy import select
+from ..models import Task
+from ..sample_models import SupplierSample
+from ..contract_models import SupplierContract
+from ..workspace_models import PurchaseOrder
+from ..security import permissions
+from .task_access import can_work
+
+MAX_BYTES = 5 * 1024 * 1024
+MAX_ENCODED = 4 * ((MAX_BYTES + 2) // 3)
+SPECS = {'sample': (SupplierSample, 'samples'), 'contract': (SupplierContract, 'suppliers'),
+         'quality_claim': (Task, 'procurement')}
+EXTENSIONS = {'application/pdf': ('.pdf',), 'image/png': ('.png',),
+              'image/jpeg': ('.jpg', '.jpeg'), 'text/plain': ('.txt',)}
+
+
+def can_upload(db, user, kind, row):
+    if SPECS[kind][1] + '.write' not in permissions(user): return False
+    if kind == 'contract': return row.status not in {'approved', 'signed'}
+    if kind == 'sample':
+        return row.status not in {'accepted', 'rejected'} and bool(set(user['roles']) & {'head', 'admin', 'product_manager'} or
+            can_work(db, Task(role='buyer', assignee_id=row.assignee_id), user))
+    return row.status not in {'done', 'cancelled'} and can_work(db, row, user)
+
+
+def parent(db, user, kind, identity, write=False):
+    if kind not in SPECS: raise HTTPException(404, 'Тип вложения не найден')
+    model, domain = SPECS[kind]
+    if domain + ('.write' if write else '.read') not in permissions(user): raise HTTPException(403)
+    query = select(model).where(model.id == identity, model.tenant_id == user['tenant_id'])
+    if write: query = query.with_for_update().execution_options(populate_existing=True)
+    row = db.scalar(query)
+    if not row or kind == 'quality_claim' and row.source != 'quality_claim': raise HTTPException(404, 'Объект не найден')
+    if kind == 'quality_claim':
+        linked = db.scalar(select(PurchaseOrder.id).where(PurchaseOrder.id == row.object_ref,
+            PurchaseOrder.tenant_id == user['tenant_id']))
+        if not linked: raise HTTPException(404, 'Заказ претензии не найден')
+    if write and (kind == 'contract' and row.status in {'approved', 'signed'} or
+            kind == 'sample' and row.status in {'accepted', 'rejected'} or
+            kind == 'quality_claim' and row.status in {'done', 'cancelled'}):
+        raise HTTPException(422, 'Объект завершён или утверждён; новые вложения недоступны')
+    if write and not can_upload(db, user, kind, row): raise HTTPException(403, 'Вложения добавляет ответственный сотрудник')
+    return row
+
+
+def validate_jpeg(data):
+    if not data.startswith(b'\xff\xd8') or not data.endswith(b'\xff\xd9'): raise ValueError()
+    pos = 2; found_frame = found_scan = False
+    while pos < len(data):
+        if data[pos] != 255: raise ValueError()
+        while pos < len(data) and data[pos] == 255: pos += 1
+        if pos >= len(data): raise ValueError()
+        marker = data[pos]; pos += 1
+        if marker == 0xd9:
+            if pos != len(data) or not found_frame or not found_scan: raise ValueError()
+            return
+        if marker in (0, 0xd8) or 0xd0 <= marker <= 0xd7: raise ValueError()
+        size = int.from_bytes(data[pos:pos+2], 'big')
+        if size < 2 or pos + size > len(data): raise ValueError()
+        segment = data[pos+2:pos+size]; pos += size
+        if marker in (0xc0, 0xc1, 0xc2):
+            if len(segment) < 6: raise ValueError()
+            depth, height, width, components = struct.unpack('>BHHB', segment[:6])
+            if depth != 8 or not 1 <= width <= 4096 or not 1 <= height <= 4096 or width*height > 4000000 or components not in (1, 3, 4) or len(segment) != 6+components*3: raise ValueError()
+            found_frame = True
+        if marker == 0xda:
+            if not found_frame or len(segment) < 6 or len(segment) != 1+segment[0]*2+3: raise ValueError()
+            found_scan = True
+            while pos < len(data):
+                if data[pos] != 255: pos += 1; continue
+                start = pos
+                while pos < len(data) and data[pos] == 255: pos += 1
+                if pos >= len(data): raise ValueError()
+                if data[pos] == 0 or 0xd0 <= data[pos] <= 0xd7: pos += 1; continue
+                pos = start; break
+    raise ValueError()
+
+
+def decode_file(name, mime, encoded):
+    if name != name.strip() or not name or any(c in name for c in '/\\:') or any(ord(c) < 32 or c in '\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069' for c in name):
+        raise HTTPException(422, 'Нужно имя файла без пути и управляющих символов')
+    if mime not in EXTENSIONS or not name.lower().endswith(EXTENSIONS[mime]): raise HTTPException(422, 'Тип и расширение файла должны совпадать: PDF, PNG, JPEG или TXT')
+    if len(encoded) > MAX_ENCODED: raise HTTPException(413, 'Файл превышает 5 МБ')
+    try: data = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError): raise HTTPException(422, 'Некорректный base64')
+    if not data or len(data) > MAX_BYTES: raise HTTPException(413 if data else 422, 'Нужен непустой файл до 5 МБ')
+    try:
+        if mime == 'image/png':
+            from ..domains.design import png_info
+            png_info(data)
+        elif mime == 'image/jpeg': validate_jpeg(data)
+        elif mime == 'application/pdf':
+            if not re.match(rb'%PDF-(?:1\.[0-7]|2\.0)[\r\n]', data) or not data.rstrip().endswith(b'%%EOF') or not re.search(rb'/Type\s*/Catalog\b', data): raise ValueError()
+            offsets = re.findall(rb'startxref\s+(\d+)\s+%%EOF', data)
+            if not offsets: raise ValueError()
+            offset = int(offsets[-1])
+            if offset >= len(data) or not (data[offset:].startswith(b'xref') or re.match(rb'\d+\s+\d+\s+obj', data[offset:])): raise ValueError()
+        else:
+            text = data.decode('utf-8')
+            if any(ord(c) < 32 and c not in '\t\n\r' for c in text) or re.match(r'\s*(?:<!doctype\s+html|<html|<svg)', text, re.I): raise ValueError()
+    except (ValueError, UnicodeError, struct.error): raise HTTPException(422, 'Содержимое не соответствует заявленному формату')
+    return data, hashlib.sha256(data).hexdigest()

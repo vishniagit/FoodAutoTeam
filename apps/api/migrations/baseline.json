@@ -1,0 +1,65 @@
+{
+  "audit": [
+    "actor",
+    "action",
+    "detail",
+    "id",
+    "tenant_id",
+    "created_at",
+    "updated_at"
+  ],
+  "demo_sessions": [
+    "token_hash",
+    "role",
+    "expires_at"
+  ],
+  "login_states": [
+    "state_hash",
+    "verifier",
+    "nonce",
+    "expires_at"
+  ],
+  "oidc_sessions": [
+    "token_hash",
+    "subject",
+    "tenant_id",
+    "roles",
+    "expires_at"
+  ],
+  "rules": [
+    "kind",
+    "enabled",
+    "threshold",
+    "id",
+    "tenant_id",
+    "created_at",
+    "updated_at"
+  ],
+  "skus": [
+    "code",
+    "name",
+    "category",
+    "stock",
+    "price",
+    "cost",
+    "channels",
+    "id",
+    "tenant_id",
+    "created_at",
+    "updated_at"
+  ],
+  "tasks": [
+    "title",
+    "role",
+    "status",
+    "priority",
+    "source",
+    "object_ref",
+    "due_at",
+    "version",
+    "id",
+    "tenant_id",
+    "created_at",
+    "updated_at"
+  ]
+}

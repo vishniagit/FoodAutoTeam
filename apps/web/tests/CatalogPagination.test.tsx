@@ -1,0 +1,33 @@
+import {act,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {beforeEach,describe,expect,it,vi} from 'vitest';
+import {api} from '../lib/api';
+import {Catalog} from '../components/Catalog';
+import type {User,SKU} from '../lib/types';
+vi.mock('../lib/api',()=>({api:vi.fn()}));
+vi.mock('../components/CatalogExport',()=>({CatalogExport:({items}:{items:SKU[]})=><div data-testid="export-selection">{items.map(row=>row.id+':v'+row.version).join(',')}</div>}));
+const user:User={roles:['head'],permissions:['catalog.read','catalog.write'],role_names:{},demo:false};
+const sku=(id='a',version=3):SKU=>({id,version,code:'SKU-'+id.toUpperCase(),name:'Товар '+id,category:'Еда',brand:'Brand',ean:null,price:'999999999999.99',cost:'1.00',stock:0,channels:[],status:'draft'});
+const page=(items=[sku()],next_cursor:string|null=null)=>({items,next_cursor,has_more:!!next_cursor,as_of:'2026-10-06T06:00:00Z'});
+function deferred<T>(){let resolve!:(value:T)=>void;const promise=new Promise<T>(done=>{resolve=done;});return {promise,resolve};}
+beforeEach(()=>{vi.mocked(api).mockReset();vi.mocked(api).mockResolvedValue(page());});
+describe('bounded catalog pages',()=>{
+ it('loads only server-filtered pages and resets cursor/export selection on search or status changes',async()=>{
+  vi.mocked(api).mockImplementation(async(path)=>path.includes('cursor=')?page([sku('b',7)]):page([sku()],'opaque+/='));render(<Catalog user={user} refresh={async()=>{}} notify={()=>{}}/>);await screen.findByText('Товар a');expect(vi.mocked(api)).toHaveBeenCalledWith('/catalog-page?limit=25');expect(screen.getByTestId('export-selection').textContent).toBe('');fireEvent.click(screen.getByLabelText('Выбрать для XLSX SKU-A'));expect(screen.getByTestId('export-selection').textContent).toBe('a:v3');fireEvent.click(screen.getByRole('button',{name:'Следующие товары'}));await screen.findByText('Товар b');expect(vi.mocked(api)).toHaveBeenCalledWith('/catalog-page?limit=25&cursor=opaque%2B%2F%3D');expect(screen.queryByText('Товар a')).toBeNull();expect(screen.getByTestId('export-selection').textContent).toBe('');
+  fireEvent.change(screen.getByLabelText('Поиск товара'),{target:{value:'SKU + чай'}});fireEvent.click(screen.getByRole('button',{name:'Найти товары'}));await waitFor(()=>expect(vi.mocked(api)).toHaveBeenCalledWith('/catalog-page?limit=25&q=SKU+%2B+%D1%87%D0%B0%D0%B9'));fireEvent.click(screen.getByRole('button',{name:'В архиве'}));await waitFor(()=>expect(vi.mocked(api)).toHaveBeenCalledWith('/catalog-page?limit=25&status=archived&q=SKU+%2B+%D1%87%D0%B0%D0%B9'));expect(vi.mocked(api).mock.calls.some(call=>call[0]==='/catalog')).toBe(false);
+ });
+ it('never claims a pending page is empty and ignores late previous-filter or user pages',async()=>{
+  const old=deferred<ReturnType<typeof page>>();vi.mocked(api).mockImplementation(async(path)=>path==='/catalog-page?limit=25'?old.promise:page([sku('current')]));const view=render(<Catalog user={user} refresh={async()=>{}} notify={()=>{}}/>);expect(screen.getByText('Загрузка страницы каталога…')).toBeTruthy();expect(screen.queryByText(/Товары не найдены/)).toBeNull();fireEvent.click(screen.getByRole('button',{name:'Утверждён'}));await screen.findByText('Товар current');await act(async()=>old.resolve(page([sku('old')])));expect(screen.queryByText('Товар old')).toBeNull();view.rerender(<Catalog user={{...user,permissions:[]}} refresh={async()=>{}} notify={()=>{}}/>);expect(screen.getByText('Нет доступа к каталогу.')).toBeTruthy();expect(screen.queryByText('Товар current')).toBeNull();
+ });
+ it('selects at most the loaded 25 rows for export and preserves exact decimal prices',async()=>{
+  vi.mocked(api).mockResolvedValue(page(Array.from({length:30},(_,i)=>sku(String(i)))));render(<Catalog user={user} refresh={async()=>{}} notify={()=>{}}/>);await screen.findByText('25 товаров на странице');expect(screen.getAllByRole('checkbox')).toHaveLength(25);expect(screen.getAllByText(/999\s999\s999\s999,99 ₽/)).toHaveLength(25);fireEvent.click(screen.getByRole('button',{name:'Выбрать всю страницу для XLSX'}));expect(screen.getByTestId('export-selection').textContent?.split(',')).toHaveLength(25);expect(screen.getByText(/Остальные страницы и весь результат поиска не включаются автоматически/)).toBeTruthy();
+ });
+ it('retains CAS editing and does not notify a new view after a delayed old save',async()=>{
+  const saved=deferred<object>(),notify=vi.fn(),refresh=vi.fn();vi.mocked(api).mockImplementation(async(path,method)=>method==='PUT'?saved.promise:page([sku(path.includes('status=archived')?'archived':'a')]));render(<Catalog user={user} refresh={refresh} notify={notify}/>);await screen.findByText('Товар a');fireEvent.click(screen.getByRole('button',{name:'Редактировать SKU-A'}));fireEvent.click(screen.getByRole('button',{name:'Сохранить товар'}));await waitFor(()=>expect(vi.mocked(api)).toHaveBeenCalledWith('/catalog/a','PUT',expect.objectContaining({version:3,code:'SKU-A',price:'999999999999.99'})));fireEvent.click(screen.getByRole('button',{name:'В архиве'}));await screen.findByText('Товар archived');await act(async()=>saved.resolve({}));expect(notify).not.toHaveBeenCalled();expect(refresh).toHaveBeenCalledTimes(1);expect(screen.queryByRole('dialog')).toBeNull();
+ });
+ it('invalidates dependent choices after a successful mutation even when reloading the page fails',async()=>{
+  const refresh=vi.fn().mockResolvedValue(undefined);let updated=false;vi.mocked(api).mockImplementation(async(_path,method)=>{if(method==='PUT'){updated=true;return {};}if(updated)throw new Error('Обновление списка недоступно');return page();});render(<Catalog user={user} refresh={refresh} notify={()=>{}}/>);await screen.findByText('Товар a');fireEvent.click(screen.getByRole('button',{name:'Редактировать SKU-A'}));fireEvent.click(screen.getByRole('button',{name:'Сохранить товар'}));await screen.findByRole('alert');expect(refresh).toHaveBeenCalledTimes(1);expect(screen.getByRole('alert').textContent).toContain('Обновление списка недоступно');
+ });
+ it('shows a readable page failure and retries only the same bounded query',async()=>{
+  vi.mocked(api).mockRejectedValueOnce(new Error('Страница недоступна')).mockResolvedValue(page());render(<Catalog user={user} refresh={async()=>{}} notify={()=>{}}/>);await screen.findByRole('alert');expect(screen.queryByText(/Товары не найдены/)).toBeNull();fireEvent.click(screen.getByRole('button',{name:'Повторить загрузку каталога'}));await screen.findByText('Товар a');expect(vi.mocked(api).mock.calls.map(call=>call[0])).toEqual(['/catalog-page?limit=25','/catalog-page?limit=25']);
+ });
+});

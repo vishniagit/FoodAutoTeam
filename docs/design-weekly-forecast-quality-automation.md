@@ -1,0 +1,23 @@
+# Explicit weekly forecast-quality schedule (v43 integration)
+
+This extends the v42 manual evaluator with a separate, opt-in internal job. Release acceptance is reported separately in operations/testing documents; these implementation details do not establish company acceptance, external account completeness or production readiness.
+
+## Independent consent and source identity
+
+The mutable `forecast_quality_jobs` row is unique by tenant/SKU/exact demand-scope hash. `auto_enabled` defaults false and is separate from the existing manual threshold policy's `enabled` field. Creating/updating a job requires automation.write and procurement.read, an exact configuration version and the current manual policy version plus a manually supplied schedule source note. Enabling is rejected while the manual policy is missing or disabled. Configuration never changes its threshold, sample count or manual enabled state. A later manual disable blocks background execution without silently changing either switch.
+
+Schedule weekday0–6 and minute0–1439 are interpreted in the current supported tenant business calendar (UTC or Europe/Moscow). The explicit schedule save freezes calendar version and timezone. A later calendar change, including first calendar creation, blocks execution until the operator explicitly re-saves the schedule. Each evidence snapshot retains its actual business timezone. The immutable delivery unique key is tenant/SKU/scope_hash/closed-Monday week_start, independent of policy or job revisions, so reconfiguration does not repeat a delivered week. Only the previous closed week is captured; the worker does not invent or backfill older unsaved forecasts.
+
+## Bounded and atomic execution
+
+The worker defaults to10 candidate jobs, accepts1–25, and applies an oldest-attempt-first one-hour cooldown. A cooperative time budget (default10, range1–30seconds) is checked between jobs. This is not a guaranteed whole-stage wall-clock deadline. PostgreSQL applies1second lock and5second per-statement timeouts; SQLite uses a1second contention timeout that is restored before connection reuse. Source rows/JSON keep the existing evaluator caps. Failed job bookkeeping uses a separate bounded timestamp CAS, without restoring any failed business effects or overwriting concurrent configuration.
+
+One job transaction freezes source writes, locks the current manual policy then job in the same order as configuration, rechecks auto/manual switches, calendar identity, version and prior attempt, and claims the current closed week. Existing shared source SHARE locks and SQLite BEGIN IMMEDIATE preserve captured source coherence. Evidence, immutable delivery reference, one head-only internal Notification and sanitized audit metadata commit together; failure rolls all four business effects back. A previously delivered period returns already_delivered without recalculation or a new notification. A stale candidate is skipped. Worker-cycle failure is isolated from scheduler, event delivery, scanners, digests and sales signals.
+
+`forecast_quality_job_deliveries` is append-only through ORM and SQLite/PostgreSQL direct SQL guards. Downgrade refuses configured jobs or delivered evidence before any destructive DDL. The report's exact pure calculation remains unchanged and can be replayed from its frozen evidence. The scheduled evidence envelope declares origin=scheduled_weekly_job and auto_schedule_used=true; the pure report's automation_active=false means the pure evaluator itself does not schedule work, not that this envelope was manually captured.
+
+## Read and privacy contract
+
+GET/PUT `/forecast-quality/{sku_id}/automation` expose flat exact-scope configuration and current manual/calendar blocking state. GET `/{sku_id}/automation/history` is25 by default (maximum100), uses actor/scope-bound keyset bookmarks and metadata-only SQL. Exact `/forecast-quality/automation-deliveries/{id}` checks tenant/SKU/scope/week/policy-version/source-hash binding to the referenced evidence and returns its sanitized report plus currentness. No source raw rows, scenario inputs, actor identities or financial columns are returned.
+
+The fixed head notification contains only a generic review title and an evidence UUID. It contains no account labels, source text, task/customer names, monetary values, reliability numbers or fabricated completion claims. The underlying report can remain insufficient_data with weekly_unreliable=null; missing, censored, zero-actual or unsaved historical sources never become a good forecast flag. No external messages, provider calls, marketplace writes, automatic procurement changes or savings claims occur.

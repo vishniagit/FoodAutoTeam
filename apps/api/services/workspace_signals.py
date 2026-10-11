@@ -1,0 +1,100 @@
+"""Conservative signals from complete loaded facts; observe never mutates tasks."""
+from datetime import timedelta
+from decimal import Decimal, ROUND_CEILING
+from sqlalchemy import select, update, or_, and_, func
+from sqlalchemy.orm import Session
+from ..models import SKU, Task, now
+from ..workspace_v2_models import WorkspaceSignalRule as Rule
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceStream as Stream, MarketplaceJob as Job
+from ..workspace_models import Review
+from .marketplace_work import coverage
+from .workspace_v2 import metrics, period
+from .operations import exception_task, resolve_task
+from .audit import log
+from .sla import utc
+
+CATALOG = {
+    'S1':{'name':'Товар заканчивается','role':'buyer','config':{'days':21,'lead_days':0}},
+    'S2':{'name':'Нет остатка на маркетплейсе','role':'logistician','config':{}},
+    'S3':{'name':'Падение продаж','role':'marketplace_manager','config':{'drop_percent':30}},
+    'S6':{'name':'Низкая оценка в отзыве','role':'marketplace_manager','config':{'rating':3}},
+    'S8':{'name':'Предложение без товара','role':'product_manager','config':{}},
+    'S13':{'name':'Ошибка подключения','role':'admin','config':{}},
+}
+
+
+def candidates(db,rule,instant):
+    tenant=rule.tenant_id;code=rule.code;active={};known=set()
+    if code in ('S1','S2','S3'):
+        start,end=period(until=utc(instant).date())
+        skus=list(db.scalars(select(SKU).where(SKU.tenant_id==tenant,SKU.status=='active')))
+        values=metrics(db,tenant,[s.id for s in skus],start,end)
+        if code=='S3':
+            recent=metrics(db,tenant,[s.id for s in skus],end-timedelta(days=6),end)
+            previous=metrics(db,tenant,[s.id for s in skus],end-timedelta(days=13),end-timedelta(days=7))
+        for sku in skus:
+            m=values[sku.id]
+            if code=='S1':
+                if m['days_stock'] is None or not m['unit_factor_confirmed']:continue
+                known.add(sku.id);threshold=rule.config['days']+rule.config['lead_days']
+                if Decimal(m['days_stock']) < threshold:
+                    count=max(0,int((Decimal(m['units'])*threshold/30-Decimal(m['stock'])).to_integral_value(rounding=ROUND_CEILING)))
+                    active[sku.id]=f'Заказать {sku.name}: рекомендуется {count} шт.'
+            elif code=='S3':
+                a,b=recent[sku.id],previous[sku.id]
+                if not a['sales_complete'] or not b['sales_complete']:continue
+                known.add(sku.id)
+                if b['units']>0 and Decimal(a['units'])*100 <= Decimal(b['units'])*(100-rule.config['drop_percent']):
+                    active[sku.id]=f'Проверить падение продаж: {sku.name}. Цена, остаток, рейтинг, реклама.'
+        if code=='S2':
+            accounts={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
+            jobs=list(db.scalars(select(Job).where(Job.tenant_id==tenant,Job.kind=='sales',Job.status=='done',Job.since<=end,Job.until>=start)))
+            sales={(a,s):q for a,s,q in db.execute(select(Fact.account_id,Fact.external_sku,func.sum(Fact.quantity)).where(Fact.tenant_id==tenant,Fact.kind=='sales',Fact.category=='sale',Fact.day>=start,Fact.day<=end).group_by(Fact.account_id,Fact.external_sku))}
+            for a,s,w,q in db.execute(select(Fact.account_id,Fact.external_sku,Fact.warehouse,func.sum(Fact.quantity)).where(Fact.tenant_id==tenant,Fact.kind=='stocks',Fact.updated_at>=instant-timedelta(hours=25),Fact.category.in_(('quantity','available_stock_count'))).group_by(Fact.account_id,Fact.external_sku,Fact.warehouse)):
+                if a not in accounts or not coverage([j for j in jobs if j.account_id==a],start,end):continue
+                ref=a+':'+s+':'+(w or '');known.add(ref)
+                if q==0 and sales.get((a,s),0)>0:active[ref]=f'Пополнить {accounts[a].provider.upper()} {w or "склад"}: товар {s}'
+    elif code=='S6':
+        for r in db.scalars(select(Review).where(Review.tenant_id==tenant)):
+            known.add(r.id)
+            if r.rating<=rule.config['rating'] and r.status not in ('answered','published','closed'):
+                active[r.id]=f'Ответить на отзыв {r.rating}★: {r.text[:100]}'
+    elif code=='S8':
+        for o in db.scalars(select(Offer).where(Offer.tenant_id==tenant)):
+            known.add(o.id)
+            if not o.sku_id:active[o.id]=f'Сопоставить товар: {o.name or o.article or o.external_sku}'
+    elif code=='S13':
+        for s in db.scalars(select(Stream).where(Stream.tenant_id==tenant)):
+            known.add(s.id)
+            if s.error:active[s.id]='Исправить подключение: проверьте доступ и категории ключа в настройках интеграций'
+    return active,known
+
+
+def run(db,rule,instant=None):
+    instant=instant or now();active,known=candidates(db,rule,instant)
+    created=closed=0;source={'S8':'marketplace_mapping','S13':'marketplace_sync'}.get(rule.code,'v2.'+rule.code.lower())
+    if rule.mode=='active':
+        tasks=list(db.scalars(select(Task).where(Task.tenant_id==rule.tenant_id,Task.source==source,Task.status.not_in(('done','cancelled')))))
+        existing={t.object_ref for t in tasks}
+        for ref,title in active.items():
+            if ref not in existing:
+                exception_task(db,rule.tenant_id,source,ref,title,CATALOG[rule.code]['role']);created+=1
+        for ref in existing-active.keys():
+            if ref in known:resolve_task(db,rule.tenant_id,source,ref);closed+=1
+    result={'signals':len(active),'created':created,'closed':closed,'external_writes':0,'mode':rule.mode}
+    rule.last_run_at=instant;rule.last_result=result
+    log(db,{'id':'system:workspace-signals','tenant_id':rule.tenant_id},'workspace.signals_evaluated',{'code':rule.code,**result})
+    return result
+
+
+def tick(engine,instant=None):
+    instant=instant or now();cutoff=instant-timedelta(minutes=30);processed=0
+    with Session(engine) as db:
+        ids=list(db.scalars(select(Rule.id).where(Rule.mode!='disabled',or_(Rule.last_run_at.is_(None),Rule.last_run_at<=cutoff)).limit(100)))
+    for id in ids:
+        with Session(engine) as db:
+            if engine.dialect.name=='sqlite':db.execute(update(Rule).where(False).values(version=Rule.version))
+            rule=db.scalar(select(Rule).where(Rule.id==id).with_for_update(skip_locked=True))
+            if not rule or rule.mode=='disabled' or rule.last_run_at and utc(rule.last_run_at)>utc(cutoff):continue
+            run(db,rule,instant);db.commit();processed+=1
+    return {'processed':processed,'external_writes':0}

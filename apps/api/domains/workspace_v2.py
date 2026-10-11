@@ -1,0 +1,301 @@
+"""New workspace API, preserving existing domain write contracts."""
+from datetime import date
+from decimal import Decimal
+from uuid import UUID
+from typing import Literal
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import and_, select, update, func
+from sqlalchemy.exc import IntegrityError
+from ..security import db_session, require, permissions
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact
+from ..models import SKU, Task
+from ..workspace_models import Supplier, PurchaseOrder
+from ..services import workspace_v2 as read
+from ..services.assortment import suggestions
+from ..services.operations import claim, resolve_task
+from ..services.audit import log
+from ..services.task_visibility import query_visible_tasks
+from ..services.task_presenter import task_dict
+from ..services.access_scope_guard import sku_predicates,context_for_actor
+
+from ..workspace_v2_schemas import ProductPage,ProductView
+
+router = APIRouter(prefix='/v2',tags=['workspace-v2'])
+
+@router.get('/products',response_model=ProductPage,response_model_exclude_unset=True)
+def products(q:str=Query('',max_length=120),status:Literal['active','draft','archived','']='active',offset:int=Query(0,ge=0),limit:int=Query(100,ge=1,le=1000),since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
+    start,end=read.period(since,until)
+    return read.products(db,user,start,end,q=q,status=status,offset=offset,limit=limit)
+
+@router.get('/products/unmatched')
+def unmatched(offset:int=Query(0,ge=0),limit:int=Query(50,ge=1,le=100),user=Depends(require('catalog.read')),db=Depends(db_session)):
+    rows=db.execute(select(Offer,Account.provider).join(Account,and_(Account.id==Offer.account_id,Account.tenant_id==Offer.tenant_id)).where(Offer.tenant_id==user['tenant_id'],Offer.sku_id.is_(None)).order_by(Offer.id).offset(offset).limit(limit+1)).all()
+    skus=list(db.scalars(select(SKU).where(SKU.tenant_id==user['tenant_id'],SKU.status!='archived')))
+    return {'items':[{'id':o.id,'provider':provider,'article':o.article,'name':o.name,'external_sku':o.external_sku,'barcodes':o.barcodes,'version':o.version,'suggestions':suggestions(o,skus)} for o,provider in rows[:limit]],'has_more':len(rows)>limit}
+
+class LinkOffer(BaseModel):
+    sku_id:str
+    version:int=Field(ge=1)
+    unit_factor:int=Field(ge=1,le=10000)
+    packaging:Literal['single','pack','bundle']='single'
+
+@router.patch('/products/unmatched/{offer_id}')
+def link(offer_id:str,body:LinkOffer,user=Depends(require('catalog.write')),db=Depends(db_session)):
+    offer=db.scalar(select(Offer).where(Offer.tenant_id==user['tenant_id'],Offer.id==offer_id).with_for_update())
+    sku=db.scalar(select(SKU).where(SKU.tenant_id==user['tenant_id'],SKU.id==body.sku_id,SKU.status!='archived'))
+    if not offer or not sku:raise HTTPException(404,'Товар или предложение не найдено')
+    if offer.version!=body.version:raise HTTPException(409,'Связь уже изменена. Обновите страницу')
+    claim(db,offer,body.version)
+    offer.sku_id=sku.id;offer.unit_factor=body.unit_factor;offer.packaging=body.packaging;offer.confirmed_by=user['id']
+    resolve_task(db,user['tenant_id'],'marketplace_mapping',offer.id)
+    log(db,user,'assortment.offer_confirmed',{'offer_id':offer.id,'sku_id':sku.id,'unit_factor':body.unit_factor})
+    db.commit()
+    return {'ok':True,'version':offer.version}
+
+@router.get('/products/{sku_id}/summary',response_model=ProductView,response_model_exclude_unset=True)
+def summary(sku_id:str,since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
+    start,end=read.period(since,until);item=read.product(db,user,sku_id,start,end)
+    offers=db.execute(select(Offer,Account.provider).join(Account,and_(Account.id==Offer.account_id,Account.tenant_id==Offer.tenant_id)).where(Offer.tenant_id==user['tenant_id'],Offer.sku_id==sku_id)).all()
+    item['offers']=[{'id':o.id,'provider':p,'external_sku':o.external_sku,'article':o.article,'barcodes':o.barcodes,'unit_factor':o.unit_factor,'packaging':o.packaging,'confirmed_by':o.confirmed_by,'version':o.version} for o,p in offers]
+    item['tasks']=[task_dict(t,db,user) for t in db.scalars(query_visible_tasks(user).where(Task.object_ref==sku_id,Task.status.not_in(('done','cancelled'))))] if 'tasks.read' in permissions(user) else []
+    return item
+
+@router.get('/products/{sku_id}/{tab}')
+def product_tab(sku_id:str,tab:Literal['data','channels','sales','stock','history'],since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
+    start,end=read.period(since,until);item=read.product(db,user,sku_id,start,end)
+    if tab=='data':
+        from ..core_field_provenance_models import CoreFieldProvenance
+        from ..workspace_models import BundleComponent
+        components=[{'component_id':c.component_id,'name':name,'quantity':c.quantity} for c,name in db.execute(select(BundleComponent,SKU.name).join(SKU,and_(SKU.id==BundleComponent.component_id,SKU.tenant_id==BundleComponent.tenant_id)).where(BundleComponent.tenant_id==user['tenant_id'],BundleComponent.bundle_id==sku_id,*sku_predicates(db,context_for_actor(user))))]
+        return {'product':item,'components':components,'provenance':[{'field':p.field_key,'source':p.source_system,'updated_at':p.updated_at,'current':p.sku_version==item['version']} for p in db.scalars(select(CoreFieldProvenance).where(CoreFieldProvenance.tenant_id==user['tenant_id'],CoreFieldProvenance.sku_id==sku_id))]}
+    if tab=='channels':return summary(sku_id,since,until,user,db)['offers']
+    if tab=='history':
+        if 'audit.read' not in permissions(user):raise HTTPException(403,'Нет права просматривать историю изменений')
+        from ..core_field_provenance_models import CoreFieldHistory
+        return [{'id':r.id,'field':r.field_key,'version':r.version,'created_at':r.created_at,'source':r.source_system} for r in db.scalars(select(CoreFieldHistory).where(CoreFieldHistory.tenant_id==user['tenant_id'],CoreFieldHistory.sku_id==sku_id).order_by(CoreFieldHistory.created_at.desc()).limit(100))]
+    query=select(Fact,Account.provider).join(Offer,and_(Offer.tenant_id==Fact.tenant_id,Offer.account_id==Fact.account_id,Offer.external_sku==Fact.external_sku)).join(Account,and_(Account.id==Fact.account_id,Account.tenant_id==Fact.tenant_id)).where(Fact.tenant_id==user['tenant_id'],Offer.sku_id==sku_id,Fact.kind==('stocks' if tab=='stock' else 'sales'))
+    if tab=='sales':query=query.where(Fact.day>=start,Fact.day<=end)
+    daily=[]
+    if tab=='sales':
+        sums=query.with_only_columns(Fact.day,Account.provider,func.sum(Fact.quantity*func.coalesce(Offer.unit_factor,1))).where(Fact.category=='sale').group_by(Fact.day,Account.provider).order_by(Fact.day)
+        daily=[{'day':str(day),'provider':provider,'units':units or 0} for day,provider,units in db.execute(sums)]
+    rows=db.execute(query.order_by(Fact.day.desc(),Fact.id).limit(500)).all()
+    return {'daily':daily,'items':[{'id':f.id,'provider':p,'day':f.day,'category':f.category,'quantity':f.quantity,'warehouse':f.warehouse,'updated_at':f.updated_at,**({'amount':str(f.amount) if f.amount is not None else None} if 'finance.read' in permissions(user) else {})} for f,p in rows],'limit':500}
+
+@router.get('/me/day')
+def day(user=Depends(require('tasks.read')),db=Depends(db_session)):
+    return read.day(db,user)
+
+@router.get('/integrations/status')
+def integrations(user=Depends(require('integrations.read')),db=Depends(db_session)):
+    return {'items':read.source_status(db,user['tenant_id'])}
+
+@router.get('/tasks/{task_id}')
+def task(task_id:str,user=Depends(require('tasks.read')),db=Depends(db_session)):
+    row=db.scalar(query_visible_tasks(user).where(Task.id==task_id))
+    if not row:raise HTTPException(404,'Задача не найдена')
+    return task_dict(row,db,user)
+
+@router.get('/search')
+def search(q:str=Query(min_length=1,max_length=120),user=Depends(require('catalog.read')),db=Depends(db_session)):
+    start,end=read.period();items=[]
+    for p in read.products(db,user,start,end,q=q,status='',limit=10)['items']:
+        items.append({'kind':'Товары','id':p['id'],'title':p['name'],'subtitle':p['code'],'href':'/products/'+p['id']})
+    pattern='%'+q.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')+'%'
+    if 'tasks.read' in permissions(user):
+        for t in db.scalars(query_visible_tasks(user).where(Task.title.ilike(pattern,escape='\\')).order_by(Task.created_at.desc()).limit(10)):
+            items.append({'kind':'Задачи','id':t.id,'title':t.title,'href':'/tasks/'+t.id})
+    if 'suppliers.read' in permissions(user):
+        for s in db.scalars(select(Supplier).where(Supplier.tenant_id==user['tenant_id'],Supplier.name.ilike(pattern,escape='\\')).limit(5)):
+            items.append({'kind':'Поставщики','id':s.id,'title':s.name,'href':'/supply/suppliers/'+s.id})
+    if 'procurement.read' in permissions(user):
+        for o in db.scalars(select(PurchaseOrder).where(PurchaseOrder.tenant_id==user['tenant_id'],or_order(pattern)).limit(5)):
+            items.append({'kind':'Заказы','id':o.id,'title':'Заказ '+o.id[:8],'href':'/supply/orders/'+o.id})
+    return {'items':items}
+
+
+def or_order(pattern):
+    from sqlalchemy import or_
+    return or_(PurchaseOrder.id.ilike(pattern,escape='\\'),PurchaseOrder.note.ilike(pattern,escape='\\'))
+
+@router.get('/automation/rules')
+def rules(user=Depends(require('automation.write')),db=Depends(db_session)):
+    from ..services.workspace_signals import CATALOG
+    from ..workspace_v2_models import WorkspaceSignalRule
+    saved={r.code:r for r in db.scalars(select(WorkspaceSignalRule).where(WorkspaceSignalRule.tenant_id==user['tenant_id']))}
+    return {'items':[{'code':code,**definition,'mode':saved[code].mode if code in saved else 'disabled','version':saved[code].version if code in saved else 0,'config':saved[code].config if code in saved else definition['config'],'last_result':saved[code].last_result if code in saved else None} for code,definition in CATALOG.items()]}
+
+class RuleConfig(BaseModel):
+    code:Literal['S1','S2','S3','S6','S8','S13']
+    version:int=Field(ge=0)
+    mode:Literal['active','observe','disabled']
+    config:dict[str,int]=Field(default_factory=dict)
+
+@router.patch('/automation/rules')
+def configure(body:RuleConfig,user=Depends(require('automation.write')),db=Depends(db_session)):
+    from ..workspace_v2_models import WorkspaceSignalRule
+    from ..services.workspace_signals import CATALOG
+    from ..services.catalog_code_reservation import writer_lease
+    writer_lease(db)
+    definition=CATALOG[body.code];config={**definition['config'],**body.config}
+    if set(config)!=set(definition['config']) or any(type(v)!=int for v in config.values()):raise HTTPException(422,'Неизвестные параметры правила')
+    bounds={'days':(1,365),'lead_days':(0,365),'drop_percent':(1,100),'rating':(1,5)}
+    if any(not bounds[k][0]<=v<=bounds[k][1] for k,v in config.items()):raise HTTPException(422,'Порог вне допустимого диапазона')
+    rule=db.scalar(select(WorkspaceSignalRule).where(WorkspaceSignalRule.tenant_id==user['tenant_id'],WorkspaceSignalRule.code==body.code).with_for_update())
+    if (rule.version if rule else 0)!=body.version:raise HTTPException(409,'Правило изменено. Обновите настройки')
+    if rule:claim(db,rule,body.version)
+    else:rule=WorkspaceSignalRule(tenant_id=user['tenant_id'],code=body.code);db.add(rule)
+    rule.mode=body.mode;rule.config=config;rule.last_run_at=None
+    log(db,user,'workspace.rule_configured',{'code':body.code,'mode':body.mode,'config':config})
+    try:db.commit()
+    except IntegrityError:db.rollback();raise HTTPException(409,'Правило уже создал другой пользователь')
+    return {'version':rule.version}
+
+@router.post('/automation/run')
+def evaluate(user=Depends(require('automation.write')),db=Depends(db_session)):
+    from ..workspace_v2_models import WorkspaceSignalRule
+    from ..services.workspace_signals import run
+    from ..services.catalog_code_reservation import writer_lease
+    writer_lease(db)
+    result=[{'code':r.code,**run(db,r)} for r in db.scalars(select(WorkspaceSignalRule).where(WorkspaceSignalRule.tenant_id==user['tenant_id'],WorkspaceSignalRule.mode!='disabled').with_for_update())]
+    try:db.commit()
+    except IntegrityError:db.rollback();raise HTTPException(409,'Проверка уже выполняется')
+    return {'items':result}
+
+@router.get('/supply/recommendations')
+def recommendations(user=Depends(require('procurement.read')),db=Depends(db_session)):
+    from decimal import Decimal, ROUND_CEILING
+    from ..supplier_sku_models import SupplierSKUCondition
+    start,end=read.period();catalog=read.products(db,user,start,end,limit=1000)
+    conditions={c.sku_id:c for c in db.scalars(select(SupplierSKUCondition).where(SupplierSKUCondition.tenant_id==user['tenant_id'],SupplierSKUCondition.assignment=='primary',SupplierSKUCondition.state=='active'))}
+    suppliers={s.id:s for s in db.scalars(select(Supplier).where(Supplier.tenant_id==user['tenant_id'],Supplier.status!='blocked'))}
+    items=[]
+    for p in catalog['items']:
+        condition=conditions.get(p['id']);supplier=suppliers.get(condition.supplier_id) if condition else None
+        current=bool(supplier and condition.sku_version==p['version'] and condition.supplier_version==supplier.version)
+        lead=(condition.lead_days or supplier.lead_days) if current else 14
+        moq=max(supplier.moq,condition.moq or 1) if current else 1
+        pack=supplier.pack_size if current else 1
+        threshold=21+lead
+        if p['days_stock'] is not None and Decimal(p['days_stock'])>=threshold:continue
+        reason=None
+        if p['stock'] is None or not p['sales_complete'] or not p['stock_complete']:reason='Не хватает загруженных продаж или остатков'
+        elif not p['unit_factor_confirmed']:reason='Подтвердите единицы продажи и упаковки'
+        elif not p['units']:reason='Нет продаж для расчёта потребности'
+        needed=None
+        if not reason:
+            raw=max(Decimal(0),Decimal(p['units'])*threshold/30-Decimal(p['stock']))
+            needed=int((max(raw,Decimal(moq))/pack).to_integral_value(rounding=ROUND_CEILING))*pack
+        items.append({**{k:p[k] for k in ('id','code','name','version','stock','days_stock')},'quantity':needed,'reason':reason,'supplier_id':supplier.id if current else None,'supplier_name':supplier.name if current else None,'supplier_version':supplier.version if current else None,'lead_days':lead,'moq':moq,'pack_size':pack})
+    return {'items':items,'suppliers':[{'id':s.id,'name':s.name,'version':s.version,'moq':s.moq,'pack_size':s.pack_size,'lead_days':s.lead_days} for s in suppliers.values()]}
+
+class OrderLine(BaseModel):
+    sku_id:str
+    sku_version:int=Field(ge=1)
+    supplier_id:str
+    supplier_version:int=Field(ge=1)
+    quantity:int=Field(ge=1,le=10000000)
+    unit_cost:Decimal=Field(gt=0,max_digits=18,decimal_places=2)
+    expected_on:date
+
+class OrderBatch(BaseModel):
+    idempotency_key:UUID
+    items:list[OrderLine]=Field(min_length=1,max_length=50)
+
+@router.post('/supply/orders/preview')
+def order_preview(body:OrderBatch,user=Depends(require('procurement.order.write')),db=Depends(db_session)):
+    return validate_orders(body,user,db)
+
+
+def validate_orders(body,user,db):
+    from decimal import Decimal
+    if len({(line.supplier_id,line.sku_id) for line in body.items})!=len(body.items):raise HTTPException(422,'Повтор товара у одного поставщика')
+    lines=[];total=Decimal(0)
+    for line in body.items:
+        sku=db.scalar(select(SKU).where(SKU.id==line.sku_id,SKU.tenant_id==user['tenant_id'],SKU.status=='active').with_for_update())
+        supplier=db.scalar(select(Supplier).where(Supplier.id==line.supplier_id,Supplier.tenant_id==user['tenant_id'],Supplier.status!='blocked').with_for_update())
+        if not sku or not supplier:raise HTTPException(404,'Товар или поставщик недоступен')
+        if sku.version!=line.sku_version or supplier.version!=line.supplier_version:raise HTTPException(409,'Товар или условия поставщика изменились. Обновите заказ')
+        if line.quantity<supplier.moq or line.quantity%supplier.pack_size:raise HTTPException(422,'Количество должно учитывать минимальный заказ и кратность упаковки')
+        if line.expected_on<read.period()[1]:raise HTTPException(422,'Дата поставки не может быть в прошлом')
+        amount=line.unit_cost*line.quantity;total+=amount
+        lines.append({'sku_id':sku.id,'sku':sku.name,'supplier':supplier.name,'quantity':line.quantity,'unit_cost':str(line.unit_cost),'amount':str(amount),'expected_on':str(line.expected_on),'before':None,'after':'draft'})
+    return {'items':lines,'total':str(total),'author':user['id'],'idempotency_key':str(body.idempotency_key),'requires_approval':True,'external_writes':0}
+
+@router.post('/supply/orders',status_code=201)
+def create_orders(body:OrderBatch,user=Depends(require('procurement.order.write')),db=Depends(db_session)):
+    from ..workspace_v2_models import WorkspaceOrderBatch
+    from ..services.core_field_provenance import digest
+    from ..services.catalog_code_reservation import writer_lease
+    from ..services.operations import exception_task,emit
+    writer_lease(db)
+    key=str(body.idempotency_key);fingerprint=digest({'author':user['id'],'body':body.model_dump(mode='json')})
+    previous=db.scalar(select(WorkspaceOrderBatch).where(WorkspaceOrderBatch.tenant_id==user['tenant_id'],WorkspaceOrderBatch.idempotency_key==key))
+    if previous:
+        if previous.request_hash!=fingerprint:raise HTTPException(409,'Ключ уже использован для другого заказа')
+        return {**previous.result,'unchanged':True}
+    preview=validate_orders(body,user,db);orders=[]
+    for line in body.items:
+        row=PurchaseOrder(tenant_id=user['tenant_id'],supplier_id=line.supplier_id,sku_id=line.sku_id,quantity=line.quantity,unit_cost=line.unit_cost,expected_on=line.expected_on,note='Пополнение по рекомендациям')
+        db.add(row);db.flush()
+        exception_task(db,user['tenant_id'],'purchase_order_approve',row.id,'Согласовать заказ поставщику на '+str(line.unit_cost*line.quantity)+' ₽','head')
+        emit(db,user['tenant_id'],'purchase_order.created',{'order_id':row.id})
+        log(db,user,'purchase.created',{'id':row.id,'batch_key':key,**line.model_dump(mode='json')})
+        orders.append({'id':row.id,'supplier_id':row.supplier_id,'sku_id':row.sku_id,'status':row.status})
+    result={'orders':orders,'preview':preview,'external_writes':0}
+    db.add(WorkspaceOrderBatch(tenant_id=user['tenant_id'],idempotency_key=key,request_hash=fingerprint,author=user['id'],result=result))
+    try:db.commit()
+    except IntegrityError:db.rollback();raise HTTPException(409,'Заказ уже обрабатывается. Повторите с тем же ключом')
+    return {**result,'unchanged':False}
+
+class ProductEdit(BaseModel):
+    version:int=Field(ge=1)
+    name:str=Field(min_length=3,max_length=200)
+    category:str=Field(min_length=2,max_length=100)
+    brand:str=Field(default='',max_length=120)
+    is_bundle:bool=False
+
+@router.patch('/products/{sku_id}/data')
+def edit_product(sku_id:str,body:ProductEdit,user=Depends(require('catalog.write')),db=Depends(db_session)):
+    from .catalog import invalidate_approvals
+    sku=db.scalar(select(SKU).where(SKU.tenant_id==user['tenant_id'],SKU.id==sku_id).with_for_update())
+    if not sku:raise HTTPException(404,'Товар не найден')
+    if sku.version!=body.version:raise HTTPException(409,'Карточка изменилась. Обновите данные')
+    from ..workspace_v2_models import WorkspaceProductDetail
+    detail=db.scalar(select(WorkspaceProductDetail).where(WorkspaceProductDetail.tenant_id==user['tenant_id'],WorkspaceProductDetail.sku_id==sku_id))
+    values=body.model_dump(exclude={'version','is_bundle'})
+    for key in ('name','category','brand'):
+        values[key]=values[key].strip()
+        if len(values[key])<{'name':3,'category':2,'brand':0}[key]:raise HTTPException(422,'Заполните обязательные поля')
+    changes={k:{'before':getattr(sku,k),'after':v} for k,v in values.items() if getattr(sku,k)!=v}
+    if body.is_bundle!=(detail.is_bundle if detail else False):changes['is_bundle']={'before':detail.is_bundle if detail else False,'after':body.is_bundle}
+    if changes:
+        claim(db,sku,body.version)
+        if detail:detail.is_bundle=body.is_bundle
+        else:db.add(WorkspaceProductDetail(tenant_id=user['tenant_id'],sku_id=sku_id,is_bundle=body.is_bundle))
+        for key,value in values.items():setattr(sku,key,value)
+        invalidate_approvals(db,sku,user)
+        log(db,user,'catalog.updated',{'id':sku.id,'changes':changes})
+    db.commit()
+    return {'id':sku.id,'version':sku.version}
+
+class BundleEdit(BaseModel):
+    version:int=Field(ge=1)
+    components:list[dict]=Field(max_length=100)
+
+@router.put('/products/{sku_id}/bundle')
+def edit_bundle(sku_id:str,body:BundleEdit,user=Depends(require('catalog.write')),db=Depends(db_session)):
+    from .master_data import BundleInput,bundle_update
+    from pydantic import ValidationError
+    sku=db.scalar(select(SKU).where(SKU.tenant_id==user['tenant_id'],SKU.id==sku_id).with_for_update())
+    if not sku:raise HTTPException(404,'Товар не найден')
+    if sku.version!=body.version:raise HTTPException(409,'Состав изменился. Обновите карточку')
+    try:validated=BundleInput(components=body.components)
+    except ValidationError:raise HTTPException(422,'Проверьте товары и количества в составе')
+    from ..workspace_v2_models import WorkspaceProductDetail
+    claim(db,sku,body.version)
+    detail=db.scalar(select(WorkspaceProductDetail).where(WorkspaceProductDetail.tenant_id==user['tenant_id'],WorkspaceProductDetail.sku_id==sku_id))
+    if detail:detail.is_bundle=bool(body.components)
+    else:db.add(WorkspaceProductDetail(tenant_id=user['tenant_id'],sku_id=sku_id,is_bundle=bool(body.components)))
+    return bundle_update(sku_id,validated,user,db)

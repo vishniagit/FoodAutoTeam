@@ -1,0 +1,14 @@
+'use client';
+import type {ReactNode,ButtonHTMLAttributes} from 'react';
+import Link from 'next/link';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+export function Button({variant='primary',className='',...props}:ButtonHTMLAttributes<HTMLButtonElement>&{variant?:'primary'|'secondary'}){return <button {...props} className={`fat-button fat-button-${variant} ${className}`}/>;}
+export function Badge({children,tone='neutral'}:{children:ReactNode;tone?:string}){return <span className={`fat-badge fat-${tone}`}>{children}</span>;}
+export function KpiTile({label,value,href,note}:{label:string;value:ReactNode;href?:string;note?:string}){const body=<><span>{label}</span><strong>{value}</strong>{note&&<small>{note}</small>}</>;return href?<Link className="fat-kpi" href={href}>{body}</Link>:<article className="fat-kpi">{body}</article>;}
+export function EmptyState({title,description,href,label}:{title:string;description:string;href?:string;label?:string}){return <section className="fat-empty"><h2>{title}</h2><p>{description}</p>{href&&<Link className="fat-button fat-button-primary" href={href}>{label??'Открыть'}</Link>}</section>;}
+export function Skeleton(){return <div className="fat-skeleton" role="status" aria-label="Загрузка данных"><span/><span/><span/></div>;}
+export function EntityHeader({title,description,action}:{title:string;description?:string;action?:ReactNode}){return <div className="fat-heading"><div><h1>{title}</h1>{description&&<p>{description}</p>}</div>{action}</div>;}
+export function Tabs({items,active}:{items:{href:string;label:string}[];active:string}){return <nav className="fat-tabs" aria-label="Вкладки">{items.map(i=><Link key={i.href} href={i.href} aria-current={i.href.split('?')[0]===active?'page':undefined}>{i.label}</Link>)}</nav>;}
+export function Dialog({open,onOpenChange,title,children}:{open:boolean;onOpenChange:(value:boolean)=>void;title:string;children:ReactNode}){return <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}><DialogPrimitive.Portal><DialogPrimitive.Overlay className="fat-overlay"/><DialogPrimitive.Content className="fat-dialog fat"><DialogPrimitive.Title>{title}</DialogPrimitive.Title><DialogPrimitive.Description className="fat-sr">Введите запрос и выберите результат</DialogPrimitive.Description><DialogPrimitive.Close className="fat-close" aria-label="Закрыть">×</DialogPrimitive.Close>{children}</DialogPrimitive.Content></DialogPrimitive.Portal></DialogPrimitive.Root>;}
+export function Sheet(props:Parameters<typeof Dialog>[0]){return <Dialog {...props}/>;}
+export function ErrorState({error,retry}:{error:Error|null;retry?:()=>void}){return <section className="fat-error" role="alert"><p>{error?.message??'Не удалось загрузить данные'}</p>{retry&&<Button variant="secondary" onClick={retry}>Повторить</Button>}</section>;}

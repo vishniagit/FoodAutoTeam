@@ -1,0 +1,33 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+*.sqlite3
+*.sqlite3-*
+
+# Slim Team website and API
+node_modules/
+node_modules.quarantine-*/
+.next/
+.pytest_cache/
+.tools/
+.mypy_cache/
+.ruff_cache/
+.pnpm-store/
+*.db
+*.db-*
+*.tsbuildinfo
+artifacts/
+ST.zip
+
+!.env.marketplaces.example
+
+# Local agent environment metadata
+.agents/
+.codex/
+.aws/

@@ -1,0 +1,177 @@
+"""Real-assortment boundaries use synthetic identities and isolated databases."""
+from datetime import timedelta
+from decimal import Decimal
+from uuid import uuid4
+import pytest
+from sqlalchemy import select,func,update
+from sqlalchemy.orm import Session
+from test_api import client,login
+from apps.api.main import app
+from apps.api.models import SKU,Task,now
+from apps.api.marketplace_work_models import MarketplaceAccount as Account,MarketplaceOffer as Offer,MarketplaceFact as Fact,MarketplaceJob as Job,MarketplaceStream as Stream
+from apps.api.workspace_models import Supplier,PurchaseOrder
+from apps.api.services.assortment import import_assortment
+from apps.api.workspace_v2_models import WorkspaceSignalRule as Rule
+from apps.api.services.workspace_signals import run
+
+
+def sources(tenant='demo'):
+    with Session(app.state.engine) as db:
+        a=Account(tenant_id=tenant,provider='wb',account_key='test-wb',label='WB',secret_ref='env:synthetic')
+        b=Account(tenant_id=tenant,provider='ozon',account_key='test-ozon',label='Ozon',secret_ref='env:synthetic')
+        db.add_all([a,b]);db.flush()
+        first=Offer(tenant_id=tenant,account_id=a.id,external_sku='123',article='120100',name='Гранола с клюквой 300 грамм',barcodes=['4600956004280'])
+        second=Offer(tenant_id=tenant,account_id=b.id,external_sku='456',article='120100',name='Гранола',barcodes=['4600956004280'])
+        db.add_all([first,second]);db.commit();return a.id,b.id,first.id,second.id
+
+
+def test_import_dry_run_idempotence_archive_and_tenant(client):
+    sources();sources('other')
+    with Session(app.state.engine) as db:
+        dry=import_assortment(db,'demo',archive_demo=True)
+        assert dry['created']==1 and dry['linked']==2 and dry['archived_demo']==6
+        db.rollback()
+        assert db.scalar(select(func.count(SKU.id)).where(SKU.tenant_id=='demo'))==6
+        report=import_assortment(db,'demo',archive_demo=True);db.commit()
+        assert report['created']==1
+        again=import_assortment(db,'demo',archive_demo=True);db.commit()
+        assert again['created']==0 and again['linked']==0 and again['already_linked']==2
+        assert db.scalar(select(func.count(Offer.id)).where(Offer.tenant_id=='other',Offer.sku_id.is_not(None)))==0
+        assert db.scalar(select(func.count(Task.id)).where(Task.tenant_id=='demo',Task.source=='marketplace_mapping',Task.status!='done'))==0
+    login(client)
+    assert [p['code'] for p in client.get('/v2/products').json()['items']]==['120100']
+
+
+def test_name_similarity_requires_decision(client):
+    a,_,_,_=sources()
+    with Session(app.state.engine) as db:
+        db.add(Offer(tenant_id='demo',account_id=a,external_sku='missing',article='',name='Гранола с миндалём',barcodes=[]));db.flush()
+        result=import_assortment(db,'demo');db.commit()
+        uncertain=next(r for r in result['needs_decision'] if r['reason']=='missing_or_invalid_article')
+        assert uncertain['suggestions'][0]['code']=='ST-001'
+        assert db.scalar(select(Offer).where(Offer.external_sku=='missing')).sku_id is None
+
+
+def facts(client):
+    a,b,o1,o2=sources();end=now().date();start=end-timedelta(days=29)
+    with Session(app.state.engine) as db:
+        import_assortment(db,'demo');db.flush()
+        offers=list(db.scalars(select(Offer).where(Offer.id.in_([o1,o2]))))
+        for o in offers:o.unit_factor=1
+        sku=offers[0].sku_id
+        for account,external,quantity,stock in [(a,'123',60,10),(b,'456',30,5)]:
+            job=Job(tenant_id='demo',account_id=account,stream_id='synthetic',kind='sales',since=start,until=end,status='done',next_attempt_at=now());db.add(job);db.flush()
+            db.add(Fact(tenant_id='demo',account_id=account,kind='sales',source_id='sale'+account,external_sku=external,day=end,category='sale',amount=Decimal('100.25'),quantity=quantity,raw={},payload_hash='0'*64,job_id=job.id))
+            db.add(Fact(tenant_id='demo',account_id=account,kind='stocks',source_id='stock'+account,external_sku=external,day=end,category='quantity' if account==a else 'available_stock_count',amount=None,quantity=stock,warehouse='Warehouse',raw={},payload_hash='0'*64,job_id=job.id))
+            # Overlapping provider status must not double count stock.
+            db.add(Fact(tenant_id='demo',account_id=account,kind='stocks',source_id='otherstock'+account,external_sku=external,day=end,category='valid_stock_count',amount=None,quantity=stock,raw={},payload_hash='0'*64,job_id=job.id))
+        db.commit();return sku,a,b
+
+
+def test_real_metrics_and_financial_redaction(client):
+    sku,a,b=facts(client);login(client)
+    r=client.get('/v2/products/'+sku+'/summary');assert r.status_code==200,r.text
+    p=r.json();assert p['units']==90 and p['stock']==15 and p['days_stock']=='5.0' and p['revenue']=='200.50'
+    login(client,'buyer');p=client.get('/v2/products/'+sku+'/summary').json()
+    assert not {'revenue','cost','margin','price'}&p.keys()
+    assert all('revenue' not in c for c in p['channels'].values())
+    assert client.get('/v2/products/'+sku+'/history').status_code==403
+    assert all('amount' not in r for r in client.get('/v2/products/'+sku+'/sales').json()['items'])
+
+
+def test_unknown_sources_are_not_zero_inventory(client):
+    a,b,o1,o2=sources();login(client)
+    with Session(app.state.engine) as db:
+        import_assortment(db,'demo');db.commit();sku=db.scalar(select(Offer).where(Offer.id==o1)).sku_id
+    p=client.get('/v2/products/'+sku+'/summary').json()
+    assert p['stock'] is None and p['days_stock'] is None and p['sales_complete'] is False
+
+
+def test_search_tenant_and_external_identifiers(client):
+    sku,a,b=facts(client);sources('other');login(client)
+    assert client.get('/v2/search',params={'q':'123'}).json()['items'][0]['id']==sku
+    assert client.get('/v2/search',params={'q':'4600956004280'}).json()['items'][0]['id']==sku
+    assert client.get('/v2/search',params={'q':'%'}).json()['items']==[]
+    with Session(app.state.engine) as db:
+        import_assortment(db,'other');db.commit();foreign=db.scalar(select(SKU).where(SKU.tenant_id=='other')).id
+    assert client.get('/v2/products/'+foreign+'/summary').status_code==404
+
+
+def test_offer_cas_and_foreign_sku(client):
+    a,b,o1,o2=sources();login(client)
+    with Session(app.state.engine) as db:
+        local=db.scalar(select(SKU).where(SKU.tenant_id=='demo'));sku=local.id
+        foreign=SKU(tenant_id='other',code='X',name='Foreign',category='Food',stock=0,price=1,cost=0,status='active');db.add(foreign);db.commit();other=foreign.id
+    body={'sku_id':other,'version':1,'unit_factor':1,'packaging':'single'}
+    assert client.patch('/v2/products/unmatched/'+o1,json=body).status_code==404
+    body['sku_id']=sku
+    assert client.patch('/v2/products/unmatched/'+o1,json=body).status_code==200
+    assert client.patch('/v2/products/unmatched/'+o1,json=body).status_code==409
+    login(client,'viewer');assert client.patch('/v2/products/unmatched/'+o2,json=body).status_code==403
+
+
+def test_observe_dedupe_and_close_only_confirmed_signal(client):
+    sku,a,b=facts(client)
+    with Session(app.state.engine) as db:
+        r=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S1'));r.mode='observe'
+        assert run(db,r)['signals']==1
+        assert db.scalar(select(func.count(Task.id)).where(Task.source=='v2.s1'))==0
+        r.mode='active';assert run(db,r)['created']==1;db.flush()
+        assert run(db,r)['created']==0
+        db.execute(update(Fact).where(Fact.kind=='stocks',Fact.category.in_(['quantity','available_stock_count'])).values(quantity=1000))
+        assert run(db,r)['closed']==1;db.commit()
+
+
+def test_disabled_and_stale_rule_config(client):
+    login(client)
+    body={'code':'S1','version':0,'mode':'observe','config':{'days':21,'lead_days':14}}
+    assert client.patch('/v2/automation/rules',json=body).status_code==200
+    assert client.patch('/v2/automation/rules',json=body).status_code==409
+    body['version']=1;body['config']['days']=0
+    assert client.patch('/v2/automation/rules',json=body).status_code==422
+    login(client,'buyer');assert client.get('/v2/automation/rules').status_code==403
+
+
+def batch(client):
+    login(client)
+    with Session(app.state.engine) as db:
+        sku=db.scalar(select(SKU).where(SKU.tenant_id=='demo',SKU.code=='ST-001'))
+        supplier=Supplier(tenant_id='demo',name='New supplier',country='RU',language='ru',status='active',lead_days=14,moq=10,pack_size=5)
+        db.add(supplier);db.commit()
+        return {'idempotency_key':str(uuid4()),'items':[{'sku_id':sku.id,'sku_version':sku.version,'supplier_id':supplier.id,'supplier_version':1,'quantity':10,'unit_cost':'100.25','expected_on':str(now().date()+timedelta(days=14))}]}
+
+
+def test_batch_preview_idempotent_and_stale_versions(client):
+    body=batch(client)
+    before=client.post('/v2/supply/orders/preview',json=body);assert before.status_code==200,before.text
+    assert before.json()['total']=='1002.50'
+    with Session(app.state.engine) as db:assert db.scalar(select(func.count(PurchaseOrder.id)))==0
+    first=client.post('/v2/supply/orders',json=body);assert first.status_code==201,first.text
+    second=client.post('/v2/supply/orders',json=body);assert second.status_code==201 and second.json()['unchanged']
+    assert first.json()['orders']==second.json()['orders']
+    body['items'][0]['quantity']=20
+    assert client.post('/v2/supply/orders',json=body).status_code==409
+    body['idempotency_key']=str(uuid4());body['items'][0]['sku_version']=99
+    assert client.post('/v2/supply/orders',json=body).status_code==409
+
+
+def test_batch_rolls_back_on_invalid_second_line(client):
+    body=batch(client);bad={**body['items'][0],'sku_id':'missing'};body['items'].append(bad)
+    assert client.post('/v2/supply/orders',json=body).status_code==404
+    with Session(app.state.engine) as db:assert db.scalar(select(func.count(PurchaseOrder.id)))==0
+
+
+def test_day_role_tasks_and_finance(client):
+    login(client,'buyer');r=client.get('/v2/me/day');assert r.status_code==200,r.text
+    assert all(t['role']=='buyer' for t in r.json()['tasks'])
+    assert not any(k.get('format')=='money' for k in r.json()['kpis'])
+
+
+def test_product_edit_cas_and_bundle_cycle(client):
+    login(client);p=client.get('/v2/products').json()['items'][0]
+    body={'version':p['version'],'name':'Обновлённый товар','category':'Еда','brand':'Brand','is_bundle':True}
+    assert client.patch('/v2/products/'+p['id']+'/data',json=body).status_code==200
+    assert client.patch('/v2/products/'+p['id']+'/data',json=body).status_code==409
+    response=client.put('/v2/products/'+p['id']+'/bundle',json={'version':2,'components':[{'component_id':p['id'],'quantity':1}]})
+    assert response.status_code==422
+    assert client.get('/v2/products/'+p['id']+'/summary').json()['version']==2

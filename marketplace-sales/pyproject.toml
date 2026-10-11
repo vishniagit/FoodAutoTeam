@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "marketplace-sales"
+version = "0.1.0"
+description = "Independent Wildberries and Ozon sales ledger"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+marketplace-sales = "marketplace_sales.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

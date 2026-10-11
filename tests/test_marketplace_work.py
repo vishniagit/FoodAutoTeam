@@ -1,0 +1,390 @@
+"""Operating launch boundaries, using synthetic source responses only."""
+import asyncio
+from datetime import date, timedelta
+from decimal import Decimal
+from unittest.mock import patch
+import pytest
+from sqlalchemy import select, update, func, text
+from sqlalchemy.orm import Session
+from apps.api.main import app
+from apps.api.models import SKU, Task, now
+from apps.api.marketplace_work_models import MarketplaceAccount as Account, MarketplaceStream as Stream, MarketplaceJob as Job, MarketplacePage as Page, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceExpenseImport as ExpenseImport
+from apps.api.services import marketplace_work as service
+from apps.api.connectors.marketplace_work import fetch_page, request_interval
+from apps.api.connectors.http import RateLimitError, ResponseError, AuthError
+from test_api import client, login
+
+DAY = date(2026,10,10)
+
+
+def setup(client, monkeypatch):
+    monkeypatch.setenv('MARKETPLACE_TENANT_ID','demo')
+    monkeypatch.setenv('WB_ACCOUNT_ID','fixture-wb')
+    monkeypatch.setenv('WB_API_TOKEN','synthetic-secret')
+    monkeypatch.setenv('OZON_CLIENT_ID','fixture-ozon')
+    monkeypatch.setenv('OZON_API_KEY','synthetic-secret')
+    monkeypatch.setenv('MARKETPLACE_REPORTS_DB',str(app.state.engine.url.database)+'.reports')
+    login(client)
+    result=client.post('/marketplace-work/setup')
+    assert result.status_code==200,result.text
+    return {row['provider']:row for row in result.json()['accounts']}
+
+
+def capture(client, account, kind='sales', since=DAY, until=DAY):
+    response=client.post('/marketplace-work/accounts/'+account['id']+'/capture',json={'kind':kind,'since':str(since),'until':str(until)})
+    assert response.status_code==202,response.text
+    return response.json()['id']
+
+
+def due():
+    with Session(app.state.engine) as db:
+        db.execute(update(Account).values(next_request_at=now()-timedelta(seconds=1)))
+        db.execute(update(Stream).values(next_request_at=now()-timedelta(seconds=1)))
+        db.execute(update(Job).where(Job.status.in_(service.ACTIVE)).values(next_attempt_at=now()-timedelta(seconds=1)))
+        db.commit()
+
+
+def wb(amount='100.25', identity='S1'):
+    return {'saleID':identity,'nmId':123,'barcode':'0001','date':str(DAY)+'T10:00:00','lastChangeDate':str(DAY)+'T11:00:00','priceWithDisc':amount,'supplierArticle':'ST-001','subject':'Synthetic product'}
+
+
+def finish(job_id, rows):
+    due(); lease=service.claim_job(app.state.engine)
+    assert lease and lease['id']==job_id
+    async def response(*args,**kwargs): return rows, {'done':True}, True
+    with patch.object(service,'fetch_page',response): assert asyncio.run(service.process_one(app.state.engine,lease))
+
+
+def test_jobs_survive_sessions_and_key_rotation(client,monkeypatch):
+    accounts=setup(client,monkeypatch); first=capture(client,accounts['wb'])
+    assert capture(client,accounts['wb'])==first
+    monkeypatch.setenv('WB_API_TOKEN','rotated-secret')
+    refreshed=client.post('/marketplace-work/setup').json()
+    assert next(row['id'] for row in refreshed['accounts'] if row['provider']=='wb')==accounts['wb']['id']
+    finish(first,[wb()])
+    cached=client.get('/marketplace-reports',params={'since':str(DAY),'until':str(DAY)}).json()
+    assert cached['sources'][0]['report']['totals']['net_amount']=='100.25'
+    assert client.get('/marketplace-reports/jobs/'+first).json()['status']=='done'
+    login(client,'viewer');assert client.get('/marketplace-work/profit',params={'since':str(DAY),'until':str(DAY)}).status_code==403
+
+
+def test_another_seller_identity_cannot_use_current_server_key(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb'];monkeypatch.setenv('WB_ACCOUNT_ID','another-seller')
+    source=next(row for row in client.get('/marketplace-work/sources').json()['accounts'] if row['id']==account['id'])
+    assert source['configured'] is False
+    assert client.post('/marketplace-work/accounts/'+account['id']+'/capture',json={'kind':'sales','since':str(DAY),'until':str(DAY)}).status_code==422
+    stream=account['streams'][0]
+    assert client.put('/marketplace-work/streams/'+stream['id'],json={'version':stream['version'],'enabled':True,'interval_minutes':60}).status_code==422
+
+
+def test_zero_expense_files_have_period_specific_identity(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb']
+    body={'csv_text':'source_id;day;category;amount\n','source_note':'Synthetic zero expense evidence','account_id':account['id'],'control_total':'0.00','complete_components':['cost']}
+    first=client.post('/marketplace-work/expense-imports/csv-preview',json={**body,'since':str(DAY),'until':str(DAY)}).json()
+    previous=DAY-timedelta(days=31)
+    second=client.post('/marketplace-work/expense-imports/csv-preview',json={**body,'since':str(previous),'until':str(previous)}).json()
+    assert first['id']!=second['id']
+
+
+def test_page_checkpoint_restart_and_late_worker_fenced(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb']; job_id=capture(client,account)
+    due();lease=service.claim_job(app.state.engine)
+    assert service.claim_job(app.state.engine) is None
+    with Session(app.state.engine) as db:
+        job=db.get(Job,job_id);job.error='Previous source cooldown';db.get(Stream,job.stream_id).error=job.error;db.commit()
+    async def first(*args,**kwargs):return [wb()],{'cursor':'next'},False
+    with patch.object(service,'fetch_page',first):assert asyncio.run(service.process_one(app.state.engine,lease))
+    with Session(app.state.engine) as db:
+        job=db.get(Job,job_id);assert job.pages==1 and job.checkpoint=={'cursor':'next'}
+        assert job.error is None and db.get(Stream,job.stream_id).error is None
+        assert db.scalar(select(func.count()).select_from(Fact))==0
+    due();next_lease=service.claim_job(app.state.engine);assert next_lease['checkpoint']=={'cursor':'next'}
+    async def last(*args,**kwargs):return [],{'cursor':'next'},True
+    with patch.object(service,'fetch_page',last):
+        assert asyncio.run(service.process_one(app.state.engine,lease)) is False
+        assert asyncio.run(service.process_one(app.state.engine,next_lease))
+    with Session(app.state.engine) as db:
+        assert db.scalar(select(func.count()).select_from(Page))==2
+        assert db.scalar(select(func.count()).select_from(Fact).where(Fact.kind=='sales'))==1
+        with pytest.raises(Exception):db.execute(text('DELETE FROM marketplace_sync_pages'));db.commit()
+        db.rollback()
+
+
+def test_overlap_is_idempotent_and_correction_keeps_original_pages(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb']
+    finish(capture(client,account),[wb(),wb()])
+    finish(capture(client,account,since=DAY-timedelta(days=1)),[wb('200.25')])
+    with Session(app.state.engine) as db:
+        facts=db.scalars(select(Fact).where(Fact.kind=='sales')).all()
+        assert len(facts)==1 and facts[0].amount==Decimal('200.25') and facts[0].revision==2
+        assert db.scalar(select(func.count()).select_from(Page))==2
+        assert db.scalar(select(func.count()).select_from(Task).where(Task.source=='marketplace_mapping'))==1
+
+
+def test_persistent_429_preserves_old_data_and_source_interval(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb'];finish(capture(client,account),[wb()])
+    job_id=capture(client,account);due();lease=service.claim_job(app.state.engine)
+    async def limited(*args,**kwargs):
+        error=RateLimitError('blocked',429);error.retry_after=6661;raise error
+    with patch.object(service,'fetch_page',limited):assert not asyncio.run(service.process_one(app.state.engine,lease))
+    with Session(app.state.engine) as db:
+        job=db.get(Job,job_id);assert job.status=='retry'
+        assert (service.instant(db.get(Account,account['id']).next_request_at)-now()).total_seconds()>6600
+        assert db.scalar(select(Fact.amount).where(Fact.kind=='sales'))==Decimal('100.25')
+    assert service.claim_job(app.state.engine) is None
+
+
+def test_stock_failure_retains_last_complete_snapshot(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb']
+    finish(capture(client,account,'stocks'),[{'nmId':123,'chrtId':1,'warehouseId':2,'warehouseName':'Synthetic warehouse','quantity':4,'inWayToClient':2,'inWayFromClient':1}])
+    job_id=capture(client,account,'stocks');due();lease=service.claim_job(app.state.engine)
+    async def invalid(*args,**kwargs):return [{'nmId':123,'chrtId':1,'warehouseId':2,'quantity':-1}],{'done':True},True
+    with patch.object(service,'fetch_page',invalid):assert not asyncio.run(service.process_one(app.state.engine,lease))
+    rows=client.get('/marketplace-work/stocks?status=all').json()['items'];assert len(rows)==3
+    assert next(row['quantity'] for row in rows if row['status']=='quantity')==4
+    detail=client.get('/marketplace-work/facts/'+rows[0]['id']).json();assert detail['raw']['warehouseName']=='Synthetic warehouse'
+    assert client.post('/marketplace-work/jobs/'+job_id+'/retry').status_code==202
+
+
+def test_mapping_requires_confirmed_unit_and_cas(client,monkeypatch):
+    setup(client,monkeypatch)
+    accounts=client.get('/marketplace-work/sources').json()['accounts'];account=next(row for row in accounts if row['provider']=='wb')
+    finish(capture(client,account),[wb()])
+    offer=client.get('/marketplace-work/offers').json()['items'][0]
+    assert offer['sku_id'] is None and offer['suggestions']
+    sku=client.get('/catalog-page?limit=25').json()['items'][0]
+    body={'version':offer['version'],'sku_id':sku['id'],'sku_version':sku['version'],'packaging':'multipack','unit_factor':6}
+    assert client.put('/marketplace-work/offers/'+offer['id']+'/mapping',json=body).status_code==200
+    assert client.put('/marketplace-work/offers/'+offer['id']+'/mapping',json=body).status_code==409
+    with Session(app.state.engine) as db:
+        assert db.get(Offer,offer['id']).unit_factor==6
+        assert db.scalar(select(Task.status).where(Task.source=='marketplace_mapping'))=='done'
+
+
+def test_coverage_uses_available_stock_and_complete_sales_and_deduplicates_cases(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb']
+    end=service.legacy.today()-timedelta(days=1);start=end-timedelta(days=27)
+    row={**wb(),'date':str(end)+'T10:00:00','lastChangeDate':str(end)+'T11:00:00'}
+    finish(capture(client,account,since=start,until=end),[row])
+    raw={'nmId':123,'chrtId':1,'warehouseId':2,'quantity':0,'inWayToClient':100,'inWayFromClient':10}
+    finish(capture(client,account,'stocks'),[raw])
+    finish(capture(client,account,'stocks'),[raw])
+    with Session(app.state.engine) as db:
+        values=service.stock_indicators(db,'demo',[account['id']])[account['id'],'123']
+        assert values['available']==0 and values['coverage_days']=='0.0' and values['risk']=='depleted'
+        assert db.scalar(select(func.count()).select_from(Task).where(Task.source=='marketplace_stockout',Task.status!='done'))==1
+        db.execute(update(Fact).where(Fact.kind=='stocks').values(updated_at=now()-timedelta(hours=3)))
+        db.commit()
+        values=service.stock_indicators(db,'demo',[account['id']])[account['id'],'123']
+        assert values['coverage_days'] is None and values['risk']=='unknown'
+    finish(capture(client,account,'stocks'),[{**raw,'quantity':4}])
+    with Session(app.state.engine) as db:
+        assert db.scalar(select(Task.status).where(Task.source=='marketplace_stockout'))=='done'
+
+
+def test_incomplete_sales_never_produce_confident_coverage_or_stockout(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb'];finish(capture(client,account),[wb()])
+    finish(capture(client,account,'stocks'),[{'nmId':123,'chrtId':1,'warehouseId':2,'quantity':0}])
+    row=client.get('/marketplace-work/stocks').json()['items'][0]
+    assert row['coverage']['coverage_days'] is None and row['coverage']['risk']=='unknown'
+    with Session(app.state.engine) as db:
+        assert db.scalar(select(func.count()).select_from(Task).where(Task.source=='marketplace_stockout'))==0
+
+
+def expense(account_id=None, amount='10.25', source='cost-a', complete=None, sku_id=None, sales_total=None):
+    return {'source_key':source,'source_note':'Synthetic confirmed period documents','since':str(DAY),'until':str(DAY),'account_id':account_id,'control_total':amount,
+        'complete_components':complete or [],'sales_control_total':sales_total,
+        'rows':[{'source_id':source,'day':str(DAY),'category':'cost' if account_id else 'overhead','amount':amount,'sku_id':sku_id}]}
+
+
+def test_cost_preview_control_totals_confirmation_and_duplicates(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb']
+    bad=expense(account['id']);bad['control_total']='11.00'
+    assert client.post('/marketplace-work/expense-imports/preview',json=bad).status_code==422
+    draft=client.post('/marketplace-work/expense-imports/preview',json=expense(account['id'])).json()
+    report=client.get('/marketplace-work/profit',params={'since':str(DAY),'until':str(DAY)}).json()
+    assert report['expenses']=='0.00' and report['profit'] is None
+    path='/marketplace-work/expense-imports/'+draft['id']+'/confirm'
+    assert client.post(path,json={'version':1}).status_code==200
+    assert client.post(path,json={'version':1}).json()['replayed'] is True
+    detail=client.get('/marketplace-work/expense-imports/page',params={'since':str(DAY),'until':str(DAY),'account_id':account['id']}).json()
+    assert len(detail['items'])==1 and detail['items'][0]['period_total']=='10.25'
+    assert detail['items'][0]['status']=='confirmed' and detail['has_more'] is False
+    duplicate=expense(account['id'],source='another-batch');duplicate['rows'][0]['source_id']='cost-a'
+    draft2=client.post('/marketplace-work/expense-imports/preview',json=duplicate).json()
+    assert client.post('/marketplace-work/expense-imports/'+draft2['id']+'/confirm',json={'version':1}).status_code==409
+    with Session(app.state.engine) as db:
+        with pytest.raises(Exception): db.execute(update(ExpenseImport).where(ExpenseImport.id==draft['id']).values(source_note='Tampered'));db.commit()
+        db.rollback()
+
+
+def test_unknown_costs_never_become_zero_profit_and_corrections_invalidate_reconciliation(client,monkeypatch):
+    accounts=setup(client,monkeypatch);wb_account=accounts['wb'];ozon_account=accounts['ozon']
+    finish(capture(client,wb_account),[wb()]);finish(capture(client,ozon_account),[])
+    offer=client.get('/marketplace-work/offers').json()['items'][0];sku=client.get('/catalog-page?limit=25').json()['items'][0]
+    assert client.put('/marketplace-work/offers/'+offer['id']+'/mapping',json={'version':1,'sku_id':sku['id'],'sku_version':sku['version'],'unit_factor':1,'packaging':'product'}).status_code==200
+    for account, value, control in [(wb_account,'10.25','100.25'),(ozon_account,'0.00','0.00')]:
+        body=expense(account['id'],amount=value,source=account['provider'],complete=list(set(service.EXPENSES)-{'tax','overhead'}),sku_id=sku['id'],sales_total=control)
+        draft=client.post('/marketplace-work/expense-imports/preview',json=body).json()
+        response=client.post('/marketplace-work/expense-imports/'+draft['id']+'/confirm',json={'version':1});assert response.status_code==200,response.text
+    body=expense(amount='5.00',source='organization',complete=['tax','overhead'])
+    draft=client.post('/marketplace-work/expense-imports/preview',json=body).json();assert client.post('/marketplace-work/expense-imports/'+draft['id']+'/confirm',json={'version':1}).status_code==200
+    report=client.get('/marketplace-work/profit',params={'since':str(DAY),'until':str(DAY)}).json()
+    assert report['profit']=='85.00',report
+    finish(capture(client,wb_account),[wb('200.25')])
+    updated=client.get('/marketplace-work/profit',params={'since':str(DAY),'until':str(DAY)}).json()
+    assert updated['profit'] is None and any(gap['kind']=='reconciliation' for gap in updated['gaps'])
+
+
+def test_finance_raw_keeps_unknown_categories_and_tenant_boundary(client,monkeypatch):
+    account=setup(client,monkeypatch)['ozon']
+    finish(capture(client,account,'finance'),[{'accrual_id':1,'date':str(DAY),'posting':None,'total_amount':{'amount':'-9.00','currency':'RUB'},'new_category':'Unknown'}])
+    with Session(app.state.engine) as db:
+        fact=db.scalar(select(Fact).where(Fact.kind=='finance'));assert fact.category=='unclassified' and fact.amount is None
+        assert fact.raw['new_category']=='Unknown'
+    login(client,'marketplace_manager');assert client.get('/marketplace-work/facts/'+fact.id).status_code==403
+    login(client)
+    monkeypatch.setenv('MARKETPLACE_TENANT_ID','foreign')
+    assert client.get('/marketplace-work/sources').status_code==403
+
+
+def test_csv_import_uses_real_catalog_and_preserves_cents(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb']
+    body={'csv_text':'source_id;day;category;amount;sku_code\n1;2026-10-10;cost;10,25;ST-001\n2;2026-10-10;logistics;0,01;ST-001\n',
+        'source_note':'Synthetic statement','since':str(DAY),'until':str(DAY),'account_id':account['id'],'control_total':'10.26'}
+    response=client.post('/marketplace-work/expense-imports/csv-preview',json=body)
+    assert response.status_code==201,response.text
+    assert response.json()['payload']['control_total']=='10.26'
+    body['csv_text']=body['csv_text'].replace('ST-001','NONEXISTENT')
+    assert client.post('/marketplace-work/expense-imports/csv-preview',json=body).status_code==422
+
+
+class FakeClient:
+    def __init__(self,data):self.data=data;self.calls=[]
+    async def request(self,method,payload):self.calls.append((method.path,payload));return self.data
+
+
+def test_wb_daily_capture_finishes_without_waiting_for_moving_tail():
+    source=FakeClient([wb()])
+    rows,cursor,done=asyncio.run(fetch_page('wb','sales',DAY,DAY,{'cursor':'2026-10-11T13:00:00'},client=source))
+    assert rows==[wb()] and done and cursor=={'day':str(DAY+timedelta(days=1))}
+    assert source.calls[0][1]=={'dateFrom':str(DAY),'flag':1}
+    empty=FakeClient([])
+    _,cursor,done=asyncio.run(fetch_page('wb','sales',DAY,DAY+timedelta(days=1),{},client=empty))
+    assert not done and cursor=={'day':str(DAY+timedelta(days=1))}
+    assert asyncio.run(fetch_page('wb','sales',DAY,DAY+timedelta(days=1),cursor,client=empty))[2]
+
+
+def test_wb_daily_capture_rejects_wrong_day():
+    source=FakeClient([{**wb(),'date':'2026-10-09T12:00:00'}])
+    with pytest.raises(ResponseError):asyncio.run(fetch_page('wb','sales',DAY,DAY,{},client=source))
+
+
+def test_basic_wb_token_uses_conservative_two_hour_pacing(monkeypatch):
+    import base64,json
+    payload=base64.urlsafe_b64encode(json.dumps({'acc':1,'t':False}).encode()).decode().rstrip('=')
+    monkeypatch.setenv('WB_API_TOKEN','header.'+payload+'.signature')
+    assert request_interval('wb','sales')==7201
+    assert request_interval('wb','finance')==61
+    monkeypatch.setenv('WB_API_TOKEN','invalid')
+    assert request_interval('wb','sales')==61
+
+
+def test_basic_wb_schedule_cannot_be_configured_more_often(client,monkeypatch):
+    import base64,json
+    account=setup(client,monkeypatch)['wb']
+    payload=base64.urlsafe_b64encode(json.dumps({'acc':1}).encode()).decode().rstrip('=')
+    monkeypatch.setenv('WB_API_TOKEN','header.'+payload+'.signature')
+    stream=next(stream for stream in account['streams'] if stream['kind']=='sales')
+    body={'version':stream['version'],'enabled':True,'interval_minutes':60}
+    assert client.put('/marketplace-work/streams/'+stream['id'],json=body).status_code==422
+    body['interval_minutes']=121
+    assert client.put('/marketplace-work/streams/'+stream['id'],json=body).status_code==200
+
+
+def test_cron_and_worker_do_not_overlap_one_account(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb']
+    first=capture(client,account)
+    capture(client,account,'catalog')
+    due();lease=service.claim_job(app.state.engine);assert lease['id']==first
+    # Even if the short account interval has elapsed, the request lease fences
+    # a second process until this account's current page finishes.
+    with Session(app.state.engine) as db:
+        db.execute(update(Account).values(next_request_at=now()-timedelta(seconds=1)));db.commit()
+    assert service.claim_job(app.state.engine) is None
+
+
+def test_success_cooldown_applies_to_next_manual_job(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb'];finish(capture(client,account),[wb()])
+    identity=capture(client,account)
+    with Session(app.state.engine) as db:
+        db.execute(update(Account).values(next_request_at=now()-timedelta(seconds=1)))
+        db.execute(update(Job).where(Job.id==identity).values(next_attempt_at=now()-timedelta(seconds=1)));db.commit()
+    assert service.claim_job(app.state.engine) is None
+    source=client.get('/marketplace-reports',params={'since':str(DAY),'until':str(DAY)}).json()['sources'][0]
+    assert source['next_retry_at'].endswith('+00:00')
+
+
+def test_wb_scheduler_publishes_oldest_missing_day_and_deduplicates(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb'];monkeypatch.setattr(service.legacy,'today',lambda:DAY)
+    with Session(app.state.engine) as db:
+        stream=db.scalar(select(Stream).where(Stream.account_id==account['id'],Stream.kind=='sales'))
+        stream.enabled=True;stream.next_run_at=now()-timedelta(seconds=1);db.commit()
+        service.schedule(db);db.commit();service.schedule(db);db.commit()
+        jobs=db.scalars(select(Job)).all()
+        assert len(jobs)==1 and jobs[0].since==DAY-timedelta(days=89) and jobs[0].until==jobs[0].since
+
+
+def test_access_error_schedules_next_probe_after_one_day(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb'];identity=capture(client,account,'finance');due()
+    lease=service.claim_job(app.state.engine)
+    async def forbidden(*args):raise AuthError('authentication_or_scope_failed',403)
+    with patch.object(service,'fetch_page',forbidden):assert not asyncio.run(service.process_one(app.state.engine,lease))
+    with Session(app.state.engine) as db:
+        job=db.get(Job,identity);stream=db.get(Stream,job.stream_id)
+        assert job.status=='failed' and (service.instant(stream.next_run_at)-now()).total_seconds()>86000
+
+
+def test_cron_enable_is_idempotent_and_retains_source_cooldown(client,monkeypatch):
+    from apps.worker.marketplace_cron import enable_schedules
+    account=setup(client,monkeypatch)['wb'];identity=capture(client,account)
+    deadline=now()+timedelta(hours=2)
+    with Session(app.state.engine) as db:
+        stream=db.scalar(select(Stream).where(Stream.account_id==account['id'],Stream.kind=='sales'))
+        stream.next_request_at=deadline;db.commit()
+    enable_schedules(app.state.engine)
+    with Session(app.state.engine) as db:
+        versions={stream.id:stream.version for stream in db.scalars(select(Stream))}
+        assert all(stream.enabled for stream in db.scalars(select(Stream)))
+        assert service.instant(db.get(Job,identity).next_attempt_at)>=deadline
+    enable_schedules(app.state.engine)
+    with Session(app.state.engine) as db:assert versions=={stream.id:stream.version for stream in db.scalars(select(Stream))}
+
+
+def test_verified_wb_stock_and_ozon_stock_page_contracts():
+    wb_client=FakeClient({'data':{'items':[{'nmId':1,'chrtId':2,'warehouseId':3,'quantity':4}]}})
+    rows,cursor,done=asyncio.run(fetch_page('wb','stocks',DAY,DAY,{},client=wb_client))
+    assert done and cursor=={'offset':1}
+    assert wb_client.calls[0][0]=='/api/analytics/v1/stocks-report/wb-warehouses'
+    ozon_client=FakeClient({'items':[{'sku':1,'warehouse_id':2,'available_stock_count':3}]})
+    rows,cursor,done=asyncio.run(fetch_page('ozon','stocks',DAY,DAY,{'skus':['1'],'offset':0},client=ozon_client))
+    assert done and ozon_client.calls[0][1]=={'skus':[1]}
+    with pytest.raises(ResponseError):asyncio.run(fetch_page('ozon','stocks',DAY,DAY,{},client=ozon_client))
+
+
+def test_full_catalog_uses_all_visibility_and_persistent_info_step():
+    listing=FakeClient({'result':{'items':[{'product_id':123,'offer_id':'fixture','sku':42}],'last_id':'cursor'}})
+    rows,cursor,done=asyncio.run(fetch_page('ozon','catalog',DAY,DAY,{},client=listing))
+    assert rows==[] and cursor['stage']=='info' and not done
+    assert listing.calls[0][1]['filter']=={'visibility':'ALL'}
+    info=FakeClient({'items':[{'sku':42,'offer_id':'fixture','name':'Synthetic item'}]})
+    rows,next_cursor,done=asyncio.run(fetch_page('ozon','catalog',DAY,DAY,cursor,client=info))
+    assert rows[0]['sku']==42 and next_cursor=={'last_id':'cursor'}
+
+
+def test_source_coverage_checks_all_calendar_days():
+    class Window:
+        status='done'
+        def __init__(self,since,until):self.since=since;self.until=until
+    assert not service.coverage([Window(DAY,DAY)],DAY-timedelta(days=1),DAY)
+    assert service.coverage([Window(DAY-timedelta(days=1),DAY)],DAY-timedelta(days=1),DAY)

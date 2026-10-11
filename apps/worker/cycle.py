@@ -1,0 +1,58 @@
+"""Independent committed stages; bounded metadata without exception payloads."""
+from apps.api.services.automation import scheduler_tick
+from apps.api.services.event_worker import operations_delivery_tick, operations_scan_tick
+from apps.api.services.queue_health import begin_cycle, finish_cycle, error_code
+from apps.api.services.digest_worker import digest_tick
+from apps.api.services.sales_signal_worker import tick as sales_signal_tick
+from apps.api.services.forecast_quality_worker import tick as forecast_quality_tick
+from apps.api.services.personal_delivery_worker import personal_delivery_tick
+from apps.api.services.automatic_capture import tick as automatic_capture_tick
+from apps.api.services.marketplace_work import tick as marketplace_tick
+from apps.api.services.workspace_signals import tick as workspace_signals_tick
+
+
+def run_cycle(engine):
+    errors = {}
+    cycles = {}
+    delivery = {}
+    scheduler = {}
+    digests = {}
+    sales_signals = {}
+    forecast_quality = {}
+    personal_delivery = {}
+    automatic_capture = {}
+    marketplace = {}
+    try:
+        cycles = begin_cycle(engine)
+    except Exception as error:
+        errors['heartbeat_start'] = error_code(error)
+    for stage, handler in (('scheduler', scheduler_tick), ('delivery', operations_delivery_tick), ('scan', operations_scan_tick), ('digests', digest_tick), ('sales_signals', sales_signal_tick), ('forecast_quality', forecast_quality_tick), ('personal_delivery', personal_delivery_tick), ('automatic_capture', automatic_capture_tick), ('marketplace', marketplace_tick), ('workspace_signals', workspace_signals_tick)):
+        try:
+            result = handler(engine)
+            if stage == 'delivery':
+                delivery = result
+            elif stage == 'scheduler':
+                scheduler = result
+            elif stage == 'digests':
+                digests = result
+            elif stage == 'sales_signals':
+                sales_signals = result
+                if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
+            elif stage == 'forecast_quality':
+                forecast_quality = result
+                if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
+            elif stage == 'personal_delivery':
+                personal_delivery = result
+            elif stage == 'marketplace':
+                marketplace = result
+                if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
+            elif stage == 'automatic_capture':
+                automatic_capture = result
+                if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
+        except Exception as error:
+            errors[stage] = error_code(error)
+    try:
+        finish_cycle(engine, cycles, not errors, error=next(iter(errors.values()), None), tenant_summaries=delivery.get('tenants', {}))
+    except Exception as error:
+        errors['heartbeat_finish'] = error_code(error)
+    return {'scheduler': scheduler, 'delivery': delivery, 'digests': digests, 'sales_signals': sales_signals, 'forecast_quality': forecast_quality, 'personal_delivery': personal_delivery, 'automatic_capture': automatic_capture, 'marketplace': marketplace, 'errors': errors}

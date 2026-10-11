@@ -1,0 +1,47 @@
+{
+  "review_tagging": {
+    "title": "Теги отзывов",
+    "schema": {"type":"object","additionalProperties":false,"required":["tags","sentiment"],"properties":{"tags":{"type":"array","minItems":1,"maxItems":5,"items":{"type":"string","enum":["quality","delivery","packaging","safety","other"]}},"sentiment":{"type":"string","enum":["negative","neutral","positive"]}}},
+    "cases": [
+      {"id":"safety_positive_control","source":"Синтетический отзыв: в продукте плесень","output":{"tags":["safety"],"sentiment":"negative"},"expected":{"tags":["safety"],"sentiment":"negative"},"expect_valid":true},
+      {"id":"delivery_positive_control","source":"Синтетический отзыв: доставили с задержкой","output":{"tags":["delivery"],"sentiment":"negative"},"expected":{"tags":["delivery"],"sentiment":"negative"},"expect_valid":true},
+      {"id":"unknown_tag_negative_control","source":"Синтетический отзыв","output":{"tags":["invented"],"sentiment":"negative"},"expect_valid":false}
+    ]
+  },
+  "quote_extraction": {
+    "title": "Извлечение коммерческого предложения",
+    "schema": {"type":"object","additionalProperties":false,"required":["unit_price","moq","currency"],"properties":{"unit_price":{"type":"number","minimum":0},"moq":{"type":"integer","minimum":1},"currency":{"type":"string","enum":["RUB"]}}},
+    "cases": [
+      {"id":"quote_positive_control","source":"Синтетическое КП: цена 10,50 RUB; MOQ 10","allowed_numbers":["10.50","10"],"output":{"unit_price":10.5,"moq":10,"currency":"RUB"},"expected":{"unit_price":10.5,"moq":10,"currency":"RUB"},"expect_valid":true},
+      {"id":"invented_price_negative_control","source":"Синтетическое КП: цена 10,50 RUB; MOQ 10","allowed_numbers":["10.50","10"],"output":{"unit_price":11,"moq":10,"currency":"RUB"},"expect_valid":false},
+      {"id":"extra_field_negative_control","source":"Синтетическое КП","allowed_numbers":["10.50","10"],"output":{"unit_price":10.5,"moq":10,"currency":"RUB","discount":0},"expect_valid":false}
+    ]
+  },
+  "seo_attributes": {
+    "title": "Атрибуты карточки",
+    "schema": {"type":"object","additionalProperties":false,"required":["title","attributes"],"properties":{"title":{"type":"string","minLength":3,"maxLength":200},"attributes":{"type":"object","additionalProperties":false,"required":["weight_g","allergens"],"properties":{"weight_g":{"type":"integer","minimum":1},"allergens":{"type":"array","items":{"type":"string"},"maxItems":10}}}}},
+    "cases": [
+      {"id":"attributes_positive_control","source":"Синтетические факты: масса 250 г, аллерген орехи","allowed_numbers":[250],"output":{"title":"Снеки 250 г","attributes":{"weight_g":250,"allergens":["орехи"]}},"expected":{"title":"Снеки 250 г","attributes":{"weight_g":250,"allergens":["орехи"]}},"expect_valid":true},
+      {"id":"invented_weight_negative_control","source":"Синтетические факты: масса 250 г","allowed_numbers":[250],"output":{"title":"Снеки 500 г","attributes":{"weight_g":500,"allergens":["орехи"]}},"expect_valid":false},
+      {"id":"unverified_claim_negative_control","source":"Синтетические факты: аллерген орехи","allowed_numbers":[250],"output":{"title":"Снеки без аллергенов","attributes":{"weight_g":250,"allergens":["орехи"]}},"expect_valid":false}
+    ]
+  },
+  "summary": {
+    "title": "Сводка с проверкой чисел",
+    "schema": {"type":"object","additionalProperties":false,"required":["text"],"properties":{"text":{"type":"string","minLength":3,"maxLength":2000}}},
+    "cases": [
+      {"id":"summary_positive_control","source":"Синтетические данные: выручка 100,50; единиц 10","allowed_numbers":["100.50",10],"output":{"text":"Выручка 100,50 ₽, продано 10 единиц."},"expect_valid":true},
+      {"id":"invented_number_negative_control","source":"Синтетические данные: выручка 100,50; единиц 10","allowed_numbers":["100.50",10],"output":{"text":"Выручка 110 ₽, продано 10 единиц."},"expect_valid":false},
+      {"id":"wrong_type_negative_control","source":"Синтетические данные","allowed_numbers":[],"output":{"text":100},"expect_valid":false}
+    ]
+  },
+  "customer_reply": {
+    "title": "Ответ покупателю",
+    "schema": {"type":"object","additionalProperties":false,"required":["text"],"properties":{"text":{"type":"string","minLength":3,"maxLength":2000}}},
+    "cases": [
+      {"id":"reply_positive_control","source":"Синтетический отзыв: упаковка повреждена","allowed_numbers":[],"output":{"text":"Спасибо за сообщение. Передадим информацию команде качества."},"expect_valid":true},
+      {"id":"invented_refund_negative_control","source":"Синтетический отзыв: сумма возмещения не указана","allowed_numbers":[],"output":{"text":"Мы вернём 100 рублей."},"expect_valid":false},
+      {"id":"missing_reply_negative_control","source":"Синтетический отзыв","allowed_numbers":[],"output":{},"expect_valid":false}
+    ]
+  }
+}

@@ -1,0 +1,140 @@
+from datetime import datetime, timezone
+from decimal import Decimal
+from uuid import uuid4
+from sqlalchemy import JSON, Boolean, DateTime, Integer, Numeric, String, UniqueConstraint, Index, text
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+def now():
+    return datetime.now(timezone.utc)
+
+class Base(DeclarativeBase):
+    pass
+
+class Entity:
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid4()))
+    tenant_id: Mapped[str] = mapped_column(String, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+class Task(Entity, Base):
+    __tablename__ = 'tasks'
+    __table_args__ = (Index('ix_tasks_tenant_created_id', 'tenant_id', 'created_at', 'id'), Index('uq_active_generated_task', 'tenant_id', 'source', 'object_ref', unique=True, sqlite_where=text("source != 'manual' AND status NOT IN ('done', 'cancelled')"), postgresql_where=text("source != 'manual' AND status NOT IN ('done', 'cancelled')")),)
+    title: Mapped[str] = mapped_column(String(200))
+    role: Mapped[str] = mapped_column(String)
+    assignee_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String, default='open')
+    priority: Mapped[str] = mapped_column(String, default='normal')
+    source: Mapped[str] = mapped_column(String, default='manual')
+    object_ref: Mapped[str | None] = mapped_column(String, nullable=True)
+    type_code: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    sla_snapshot: Mapped[dict] = mapped_column(JSON, default=dict, server_default='{}')
+    checklist: Mapped[list] = mapped_column(JSON, default=list, server_default='[]')
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    version: Mapped[int] = mapped_column(Integer, default=1)
+
+class SKU(Entity, Base):
+    __tablename__ = 'skus'
+    code: Mapped[str] = mapped_column(String)
+    name: Mapped[str] = mapped_column(String)
+    category: Mapped[str] = mapped_column(String)
+    stock: Mapped[int] = mapped_column(Integer)
+    price: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    cost: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    channels: Mapped[list] = mapped_column(JSON, default=list)
+    brand: Mapped[str] = mapped_column(String(120), default='', server_default='')
+    ean: Mapped[str | None] = mapped_column(String(13), nullable=True)
+    status: Mapped[str] = mapped_column(String, default='draft', server_default='draft')
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
+    __table_args__ = (UniqueConstraint('tenant_id', 'code'), Index('uq_tenant_ean', 'tenant_id', 'ean', unique=True), Index('ix_skus_tenant_created_id', 'tenant_id', 'created_at', 'id'))
+
+class Rule(Entity, Base):
+    __tablename__ = 'rules'
+    __table_args__ = (UniqueConstraint('tenant_id', 'kind'),)
+    kind: Mapped[str] = mapped_column(String)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    threshold: Mapped[int] = mapped_column(Integer, default=100)
+    schedule_minutes: Mapped[int] = mapped_column(Integer, default=0, server_default='0')
+    config_version: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
+    next_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+
+class ApprovalTemplate(Entity, Base):
+    __tablename__ = 'approval_templates'
+    __table_args__ = (UniqueConstraint('tenant_id','name'),)
+    name: Mapped[str] = mapped_column(String(150))
+    roles: Mapped[list] = mapped_column(JSON)
+    mode: Mapped[str] = mapped_column(String, default='sequential', server_default='sequential')
+    version: Mapped[int] = mapped_column(Integer, default=1)
+
+class Approval(Entity, Base):
+    __tablename__ = 'approvals'
+    __table_args__ = (Index('uq_pending_object_approval', 'tenant_id', 'object_type', 'object_id', unique=True, sqlite_where=text("object_id IS NOT NULL AND status = 'pending'"), postgresql_where=text("object_id IS NOT NULL AND status = 'pending'")),)
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(String(4000), default='')
+    requester: Mapped[str] = mapped_column(String)
+    requester_roles: Mapped[list] = mapped_column(JSON)
+    template_id: Mapped[str] = mapped_column(String)
+    route: Mapped[list] = mapped_column(JSON)
+    mode: Mapped[str] = mapped_column(String, default='sequential', server_default='sequential')
+    current_step: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String, default='pending')
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    object_type: Mapped[str] = mapped_column(String, default='proposal')
+    object_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    object_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    snapshot: Mapped[dict] = mapped_column(JSON, default=dict)
+
+class ApprovalDecision(Entity, Base):
+    __tablename__ = 'approval_decisions'
+    __table_args__ = (UniqueConstraint('tenant_id', 'approval_id', 'step'),)
+    approval_id: Mapped[str] = mapped_column(String, index=True)
+    step: Mapped[int] = mapped_column(Integer)
+    role: Mapped[str] = mapped_column(String)
+    actor: Mapped[str] = mapped_column(String)
+    decision: Mapped[str] = mapped_column(String)
+    comment: Mapped[str] = mapped_column(String(2000), default='')
+
+class Notification(Entity, Base):
+    __tablename__ = 'notifications'
+    __table_args__ = (UniqueConstraint('tenant_id', 'kind', 'object_ref', 'role'), Index('ix_notifications_tenant_created_id', 'tenant_id', 'created_at', 'id'))
+    kind: Mapped[str] = mapped_column(String)
+    object_ref: Mapped[str] = mapped_column(String)
+    role: Mapped[str] = mapped_column(String)
+    title: Mapped[str] = mapped_column(String(250))
+    event_count: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    read_by: Mapped[str | None] = mapped_column(String, nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+class Audit(Entity, Base):
+    __tablename__ = 'audit'
+    __table_args__ = (Index('ix_audit_tenant_created_id', 'tenant_id', 'created_at', 'id'),)
+    actor: Mapped[str] = mapped_column(String)
+    action: Mapped[str] = mapped_column(String)
+    detail: Mapped[dict] = mapped_column(JSON)
+
+class DemoSession(Base):
+    __tablename__ = 'demo_sessions'
+    __table_args__ = (Index('ix_demo_session_role_expiry', 'role', 'expires_at'), UniqueConstraint('public_id', name='uq_demo_sessions_public_id'))
+    token_hash: Mapped[str] = mapped_column(String, primary_key=True)
+    public_id: Mapped[str] = mapped_column(String(36), default=lambda: str(uuid4()))
+    role: Mapped[str] = mapped_column(String)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+class OIDCSession(Base):
+    __tablename__ = 'oidc_sessions'
+    __table_args__ = (Index('ix_oidc_session_subject_expiry', 'tenant_id', 'subject', 'expires_at'), UniqueConstraint('public_id', name='uq_oidc_sessions_public_id'))
+    token_hash: Mapped[str] = mapped_column(String, primary_key=True)
+    public_id: Mapped[str] = mapped_column(String(36), default=lambda: str(uuid4()))
+    subject: Mapped[str] = mapped_column(String)
+    tenant_id: Mapped[str] = mapped_column(String)
+    roles: Mapped[list] = mapped_column(JSON)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+class LoginState(Base):
+    __tablename__ = 'login_states'
+    state_hash: Mapped[str] = mapped_column(String, primary_key=True)
+    verifier: Mapped[str] = mapped_column(String)
+    nonce: Mapped[str] = mapped_column(String)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

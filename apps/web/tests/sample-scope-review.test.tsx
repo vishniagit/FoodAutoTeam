@@ -1,0 +1,21 @@
+import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
+import {SamplesWorkspace} from '../components/SamplesWorkspace';
+import {api} from '../lib/api';
+import type {User} from '../lib/types';
+vi.mock('../lib/api',()=>({api:vi.fn()}));
+vi.mock('../components/AttachmentsWorkspace',()=>({AttachmentsWorkspace:()=>null}));
+const request=vi.mocked(api);
+const user:User={roles:['head'],permissions:['samples.read','samples.write','team.read','team.write','catalog.read','suppliers.read'],role_names:{},demo:false};
+const sample={id:'sample',supplier_name:'Поставщик',sku_name:'Товар',sku_code:'SKU',assignee_id:'old',assignee_name:'Прежний ответственный',quantity:1,due_on:'2030-01-01',criteria:['Ручной критерий'],note:'',tracking:'',status:'requested',version:6,can_work:true,can_decide:false,decision_reason:'',evaluation:{},history:[]};
+const person={id:'old',name:'Прежний ответственный',roles:['buyer'],active:true,version:8,is_self:false,selectable:true};
+function deferred(){let resolve!:(value:unknown)=>void;const promise=new Promise<unknown>(done=>{resolve=done;});return {promise,resolve};}
+function source(url:string){return url.startsWith('/samples-page?')?{items:[sample],has_more:false,next_cursor:null}:url==='/sample-details/sample'?sample:url==='/suppliers'?[{id:'supplier',name:'Поставщик',status:'active'}]:url.startsWith('/employee-options?')?{items:[],has_more:false,next_cursor:null}:url.startsWith('/employee-options/')?person:{};}
+function view(actor=user,notify=vi.fn()){return render(<SamplesWorkspace user={actor} notify={notify} onChange={vi.fn(async()=>{})}/>);}
+beforeEach(()=>{vi.resetAllMocks();request.mockImplementation(async url=>source(url));});afterEach(cleanup);
+describe('Additional Samples scope/write review',()=>{
+ it('mutable permission revoked before submit causes no assignment write',async()=>{const actor={...user,permissions:[...user.permissions]};view(actor);fireEvent.click(await screen.findByRole('button',{name:'Ответственный'}));await screen.findByText('Текущая версия 8; активен.');actor.permissions.splice(actor.permissions.indexOf('samples.write'),1);fireEvent.submit((screen.getByRole('button',{name:'Сохранить'}) as HTMLButtonElement).form!);expect(request.mock.calls.some(([,method])=>method==='PUT')).toBe(false);});
+ it('mutable scope discards late initial sample read before any private rows render',async()=>{const actor={...user,permissions:[...user.permissions]},old=deferred();request.mockImplementation(async url=>url.startsWith('/samples-page?')?old.promise:source(url));view(actor);await waitFor(()=>expect(request).toHaveBeenCalledWith('/samples-page?limit=25'));actor.permissions=[];await act(async()=>old.resolve({items:[sample],has_more:false,next_cursor:null}));expect(screen.queryByRole('button',{name:'Ответственный'})).toBeNull();});
+ it('same-stack duplicate assignment retains original CAS and sends one request',async()=>{const old=deferred();request.mockImplementation(async(url,method)=>method==='PUT'?old.promise:source(url));view();fireEvent.click(await screen.findByRole('button',{name:'Ответственный'}));const form=(await screen.findByRole('button',{name:'Сохранить'}) as HTMLButtonElement).form!;act(()=>{fireEvent.submit(form);fireEvent.submit(form);});const writes=request.mock.calls.filter(([,method])=>method==='PUT');expect(writes).toHaveLength(1);expect(writes[0][2]).toEqual({version:6,assignee_id:'old'});await act(async()=>old.resolve({}));});
+ it('server CAS conflict preserves current assignment and never guesses a replacement',async()=>{request.mockImplementation(async(url,method)=>{if(method==='PUT')throw Object.assign(Error('Версия образца изменилась'),{status:409});return source(url);});view();fireEvent.click(await screen.findByRole('button',{name:'Ответственный'}));await screen.findByText('Текущая версия 8; активен.');fireEvent.click(await screen.findByRole('button',{name:'Сохранить'}));await screen.findAllByText('Версия образца изменилась');expect(screen.getByRole('dialog',{name:'Изменить ответственного'})).toBeTruthy();expect(request.mock.calls.find(([,method])=>method==='PUT')?.[2]).toEqual({version:6,assignee_id:'old'});expect(document.querySelectorAll('form form')).toHaveLength(0);});
+});

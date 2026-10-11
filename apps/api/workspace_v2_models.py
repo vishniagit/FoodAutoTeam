@@ -1,0 +1,30 @@
+"""Versioned signal rules for the new role workspace."""
+from datetime import datetime
+from sqlalchemy import String, Integer, JSON, DateTime, UniqueConstraint, Boolean
+from sqlalchemy.orm import Mapped, mapped_column
+from .models import Base, Entity
+
+class WorkspaceSignalRule(Entity, Base):
+    __tablename__ = 'workspace_signal_rules'
+    __table_args__ = (UniqueConstraint('tenant_id','code',name='uq_workspace_signal_rule'),)
+    code: Mapped[str] = mapped_column(String(20))
+    mode: Mapped[str] = mapped_column(String(20),default='observe')
+    config: Mapped[dict] = mapped_column(JSON,default=dict)
+    version: Mapped[int] = mapped_column(Integer,default=1)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_result: Mapped[dict | None] = mapped_column(JSON)
+
+class WorkspaceOrderBatch(Entity, Base):
+    __tablename__ = 'workspace_order_batches'
+    __table_args__ = (UniqueConstraint('tenant_id','idempotency_key',name='uq_workspace_order_batch'),)
+    idempotency_key: Mapped[str] = mapped_column(String(36))
+    request_hash: Mapped[str] = mapped_column(String(64))
+    author: Mapped[str] = mapped_column(String(200))
+    result: Mapped[dict] = mapped_column(JSON)
+
+class WorkspaceProductDetail(Entity, Base):
+    __tablename__ = 'workspace_product_details'
+    __table_args__ = (UniqueConstraint('tenant_id','sku_id',name='uq_workspace_product_detail'),)
+    sku_id: Mapped[str] = mapped_column(String())
+    is_bundle: Mapped[bool] = mapped_column(Boolean,default=False)
+    photo_url: Mapped[str | None] = mapped_column(String(2000))

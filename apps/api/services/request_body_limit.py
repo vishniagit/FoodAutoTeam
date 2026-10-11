@@ -1,0 +1,60 @@
+"""Bound request bytes before JSON/file parsing, including chunked bodies."""
+import re
+from typing import Mapping
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp,Scope,Receive,Send,Message
+
+DEFAULT_LIMIT=12*1024*1024  # Includes base64 overhead for the existing 8 MiB PNG limit.
+
+
+def body_limit_from_env(environ:Mapping[str,str])->int:
+    value=environ.get('API_MAX_REQUEST_BYTES',str(DEFAULT_LIMIT))
+    if not re.fullmatch(r'[0-9]{1,8}',value):raise ValueError('API_MAX_REQUEST_BYTES must be a bounded integer')
+    limit=int(value)
+    if not 1024<=limit<=32*1024*1024:raise ValueError('API_MAX_REQUEST_BYTES must be 1024..33554432')
+    return limit
+
+
+class RequestBodyLimitMiddleware:
+    def __init__(self,app:ASGIApp)->None:self.app=app
+
+    async def __call__(self,scope:Scope,receive:Receive,send:Send)->None:
+        if scope['type']!='http':
+            await self.app(scope,receive,send);return
+        application=scope.get('app')
+        limit:object=getattr(getattr(application,'state',None),'request_body_limit',DEFAULT_LIMIT)
+        if not isinstance(limit,int) or isinstance(limit,bool) or not 1024<=limit<=32*1024*1024:
+            await self.reject(scope,receive,send,503,'Контроль размера запроса недоступен');return
+        lengths=[value for name,value in scope.get('headers',[]) if name.lower()==b'content-length']
+        if len(lengths)>1 or any(not re.fullmatch(rb'[0-9]{1,12}',value) for value in lengths):
+            await self.reject(scope,receive,send,400,'Некорректная длина запроса');return
+        declared=int(lengths[0]) if lengths else None
+        if declared is not None and declared>limit:
+            await self.reject(scope,receive,send,413,'Размер запроса превышает допустимый предел');return
+        data=bytearray()
+        while True:
+            message=await receive()
+            if message['type']=='http.disconnect':return
+            if message['type']!='http.request':continue
+            chunk=message.get('body',b'')
+            if len(data)+len(chunk)>limit:
+                await self.reject(scope,receive,send,413,'Размер запроса превышает допустимый предел');return
+            data.extend(chunk)
+            if not message.get('more_body',False):break
+        if declared is not None and len(data)!=declared:
+            await self.reject(scope,receive,send,400,'Длина запроса не совпадает с содержимым');return
+        delivered=False
+
+        async def replay()->Message:
+            nonlocal delivered
+            if not delivered:
+                delivered=True
+                return {'type':'http.request','body':bytes(data),'more_body':False}
+            return await receive()
+
+        await self.app(scope,replay,send)
+
+    @staticmethod
+    async def reject(scope:Scope,receive:Receive,send:Send,status:int,detail:str)->None:
+        response=JSONResponse({'detail':detail},status_code=status,headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
+        await response(scope,receive,send)
