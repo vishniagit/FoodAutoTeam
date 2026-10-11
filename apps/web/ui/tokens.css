@@ -143,3 +143,8 @@
 .fat-details>summary{cursor:pointer;font-weight:600;}
 .fat-details[open]>summary{margin-bottom:16px;}
 .fat-table td input[type=checkbox]{width:18px;height:18px;}
+.fat-supply td:first-child,.fat-supply th:first-child{width:44px;}
+.fat-supply td:nth-child(n+3),.fat-supply th:nth-child(n+3){white-space:nowrap;width:1%;}
+/* legacy globals.css sets table{white-space:nowrap}; new tables wrap text. */
+.fat-table{white-space:normal;}
+.fat-faded{opacity:.45;}

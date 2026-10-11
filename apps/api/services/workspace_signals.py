@@ -37,9 +37,7 @@ def candidates(db,rule,instant):
             if code=='S1':
                 if m['days_stock'] is None or not m['unit_factor_confirmed']:continue
                 known.add(sku.id);threshold=rule.config['days']+rule.config['lead_days']
-                if Decimal(m['days_stock']) < threshold:
-                    count=max(0,int((Decimal(m['units'])*threshold/30-Decimal(m['stock'])).to_integral_value(rounding=ROUND_CEILING)))
-                    active[sku.id]=f'Заказать {sku.name}: рекомендуется {count} шт.'
+                if Decimal(m['days_stock']) < threshold:active[sku.id]=sku.name
             elif code=='S3':
                 a,b=recent[sku.id],previous[sku.id]
                 if not a['sales_complete'] or not b['sales_complete']:continue
@@ -70,6 +68,11 @@ def candidates(db,rule,instant):
                 ref=sku_id+':'+a;known.add(ref)
                 if stock==0 and sold>0:
                     active[ref]=f'Нет в наличии на {accounts[a].provider.upper()}: {names[sku_id]}. Продано {sold} шт. за 30 дней'
+        if code=='S1':
+            # One buyer task for the whole list: the order is assembled on the
+            # supply page, not product by product.
+            names=sorted(active.values());known={'supply'} if known else set()
+            active={'supply':f'Заказать товары: {len(names)} поз. заканчиваются (запас меньше {rule.config["days"]+rule.config["lead_days"]} дн.)'} if names else {}
     elif code=='S6':
         for r in db.scalars(select(Review).where(Review.tenant_id==tenant)):
             known.add(r.id)
@@ -95,6 +98,10 @@ def run(db,rule,instant=None):
         for ref,title in active.items():
             if ref not in existing:
                 exception_task(db,rule.tenant_id,source,ref,title,CATALOG[rule.code]['role']);created+=1
+            else:
+                # Keep counts in an open task's title current.
+                for task in tasks:
+                    if task.object_ref==ref and task.title!=title[:200]:task.title=title[:200]
         for ref in existing-active.keys():
             if ref in known:resolve_task(db,rule.tenant_id,source,ref);closed+=1
     result={'signals':len(active),'created':created,'closed':closed,'external_writes':0,'mode':rule.mode}

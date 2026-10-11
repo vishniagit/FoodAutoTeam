@@ -49,7 +49,7 @@ def metrics(db, tenant, ids, since, until):
         if not channel: continue
         if kind == 'stocks':
             from .sla import utc
-            if utc(updated) >= now()-timedelta(hours=25): m['_stock_accounts'].add(account)
+            if utc(updated) >= now()-timedelta(hours=25): m['_stock_accounts'].add(account); channel['_fresh'] = True
             m['stock'] = (m['stock'] or 0)+(units or 0)
             channel['stock'] = (channel['stock'] or 0)+(units or 0)
         else:
@@ -63,8 +63,14 @@ def metrics(db, tenant, ids, since, until):
         if not m['channels']: m['sales_complete'] = False
         m['stock_complete'] = bool(m['_linked_accounts']) and m['_linked_accounts'] <= m['_stock_accounts']
         del m['_linked_accounts']; del m['_stock_accounts']
-        if m['stock'] is not None and m['units'] > 0 and m['sales_complete'] and m['stock_complete']:
-            m['days_stock'] = str((Decimal(m['stock'])*days/Decimal(m['units'])).quantize(Decimal('.1')))
+        # Stock cover is known for marketplaces with complete sales and fresh
+        # stock; the rest are listed in days_basis so the gap stays visible.
+        usable = [c for c in m['channels'].values() if c['sales_complete'] and c['stock'] is not None and c.get('_fresh')]
+        m['days_basis'] = sorted(p for p,c in m['channels'].items() if c in usable)
+        units = sum(c['units'] for c in usable)
+        if usable and units > 0:
+            m['days_stock'] = str((Decimal(sum(c['stock'] for c in usable))*days/Decimal(units)).quantize(Decimal('.1')))
+        for channel in m['channels'].values(): channel.pop('_fresh', None)
         m['revenue'] = str(m['revenue'])
         for channel in m['channels'].values(): channel['revenue'] = str(channel['revenue'])
     return result

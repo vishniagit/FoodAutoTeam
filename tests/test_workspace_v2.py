@@ -159,6 +159,25 @@ def test_import_confirms_one_to_one_units_only_for_same_article(client):
         assert units['123']==1 and units['456']==1 and units['789'] is None and report['units_confirmed']==2
 
 
+def test_days_of_stock_from_channels_with_known_stock(client):
+    sku,a,b=facts(client)
+    with Session(app.state.engine) as db:
+        db.query(Fact).filter(Fact.kind=='stocks',Fact.account_id==a).delete();db.commit()
+    login(client);p=client.get('/v2/products/'+sku+'/summary').json()
+    assert p['days_stock']=='5.0' and p['days_basis']==['ozon']
+
+
+def test_low_stock_is_one_buyer_task_with_current_count(client):
+    sku,a,b=facts(client)
+    with Session(app.state.engine) as db:
+        r=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S1'));r.mode='active'
+        assert run(db,r)['created']==1;db.flush()
+        task=db.scalar(select(Task).where(Task.source=='v2.s1'))
+        assert task.object_ref=='supply' and task.title.startswith('Заказать товары: 1 поз.')
+        r.config={'days':21,'lead_days':0};task.title='old';db.flush()
+        assert run(db,r)['created']==0 and task.title.startswith('Заказать товары: 1 поз.')
+
+
 def test_disabled_and_stale_rule_config(client):
     login(client)
     body={'code':'S1','version':0,'mode':'observe','config':{'days':21,'lead_days':14}}
