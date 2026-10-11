@@ -264,20 +264,23 @@ class FakeClient:
     async def request(self,method,payload):self.calls.append((method.path,payload));return self.data
 
 
-def test_wb_daily_capture_finishes_without_waiting_for_moving_tail():
+def test_wb_sales_window_is_one_request_since_start():
     source=FakeClient([wb()])
-    rows,cursor,done=asyncio.run(fetch_page('wb','sales',DAY,DAY,{'cursor':'2026-10-11T13:00:00'},client=source))
-    assert rows==[wb()] and done and cursor=={'day':str(DAY+timedelta(days=1))}
-    assert source.calls[0][1]=={'dateFrom':str(DAY),'flag':1}
+    rows,cursor,done=asyncio.run(fetch_page('wb','sales',DAY,DAY+timedelta(days=30),{},client=source))
+    assert rows==[wb()] and done and cursor=={'cursor':str(DAY)+'T00:00:00'}
+    assert source.calls==[('/api/v1/supplier/sales',{'dateFrom':str(DAY)+'T00:00:00','flag':0})]
     empty=FakeClient([])
-    _,cursor,done=asyncio.run(fetch_page('wb','sales',DAY,DAY+timedelta(days=1),{},client=empty))
-    assert not done and cursor=={'day':str(DAY+timedelta(days=1))}
-    assert asyncio.run(fetch_page('wb','sales',DAY,DAY+timedelta(days=1),cursor,client=empty))[2]
+    assert asyncio.run(fetch_page('wb','sales',DAY,DAY,{},client=empty))[2]
 
 
-def test_wb_daily_capture_rejects_wrong_day():
-    source=FakeClient([{**wb(),'date':'2026-10-09T12:00:00'}])
-    with pytest.raises(ResponseError):asyncio.run(fetch_page('wb','sales',DAY,DAY,{},client=source))
+def test_wb_sales_full_response_continues_from_last_change(monkeypatch):
+    import apps.api.connectors.marketplace_work as connector
+    monkeypatch.setattr(connector,'WB_SALES_PAGE',2)
+    source=FakeClient([wb(identity='S1'),{**wb(identity='S2'),'lastChangeDate':str(DAY)+'T12:00:00'}])
+    rows,cursor,done=asyncio.run(fetch_page('wb','sales',DAY,DAY,{},client=source))
+    assert len(rows)==2 and not done and cursor=={'cursor':str(DAY)+'T12:00:00'}
+    stuck=FakeClient([wb(),wb()])
+    with pytest.raises(ResponseError):asyncio.run(fetch_page('wb','sales',DAY,DAY,{'cursor':str(DAY)+'T11:00:00'},client=stuck))
 
 
 def test_basic_wb_token_uses_conservative_two_hour_pacing(monkeypatch):
@@ -325,14 +328,14 @@ def test_success_cooldown_applies_to_next_manual_job(client,monkeypatch):
     assert source['next_retry_at'].endswith('+00:00')
 
 
-def test_wb_scheduler_publishes_oldest_missing_day_and_deduplicates(client,monkeypatch):
+def test_wb_scheduler_loads_whole_missing_history_in_one_job(client,monkeypatch):
     account=setup(client,monkeypatch)['wb'];monkeypatch.setattr(service.legacy,'today',lambda:DAY)
     with Session(app.state.engine) as db:
         stream=db.scalar(select(Stream).where(Stream.account_id==account['id'],Stream.kind=='sales'))
         stream.enabled=True;stream.next_run_at=now()-timedelta(seconds=1);db.commit()
         service.schedule(db);db.commit();service.schedule(db);db.commit()
         jobs=db.scalars(select(Job)).all()
-        assert len(jobs)==1 and jobs[0].since==DAY-timedelta(days=89) and jobs[0].until==jobs[0].since
+        assert len(jobs)==1 and jobs[0].since==DAY-timedelta(days=89) and jobs[0].until==DAY
 
 
 def test_access_error_schedules_next_probe_after_one_day(client,monkeypatch):

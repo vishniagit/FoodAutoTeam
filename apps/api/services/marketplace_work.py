@@ -92,13 +92,10 @@ def schedule(db):
             done = db.scalars(select(Job).where(Job.tenant_id == tenant, Job.stream_id == stream.id, Job.status == 'done')).all()
             missing = [history_start+timedelta(days=i) for i in range(90) if not coverage(done, history_start+timedelta(days=i), history_start+timedelta(days=i))]
             if account.provider == 'wb' and stream.kind == 'sales':
-                # One complete day per job becomes available immediately.
-                # Oldest missing days are rescued before the 90-day boundary.
-                if missing: end = missing[0]
-                else:
-                    recent = [end-timedelta(days=i) for i in range(31)]
-                    end = min(recent, key=lambda day: max(instant(job.updated_at) for job in done if job.since <= day <= job.until))
-                start = end
+                # One request returns everything changed since dateFrom: load
+                # from the oldest missing day to today, otherwise recheck the
+                # last 31 days (returns and corrections arrive late).
+                start = missing[0] if missing else end-timedelta(days=30)
             else:
                 if missing: end = missing[-1]
                 start = max(history_start, end-timedelta(days=30))

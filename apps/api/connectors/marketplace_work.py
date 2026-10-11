@@ -9,6 +9,8 @@ from .marketplace_sales import WB_SALES, OZON_ACCRUALS, WB_CARDS, OZON_PRODUCTS,
 WB_STOCKS = Method('wb.stocks', 'POST', '/api/analytics/v1/stocks-report/wb-warehouses', 'stocks')
 WB_FINANCE = Method('wb.finance', 'POST', '/api/finance/v1/sales-reports/detailed', 'finance')
 OZON_LIST = Method('ozon.catalog', 'POST', '/v3/product/list', 'catalog')
+# WB statistics returns at most ~80 000 rows per response.
+WB_SALES_PAGE = 80000
 OZON_STOCKS = Method('ozon.stocks', 'POST', '/v1/analytics/stocks', 'stocks')
 # Verified with a read-only recorded FBO account response, 2026-10-11.
 CONTRACTS = {
@@ -66,16 +68,17 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
     try:
         if provider == 'wb':
             if kind == 'sales':
-                # flag=1 returns the whole sale/return day, without the moving
-                # lastChangeDate tail that may never empty on an active shop.
-                # Existing cursor pages remain immutable; daily rechecks are
-                # deduplicated when the complete window is published.
-                day = date.fromisoformat(checkpoint.get('day', str(since)))
-                if not since <= day <= until: raise ResponseError('invalid_pagination_day')
-                rows = response_list(await client.request(WB_SALES, {'dateFrom': str(day), 'flag': 1}))
-                if any(not isinstance(row.get('date'), str) or row['date'][:10] != str(day) for row in rows):
-                    raise ResponseError('unexpected_sales_day')
-                return rows, {'day': str(day+timedelta(days=1))}, day >= until
+                # flag=0 returns every row whose lastChangeDate >= dateFrom, so
+                # one request covers the whole window up to now. The basic WB
+                # token allows roughly one statistics request per two hours;
+                # per-day requests would need a week for 90 days of history.
+                # Rows dated outside [since, until] are dropped by wb_rows.
+                cursor = checkpoint.get('cursor', f'{since}T00:00:00')
+                rows = response_list(await client.request(WB_SALES, {'dateFrom': cursor, 'flag': 0}))
+                if len(rows) < WB_SALES_PAGE: return rows, {'cursor': cursor}, True
+                next_cursor = rows[-1].get('lastChangeDate')
+                if not isinstance(next_cursor, str) or next_cursor <= cursor: raise ResponseError('pagination_cursor_did_not_advance')
+                return rows, {'cursor': next_cursor}, False
             if kind == 'stocks':
                 offset = checkpoint.get('offset', 0)
                 rows = response_list(await client.request(WB_STOCKS, {'limit': 10000, 'offset': offset}), 'data.items')
