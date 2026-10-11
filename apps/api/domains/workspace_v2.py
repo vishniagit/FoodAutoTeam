@@ -380,3 +380,21 @@ def edit_cost(sku_id:str,body:CostEdit,user=Depends(require('finance.read')),db=
         log(db,user,'catalog.cost_updated',{'id':sku.id,'before':str(before),'after':str(body.cost)})
     db.commit()
     return {'id':sku.id,'version':sku.version,'cost':str(sku.cost)}
+
+
+@router.get('/supply/stock')
+def supply_stock(user=Depends(require('catalog.read')),db=Depends(db_session)):
+    from ..services import stock_v2
+    return stock_v2.overview(db,user)
+
+
+@router.get('/sales/signals')
+def sales_signals(user=Depends(require('sales.read')),db=Depends(db_session)):
+    from ..services import signals_v2
+    return signals_v2.overview(db,user)
+
+
+@router.get('/sales/prices')
+def sales_prices(user=Depends(require('sales.read')),db=Depends(db_session)):
+    from ..services import prices_v2
+    return prices_v2.overview(db,user)

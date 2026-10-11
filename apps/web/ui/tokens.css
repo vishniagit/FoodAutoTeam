@@ -257,3 +257,15 @@
 .fat-warehouses strong{text-align:right;font-variant-numeric:tabular-nums;}
 .fat-panel-head h2 .fat-badge{margin-right:6px;}
 @media(max-width:800px){.fat-warehouses li{grid-template-columns:minmax(0,1fr) 48px;}.fat-warehouses i{grid-column:1/-1;grid-row:2;}}
+.fat-kpi-alert strong{color:#b03a2e;}
+.fat-regions li span small{display:block;color:var(--fat-muted);font-size:11px;}
+.fat-regions{padding:0;}
+.fat-stock td small{display:block;color:var(--fat-muted);font-size:11px;}
+.fat-stock .fat-badge+.fat-badge{margin-left:4px;}
+.fat-pad{padding:0 20px 20px;margin:0;}
+a.fat-kpi:hover{border-color:#b9abdf;}
+.fat-prices td small{display:block;color:var(--fat-muted);font-size:11px;}
+.fat-table td.fat-num{white-space:nowrap;}
+.fat-table td.fat-num small{white-space:normal;}
+.fat-table td a{white-space:nowrap;}
+.fat-product-cell a{white-space:normal;}

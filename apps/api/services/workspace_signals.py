@@ -88,14 +88,15 @@ def candidates(db,rule,instant):
     return active,known
 
 
-def drops(db,rule,skus,today):
+def weekly_changes(db,tenant,skus,today):
     """Last 7 complete days against the weekly average of the 3 weeks before.
 
-    A marketplace where the product is out of stock now is left out: rule S2
-    already raises that cause. Low-volume products are skipped as noise.
+    Marketplaces where the product is out of stock now are left out of the
+    comparison (their cause is the stock-out). Returns one entry per product
+    with loaded sales: {'before','after','channels':[(provider,before,after)],
+    'all_empty'}.
     """
-    tenant=rule.tenant_id;end=today-timedelta(days=1);start=end-timedelta(days=27);split=end-timedelta(days=6)
-    drop=rule.config['drop_percent'];minimum=rule.config.get('min_units',10)
+    end=today-timedelta(days=1);start=end-timedelta(days=27);split=end-timedelta(days=6)
     accounts={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
     jobs=list(db.scalars(select(Job).where(Job.tenant_id==tenant,Job.kind=='sales',Job.status=='done',Job.since<=end,Job.until>=start)))
     ready={a for a in accounts if coverage([j for j in jobs if j.account_id==a],start,end)}
@@ -109,19 +110,29 @@ def drops(db,rule,skus,today):
     for sku_id,account,quantity in db.execute(select(Offer.sku_id,Fact.account_id,func.sum(Fact.quantity)).join(Offer,linked).where(
             Fact.tenant_id==tenant,Fact.kind=='stocks',Fact.category.in_(('quantity','available_stock_count')),Fact.updated_at>=now()-timedelta(hours=25),Offer.sku_id.in_(names)).group_by(Offer.sku_id,Fact.account_id)):
         if not quantity:empty.add((sku_id,account))
-    active,known={},set()
-    for sku_id,name in names.items():
+    result={}
+    for sku_id in names:
         loaded=[(a,u) for (s,a),u in units.items() if s==sku_id and a in ready]
         if not loaded:continue
-        # Known even when every marketplace is out of stock: that cause is S2.
+        channels=[(accounts[a].provider,Decimal(u[0])/3,u[1]) for a,u in loaded if (sku_id,a) not in empty]
+        result[sku_id]={'before':sum((c[1] for c in channels),Decimal(0)),'after':sum(c[2] for c in channels),
+                        'channels':sorted(channels),'all_empty':not channels,'since':split,'until':end}
+    return result
+
+
+def drops(db,rule,skus,today):
+    """Rule S3. Low-volume products are skipped as noise; a product out of
+    stock everywhere is known (rule S2 owns that cause) and never a drop."""
+    drop=rule.config['drop_percent'];minimum=rule.config.get('min_units',10)
+    names={s.id:s.name for s in skus}
+    active,known={},set()
+    for sku_id,change in weekly_changes(db,rule.tenant_id,skus,today).items():
         known.add(sku_id)
-        channels=[(accounts[a],u) for a,u in loaded if (sku_id,a) not in empty]
-        if not channels:continue
-        before=Decimal(sum(u[0] for _,u in channels))/3;after=sum(u[1] for _,u in channels)
-        if before<minimum or Decimal(after)*100>before*(100-drop):continue
+        before,after=change['before'],change['after']
+        if change['all_empty'] or before<minimum or Decimal(after)*100>before*(100-drop):continue
         percent=int((before-after)*100/before)
-        parts=[f'{a.provider.upper()} {u[1]} вместо {round(u[0]/3)}' for a,u in sorted(channels,key=lambda c:c[0].provider) if u[0]]
-        active[sku_id]=f'Продажи упали на {percent} %: {name}. За неделю {after} шт., обычно {round(before)} ({", ".join(parts)}). Проверьте цену, рейтинг, рекламу'
+        parts=[f'{p.upper()} {a} вместо {round(b)}' for p,b,a in change['channels'] if b]
+        active[sku_id]=f'Продажи упали на {percent} %: {names[sku_id]}. За неделю {after} шт., обычно {round(before)} ({", ".join(parts)}). Проверьте цену, рейтинг, рекламу'
     return active,known
 
 

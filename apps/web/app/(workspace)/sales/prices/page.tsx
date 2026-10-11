@@ -1,2 +1,2 @@
-import {Section} from '../../../../features/workspace/Section';
-export default function Page(){return <Section title="Цены и акции" root="/sales" module="changes"/>;}
+import {Prices} from '../../../../features/sales/Prices';
+export default function Page(){return <Prices mode="prices"/>;}

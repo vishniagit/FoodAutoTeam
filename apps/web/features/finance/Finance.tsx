@@ -53,7 +53,7 @@ export function Finance(){const user=useSession(),path=usePathname(),period=useP
  </section>
  <p className="fat-muted fat-footnote">Прибыль = к выплате − себестоимость. Общие расходы компании и налоги здесь не учтены — их ведут в разделе <Link href="/finance/expenses">Расходы</Link>.</p>
  </>;}
-function CostInput({id,version,value}:{id:string;version:number;value:string|null}){const client=useQueryClient();const [draft,setDraft]=useState(value??'');
- const save=useMutation({mutationFn:(cost:string)=>api('/v2/products/'+id+'/cost','PATCH',{version,cost}),onSuccess:()=>{void client.invalidateQueries({queryKey:['finance-overview']});void client.invalidateQueries({queryKey:['products']});}});
+export function CostInput({id,version,value}:{id:string;version:number;value:string|null}){const client=useQueryClient();const [draft,setDraft]=useState(value??'');
+ const save=useMutation({mutationFn:(cost:string)=>api('/v2/products/'+id+'/cost','PATCH',{version,cost}),onSuccess:()=>{void client.invalidateQueries({queryKey:['finance-overview']});void client.invalidateQueries({queryKey:['sales-prices']});void client.invalidateQueries({queryKey:['products']});}});
  const commit=()=>{const cost=draft.replace(',','.').trim();if(!cost||cost===value||Number(cost)<=0)return;save.mutate(cost);};
  return <span className="fat-cost"><input aria-label="Себестоимость за штуку" inputMode="decimal" placeholder="указать" value={draft} disabled={save.isPending} onChange={e=>setDraft(e.target.value)} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter')(e.target as HTMLInputElement).blur();}}/>{save.error&&<small className="fat-negative" role="alert">{save.error.message}</small>}{save.isSuccess&&!save.isPending&&<small className="fat-saved">сохранено</small>}</span>;}

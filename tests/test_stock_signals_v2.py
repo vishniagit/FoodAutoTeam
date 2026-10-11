@@ -1,0 +1,68 @@
+"""Stock by region, sales signals and actual prices of the new workspace."""
+from datetime import timedelta
+from decimal import Decimal
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from test_api import client,login
+from test_workspace_v2 import sources
+from apps.api.main import app
+from apps.api.models import now
+from apps.api.marketplace_work_models import MarketplaceOffer as Offer,MarketplaceFact as Fact,MarketplaceJob as Job
+from apps.api.services.assortment import import_assortment
+
+money=lambda value:{'amount':str(value),'currency':'RUB'}
+
+
+def seed(stock,sales):
+    a,b,o1,o2=sources();today=now().date()
+    with Session(app.state.engine) as db:
+        import_assortment(db,'demo');db.flush()
+        for o in db.scalars(select(Offer).where(Offer.id.in_([o1,o2]))):o.unit_factor=1
+        sku=db.scalar(select(Offer).where(Offer.id==o1)).sku_id
+        accounts={'wb':a,'ozon':b};jobs={}
+        for provider,account in accounts.items():
+            job=Job(tenant_id='demo',account_id=account,stream_id='synthetic',kind='sales',since=today-timedelta(days=40),until=today,status='done',next_attempt_at=now());db.add(job);db.flush();jobs[provider]=job.id
+        for i,(warehouse,cluster,grade,quantity) in enumerate(stock):
+            db.add(Fact(tenant_id='demo',account_id=b,kind='stocks',source_id=f'st{i}',external_sku='456',day=today,category='available_stock_count',amount=None,quantity=quantity,warehouse=warehouse,
+                        raw={'cluster_name':cluster,'turnover_grade_cluster':grade,'ads':50},payload_hash='0'*64,job_id=jobs['ozon']))
+        for i,(provider,days,quantity,raw) in enumerate(sales):
+            db.add(Fact(tenant_id='demo',account_id=accounts[provider],kind='sales',source_id=f'sa{i}',external_sku='123' if provider=='wb' else '456',day=today-timedelta(days=days),
+                        category='sale',amount=Decimal(1000),quantity=quantity,raw=raw,payload_hash='0'*64,job_id=jobs[provider]))
+        db.commit()
+    return sku
+
+
+def test_stock_by_region_uses_loaded_sales_rate_and_flags_one_region(client):
+    sku=seed([('W1','Москва','POPULAR',90),('W2','Казань','SURPLUS',10),('W3','Ростов','WAS_DEFICIT',0)],[('ozon',d,1,{}) for d in range(1,29)])
+    login(client);data=client.get('/v2/supply/stock').json()
+    item=next(p for p in data['products'] if p['id']==sku and p['provider']=='ozon')
+    # The marketplace's own per-warehouse rate (50/day) is not used.
+    assert item['available']==100 and Decimal(item['daily'])==1 and item['days']=='100'
+    assert item['status']=='one_region' and item['top_region']=='Москва' and item['top_share']==90 and item['deficit_regions']==['Ростов']
+    assert data['missing']==['Wildberries'] and data['clusters'][0]=={'provider':'ozon','name':'Москва','available':90,'products':1,'deficit':0}
+
+
+def test_signals_group_stockouts_drops_and_growth(client):
+    sku=seed([('W1','Москва','WAS_DEFICIT',0)],[('ozon',d,2,{}) for d in range(8,29)]+[('wb',d,4,{}) for d in range(8,29)]+[('wb',3,2,{})])
+    login(client);data=client.get('/v2/sales/signals').json()
+    assert [p['id'] for p in data['stockouts']]==[sku]
+    # Ozon is out of stock, so only WB is compared: 28 a week usually, 2 now.
+    drop=next(p for p in data['drops'] if p['id']==sku)
+    assert drop['after']==2 and Decimal(drop['before'])==28 and [c['provider'] for c in drop['channels']]==['wb'] and drop['percent']==-92
+    assert data['growth']==[]
+    login(client,'buyer');assert client.get('/v2/sales/signals').status_code==403
+
+
+def test_prices_from_actual_sales_and_finance_fields(client):
+    posting={'total_amount':money(500),'posting':{'products':[{'sku':456,'quantity':1,'commission':{'seller_price':money(1000),'sale_amount':money(1000),'sale_price':money(800)}}]}}
+    sku=seed([],[('wb',2,1,{'priceWithDisc':1000,'finishedPrice':700,'forPay':650}),('wb',10,1,{'priceWithDisc':900,'finishedPrice':630,'forPay':580}),('ozon',2,1,posting)])
+    login(client);items={p['provider']:p for p in client.get('/v2/sales/prices').json()['items'] if p['id']==sku}
+    wb,ozon=items['wb'],items['ozon']
+    assert wb['seller_price']=='1000' and wb['previous_price']=='900' and wb['price_change']==11.1 and wb['marketplace_discount']==30.0 and wb['payout']=='650' and not wb['includes_logistics']
+    assert ozon['buyer_price']=='800' and ozon['payout']=='500' and ozon['payout_share']==50.0 and ozon['cost'] is None
+    r=client.patch('/v2/products/'+sku+'/cost',json={'version':ozon['version'],'cost':'200'});assert r.status_code==200,r.text
+    ozon=next(p for p in client.get('/v2/sales/prices').json()['items'] if p['id']==sku and p['provider']=='ozon')
+    assert ozon['profit']=='300' and ozon['margin']==30.0
+    login(client,'buyer');assert client.get('/v2/sales/prices').status_code==403
+    login(client,'marketplace_manager');items=client.get('/v2/sales/prices').json()['items']
+    assert items and all(not {'cost','profit','margin'}&p.keys() for p in items)
