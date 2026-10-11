@@ -398,3 +398,9 @@ def sales_signals(user=Depends(require('sales.read')),db=Depends(db_session)):
 def sales_prices(user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import prices_v2
     return prices_v2.overview(db,user)
+
+
+@router.get('/me/brief')
+def morning_brief(user=Depends(require('tasks.read')),db=Depends(db_session)):
+    from ..services import brief_v2
+    return brief_v2.brief(db,user)

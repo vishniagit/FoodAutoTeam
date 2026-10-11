@@ -6,6 +6,7 @@ import {api} from '../../lib/api';
 import {number,money,timestamp} from '../../lib/format';
 import {EntityHeader,KpiTile,Badge,EmptyState,ErrorState,Skeleton} from '../../ui';
 import {useSession} from './AppShell';
+import {MorningBrief} from './Brief';
 const Digests=dynamic(()=>import('../../components/TeamDigestsWorkspace').then(m=>m.TeamDigestsWorkspace));
 type Task={id:string;title:string;due_at:string;status:string;source:string};
 type Day={approvals:{id:string;title:string}[];tasks:Task[];signals:Task[];decisions:Task[];generated_at:string;kpis:{label:string;value:string;href:string;format?:string;complete?:boolean}[];integrations:{id:string;provider:string;kind:string;status:string;last_success_at:string|null}[]};
@@ -20,6 +21,7 @@ export function MyDay(){
  const personalTasks=day.tasks.filter(task=>!signalIds.has(task.id));
  return <>
   <EntityHeader title="Мой день" description={user.roles.map(r=>user.role_names[r]).join(' · ')}/>
+  <MorningBrief/>
   <div className="fat-kpis">{day.kpis.map(k=><KpiTile key={k.label} label={k.label} value={k.format==='money'?money(k.value):number(k.value)} href={k.href} note={k.complete===false?'Данные загружены не полностью':undefined}/>)}</div>
   <div className="fat-grid fat-day-grid">
    <div className="fat-day-column">

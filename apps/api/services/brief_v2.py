@@ -1,0 +1,49 @@
+"""Morning brief: yesterday against the usual same weekday, and what needs attention."""
+from datetime import timedelta
+from decimal import Decimal
+from sqlalchemy import select, func
+from ..models import now
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceJob as Job
+from ..security import permissions
+from .marketplace_work import coverage
+from .money_v2 import PROVIDERS
+
+
+def products(n):
+    word = 'товар' if n % 10 == 1 and n % 100 != 11 else 'товара' if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else 'товаров'
+    return f'{n} {word}'
+
+
+def brief(db, user):
+    tenant, allowed = user['tenant_id'], permissions(user)
+    result = {'day': None, 'providers': [], 'attention': []}
+    if 'marketplace_reports.read' in allowed:
+        yesterday = now().date()-timedelta(days=1)
+        same = [yesterday-timedelta(days=7*i) for i in range(1, 5)]
+        accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+        rows = db.execute(select(Fact.account_id, Fact.day, Fact.category, func.sum(Fact.amount), func.sum(Fact.quantity)).where(
+            Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.day.in_([yesterday, *same])).group_by(Fact.account_id, Fact.day, Fact.category)).all()
+        jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.kind == 'sales', Job.status == 'done', Job.until >= same[-1])))
+        for account in accounts.values():
+            values = {'now': [Decimal(0), 0], 'usual': [Decimal(0), 0]}
+            for account_id, day, category, total, quantity in rows:
+                if account_id != account.id: continue
+                bucket = values['now' if day == yesterday else 'usual']
+                sign = -1 if category == 'return' else 1
+                bucket[0] += sign*abs(total or 0)
+                if category != 'return': bucket[1] += abs(quantity or 0)
+            mine = [j for j in jobs if j.account_id == account.id]
+            result['providers'].append({'provider': account.provider, 'name': PROVIDERS.get(account.provider, account.provider),
+                'complete': coverage(mine, yesterday, yesterday), 'usual_complete': all(coverage(mine, d, d) for d in same),
+                'revenue': str(values['now'][0]), 'units': values['now'][1],
+                'usual_revenue': str((values['usual'][0]/4).quantize(Decimal('1'))), 'usual_units': round(values['usual'][1]/4)})
+        result['day'] = str(yesterday)
+    if 'sales.read' in allowed:
+        from . import signals_v2
+        s = signals_v2.overview(db, user)
+        lost = sum(Decimal(p['daily']) for p in s['stockouts'])
+        if s['stockouts']: result['attention'].append({'key': 'stockouts', 'count': len(s['stockouts']), 'title': f'Нет в наличии на площадках: {products(len(s["stockouts"]))}', 'note': f'≈ {round(lost)} шт. продаж в день', 'href': '/sales/signals#stockouts', 'tone': 'error'})
+        if s['drops']: result['attention'].append({'key': 'drops', 'count': len(s['drops']), 'title': f'Упали продажи: {products(len(s["drops"]))}', 'note': 'за неделю против обычной', 'href': '/sales/signals#drops', 'tone': 'warning'})
+        if s['one_region']: result['attention'].append({'key': 'one_region', 'count': len(s['one_region']), 'title': f'Почти весь остаток в одном регионе: {products(len(s["one_region"]))}', 'note': 'покупатели в других регионах ждут дольше', 'href': '/supply/stock', 'tone': 'warning'})
+        if s['growth']: result['attention'].append({'key': 'growth', 'count': len(s['growth']), 'title': f'Растут продажи: {products(len(s["growth"]))}', 'note': 'проверьте, хватит ли запаса', 'href': '/sales/signals#growth', 'tone': 'success'})
+    return result

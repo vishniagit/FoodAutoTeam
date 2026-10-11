@@ -66,3 +66,14 @@ def test_prices_from_actual_sales_and_finance_fields(client):
     login(client,'buyer');assert client.get('/v2/sales/prices').status_code==403
     login(client,'marketplace_manager');items=client.get('/v2/sales/prices').json()['items']
     assert items and all(not {'cost','profit','margin'}&p.keys() for p in items)
+    login(client,'buyer');assert all('cost' not in p for p in client.get('/v2/sales/prices').json().get('items',[]))
+
+
+def test_morning_brief_compares_yesterday_with_same_weekdays(client):
+    sku=seed([('W1','Москва','WAS_DEFICIT',0)],[('wb',1,3,{}),('wb',8,5,{}),('wb',15,5,{}),('wb',22,5,{}),('wb',29,5,{}),('ozon',8,2,{})])
+    login(client);data=client.get('/v2/me/brief').json()
+    wb=next(p for p in data['providers'] if p['provider']=='wb')
+    assert wb['units']==3 and wb['usual_units']==5 and wb['revenue']=='1000.00' and wb['usual_revenue']=='1000' and wb['complete']
+    assert data['attention'][0]['key']=='stockouts' and data['attention'][0]['title']=='Нет в наличии на площадках: 1 товар'
+    login(client,'buyer');data=client.get('/v2/me/brief').json()
+    assert data=={'day':None,'providers':[],'attention':[]}
