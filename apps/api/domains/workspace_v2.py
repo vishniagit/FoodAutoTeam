@@ -62,8 +62,11 @@ def summary(sku_id:str,since:date|None=None,until:date|None=None,user=Depends(re
     return item
 
 @router.get('/products/{sku_id}/{tab}')
-def product_tab(sku_id:str,tab:Literal['data','channels','sales','stock','history'],since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
+def product_tab(sku_id:str,tab:Literal['data','channels','sales','stock','history','reviews'],since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
     start,end=read.period(since,until);item=read.product(db,user,sku_id,start,end)
+    if tab=='reviews':
+        if 'reviews.read' not in permissions(user):raise HTTPException(403,'Нет права просматривать отзывы')
+        return product_reviews(db,user,sku_id)
     if tab=='data':
         from ..core_field_provenance_models import CoreFieldProvenance
         from ..workspace_models import BundleComponent
@@ -104,6 +107,24 @@ def weekly(db,user,sku_id):
         for channel in week['channels'].values():
             if finance:channel['revenue']=str(channel['revenue'])
     return {'weeks':weeks,'complete_until':str(end)}
+
+def product_reviews(db,user,sku_id):
+    """Rating of one product for 30 days and its latest reviews."""
+    from datetime import timedelta
+    from ..workspace_models import Review
+    from ..services.marketplace_reports import today
+    facts={(f.source_id):(f.day,f.raw) for f in db.scalars(select(Fact).where(Fact.tenant_id==user['tenant_id'],Fact.kind=='reviews',Fact.source_id.in_(
+        select(Review.source_id).where(Review.tenant_id==user['tenant_id'],Review.sku_id==sku_id))))}
+    since=today()-timedelta(days=30);rows=[]
+    for r in db.scalars(select(Review).where(Review.tenant_id==user['tenant_id'],Review.sku_id==sku_id)):
+        day,raw=facts.get(r.source_id,(r.created_at.date(),{}))
+        rows.append({'id':r.id,'channel':r.channel,'rating':r.rating,'text':r.text,'status':r.status,'safety_flag':r.safety_flag,'day':str(day),'answer':((raw or {}).get('answer') or {}).get('text') or None})
+    recent=[x for x in rows if x['day']>=str(since)]
+    rows.sort(key=lambda x:x['day'],reverse=True)
+    return {'average':str((Decimal(sum(x['rating'] for x in recent))/len(recent)).quantize(Decimal('.01'))) if recent else None,'count':len(recent),
+            'distribution':{str(n):sum(1 for x in recent if x['rating']==n) for n in range(1,6)},
+            'waiting':sum(1 for x in rows if x['status'] in ('new','draft','escalated')),
+            'latest':[x for x in rows if x['rating']<=3][:3]+[x for x in rows if x['rating']>3 and x['text']!='Без текста'][:2]}
 
 def stock_view(db,user,sku_id):
     """Available stock per marketplace and warehouse from the current snapshot."""

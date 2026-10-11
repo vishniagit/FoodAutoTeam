@@ -4,6 +4,7 @@ import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {useSession} from '../workspace/AppShell';
 import {CostInput} from '../finance/Finance';
+import type {Product} from './types';
 import {ResponsiveContainer,BarChart,Bar,XAxis,YAxis,Tooltip,CartesianGrid} from 'recharts';
 import {money,number,timestamp} from '../../lib/format';
 import {Badge,EmptyState,Skeleton,ErrorState} from '../../ui';
@@ -62,3 +63,20 @@ export function ProductEconomics({id}:{id:string}){const user=useSession();const
    <div><dt>Получаем с 1 шт.</dt><dd><strong>{money(p.payout)}</strong>{p.payout_share!==null&&<small>{number(p.payout_share)} % цены</small>}</dd></div>
    {finance&&<><div><dt>Себестоимость</dt><dd>{p.cost?money(p.cost):'—'}</dd></div><div className="fat-econ-result"><dt>Прибыль с 1 шт.</dt><dd>{p.profit?<strong className={Number(p.profit)<0?'fat-negative':''}>{money(p.profit)}</strong>:'укажите себестоимость'}{p.margin!==null&&p.margin!==undefined&&<small>маржа {number(p.margin)} %</small>}</dd></div></>}
   </dl></section>)}</div></>;}
+type Rating={average:string|null;count:number;distribution:Record<string,number>;waiting:number;latest:{id:string;rating:number;text:string;day:string;channel:string;safety_flag:boolean}[]};
+export function ProductOverview({p}:{p:Product}){const user=useSession();const reviews=user.permissions.includes('reviews.read');
+ const sales=useQuery({queryKey:['product-tab',p.id,'sales-weeks'],queryFn:()=>api<{weeks:Week[]}>('/v2/products/'+p.id+'/sales')});
+ const stock=useQuery({queryKey:['product-tab',p.id,'stock-view'],queryFn:()=>api<Stock>('/v2/products/'+p.id+'/stock')});
+ const rating=useQuery({queryKey:['product-tab',p.id,'reviews'],queryFn:()=>api<Rating>('/v2/products/'+p.id+'/reviews'),enabled:reviews});
+ const weeks=sales.data?.weeks??[];const providers=[...new Set(weeks.flatMap(w=>Object.keys(w.channels)))].sort().reverse();
+ const last=weeks[weeks.length-1],usual=weeks.slice(-4,-1).reduce((s,w)=>s+units(w),0)/3;
+ return <div className="fat-overview">
+  <section className="fat-panel"><h2>Продажи по неделям</h2>{sales.isPending?<Skeleton/>:weeks.length&&providers.length?<><p className="fat-overview-line"><strong>{number(units(last))} шт.</strong> за последнюю неделю · <Delta value={usual?change(units(last),usual):null}/> к обычной ({number(Math.round(usual))} шт.)</p>
+   <div className="fat-chart fat-chart-small"><ResponsiveContainer width="100%" height="100%"><BarChart data={weeks.map(w=>({week:short(w.since),...Object.fromEntries(providers.map(x=>[x,w.channels[x]?.units??0]))}))} margin={{left:0,right:0,top:4,bottom:0}}><XAxis dataKey="week" tickLine={false} axisLine={false} fontSize={10}/><YAxis hide allowDecimals={false}/><Tooltip formatter={(v,name)=>[number(Number(v))+' шт.',NAMES[String(name)]??String(name)]}/>{providers.map((x,i)=><Bar key={x} dataKey={x} stackId="s" fill={PROVIDER_COLORS[x]} radius={i===providers.length-1?[3,3,0,0]:0}/>)}</BarChart></ResponsiveContainer></div>
+   <Link href={'/products/'+p.id+'/sales'}>Подробнее →</Link></>:<p className="fat-muted">Продаж за 8 недель нет.</p>}</section>
+  <section className="fat-panel"><h2>Наличие на складах площадок</h2>{stock.isPending?<Skeleton/>:<ul className="fat-list">{stock.data?.providers.map(s=><li key={s.provider}><Badge tone={s.provider}>{NAMES[s.provider]??s.provider}</Badge> <strong>{number(s.total)} шт.</strong>{s.total?<small>на {s.warehouses.length} складах · больше всего: {s.warehouses[0]?.name}</small>:<small className="fat-negative">нет в наличии</small>}</li>)}{stock.data?.missing.map(x=><li key={x}><Badge tone={x}>{NAMES[x]??x}</Badge> <span className="fat-muted">нет данных об остатках</span></li>)}</ul>}<Link href={'/products/'+p.id+'/stock'}>По складам →</Link></section>
+  {reviews&&<section className="fat-panel"><h2>Оценка покупателей</h2>{rating.isPending?<Skeleton/>:rating.data?.average?<><p className="fat-overview-line"><strong>{number(rating.data.average)} ★</strong> за 30 дней · {number(rating.data.count)} отзывов{rating.data.waiting>0&&<> · <Link href="/sales/reviews">ждут ответа: {rating.data.waiting}</Link></>}</p>
+   <ul className="fat-rating-bars">{[5,4,3,2,1].map(n=>{const c=rating.data!.distribution[String(n)]??0;return <li key={n}><span>{n} ★</span><i style={{width:(rating.data!.count?c*100/rating.data!.count:0)+'%'}} className={n<=3?'fat-bar-bad':''}/><small>{c}</small></li>;})}</ul>
+   {rating.data.latest.filter(r=>r.rating<=3).map(r=><blockquote key={r.id} className="fat-quote">{'★'.repeat(r.rating)} · {short(r.day)}{r.safety_flag&&' · безопасность продукта'}<br/>{r.text}</blockquote>)}</>:<p className="fat-muted">Отзывов за 30 дней нет.</p>}</section>}
+  <section className="fat-panel"><h2>Задачи по товару</h2><ul className="fat-list">{p.tasks?.map(t=><li key={t.id}><Link href={'/tasks/'+t.id}>{t.title}</Link></li>)}</ul>{!p.tasks?.length&&<p className="fat-muted">Открытых задач сейчас нет.</p>}</section>
+ </div>;}

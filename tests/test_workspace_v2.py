@@ -306,3 +306,17 @@ def test_team_roles_show_open_work_and_who_covers_it(client):
     roles={r['role']:r for r in data['roles']}
     assert roles['logistician']['open']>=1 and roles['logistician']['automatic']>=1 and roles['logistician']['people']==[]
     assert roles['buyer']['people']==['Анна'] and data['can_manage']
+
+
+def test_product_reviews_tab_rating_and_permission(client):
+    from apps.api.workspace_models import Review
+    from apps.api.security import PERMISSIONS
+    with Session(app.state.engine) as db:
+        sku_id=db.scalar(select(SKU.id).where(SKU.tenant_id=='demo').limit(1))
+        for i,(rating,status) in enumerate([(5,'published'),(4,'answered'),(2,'new')]):
+            db.add(Review(tenant_id='demo',channel='WB',source_id=f'pr{i}',sku_id=sku_id,text='Текст '+str(i),rating=rating,status=status,safety_flag=False))
+        db.commit()
+    login(client);data=client.get('/v2/products/'+sku_id+'/reviews').json()
+    assert data['average']=='3.67' and data['count']==3 and data['waiting']==1 and data['distribution']['2']==1 and data['latest'][0]['rating']==2
+    roles=[r for r,p in PERMISSIONS.items() if 'reviews.read' not in p and 'catalog.read' in p]
+    login(client,roles[0]);assert client.get('/v2/products/'+sku_id+'/reviews').status_code==403

@@ -310,3 +310,14 @@ a.fat-kpi:hover{border-color:#b9abdf;}
 .fat-econ-result{background:#f6fbf8;margin:0 -12px;padding:10px 12px!important;border-radius:8px;}
 .fat-cost-panel{display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
 .fat-cost-panel h2{margin:0;}
+.fat-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;}
+.fat-overview .fat-panel{margin:0;}
+.fat-overview-line{margin:0 0 12px;font-size:14px;}
+.fat-chart-small{height:150px;margin-bottom:8px;}
+.fat-rating-bars{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:4px;}
+.fat-rating-bars li{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:8px;align-items:center;font-size:12px;}
+.fat-rating-bars i{display:block;height:8px;border-radius:4px;background:#e0a43a;min-width:2px;}
+.fat-rating-bars i.fat-bar-bad{background:#c0392b;}
+.fat-rating-bars small{color:var(--fat-muted);text-align:right;}
+.fat-quote{margin:8px 0 0;padding:10px 12px;background:#fff6f4;border-radius:8px;font-size:13px;color:var(--fat-text);}
+.fat-overview .fat-list small{display:block;color:var(--fat-muted);font-size:12px;margin-top:2px;}
