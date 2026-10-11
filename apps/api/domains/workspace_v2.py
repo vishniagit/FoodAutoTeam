@@ -167,17 +167,21 @@ def evaluate(user=Depends(require('automation.write')),db=Depends(db_session)):
 def recommendations(user=Depends(require('procurement.read')),db=Depends(db_session)):
     from decimal import Decimal, ROUND_CEILING
     from ..supplier_sku_models import SupplierSKUCondition
+    from ..workspace_v2_models import WorkspaceSignalRule
     start,end=read.period();catalog=read.products(db,user,start,end,limit=1000)
     conditions={c.sku_id:c for c in db.scalars(select(SupplierSKUCondition).where(SupplierSKUCondition.tenant_id==user['tenant_id'],SupplierSKUCondition.assignment=='primary',SupplierSKUCondition.state=='active'))}
     suppliers={s.id:s for s in db.scalars(select(Supplier).where(Supplier.tenant_id==user['tenant_id'],Supplier.status!='blocked'))}
+    # The same cover target as automation rule S1, so the task and this list agree.
+    rule=db.scalar(select(WorkspaceSignalRule).where(WorkspaceSignalRule.tenant_id==user['tenant_id'],WorkspaceSignalRule.code=='S1'))
+    target=(rule.config if rule else {}).get('days',21);default_lead=(rule.config if rule else {}).get('lead_days',0)
     items=[]
     for p in catalog['items']:
         condition=conditions.get(p['id']);supplier=suppliers.get(condition.supplier_id) if condition else None
         current=bool(supplier and condition.sku_version==p['version'] and condition.supplier_version==supplier.version)
-        lead=(condition.lead_days or supplier.lead_days) if current else 14
+        lead=(condition.lead_days or supplier.lead_days) if current else default_lead
         moq=max(supplier.moq,condition.moq or 1) if current else 1
         pack=supplier.pack_size if current else 1
-        threshold=21+lead
+        threshold=target+lead
         # Stock cannot move between marketplaces: each channel with complete
         # sales and a known stock is calculated on its own; others are named.
         usable={k:c for k,c in p['channels'].items() if c['sales_complete'] and c['stock'] is not None}

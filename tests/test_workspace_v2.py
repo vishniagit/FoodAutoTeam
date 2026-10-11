@@ -145,8 +145,8 @@ def test_recommendation_uses_channels_with_known_stock(client):
         db.query(Fact).filter(Fact.kind=='stocks',Fact.account_id==a).delete();db.commit()
     login(client)
     item=next(i for i in client.get('/v2/supply/recommendations').json()['items'] if i['id']==sku)
-    # Ozon only: 30 sold, 5 in stock, 21 + 14 lead days of cover.
-    assert item['reason'] is None and item['stock']==5 and item['quantity']==30
+    # Ozon only: 30 sold, 5 in stock, 21 days of cover from rule S1.
+    assert item['reason'] is None and item['stock']==5 and item['quantity']==16
     assert item['note']=='Без учёта WB: нет данных'
 
 

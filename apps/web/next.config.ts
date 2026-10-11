@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 import path from 'node:path';
 const config: NextConfig = {
   output: 'standalone',
+  // The dev-tools badge sits over the header user menu on the LAN dev server.
+  devIndicators: false,
   allowedDevOrigins: (process.env.WEB_ORIGIN || 'http://127.0.0.1:3000,http://localhost:3000').split(',').map(origin => new URL(origin.trim()).hostname),
   outputFileTracingRoot: path.resolve(process.cwd(), '../..'),
   async rewrites() { return [{ source: '/api/:path*', destination: `${process.env.API_URL || 'http://127.0.0.1:8765'}/:path*` }]; },
