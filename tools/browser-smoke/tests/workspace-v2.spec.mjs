@@ -34,3 +34,35 @@ test('new workspace routes, search, task action and responsive product card',asy
  await expect(page.getByRole('heading',{name:'Битрикс24',exact:true})).toBeVisible();
  expect(errors).toEqual([]);
 });
+
+test('sales period stays stable and retained sections render without browser errors',async({page},testInfo)=>{
+ test.setTimeout(90000);
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ const salesRequests=[];
+ page.on('request',request=>{if(new URL(request.url()).pathname==='/sales')salesRequests.push(request.url());});
+ await page.goto('/login');
+ await page.getByRole('button',{name:'Открыть демо',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Мой день',exact:true})).toBeVisible();
+ await page.goto('/sales?from=2026-10-04&to=2026-10-10');
+ await expect(page.getByRole('heading',{name:'Продажи на маркетплейсах',exact:true})).toBeVisible();
+ await page.waitForTimeout(1500);
+ const settledUrl=page.url(),settledRequests=salesRequests.length;
+ await page.waitForTimeout(1500);
+ expect(page.url()).toBe(settledUrl);
+ expect(salesRequests.length).toBe(settledRequests);
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Продажи на маркетплейсах',exact:true})).toBeVisible();
+ for(const path of ['/sales/signals','/sales/prices','/sales/reviews','/supply/orders','/supply/stock','/supply/suppliers','/finance','/team','/team/processes','/settings/integrations','/settings/automation']){
+  await page.goto(path);
+  await expect(page.locator('#fat-main h1').first()).toBeVisible();
+  await expect(page.locator('#fat-main .fat-error-state')).toHaveCount(0);
+  await expect(page.getByText('Application error',{exact:false})).toHaveCount(0);
+ }
+ await page.goto('/');
+ await expect(page.getByRole('heading',{name:'Мой день',exact:true})).toBeVisible();
+ await page.emulateMedia({colorScheme:'dark'});
+ expect(await page.locator('.fat-shell').evaluate(element=>getComputedStyle(element).colorScheme)).toBe('light');
+ await page.screenshot({path:testInfo.outputPath('repaired-my-day.png'),fullPage:true});
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+ expect(errors).toEqual([]);
+});
