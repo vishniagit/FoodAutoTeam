@@ -231,3 +231,11 @@ def test_product_edit_cas_and_bundle_cycle(client):
     response=client.put('/v2/products/'+p['id']+'/bundle',json={'version':2,'components':[{'component_id':p['id'],'quantity':1}]})
     assert response.status_code==422
     assert client.get('/v2/products/'+p['id']+'/summary').json()['version']==2
+
+
+def test_product_card_lists_marketplace_tasks(client):
+    sku,a,b=facts(client)
+    with Session(app.state.engine) as db:
+        db.add(Task(tenant_id="demo",source="v2.s2",object_ref=sku+":"+b,title="Нет в наличии",role="head",priority="high",due_at=now()));db.commit()
+    login(client)
+    assert [t["title"] for t in client.get("/v2/products/"+sku+"/summary").json()["tasks"]]==["Нет в наличии"]

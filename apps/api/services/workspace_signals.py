@@ -79,13 +79,20 @@ def candidates(db,rule,instant):
             if r.rating<=rule.config['rating'] and r.status not in ('answered','published','closed'):
                 active[r.id]=f'Ответить на отзыв {r.rating}★: {r.text[:100]}'
     elif code=='S8':
+        accounts_by_id={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
         for o in db.scalars(select(Offer).where(Offer.tenant_id==tenant)):
             known.add(o.id)
-            if not o.sku_id:active[o.id]=f'Сопоставить товар: {o.name or o.article or o.external_sku}'
+            if not o.sku_id:
+                provider=accounts_by_id[o.account_id].provider.upper() if o.account_id in accounts_by_id else ''
+                active[o.id]=f'Сопоставить товар {provider}: {o.name or o.article or o.external_sku}'
     elif code=='S13':
+        accounts={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
+        kinds={'sales':'продажи','stocks':'остатки','finance':'финансы','catalog':'каталог'}
         for s in db.scalars(select(Stream).where(Stream.tenant_id==tenant)):
             known.add(s.id)
-            if s.error:active[s.id]='Исправить подключение: проверьте доступ и категории ключа в настройках интеграций'
+            if s.error:
+                provider=accounts[s.account_id].provider.upper() if s.account_id in accounts else ''
+                active[s.id]=f'Исправить загрузку {provider} · {kinds.get(s.kind,s.kind)}: {s.error}'
     return active,known
 
 
@@ -98,10 +105,11 @@ def run(db,rule,instant=None):
         for ref,title in active.items():
             if ref not in existing:
                 exception_task(db,rule.tenant_id,source,ref,title,CATALOG[rule.code]['role']);created+=1
+                continue
             else:
                 # Keep counts in an open task's title current.
                 for task in tasks:
-                    if task.object_ref==ref and task.title!=title[:200]:task.title=title[:200]
+                    if task.object_ref==ref and task.title!=title[:200]:task.title=title[:200];task.version+=1
         for ref in existing-active.keys():
             if ref in known:resolve_task(db,rule.tenant_id,source,ref);closed+=1
     result={'signals':len(active),'created':created,'closed':closed,'external_writes':0,'mode':rule.mode}

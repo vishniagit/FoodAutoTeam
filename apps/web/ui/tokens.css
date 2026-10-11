@@ -148,3 +148,9 @@
 /* legacy globals.css sets table{white-space:nowrap}; new tables wrap text. */
 .fat-table{white-space:normal;}
 .fat-faded{opacity:.45;}
+.fat-back{display:inline-block;margin-bottom:12px;color:var(--fat-muted);}
+.fat-product-head{display:flex;gap:20px;align-items:flex-start;margin-bottom:8px;}
+.fat-product-head .fat-product-photo img{margin:0;}
+.fat-product-head .fat-heading{margin-bottom:12px;}
+.fat-product-head .fat-row{margin-bottom:16px;}
+@media(max-width:800px){.fat-product-head{gap:12px;}.fat-product-head .fat-product-photo img{width:64px;height:64px;}}

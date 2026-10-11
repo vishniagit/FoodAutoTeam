@@ -5,7 +5,7 @@ from uuid import UUID
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, select, update, func
+from sqlalchemy import and_, or_, select, update, func
 from sqlalchemy.exc import IntegrityError
 from ..security import db_session, require, permissions
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact
@@ -58,7 +58,7 @@ def summary(sku_id:str,since:date|None=None,until:date|None=None,user=Depends(re
     start,end=read.period(since,until);item=read.product(db,user,sku_id,start,end)
     offers=db.execute(select(Offer,Account.provider).join(Account,and_(Account.id==Offer.account_id,Account.tenant_id==Offer.tenant_id)).where(Offer.tenant_id==user['tenant_id'],Offer.sku_id==sku_id)).all()
     item['offers']=[{'id':o.id,'provider':p,'external_sku':o.external_sku,'article':o.article,'barcodes':o.barcodes,'unit_factor':o.unit_factor,'packaging':o.packaging,'confirmed_by':o.confirmed_by,'version':o.version} for o,p in offers]
-    item['tasks']=[task_dict(t,db,user) for t in db.scalars(query_visible_tasks(user).where(Task.object_ref==sku_id,Task.status.not_in(('done','cancelled'))))] if 'tasks.read' in permissions(user) else []
+    item['tasks']=[task_dict(t,db,user) for t in db.scalars(query_visible_tasks(user).where(or_(Task.object_ref==sku_id,Task.object_ref.startswith(sku_id+':',autoescape=True)),Task.status.not_in(('done','cancelled'))))] if 'tasks.read' in permissions(user) else []
     return item
 
 @router.get('/products/{sku_id}/{tab}')
