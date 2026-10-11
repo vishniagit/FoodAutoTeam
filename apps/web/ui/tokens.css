@@ -135,3 +135,11 @@
 .fat-day-column>.fat-panel {margin-bottom:0;}
 .fat-more-link {display:inline-block;color:var(--fat-primary)!important;font-size:12px;font-weight:600;margin-top:14px;}
 @media(max-width:800px) {.fat-kpis>.fat-kpi:last-child:nth-child(odd) {grid-column:1 / -1;}}
+
+/* Inline groups of buttons, badges and links (not a filter panel). */
+.fat-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 20px;}
+.fat-row label{display:grid;gap:6px;font-size:12px;color:var(--fat-muted);}
+.fat-muted{color:var(--fat-muted);}
+.fat-details>summary{cursor:pointer;font-weight:600;}
+.fat-details[open]>summary{margin-bottom:16px;}
+.fat-table td input[type=checkbox]{width:18px;height:18px;}

@@ -152,6 +152,9 @@ def money(value, *, round_value=True):
         raise ResponseError('invalid_sales_amount') from None
 
 
+WB_OPERATIONS = {'S': 'sale', 'B': 'sale', 'R': 'return', 'A': 'return'}
+
+
 def wb_rows(raw, since, until):
     seen = {}
     for item in raw:
@@ -163,16 +166,22 @@ def wb_rows(raw, since, until):
         if not since <= parsed <= until:
             continue
         identity = item.get('saleID')
-        if not isinstance(identity, str) or not identity.startswith(('S', 'R')):
+        if not isinstance(identity, str) or not identity:
+            raise ResponseError('unknown_wb_operation')
+        # saleID prefix: S sale, R return, A sale reversal, B return reversal,
+        # D surcharge. A reversal moves units like the opposite operation; a
+        # surcharge is money only and is not a sale of goods.
+        if identity[0] == 'D':
+            continue
+        kind = WB_OPERATIONS.get(identity[0])
+        if kind is None:
             raise ResponseError('unknown_wb_operation')
         sku = str(item.get('nmId') or '')
         if not sku:
             raise ResponseError('missing_sales_sku')
-        amount = money(item.get('priceWithDisc'))
-        if amount < 0:
-            raise ResponseError('unexpected_wb_amount_sign')
+        amount = abs(money(item.get('priceWithDisc')))
         record = {'day': day, 'sku': sku, 'article': str(item.get('supplierArticle') or ''),
-                  'name': str(item.get('subject') or ''), 'kind': 'return' if identity.startswith('R') else 'sale',
+                  'name': str(item.get('subject') or ''), 'kind': kind,
                   'quantity': 1, 'amount': amount}
         key = (identity, sku, str(item.get('barcode') or ''))
         previous = seen.get(key)

@@ -123,22 +123,25 @@ def claim_job(engine):
                 job.checkpoint = {'skus': list(skus), 'offset': 0}
             token = str(uuid4())
             # CAS reservations fence concurrent processes on both SQLite and PG.
-            reserved = db.execute(update(Account).where(Account.id == account.id, Account.tenant_id == job.tenant_id,
-                or_(Account.next_request_at.is_(None), Account.next_request_at <= current)).values(
-                next_request_at=current+timedelta(seconds=61 if account.provider == 'wb' else 1)).execution_options(synchronize_session=False))
-            if not reserved.rowcount: db.rollback(); continue
+            # A job whose response is already stored makes no source request.
+            fetched = bool(job.checkpoint.get('fetched'))
+            if not fetched:
+                reserved = db.execute(update(Account).where(Account.id == account.id, Account.tenant_id == job.tenant_id,
+                    or_(Account.next_request_at.is_(None), Account.next_request_at <= current)).values(
+                    next_request_at=current+timedelta(seconds=61 if account.provider == 'wb' else 1)).execution_options(synchronize_session=False))
+                if not reserved.rowcount: db.rollback(); continue
             # The account reservation serializes the check and lease below.
             # A cron and the normal worker must not overlap source requests.
             busy = db.scalar(select(Job.id).where(Job.tenant_id == job.tenant_id,
                 Job.account_id == account.id, Job.status == 'running', Job.lease_until > current).limit(1))
             stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
-            if busy or not stream or (stream.next_request_at and instant(stream.next_request_at) > current):
+            if busy or not stream or (not fetched and stream.next_request_at and instant(stream.next_request_at) > current):
                 db.rollback(); continue
             changed = db.execute(update(Job).where(Job.id == job.id, Job.status.in_(ACTIVE), Job.next_attempt_at <= current,
                 or_(Job.lease_until.is_(None), Job.lease_until <= current)).values(status='running', lease_token=token,
                 lease_until=current+timedelta(seconds=180), attempts=Job.attempts+1).execution_options(synchronize_session=False))
             if not changed.rowcount: db.rollback(); continue
-            stream.next_request_at = current+timedelta(seconds=request_interval(account.provider, job.kind))
+            if not fetched: stream.next_request_at = current+timedelta(seconds=request_interval(account.provider, job.kind))
             db.commit(); db.refresh(job)
             return {'id': job.id, 'tenant': job.tenant_id, 'provider': account.provider, 'kind': job.kind,
                     'since': job.since, 'until': job.until, 'checkpoint': job.checkpoint, 'token': token}
@@ -292,21 +295,29 @@ async def process_one(engine, lease):
     try:
         if lease['provider'] == 'wb' and lease['kind'] == 'sales' and (legacy.today()-lease['since']).days >= 90:
             raise ResponseError('wb_history_limit')
-        rows, checkpoint, done = await fetch_page(lease['provider'], lease['kind'], lease['since'], lease['until'], lease['checkpoint'])
+        if lease['checkpoint'].get('fetched'): rows, checkpoint, done = None, lease['checkpoint'], True
+        else: rows, checkpoint, done = await fetch_page(lease['provider'], lease['kind'], lease['since'], lease['until'], lease['checkpoint'])
         with Session(engine) as db:
             job = db.scalar(select(Job).where(Job.id == lease['id'], Job.tenant_id == lease['tenant'], Job.lease_token == lease['token']).with_for_update())
             if not job: return False
             # Force a write fence on SQLite as well as a PG row lock before using
             # any response from a potentially expired worker.
             if not db.execute(update(Job).where(Job.id == job.id, Job.lease_token == lease['token']).values(updated_at=now())).rowcount: return False
-            if job.pages >= 2000: raise ResponseError('pagination_limit_exceeded')
-            if not done and checkpoint == job.checkpoint: raise ResponseError('pagination_cursor_did_not_advance')
-            if not done and any(value == checkpoint for value in db.scalars(select(Page.next_cursor).where(Page.job_id == job.id, Page.tenant_id == job.tenant_id))):
-                raise ResponseError('pagination_cursor_did_not_advance')
-            db.add(Page(tenant_id=job.tenant_id, job_id=job.id, number=job.pages+1, request_cursor=job.checkpoint,
-                next_cursor=checkpoint, payload=rows, payload_hash=digest(rows)))
-            job.pages += 1; job.checkpoint = checkpoint; job.error = None; db.flush()
+            if rows is not None:
+                if job.pages >= 2000: raise ResponseError('pagination_limit_exceeded')
+                if not done and checkpoint == job.checkpoint: raise ResponseError('pagination_cursor_did_not_advance')
+                if not done and any(value == checkpoint for value in db.scalars(select(Page.next_cursor).where(Page.job_id == job.id, Page.tenant_id == job.tenant_id))):
+                    raise ResponseError('pagination_cursor_did_not_advance')
+                db.add(Page(tenant_id=job.tenant_id, job_id=job.id, number=job.pages+1, request_cursor=job.checkpoint,
+                    next_cursor=checkpoint, payload=rows, payload_hash=digest(rows)))
+                job.pages += 1; job.checkpoint = checkpoint; job.error = None; db.flush()
             if done:
+                if rows is not None:
+                    # Store the complete response first: if processing fails it
+                    # is retried from the saved pages without a new request.
+                    job.checkpoint = {**checkpoint, 'fetched': True}; db.commit()
+                    job = db.scalar(select(Job).where(Job.id == lease['id'], Job.tenant_id == lease['tenant'], Job.lease_token == lease['token']).with_for_update())
+                    if not job: return False
                 account = db.scalar(select(Account).where(Account.id == job.account_id, Account.tenant_id == job.tenant_id).with_for_update())
                 finish_capture(db, job, account)
             else:
@@ -320,10 +331,12 @@ async def process_one(engine, lease):
         with Session(engine) as db:
             job = db.scalar(select(Job).where(Job.id == lease['id'], Job.tenant_id == lease['tenant'], Job.lease_token == lease['token']).with_for_update())
             if not job: return False
+            # A stored response stays with the job, so a manual retry after a
+            # fix reprocesses it without spending another source request.
             terminal = isinstance(error, ResponseError) or (isinstance(error, ConnectorError) and error.status in (401,403,404))
             job.status = 'failed' if terminal or job.attempts >= 100 else 'retry'
             delay = 86400 if isinstance(error, ConnectorError) and error.status in (401,403,404) else getattr(error, 'retry_after', min(3600, 30*2**min(job.attempts, 7)))
-            job.error = legacy.error_message(error) if not isinstance(error, ResponseError) else 'Ответ источника не прошёл проверку. Проверьте контракт и доступы; прежние данные сохранены.'
+            job.error = legacy.error_message(error) if not isinstance(error, ResponseError) else f'Ответ источника не прошёл проверку ({error.code}). Прежние данные сохранены.'
             job.next_attempt_at = now()+timedelta(seconds=delay)
             job.lease_token = job.lease_until = None
             stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))

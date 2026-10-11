@@ -389,3 +389,34 @@ def test_source_coverage_checks_all_calendar_days():
         def __init__(self,since,until):self.since=since;self.until=until
     assert not service.coverage([Window(DAY,DAY)],DAY-timedelta(days=1),DAY)
     assert service.coverage([Window(DAY-timedelta(days=1),DAY)],DAY-timedelta(days=1),DAY)
+
+
+def test_wb_reversals_and_surcharges_are_classified():
+    rows=[wb(identity='S1'),wb(identity='R1'),wb(identity='A1',amount='-5'),wb(identity='B1'),wb(identity='D1')]
+    records=service.legacy.wb_rows(rows,DAY,DAY)
+    assert sorted(r['kind'] for r in records)==['return','return','sale','sale']
+    assert all(r['amount']>=0 for r in records)
+    with pytest.raises(ResponseError):service.legacy.wb_rows([wb(identity='Q1')],DAY,DAY)
+
+
+def test_stored_response_is_reprocessed_without_new_request(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb'];identity=capture(client,account);due()
+    calls=[]
+    async def source(*args):calls.append(args);return [wb()],{'cursor':str(DAY)},True
+    def broken(*args):raise ResponseError('synthetic_processing_bug')
+    lease=service.claim_job(app.state.engine)
+    with patch.object(service,'fetch_page',source),patch.object(service,'finish_capture',broken):
+        assert not asyncio.run(service.process_one(app.state.engine,lease))
+    with Session(app.state.engine) as db:
+        job=db.get(Job,identity)
+        assert job.status=='failed' and job.pages==1 and job.checkpoint['fetched'] and 'synthetic_processing_bug' in job.error
+        # The source is still cooling down after the original request.
+        db.execute(update(Stream).values(next_request_at=now()+timedelta(hours=2)));db.commit()
+    assert client.post('/marketplace-work/jobs/'+identity+'/retry').status_code==202
+    lease=service.claim_job(app.state.engine)
+    assert lease and lease['id']==identity
+    with patch.object(service,'fetch_page',source):assert asyncio.run(service.process_one(app.state.engine,lease))
+    assert len(calls)==1
+    with Session(app.state.engine) as db:
+        assert db.get(Job,identity).status=='done'
+        assert db.scalar(select(func.count()).select_from(Fact).where(Fact.kind=='sales'))==1
