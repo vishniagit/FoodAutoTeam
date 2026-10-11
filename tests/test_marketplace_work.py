@@ -425,7 +425,7 @@ def test_stored_response_is_reprocessed_without_new_request(client,monkeypatch):
 
 
 def feedback(identity,rating,text='Вкусно',answer=None,nm=123):
-    return {'id':identity,'productValuation':rating,'text':text,'pros':'','cons':'','createdDate':str(DAY)+'T09:00:00Z','userName':'Покупатель',
+    return {'id':identity,'productValuation':rating,'text':text,'pros':'','cons':'','createdDate':str(DAY)+'T09:00:00Z','userName':'Покупатель','state':'none',
             'answer':{'text':answer} if answer else None,'productDetails':{'nmId':nm,'supplierArticle':'ST-001','productName':'Synthetic product'}}
 
 
@@ -440,14 +440,16 @@ def test_wb_reviews_unanswered_first_then_answered_since_window():
 
 def test_reviews_capture_escalates_safety_and_drops_buyer_name(client,monkeypatch):
     accounts=setup(client,monkeypatch)
-    rows=[feedback('f1',1,'Отравился после зефира'),feedback('f2',2,'Сухой'),feedback('f3',5,'Отлично',answer='Спасибо!'),feedback('f2',2,'Сухой')]
+    rows=[feedback('f1',1,'Отравился после зефира'),feedback('f2',2,'Сухой'),feedback('f3',5,'Отлично',answer='Спасибо!'),feedback('f2',2,'Сухой'),{**feedback('f4',5,''),'state':'wbRu'}]
     finish(capture(client,accounts['wb'],'reviews'),rows)
     from apps.api.workspace_models import Review
     with Session(app.state.engine) as db:
         reviews={r.source_id:r for r in db.scalars(select(Review).where(Review.channel=='WB'))}
         assert reviews['f1'].status=='escalated' and reviews['f1'].safety_flag and reviews['f2'].status=='new' and reviews['f3'].status=='answered'
+        # Published by WB without waiting for the seller: nothing to answer.
+        assert reviews['f4'].status=='published'
         facts=list(db.scalars(select(Fact).where(Fact.kind=='reviews')))
-        assert len(facts)==3 and all('userName' not in f.raw for f in facts) and {f.quantity for f in facts}=={1,2,5}
+        assert len(facts)==4 and all('userName' not in f.raw for f in facts) and {f.quantity for f in facts}=={1,2,5}
     data=client.get('/v2/sales/reviews').json()
     assert [r['rating'] for r in data['open']]==[1,2] and data['open'][0]['safety_flag'] and data['summary']['safety_open']==1
     assert data['answered'][0]['answer']=='Спасибо!'

@@ -26,7 +26,7 @@ export function Reviews(){const user=useSession(),path=usePathname();const [view
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;
  return <>{header}<Tabs active={path} items={tabs}/>
- {d.sources.filter(x=>x.limitation||!x.enabled).map(x=><p key={x.provider} className="fat-notice">{x.name}: {x.limitation??'загрузка отзывов выключена — включите поток «Отзывы» в подключениях.'}</p>)}
+ {d.sources.filter(x=>x.limitation||!x.enabled).map(x=><p key={x.provider} className="fat-notice">{x.limitation??`${x.name}: загрузка отзывов выключена — включите поток «Отзывы» в подключениях.`}</p>)}
  <div className="fat-kpis">
   <article className={'fat-kpi'+(s.safety_open?' fat-kpi-alert':'')}><span>Без ответа</span><strong>{number(s.open)}</strong><small>{s.negative_open} негативных · {s.safety_open} о безопасности</small></article>
   <article className="fat-kpi"><span>Средняя оценка за 30 дней</span><strong>{s.average_30?number(s.average_30)+' ★':'—'}</strong><small>{number(s.count_30)} отзывов</small></article>

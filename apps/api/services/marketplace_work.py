@@ -301,6 +301,8 @@ def capture_reviews(db, job, account, rows):
     """Store feedbacks as facts (rating history) and as reviews to answer.
 
     The buyer's name is not stored. Food-safety words escalate a review.
+    WB marks feedbacks that wait for the seller with state 'none'; others
+    are published as is and need no answer.
     """
     from ..workspace_models import Review
     from .buyer_conversations import SAFETY
@@ -320,17 +322,19 @@ def capture_reviews(db, job, account, rows):
         save_fact(db, job, str(identity), sku, created.date(), 'review', None, rating, raw)
         text = '\n'.join(part for part in (raw.get('text') or '', 'Достоинства: '+raw['pros'] if raw.get('pros') else '', 'Недостатки: '+raw['cons'] if raw.get('cons') else '') if part)[:4000] or 'Без текста'
         answered = bool((raw.get('answer') or {}).get('text'))
+        waiting = raw.get('state') in (None, 'none')
         unsafe = any(word in text.casefold() for word in SAFETY)
         review = db.scalar(select(Review).where(Review.tenant_id == job.tenant_id, Review.channel == channel, Review.source_id == str(identity)))
         if review is None:
             review = Review(tenant_id=job.tenant_id, channel=channel, source_id=str(identity), sku_id=linked.get(sku) or '', text=text, rating=rating,
-                            safety_flag=unsafe, status='answered' if answered else 'escalated' if unsafe else 'new')
+                            safety_flag=unsafe, status='answered' if answered else 'escalated' if unsafe else 'new' if waiting else 'published')
             db.add(review); db.flush()
-            if rating < 4 and not answered: emit(db, job.tenant_id, 'review.negative_received', {'review_id': review.id, 'safety_flag': unsafe})
+            if rating < 4 and not answered and waiting: emit(db, job.tenant_id, 'review.negative_received', {'review_id': review.id, 'safety_flag': unsafe})
         else:
             review.text, review.rating, review.safety_flag = text, rating, review.safety_flag or unsafe
             review.sku_id = linked.get(sku) or review.sku_id
             if answered and review.status not in ('answered', 'published', 'closed'): review.status = 'answered'
+            elif not waiting and review.status == 'new': review.status = 'published'
     job.result = {'reviews': len(seen)}
 
 
