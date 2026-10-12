@@ -454,6 +454,63 @@ def sales_reviews(user=Depends(require('reviews.read')),db=Depends(db_session)):
     return reviews_v2.overview(db,user)
 
 
+def template_dict(t):
+    return {'code':t.code,'title':t.title,'text':t.text,'active':t.active,'version':t.version}
+
+
+@router.get('/sales/review-templates')
+def review_templates(user=Depends(require('reviews.read')),db=Depends(db_session)):
+    from ..services.review_replies_v2 import templates
+    return {'items':[template_dict(t) for t in templates(db,user['tenant_id'])],'placeholders':['{товар}']}
+
+
+class ReplyTemplateBody(BaseModel):
+    version:int=Field(ge=0)
+    title:str=Field(min_length=3,max_length=200)
+    text:str=Field(min_length=10,max_length=4000)
+    active:bool=True
+
+
+@router.put('/sales/review-templates/{code}')
+def save_review_template(code:str,body:ReplyTemplateBody,user=Depends(require('reviews.write')),db=Depends(db_session)):
+    from ..services.review_replies_v2 import DEFAULTS
+    from ..workspace_v2_models import WorkspaceReplyTemplate as Template
+    from ..domains.growth import scrub
+    row=db.scalar(select(Template).where(Template.tenant_id==user['tenant_id'],Template.code==code))
+    if row is None:
+        # A default template is stored on its first edit.
+        if code not in {c for c,_,_ in DEFAULTS}:raise HTTPException(404,'Шаблон не найден')
+        if body.version!=0:raise HTTPException(409,'Шаблон изменён. Обновите страницу')
+        row=Template(tenant_id=user['tenant_id'],code=code,version=1);db.add(row)
+    else:claim(db,row,body.version)
+    row.title,row.text,row.active=body.title.strip(),scrub(body.text.strip()),body.active
+    log(db,user,'review.template_saved',{'code':code,'version':row.version,'active':row.active})
+    try:db.commit()
+    except IntegrityError:db.rollback();raise HTTPException(409,'Шаблон уже сохранил другой пользователь')
+    return template_dict(row)
+
+
+class ReviewAnswered(BaseModel):
+    version:int=Field(ge=1)
+    text:str=Field(default='',max_length=4000)
+
+
+@router.post('/sales/reviews/{review_id}/answered')
+def review_answered(review_id:str,body:ReviewAnswered,user=Depends(require('reviews.write')),db=Depends(db_session)):
+    """The manager answered in the marketplace cabinet; the site sends nothing."""
+    from ..workspace_models import Review
+    from ..domains.growth import scrub
+    review=db.scalar(select(Review).where(Review.id==review_id,Review.tenant_id==user['tenant_id']))
+    if not review:raise HTTPException(404,'Отзыв не найден')
+    if review.status not in ('new','draft','escalated'):raise HTTPException(409,'На отзыв уже ответили')
+    claim(db,review,body.version)
+    if body.text.strip():review.draft=scrub(body.text.strip())
+    review.status='answered'
+    log(db,user,'review.answered_in_cabinet',{'id':review.id,'safety_flag':review.safety_flag,'external_writes':0})
+    db.commit()
+    return {'id':review.id,'status':review.status,'version':review.version}
+
+
 @router.get('/settings/overview')
 def settings_overview(user=Depends(require('integrations.read')),db=Depends(db_session)):
     from ..services import settings_v2

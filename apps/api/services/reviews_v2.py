@@ -7,6 +7,7 @@ from ..models import now
 from ..workspace_models import Review
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceStream as Stream
 from .money_v2 import catalog, PROVIDERS
+from .review_replies_v2 import templates, suggest
 
 OPEN = ('new', 'draft', 'escalated')
 
@@ -20,6 +21,7 @@ def overview(db, user):
     channel_provider = {'WB': 'wb', 'Ozon': 'ozon'}
     since = moscow_today()-timedelta(days=30)
     items, ratings = [], {}
+    by_code = {t.code: t for t in templates(db, tenant)}
     for r in db.scalars(select(Review).where(Review.tenant_id == tenant)):
         day, raw = facts.get((channel_provider.get(r.channel, ''), r.source_id), (None, {}))
         details = (raw or {}).get('productDetails') or {}
@@ -27,7 +29,10 @@ def overview(db, user):
         item = {'id': r.id, 'channel': r.channel, 'rating': r.rating, 'text': r.text, 'status': r.status, 'safety_flag': r.safety_flag,
                 'day': str(day) if day else str(r.created_at.date()), 'answer': ((raw or {}).get('answer') or {}).get('text') or None,
                 'sku_id': r.sku_id or None, 'name': product.name if product else details.get('productName') or 'Товар не связан',
-                'code': product.code if product else details.get('supplierArticle') or '', 'photo_url': photos.get(r.sku_id)}
+                'code': product.code if product else details.get('supplierArticle') or '', 'photo_url': photos.get(r.sku_id),
+                'version': r.version, 'draft': r.draft or None}
+        if r.status in OPEN:
+            item['suggestion'] = suggest(by_code, r.id, r.rating, r.text, r.safety_flag, item['name'])
         items.append(item)
         if r.sku_id and day and day >= since:
             b = ratings.setdefault(r.sku_id, [0, 0, 0])

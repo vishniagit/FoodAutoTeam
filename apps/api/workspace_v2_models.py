@@ -28,3 +28,13 @@ class WorkspaceProductDetail(Entity, Base):
     sku_id: Mapped[str] = mapped_column(String())
     is_bundle: Mapped[bool] = mapped_column(Boolean,default=False)
     photo_url: Mapped[str | None] = mapped_column(String(2000))
+
+class WorkspaceReplyTemplate(Entity, Base):
+    """Answer templates for buyer reviews, editable by the team."""
+    __tablename__ = 'workspace_reply_templates'
+    __table_args__ = (UniqueConstraint('tenant_id','code',name='uq_workspace_reply_template'),)
+    code: Mapped[str] = mapped_column(String(40))
+    title: Mapped[str] = mapped_column(String(200))
+    text: Mapped[str] = mapped_column(String(4000))
+    active: Mapped[bool] = mapped_column(Boolean,default=True)
+    version: Mapped[int] = mapped_column(Integer,default=1)

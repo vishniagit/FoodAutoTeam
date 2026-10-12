@@ -336,3 +336,9 @@ a.fat-kpi:hover{border-color:#b9abdf;}
 .fat-prices td:first-child{max-width:340px;}.fat-prices th,.fat-prices td{padding:12px 10px;}
 .fat-causes{margin:4px 0 0;padding-left:16px;font-size:13px;display:grid;gap:2px;}
 .fat-table .fat-product-cell a{white-space:normal;}
+.fat-answer{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--fat-border);}
+.fat-answer label,.fat-template-form label:not(.fat-check){display:grid;gap:6px;font-size:13px;}
+.fat-answer label small{color:var(--fat-muted);font-weight:400;}
+.fat-answer textarea,.fat-template-form textarea{width:100%;font:inherit;font-size:14px;line-height:1.5;resize:vertical;}
+.fat-template-form{display:grid;gap:12px;}
+.fat-template-form input{width:100%;}

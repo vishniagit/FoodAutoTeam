@@ -486,3 +486,34 @@ def test_prices_capture_is_a_snapshot_per_offer(client,monkeypatch):
     with Session(app.state.engine) as db:
         assert db.scalar(select(Fact.amount).where(Fact.kind=='prices',Fact.external_sku=='123'))==Decimal(500)
     with pytest.raises(AssertionError):finish(capture(client,accounts['wb'],'prices'),[{'nmID':124,'sizes':[]}])
+
+
+def test_review_answer_suggestions_templates_and_answered_mark(client,monkeypatch):
+    from apps.api.services.review_replies_v2 import topic
+    assert topic(4,'Упаковки обе лопнули',False)=='damaged' and topic(4,'Подскажите, там полбанки должно быть?',False)=='question'
+    assert topic(3,'Твердовата, липнет к зубам',False)=='taste' and topic(5,'Без текста',False)=='positive_short' and topic(1,'',True)=='safety'
+    accounts=setup(client,monkeypatch)
+    finish(capture(client,accounts['wb'],'reviews'),[feedback('f1',5,'Вкусно'),feedback('f2',2,'Упаковка порвана'),feedback('f3',5,'Отлично',answer='Спасибо!')])
+    data=client.get('/v2/sales/reviews').json()
+    open_={r['text']:r for r in data['open']}
+    assert open_['Упаковка порвана']['suggestion']['template']=='damaged' and open_['Вкусно']['suggestion']['template']=='positive'
+    assert all('suggestion' not in r for r in data['answered'])
+    templates={t['code']:t for t in client.get('/v2/sales/review-templates').json()['items']}
+    assert templates['positive']['version']==0 and len(templates)==9
+    body={'version':0,'title':'Спасибо','text':'Здравствуйте! Спасибо за {товар}!','active':True}
+    saved=client.put('/v2/sales/review-templates/positive',json=body).json();assert saved['version']==1
+    assert client.put('/v2/sales/review-templates/positive',json=body).status_code==409
+    assert client.put('/v2/sales/review-templates/unknown',json=body).status_code==404
+    review=next(r for r in client.get('/v2/sales/reviews').json()['open'] if r['text']=='Вкусно')
+    assert review['suggestion']['text']=='Здравствуйте! Спасибо за Synthetic product!'
+    r=client.post('/v2/sales/reviews/'+review['id']+'/answered',json={'version':review['version'],'text':'Спасибо! Пишите test@example.com'})
+    assert r.status_code==200 and r.json()['status']=='answered'
+    assert client.post('/v2/sales/reviews/'+review['id']+'/answered',json={'version':r.json()['version'],'text':''}).status_code==409
+    from apps.api.workspace_models import Review
+    with Session(app.state.engine) as db:
+        row=db.get(Review,review['id']);assert row.draft=='Спасибо! Пишите [EMAIL]'
+    # A later load does not reopen a review answered in the cabinet.
+    finish(capture(client,accounts['wb'],'reviews'),[feedback('f1',5,'Вкусно')])
+    with Session(app.state.engine) as db:assert db.get(Review,review['id']).status=='answered'
+    login(client,'viewer');assert client.put('/v2/sales/review-templates/positive',json={**body,'version':1}).status_code==403
+    assert client.post('/v2/sales/reviews/'+review['id']+'/answered',json={'version':1}).status_code==403
