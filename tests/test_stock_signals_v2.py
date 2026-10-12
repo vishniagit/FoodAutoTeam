@@ -7,7 +7,7 @@ from test_api import client,login
 from test_workspace_v2 import sources
 from apps.api.services.marketplace_reports import today as moscow_today
 from apps.api.main import app
-from apps.api.models import now
+from apps.api.models import now, Task
 from apps.api.marketplace_work_models import MarketplaceOffer as Offer,MarketplaceFact as Fact,MarketplaceJob as Job,MarketplaceAccount as Account
 from apps.api.services.assortment import import_assortment
 
@@ -158,3 +158,19 @@ def test_drop_lists_probable_causes(client):
         db.commit()
     login(client);drop=next(p for p in client.get('/v2/sales/signals').json()['drops'] if p['id']==sku)
     assert drop['causes']==['Ozon: 95 % остатка в одном регионе (Москва)','Ozon: цена сейчас 1300 ₽ — выше, чем продавали (1000 ₽)','Ozon: индекс цены «невыгодная» — Ozon показывает реже','2 отзыва на 1–3★ за 2 недели из 3']
+
+
+def test_settings_overview_lists_streams_rules_and_owner_items(client):
+    from apps.api.marketplace_work_models import MarketplaceStream as Stream
+    sku=seed([],[('wb',2,1,{})])
+    with Session(app.state.engine) as db:
+        wb=db.scalar(select(Account.id).where(Account.provider=='wb'))
+        db.add(Stream(tenant_id='demo',account_id=wb,kind='stocks',interval_minutes=60,enabled=True,error='Ключ отклонён или не имеет права на чтение отчёта.'))
+        db.add(Stream(tenant_id='demo',account_id=wb,kind='sales',interval_minutes=60,enabled=True,last_success_at=now()))
+        db.add(Task(tenant_id='demo',source='v2.s3',object_ref=sku,title='t',role='marketplace_manager',priority='high',due_at=now()))
+        db.commit()
+    login(client);data=client.get('/v2/settings/overview').json()
+    states={(s['provider'],s['kind']):s['state'] for s in data['streams']}
+    assert states[('wb','stocks')]=='error' and states[('wb','sales')]=='ok' and data['streams'][0]['kind']=='stocks'
+    keys=[o['key'] for o in data['owner']]
+    assert keys[0]=='wb_token' and 'cost' in keys and 'people' in keys and data['rules'] and len(data['rules'])==6

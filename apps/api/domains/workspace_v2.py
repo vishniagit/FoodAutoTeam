@@ -454,6 +454,12 @@ def sales_reviews(user=Depends(require('reviews.read')),db=Depends(db_session)):
     return reviews_v2.overview(db,user)
 
 
+@router.get('/settings/overview')
+def settings_overview(user=Depends(require('integrations.read')),db=Depends(db_session)):
+    from ..services import settings_v2
+    return settings_v2.overview(db,user)
+
+
 @router.get('/team/roles')
 def team_roles(user=Depends(require('team.read')),db=Depends(db_session)):
     """Open work per role queue and who covers it."""
