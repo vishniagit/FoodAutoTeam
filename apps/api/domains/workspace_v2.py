@@ -422,6 +422,12 @@ def sales_signals(user=Depends(require('sales.read')),db=Depends(db_session)):
     return signals_v2.overview(db,user)
 
 
+@router.get('/sales/prices/index')
+def sales_price_index(user=Depends(require('sales.read')),db=Depends(db_session)):
+    from ..services import prices_v2
+    return prices_v2.competition(db,user)
+
+
 @router.get('/sales/prices')
 def sales_prices(sku_id:str|None=Query(None,max_length=100),user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import prices_v2

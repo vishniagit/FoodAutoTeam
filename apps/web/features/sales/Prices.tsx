@@ -33,7 +33,7 @@ export function Prices({mode}:{mode:'prices'|'unit'}){const user=useSession(),pa
  return <>{header}<Tabs active={path} items={tabs}/>
  <div className="fat-kpis">
   {mode==='prices'?<article className="fat-kpi"><span>Цена изменилась на 5 % и больше</span><strong>{changed.length}</strong><small>из {data.items.length} товаров на площадках</small></article>:<article className="fat-kpi"><span>Без себестоимости</span><strong>{new Set(data.items.filter(p=>p.cost===null).map(p=>p.id)).size}</strong><small>товаров — прибыль на единицу не посчитана</small></article>}
-  {mode==='prices'&&data.current_loaded&&<article className={'fat-kpi'+(expensive.length?' fat-kpi-alert':'')}><span>Ozon: цена выше, чем у конкурентов</span><strong>{expensive.length}</strong><small>индекс цены «невыгодная» или «умеренная» — Ozon показывает такие товары реже</small></article>}
+  {mode==='prices'&&data.current_loaded&&<Link href="/sales/prices/index" className={'fat-kpi'+(expensive.length?' fat-kpi-alert':'')}><span>Ozon: цена выше, чем на других площадках</span><strong>{expensive.length}</strong><small>индекс «невыгодная» или «умеренная» — что сделать →</small></Link>}
   {providers.map(p=><article className="fat-kpi" key={p}><span>{NAMES[p]}: остаётся продавцу</span><strong>{pct(avg('payout_share',p))}</strong><small>от цены продавца{p==='wb'?' · без логистики WB':' · после комиссии и доставки'}</small></article>)}
   {mode==='prices'&&providers.map(p=><article className="fat-kpi" key={'d'+p}><span>{NAMES[p]}: скидка площадки</span><strong>{pct(avg('marketplace_discount',p))}</strong><small>покупатель платит меньше цены продавца</small></article>)}
  </div>

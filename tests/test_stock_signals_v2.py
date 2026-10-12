@@ -122,3 +122,25 @@ def test_prices_show_current_marketplace_price_and_ozon_index(client):
     assert data['current_loaded'] and ozon['current_price']=='1050' and ozon['promo_price']=='950' and ozon['commission_percent']==40
     assert ozon['price_index']=='RED' and ozon['price_index_label']=='невыгодная' and ozon['actions']==['Октябрь']
     assert any(a['key']=='price_index' and a['count']==1 for a in client.get('/v2/me/brief').json()['attention'])
+
+
+def test_price_index_options_lower_ozon_or_raise_wb(client):
+    posting={'total_amount':money(500),'posting':{'products':[{'sku':456,'quantity':1,'commission':{'seller_price':money(1100),'sale_amount':money(1100),'sale_price':money(800)}}]}}
+    sku=seed([],[('ozon',2,1,posting),('wb',2,1,{'priceWithDisc':1000,'finishedPrice':700,'forPay':700})])
+    with Session(app.state.engine) as db:
+        ids={p:db.scalar(select(Account.id).where(Account.provider==p)) for p in ('wb','ozon')}
+        job=db.scalar(select(Job.id).where(Job.account_id==ids['ozon']))
+        index={'color_index':'RED','external_index_data':{'min_price':700,'price_index_value':1.1},'self_marketplaces_index_data':{'min_price':700,'price_index_value':1.1}}
+        db.add(Fact(tenant_id='demo',account_id=ids['ozon'],kind='prices',source_id='456',external_sku='456',day=moscow_today(),category='price',amount=Decimal(1100),quantity=None,payload_hash='0'*64,job_id=job,
+                    raw={'price':{'price':1100,'marketing_seller_price':1100},'price_indexes':index}))
+        db.add(Fact(tenant_id='demo',account_id=ids['wb'],kind='prices',source_id='123',external_sku='123',day=moscow_today(),category='price',amount=Decimal(1000),quantity=None,payload_hash='0'*64,job_id=job,
+                    raw={'sizes':[{'price':2000,'discountedPrice':1000}]}))
+        db.commit()
+    login(client);data=client.get('/v2/sales/prices/index').json()
+    item=next(i for i in data['items'] if i['id']==sku)
+    assert item['external_source']=='own' and item['buyer_price']=='770' and data['own_source']==1
+    # Ozon keeps 500 of 1100: lowering to 1000 costs 45 a unit.
+    assert item['ozon']=={'price':1000,'change':-100,'payout_change':-45,'weekly':-45}
+    # WB keeps 70 %: raising 1000 to 1100 adds 70 a unit.
+    assert item['wb']['price']==1100 and item['wb']['payout_change']==70
+    login(client,'buyer');assert client.get('/v2/sales/prices/index').status_code==403

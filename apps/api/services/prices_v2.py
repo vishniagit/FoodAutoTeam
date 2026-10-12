@@ -35,6 +35,18 @@ def ozon_units(raw, external):
 INDEX = {'SUPER': 'выгодная', 'GREEN': 'выгодная', 'YELLOW': 'умеренная', 'RED': 'невыгодная'}
 
 
+def index_data(indexes):
+    """Ozon compares the buyer price with the lowest price found elsewhere.
+    When that lowest price is the seller's own listing on another
+    marketplace, the source is 'own'."""
+    external = indexes.get('external_index_data') or {}
+    own = indexes.get('self_marketplaces_index_data') or {}
+    value, lowest = external.get('price_index_value') or 0, external.get('min_price') or 0
+    if not value or not lowest: return {'index_value': None, 'external_price': None, 'external_source': None}
+    return {'index_value': value, 'external_price': str(Decimal(str(lowest)).quantize(Decimal('1'))),
+            'external_source': 'own' if own.get('min_price') == lowest else 'other'}
+
+
 def current_prices(db, tenant, accounts, offers, skus):
     """Prices set now, from the price streams: {(sku_id, provider): fields}."""
     result = {}
@@ -60,7 +72,8 @@ def current_prices(db, tenant, accounts, offers, skus):
                            'list_price': str(price.get('old_price')) if price.get('old_price') else None,
                            'promo_price': str(Decimal(str(price['marketing_seller_price'])).quantize(Decimal('1'))) if price.get('marketing_seller_price') else None,
                            'seller_discount': None, 'commission_percent': (raw.get('commissions') or {}).get('sales_percent_fbo'),
-                           'price_index': color if color in INDEX else None, 'price_index_label': INDEX.get(color), 'actions': actions}
+                           'price_index': color if color in INDEX else None, 'price_index_label': INDEX.get(color), 'actions': actions,
+                           **index_data(raw.get('price_indexes') or {})}
     return result
 
 
@@ -113,3 +126,46 @@ def overview(db, user):
     items.sort(key=lambda r: (-(r['units']+r['units_before']/3), r['name']))
     return {'since': str(split), 'until': str(end), 'before_since': str(start), 'items': items, 'current_loaded': bool(current),
             'providers': sorted({PROVIDERS.get(a.provider, a.provider) for a in accounts.values()})}
+
+
+def ceil(value):
+    return int(-(-value//1))
+
+
+def competition(db, user):
+    """Ozon products with a price index: what makes the buyer price on Ozon no
+    higher than the lowest price elsewhere, and what each option changes.
+
+    Option 1 lowers the Ozon price, option 2 raises the WB price. The buyer
+    price follows the seller price proportionally (marketplace discounts are
+    percentages), so the needed change is the index itself. Payout per unit
+    changes by the marketplace's current payout share."""
+    data = overview(db, user)
+    wb = {p['id']: p for p in data['items'] if p['provider'] == 'wb'}
+    rows = []
+    for p in data['items']:
+        if p['provider'] != 'ozon' or not p.get('index_value') or not p.get('current_price'): continue
+        index = Decimal(str(p['index_value'])); price = Decimal(p['current_price'])
+        share = Decimal(str(p['payout_share']))/100 if p['payout_share'] is not None else None
+        ozon_price = int(price/index) if index > 1 else None
+        row = {k: p.get(k) for k in ('id', 'code', 'name', 'photo_url', 'units', 'units_before', 'current_price', 'payout', 'payout_share', 'price_index', 'price_index_label', 'index_value', 'external_price', 'external_source', 'commission_percent')}
+        row['buyer_price'] = str((Decimal(row['external_price'])*index).quantize(Decimal('1')))
+        row['ozon'] = {'price': ozon_price, 'change': ozon_price-int(price) if ozon_price else 0,
+                       'payout_change': int((ozon_price-price)*share) if ozon_price and share is not None else None,
+                       'weekly': int((ozon_price-price)*share*p['units']) if ozon_price and share is not None else None} if index > 1 else None
+        other = wb.get(p['id'])
+        if index > 1 and other and other.get('current_price'):
+            current = Decimal(other['current_price']); target = ceil(current*index)
+            wb_share = Decimal(str(other['payout_share']))/100 if other['payout_share'] is not None else None
+            row['wb'] = {'price': target, 'current_price': other['current_price'], 'change': target-int(current), 'units': other['units'],
+                         'payout_change': int((target-current)*wb_share) if wb_share is not None else None}
+        else: row['wb'] = None
+        if 'profit' in p:
+            cost = Decimal(p['cost']) if p.get('cost') else None
+            row['profit_now'] = p.get('profit')
+            row['profit_after'] = str((Decimal(p['payout'])+row['ozon']['payout_change']-cost).quantize(Decimal('1'))) if cost is not None and row['ozon'] and row['ozon']['payout_change'] is not None and p.get('payout') else None
+        rows.append(row)
+    order = {'RED': 0, 'YELLOW': 1, 'GREEN': 2, 'SUPER': 3}
+    rows.sort(key=lambda r: (order.get(r['price_index'], 4), -r['units'], r['name']))
+    return {'since': data['since'], 'until': data['until'], 'items': rows,
+            'own_source': sum(1 for r in rows if r['external_source'] == 'own'), 'loaded': data['current_loaded']}
