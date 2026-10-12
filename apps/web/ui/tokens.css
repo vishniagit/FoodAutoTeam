@@ -334,3 +334,5 @@ a.fat-kpi:hover{border-color:#b9abdf;}
 .fat-dot-warning{background:#e39b16;}
 .fat-plan td:first-child{max-width:360px;}.fat-plan th,.fat-plan td{padding:12px 10px;}
 .fat-prices td:first-child{max-width:340px;}.fat-prices th,.fat-prices td{padding:12px 10px;}
+.fat-causes{margin:4px 0 0;padding-left:16px;font-size:13px;display:grid;gap:2px;}
+.fat-table .fat-product-cell a{white-space:normal;}

@@ -33,6 +33,9 @@ def overview(db, user):
             growth.append(item)
     drops.sort(key=lambda i: Decimal(i['after'])-Decimal(i['before']))
     growth.sort(key=lambda i: Decimal(i['before'])-Decimal(i['after']))
+    from .causes_v2 import drop_causes
+    causes = drop_causes(db, user, drops)
+    for d in drops: d['causes'] = causes.get(d['id'], [])
     stock = stock_v2.overview(db, user)
     pick = lambda status: [{**{k: p[k] for k in ('id', 'name', 'code', 'photo_url', 'provider', 'available', 'daily', 'top_region', 'top_share', 'deficit_regions', 'regions_with_stock')},
                             'task_id': tasks.get(('v2.s2', p['id'])) if status == 'out' else None} for p in stock['products'] if p['status'] == status]

@@ -135,14 +135,19 @@ def drops(db,rule,skus,today):
     stock everywhere is known (rule S2 owns that cause) and never a drop."""
     drop=rule.config['drop_percent'];minimum=rule.config.get('min_units',10)
     names={s.id:s.name for s in skus}
-    active,known={},set()
+    active,known,found={},set(),{}
     for sku_id,change in weekly_changes(db,rule.tenant_id,skus,today).items():
         known.add(sku_id)
         before,after=change['before'],change['after']
         if change['all_empty'] or before<minimum or Decimal(after)*100>before*(100-drop):continue
         percent=int((before-after)*100/before)
         parts=[f'{p.upper()} {a} вместо {round(b)}' for p,b,a in change['channels'] if b]
-        active[sku_id]=f'Продажи упали на {percent} %: {names[sku_id]}. За неделю {after} шт., обычно {round(before)} ({", ".join(parts)}). Проверьте цену, рейтинг, рекламу'
+        found[sku_id]=(percent,after,before,parts,[{'provider':p,'before':b,'after':a} for p,b,a in change['channels']])
+    from .causes_v2 import drop_causes
+    causes=drop_causes(db,{'tenant_id':rule.tenant_id,'roles':[],'id':'system:workspace-signals'},[{'id':k,'channels':v[4]} for k,v in found.items()])
+    for sku_id,(percent,after,before,parts,_) in found.items():
+        hint=('Возможно: '+'; '.join(causes.get(sku_id))) if causes.get(sku_id) else 'Явной причины в данных нет — проверьте рекламу и позиции в поиске'
+        active[sku_id]=f'Продажи упали на {percent} %: {names[sku_id]}. За неделю {after} шт., обычно {round(before)} ({", ".join(parts)}). {hint}'
     return active,known
 
 
