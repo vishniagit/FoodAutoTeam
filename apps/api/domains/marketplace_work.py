@@ -78,7 +78,7 @@ def configure(identity: str, body: StreamInput, user=Depends(require('integratio
 
 
 class Capture(BaseModel):
-    kind: Literal['sales', 'catalog', 'stocks', 'finance', 'reviews']
+    kind: Literal['sales', 'catalog', 'stocks', 'finance', 'reviews', 'prices']
     since: date
     until: date
 

@@ -32,6 +32,38 @@ def ozon_units(raw, external):
     return 0, ZERO, ZERO, ZERO
 
 
+INDEX = {'SUPER': 'выгодная', 'GREEN': 'выгодная', 'YELLOW': 'умеренная', 'RED': 'невыгодная'}
+
+
+def current_prices(db, tenant, accounts, offers, skus):
+    """Prices set now, from the price streams: {(sku_id, provider): fields}."""
+    result = {}
+    for account_id, external, amount, raw in db.execute(select(Fact.account_id, Fact.external_sku, Fact.amount, Fact.raw).where(
+            Fact.tenant_id == tenant, Fact.kind == 'prices').order_by(Fact.external_sku)):
+        account, offer = accounts.get(account_id), offers.get((account_id, external))
+        if not account or not offer or offer.sku_id not in skus: continue
+        key = (offer.sku_id, account.provider)
+        if key in result: continue
+        raw = raw or {}
+        if account.provider == 'wb':
+            size = (raw.get('sizes') or [{}])[0]
+            result[key] = {'current_price': str(amount.quantize(Decimal('1'))) if amount is not None else None,
+                           'list_price': str(size.get('price')) if size.get('price') is not None else None,
+                           'seller_discount': raw.get('discount'), 'commission_percent': None, 'price_index': None, 'actions': []}
+        else:
+            price = raw.get('price') or {}
+            color = ((raw.get('price_indexes') or {}).get('color_index') or '').upper()
+            today = str(moscow_today())
+            actions = [a.get('title') for a in (raw.get('marketing_actions') or {}).get('actions') or []
+                       if a.get('title') and str(a.get('date_from') or '')[:10] <= today <= str(a.get('date_to') or '9999')[:10]]
+            result[key] = {'current_price': str(Decimal(str(price.get('price'))).quantize(Decimal('1'))) if price.get('price') is not None else None,
+                           'list_price': str(price.get('old_price')) if price.get('old_price') else None,
+                           'promo_price': str(Decimal(str(price['marketing_seller_price'])).quantize(Decimal('1'))) if price.get('marketing_seller_price') else None,
+                           'seller_discount': None, 'commission_percent': (raw.get('commissions') or {}).get('sales_percent_fbo'),
+                           'price_index': color if color in INDEX else None, 'price_index_label': INDEX.get(color), 'actions': actions}
+    return result
+
+
 def overview(db, user):
     tenant = user['tenant_id']
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
@@ -53,6 +85,7 @@ def overview(db, user):
         bucket = item[part]
         bucket[0] += units; bucket[1] += seller; bucket[2] += buyer; bucket[3] += payout
     finance = 'finance.read' in permissions(user)
+    current = current_prices(db, tenant, accounts, offers, skus)
     items = []
     for (sku_id, provider), item in sums.items():
         sku = skus[sku_id]
@@ -69,7 +102,7 @@ def overview(db, user):
                'marketplace_discount': round(float((seller-buyer)*100/seller), 1) if seller and buyer else None,
                'payout': str(payout) if payout is not None else None,
                'payout_share': round(float(payout*100/seller), 1) if seller and payout is not None else None,
-               'includes_logistics': provider == 'ozon'}
+               'includes_logistics': provider == 'ozon', **current.get((sku_id, provider), {'current_price': None})}
         if finance:
             cost = sku.cost*item['factor'] if sku.cost and sku.cost > 0 else None
             profit = payout-cost if cost is not None and payout is not None else None
@@ -78,5 +111,5 @@ def overview(db, user):
                        margin=round(float(profit*100/seller), 1) if profit is not None and seller else None)
         items.append(row)
     items.sort(key=lambda r: (-(r['units']+r['units_before']/3), r['name']))
-    return {'since': str(split), 'until': str(end), 'before_since': str(start), 'items': items,
+    return {'since': str(split), 'until': str(end), 'before_since': str(start), 'items': items, 'current_loaded': bool(current),
             'providers': sorted({PROVIDERS.get(a.provider, a.provider) for a in accounts.values()})}

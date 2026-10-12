@@ -107,3 +107,18 @@ def test_ozon_plan_splits_sales_by_cluster_and_subtracts_stock(client):
     assert client.get('/v2/supply/ozon-plan?days=14').json()['items'][0]['ship']==0
     assert client.get('/v2/supply/ozon-plan?days=10').status_code==422
     login(client,'buyer');assert client.get('/v2/supply/ozon-plan').status_code in (200,403)
+
+
+def test_prices_show_current_marketplace_price_and_ozon_index(client):
+    posting={'total_amount':money(500),'posting':{'products':[{'sku':456,'quantity':1,'commission':{'seller_price':money(1000),'sale_amount':money(1000),'sale_price':money(800)}}]}}
+    sku=seed([],[('ozon',2,1,posting)])
+    with Session(app.state.engine) as db:
+        b=db.scalar(select(Account.id).where(Account.provider=='ozon'));job=db.scalar(select(Job.id).where(Job.account_id==b))
+        db.add(Fact(tenant_id='demo',account_id=b,kind='prices',source_id='456',external_sku='456',day=moscow_today(),category='price',amount=Decimal(950),quantity=None,payload_hash='0'*64,job_id=job,
+                    raw={'price':{'price':1050,'marketing_seller_price':950,'old_price':2000},'commissions':{'sales_percent_fbo':40},'price_indexes':{'color_index':'RED'},
+                         'marketing_actions':{'actions':[{'title':'Октябрь','date_from':'2020-01-01T00:00:00Z','date_to':'2099-01-01T00:00:00Z'},{'title':'Старая','date_from':'2020-01-01','date_to':'2020-02-01'}]}}))
+        db.commit()
+    login(client);data=client.get('/v2/sales/prices').json();ozon=next(p for p in data['items'] if p['id']==sku and p['provider']=='ozon')
+    assert data['current_loaded'] and ozon['current_price']=='1050' and ozon['promo_price']=='950' and ozon['commission_percent']==40
+    assert ozon['price_index']=='RED' and ozon['price_index_label']=='невыгодная' and ozon['actions']==['Октябрь']
+    assert any(a['key']=='price_index' and a['count']==1 for a in client.get('/v2/me/brief').json()['attention'])

@@ -455,3 +455,34 @@ def test_reviews_capture_escalates_safety_and_drops_buyer_name(client,monkeypatc
     assert data['answered'][0]['answer']=='Спасибо!'
     finish(capture(client,accounts['wb'],'reviews'),[feedback('f2',2,'Сухой',answer='Учтём')])
     with Session(app.state.engine) as db:assert db.scalar(select(Review).where(Review.source_id=='f2')).status=='answered'
+
+
+def test_price_pages_for_both_marketplaces():
+    source=FakeClient({'data':{'listGoods':[{'nmID':1,'sizes':[{'price':200,'discountedPrice':100}]}]}})
+    rows,cursor,done=asyncio.run(fetch_page('wb','prices',DAY,DAY,{},client=source))
+    assert done and cursor=={'offset':1} and source.calls[0]==('/api/v2/list/goods/filter',{'limit':1000,'offset':0})
+    source=FakeClient({'items':[{'offer_id':'A'}]*1000,'cursor':'next'})
+    rows,cursor,done=asyncio.run(fetch_page('ozon','prices',DAY,DAY,{},client=source))
+    assert not done and cursor=={'cursor':'next'} and source.calls[0][1]=={'filter':{'visibility':'ALL'},'limit':1000,'cursor':''}
+    with pytest.raises(ResponseError):asyncio.run(fetch_page('ozon','prices',DAY,DAY,cursor,client=source))
+
+
+def test_prices_capture_is_a_snapshot_per_offer(client,monkeypatch):
+    accounts=setup(client,monkeypatch)
+    with Session(app.state.engine) as db:
+        for sku,article in (('111','ART-1'),('112','ART-1')):db.add(Offer(tenant_id='demo',account_id=accounts['ozon']['id'],external_sku=sku,article=article))
+        db.commit()
+    ozon=lambda article,price:{'offer_id':article,'product_id':9,'price':{'price':price,'marketing_seller_price':price-10,'old_price':price*2},
+        'commissions':{'sales_percent_fbo':40},'price_indexes':{'color_index':'RED'},'marketing_actions':{'actions':[]}}
+    finish(capture(client,accounts['ozon'],'prices'),[ozon('ART-1',500),ozon('NEW',300)])
+    with Session(app.state.engine) as db:
+        facts={f.external_sku:f for f in db.scalars(select(Fact).where(Fact.kind=='prices'))}
+        # One Ozon article sold under two Ozon SKUs: both get the price.
+        assert set(facts)=={'111','112','product:9'} and facts['111'].amount==Decimal(490)
+    finish(capture(client,accounts['ozon'],'prices'),[ozon('ART-1',600)])
+    with Session(app.state.engine) as db:
+        assert {f.external_sku:f.amount for f in db.scalars(select(Fact).where(Fact.kind=='prices'))}=={'111':Decimal(590),'112':Decimal(590)}
+    finish(capture(client,accounts['wb'],'prices'),[{'nmID':123,'discount':50,'sizes':[{'price':1000,'discountedPrice':500}]}])
+    with Session(app.state.engine) as db:
+        assert db.scalar(select(Fact.amount).where(Fact.kind=='prices',Fact.external_sku=='123'))==Decimal(500)
+    with pytest.raises(AssertionError):finish(capture(client,accounts['wb'],'prices'),[{'nmID':124,'sizes':[]}])

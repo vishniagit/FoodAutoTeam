@@ -16,6 +16,9 @@ WB_FEEDBACKS = Method('wb.feedbacks', 'GET', '/api/v1/feedbacks', 'reviews')
 # WB feedbacks: skip+take <= 199 990; 5 000 per page exceeds the 20 s read
 # timeout for a large cabinet, 1 000 does not.
 WB_FEEDBACKS_PAGE = 1000
+WB_PRICES = Method('wb.prices', 'GET', '/api/v2/list/goods/filter', 'prices')
+OZON_PRICES = Method('ozon.prices', 'POST', '/v5/product/info/prices', 'prices')
+PRICES_PAGE = 1000
 # Verified with a read-only recorded FBO account response, 2026-10-11.
 CONTRACTS = {
     ('wb', 'sales'): ('https://statistics-api.wildberries.ru', WB_SALES, 61),
@@ -25,10 +28,13 @@ CONTRACTS = {
     # Read-only; verified against the connected account, 2026-10-11. Faster
     # paging got a multi-minute 429 lockout from WB.
     ('wb', 'reviews'): ('https://feedbacks-api.wildberries.ru', WB_FEEDBACKS, 30),
+    # Current prices; read-only, verified against the connected accounts, 2026-10-12.
+    ('wb', 'prices'): ('https://discounts-prices-api.wildberries.ru', WB_PRICES, 6),
     ('ozon', 'sales'): ('https://api-seller.ozon.ru', OZON_ACCRUALS, 1),
     ('ozon', 'finance'): ('https://api-seller.ozon.ru', OZON_ACCRUALS, 1),
     ('ozon', 'catalog'): ('https://api-seller.ozon.ru', OZON_LIST, 1),
     ('ozon', 'stocks'): ('https://api-seller.ozon.ru', OZON_STOCKS, 1),
+    ('ozon', 'prices'): ('https://api-seller.ozon.ru', OZON_PRICES, 1),
 }
 
 
@@ -90,6 +96,10 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
                 offset = checkpoint.get('offset', 0)
                 rows = response_list(await client.request(WB_STOCKS, {'limit': 10000, 'offset': offset}), 'data.items')
                 return rows, {'offset': offset+len(rows)}, len(rows) < 10000
+            if kind == 'prices':
+                offset = checkpoint.get('offset', 0)
+                rows = response_list(await client.request(WB_PRICES, {'limit': PRICES_PAGE, 'offset': offset}), 'data.listGoods')
+                return rows, {'offset': offset+len(rows)}, len(rows) < PRICES_PAGE
             if kind == 'reviews':
                 # All unanswered feedbacks first, then answered ones created
                 # since the window start.
@@ -124,6 +134,14 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
             if not skus: raise ResponseError('catalog_required_for_stocks')
             rows = response_list(await client.request(OZON_STOCKS, {'skus': [int(value) for value in skus[offset:offset+100]]}), 'items')
             return rows, {'skus': skus, 'offset': offset+100}, offset+100 >= len(skus)
+        if kind == 'prices':
+            cursor = checkpoint.get('cursor', '')
+            data = await client.request(OZON_PRICES, {'filter': {'visibility': 'ALL'}, 'limit': PRICES_PAGE, 'cursor': cursor})
+            rows = response_list(data, 'items')
+            next_cursor = data.get('cursor') or ''
+            if len(rows) < PRICES_PAGE or not next_cursor: return rows, {'cursor': next_cursor}, True
+            if next_cursor == cursor: raise ResponseError('pagination_cursor_did_not_advance')
+            return rows, {'cursor': next_cursor}, False
         if kind in ('sales', 'finance'):
             day = date.fromisoformat(checkpoint.get('day', str(since)))
             cursor = checkpoint.get('last_id', '')

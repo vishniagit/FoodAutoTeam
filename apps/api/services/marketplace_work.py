@@ -17,7 +17,7 @@ from ..connectors.http import ConnectorError, RateLimitError, ResponseError
 from . import marketplace_reports as legacy
 from .operations import exception_task, resolve_task, emit
 
-KINDS = {'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60}
+KINDS = {'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180}
 EXPENSES = {'cost': 'Себестоимость периода', 'commission': 'Комиссии', 'logistics': 'Логистика',
     'storage': 'Хранение', 'ads': 'Реклама', 'other': 'Прочие расходы товара',
     'overhead': 'Общие расходы', 'tax': 'Налоги'}
@@ -274,6 +274,8 @@ def finish_capture(db, job, account):
             f'Проверить финансовые операции {account.label} и подтвердить затраты периода', 'finance')
     elif job.kind == 'reviews':
         capture_reviews(db, job, account, rows)
+    elif job.kind == 'prices':
+        capture_prices(db, job, account, rows)
     for offer in db.scalars(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id, Offer.sku_id.is_(None))):
         exception_task(db, job.tenant_id, 'marketplace_mapping', offer.id,
             f'Связать товар {account.provider.upper()}: {offer.name or offer.article or offer.external_sku}', 'product_manager')
@@ -295,6 +297,40 @@ def finish_capture(db, job, account):
         if not coverage(done, end-timedelta(days=89), end): stream.next_run_at = now()
     resolve_task(db, job.tenant_id, 'marketplace_sync', stream.id)
     emit(db, job.tenant_id, 'marketplace.captured', {'job_id': job.id, 'kind': job.kind, 'account_id': account.id})
+
+
+def money_value(value):
+    try: return Decimal(str(value))
+    except Exception: raise ResponseError('invalid_price') from None
+
+
+def capture_prices(db, job, account, rows):
+    """Current prices as a snapshot: one fact per offer, replaced on each load.
+
+    WB: price before the seller's discount and after it. Ozon rows carry the
+    seller article only, so they attach to every Ozon offer with that article."""
+    db.execute(delete(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'prices'))
+    articles = defaultdict(list)
+    if account.provider == 'ozon':
+        for offer in db.scalars(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id)):
+            if offer.article: articles[offer.article].append(offer.external_sku)
+    saved = set()
+    for raw in rows:
+        if account.provider == 'wb':
+            sku, sizes = str(raw.get('nmID') or ''), raw.get('sizes') or []
+            if not sku or not sizes: raise ResponseError('invalid_price_row')
+            externals, amount = [sku], money_value(sizes[0].get('discountedPrice'))
+        else:
+            price = raw.get('price') or {}
+            article = str(raw.get('offer_id') or '')
+            if not article or 'price' not in price: raise ResponseError('invalid_price_row')
+            externals = articles.get(article) or ['product:'+str(raw.get('product_id') or article)]
+            amount = money_value(price.get('marketing_seller_price') or price.get('price'))
+        for external in externals:
+            if external in saved: continue
+            saved.add(external)
+            save_fact(db, job, external, external, legacy.today(), 'price', amount, None, raw)
+    job.result = {'prices': len(saved)}
 
 
 def capture_reviews(db, job, account, rows):

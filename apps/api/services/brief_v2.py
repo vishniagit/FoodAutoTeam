@@ -44,6 +44,10 @@ def brief(db, user):
         s = signals_v2.overview(db, user)
         lost = sum(Decimal(p['daily']) for p in s['stockouts'])
         if s['stockouts']: result['attention'].append({'key': 'stockouts', 'count': len(s['stockouts']), 'title': f'Нет в наличии на площадках: {products(len(s["stockouts"]))}', 'note': f'≈ {round(lost)} шт. продаж в день', 'href': '/sales/signals#stockouts', 'tone': 'error'})
+        if s['own_stock']: result['attention'].append({'key': 'own_stock', 'count': len(s['own_stock']), 'title': f'Нет на складах Ozon: {products(len(s["own_stock"]))}', 'note': 'продаются только со своего склада — план поставок', 'href': '/supply/ozon', 'tone': 'warning'})
+        from . import prices_v2
+        red = {p['id'] for p in prices_v2.overview(db, user)['items'] if p.get('price_index') == 'RED' and p['units']}
+        if red: result['attention'].append({'key': 'price_index', 'count': len(red), 'title': f'Невыгодная цена на Ozon: {products(len(red))}', 'note': 'дороже, чем у других продавцов — Ozon показывает реже', 'href': '/sales/prices', 'tone': 'warning'})
         if s['drops']: result['attention'].append({'key': 'drops', 'count': len(s['drops']), 'title': f'Упали продажи: {products(len(s["drops"]))}', 'note': 'за неделю против обычной', 'href': '/sales/signals#drops', 'tone': 'warning'})
         if s['one_region']: result['attention'].append({'key': 'one_region', 'count': len(s['one_region']), 'title': f'Почти весь остаток в одном регионе: {products(len(s["one_region"]))}', 'note': 'покупатели в других регионах ждут дольше', 'href': '/supply/stock', 'tone': 'warning'})
         if s['growth']: result['attention'].append({'key': 'growth', 'count': len(s['growth']), 'title': f'Растут продажи: {products(len(s["growth"]))}', 'note': 'проверьте, хватит ли запаса', 'href': '/sales/signals#growth', 'tone': 'success'})
