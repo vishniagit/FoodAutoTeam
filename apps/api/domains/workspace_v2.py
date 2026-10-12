@@ -454,6 +454,12 @@ def sales_reviews(user=Depends(require('reviews.read')),db=Depends(db_session)):
     return reviews_v2.overview(db,user)
 
 
+@router.get('/sales/reviews/insights')
+def sales_review_insights(user=Depends(require('reviews.read')),db=Depends(db_session)):
+    from ..services import review_insights_v2
+    return review_insights_v2.overview(db,user)
+
+
 def template_dict(t):
     return {'code':t.code,'title':t.title,'text':t.text,'active':t.active,'version':t.version}
 

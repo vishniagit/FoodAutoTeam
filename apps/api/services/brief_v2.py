@@ -51,4 +51,8 @@ def brief(db, user):
         if s['drops']: result['attention'].append({'key': 'drops', 'count': len(s['drops']), 'title': f'Упали продажи: {products(len(s["drops"]))}', 'note': 'за неделю против обычной', 'href': '/sales/signals#drops', 'tone': 'warning'})
         if s['one_region']: result['attention'].append({'key': 'one_region', 'count': len(s['one_region']), 'title': f'Почти весь остаток в одном регионе: {products(len(s["one_region"]))}', 'note': 'покупатели в других регионах ждут дольше', 'href': '/supply/stock', 'tone': 'warning'})
         if s['growth']: result['attention'].append({'key': 'growth', 'count': len(s['growth']), 'title': f'Растут продажи: {products(len(s["growth"]))}', 'note': 'проверьте, хватит ли запаса', 'href': '/sales/signals#growth', 'tone': 'success'})
+    if 'reviews.read' in allowed:
+        from . import review_insights_v2
+        falling = review_insights_v2.overview(db, user)['summary']['falling']
+        if falling: result['attention'].append({'key': 'rating', 'count': falling, 'title': f'Падает оценка в отзывах: {products(falling)}', 'note': 'за 30 дней против 60 дней до этого', 'href': '/sales/reviews/insights', 'tone': 'warning'})
     return result

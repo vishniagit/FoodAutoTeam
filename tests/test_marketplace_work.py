@@ -499,7 +499,7 @@ def test_review_answer_suggestions_templates_and_answered_mark(client,monkeypatc
     assert open_['Упаковка порвана']['suggestion']['template']=='damaged' and open_['Вкусно']['suggestion']['template']=='positive'
     assert all('suggestion' not in r for r in data['answered'])
     templates={t['code']:t for t in client.get('/v2/sales/review-templates').json()['items']}
-    assert templates['positive']['version']==0 and len(templates)==9
+    assert templates["positive"]["version"]==0 and len(templates)==11
     body={'version':0,'title':'Спасибо','text':'Здравствуйте! Спасибо за {товар}!','active':True}
     saved=client.put('/v2/sales/review-templates/positive',json=body).json();assert saved['version']==1
     assert client.put('/v2/sales/review-templates/positive',json=body).status_code==409
@@ -517,3 +517,33 @@ def test_review_answer_suggestions_templates_and_answered_mark(client,monkeypatc
     with Session(app.state.engine) as db:assert db.get(Review,review['id']).status=='answered'
     login(client,'viewer');assert client.put('/v2/sales/review-templates/positive',json={**body,'version':1}).status_code==403
     assert client.post('/v2/sales/reviews/'+review['id']+'/answered',json={'version':1}).status_code==403
+
+
+def test_review_insights_themes_and_falling_rating(client,monkeypatch):
+    from apps.api.services import review_insights_v2
+    from apps.api.services.review_insights_v2 import themes
+    from apps.api.services.review_replies_v2 import topic
+    assert themes('Прислали не тот вкус, и срок годности истекает через месяц',2,False)==['wrong_item','expiry']
+    assert themes('Этот камень я нашла на дне чашки',3,False)==['safety'] and themes('Не понравилось',1,False)==['taste']
+    assert themes('Без текста',2,False)==['other'] and themes('Отличный срок годности',5,False)==[]
+    # Praise inside a low review is not a complaint; a 4-star review counts only for assembly, expiry or packaging.
+    assert themes('Достоинства: дорого, но вкусно Недостатки: слиплось',2,False)==['taste'] and themes('Суховат',4,False)==[]
+    assert topic(2,'Вместо вишнёвого пришёл с маракуйей',False)=='wrong_item' and topic(2,'Просрочен',False)=='expiry' and topic(5,'Срок годности большой',False)=='positive'
+    monkeypatch.setattr(review_insights_v2,'moscow_today',lambda:DAY+timedelta(days=1))
+    accounts=setup(client,monkeypatch)
+    with Session(app.state.engine) as db:
+        sku=db.scalar(select(SKU).where(SKU.tenant_id=='demo',SKU.status=='active').order_by(SKU.code))
+        db.add(Offer(tenant_id='demo',account_id=accounts['wb']['id'],external_sku='123',article='ST-001',sku_id=sku.id));db.commit();sku_id=sku.id
+    at=lambda f,days:{**f,'createdDate':str(DAY-timedelta(days=days))+'T09:00:00Z'}
+    rows=[at(feedback(f'old{i}',5,'Отлично'),40+i) for i in range(6)]+[at(feedback(f'new{i}',5),i) for i in range(3)]
+    rows+=[at(feedback('bad1',2,'Прислали не тот вкус'),1),at(feedback('bad2',1,'Слипшийся и приторный'),2),at(feedback('bad3',3,'Без текста'),3)]
+    finish(capture(client,accounts['wb'],'reviews'),rows)
+    data=client.get('/v2/sales/reviews/insights').json()
+    assert data['summary']=={'reviews':12,'recent':6,'complaints':3,'falling':1}
+    by={t['code']:t for t in data['themes']}
+    assert by['wrong_item']['recent']==1 and by['wrong_item']['products'][0]['id']==sku_id and by['taste']['quotes'][0]['rating']==1
+    assert by['other']['recent']==1 and 'safety' not in by
+    product=data['products'][0]
+    assert product['id']==sku_id and product['average']=='3.50' and product['before']=='5.00' and product['falling'] and product['negative']==3
+    brief=client.get('/v2/me/brief').json()
+    assert any(a['key']=='rating' and a['href']=='/sales/reviews/insights' for a in brief['attention'])

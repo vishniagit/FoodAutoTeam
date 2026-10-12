@@ -319,6 +319,21 @@ a.fat-kpi:hover{border-color:#b9abdf;}
 .fat-rating-bars i{display:block;height:8px;border-radius:4px;background:#e0a43a;min-width:2px;}
 .fat-rating-bars i.fat-bar-bad{background:#c0392b;}
 .fat-rating-bars small{color:var(--fat-muted);text-align:right;}
+.fat-themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;}
+.fat-theme{border:1px solid var(--fat-border);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0;}
+.fat-theme-alert{border-color:#e4a59d;background:#fff8f7;}
+.fat-theme-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+.fat-theme-head h3{margin:0;font-size:15px;}
+.fat-theme-head strong{font-size:22px;}
+.fat-theme-products{list-style:none;margin:2px 0 0;padding:0;font-size:13px;display:grid;gap:2px;}
+.fat-theme-products li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;}
+.fat-theme-products a{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fat-theme .fat-quote{margin:4px 0 0;font-size:12px;overflow-wrap:anywhere;}
+.fat-week-bars{list-style:none;margin:0;padding:0;display:grid;gap:6px;}
+.fat-week-bars li{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(120px,auto);gap:10px;align-items:center;font-size:12px;}
+.fat-week-bars i{display:flex;justify-content:flex-end;height:10px;border-radius:5px;background:#c3b2ef;min-width:2px;overflow:hidden;}
+.fat-week-bars b{display:block;height:100%;background:#c0392b;}
+.fat-week-bars small{color:var(--fat-muted);}
 .fat-quote{margin:8px 0 0;padding:10px 12px;background:#fff6f4;border-radius:8px;font-size:13px;color:var(--fat-text);}
 .fat-overview .fat-list small{display:block;color:var(--fat-muted);font-size:12px;margin-top:2px;}
 .fat-link-button{border:0;background:none;padding:0;font:inherit;text-align:left;cursor:pointer;color:var(--fat-text);}
