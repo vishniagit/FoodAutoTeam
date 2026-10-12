@@ -152,9 +152,9 @@ def test_drop_lists_probable_causes(client):
     with Session(app.state.engine) as db:
         b=db.scalar(select(Account.id).where(Account.provider=='ozon'));job=db.scalar(select(Job.id).where(Job.account_id==b))
         db.add(Fact(tenant_id='demo',account_id=b,kind='prices',source_id='456',external_sku='456',day=moscow_today(),category='price',amount=Decimal(1000),quantity=None,payload_hash='0'*64,job_id=job,
-                    raw={'price':{'price':1000},'price_indexes':{'color_index':'RED'}}))
+                    raw={'price':{'price':1300},'price_indexes':{'color_index':'RED'}}))
         for i,rating in enumerate((1,2,5)):
             db.add(Fact(tenant_id='demo',account_id=b,kind='reviews',source_id=f'r{i}',external_sku='456',day=moscow_today()-timedelta(days=3),category='review',amount=None,quantity=rating,payload_hash='0'*64,job_id=job,raw={}))
         db.commit()
     login(client);drop=next(p for p in client.get('/v2/sales/signals').json()['drops'] if p['id']==sku)
-    assert drop['causes']==['Ozon: 95 % остатка в одном регионе (Москва)','Ozon: индекс цены «невыгодная» — Ozon показывает реже','2 отзыва на 1–3★ за 2 недели из 3']
+    assert drop['causes']==['Ozon: 95 % остатка в одном регионе (Москва)','Ozon: цена сейчас 1300 ₽ — выше, чем продавали (1000 ₽)','Ozon: индекс цены «невыгодная» — Ozon показывает реже','2 отзыва на 1–3★ за 2 недели из 3']

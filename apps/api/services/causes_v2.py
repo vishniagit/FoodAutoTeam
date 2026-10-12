@@ -52,6 +52,8 @@ def drop_causes(db, user, drops):
             elif s and s['status'] == 'one_region': causes.append(f'{name}: {s["top_share"]} % остатка в одном регионе ({s["top_region"]})')
             elif s and s['status'] == 'deficit': causes.append(f'{name}: дефицит в регионах — {", ".join(s["deficit_regions"][:3])}')
             if p and p.get('price_change') is not None and p['price_change'] >= 5: causes.append(f'{name}: цена выросла на {p["price_change"]} %')
+            if p and p.get('current_price') and p.get('seller_price') and Decimal(p['current_price']) > Decimal(p['seller_price'])*Decimal('1.15'):
+                causes.append(f'{name}: цена сейчас {p["current_price"]} ₽ — выше, чем продавали ({p["seller_price"]} ₽)')
             if p and p.get('price_index') in ('RED', 'YELLOW'): causes.append(f'{name}: индекс цены «{p["price_index_label"]}» — Ozon показывает реже')
         low, total = reviews.get(id, (0, 0))
         if low >= 2: causes.append(f'{low} {reviews_word(low)} на 1–3★ за 2 недели из {total}')
