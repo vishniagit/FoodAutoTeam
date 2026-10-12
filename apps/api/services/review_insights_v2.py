@@ -49,7 +49,7 @@ def average(values):
     return str((Decimal(sum(values))/len(values)).quantize(Decimal('.01'))) if values else None
 
 
-def overview(db, user, days=90):
+def overview(db, user, days=90, min_reviews=5):
     tenant = user['tenant_id']
     end = moscow_today()
     start, recent = end-timedelta(days=days), end-timedelta(days=30)
@@ -98,9 +98,9 @@ def overview(db, user, days=90):
     for p in products.values():
         now_avg, was_avg = average(p['recent']), average(p['before'])
         change = str(Decimal(now_avg)-Decimal(was_avg)) if now_avg and was_avg else None
-        falling = bool(change and len(p['recent']) >= 5 and len(p['before']) >= 5 and Decimal(change) <= Decimal('-0.3') and Decimal(now_avg) < Decimal('4.7'))
+        falling = bool(change and len(p['recent']) >= min_reviews and len(p['before']) >= min_reviews and Decimal(change) <= Decimal('-0.3') and Decimal(now_avg) < Decimal('4.7'))
         main = max(p['themes'].items(), key=lambda x: x[1])[0] if p['themes'] else None
-        product_list.append({'id': p['id'], 'name': p['name'], 'code': p['code'], 'photo_url': p['photo_url'],
+        product_list.append({'id': p['id'], 'themes': p['themes'], 'name': p['name'], 'code': p['code'], 'photo_url': p['photo_url'],
                              'reviews': len(p['recent']), 'average': now_avg, 'before': was_avg, 'change': change, 'falling': falling,
                              'negative': sum(1 for x in p['recent'] if x <= NEGATIVE),
                              'theme': {'code': main, 'title': names[main][0], 'count': p['themes'][main]} if main else None})

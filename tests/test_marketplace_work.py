@@ -545,5 +545,15 @@ def test_review_insights_themes_and_falling_rating(client,monkeypatch):
     assert by['other']['recent']==1 and 'safety' not in by
     product=data['products'][0]
     assert product['id']==sku_id and product['average']=='3.50' and product['before']=='5.00' and product['falling'] and product['negative']==3
+    from apps.api.workspace_v2_models import WorkspaceSignalRule as Rule
+    from apps.api.services.workspace_signals import run
+    with Session(app.state.engine) as db:
+        rule=Rule(tenant_id='demo',code='S7',mode='active',config={'min_reviews':5});db.add(rule);db.flush()
+        assert run(db,rule)['created']==1
+        task=db.scalar(select(Task).where(Task.source=='v2.s7',Task.status!='done'))
+        assert task.object_ref==sku_id and task.role=='product_manager' and '3,50 ★ за 30 дней, было 5,00' in task.title and 'пересорт и недовложение — 1' in task.title
+        # Fewer reviews than the rule needs: no longer a signal, the task closes.
+        rule.config={'min_reviews':7};db.flush();assert run(db,rule)['closed']==1
+        db.rollback()
     brief=client.get('/v2/me/brief').json()
     assert any(a['key']=='rating' and a['href']=='/sales/reviews/insights' for a in brief['attention'])

@@ -19,6 +19,7 @@ CATALOG = {
     'S2':{'name':'Нет остатка на маркетплейсе','role':'logistician','config':{'min_sold':4}},
     'S3':{'name':'Падение продаж','role':'marketplace_manager','config':{'drop_percent':30,'min_units':10}},
     'S6':{'name':'Низкая оценка в отзыве','role':'marketplace_manager','config':{'rating':3}},
+    'S7':{'name':'Падает оценка товара','role':'product_manager','config':{'min_reviews':5}},
     'S8':{'name':'Предложение без товара','role':'product_manager','config':{}},
     'S13':{'name':'Ошибка подключения','role':'admin','config':{}},
 }
@@ -81,6 +82,17 @@ def candidates(db,rule,instant):
             if r.rating<=rule.config['rating'] and r.status not in ('answered','published','closed'):
                 product=names.get(r.sku_id,'товар не связан')
                 active[r.id]=('Безопасность продукта! ' if r.safety_flag else '')+f'Ответить на отзыв {r.rating}★ {r.channel} · {product}: {r.text[:90]}'
+    elif code=='S7':
+        # Product rating for 30 days against the 60 before, from review_insights_v2.
+        from .review_insights_v2 import overview, THEMES
+        titles={c:t for c,t,_ in THEMES}
+        data=overview(db,{'tenant_id':tenant},min_reviews={**CATALOG['S7']['config'],**rule.config}['min_reviews'])
+        for p in data['products']:
+            known.add(p['id'])
+            if not p['falling']:continue
+            top=sorted(((n,c) for c,n in p['themes'].items() if c in titles),reverse=True)[:2]
+            why=('Жалобы: '+', '.join(f'{titles[c].lower()} — {n}' for n,c in top)) if top else 'Явной жалобы нет — прочитайте отзывы'
+            active[p['id']]=f'Падает оценка: {p["name"]}. {p["average"].replace(".",",")} ★ за 30 дней, было {p["before"].replace(".",",")} ({p["reviews"]} отз.). {why}'
     elif code=='S8':
         accounts_by_id={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
         for o in db.scalars(select(Offer).where(Offer.tenant_id==tenant)):
