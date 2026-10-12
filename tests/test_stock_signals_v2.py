@@ -8,7 +8,7 @@ from test_workspace_v2 import sources
 from apps.api.services.marketplace_reports import today as moscow_today
 from apps.api.main import app
 from apps.api.models import now
-from apps.api.marketplace_work_models import MarketplaceOffer as Offer,MarketplaceFact as Fact,MarketplaceJob as Job
+from apps.api.marketplace_work_models import MarketplaceOffer as Offer,MarketplaceFact as Fact,MarketplaceJob as Job,MarketplaceAccount as Account
 from apps.api.services.assortment import import_assortment
 
 money=lambda value:{'amount':str(value),'currency':'RUB'}
@@ -78,3 +78,32 @@ def test_morning_brief_compares_yesterday_with_same_weekdays(client):
     assert data['attention'][0]['key']=='stockouts' and data['attention'][0]['title']=='Нет в наличии на площадках: 1 товар'
     login(client,'buyer');data=client.get('/v2/me/brief').json()
     assert data=={'day':None,'providers':[],'attention':[]}
+
+
+def test_ozon_sold_from_own_warehouse_is_not_out_of_stock(client):
+    fbs={'posting':{'delivery_schema':'Fbs'}}
+    sku=seed([('W1','Москва','WAS_DEFICIT',0)],[('ozon',d,1,fbs) for d in range(1,29)])
+    login(client);item=next(p for p in client.get('/v2/supply/stock').json()['products'] if p['id']==sku and p['provider']=='ozon')
+    assert item['status']=='own' and Decimal(item['daily_own'])==1 and item['own_week']==7
+    data=client.get('/v2/sales/signals').json()
+    assert [p['id'] for p in data['own_stock']]==[sku] and data['stockouts']==[]
+
+
+def test_ozon_plan_splits_sales_by_cluster_and_subtracts_stock(client):
+    sku=seed([],[('ozon',d,2,{'posting':{'delivery_schema':'Fbo'}}) for d in range(1,29)]);today=moscow_today()
+    with Session(app.state.engine) as db:
+        b=db.scalar(select(Account.id).where(Account.provider=='ozon'));job=db.scalar(select(Job.id).where(Job.account_id==b))
+        for i,(warehouse,cluster,quantity,rate,transit) in enumerate([('W1','Москва',30,3,0),('W2','Москва',10,3,0),('W3','Казань',0,1,4)]):
+            db.add(Fact(tenant_id='demo',account_id=b,kind='stocks',source_id=f'p{i}',external_sku='456',day=today,category='available_stock_count',amount=None,quantity=quantity,warehouse=warehouse,
+                        raw={'cluster_name':cluster,'ads_cluster':rate,'transit_stock_count':transit,'turnover_grade_cluster':'DEFICIT' if not quantity else 'POPULAR'},payload_hash='0'*64,job_id=job))
+        db.commit()
+    login(client);data=client.get('/v2/supply/ozon-plan?days=28').json()
+    item=next(i for i in data['items'] if i['id']==sku)
+    # 2 a day: Moscow 3/4 of demand (1.5 a day, 42 for 28 days, 40 in stock),
+    # Kazan 1/4 (14 for 28 days, 4 in transit). Moscow needs 2 — below the minimum.
+    lines={l['cluster']:l for l in item['clusters']}
+    assert lines['Москва']['available']==40 and lines['Москва']['ship']==0 and lines['Казань']['ship']==10 and lines['Казань']['deficit']
+    assert item['ship']==10 and item['own_share']==0 and data['clusters']==[{'name':'Казань','units':10,'products':1}]
+    assert client.get('/v2/supply/ozon-plan?days=14').json()['items'][0]['ship']==0
+    assert client.get('/v2/supply/ozon-plan?days=10').status_code==422
+    login(client,'buyer');assert client.get('/v2/supply/ozon-plan').status_code in (200,403)

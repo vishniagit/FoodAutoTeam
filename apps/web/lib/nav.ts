@@ -19,6 +19,7 @@ export const routes:NavItem[] = [
   {href:'/sales/report',label:'Детальный отчёт',permission:'marketplace_reports.read'},
   {href:'/supply/orders',label:'Заказы поставщикам',permission:'procurement.read'},
   {href:'/supply/stock',label:'Остатки по складам',permission:'catalog.read'},
+  {href:'/supply/ozon',label:'Поставки на Ozon',permission:'catalog.read'},
   {href:'/supply/shipments',label:'Поставки',permission:'procurement.read'},
   {href:'/supply/suppliers',label:'Поставщики',permission:'suppliers.read'},
   {href:'/supply/rfq',label:'Запросы КП',permission:'suppliers.read'},

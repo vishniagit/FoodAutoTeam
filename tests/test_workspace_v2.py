@@ -137,6 +137,9 @@ def test_stockout_is_one_task_per_product_and_marketplace(client):
         task=db.scalar(select(Task).where(Task.source=='v2.s2',Task.status!='done'))
         assert task.object_ref==sku+':'+b and 'Гранола' in task.title and '30 шт.' in task.title
         assert run(db,r)['created']==0
+        # Sold this week from the seller's own warehouse (FBS): not out of stock.
+        for sale in db.scalars(select(Fact).where(Fact.kind=='sales',Fact.account_id==b)):sale.raw={**(sale.raw or {}),'posting':{'delivery_schema':'Fbs'}};sale.day=moscow_today()-timedelta(days=1)
+        db.flush();assert run(db,r)['closed']==1
 
 
 def test_recommendation_uses_channels_with_known_stock(client):

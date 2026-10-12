@@ -37,4 +37,4 @@ def overview(db, user):
     pick = lambda status: [{**{k: p[k] for k in ('id', 'name', 'code', 'photo_url', 'provider', 'available', 'daily', 'top_region', 'top_share', 'deficit_regions', 'regions_with_stock')},
                             'task_id': tasks.get(('v2.s2', p['id'])) if status == 'out' else None} for p in stock['products'] if p['status'] == status]
     return {'period': period, 'config': {'drop_percent': drop, 'min_units': minimum},
-            'drops': drops, 'growth': growth, 'stockouts': pick('out'), 'one_region': pick('one_region'), 'missing_stock': stock['missing']}
+            'drops': drops, 'growth': growth, 'stockouts': pick('out'), 'own_stock': pick('own'), 'one_region': pick('one_region'), 'missing_stock': stock['missing']}

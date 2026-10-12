@@ -409,6 +409,13 @@ def supply_stock(user=Depends(require('catalog.read')),db=Depends(db_session)):
     return stock_v2.overview(db,user)
 
 
+@router.get('/supply/ozon-plan')
+def supply_ozon_plan(days:int=28,user=Depends(require('catalog.read')),db=Depends(db_session)):
+    from ..services import shipments_v2
+    if days not in shipments_v2.DAYS:raise HTTPException(422,'Запас: 14, 28 или 42 дня')
+    return shipments_v2.plan(db,user,days)
+
+
 @router.get('/sales/signals')
 def sales_signals(user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import signals_v2

@@ -4,6 +4,10 @@ Ozon reports stock per warehouse with its cluster (region) and its own
 turnover grade. Its per-warehouse average daily sales overstate real sales,
 so the sales rate comes from loaded sales of the last 28 complete days. A marketplace without stock access is
 listed as missing, never as zero stock.
+
+Ozon also sells from the seller's own warehouse (FBS). A product with no
+stock in Ozon warehouses that still sold FBS in the last 7 days is not out
+of stock, it is only missing from Ozon warehouses (status 'own').
 """
 from .marketplace_reports import today as moscow_today
 from datetime import timedelta
@@ -17,6 +21,21 @@ DEFICIT = {'DEFICIT', 'WAS_DEFICIT'}
 GRADES = {'DEFICIT': 'дефицит', 'WAS_DEFICIT': 'закончился', 'POPULAR': 'хорошо продаётся', 'ACTUAL': 'в норме',
           'SURPLUS': 'излишек', 'NO_SALES': 'нет продаж', 'WAS_POPULAR': 'закончился', 'WAS_ACTUAL': 'закончился',
           'WAS_SURPLUS': 'закончился', 'WAS_NO_SALES': 'нет продаж'}
+
+
+def ozon_schemas(db, tenant, accounts, end):
+    """FBO and FBS units per Ozon offer for 28 days up to end and FBS units of its last 7 days."""
+    ozon = [a.id for a in accounts.values() if a.provider == 'ozon']
+    result = {}
+    if not ozon: return result
+    for account_id, external, day, quantity, raw in db.execute(select(Fact.account_id, Fact.external_sku, Fact.day, Fact.quantity, Fact.raw).where(
+            Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.account_id.in_(ozon),
+            Fact.day > end-timedelta(days=28), Fact.day <= end)):
+        own = (((raw or {}).get('posting') or {}).get('delivery_schema') or '').lower() == 'fbs'
+        item = result.setdefault((account_id, external), {'fbo': 0, 'fbs': 0, 'fbs_week': 0})
+        item['fbs' if own else 'fbo'] += quantity or 0
+        if own and day > end-timedelta(days=7): item['fbs_week'] += quantity or 0
+    return result
 
 
 def overview(db, user):
@@ -45,7 +64,7 @@ def overview(db, user):
         region = raw.get('cluster_name') or warehouse or 'Склад'
         grade = raw.get('turnover_grade_cluster') or raw.get('turnover_grade') or ''
         key = (offer.sku_id, account.provider)
-        item = products.setdefault(key, {'sku': offer.sku_id, 'provider': account.provider, 'available': 0, 'daily': Decimal(0), 'regions': {}, 'stale': False})
+        item = products.setdefault(key, {'sku': offer.sku_id, 'provider': account.provider, 'available': 0, 'daily': Decimal(0), 'own': Decimal(0), 'own_week': 0, 'regions': {}, 'stale': False})
         item['stale'] |= stale
         item['available'] += units
         r = item['regions'].setdefault(region, {'name': region, 'available': 0, 'grade': ''})
@@ -61,6 +80,12 @@ def overview(db, user):
         offer = offers.get((account_id, external))
         if offer and account_id in accounts and (offer.sku_id, accounts[account_id].provider) in products:
             products[offer.sku_id, accounts[account_id].provider]['daily'] += Decimal((quantity or 0)*(offer.unit_factor or 1))/28
+    for (account_id, external), units in ozon_schemas(db, tenant, accounts, end).items():
+        offer = offers.get((account_id, external))
+        item = products.get((offer.sku_id, 'ozon')) if offer else None
+        if item:
+            item['own'] += Decimal(units['fbs']*(offer.unit_factor or 1))/28
+            item['own_week'] += units['fbs_week']*(offer.unit_factor or 1)
     items = []
     for (sku_id, provider), item in products.items():
         s = skus[sku_id]
@@ -70,17 +95,18 @@ def overview(db, user):
         top = with_stock[0] if with_stock else None
         share = round(top['available']*100/item['available']) if top and item['available'] else None
         days = (Decimal(item['available'])/item['daily']).quantize(Decimal('1')) if item['daily'] > 0 else None
-        if item['available'] == 0: status = 'out'
+        if item['available'] == 0: status = 'own' if item['own_week'] else 'out'
         elif len(with_stock) == 1 or (share or 0) >= 80: status = 'one_region'
         elif deficit: status = 'deficit'
         else: status = 'ok'
         items.append({'id': sku_id, 'code': s.code, 'name': s.name, 'photo_url': photos.get(sku_id), 'provider': provider,
                       'available': item['available'], 'daily': str(item['daily'].quantize(Decimal('.01'))), 'days': str(days) if days is not None else None,
+                      'daily_own': str(item['own'].quantize(Decimal('.01'))), 'own_week': item['own_week'],
                       'regions_with_stock': len(with_stock), 'top_region': top['name'] if top else None, 'top_share': share,
                       'deficit_regions': deficit, 'status': status, 'stale': item['stale'],
                       'regions': [{'name': r['name'], 'available': r['available'],
                                    'grade': r['grade'], 'grade_label': GRADES.get(r['grade'], '')} for r in regions]})
-    order = {'out': 0, 'one_region': 1, 'deficit': 2, 'ok': 3, 'idle': 4}
+    order = {'out': 0, 'own': 1, 'one_region': 2, 'deficit': 3, 'ok': 4, 'idle': 5}
     for p in items:
         # Out of stock without recent sales is not urgent.
         if p['status'] == 'out' and Decimal(p['daily']) == 0: p['status'] = 'idle'
