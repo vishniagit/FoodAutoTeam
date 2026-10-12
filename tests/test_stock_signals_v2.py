@@ -173,4 +173,33 @@ def test_settings_overview_lists_streams_rules_and_owner_items(client):
     states={(s['provider'],s['kind']):s['state'] for s in data['streams']}
     assert states[('wb','stocks')]=='error' and states[('wb','sales')]=='ok' and data['streams'][0]['kind']=='stocks'
     keys=[o['key'] for o in data['owner']]
-    assert keys[0]=='wb_token' and 'cost' in keys and 'people' in keys and data['rules'] and len(data["rules"])==7
+    assert keys[0]=='wb_token' and 'cost' in keys and 'people' in keys and data['rules'] and len(data["rules"])==8
+
+
+def test_price_preview_coefficients_history_and_change_task(client):
+    posting={'total_amount':money(500),'posting':{'products':[{'sku':456,'quantity':1,'commission':{'seller_price':money(1100),'sale_amount':money(1100),'sale_price':money(800)}}]}}
+    sku=seed([],[('ozon',2,1,posting),('wb',2,1,{'priceWithDisc':1000,'finishedPrice':700,'forPay':700}),('wb',20,1,{'priceWithDisc':900,'finishedPrice':630,'forPay':630})])
+    with Session(app.state.engine) as db:
+        ids={p:db.scalar(select(Account.id).where(Account.provider==p)) for p in ('wb','ozon')}
+        job=db.scalar(select(Job.id).where(Job.account_id==ids['ozon']))
+        index={'color_index':'RED','external_index_data':{'min_price':700,'price_index_value':1.1},'self_marketplaces_index_data':{'min_price':700,'price_index_value':1.1}}
+        db.add(Fact(tenant_id='demo',account_id=ids['ozon'],kind='prices',source_id='456',external_sku='456',day=moscow_today(),category='price',amount=Decimal(1100),quantity=None,payload_hash='0'*64,job_id=job,
+                    raw={'price':{'price':1100,'marketing_seller_price':1100},'commissions':{'sales_percent_fbo':40},'price_indexes':index}))
+        db.commit()
+    login(client);data=client.get('/v2/sales/prices/'+sku+'/preview').json()
+    wb,ozon=data['channels']
+    assert wb['provider']=='wb' and wb['keep']=='0.7000' and wb['fixed']=='0' and wb['units_week']==1
+    # Ozon keeps 60 % after commission; delivery is the fixed rest: 1100 × 0.6 − 500.
+    assert ozon['keep']=='0.6000' and ozon['fixed']=='160' and ozon['realised']=='1.0000' and ozon['index']['wb_price']=='1000'
+    weeks=data['history'];assert len(weeks)==8 and weeks[-1]['channels']['wb']=={'units':1,'price':'1000'} and weeks[-3]['channels']['wb']['price']=='900'
+    assert client.get('/v2/sales/prices/missing/preview').status_code==404
+    r=client.post('/v2/sales/prices/'+sku+'/task',json={'provider':'ozon','price':1000,'note':'Выровнять индекс, пишите test@example.com'})
+    assert r.status_code==200,r.text
+    assert r.json()['external_writes']==0
+    assert '1100 → 1000 ₽' in r.json()['title'] and '[EMAIL]' in r.json()['title']
+    again=client.post('/v2/sales/prices/'+sku+'/task',json={'provider':'ozon','price':990}).json()
+    assert again['task_id']==r.json()['task_id'] and again['title'].endswith('1100 → 990 ₽')
+    with Session(app.state.engine) as db:
+        task=db.get(Task,again['task_id']);assert task.role=='marketplace_manager' and task.source=='v2.price'
+    login(client,'buyer');assert client.get('/v2/sales/prices/'+sku+'/preview').status_code==403
+    assert client.post('/v2/sales/prices/'+sku+'/task',json={'provider':'ozon','price':1000}).status_code==403

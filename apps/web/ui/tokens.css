@@ -334,6 +334,24 @@ a.fat-kpi:hover{border-color:#b9abdf;}
 .fat-week-bars i{display:flex;justify-content:flex-end;height:10px;border-radius:5px;background:#c3b2ef;min-width:2px;overflow:hidden;}
 .fat-week-bars b{display:block;height:100%;background:#c0392b;}
 .fat-week-bars small{color:var(--fat-muted);}
+.fat-preview-title{margin:4px 0 12px;}
+.fat-preview-title a{font-weight:600;font-size:16px;}
+.fat-preview-title small{display:block;color:var(--fat-muted);font-size:12px;}
+.fat-preview-title small a{font-weight:400;font-size:12px;}
+.fat-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;}
+.fat-chips button{border:1px solid var(--fat-border);background:var(--fat-panel);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--fat-text);}
+.fat-chips button[aria-pressed="true"]{background:var(--fat-primary);border-color:var(--fat-primary);color:#fff;}
+.fat-issues{list-style:none;margin:0;padding:0;display:grid;gap:4px;}
+.fat-issues small{display:block;color:var(--fat-muted);font-size:12px;margin-top:1px;}
+.fat-price-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;margin-bottom:16px;}
+.fat-price-cards .fat-panel{margin:0;}
+.fat-price-input{display:grid;gap:4px;max-width:260px;margin-bottom:12px;}
+.fat-price-input input{font-size:20px;font-weight:600;padding:8px 10px;}
+.fat-price-input small{color:var(--fat-muted);}
+.fat-price-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px 16px;margin:0;font-size:14px;}
+.fat-price-facts dt{color:var(--fat-muted);}
+.fat-price-facts dd{margin:0;text-align:right;}
+.fat-price-facts dd small{display:block;color:var(--fat-muted);font-size:12px;}
 .fat-quote{margin:8px 0 0;padding:10px 12px;background:#fff6f4;border-radius:8px;font-size:13px;color:var(--fat-text);}
 .fat-overview .fat-list small{display:block;color:var(--fat-muted);font-size:12px;margin-top:2px;}
 .fat-link-button{border:0;background:none;padding:0;font:inherit;text-align:left;cursor:pointer;color:var(--fat-text);}

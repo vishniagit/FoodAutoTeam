@@ -1,2 +1,2 @@
-import {Section} from '../../../../../features/workspace/Section';
-export default function Page(){return <Section title="Предпросмотр изменения цены" root="/sales" module="changes"/>;}
+import {PricePreview} from '../../../../../features/sales/PricePreview';
+export default async function Page({searchParams}:{searchParams:Promise<{sku?:string}>}){const q=await searchParams;return <PricePreview sku={q.sku??null}/>;}

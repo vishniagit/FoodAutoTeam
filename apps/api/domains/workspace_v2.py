@@ -53,6 +53,11 @@ def link(offer_id:str,body:LinkOffer,user=Depends(require('catalog.write')),db=D
     db.commit()
     return {'ok':True,'version':offer.version}
 
+@router.get('/products/content-audit')
+def content_audit(user=Depends(require('content.read')),db=Depends(db_session)):
+    from ..services import content_v2
+    return content_v2.audit(db,user)
+
 @router.get('/products/{sku_id}/summary',response_model=ProductView,response_model_exclude_unset=True)
 def summary(sku_id:str,since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
     start,end=read.period(since,until);item=read.product(db,user,sku_id,start,end)
@@ -185,7 +190,7 @@ def rules(user=Depends(require('automation.write')),db=Depends(db_session)):
     return {'items':[{'code':code,**definition,'mode':saved[code].mode if code in saved else 'disabled','version':saved[code].version if code in saved else 0,'config':{**definition['config'],**saved[code].config} if code in saved else definition['config'],'last_result':saved[code].last_result if code in saved else None} for code,definition in CATALOG.items()]}
 
 class RuleConfig(BaseModel):
-    code:Literal['S1','S2','S3','S6','S7','S8','S13']
+    code:Literal['S1','S2','S3','S6','S7','S8','S9','S13']
     version:int=Field(ge=0)
     mode:Literal['active','observe','disabled']
     config:dict[str,int]=Field(default_factory=dict)
@@ -452,6 +457,28 @@ def finance_payouts(user=Depends(require('finance.read')),db=Depends(db_session)
 def sales_reviews(user=Depends(require('reviews.read')),db=Depends(db_session)):
     from ..services import reviews_v2
     return reviews_v2.overview(db,user)
+
+
+@router.get('/sales/prices/{sku_id}/preview')
+def price_preview(sku_id:str,user=Depends(require('sales.read')),db=Depends(db_session)):
+    from ..services import price_preview_v2
+    return price_preview_v2.preview(db,user,sku_id)
+
+
+class PriceChangeTask(BaseModel):
+    provider:Literal['wb','ozon']
+    price:int=Field(ge=1,le=1000000)
+    note:str=Field(default='',max_length=300)
+
+
+@router.post('/sales/prices/{sku_id}/task')
+def price_change_task(sku_id:str,body:PriceChangeTask,user=Depends(require('sales.write')),db=Depends(db_session)):
+    """The site never sets prices on a marketplace: it hands the change to a person."""
+    from ..services import price_preview_v2
+    from ..domains.growth import scrub
+    task=price_preview_v2.change_task(db,user,sku_id,body.provider,body.price,scrub(body.note.strip()))
+    db.commit()
+    return {'task_id':task.id,'title':task.title,'external_writes':0}
 
 
 @router.get('/sales/reviews/insights')

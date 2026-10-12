@@ -557,3 +557,36 @@ def test_review_insights_themes_and_falling_rating(client,monkeypatch):
         db.rollback()
     brief=client.get('/v2/me/brief').json()
     assert any(a['key']=='rating' and a['href']=='/sales/reviews/insights' for a in brief['attention'])
+
+
+def test_content_audit_checks_wb_cards(client,monkeypatch):
+    from apps.api.services import content_v2
+    monkeypatch.setattr(content_v2,'moscow_today',lambda:DAY)
+    accounts=setup(client,monkeypatch)
+    full=[{'name':n,'value':v} for n,v in (('Состав',['вода']),('Срок годности',['12 месяцев']),('Вес товара без упаковки (г)',300),('Энергетическая ценность калории (на 100 гр.)',120),
+        ('Пищевая ценность белки',1),('Пищевая ценность жиры',2),('Пищевая ценность углеводы',3),('Номер декларации соответствия',['ЕАЭС N RU Д-RU']),('Дата окончания действия сертификата/декларации',['2026-11-01']))]
+    good={'nmID':1,'vendorCode':'A','title':'Хорошая','subjectName':'Зефир','photos':[{'c246x328':'https://img/1.webp'}]*6,'description':'х'*1200,'characteristics':full,'dimensions':{'isValid':True},'sizes':[]}
+    bad={'nmID':2,'vendorCode':'B','title':'Плохая','subjectName':'Мармелад','photos':[{}]*2,'description':'коротко','characteristics':full[:2],'dimensions':{'isValid':False},
+         'documents':{'overallVerdict':{'reason':'documents_missing'}},'sizes':[]}
+    water={**good,'nmID':3,'title':'Вода','subjectName':'Вода питьевая','characteristics':[c for c in full if 'ценность' not in c['name']]}
+    finish(capture(client,accounts['wb'],'catalog'),[good,bad,water])
+    data=client.get('/v2/products/content-audit').json()
+    by={i['nm_id']:i for i in data['items']}
+    assert data['cards']==3 and data['items'][0]['nm_id']=='2'
+    assert {x['code'] for x in by['1']['issues']}=={'no_video','declaration_expiring'} and by['1']['photo_url']=='https://img/1.webp'
+    codes={x['code']:x for x in by['2']['issues']}
+    assert set(codes)=={'few_photos','short_description','missing_fields','documents','dimensions','no_video'} and by['2']['errors']==2
+    assert codes['missing_fields']['detail']=='Вес или объём, Калорийность, Белки, жиры, углеводы, Номер декларации'
+    # Water has no nutrition facts to fill.
+    assert {x['code'] for x in by['3']['issues']}=={'no_video','declaration_expiring'}
+    assert data['summary']['documents']==1 and data['clean']==0
+    from apps.api.workspace_v2_models import WorkspaceSignalRule as Rule
+    from apps.api.services.workspace_signals import run
+    with Session(app.state.engine) as db:
+        rule=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S9'));rule.mode='active';db.flush()
+        # Documents and dimensions are always a task; the short description is not.
+        assert run(db,rule)['created']==1
+        task=db.scalar(select(Task).where(Task.source=='v2.s9'))
+        assert task.object_ref=='2' and 'WB не принял документы' in task.title and 'Габариты' in task.title and 'описание' not in task.title
+        db.rollback()
+    login(client,'buyer');assert client.get('/v2/products/content-audit').status_code==403
