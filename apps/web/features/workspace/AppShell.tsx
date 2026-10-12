@@ -1,4 +1,5 @@
 'use client';
+import '../../lib/uuid-polyfill';
 import {createContext,useContext,useState,useEffect,type ReactNode} from 'react';
 import {QueryClientProvider,useQuery} from '@tanstack/react-query';
 import Link from 'next/link';
