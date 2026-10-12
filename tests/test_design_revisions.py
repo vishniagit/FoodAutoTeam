@@ -1,3 +1,4 @@
+import re
 from copy import deepcopy
 from decimal import Decimal
 import os
@@ -53,7 +54,8 @@ def test_frozen_preset_safe_projection_and_readonly_images(fixture):
     assert body['snapshot']['preset']['name']=='Frozen name' and body['snapshot']['preset']['version']==1
     assert body['images']['source']['state']=='metadata_matches'
     assert body['images']['source']['image_url']=='/api/design/assets/source/image'
-    assert 'PRIVATE_' not in result.text and '777' not in result.text
+    # The cost must not leak; random hex identifiers may contain the digits.
+    assert 'PRIVATE_' not in result.text and not re.search(r'(?<![0-9a-f])777(?![0-9a-f])',result.text)
     assert all('design_assets.data' not in s and 'skus.cost' not in s and not s.startswith(('INSERT','UPDATE','DELETE')) for s in sql)
 
 
