@@ -107,9 +107,13 @@ def overview(db, user):
                       'regions': [{'name': r['name'], 'available': r['available'],
                                    'grade': r['grade'], 'grade_label': GRADES.get(r['grade'], '')} for r in regions]})
     order = {'out': 0, 'own': 1, 'one_region': 2, 'deficit': 3, 'ok': 4, 'idle': 5}
+    from ..workspace_v2_models import WorkspaceSignalRule as Rule
+    from .workspace_signals import CATALOG
+    rule = db.scalar(select(Rule).where(Rule.tenant_id == tenant, Rule.code == 'S2'))
+    minimum = {**CATALOG['S2']['config'], **(rule.config if rule else {})}['min_sold']
     for p in items:
-        # Out of stock without recent sales is not urgent.
-        if p['status'] == 'out' and Decimal(p['daily']) == 0: p['status'] = 'idle'
+        # Out of stock with a few sales a month is not urgent (rule S2 threshold).
+        if p['status'] == 'out' and Decimal(p['daily'])*28 < minimum: p['status'] = 'idle'
     items.sort(key=lambda p: (order[p['status']], -Decimal(p['daily']), p['name']))
     linked = {(o.sku_id, accounts[o.account_id].provider) for o in offers.values() if o.sku_id in skus and o.account_id in accounts}
     missing = sorted({PROVIDERS.get(a.provider, a.provider) for a in accounts.values() if not sources[a.id]['rows']})

@@ -16,7 +16,7 @@ from .sla import utc
 
 CATALOG = {
     'S1':{'name':'Товар заканчивается','role':'buyer','config':{'days':21,'lead_days':0}},
-    'S2':{'name':'Нет остатка на маркетплейсе','role':'logistician','config':{}},
+    'S2':{'name':'Нет остатка на маркетплейсе','role':'logistician','config':{'min_sold':4}},
     'S3':{'name':'Падение продаж','role':'marketplace_manager','config':{'drop_percent':30,'min_units':10}},
     'S6':{'name':'Низкая оценка в отзыве','role':'marketplace_manager','config':{'rating':3}},
     'S8':{'name':'Предложение без товара','role':'product_manager','config':{}},
@@ -66,7 +66,8 @@ def candidates(db,rule,instant):
                 if offers.get((a,s)):own[offers[a,s],a]=own.get((offers[a,s],a),0)+units['fbs_week']
             for (sku_id,a),(stock,sold) in totals.items():
                 ref=sku_id+':'+a;known.add(ref)
-                if stock==0 and sold>0 and not own.get((sku_id,a)):
+                # Products sold a few times a month are not worth a task.
+                if stock==0 and sold>={**CATALOG['S2']['config'],**rule.config}['min_sold'] and not own.get((sku_id,a)):
                     active[ref]=f'Нет в наличии на {accounts[a].provider.upper()}: {names[sku_id]}. Продано {sold} шт. за 30 дней'
         if code=='S1':
             # One buyer task for the whole list: the order is assembled on the

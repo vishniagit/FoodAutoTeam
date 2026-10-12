@@ -71,7 +71,7 @@ def test_prices_from_actual_sales_and_finance_fields(client):
 
 
 def test_morning_brief_compares_yesterday_with_same_weekdays(client):
-    sku=seed([('W1','Москва','WAS_DEFICIT',0)],[('wb',1,3,{}),('wb',8,5,{}),('wb',15,5,{}),('wb',22,5,{}),('wb',29,5,{}),('ozon',8,2,{})])
+    sku=seed([('W1','Москва','WAS_DEFICIT',0)],[('wb',1,3,{}),('wb',8,5,{}),('wb',15,5,{}),('wb',22,5,{}),('wb',29,5,{}),('ozon',8,5,{})])
     login(client);data=client.get('/v2/me/brief').json()
     wb=next(p for p in data['providers'] if p['provider']=='wb')
     assert wb['units']==3 and wb['usual_units']==5 and wb['revenue']=='1000.00' and wb['usual_revenue']=='1000' and wb['complete']
