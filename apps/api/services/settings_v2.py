@@ -53,8 +53,10 @@ def overview(db, user):
                             'pending': h['outbox']['pending'], 'dead': h['outbox']['dead']}
     owner = result['owner']
     denied = sorted({KINDS[s['kind']] for s in streams if s['provider'] == 'wb' and s['state'] == 'error'})
-    if denied: owner.append({'key': 'wb_token', 'title': 'Новый ключ WB с правами «Аналитика» и «Финансы»',
-                             'note': 'Не загружаются: '+', '.join(denied).lower()+'. Без них нет остатков WB, логистики и хранения в прибыли.', 'href': '/settings/integrations'})
+    # Stocks, ads and the funnel load with the current basic key; the finance
+    # report needs the Finance category (and a personal key for higher limits).
+    if denied: owner.append({'key': 'wb_token', 'title': 'Новый ключ WB: тип «Персональный», с категорией «Финансы»',
+                             'note': 'Не загружается: '+', '.join(denied).lower()+'. Без него в прибыли нет логистики, хранения и штрафов WB.', 'href': '/settings/integrations'})
     if 'finance.read' in allowed:
         linked = select(Offer.sku_id).where(Offer.tenant_id == tenant, Offer.sku_id.is_not(None))
         missing = db.scalar(select(func.count(SKU.id)).where(SKU.tenant_id == tenant, SKU.status == 'active', SKU.id.in_(linked), (SKU.cost.is_(None)) | (SKU.cost <= 0)))
