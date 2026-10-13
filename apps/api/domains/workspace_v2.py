@@ -24,12 +24,12 @@ from ..workspace_v2_schemas import ProductPage,ProductView
 router = APIRouter(prefix='/v2',tags=['workspace-v2'])
 
 @router.get('/products',response_model=ProductPage,response_model_exclude_unset=True)
-def products(q:str=Query('',max_length=120),status:Literal['active','draft','archived','']='active',problem:Literal['','any','stock','sales','rating','review','card','ads','price','duplicate']='',offset:int=Query(0,ge=0),limit:int=Query(100,ge=1,le=1000),since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
+def products(q:str=Query('',max_length=120),status:Literal['active','draft','archived','']='active',problem:Literal['','any','stock','sales','rating','review','card','ads','price','duplicate','data','cost']='',offset:int=Query(0,ge=0),limit:int=Query(100,ge=1,le=1000),since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
     start,end=read.period(since,until)
     return read.products(db,user,start,end,q=q,status=status,offset=offset,limit=limit,attention=True,problem=problem)
 
 @router.get('/products/export')
-def products_export(q:str=Query('',max_length=120),status:Literal['active','draft','archived','']='active',problem:Literal['','any','stock','sales','rating','review','card','ads','price','duplicate']='',since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
+def products_export(q:str=Query('',max_length=120),status:Literal['active','draft','archived','']='active',problem:Literal['','any','stock','sales','rating','review','card','ads','price','duplicate','data','cost']='',since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
     """The registry as on screen (search, status, problem, period), all pages, for Excel."""
     import csv,io
     from fastapi import Response
@@ -50,16 +50,9 @@ def products_export(q:str=Query('',max_length=120),status:Literal['active','draf
 
 @router.get('/products/attention')
 def products_attention(status:Literal['active','draft','archived','']='active',user=Depends(require('catalog.read')),db=Depends(db_session)):
-    """How many products of the status have each kind of open problem."""
-    from ..services.tasks_v2 import problems,KINDS
-    from ..services.duplicates_v2 import flags as twins
-    flags=problems(db,user) if 'tasks.read' in permissions(user) else {}
-    for sku_id in twins(db,user):flags.setdefault(sku_id,[]).append({'key':'duplicate'})
-    query=select(SKU.id).where(SKU.tenant_id==user['tenant_id'],SKU.id.in_(list(flags)))
-    if status:query=query.where(SKU.status==status)
-    ids=set(db.scalars(query))
-    kinds=[{'key':k,'label':label,'tone':tone,'count':sum(1 for i in ids if any(x['key']==k for x in flags[i]))} for k,(label,tone) in {**KINDS,'duplicate':('Возможный дубль','neutral')}.items()]
-    return {'total':len(ids),'kinds':[k for k in kinds if k['count']]}
+    """How many products of the status have each kind of flag."""
+    from ..services import attention_v2
+    return attention_v2.counts(db,user,status)
 
 @router.get('/products/unmatched')
 def unmatched(offset:int=Query(0,ge=0),limit:int=Query(50,ge=1,le=100),user=Depends(require('catalog.read')),db=Depends(db_session)):
@@ -121,6 +114,8 @@ def summary(sku_id:str,since:date|None=None,until:date|None=None,user=Depends(re
     offers=db.execute(select(Offer,Account.provider).join(Account,and_(Account.id==Offer.account_id,Account.tenant_id==Offer.tenant_id)).where(Offer.tenant_id==user['tenant_id'],Offer.sku_id==sku_id)).all()
     item['offers']=[{'id':o.id,'provider':p,'external_sku':o.external_sku,'article':o.article,'barcodes':o.barcodes,'unit_factor':o.unit_factor,'packaging':o.packaging,'confirmed_by':o.confirmed_by,'version':o.version} for o,p in offers]
     item['tasks']=[task_dict(t,db,user) for t in db.scalars(query_visible_tasks(user).where(or_(Task.object_ref==sku_id,Task.object_ref.startswith(sku_id+':',autoescape=True)),Task.status.not_in(('done','cancelled'))))] if 'tasks.read' in permissions(user) else []
+    from ..services.attention_v2 import flags as attention_flags
+    item['attention']=attention_flags(db,user).get(sku_id,[])
     return item
 
 @router.get('/products/{sku_id}/tasks')

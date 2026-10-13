@@ -85,6 +85,15 @@ function ProductTasks({id}:{id:string}){const query=useQuery({queryKey:['product
   {query.data.open.length?<ul className="fat-list">{query.data.open.map(t=><li key={t.id}><Link href={'/tasks/'+t.id}>{t.title}</Link><small>{t.source_name} · {t.bucket==='overdue'?<span className="fat-negative">{t.overdue_days?`просрочена на ${t.overdue_days} дн.`:'просрочена сегодня'}</span>:'срок '+timestamp(t.due_at)}{t.href&&<> · <Link href={t.href}>{t.link_label}</Link></>}</small></li>)}</ul>:<p className="fat-muted">Открытых задач сейчас нет.</p>}
   {query.data.closed.length>0&&<details><summary>Решено за {query.data.days} дней: {query.data.closed_total}</summary><ul className="fat-list">{query.data.closed.map(t=><li key={t.id}><Link href={'/tasks/'+t.id}>{t.title}</Link><small>{t.status==='done'?'закрыта':'отменена'} {timestamp(t.closed_at)}{t.closed_how?' · '+t.closed_how:''}</small></li>)}</ul>{query.data.closed_total>query.data.closed.length&&<small className="fat-muted">Показаны последние {query.data.closed.length}.</small>}</details>}
  </>}</section>;}
+// Data a person still has to fill in, and the tab where it is filled.
+function ProductGaps({p}:{p:Product}){const gaps=(p.attention??[]).filter(a=>a.key==='data'||a.key==='cost');if(!gaps.length)return null;
+ const data=gaps.find(a=>a.key==='data'),cost=gaps.some(a=>a.key==='cost'),base='/products/'+p.id;
+ return <section className="fat-panel"><h2>Что заполнить</h2><ul className="fat-list">
+  {data?.detail?.includes('штрихкод')&&<li><Link href={'/legacy/catalog?sku='+p.id}>Штрихкод (EAN)</Link><small>нужен для приёмки и сверки с поставщиком</small></li>}
+  {(data?.detail?.includes('категория')||data?.detail?.includes('бренд'))&&<li><Link href={base+'/data'}>{[data?.detail?.includes('категория')&&'Категория',data?.detail?.includes('бренд')&&'Бренд'].filter(Boolean).join(' и ')}</Link><small>вкладка «Данные» → «Редактировать данные»</small></li>}
+  {data?.detail?.includes('упаковка')&&<li><Link href={base+'/channels'}>Сколько штук в карточке площадки</Link><small>без этого закупка не пересчитает продажи в штуки товара</small></li>}
+  {cost&&<li><Link href={base+'/economics'}>Себестоимость единицы</Link><small>без неё нет прибыли по товару</small></li>}
+ </ul></section>;}
 export function ProductOverview({p}:{p:Product}){const user=useSession();const reviews=user.permissions.includes('reviews.read');
  const sales=useQuery({queryKey:['product-tab',p.id,'sales-weeks'],queryFn:()=>api<{weeks:Week[]}>('/v2/products/'+p.id+'/sales')});
  const stock=useQuery({queryKey:['product-tab',p.id,'stock-view'],queryFn:()=>api<Stock>('/v2/products/'+p.id+'/stock')});
@@ -93,6 +102,7 @@ export function ProductOverview({p}:{p:Product}){const user=useSession();const r
  const last=weeks[weeks.length-1],usual=weeks.slice(-4,-1).reduce((s,w)=>s+units(w),0)/3;
  return <div className="fat-overview">
   <ProductDuplicates id={p.id}/>
+  <ProductGaps p={p}/>
   <section className="fat-panel"><h2>Продажи по неделям</h2>{sales.isPending?<Skeleton/>:weeks.length&&providers.length?<><p className="fat-overview-line"><strong>{number(units(last))} шт.</strong> за последнюю неделю · <Delta value={usual?change(units(last),usual):null}/> к обычной ({number(Math.round(usual))} шт.)</p>
    <div className="fat-chart fat-chart-small"><ResponsiveContainer width="100%" height="100%"><BarChart data={weeks.map(w=>({week:short(w.since),...Object.fromEntries(providers.map(x=>[x,w.channels[x]?.units??0]))}))} margin={{left:0,right:0,top:4,bottom:0}}><XAxis dataKey="week" tickLine={false} axisLine={false} fontSize={10}/><YAxis hide allowDecimals={false}/><Tooltip formatter={(v,name)=>[number(Number(v))+' шт.',NAMES[String(name)]??String(name)]}/>{providers.map((x,i)=><Bar key={x} dataKey={x} stackId="s" fill={PROVIDER_COLORS[x]} radius={i===providers.length-1?[3,3,0,0]:0}/>)}</BarChart></ResponsiveContainer></div>
    <Link href={'/products/'+p.id+'/sales'}>Подробнее →</Link></>:<p className="fat-muted">Продаж за 8 недель нет.</p>}</section>

@@ -16,8 +16,9 @@ export function ProblemChips({status,problem,onChange}:{status:string;problem:st
   {d.kinds.map(k=><button key={k.key} aria-pressed={problem===k.key} onClick={()=>onChange(k.key)}>{k.label} · {k.count}</button>)}
  </div>;}
 export function ProblemBadges({product}:{product:Product}){
- if(!product.attention?.length)return null;
- return <span style={{display:'flex',flexWrap:'wrap',gap:4}}>{product.attention.map(a=><span key={a.key}><Badge tone={a.tone}>{a.label}{a.count>1?' · '+a.count:''}</Badge></span>)}</span>;}
+ // Cost is missing for most products until it is entered: a view of its own, not a badge on every row.
+ const shown=(product.attention??[]).filter(a=>a.key!=='cost');if(!shown.length)return null;
+ return <span style={{display:'flex',flexWrap:'wrap',gap:4}}>{shown.map(a=><span key={a.key} title={a.detail}><Badge tone={a.tone}>{a.label}{a.count>1&&a.key!=='data'?' · '+a.count:''}</Badge></span>)}</span>;}
 // The registry as filtered on screen, all pages, as CSV for Excel.
 export function ExportLink({q,status,problem,period}:{q:string;status:string;problem:string;period:string}){
  return <a className="fat-button fat-button-secondary" style={{whiteSpace:'nowrap',marginLeft:'auto',marginBottom:12}} download href={'/api/v2/products/export?status='+status+'&q='+encodeURIComponent(q)+(problem?'&problem='+problem:'')+period}>Выгрузить в CSV</a>;}

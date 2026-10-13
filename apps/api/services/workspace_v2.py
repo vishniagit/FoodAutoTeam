@@ -80,16 +80,13 @@ def metrics(db, tenant, ids, since, until):
 
 
 def products(db,user,since,until,*,q='',status='active',offset=0,limit=100,attention=False,problem=''):
-    """attention: each product carries its open problems (rule tasks); problem narrows to products with one ('any' — any)."""
+    """attention: each product carries its flags (rule problems, duplicates, missing data); problem narrows to products with one ('any' — any but missing data)."""
     query = select(SKU).where(*sku_predicates(db,context_for_actor(user)))
     flags = {}
     if attention or problem:
-        from .tasks_v2 import problems
-        flags = problems(db,user) if 'tasks.read' in permissions(user) else {}
-        from .duplicates_v2 import flags as twins
-        for sku_id,others in twins(db,user).items():
-            flags[sku_id] = flags.get(sku_id,[])+[{'key':'duplicate','label':'Возможный дубль','tone':'neutral','count':len(others)}]
-    if problem: query = query.where(SKU.id.in_([k for k,v in flags.items() if problem=='any' or any(x['key']==problem for x in v)]))
+        from .attention_v2 import flags as attention_flags, GAPS
+        flags = attention_flags(db,user)
+    if problem: query = query.where(SKU.id.in_([k for k,v in flags.items() if any((x['key'] not in GAPS) if problem=='any' else x['key']==problem for x in v)]))
     if user['tenant_id'] != 'demo': query = query.where(SKU.code.not_in([f'ST-{i:03d}' for i in range(1,7)]))
     if status: query = query.where(SKU.status == status)
     if q:
