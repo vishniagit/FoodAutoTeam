@@ -1,0 +1,37 @@
+'use client';
+import Link from 'next/link';
+import {useState} from 'react';
+import {usePathname} from 'next/navigation';
+import {useQuery} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {EntityHeader,Tabs,Button,ErrorState,Skeleton} from '../../ui';
+import {routes,allowed} from '../../lib/nav';
+import {useSession} from '../workspace/AppShell';
+import {LegacyModule} from '../workspace/LegacyModule';
+type Item={role:string;role_name:string;people:number;day:string|null;text:string;
+ attention:{key:string;title:string;href:string}[];tasks:{open:number;overdue:number;today:number;items:{id:string;title:string;href:string;overdue:boolean}[]}};
+type Data={items:Item[];channel:string|null};
+export function Notifications(){const user=useSession(),path=usePathname();
+ const query=useQuery({queryKey:['settings-digest'],queryFn:()=>api<Data>('/v2/settings/digest')});
+ const [role,setRole]=useState('');const [copied,setCopied]=useState(false);
+ const tabs=routes.filter(i=>(i.href==='/settings'||i.href.startsWith('/settings/'))&&allowed(i,user.permissions)).map(i=>i.href==='/settings'?{...i,label:'Состояние'}:i);
+ const header=<EntityHeader title="Уведомления" description="Утренняя сводка для каждой роли: продажи за вчера, что требует внимания, задачи"/>;
+ if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ const d=query.data,current=d.items.find(i=>i.role===role)??d.items[0];
+ const copy=()=>{void navigator.clipboard?.writeText(current.text).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),2000);});};
+ return <>{header}<Tabs active={path} items={tabs}/>
+ {!d.channel&&<p className="fat-notice">Канал рассылки ещё не выбран (Telegram или Битрикс24), поэтому сводки никуда не отправляются. Ниже — какой она была бы сегодня утром: собрана из тех же данных, что «Мой день».</p>}
+ {current&&<>{d.items.length>1&&<div className="fat-chips" role="group" aria-label="Роль">{d.items.map(i=><button key={i.role} aria-pressed={i.role===current.role} onClick={()=>setRole(i.role)}>{i.role_name}</button>)}</div>}
+ <section className="fat-panel"><h2>{current.role_name}</h2>
+  <p className="fat-muted">{current.people?`Получат сотрудники с этой ролью: ${current.people}.`:'Эта роль пока никому не назначена — сводку некому получать. Назначить: «Команда → Сотрудники».'}</p>
+  <div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',background:'var(--fat-bg)',border:'1px solid var(--fat-border)',borderRadius:'var(--fat-radius)',padding:'12px 16px',maxWidth:640,lineHeight:1.5}} aria-label="Текст сводки">{current.text}</div>
+  <p><Button variant="secondary" onClick={copy}>{copied?'Скопировано':'Скопировать текст'}</Button></p>
+  {(current.attention.length>0||current.tasks.items.length>0)&&<><h3>Ссылки из сводки</h3><ul className="fat-list">
+   {current.attention.map(a=><li key={a.key}><Link href={a.href}>{a.title}</Link></li>)}
+   {current.tasks.items.map(t=><li key={t.id}><Link href={t.href}>{t.title}</Link><small>{t.overdue?'просрочена':'срок сегодня'}</small></li>)}
+  </ul></>}
+ </section></>}
+ <p className="fat-muted fat-footnote">Сводка за вчерашний день по Москве. Продажи сравниваются со средним за такие же дни недели за 4 предыдущие недели. Каждая роль видит только то, что ей разрешено: закупщик и логист не получают продажи, а задачи у каждой роли — только из её очереди (у руководителя — все).</p>
+ <details className="fat-panel"><summary>Прежние настройки уведомлений и расписаний</summary><LegacyModule module="notifications"/></details>
+ </>;}

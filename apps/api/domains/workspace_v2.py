@@ -611,6 +611,14 @@ def settings_roles(user=Depends(require('team.write')),db=Depends(db_session)):
             'approves':'tasks.approve' in PERMISSIONS[code] or 'approvals.decide' in PERMISSIONS[code]} for code,name in ROLES.items()]
     return {'areas':[{'key':k,'name':n} for k,n in ACCESS_AREAS],'roles':roles}
 
+@router.get('/settings/digest')
+def settings_digest(user=Depends(require('notifications.read')),db=Depends(db_session)):
+    """Morning digest preview: every role for those who configure automation, otherwise one's own roles."""
+    from ..security import ROLES,permissions
+    from ..services import morning_v2
+    roles=list(ROLES) if 'automation.write' in permissions(user) else [r for r in ROLES if r in user['roles']]
+    return morning_v2.overview(db,user,roles)
+
 @router.get('/team/workload')
 def team_workload(user=Depends(require('tasks.read')),db=Depends(db_session)):
     from ..services import workload_v2
