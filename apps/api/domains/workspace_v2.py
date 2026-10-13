@@ -214,7 +214,7 @@ def rules(user=Depends(require('automation.write')),db=Depends(db_session)):
     return {'items':[{'code':code,**definition,'mode':saved[code].mode if code in saved else 'disabled','version':saved[code].version if code in saved else 0,'config':{**definition['config'],**saved[code].config} if code in saved else definition['config'],'last_result':saved[code].last_result if code in saved else None} for code,definition in CATALOG.items()]}
 
 class RuleConfig(BaseModel):
-    code:Literal['S1','S2','S3','S6','S7','S8','S9','S13','S15']
+    code:Literal['S1','S2','S3','S5','S6','S7','S8','S9','S13','S15']
     version:int=Field(ge=0)
     mode:Literal['active','observe','disabled']
     config:dict[str,int]=Field(default_factory=dict)
@@ -227,7 +227,7 @@ def configure(body:RuleConfig,user=Depends(require('automation.write')),db=Depen
     writer_lease(db)
     definition=CATALOG[body.code];config={**definition['config'],**body.config}
     if set(config)!=set(definition['config']) or any(type(v)!=int for v in config.values()):raise HTTPException(422,'Неизвестные параметры правила')
-    bounds={'days':(1,365),'lead_days':(0,365),'drop_percent':(1,100),'min_units':(1,10000),'min_sold':(1,10000),'rating':(1,5),'min_reviews':(2,1000),'hours':(1,720)}
+    bounds={'days':(1,365),'lead_days':(0,365),'drop_percent':(1,100),'min_units':(1,10000),'min_sold':(1,10000),'rating':(1,5),'min_reviews':(2,1000),'hours':(1,720),'drr':(1,100),'min_spend':(100,1000000)}
     if any(not bounds[k][0]<=v<=bounds[k][1] for k,v in config.items()):raise HTTPException(422,'Порог вне допустимого диапазона')
     rule=db.scalar(select(WorkspaceSignalRule).where(WorkspaceSignalRule.tenant_id==user['tenant_id'],WorkspaceSignalRule.code==body.code).with_for_update())
     if (rule.version if rule else 0)!=body.version:raise HTTPException(409,'Правило изменено. Обновите настройки')
@@ -503,6 +503,12 @@ def price_change_task(sku_id:str,body:PriceChangeTask,user=Depends(require('sale
     task=price_preview_v2.change_task(db,user,sku_id,body.provider,body.price,scrub(body.note.strip()))
     db.commit()
     return {'task_id':task.id,'title':task.title,'external_writes':0}
+
+
+@router.get('/sales/ads')
+def sales_ads(user=Depends(require('sales.read')),db=Depends(db_session)):
+    from ..services import ads_v2
+    return ads_v2.overview(db,user)
 
 
 @router.get('/sales/reviews/questions')

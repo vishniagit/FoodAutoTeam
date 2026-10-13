@@ -17,7 +17,7 @@ from ..connectors.http import ConnectorError, RateLimitError, ResponseError
 from . import marketplace_reports as legacy
 from .operations import exception_task, resolve_task, emit
 
-KINDS = {'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180, 'questions': 60}
+KINDS = {'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180, 'questions': 60, 'ads': 1440}
 EXPENSES = {'cost': 'Себестоимость периода', 'commission': 'Комиссии', 'logistics': 'Логистика',
     'storage': 'Хранение', 'ads': 'Реклама', 'other': 'Прочие расходы товара',
     'overhead': 'Общие расходы', 'tax': 'Налоги'}
@@ -99,6 +99,9 @@ def schedule(db):
             else:
                 if missing: end = missing[-1]
                 start = max(history_start, end-timedelta(days=30))
+        if stream.kind == 'ads':
+            # Statistics allow at most 31 days per request; corrections arrive late.
+            start = end-timedelta(days=30)
         if stream.kind in ('reviews', 'questions'):
             # Answered reviews (questions): 90 days on the first load, then the last 30.
             loaded = db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.stream_id == stream.id, Job.status == 'done').limit(1))
@@ -277,6 +280,8 @@ def finish_capture(db, job, account):
         capture_reviews(db, job, account, rows)
     elif job.kind == 'questions':
         capture_questions(db, job, account, rows)
+    elif job.kind == 'ads':
+        capture_ads(db, job, account, rows)
     elif job.kind == 'prices':
         capture_prices(db, job, account, rows)
     for offer in db.scalars(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id, Offer.sku_id.is_(None))):
@@ -377,6 +382,36 @@ def capture_reviews(db, job, account, rows):
     job.result = {'reviews': len(seen)}
 
 
+def capture_ads(db, job, account, rows):
+    """Ad spend by campaign, day and product (all placements summed).
+
+    amount is the spend, quantity the orders from ads; the window is replaced
+    as a whole, so a corrected day does not keep stale numbers."""
+    totals = {}
+    for campaign in rows:
+        advert = campaign.get('advertId')
+        if not isinstance(advert, int): raise ResponseError('invalid_ad_campaign')
+        for day in campaign.get('days') or []:
+            try: when = date.fromisoformat(str(day.get('date'))[:10])
+            except ValueError: raise ResponseError('invalid_ad_date') from None
+            if not job.since <= when <= job.until: continue
+            for app in day.get('apps') or []:
+                for nm in app.get('nms') or []:
+                    if not nm.get('nmId'): continue
+                    t = totals.setdefault((advert, when, str(nm['nmId'])), {'advertId': advert, 'name': nm.get('name') or '', 'sum': Decimal(0),
+                                          'views': 0, 'clicks': 0, 'atbs': 0, 'orders': 0, 'shks': 0, 'sum_price': Decimal(0)})
+                    for key in ('views', 'clicks', 'atbs', 'orders', 'shks'): t[key] += int(nm.get(key) or 0)
+                    for key in ('sum', 'sum_price'): t[key] += Decimal(str(nm.get(key) or 0))
+    db.execute(delete(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'ads',
+                                  Fact.day >= job.since, Fact.day <= job.until))
+    db.flush()
+    for (advert, when, nm), t in totals.items():
+        upsert_offer(db, account, nm)
+        raw = {**t, 'sum': str(t['sum']), 'sum_price': str(t['sum_price'])}
+        save_fact(db, job, f'{advert}:{when}:{nm}', nm, when, str(advert), t['sum'], t['orders'], raw)
+    job.result = {'campaigns': len(rows), 'rows': len(totals), 'spend': str(sum((t['sum'] for t in totals.values()), Decimal(0)))}
+
+
 def capture_questions(db, job, account, rows):
     """Store buyer questions as facts: category 'waiting' until answered.
 
@@ -456,7 +491,10 @@ async def process_one(engine, lease):
             if terminal: stream.next_run_at = job.next_attempt_at
             if isinstance(error, RateLimitError):
                 stream.next_request_at = job.next_attempt_at
-                db.execute(update(Account).where(Account.id == job.account_id, Account.tenant_id == job.tenant_id).values(next_request_at=job.next_attempt_at))
+                # WB counts limits per API category (ads, feedbacks, statistics…):
+                # a 429 holds only this stream. Ozon holds the whole account.
+                if lease['provider'] != 'wb':
+                    db.execute(update(Account).where(Account.id == job.account_id, Account.tenant_id == job.tenant_id).values(next_request_at=job.next_attempt_at))
             exception_task(db, job.tenant_id, 'marketplace_sync', stream.id, f'Восстановить загрузку {lease["provider"].upper()} · {job.kind}', 'admin')
             db.commit()
         return False

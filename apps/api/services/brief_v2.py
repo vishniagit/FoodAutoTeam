@@ -48,6 +48,9 @@ def brief(db, user):
         from . import prices_v2
         red = {p['id'] for p in prices_v2.overview(db, user)['items'] if p.get('price_index') == 'RED' and p['units']}
         if red: result['attention'].append({'key': 'price_index', 'count': len(red), 'title': f'Невыгодная цена на Ozon: {products(len(red))}', 'note': 'дороже, чем у других продавцов — Ozon показывает реже', 'href': '/sales/prices/index', 'tone': 'warning'})
+        from . import ads_v2
+        costly = [p for p in ads_v2.overview(db, user)['items'] if Decimal(p['spend']) >= 1000 and (not p['orders'] or (p['drr'] and Decimal(p['drr']) >= 15))]
+        if costly: result['attention'].append({'key': 'ads', 'count': len(costly), 'title': f'Дорогая реклама WB: {products(len(costly))}', 'note': f'{sum(Decimal(p["spend"]) for p in costly):.0f} ₽ за неделю — ДРР от 15 % или нет заказов', 'href': '/sales/ads', 'tone': 'warning'})
         if s['drops']: result['attention'].append({'key': 'drops', 'count': len(s['drops']), 'title': f'Упали продажи: {products(len(s["drops"]))}', 'note': 'за неделю против обычной', 'href': '/sales/signals#drops', 'tone': 'warning'})
         if s['one_region']: result['attention'].append({'key': 'one_region', 'count': len(s['one_region']), 'title': f'Почти весь остаток в одном регионе: {products(len(s["one_region"]))}', 'note': 'покупатели в других регионах ждут дольше', 'href': '/supply/stock', 'tone': 'warning'})
         if s['growth']: result['attention'].append({'key': 'growth', 'count': len(s['growth']), 'title': f'Растут продажи: {products(len(s["growth"]))}', 'note': 'проверьте, хватит ли запаса', 'href': '/sales/signals#growth', 'tone': 'success'})

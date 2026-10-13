@@ -34,7 +34,7 @@ export function ProductSales({id,weeks}:{id:string;weeks:Week[]}){
   <li><Link href={'/products/'+id+'/stock'}>Остаток на складах площадок</Link><small>Товар мог закончиться на части складов — покупателям дальше везти, и площадка показывает его реже.</small></li>
   <li><Link href="/sales/prices">Цена и участие в акциях</Link><small>Сравните цену с прошлой неделей и с конкурентами.</small></li>
   <li><Link href="/sales/reviews">Свежие отзывы и рейтинг</Link><small>Несколько плохих отзывов подряд заметно снижают продажи.</small></li>
-  <li><span>Реклама</span><small>Статистика рекламы пока не загружается — проверьте кампании в кабинете площадки.</small></li>
+  <li><Link href="/sales/ads">Реклама WB</Link><small>Сколько потрачено на товар за неделю и сколько заказов принесла реклама. Рекламу Ozon сайт пока не загружает.</small></li>
  </ul></section>
  </>;}
 export function ProductStock({id,data}:{id:string;data:Stock}){

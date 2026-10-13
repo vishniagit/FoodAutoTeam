@@ -10,7 +10,7 @@ import {MorningBrief} from './Brief';
 const Digests=dynamic(()=>import('../../components/TeamDigestsWorkspace').then(m=>m.TeamDigestsWorkspace));
 type Task={id:string;title:string;due_at:string;status:string;source:string};
 type Day={approvals:{id:string;title:string}[];tasks:Task[];signals:Task[];decisions:Task[];generated_at:string;kpis:{label:string;value:string;href:string;format?:string;complete?:boolean}[];integrations:{id:string;provider:string;kind:string;status:string;last_success_at:string|null}[]};
-const kinds:Record<string,string>={catalog:'Ассортимент',sales:'Продажи',stocks:'Остатки',finance:'Финансы',reviews:'Отзывы',prices:'Цены',questions:'Вопросы'};
+const kinds:Record<string,string>={catalog:'Ассортимент',sales:'Продажи',stocks:'Остатки',finance:'Финансы',reviews:'Отзывы',prices:'Цены',questions:'Вопросы',ads:'Реклама'};
 export function MyDay(){
  const user=useSession();
  const query=useQuery({queryKey:['day'],queryFn:()=>api<Day>('/v2/me/day')});

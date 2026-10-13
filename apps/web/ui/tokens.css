@@ -382,3 +382,4 @@ a.fat-kpi:hover{border-color:#b9abdf;}
 .fat-content-card h3{font-size:13px;margin:20px 0 8px;}
 .fat-econ>div.fat-econ-text{display:grid;gap:4px;}
 .fat-econ-text dd{text-align:left;font-size:13px;line-height:1.5;}
+.fat-row-alert td:first-child{box-shadow:inset 3px 0 0 #c0392b;}

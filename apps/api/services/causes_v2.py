@@ -48,6 +48,7 @@ def drop_causes(db, user, drops):
             if not before or after > before*Decimal('0.8'): continue
             name, s, p = NAMES.get(provider, provider), stock.get((id, provider)), prices.get((id, provider))
             if provider not in known: causes.append(f'{name}: остатки не загружаются — проверьте наличие в кабинете площадки')
+            elif s and s['status'] in ('out', 'idle'): causes.append(f'{name}: нет в наличии на складах площадки')
             elif s and s['status'] == 'own': causes.append(f'{name}: нет на складах площадки, продаётся только со своего склада')
             elif s and s['status'] == 'one_region': causes.append(f'{name}: {s["top_share"]} % остатка в одном регионе ({s["top_region"]})')
             elif s and s['status'] == 'deficit': causes.append(f'{name}: дефицит в регионах — {", ".join(s["deficit_regions"][:3])}')

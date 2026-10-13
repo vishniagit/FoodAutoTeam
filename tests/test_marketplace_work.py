@@ -129,7 +129,9 @@ def test_persistent_429_preserves_old_data_and_source_interval(client,monkeypatc
     with patch.object(service,'fetch_page',limited):assert not asyncio.run(service.process_one(app.state.engine,lease))
     with Session(app.state.engine) as db:
         job=db.get(Job,job_id);assert job.status=='retry'
-        assert (service.instant(db.get(Account,account['id']).next_request_at)-now()).total_seconds()>6600
+        # WB limits are per API category: the stream waits, the account does not.
+        assert (service.instant(db.get(Stream,job.stream_id).next_request_at)-now()).total_seconds()>6600
+        assert (service.instant(db.get(Account,account['id']).next_request_at)-now()).total_seconds()<120
         assert db.scalar(select(Fact.amount).where(Fact.kind=='sales'))==Decimal('100.25')
     assert service.claim_job(app.state.engine) is None
 
@@ -365,10 +367,15 @@ def test_cron_enable_is_idempotent_and_retains_source_cooldown(client,monkeypatc
 
 
 def test_verified_wb_stock_and_ozon_stock_page_contracts():
-    wb_client=FakeClient({'data':{'items':[{'nmId':1,'chrtId':2,'warehouseId':3,'quantity':4}]}})
+    item={'nmID':1,'vendorCode':'A','name':'x','metrics':{'stockCount':4,'toClientCount':1,'fromClientCount':0,'lostOrdersCount':2.5,'availability':'deficient'}}
+    wb_client=FakeClient({'data':{'items':[item]}})
     rows,cursor,done=asyncio.run(fetch_page('wb','stocks',DAY,DAY,{},client=wb_client))
     assert done and cursor=={'offset':1}
-    assert wb_client.calls[0][0]=='/api/analytics/v1/stocks-report/wb-warehouses'
+    # One row for all WB warehouses, in the shape of a warehouse row.
+    assert rows[0]|{'report':None}=={'nmId':1,'chrtId':'all','warehouseId':'wb','warehouseName':'Склады WB','quantity':4,'inWayToClient':1,'inWayFromClient':0,'vendorCode':'A','name':'x','report':None}
+    assert rows[0]['report']['lostOrdersCount']==2.5 and wb_client.calls[0][0]=='/api/v2/stocks-report/products/products'
+    body=wb_client.calls[0][1]
+    assert body['stockType']=='wb' and body['currentPeriod']=={'start':str(DAY-timedelta(days=27)),'end':str(DAY)} and body['limit']==1000 and request_interval('wb','stocks')>=1800
     ozon_client=FakeClient({'items':[{'sku':1,'warehouse_id':2,'available_stock_count':3}]})
     rows,cursor,done=asyncio.run(fetch_page('ozon','stocks',DAY,DAY,{'skus':['1'],'offset':0},client=ozon_client))
     assert done and ozon_client.calls[0][1]=={'skus':[1]}
@@ -732,3 +739,53 @@ def test_questions_capture_drafts_answers_and_rule_s15(client,monkeypatch):
     brief=client.get('/v2/me/brief').json()
     assert not any(a['key']=='questions' for a in brief['attention'])
     login(client,'logistician');assert client.get('/v2/sales/reviews/questions').status_code==403
+
+
+def test_wb_ads_list_then_statistics_by_fifty():
+    groups={'adverts':[{'type':9,'status':9,'count':1,'advert_list':[{'advertId':1,'changeTime':'2025-01-01T00:00:00+03:00'}]},
+                       {'type':9,'status':7,'count':2,'advert_list':[{'advertId':2,'changeTime':str(DAY)+'T10:00:00+03:00'},{'advertId':3,'changeTime':'2025-01-01T00:00:00+03:00'}]},
+                       {'type':8,'status':8,'count':1,'advert_list':[{'advertId':4,'changeTime':str(DAY)+'T10:00:00+03:00'}]}]}
+    listing=FakeClient(groups)
+    rows,cursor,done=asyncio.run(fetch_page('wb','ads',DAY,DAY,{},client=listing))
+    # Active campaigns always; completed ones only if they ran in the window; declined never.
+    assert rows==[] and not done and cursor=={'stage':'stats','ids':[1,2],'offset':0} and listing.calls[0][0]=='/adv/v1/promotion/count'
+    stats=FakeClient([{'advertId':1,'days':[]}])
+    rows,cursor,done=asyncio.run(fetch_page('wb','ads',DAY,DAY,cursor,client=stats))
+    assert done and stats.calls[0]==('/adv/v3/fullstats',{'ids':'1,2','beginDate':str(DAY),'endDate':str(DAY)})
+    assert asyncio.run(fetch_page('wb','ads',DAY,DAY,{'stage':'stats','ids':[1],'offset':0},client=FakeClient(None)))[0]==[]
+    assert request_interval('wb','ads')>=3600
+
+
+def test_ads_spend_drr_and_rule_s5(client,monkeypatch):
+    from apps.api.services import ads_v2
+    monkeypatch.setattr(ads_v2,'moscow_today',lambda:DAY+timedelta(days=1))
+    accounts=setup(client,monkeypatch)
+    finish(capture(client,accounts['wb'],'catalog'),[{'nmID':7,'vendorCode':'ST-7','title':'Зефир','sizes':[]},{'nmID':8,'vendorCode':'ST-8','title':'Пастила','sizes':[]}])
+    sales=[{**wb('1000',f'S{i}'),'nmId':7,'supplierArticle':'ST-7'} for i in range(5)]
+    finish(capture(client,accounts['wb'],'sales'),sales)
+    def nm(n,spend,orders,price):return {'nmId':n,'name':'x','views':1000,'clicks':50,'atbs':5,'orders':orders,'shks':orders,'sum':spend,'sum_price':price}
+    day={'date':str(DAY)+'T00:00:00+03:00','apps':[{'appType':1,'nms':[nm(7,600,2,2000),nm(8,1500,0,0)]},{'appType':32,'nms':[nm(7,400,1,1000)]}]}
+    outside={'date':str(DAY-timedelta(days=40)),'apps':[{'appType':1,'nms':[nm(7,999,9,9)]}]}
+    job=capture(client,accounts['wb'],'ads')
+    finish(job,[{'advertId':11,'days':[day,outside]}])
+    data=client.get('/v2/sales/ads').json()
+    by={i['nm_ids'][0]:i for i in data['items']}
+    # Placements are summed; days outside the window are dropped.
+    assert by['7']['spend']=='1000' and by['7']['orders']==3 and by['7']['clicks']==100 and by['7']['revenue']=='5000' and by['7']['drr']=='20.0' and by['7']['cpo']=='333'
+    assert by['8']['orders']==0 and by['8']['drr'] is None and data['summary']=={**data['summary'],'spend':'2500','orders':3,'campaigns':1}
+    assert data['campaigns'][0]['id']=='11' and data['campaigns'][0]['products']==2 and data['days'][0]['spend']=='2500'
+    from apps.api.workspace_v2_models import WorkspaceSignalRule as Rule
+    from apps.api.services.workspace_signals import run
+    with Session(app.state.engine) as db:
+        rule=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S5'))
+        if rule is None:rule=Rule(tenant_id='demo',code='S5',mode='active',config={'drr':15,'min_spend':1000});db.add(rule)
+        rule.mode='active';rule.config={'drr':15,'min_spend':1000};db.flush()
+        assert run(db,rule)['created']==2
+        titles=sorted(t.title for t in db.scalars(select(Task).where(Task.source=='v2.s5')))
+        assert 'ДРР 20,0 %' in titles[0]+titles[1] and any('заказов с рекламы нет' in t for t in titles)
+        rule.config={'drr':25,'min_spend':1000};db.flush()
+        assert run(db,rule)['closed']==1
+        db.rollback()
+    brief=client.get('/v2/me/brief').json()
+    assert any(a['key']=='ads' and a['count']==2 and a['href']=='/sales/ads' for a in brief['attention'])
+    login(client,'logistician');assert client.get('/v2/sales/ads').status_code==403

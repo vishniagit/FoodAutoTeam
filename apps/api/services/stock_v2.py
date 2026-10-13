@@ -66,6 +66,8 @@ def overview(db, user):
         key = (offer.sku_id, account.provider)
         item = products.setdefault(key, {'sku': offer.sku_id, 'provider': account.provider, 'available': 0, 'daily': Decimal(0), 'own': Decimal(0), 'own_week': 0, 'regions': {}, 'stale': False})
         item['stale'] |= stale
+        # The WB stock report is one total for all WB warehouses: no regions.
+        if raw.get('warehouseId') == 'wb': item['no_regions'] = True
         item['available'] += units
         r = item['regions'].setdefault(region, {'name': region, 'available': 0, 'grade': ''})
         r['available'] += units
@@ -96,7 +98,7 @@ def overview(db, user):
         share = round(top['available']*100/item['available']) if top and item['available'] else None
         days = (Decimal(item['available'])/item['daily']).quantize(Decimal('1')) if item['daily'] > 0 else None
         if item['available'] == 0: status = 'own' if item['own_week'] else 'out'
-        elif len(with_stock) == 1 or (share or 0) >= 80: status = 'one_region'
+        elif not item.get('no_regions') and (len(with_stock) == 1 or (share or 0) >= 80): status = 'one_region'
         elif deficit: status = 'deficit'
         else: status = 'ok'
         items.append({'id': sku_id, 'code': s.code, 'name': s.name, 'photo_url': photos.get(sku_id), 'provider': provider,

@@ -18,6 +18,7 @@ CATALOG = {
     'S1':{'name':'Товар заканчивается','role':'buyer','config':{'days':21,'lead_days':0}},
     'S2':{'name':'Нет остатка на маркетплейсе','role':'logistician','config':{'min_sold':4}},
     'S3':{'name':'Падение продаж','role':'marketplace_manager','config':{'drop_percent':30,'min_units':10}},
+    'S5':{'name':'Дорогая реклама','role':'marketplace_manager','config':{'drr':15,'min_spend':1000}},
     'S6':{'name':'Низкая оценка в отзыве','role':'marketplace_manager','config':{'rating':3}},
     'S7':{'name':'Падает оценка товара','role':'product_manager','config':{'min_reviews':5}},
     'S8':{'name':'Предложение без товара','role':'product_manager','config':{}},
@@ -84,6 +85,16 @@ def candidates(db,rule,instant):
             if r.rating<=rule.config['rating'] and r.status not in ('answered','published','closed'):
                 product=names.get(r.sku_id,'товар не связан')
                 active[r.id]=('Безопасность продукта! ' if r.safety_flag else '')+f'Ответить на отзыв {r.rating}★ {r.channel} · {product}: {r.text[:90]}'
+    elif code=='S5':
+        # A week of WB ads: spend above the floor and a high ДРР or no orders.
+        from .ads_v2 import overview
+        config={**CATALOG['S5']['config'],**rule.config}
+        for p in overview(db,{'tenant_id':tenant,'roles':[],'id':'system:workspace-signals'})['items']:
+            ref=p['id'] or 'wb:'+','.join(p['nm_ids'])
+            known.add(ref)
+            if Decimal(p['spend'])<config['min_spend']:continue
+            why='заказов с рекламы нет' if not p['orders'] else f'ДРР {p["drr"].replace(".",",")} %' if p['drr'] and Decimal(p['drr'])>=config['drr'] else 'продаж за неделю нет' if not p['drr'] else None
+            if why:active[ref]=f'Реклама WB · {p["name"]}: {p["spend"]} ₽ за неделю, {why}'
     elif code=='S15':
         # WB questions waiting longer than the threshold; answered ones close the task.
         from .questions_v2 import overview

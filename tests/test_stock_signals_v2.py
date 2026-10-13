@@ -43,6 +43,19 @@ def test_stock_by_region_uses_loaded_sales_rate_and_flags_one_region(client):
     assert data['missing']==['Wildberries'] and data['clusters'][0]=={'provider':'ozon','name':'Москва','available':90,'products':1,'deficit':0}
 
 
+def test_wb_stock_total_has_no_regions_to_flag(client):
+    sku=seed([],[('wb',d,1,{}) for d in range(1,29)])
+    with Session(app.state.engine) as db:
+        a=db.scalar(select(Account.id).where(Account.provider=='wb'))
+        job=db.scalar(select(Job).where(Job.account_id==a)).id
+        db.add(Fact(tenant_id='demo',account_id=a,kind='stocks',source_id='wb-total',external_sku='123',day=moscow_today(),category='quantity',amount=None,quantity=40,
+                    warehouse='Склады WB',raw={'nmId':123,'chrtId':'all','warehouseId':'wb','warehouseName':'Склады WB','quantity':40},payload_hash='0'*64,job_id=job))
+        db.commit()
+    login(client);data=client.get('/v2/supply/stock').json()
+    item=next(p for p in data['products'] if p['id']==sku and p['provider']=='wb')
+    # One total for all WB warehouses is not "everything in one region".
+    assert item['available']==40 and item['status']=='ok' and 'Wildberries' not in data['missing']
+
 def test_signals_group_stockouts_drops_and_growth(client):
     sku=seed([('W1','Москва','WAS_DEFICIT',0)],[('ozon',d,2,{}) for d in range(8,29)]+[('wb',d,4,{}) for d in range(8,29)]+[('wb',3,2,{})])
     login(client);data=client.get('/v2/sales/signals').json()
@@ -173,7 +186,7 @@ def test_settings_overview_lists_streams_rules_and_owner_items(client):
     states={(s['provider'],s['kind']):s['state'] for s in data['streams']}
     assert states[('wb','stocks')]=='error' and states[('wb','sales')]=='ok' and data['streams'][0]['kind']=='stocks'
     keys=[o['key'] for o in data['owner']]
-    assert keys[0]=='wb_token' and 'cost' in keys and 'people' in keys and data['rules'] and len(data["rules"])==9
+    assert keys[0]=='wb_token' and 'cost' in keys and 'people' in keys and data['rules'] and len(data["rules"])==10
 
 
 def test_price_preview_coefficients_history_and_change_task(client):

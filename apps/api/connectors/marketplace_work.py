@@ -6,7 +6,11 @@ from datetime import date, datetime, time, timedelta, timezone
 from .http import LocalLimiter, Method, ResponseError, SafeHTTPClient
 from .marketplace_sales import WB_SALES, OZON_ACCRUALS, WB_CARDS, OZON_PRODUCTS, configured, metadata
 
-WB_STOCKS = Method('wb.stocks', 'POST', '/api/analytics/v1/stocks-report/wb-warehouses', 'stocks')
+# Stock by product on WB warehouses. The per-warehouse report
+# (/api/analytics/v1/stocks-report/wb-warehouses) is closed to a basic token;
+# this one allows 2 requests per hour. No warehouse detail: one total per item.
+WB_STOCKS = Method('wb.stocks', 'POST', '/api/v2/stocks-report/products/products', 'stocks')
+WB_STOCKS_PAGE = 1000
 WB_FINANCE = Method('wb.finance', 'POST', '/api/finance/v1/sales-reports/detailed', 'finance')
 OZON_LIST = Method('ozon.catalog', 'POST', '/v3/product/list', 'catalog')
 # Card content (description, composition, nutrition, video); read-only,
@@ -31,6 +35,13 @@ WB_FEEDBACKS = Method('wb.feedbacks', 'GET', '/api/v1/feedbacks', 'reviews')
 WB_FEEDBACKS_PAGE = 1000
 # Buyer questions; same API and limits as feedbacks, skip+take <= 10 000.
 WB_QUESTIONS = Method('wb.questions', 'GET', '/api/v1/questions', 'questions')
+# Ads: campaign list, then statistics by campaign, day and product. A basic
+# token gets one statistics request per hour (4 lists per hour).
+WB_ADS_LIST = Method('wb.ads_list', 'GET', '/adv/v1/promotion/count', 'ads')
+WB_ADS_STATS = Method('wb.ads_stats', 'GET', '/adv/v3/fullstats', 'ads')
+ADS_PAGE = 50
+# 9 — active, 11 — paused, 7 — completed (spend only while it ran).
+ADS_STATUSES = (9, 11, 7)
 WB_PRICES = Method('wb.prices', 'GET', '/api/v2/list/goods/filter', 'prices')
 OZON_PRICES = Method('ozon.prices', 'POST', '/v5/product/info/prices', 'prices')
 PRICES_PAGE = 1000
@@ -38,7 +49,7 @@ PRICES_PAGE = 1000
 CONTRACTS = {
     ('wb', 'sales'): ('https://statistics-api.wildberries.ru', WB_SALES, 61),
     ('wb', 'catalog'): ('https://content-api.wildberries.ru', WB_CARDS, 1),
-    ('wb', 'stocks'): ('https://seller-analytics-api.wildberries.ru', WB_STOCKS, 21),
+    ('wb', 'stocks'): ('https://seller-analytics-api.wildberries.ru', WB_STOCKS, 1801),
     ('wb', 'finance'): ('https://finance-api.wildberries.ru', WB_FINANCE, 61),
     # Read-only; verified against the connected account, 2026-10-11. Faster
     # paging got a multi-minute 429 lockout from WB.
@@ -47,6 +58,8 @@ CONTRACTS = {
     ('wb', 'questions'): ('https://feedbacks-api.wildberries.ru', WB_QUESTIONS, 30),
     # Current prices; read-only, verified against the connected accounts, 2026-10-12.
     ('wb', 'prices'): ('https://discounts-prices-api.wildberries.ru', WB_PRICES, 6),
+    # Read-only; campaign list verified 2026-10-13, statistics on the first load.
+    ('wb', 'ads'): ('https://advert-api.wildberries.ru', WB_ADS_STATS, 3601),
     ('ozon', 'sales'): ('https://api-seller.ozon.ru', OZON_ACCRUALS, 1),
     ('ozon', 'finance'): ('https://api-seller.ozon.ru', OZON_ACCRUALS, 1),
     ('ozon', 'catalog'): ('https://api-seller.ozon.ru', OZON_LIST, 1),
@@ -80,6 +93,19 @@ def response_list(data, key=None):
     return data
 
 
+def wb_stock_row(item):
+    """A product of the WB stock report in the shape of a warehouse row: one
+    row for all WB warehouses together."""
+    metrics = item.get('metrics') or {}
+    if isinstance(metrics, list): metrics = {k: v for part in metrics if isinstance(part, dict) for k, v in part.items()}
+    if not isinstance(metrics, dict) or not item.get('nmID'): raise ResponseError('unexpected_response_schema')
+    return {'nmId': item['nmID'], 'chrtId': 'all', 'warehouseId': 'wb', 'warehouseName': 'Склады WB',
+            'quantity': metrics.get('stockCount'), 'inWayToClient': metrics.get('toClientCount'), 'inWayFromClient': metrics.get('fromClientCount'),
+            'vendorCode': item.get('vendorCode'), 'name': item.get('name'),
+            'report': {k: metrics.get(k) for k in ('availability', 'saleRate', 'avgOrders', 'ordersCount', 'officeMissingTime',
+                                                   'lostOrdersCount', 'lostOrdersSum', 'avgStockTurnover', 'buyoutPercent')}}
+
+
 def client_for(provider, kind):
     if not configured(provider): raise ResponseError('credentials_missing')
     if (provider, kind) not in CONTRACTS: raise ResponseError('contract_not_verified')
@@ -111,8 +137,26 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
                 return rows, {'cursor': next_cursor}, False
             if kind == 'stocks':
                 offset = checkpoint.get('offset', 0)
-                rows = response_list(await client.request(WB_STOCKS, {'limit': 10000, 'offset': offset}), 'data.items')
-                return rows, {'offset': offset+len(rows)}, len(rows) < 10000
+                body = {'currentPeriod': {'start': str(until-timedelta(days=27)), 'end': str(until)}, 'stockType': 'wb', 'skipDeletedNm': True,
+                        'availabilityFilters': ['deficient', 'actual', 'balanced', 'nonActual', 'nonLiquid', 'invalidData'],
+                        'orderBy': {'field': 'stockCount', 'mode': 'desc'}, 'limit': WB_STOCKS_PAGE, 'offset': offset}
+                items = response_list(await client.request(WB_STOCKS, body), 'data.items')
+                rows = [wb_stock_row(item) for item in items]
+                return rows, {'offset': offset+len(items)}, len(items) < WB_STOCKS_PAGE
+            if kind == 'ads':
+                if checkpoint.get('stage') != 'stats':
+                    data = await client.request(WB_ADS_LIST, {})
+                    groups = data.get('adverts') if isinstance(data, dict) else None
+                    if groups is not None and not isinstance(groups, list): raise ResponseError('unexpected_response_schema')
+                    start = str(since)
+                    # A completed campaign spent nothing after its last change.
+                    ids = sorted({a['advertId'] for g in groups or [] if g.get('status') in ADS_STATUSES for a in g.get('advert_list') or []
+                                  if isinstance(a.get('advertId'), int) and (g['status'] != 7 or str(a.get('changeTime') or '')[:10] >= start)})
+                    return [], {'stage': 'stats', 'ids': ids, 'offset': 0}, not ids
+                ids, offset = checkpoint['ids'], checkpoint.get('offset', 0)
+                data = await client.request(WB_ADS_STATS, {'ids': ','.join(map(str, ids[offset:offset+ADS_PAGE])), 'beginDate': str(since), 'endDate': str(until)})
+                rows = [] if data is None else response_list(data)
+                return rows, {'stage': 'stats', 'ids': ids, 'offset': offset+ADS_PAGE}, offset+ADS_PAGE >= len(ids)
             if kind == 'prices':
                 offset = checkpoint.get('offset', 0)
                 rows = response_list(await client.request(WB_PRICES, {'limit': PRICES_PAGE, 'offset': offset}), 'data.listGoods')

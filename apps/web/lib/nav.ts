@@ -17,6 +17,7 @@ export const routes:NavItem[] = [
   {href:'/sales/prices',label:'Цены',permission:'sales.read'},
   {href:'/sales/prices/index',label:'Индекс цен Ozon',permission:'sales.read'},
   {href:'/sales/reviews',label:'Отзывы',permission:'reviews.read'},
+  {href:'/sales/ads',label:'Реклама',permission:'sales.read'},
   {href:'/sales/report',label:'Детальный отчёт',permission:'marketplace_reports.read'},
   {href:'/supply/orders',label:'Заказы поставщикам',permission:'procurement.read'},
   {href:'/supply/stock',label:'Остатки по складам',permission:'catalog.read'},
