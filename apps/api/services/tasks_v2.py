@@ -164,3 +164,26 @@ def for_product(db, user, sku_id, days=90, shown=10):
     closed = [item(db, user, t, at, skus, refs, staff) for t in done[:shown]]
     closing(db, tenant, done[:shown], closed)
     return {'open': [item(db, user, t, at, skus, refs, staff) for t in active], 'closed': closed, 'closed_total': len(done), 'days': days}
+
+
+# Open rule tasks that mark a product as needing attention in the registry.
+PROBLEMS = {'v2.s2': ('stock', 'Нет на площадке', 'error'), 'v2.s3': ('sales', 'Падают продажи', 'warning'),
+            'v2.s7': ('rating', 'Падает оценка', 'warning'), 'v2.s6': ('review', 'Плохой отзыв', 'warning'),
+            'v2.s9': ('card', 'Ошибка в карточке', 'warning'), 'v2.content': ('card', 'Ошибка в карточке', 'warning'),
+            'v2.s5': ('ads', 'Дорогая реклама', 'warning'), 'v2.price': ('price', 'Изменить цену', 'neutral')}
+KINDS = {key: (label, tone) for key, label, tone in PROBLEMS.values()}
+
+
+def problems(db, user):
+    """Product id → its open problems, each kind once with the number of tasks."""
+    tasks = list(db.scalars(query_visible_tasks(user).where(Task.status.in_(ACTIVE), Task.source.in_(PROBLEMS))))
+    skus, refs, _ = lookups(db, user['tenant_id'], tasks)
+    result = {}
+    for t in tasks:
+        sku_id = sku_of(t, skus, refs)
+        if not sku_id: continue
+        key = PROBLEMS[t.source][0]
+        kinds = result.setdefault(sku_id, {})
+        kinds[key] = kinds.get(key, 0)+1
+    return {sku_id: [{'key': k, 'label': KINDS[k][0], 'tone': KINDS[k][1], 'count': n} for k, n in sorted(kinds.items(), key=lambda x: list(KINDS).index(x[0]))]
+            for sku_id, kinds in result.items()}

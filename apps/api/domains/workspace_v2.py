@@ -24,9 +24,20 @@ from ..workspace_v2_schemas import ProductPage,ProductView
 router = APIRouter(prefix='/v2',tags=['workspace-v2'])
 
 @router.get('/products',response_model=ProductPage,response_model_exclude_unset=True)
-def products(q:str=Query('',max_length=120),status:Literal['active','draft','archived','']='active',offset:int=Query(0,ge=0),limit:int=Query(100,ge=1,le=1000),since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
+def products(q:str=Query('',max_length=120),status:Literal['active','draft','archived','']='active',problem:Literal['','any','stock','sales','rating','review','card','ads','price']='',offset:int=Query(0,ge=0),limit:int=Query(100,ge=1,le=1000),since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
     start,end=read.period(since,until)
-    return read.products(db,user,start,end,q=q,status=status,offset=offset,limit=limit)
+    return read.products(db,user,start,end,q=q,status=status,offset=offset,limit=limit,attention=True,problem=problem)
+
+@router.get('/products/attention')
+def products_attention(status:Literal['active','draft','archived','']='active',user=Depends(require('catalog.read')),db=Depends(db_session)):
+    """How many products of the status have each kind of open problem."""
+    from ..services.tasks_v2 import problems,KINDS
+    flags=problems(db,user) if 'tasks.read' in permissions(user) else {}
+    query=select(SKU.id).where(SKU.tenant_id==user['tenant_id'],SKU.id.in_(list(flags)))
+    if status:query=query.where(SKU.status==status)
+    ids=set(db.scalars(query))
+    kinds=[{'key':k,'label':label,'tone':tone,'count':sum(1 for i in ids if any(x['key']==k for x in flags[i]))} for k,(label,tone) in KINDS.items()]
+    return {'total':len(ids),'kinds':[k for k in kinds if k['count']]}
 
 @router.get('/products/unmatched')
 def unmatched(offset:int=Query(0,ge=0),limit:int=Query(50,ge=1,le=100),user=Depends(require('catalog.read')),db=Depends(db_session)):

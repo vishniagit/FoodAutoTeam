@@ -48,3 +48,22 @@ def test_product_tasks_include_reviews_and_recently_resolved(client):
     assert [t['source'] for t in data['open']]==['v2.s6'] and data['open'][0]['href']=='/sales/reviews'
     assert data['closed_total']>=1 and data['closed'][0]['source']=='v2.s3' and data['closed'][0]['closed_how']=='сама: причины больше нет'
     assert client.get('/v2/products/missing/tasks').status_code==404
+
+
+def test_registry_flags_and_filters_products_with_open_problems(client):
+    with Session(app.state.engine) as db:
+        first,second=db.scalars(select(SKU).where(SKU.tenant_id=='demo',SKU.status=='active').order_by(SKU.name)).all()[:2]
+        exception_task(db,'demo','v2.s2',first.id+':acc','Нет в наличии: '+first.name,'logistician')
+        exception_task(db,'demo','v2.s2',first.id+':acc2','Нет в наличии: '+first.name,'logistician')
+        exception_task(db,'demo','v2.s3',second.id,'Продажи упали: '+second.name,'marketplace_manager')
+        db.commit();first_id,second_id=first.id,second.id
+    login(client);page=client.get('/v2/products?limit=1000').json()
+    flags={p['id']:p['attention'] for p in page['items']}
+    assert flags[first_id]==[{'key':'stock','label':'Нет на площадке','tone':'error','count':2}] and flags[second_id][0]['key']=='sales'
+    stock=client.get('/v2/products?problem=stock&limit=1000').json()
+    assert first_id in {p['id'] for p in stock['items']} and second_id not in {p['id'] for p in stock['items']}
+    assert {first_id,second_id}<={p['id'] for p in client.get('/v2/products?problem=any&limit=1000').json()['items']}
+    kinds={k['key']:k['count'] for k in client.get('/v2/products/attention').json()['kinds']}
+    assert kinds['stock']>=1 and kinds['sales']>=1
+    # An unknown kind of problem is rejected.
+    assert client.get('/v2/products?problem=bogus').status_code==422

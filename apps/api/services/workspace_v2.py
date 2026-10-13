@@ -79,8 +79,14 @@ def metrics(db, tenant, ids, since, until):
     return result
 
 
-def products(db,user,since,until,*,q='',status='active',offset=0,limit=100):
+def products(db,user,since,until,*,q='',status='active',offset=0,limit=100,attention=False,problem=''):
+    """attention: each product carries its open problems (rule tasks); problem narrows to products with one ('any' — any)."""
     query = select(SKU).where(*sku_predicates(db,context_for_actor(user)))
+    flags = {}
+    if attention or problem:
+        from .tasks_v2 import problems
+        flags = problems(db,user) if 'tasks.read' in permissions(user) else {}
+    if problem: query = query.where(SKU.id.in_([k for k,v in flags.items() if problem=='any' or any(x['key']==problem for x in v)]))
     if user['tenant_id'] != 'demo': query = query.where(SKU.code.not_in([f'ST-{i:03d}' for i in range(1,7)]))
     if status: query = query.where(SKU.status == status)
     if q:
@@ -100,6 +106,7 @@ def products(db,user,since,until,*,q='',status='active',offset=0,limit=100):
         detail=details.get(s.id)
         item.update(photo_url=detail.photo_url if detail else None,is_bundle=detail.is_bundle if detail else False)
         item.update(values[s.id])
+        if attention: item['attention']=flags.get(s.id,[])
         if can_finance:
             item.update(cost=str(s.cost) if s.cost else None,price=str(s.price) if s.price else None,margin=str(((s.price-s.cost)*100/s.price).quantize(Decimal('.1'))) if s.price and s.cost else None)
         else:
