@@ -375,3 +375,10 @@ a.fat-kpi:hover{border-color:#b9abdf;}
 .fat-answer textarea,.fat-template-form textarea{width:100%;font:inherit;font-size:14px;line-height:1.5;resize:vertical;}
 .fat-template-form{display:grid;gap:12px;}
 .fat-template-form input{width:100%;}
+
+/* Product card → Контент */
+.fat-content-card .fat-product-cell small{display:block;margin-top:2px;color:var(--fat-muted);font-size:12px;}
+.fat-content-card .fat-product-cell span:not(.fat-photo-empty){font-weight:600;}
+.fat-content-card h3{font-size:13px;margin:20px 0 8px;}
+.fat-econ>div.fat-econ-text{display:grid;gap:4px;}
+.fat-econ-text dd{text-align:left;font-size:13px;line-height:1.5;}

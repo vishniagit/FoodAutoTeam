@@ -88,8 +88,53 @@ def score(row):
 
 
 def parse_day(value):
-    try: return date.fromisoformat(str(value)[:10])
+    """ISO or WB's «13.05.2031»."""
+    text = str(value).strip()[:10]
+    try: return date.fromisoformat(text)
+    except ValueError: pass
+    try: return date(int(text[6:10]), int(text[3:5]), int(text[:2]))
     except ValueError: return None
+
+
+def first(value):
+    value = value[0] if isinstance(value, list) and value else value
+    return None if value in (None, '', []) else str(value)
+
+
+VERDICTS = {'documents_missing': 'документы не загружены', 'documents_invalid': 'документы отклонены'}
+
+
+def wb_details(card, today):
+    """Key food facts and the declaration of a WB card."""
+    values = {c.get('name'): c.get('value') for c in card.get('characteristics') or []}
+    get = lambda *names: next((first(values.get(n)) for n in names if first(values.get(n))), None)
+    # Composition and shelf life come as lists of parts.
+    joined = lambda name: ', '.join(map(str, values[name])) if isinstance(values.get(name), list) and values[name] else first(values.get(name))
+    nutrition = [get(n) for n in ('Пищевая ценность белки', 'Пищевая ценность жиры', 'Пищевая ценность углеводы')]
+    facts = [('Состав', joined('Состав')), ('Срок годности', joined('Срок годности')),
+             ('Вес, г', get('Вес товара без упаковки (г)', 'Вес товара с упаковкой (г)')), ('Объём, мл', get('Объем (мл)')),
+             ('Калорийность на 100 г', get('Энергетическая ценность калории (на 100 гр.)')),
+             ('Белки, жиры, углеводы', ' / '.join(n or '—' for n in nutrition) if any(nutrition) else None)]
+    until = parse_day(get('Дата окончания действия сертификата/декларации') or '')
+    verdict = (card.get('documents') or {}).get('overallVerdict') or {}
+    reason = verdict.get('reason') or ''
+    declaration = {'number': get('Номер декларации соответствия', 'Номер сертификата соответствия'),
+                   'registered': str(parse_day(get('Дата регистрации сертификата/декларации') or '') or '') or None,
+                   'until': str(until) if until else None, 'expired': bool(until and until < today),
+                   'expiring': bool(until and today <= until < today+timedelta(days=60)),
+                   # WB status 1 — documents accepted; no verdict — not checked yet.
+                   'verdict': VERDICTS.get(reason) or ('документы приняты' if verdict.get('status') == 1 else 'WB не проверял документы')}
+    return [{'label': l, 'value': (v[:297]+'…' if len(v) > 300 else v) if v else None} for l, v in facts if v or l != 'Объём, мл'], declaration
+
+
+def ozon_details(row, content):
+    values = {a.get('id'): [v.get('value') for v in a.get('values') or [] if v.get('value') not in (None, '')] for a in content.get('attributes') or []}
+    get = lambda *ids: next((', '.join(map(str, values[i])) for i in ids if values.get(i)), None)
+    nutrition = [get(i) for i in (7584, 7585, 7586)]
+    days = get(7578)
+    facts = [('Состав', get(8050)), ('Срок годности', days and days+' дн.'), ('Вес, г', get(4383, 4497)), ('Объём, мл', get(8163)),
+             ('Калорийность на 100 г', get(7609)), ('Белки, жиры, углеводы', ' / '.join(n or '—' for n in nutrition) if any(nutrition) else None)]
+    return [{'label': l, 'value': (v[:297]+'…' if len(v) > 300 else v) if v else None} for l, v in facts if v or l not in ('Объём, мл', 'Вес, г') or not (get(8163) or get(4383, 4497))]
 
 
 def check(card, today):
@@ -170,17 +215,20 @@ def audit(db, user):
         sku = skus.get(offer.sku_id) if offer and offer.sku_id else None
         problems = [{'code': c, 'level': ISSUES[c][0], 'title': ISSUES[c][1], 'detail': d} for c, d in issues]
         items.append({'provider': provider, 'external_id': external, 'ref': external if provider == 'wb' else provider+':'+external,
+                      'task_ref': (sku.id+':' if sku else '')+provider+':'+external,
                       'sku_id': sku.id if sku else None, 'name': name or (sku.name if sku else external), 'photos': photos, 'description': length,
                       'units_week': units.get((provider, sku.id), 0) if sku else 0, 'issues': problems,
                       'errors': sum(1 for p in problems if p['level'] == 'error'), 'warnings': sum(1 for p in problems if p['level'] == 'warning'), **card})
     for (account_id, nm), (card, updated) in latest_cards(db, tenant).items():
         issues, photos, length = check(card, today)
-        add('wb', account_id, nm, updated, issues, photos, length, name=card.get('title'), code=card.get('vendorCode') or '',
+        facts, declaration = wb_details(card, today)
+        add('wb', account_id, nm, updated, issues, photos, length, name=card.get('title'), code=card.get('vendorCode') or '', facts=facts, declaration=declaration,
             subject=card.get('subjectName') or '', photo_url=((card.get('photos') or [{}])[0]).get('c246x328'), video=bool(card.get('video')),
             url=f'https://www.wildberries.ru/catalog/{nm}/detail.aspx')
     for (account_id, sku_code), (row, content, rating, updated) in ozon_cards(db, tenant).items():
         issues, photos, length = check_ozon(row, content)
         add('ozon', account_id, sku_code, updated, issues, photos, length, name=row.get('name'), code=row.get('offer_id') or '', content_rating=score(rating),
+            facts=ozon_details(row, content), declaration=None,
             subject='', photo_url=(row.get('primary_image') or [None])[0] or ((row.get('images') or [None])[0]),
             video=not any(i[0] == 'no_video' for i in issues), url=f'https://www.ozon.ru/product/{sku_code}/')
     # Cards that sell first; within that, the most serious problems first.
@@ -196,3 +244,51 @@ def audit(db, user):
             'issues': [{'code': c, 'level': l, 'title': t} for c, (l, t) in ISSUES.items()],
             'limitation': 'Ozon: документы и срок декларации не проверяются — их нет в характеристиках карточки.' if providers['ozon']['cards']
                           else 'Карточки Ozon появятся после следующей загрузки каталога Ozon.'}
+
+
+def product(db, user, sku_id):
+    """Cards of one product on both marketplaces with their open content tasks."""
+    from ..models import Task
+    data = audit(db, user)
+    cards = [i for i in data['items'] if i['sku_id'] == sku_id]
+    tasks = {t.object_ref: {'id': t.id, 'title': t.title, 'role': t.role, 'status': t.status} for t in db.scalars(select(Task).where(
+        Task.tenant_id == user['tenant_id'], Task.source == TASK_SOURCE, Task.object_ref.in_([c['task_ref'] for c in cards] or ['']), Task.status.not_in(('done', 'cancelled'))))}
+    for c in cards: c['task'] = tasks.get(c['task_ref'])
+    return {'cards': cards, 'limitation': data['limitation'], 'low_rating': LOW_RATING}
+
+
+TASK_SOURCE = 'v2.content'
+
+
+def content_task(db, user, ref, role, note):
+    """A task to fix one card: what the audit found, Ozon's hints and the note."""
+    from fastapi import HTTPException
+    from .operations import exception_task
+    from .audit import log
+    card = next((i for i in audit(db, user)['items'] if i['task_ref'] == ref), None)
+    if not card: raise HTTPException(404, 'Карточка не найдена в последней загрузке каталога')
+    found = [i['title']+(f' ({i["detail"]})' if i['detail'] else '') for i in card['issues'] if i['level'] != 'info']
+    hint = next((g for g in (card.get('content_rating') or {}).get('groups', []) if g['gain'] > 0 and g['improve']), None)
+    if hint: found.append(f'рейтинг Ozon {card["content_rating"]["rating"]}: добавить {", ".join(hint["improve"]).lower()}')
+    what = '; '.join(found) or 'проверить карточку'
+    title = f'Контент {"WB" if card["provider"] == "wb" else "Ozon"} {card["external_id"]} · {card["name"]}: {note or what}'
+    task = exception_task(db, user['tenant_id'], TASK_SOURCE, ref, title, role)
+    if task.title != title[:200] or task.role != role: task.title, task.role = title[:200], role; task.version += 1
+    db.flush()
+    log(db, user, 'content.task', {'ref': ref, 'role': role, 'task_id': task.id})
+    return task
+
+
+def documents(db, user, sku_id):
+    """Declarations of conformity of a product as WB cards carry them."""
+    cards = [c for c in audit(db, user)['items'] if c['sku_id'] == sku_id]
+    rows = {}
+    for c in cards:
+        d = c.get('declaration')
+        if not d or not d['number']: continue
+        row = rows.setdefault(d['number'], {**d, 'cards': []})
+        row['cards'].append({'provider': c['provider'], 'external_id': c['external_id'], 'name': c['name'], 'url': c['url'], 'verdict': d['verdict']})
+    missing = [{'external_id': c['external_id'], 'name': c['name'], 'url': c['url'], 'verdict': c['declaration']['verdict']}
+               for c in cards if c['provider'] == 'wb' and not c['declaration']['number']]
+    return {'declarations': sorted(rows.values(), key=lambda r: r['until'] or ''), 'missing': missing,
+            'wb_cards': sum(1 for c in cards if c['provider'] == 'wb'), 'ozon_cards': sum(1 for c in cards if c['provider'] == 'ozon')}

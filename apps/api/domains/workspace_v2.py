@@ -58,6 +58,30 @@ def content_audit(user=Depends(require('content.read')),db=Depends(db_session)):
     from ..services import content_v2
     return content_v2.audit(db,user)
 
+@router.get('/products/{sku_id}/content')
+def product_content(sku_id:str,user=Depends(require('content.read')),db=Depends(db_session)):
+    from ..services import content_v2
+    return content_v2.product(db,user,sku_id)
+
+@router.get('/products/{sku_id}/documents')
+def product_documents(sku_id:str,user=Depends(require('catalog.read')),db=Depends(db_session)):
+    from ..services import content_v2
+    return content_v2.documents(db,user,sku_id)
+
+class ContentTask(BaseModel):
+    ref:str=Field(min_length=3,max_length=200)
+    role:Literal['designer','product_manager']='designer'
+    note:str=Field(default='',max_length=300)
+
+@router.post('/products/content/task')
+def product_content_task(body:ContentTask,user=Depends(require('content.write')),db=Depends(db_session)):
+    """The site never edits marketplace cards: it hands the fix to a person."""
+    from ..services import content_v2
+    from ..domains.growth import scrub
+    task=content_v2.content_task(db,user,body.ref,body.role,scrub(body.note.strip()))
+    db.commit()
+    return {'task_id':task.id,'title':task.title,'role':task.role,'external_writes':0}
+
 @router.get('/products/{sku_id}/summary',response_model=ProductView,response_model_exclude_unset=True)
 def summary(sku_id:str,since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
     start,end=read.period(since,until);item=read.product(db,user,sku_id,start,end)

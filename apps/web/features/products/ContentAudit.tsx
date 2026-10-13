@@ -9,9 +9,9 @@ import {number,timestamp} from '../../lib/format';
 import {EntityHeader,Tabs,Badge,ErrorState,EmptyState,Skeleton} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
-type Issue={code:string;level:'error'|'warning'|'info';title:string;detail:string};
+import {ContentTaskButton,type ContentCard} from './ProductContent';
 type Score={rating:number|null;groups:{key:string;name:string;rating:number;weight:number;improve:string[];gain:number}[]};
-type Card={provider:'wb'|'ozon';content_rating?:Score|null;external_id:string;ref:string;sku_id:string|null;name:string;code:string;subject:string;photo_url:string|null;photos:number;description:number;video:boolean;units_week:number;issues:Issue[];errors:number;warnings:number;url:string};
+type Card=ContentCard&{ref:string;sku_id:string|null;content_rating?:Score|null};
 type Data={loaded_at:string|null;items:Card[];summary:Record<string,number>;cards:number;clean:number;providers:{wb:{cards:number;clean:number;loaded_at:string|null};ozon:{cards:number;clean:number;loaded_at:string|null;content_rating:number|null;low_rating:number}};issues:{code:string;level:string;title:string}[];limitation:string};
 const TONE:Record<string,string>={error:'error',warning:'warning',info:'neutral'};
 const NAME={wb:'WB',ozon:'Ozon'} as const;
@@ -19,7 +19,7 @@ const LOW=60;
 // What to add first: the group that would add the most points.
 function ScoreCell({s}:{s:Score}){const next=s.groups.find(g=>g.gain>0&&g.improve.length);
  return <><span className={s.rating!==null&&s.rating<LOW?'fat-negative':''}>{s.rating===null?'—':number(s.rating)}</span>{next&&<small title={next.name}>+{number(next.gain)}: {next.improve.slice(0,3).join(', ').toLowerCase()}</small>}</>;}
-export function ContentAudit(){const user=useSession(),path=usePathname();const [filter,setFilter]=useState('problems'),[provider,setProvider]=useState<'all'|'wb'|'ozon'>('all');
+export function ContentAudit(){const user=useSession(),path=usePathname();const canWrite=user.permissions.includes('content.write');const [filter,setFilter]=useState('problems'),[provider,setProvider]=useState<'all'|'wb'|'ozon'>('all');
  const query=useQuery({queryKey:['content-audit'],queryFn:()=>api<Data>('/v2/products/content-audit')});
  const tabs=routes.filter(i=>(i.href==='/products'||i.href.startsWith('/products/'))&&allowed(i,user.permissions)).map(i=>i.href==='/products'?{...i,label:'Реестр'}:i);
  const header=<EntityHeader title="Контент карточек" description="Что поправить в карточках WB и Ozon: фото, описание, характеристики для продуктов питания, документы, модерация и габариты"/>;
@@ -57,7 +57,7 @@ export function ContentAudit(){const user=useSession(),path=usePathname();const 
    <td className="fat-num" data-label="Описание">{number(c.description)}</td>
    {rated&&<td className="fat-num" data-label="Рейтинг Ozon">{c.content_rating?<ScoreCell s={c.content_rating}/>:<span className="fat-muted">—</span>}</td>}
    <td data-label="Что поправить"><ul className="fat-issues">{c.issues.filter(x=>x.level!=='info').map(x=><li key={x.code}><Badge tone={TONE[x.level]}>{x.title}</Badge>{x.detail&&<small>{x.detail}</small>}</li>)}{!c.errors&&!c.warnings&&<li className="fat-muted">всё заполнено</li>}</ul></td>
-   <td data-label=""><a href={c.url} target="_blank" rel="noreferrer">на {NAME[c.provider]} ↗</a></td></tr>)}</tbody></table></div>
+   <td data-label=""><a href={c.url} target="_blank" rel="noreferrer">на {NAME[c.provider]} ↗</a>{canWrite&&c.errors+c.warnings>0&&<div style={{marginTop:8}}><ContentTaskButton card={c}/></div>}</td></tr>)}</tbody></table></div>
   :<EmptyState title="Замечаний нет" description="По выбранному фильтру карточек нет."/>}</section>
  <p className="fat-muted fat-footnote">Проверки: фото (не меньше 5), описание (от 1 000 знаков), характеристики, обязательные для продуктов питания (состав, срок годности, вес или объём, калорийность, белки, жиры и углеводы, номер декларации), статус документов в WB и срок действия декларации, модерация Ozon, габариты. Если в карточке Ozon есть rich-контент, короткое описание не считается замечанием. Рейтинг Ozon — оценка контента самим Ozon (медиа, описание, остальные характеристики); под ним — сколько баллов добавит группа и что в ней заполнить. Видео не считается ошибкой. Править карточки — в кабинетах площадок; сайт сам на площадки не пишет.</p>
  </>;}

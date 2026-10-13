@@ -647,3 +647,35 @@ def test_content_audit_checks_ozon_cards(client,monkeypatch):
         task=db.scalar(select(Task).where(Task.source=='v2.s9'))
         assert task.object_ref=='ozon:202' and 'карточку Ozon 202' in task.title and 'Ozon не пропустил карточку' in task.title
         db.rollback()
+
+
+def test_product_content_documents_and_content_task(client,monkeypatch):
+    from apps.api.services import content_v2
+    monkeypatch.setattr(content_v2,'moscow_today',lambda:DAY)
+    accounts=setup(client,monkeypatch)
+    soon=(DAY+timedelta(days=30)).strftime('%d.%m.%Y')
+    chars=[{'name':n,'value':v} for n,v in (('Состав',['вода']),('Срок годности',['12 месяцев']),('Номер декларации соответствия',['ЕАЭС N RU Д-1']),
+        ('Дата регистрации сертификата/декларации',['01.02.2026']),('Дата окончания действия сертификата/декларации',[soon]))]
+    card={'nmID':7,'vendorCode':'ST-7','title':'Зефир','subjectName':'Зефир','photos':[{}]*2,'description':'х'*1200,'characteristics':chars,
+          'documents':{'overallVerdict':{'status':1,'reason':''}},'sizes':[]}
+    finish(capture(client,accounts['wb'],'catalog'),[card])
+    item=client.get('/v2/products/content-audit').json()['items'][0]
+    sku=item['sku_id'];assert sku and item['task_ref']==sku+':wb:7'
+    # WB writes declaration dates as dd.mm.yyyy.
+    assert {x['code'] for x in item['issues']}>={'few_photos','missing_fields','declaration_expiring'}
+    data=client.get('/v2/products/'+sku+'/content').json()
+    facts={f['label']:f['value'] for f in data['cards'][0]['facts']}
+    assert len(data['cards'])==1 and facts['Состав']=='вода' and facts['Калорийность на 100 г'] is None and data['cards'][0]['task'] is None
+    docs=client.get('/v2/products/'+sku+'/documents').json()
+    assert docs['declarations'][0]|{'cards':None}=={'number':'ЕАЭС N RU Д-1','registered':'2026-02-01','until':str(DAY+timedelta(days=30)),'expired':False,'expiring':True,'verdict':'документы приняты','cards':None}
+    result=client.post('/v2/products/content/task',json={'ref':item['task_ref'],'role':'designer','note':''})
+    assert result.status_code==200,result.text
+    body=result.json();assert body['external_writes']==0 and body['role']=='designer' and body['title'].startswith('Контент WB 7 · Зефир: Мало фото')
+    # The same card again: the open task is reused and handed to another role.
+    again=client.post('/v2/products/content/task',json={'ref':item['task_ref'],'role':'product_manager','note':'заполнить КБЖУ'}).json()
+    assert again['task_id']==body['task_id'] and again['role']=='product_manager' and again['title']=='Контент WB 7 · Зефир: заполнить КБЖУ'
+    assert client.get('/v2/products/'+sku+'/content').json()['cards'][0]['task']['id']==body['task_id']
+    assert client.post('/v2/products/content/task',json={'ref':'nope:wb:1','role':'designer'}).status_code==404
+    login(client,'marketplace_manager')
+    assert client.post('/v2/products/content/task',json={'ref':item['task_ref']}).status_code==403
+    assert client.get('/v2/products/'+sku+'/content').status_code==403 and client.get('/v2/products/'+sku+'/documents').status_code==200
