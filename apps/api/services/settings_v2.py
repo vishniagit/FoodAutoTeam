@@ -7,7 +7,7 @@ from ..marketplace_work_models import MarketplaceAccount as Account, Marketplace
 from ..connectors.marketplace_work import CONTRACTS
 from ..security import permissions
 
-KINDS = {'sales': 'Продажи', 'stocks': 'Остатки', 'catalog': 'Каталог', 'finance': 'Финансовый отчёт', 'reviews': 'Отзывы', 'prices': 'Цены', 'questions': 'Вопросы', 'ads': 'Реклама'}
+KINDS = {'sales': 'Продажи', 'stocks': 'Остатки', 'catalog': 'Каталог', 'finance': 'Финансовый отчёт', 'reviews': 'Отзывы', 'prices': 'Цены', 'questions': 'Вопросы', 'ads': 'Реклама', 'funnel': 'Воронка продаж'}
 PROVIDERS = {'wb': 'WB', 'ozon': 'Ozon'}
 
 

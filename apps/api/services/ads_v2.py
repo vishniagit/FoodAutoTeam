@@ -74,7 +74,7 @@ def overview(db, user):
     spend = sum((Decimal(i['spend']) for i in items), Decimal(0))
     total_revenue = sum(revenue.values(), Decimal(0))
     return {'since': str(week), 'until': str(end), 'enabled': bool(stream and stream.enabled), 'updated_at': stream.last_success_at if stream else None,
-            'error': stream.error if stream else None, 'items': items, 'campaigns': campaign_list,
+            'error': stream.error if stream else None, 'next_request_at': stream.next_request_at if stream else None, 'items': items, 'campaigns': campaign_list,
             'days': [{**d, 'spend': str(d['spend'].quantize(Decimal('1')))} for d in sorted(days.values(), key=lambda d: d['day'])],
             'summary': {'spend': str(spend.quantize(Decimal('1'))), 'spend_before': str(sum((Decimal(i['spend_before']) for i in items), Decimal(0)).quantize(Decimal('1'))),
                         'revenue': str(total_revenue.quantize(Decimal('1'))), 'drr': share(spend, total_revenue),

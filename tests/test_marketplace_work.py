@@ -789,3 +789,31 @@ def test_ads_spend_drr_and_rule_s5(client,monkeypatch):
     brief=client.get('/v2/me/brief').json()
     assert any(a['key']=='ads' and a['count']==2 and a['href']=='/sales/ads' for a in brief['attention'])
     login(client,'logistician');assert client.get('/v2/sales/ads').status_code==403
+
+
+def test_wb_funnel_week_against_week_and_drop_causes(client,monkeypatch):
+    source=FakeClient({'data':{'products':[]}})
+    rows,cursor,done=asyncio.run(fetch_page('wb','funnel',DAY,DAY,{},client=source))
+    body=source.calls[0][1]
+    assert done and source.calls[0][0]=='/api/analytics/v3/sales-funnel/products'
+    assert body['selectedPeriod']=={'start':str(DAY-timedelta(days=7)),'end':str(DAY-timedelta(days=1))} and body['pastPeriod']['end']==str(DAY-timedelta(days=8))
+    accounts=setup(client,monkeypatch)
+    finish(capture(client,accounts['wb'],'catalog'),[{'nmID':7,'vendorCode':'ST-7','title':'Зефир','sizes':[]}])
+    def stat(opens,cart,orders):return {'openCount':opens,'cartCount':cart,'orderCount':orders,'orderSum':orders*500,'buyoutCount':orders,'wbClub':{'orderCount':1}}
+    row={'product':{'nmId':7,'title':'Зефир','vendorCode':'ST-7','productRating':4.8},'statistic':{'selected':stat(500,40,20),'past':stat(1000,80,40)}}
+    finish(capture(client,accounts['wb'],'funnel'),[row])
+    from apps.api.services.funnel_v2 import by_product, causes
+    with Session(app.state.engine) as db:
+        sku=db.scalar(select(Offer.sku_id).where(Offer.external_sku=='7'))
+        f=by_product(db,'demo')[sku]
+        assert 'wbClub' not in db.scalar(select(Fact.raw).where(Fact.kind=='funnel'))['selected']
+    assert f['now']['openCount']==500 and f['before']['openCount']==1000 and f['now']['to_cart']==8.0 and f['now']['to_order']==50.0 and f['rating']==4.8
+    # Half the opens at the same conversion: the cause is visibility, not the card.
+    found=causes(f)
+    assert len(found)==1 and 'открывали на 50 % реже (1000 → 500)' in found[0]
+    f['now']['to_cart']=4.0
+    assert any('в корзину кладут реже — 8,0 % → 4,0 %' in c for c in causes(f))
+    # A new load replaces the snapshot.
+    finish(capture(client,accounts['wb'],'funnel'),[])
+    with Session(app.state.engine) as db:assert by_product(db,'demo')=={}
+    login(client);assert client.get('/v2/products/'+sku+'/sales').json()['funnel'] is None

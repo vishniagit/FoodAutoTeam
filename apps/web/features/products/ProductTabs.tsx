@@ -14,8 +14,17 @@ type Week={since:string;until:string;channels:Record<string,Channel>};
 type Stock={providers:{provider:string;total:number;warehouses:{name:string;units:number}[];empty:number;updated_at:string|null}[];missing:string[]};
 const NAMES:Record<string,string>={wb:'Wildberries',ozon:'Ozon'};
 const short=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+type Step={openCount:number;cartCount:number;orderCount:number;orderSum:number;buyoutCount:number;to_cart:number|null;to_order:number|null};
+export type Funnel={until:string;nm_ids:string[];rating:number|null;now:Step;before:Step};
+// WB funnel for the last full week against the one before.
+function FunnelPanel({f}:{f:Funnel}){const steps:[string,number,number,string|null,string|null][]=[
+  ['Открыли карточку',f.now.openCount,f.before.openCount,null,null],
+  ['Положили в корзину',f.now.cartCount,f.before.cartCount,f.now.to_cart===null?null:number(f.now.to_cart)+' % открытий',f.before.to_cart===null?null:number(f.before.to_cart)+' %'],
+  ['Заказали',f.now.orderCount,f.before.orderCount,f.now.to_order===null?null:number(f.now.to_order)+' % корзин',f.before.to_order===null?null:number(f.before.to_order)+' %']];
+ return <section className="fat-panel"><h2>Воронка WB за неделю</h2><p className="fat-muted">7 дней до {short(f.until)} против 7 дней до этого, по данным WB{f.rating?` · оценка карточки WB ${number(f.rating)} из 10`:''}.</p>
+  <dl className="fat-econ">{steps.map(([label,now,before,conv,convBefore])=><div key={label}><dt>{label}</dt><dd><strong>{number(now)}</strong> <Delta value={before?change(now,before):null}/>{conv&&<small>{conv}{convBefore?` · было ${convBefore}`:''}</small>}</dd></div>)}</dl></section>;}
 const units=(w:Week)=>Object.values(w.channels).reduce((s,c)=>s+c.units,0);
-export function ProductSales({id,weeks}:{id:string;weeks:Week[]}){
+export function ProductSales({id,weeks,funnel}:{id:string;weeks:Week[];funnel?:Funnel|null}){
  const providers=[...new Set(weeks.flatMap(w=>Object.keys(w.channels)))].sort().reverse();
  if(!providers.length)return <EmptyState title="Продаж за 8 недель нет" description="Площадки не прислали продаж этого товара. Проверьте связи с предложениями и загрузки." href={'/products/'+id+'/channels'} label="Маркетплейсы товара"/>;
  const last=weeks[weeks.length-1],before=weeks.slice(-4,-1);const usual=before.reduce((s,w)=>s+units(w),0)/3;
@@ -30,6 +39,7 @@ export function ProductSales({id,weeks}:{id:string;weeks:Week[]}){
  </section>
  <section className="fat-panel fat-flush"><div className="fat-table-wrap fat-borderless" style={{borderTop:0}}><table className="fat-table fat-sales"><thead><tr><th>Неделя</th>{providers.map(p=><th key={p} className="fat-num">{NAMES[p]}, шт.</th>)}<th className="fat-num">Всего, шт.</th><th className="fat-num">Возвраты</th>{finance&&<th className="fat-num">Выручка</th>}</tr></thead>
   <tbody>{[...weeks].reverse().map(w=><tr key={w.since}><td>{short(w.since)} — {short(w.until)}</td>{providers.map(p=><td key={p} className="fat-num" data-label={NAMES[p]}>{number(w.channels[p]?.units??0)}</td>)}<td className="fat-num" data-label="Всего"><strong>{number(units(w))}</strong></td><td className="fat-num" data-label="Возвраты">{number(Object.values(w.channels).reduce((s,c)=>s+c.returns,0))}</td>{finance&&<td className="fat-num" data-label="Выручка">{money(Object.values(w.channels).reduce((s,c)=>s+Number(c.revenue??0),0))}</td>}</tr>)}</tbody></table></div></section>
+ {funnel&&<FunnelPanel f={funnel}/>}
  <section className="fat-panel"><h2>Если продажи падают — что проверить</h2><ul className="fat-checklist">
   <li><Link href={'/products/'+id+'/stock'}>Остаток на складах площадок</Link><small>Товар мог закончиться на части складов — покупателям дальше везти, и площадка показывает его реже.</small></li>
   <li><Link href="/sales/prices">Цена и участие в акциях</Link><small>Сравните цену с прошлой неделей и с конкурентами.</small></li>

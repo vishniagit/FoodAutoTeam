@@ -112,7 +112,9 @@ def product_tab(sku_id:str,tab:Literal['data','channels','sales','stock','histor
     if tab=='sales':
         sums=query.with_only_columns(Fact.day,Account.provider,func.sum(Fact.quantity*func.coalesce(Offer.unit_factor,1))).where(Fact.category=='sale').group_by(Fact.day,Account.provider).order_by(Fact.day)
         daily=[{'day':str(day),'provider':provider,'units':units or 0} for day,provider,units in db.execute(sums)]
-    if tab=='sales':return {'daily':daily,**weekly(db,user,sku_id)}
+    if tab=='sales':
+        from ..services.funnel_v2 import by_product
+        return {'daily':daily,**weekly(db,user,sku_id),'funnel':by_product(db,user['tenant_id']).get(sku_id)}
     if tab=='stock':return stock_view(db,user,sku_id)
     rows=db.execute(query.order_by(Fact.day.desc(),Fact.id).limit(500)).all()
     return {'daily':daily,'items':[{'id':f.id,'provider':p,'day':f.day,'category':f.category,'quantity':f.quantity,'warehouse':f.warehouse,'updated_at':f.updated_at,**({'amount':str(f.amount) if f.amount is not None else None} if 'finance.read' in permissions(user) else {})} for f,p in rows],'limit':500}

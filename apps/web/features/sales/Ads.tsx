@@ -13,7 +13,7 @@ import {useSession} from '../workspace/AppShell';
 import {PROVIDER_COLORS,Delta,change} from './Sales';
 type Item={id:string|null;name:string;code:string;photo_url:string|null;nm_ids:string[];spend:string;spend_before:string;views:number;clicks:number;ctr:string|null;cpc:string|null;orders:number;cpo:string|null;ads_revenue:string;revenue:string;drr:string|null;campaigns:string[]};
 type Campaign={id:string;spend:string;spend_before:string;views:number;clicks:number;orders:number;ads_revenue:string;products:number;cpo:string|null;drr_ads:string|null;last_day:string|null};
-type Data={since:string;until:string;enabled:boolean;updated_at:string|null;error:string|null;items:Item[];campaigns:Campaign[];days:{day:string;spend:string;orders:number}[];
+type Data={since:string;until:string;enabled:boolean;updated_at:string|null;error:string|null;next_request_at:string|null;items:Item[];campaigns:Campaign[];days:{day:string;spend:string;orders:number}[];
  summary:{spend:string;spend_before:string;revenue:string;drr:string|null;orders:number;campaigns:number};limitation:string};
 const DRR=15,MIN=1000;
 const short=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
@@ -27,7 +27,7 @@ export function Ads(){const user=useSession(),path=usePathname();const [view,set
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;
- if(!d.days.length)return <>{header}<Tabs active={path} items={tabs}/>{d.error&&<p className="fat-notice">{d.error}</p>}<EmptyState title="Статистика рекламы ещё не загружена" description={d.enabled?'Поток «Реклама» загружает статистику раз в сутки; WB отдаёт её не чаще раза в час, первая загрузка займёт до двух часов.':'Включите поток «Реклама» в подключениях.'} href="/settings/integrations" label="Подключения"/></>;
+ if(!d.days.length)return <>{header}<Tabs active={path} items={tabs}/>{d.error&&<p className="fat-notice">{d.error.includes('ограничила запросы')?`WB ограничил запросы рекламы. Следующая попытка — ${timestamp(d.next_request_at)}.`:d.error}</p>}<EmptyState title="Статистика рекламы ещё не загружена" description={d.enabled?'Поток «Реклама» загружает статистику раз в сутки; WB отдаёт её не чаще раза в час, первая загрузка займёт до двух часов.':'Включите поток «Реклама» в подключениях.'} href="/settings/integrations" label="Подключения"/></>;
  const flagged=d.items.filter(costly);
  return <>{header}<Tabs active={path} items={tabs}/>
  <p className="fat-notice">Неделя {short(d.since)} — {short(d.until)}. {d.limitation} Обновлено: {timestamp(d.updated_at)}.</p>

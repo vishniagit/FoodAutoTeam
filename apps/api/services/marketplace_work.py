@@ -17,7 +17,7 @@ from ..connectors.http import ConnectorError, RateLimitError, ResponseError
 from . import marketplace_reports as legacy
 from .operations import exception_task, resolve_task, emit
 
-KINDS = {'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180, 'questions': 60, 'ads': 1440}
+KINDS = {'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180, 'questions': 60, 'ads': 1440, 'funnel': 720}
 EXPENSES = {'cost': 'Себестоимость периода', 'commission': 'Комиссии', 'logistics': 'Логистика',
     'storage': 'Хранение', 'ads': 'Реклама', 'other': 'Прочие расходы товара',
     'overhead': 'Общие расходы', 'tax': 'Налоги'}
@@ -282,6 +282,8 @@ def finish_capture(db, job, account):
         capture_questions(db, job, account, rows)
     elif job.kind == 'ads':
         capture_ads(db, job, account, rows)
+    elif job.kind == 'funnel':
+        capture_funnel(db, job, account, rows)
     elif job.kind == 'prices':
         capture_prices(db, job, account, rows)
     for offer in db.scalars(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id, Offer.sku_id.is_(None))):
@@ -380,6 +382,27 @@ def capture_reviews(db, job, account, rows):
             if answered and review.status not in ('answered', 'published', 'closed'): review.status = 'answered'
             elif not waiting and review.status == 'new': review.status = 'published'
     job.result = {'reviews': len(seen)}
+
+
+def capture_funnel(db, job, account, rows):
+    """A snapshot of the WB funnel: one fact per card for the last full week."""
+    week_end = job.until-timedelta(days=1)
+    db.execute(delete(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'funnel'))
+    db.flush()
+    seen = set()
+    for raw in rows:
+        product, statistic = raw.get('product') or {}, raw.get('statistic') or {}
+        nm = product.get('nmId')
+        if not nm or not isinstance(statistic, dict): raise ResponseError('invalid_funnel_row')
+        if nm in seen: continue
+        seen.add(nm)
+        selected, past = statistic.get('selected') or {}, statistic.get('past') or {}
+        keep = lambda p: {k: v for k, v in p.items() if k != 'wbClub'}
+        upsert_offer(db, account, nm, str(product.get('vendorCode') or ''), str(product.get('title') or ''))
+        save_fact(db, job, str(nm), str(nm), week_end, 'week', Decimal(str(selected.get('orderSum') or 0)), selected.get('orderCount') or 0,
+                  {'product': {k: product.get(k) for k in ('nmId', 'title', 'vendorCode', 'productRating', 'feedbackRating', 'stocks')},
+                   'selected': keep(selected), 'past': keep(past)})
+    job.result = {'products': len(seen)}
 
 
 def capture_ads(db, job, account, rows):

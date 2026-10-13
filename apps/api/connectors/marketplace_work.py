@@ -11,6 +11,8 @@ from .marketplace_sales import WB_SALES, OZON_ACCRUALS, WB_CARDS, OZON_PRODUCTS,
 # this one allows 2 requests per hour. No warehouse detail: one total per item.
 WB_STOCKS = Method('wb.stocks', 'POST', '/api/v2/stocks-report/products/products', 'stocks')
 WB_STOCKS_PAGE = 1000
+# Sales funnel by product, last 7 full days against the 7 before; basic token 2/h.
+WB_FUNNEL = Method('wb.funnel', 'POST', '/api/analytics/v3/sales-funnel/products', 'funnel')
 WB_FINANCE = Method('wb.finance', 'POST', '/api/finance/v1/sales-reports/detailed', 'finance')
 OZON_LIST = Method('ozon.catalog', 'POST', '/v3/product/list', 'catalog')
 # Card content (description, composition, nutrition, video); read-only,
@@ -50,6 +52,8 @@ CONTRACTS = {
     ('wb', 'sales'): ('https://statistics-api.wildberries.ru', WB_SALES, 61),
     ('wb', 'catalog'): ('https://content-api.wildberries.ru', WB_CARDS, 1),
     ('wb', 'stocks'): ('https://seller-analytics-api.wildberries.ru', WB_STOCKS, 1801),
+    # Read-only; the contract is checked on the first live load (2026-10-13).
+    ('wb', 'funnel'): ('https://seller-analytics-api.wildberries.ru', WB_FUNNEL, 1801),
     ('wb', 'finance'): ('https://finance-api.wildberries.ru', WB_FINANCE, 61),
     # Read-only; verified against the connected account, 2026-10-11. Faster
     # paging got a multi-minute 429 lockout from WB.
@@ -143,6 +147,13 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
                 items = response_list(await client.request(WB_STOCKS, body), 'data.items')
                 rows = [wb_stock_row(item) for item in items]
                 return rows, {'offset': offset+len(items)}, len(items) < WB_STOCKS_PAGE
+            if kind == 'funnel':
+                offset, end = checkpoint.get('offset', 0), until-timedelta(days=1)
+                body = {'selectedPeriod': {'start': str(end-timedelta(days=6)), 'end': str(end)},
+                        'pastPeriod': {'start': str(end-timedelta(days=13)), 'end': str(end-timedelta(days=7))},
+                        'skipDeletedNm': True, 'orderBy': {'field': 'orderSum', 'mode': 'desc'}, 'limit': WB_STOCKS_PAGE, 'offset': offset}
+                rows = response_list(await client.request(WB_FUNNEL, body), 'data.products')
+                return rows, {'offset': offset+len(rows)}, len(rows) < WB_STOCKS_PAGE
             if kind == 'ads':
                 if checkpoint.get('stage') != 'stats':
                     data = await client.request(WB_ADS_LIST, {})

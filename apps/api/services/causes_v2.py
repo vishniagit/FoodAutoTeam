@@ -9,7 +9,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceOffer as Offer
 from .marketplace_reports import today as moscow_today
-from . import stock_v2, prices_v2
+from . import stock_v2, prices_v2, funnel_v2
 
 NAMES = {'wb': 'WB', 'ozon': 'Ozon'}
 
@@ -40,6 +40,7 @@ def drop_causes(db, user, drops):
     known = {provider for _, provider in stock}
     prices = {(p['id'], p['provider']): p for p in prices_v2.overview(db, user)['items']}
     reviews = low_ratings(db, user['tenant_id'], moscow_today()-timedelta(days=14))
+    funnel = funnel_v2.by_product(db, user['tenant_id'])
     result = {}
     for drop in drops:
         id, causes = drop['id'], []
@@ -55,6 +56,7 @@ def drop_causes(db, user, drops):
             if p and p.get('price_change') is not None and p['price_change'] >= 5: causes.append(f'{name}: цена выросла на {p["price_change"]} %')
             if p and p.get('current_price') and p.get('seller_price') and Decimal(p['current_price']) > Decimal(p['seller_price'])*Decimal('1.15'):
                 causes.append(f'{name}: цена сейчас {p["current_price"]} ₽ — выше, чем продавали ({p["seller_price"]} ₽)')
+            if provider == 'wb': causes.extend(funnel_v2.causes(funnel.get(id)))
             if p and p.get('price_index') in ('RED', 'YELLOW'): causes.append(f'{name}: индекс цены «{p["price_index_label"]}» — Ozon показывает реже')
         low, total = reviews.get(id, (0, 0))
         if low >= 2: causes.append(f'{low} {reviews_word(low)} на 1–3★ за 2 недели из {total}')
