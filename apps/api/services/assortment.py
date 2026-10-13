@@ -94,8 +94,11 @@ def import_assortment(db, tenant, *, actor_id='system:assortment', archive_demo=
             photo = (photos[0].get('big') or photos[0].get('c246x328')) if photos and isinstance(photos[0],dict) else None
             if photo and (not photo.startswith('https://') or len(photo)>2000): photo = None
             bundle = bool(re.search(r'набор|ассорти|комплект',name,re.I))
+            # Only archived marketplace cards (Ozon is_archived): the product
+            # carries their past sales but is not in work.
+            archived = all(source_cards.get((o.account_id,o.external_sku),{}).get('is_archived') for o in group)
             sku = SKU(tenant_id=tenant,code=code,name=name,category=str(raw.get('subjectName') or 'Без категории')[:100],brand=str(raw.get('brand') or '')[:120],ean=ean,
-                      stock=0,price=Decimal(0),cost=Decimal(0),channels=sorted({{'wb':'WB','ozon':'Ozon'}.get(accounts[o.account_id].provider,accounts[o.account_id].provider) for o in group}),status='active')
+                      stock=0,price=Decimal(0),cost=Decimal(0),channels=sorted({{'wb':'WB','ozon':'Ozon'}.get(accounts[o.account_id].provider,accounts[o.account_id].provider) for o in group}),status='archived' if archived else 'active')
             db.add(sku); db.flush()
             from ..workspace_v2_models import WorkspaceProductDetail
             db.add(WorkspaceProductDetail(tenant_id=tenant,sku_id=sku.id,is_bundle=bundle,photo_url=photo))

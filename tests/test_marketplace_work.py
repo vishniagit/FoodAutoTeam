@@ -389,12 +389,19 @@ def test_full_catalog_uses_all_visibility_and_persistent_info_step():
     assert listing.calls[0][1]['filter']=={'visibility':'ALL'}
     info=FakeClient({'items':[{'sku':42,'offer_id':'fixture','name':'Synthetic item'}]})
     rows,next_cursor,done=asyncio.run(fetch_page('ozon','catalog',DAY,DAY,cursor,client=info))
-    assert rows[0]['sku']==42 and next_cursor=={'last_id':'cursor'} and not done
-    # After the last listing page the card content is read, then the load ends.
+    assert rows[0]['sku']==42 and next_cursor=={'last_id':'cursor','visibility':'ALL'} and not done
+    # After the last listing page come archived cards (ALL leaves them out),
+    # then the card content, then the load ends.
     rows,next_cursor,done=asyncio.run(fetch_page('ozon','catalog',DAY,DAY,{**cursor,'done':True},client=info))
+    assert next_cursor=={'visibility':'ARCHIVED','last_id':''} and not done
+    archived=FakeClient({'result':{'items':[{'product_id':7,'offer_id':'old'}],'last_id':''}})
+    rows,next_cursor,done=asyncio.run(fetch_page('ozon','catalog',DAY,DAY,{'visibility':'ARCHIVED','last_id':''},client=archived))
+    assert archived.calls[0][1]['filter']=={'visibility':'ARCHIVED'} and next_cursor['visibility']=='ARCHIVED' and next_cursor['done']
+    rows,next_cursor,done=asyncio.run(fetch_page('ozon','catalog',DAY,DAY,next_cursor,client=info))
     assert next_cursor=={'stage':'attributes','last_id':''} and not done
     empty=FakeClient({'result':{'items':[],'last_id':'cursor'}})
-    assert asyncio.run(fetch_page('ozon','catalog',DAY,DAY,{'last_id':'cursor'},client=empty))==([],{'stage':'attributes','last_id':''},False)
+    assert asyncio.run(fetch_page('ozon','catalog',DAY,DAY,{'last_id':'cursor'},client=empty))==([],{'visibility':'ARCHIVED','last_id':''},False)
+    assert asyncio.run(fetch_page('ozon','catalog',DAY,DAY,{'visibility':'ARCHIVED','last_id':'c'},client=empty))==([],{'stage':'attributes','last_id':''},False)
     content=FakeClient({'result':[{'id':123,'sku':42,'attributes':[]}],'total':1,'last_id':'next'})
     rows,next_cursor,done=asyncio.run(fetch_page('ozon','catalog',DAY,DAY,next_cursor,client=content))
     assert not done and rows[0]['attributes']==[] and content.calls[0][0]=='/v4/product/info/attributes'
@@ -870,3 +877,14 @@ def test_s13_flags_streams_with_errors_and_streams_gone_quiet(client,monkeypatch
         streams['ozon','stocks'].last_success_at=now();db.flush()
         assert run(db,rule)['closed']==1
         db.rollback()
+
+
+def test_archived_ozon_card_links_its_sales_to_an_archived_product(client,monkeypatch):
+    accounts=setup(client,monkeypatch)
+    live={'id':1,'sku':101,'offer_id':'1209000001','name':'Живой набор','is_archived':False,'sources':[{'sku':101}]}
+    old={'id':2,'sku':202,'offer_id':'1209000002','name':'Старый набор','is_archived':True,'sources':[{'sku':202}]}
+    finish(capture(client,accounts['ozon'],'catalog'),[live,old])
+    with Session(app.state.engine) as db:
+        status={code:status for code,status in db.execute(select(SKU.code,SKU.status).where(SKU.code.in_(['1209000001','1209000002'])))}
+        assert status=={'1209000001':'active','1209000002':'archived'}
+        assert db.scalar(select(Offer.sku_id).where(Offer.external_sku=='202')) is not None

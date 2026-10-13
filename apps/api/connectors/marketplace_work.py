@@ -225,14 +225,17 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
                 if not isinstance(next_cursor, str) or next_cursor == cursor: raise ResponseError('pagination_cursor_did_not_advance')
                 return rows, {'day': str(day), 'last_id': next_cursor}, False
             return rows, {'day': str(day+timedelta(days=1)), 'last_id': ''}, day >= until
-        # Full catalog enumeration, including invisible/archived offers. Each
-        # info request is a separate durable step with its own reservation.
+        # Full catalog enumeration. Ozon's visibility ALL leaves out archived
+        # cards, whose past sales still need a product, so ARCHIVED is listed
+        # after it. Each info request is a separate durable step.
+        visibility = checkpoint.get('visibility', 'ALL')
+        after = {'visibility': 'ARCHIVED', 'last_id': ''} if visibility == 'ALL' else {'stage': 'attributes', 'last_id': ''}
         if checkpoint.get('stage') == 'info':
             data = await client.request(OZON_PRODUCTS, {'product_id': checkpoint['product_ids']})
             rows = response_list(data, 'items')
-            # After the last listing page the card content follows.
-            if checkpoint['done']: return rows, {'stage': 'attributes', 'last_id': ''}, False
-            return rows, {'last_id': checkpoint['next_id']}, False
+            # After the last listing page: archived cards, then the card content.
+            if checkpoint['done']: return rows, after, False
+            return rows, {'last_id': checkpoint['next_id'], 'visibility': visibility}, False
         if checkpoint.get('stage') == 'attributes':
             cursor = checkpoint.get('last_id', '')
             data = await client.request(OZON_ATTRIBUTES, {'filter': {'visibility': 'ALL'}, 'limit': ATTRIBUTES_PAGE, 'last_id': cursor})
@@ -250,16 +253,16 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
             rows = response_list(data, 'products')
             return rows, {'stage': 'rating', 'skus': skus, 'offset': offset+RATING_PAGE}, offset+RATING_PAGE >= len(skus)
         cursor = checkpoint.get('last_id', '')
-        data = await client.request(OZON_LIST, {'filter': {'visibility': 'ALL'}, 'last_id': cursor, 'limit': 1000})
+        data = await client.request(OZON_LIST, {'filter': {'visibility': visibility}, 'last_id': cursor, 'limit': 1000})
         rows = response_list(data, 'result.items')
         result = data['result']
         # Ozon returns a last_id on the last page too: the listing ends with an
         # empty page, and the card content follows.
-        if not rows: return [], {'stage': 'attributes', 'last_id': ''}, False
+        if not rows: return [], after, False
         product_ids = [str(row['product_id']) for row in rows if row.get('product_id')]
         if len(product_ids) != len(rows): raise ResponseError('missing_product_id')
         next_id = result.get('last_id', '')
         if next_id and next_id == cursor: raise ResponseError('pagination_cursor_did_not_advance')
-        return [], {'stage': 'info', 'product_ids': product_ids, 'next_id': next_id, 'done': not next_id}, False
+        return [], {'stage': 'info', 'product_ids': product_ids, 'next_id': next_id, 'done': not next_id, 'visibility': visibility}, False
     finally:
         if owned: await client.close()
