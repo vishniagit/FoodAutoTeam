@@ -17,7 +17,7 @@ from ..connectors.http import ConnectorError, RateLimitError, ResponseError
 from . import marketplace_reports as legacy
 from .operations import exception_task, resolve_task, emit
 
-KINDS = {'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180}
+KINDS = {'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180, 'questions': 60}
 EXPENSES = {'cost': 'Себестоимость периода', 'commission': 'Комиссии', 'logistics': 'Логистика',
     'storage': 'Хранение', 'ads': 'Реклама', 'other': 'Прочие расходы товара',
     'overhead': 'Общие расходы', 'tax': 'Налоги'}
@@ -99,8 +99,8 @@ def schedule(db):
             else:
                 if missing: end = missing[-1]
                 start = max(history_start, end-timedelta(days=30))
-        if stream.kind == 'reviews':
-            # Answered reviews: 90 days on the first load, then the last 30.
+        if stream.kind in ('reviews', 'questions'):
+            # Answered reviews (questions): 90 days on the first load, then the last 30.
             loaded = db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.stream_id == stream.id, Job.status == 'done').limit(1))
             start = end-timedelta(days=30 if loaded else 89)
         enqueue(db, stream, start, end)
@@ -275,6 +275,8 @@ def finish_capture(db, job, account):
             f'Проверить финансовые операции {account.label} и подтвердить затраты периода', 'finance')
     elif job.kind == 'reviews':
         capture_reviews(db, job, account, rows)
+    elif job.kind == 'questions':
+        capture_questions(db, job, account, rows)
     elif job.kind == 'prices':
         capture_prices(db, job, account, rows)
     for offer in db.scalars(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id, Offer.sku_id.is_(None))):
@@ -373,6 +375,31 @@ def capture_reviews(db, job, account, rows):
             if answered and review.status not in ('answered', 'published', 'closed'): review.status = 'answered'
             elif not waiting and review.status == 'new': review.status = 'published'
     job.result = {'reviews': len(seen)}
+
+
+def capture_questions(db, job, account, rows):
+    """Store buyer questions as facts: category 'waiting' until answered.
+
+    Every load reads all unanswered questions first, so a stored waiting
+    question that is no longer among them was answered (or removed) on WB.
+    """
+    from datetime import datetime as moment
+    seen, waiting = set(), set()
+    for raw in rows:
+        identity = raw.get('id')
+        if not identity or not isinstance(raw.get('text'), str): raise ResponseError('invalid_question')
+        if identity in seen: continue
+        seen.add(identity)
+        try: created = moment.fromisoformat(str(raw.get('createdDate')).replace('Z', '+00:00'))
+        except ValueError: raise ResponseError('invalid_question_date') from None
+        raw = {key: value for key, value in raw.items() if key != 'userName'}
+        answered = bool((raw.get('answer') or {}).get('text'))
+        if not answered: waiting.add(str(identity))
+        sku = str((raw.get('productDetails') or {}).get('nmId') or '')
+        save_fact(db, job, str(identity), sku, created.date(), 'answered' if answered else 'waiting', None, None, raw)
+    for fact in db.scalars(select(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'questions', Fact.category == 'waiting')):
+        if fact.source_id not in waiting: fact.category = 'closed'
+    job.result = {'questions': len(seen), 'waiting': len(waiting)}
 
 
 async def process_one(engine, lease):

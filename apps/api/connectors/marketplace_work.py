@@ -29,6 +29,8 @@ WB_FEEDBACKS = Method('wb.feedbacks', 'GET', '/api/v1/feedbacks', 'reviews')
 # WB feedbacks: skip+take <= 199 990; 5 000 per page exceeds the 20 s read
 # timeout for a large cabinet, 1 000 does not.
 WB_FEEDBACKS_PAGE = 1000
+# Buyer questions; same API and limits as feedbacks, skip+take <= 10 000.
+WB_QUESTIONS = Method('wb.questions', 'GET', '/api/v1/questions', 'questions')
 WB_PRICES = Method('wb.prices', 'GET', '/api/v2/list/goods/filter', 'prices')
 OZON_PRICES = Method('ozon.prices', 'POST', '/v5/product/info/prices', 'prices')
 PRICES_PAGE = 1000
@@ -41,6 +43,8 @@ CONTRACTS = {
     # Read-only; verified against the connected account, 2026-10-11. Faster
     # paging got a multi-minute 429 lockout from WB.
     ('wb', 'reviews'): ('https://feedbacks-api.wildberries.ru', WB_FEEDBACKS, 30),
+    # Read-only; the contract is checked on the first live load (2026-10-13).
+    ('wb', 'questions'): ('https://feedbacks-api.wildberries.ru', WB_QUESTIONS, 30),
     # Current prices; read-only, verified against the connected accounts, 2026-10-12.
     ('wb', 'prices'): ('https://discounts-prices-api.wildberries.ru', WB_PRICES, 6),
     ('ozon', 'sales'): ('https://api-seller.ozon.ru', OZON_ACCRUALS, 1),
@@ -113,15 +117,16 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
                 offset = checkpoint.get('offset', 0)
                 rows = response_list(await client.request(WB_PRICES, {'limit': PRICES_PAGE, 'offset': offset}), 'data.listGoods')
                 return rows, {'offset': offset+len(rows)}, len(rows) < PRICES_PAGE
-            if kind == 'reviews':
-                # All unanswered feedbacks first, then answered ones created
-                # since the window start.
+            if kind in ('reviews', 'questions'):
+                # All unanswered feedbacks (questions) first, then answered
+                # ones created since the window start.
+                method, key, limit = (WB_FEEDBACKS, 'data.feedbacks', 199990) if kind == 'reviews' else (WB_QUESTIONS, 'data.questions', 10000)
                 answered, skip = checkpoint.get('answered', False), checkpoint.get('skip', 0)
                 params = {'isAnswered': 'true' if answered else 'false', 'take': WB_FEEDBACKS_PAGE, 'skip': skip, 'order': 'dateDesc'}
                 if answered: params['dateFrom'] = int(datetime.combine(since, time.min, tzinfo=timezone.utc).timestamp())
-                rows = response_list(await client.request(WB_FEEDBACKS, params), 'data.feedbacks')
+                rows = response_list(await client.request(method, params), key)
                 if len(rows) == WB_FEEDBACKS_PAGE:
-                    if skip+2*WB_FEEDBACKS_PAGE > 199990: raise ResponseError('review_page_limit')
+                    if skip+2*WB_FEEDBACKS_PAGE > limit: raise ResponseError('review_page_limit')
                     return rows, {'answered': answered, 'skip': skip+len(rows)}, False
                 if not answered: return rows, {'answered': True, 'skip': 0}, False
                 return rows, {'answered': True, 'skip': skip+len(rows)}, True

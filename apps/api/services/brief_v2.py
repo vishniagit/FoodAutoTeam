@@ -54,5 +54,8 @@ def brief(db, user):
     if 'reviews.read' in allowed:
         from . import review_insights_v2
         falling = review_insights_v2.overview(db, user)['summary']['falling']
+        from . import questions_v2
+        late = questions_v2.overview(db, user)['summary']['over_day']
+        if late: result['attention'].append({'key': 'questions', 'count': late, 'title': f'Вопросы покупателей без ответа больше суток: {late}', 'note': 'неотвеченный вопрос отпугивает следующих покупателей', 'href': '/sales/reviews/questions', 'tone': 'warning'})
         if falling: result['attention'].append({'key': 'rating', 'count': falling, 'title': f'Падает оценка в отзывах: {products(falling)}', 'note': 'за 30 дней против 60 дней до этого', 'href': '/sales/reviews/insights', 'tone': 'warning'})
     return result

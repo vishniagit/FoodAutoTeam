@@ -23,6 +23,7 @@ CATALOG = {
     'S8':{'name':'Предложение без товара','role':'product_manager','config':{}},
     'S9':{'name':'Ошибка в карточке товара','role':'product_manager','config':{}},
     'S13':{'name':'Ошибка подключения','role':'admin','config':{}},
+    'S15':{'name':'Вопрос покупателя без ответа','role':'marketplace_manager','config':{'hours':24}},
 }
 
 
@@ -83,6 +84,17 @@ def candidates(db,rule,instant):
             if r.rating<=rule.config['rating'] and r.status not in ('answered','published','closed'):
                 product=names.get(r.sku_id,'товар не связан')
                 active[r.id]=('Безопасность продукта! ' if r.safety_flag else '')+f'Ответить на отзыв {r.rating}★ {r.channel} · {product}: {r.text[:90]}'
+    elif code=='S15':
+        # WB questions waiting longer than the threshold; answered ones close the task.
+        from .questions_v2 import overview
+        hours={**CATALOG['S15']['config'],**rule.config}['hours']
+        data=overview(db,{'tenant_id':tenant,'roles':[],'id':'system:workspace-signals'})
+        for q in data['waiting']:
+            known.add(q['id'])
+            if q['hours'] is not None and q['hours']>=hours:
+                active[q['id']]=f'Ответить на вопрос WB · {q["name"]}: {q["text"][:100]}'
+        # Answered and closed questions are known too, so their tasks close.
+        known.update(db.scalars(select(Fact.source_id).where(Fact.tenant_id==tenant,Fact.kind=='questions')))
     elif code=='S7':
         # Product rating for 30 days against the 60 before, from review_insights_v2.
         from .review_insights_v2 import overview, THEMES

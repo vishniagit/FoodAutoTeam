@@ -679,3 +679,56 @@ def test_product_content_documents_and_content_task(client,monkeypatch):
     login(client,'marketplace_manager')
     assert client.post('/v2/products/content/task',json={'ref':item['task_ref']}).status_code==403
     assert client.get('/v2/products/'+sku+'/content').status_code==403 and client.get('/v2/products/'+sku+'/documents').status_code==200
+
+
+def test_wb_questions_unanswered_first_then_answered_since_window():
+    client=FakeClient({'data':{'questions':[{'id':'q1','text':'?','createdDate':'2026-10-01T10:00:00Z'}]}})
+    rows,cursor,done=asyncio.run(fetch_page('wb','questions',DAY,DAY,{},client=client))
+    assert not done and cursor=={'answered':True,'skip':0} and client.calls[0][0]=='/api/v1/questions' and client.calls[0][1]['isAnswered']=='false'
+    rows,cursor,done=asyncio.run(fetch_page('wb','questions',DAY,DAY,cursor,client=client))
+    assert done and client.calls[1][1]['isAnswered']=='true' and 'dateFrom' in client.calls[1][1]
+
+
+def test_questions_capture_drafts_answers_and_rule_s15(client,monkeypatch):
+    from datetime import datetime, timezone
+    from apps.api.services import content_v2
+    monkeypatch.setattr(content_v2,'moscow_today',lambda:DAY)
+    accounts=setup(client,monkeypatch)
+    chars=[{'name':n,'value':v} for n,v in (('Состав',['эритрит','какао']),('Срок годности',['6 мес']),('Энергетическая ценность калории (на 100 гр.)',120))]
+    finish(capture(client,accounts['wb'],'catalog'),[{'nmID':7,'vendorCode':'ST-7','title':'Зефир','subjectName':'Зефир','characteristics':chars,'sizes':[]}])
+    old=(datetime.now(timezone.utc)-timedelta(hours=30)).isoformat().replace('+00:00','Z')
+    fresh=(datetime.now(timezone.utc)-timedelta(hours=2)).isoformat().replace('+00:00','Z')
+    product={'nmId':7,'productName':'Зефир','supplierArticle':'ST-7'}
+    rows=[{'id':'q1','text':'Какой состав и есть ли сахар?','createdDate':old,'answer':None,'productDetails':product,'userName':'Анна'},
+          {'id':'q2','text':'Сколько грамм белка?','createdDate':fresh,'answer':None,'productDetails':product},
+          {'id':'q3','text':'Когда будет в наличии?','createdDate':fresh,'answer':None,'productDetails':product},
+          {'id':'q4','text':'Какой срок?','createdDate':old,'answer':{'text':'6 месяцев'},'productDetails':product}]
+    finish(capture(client,accounts['wb'],'questions'),rows)
+    data=client.get('/v2/sales/reviews/questions').json()
+    by={q['id']:q for q in data['waiting']}
+    assert data['summary']['waiting']==3 and data['summary']['over_day']==1 and data['answered'][0]['id']=='q4'
+    assert by['q1']['suggestion']=='Здравствуйте! Состав: эритрит, какао. Если остались вопросы — пишите, будем рады помочь!'
+    assert [t['code'] for t in by['q2']['topics']]==['nutrition'] and 'белки / жиры / углеводы' not in by['q2']['suggestion'] and '120 ккал' in by['q2']['suggestion']
+    assert by['q2']['missing']==['Белки, жиры, углеводы'] and by['q3']['suggestion'] is None and by['q1']['sku_id']
+    with Session(app.state.engine) as db:
+        assert all('userName' not in f.raw for f in db.scalars(select(Fact).where(Fact.kind=='questions')))
+    from apps.api.workspace_v2_models import WorkspaceSignalRule as Rule
+    from apps.api.services.workspace_signals import run
+    with Session(app.state.engine) as db:
+        rule=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S15'))
+        if rule is None:rule=Rule(tenant_id='demo',code='S15',mode='active',config={'hours':24});db.add(rule)
+        rule.mode='active';db.flush()
+        assert run(db,rule)['created']==1
+        task=db.scalar(select(Task).where(Task.source=='v2.s15',Task.status!='done'))
+        assert task.object_ref=='q1' and task.role=='marketplace_manager' and 'Какой состав' in task.title
+        db.commit()
+    # Answered in the cabinet: the next load has no q1 among unanswered questions.
+    finish(capture(client,accounts['wb'],'questions'),rows[1:])
+    assert {q['id'] for q in client.get('/v2/sales/reviews/questions').json()['waiting']}=={'q2','q3'}
+    with Session(app.state.engine) as db:
+        rule=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S15'))
+        assert run(db,rule)['closed']==1
+        db.rollback()
+    brief=client.get('/v2/me/brief').json()
+    assert not any(a['key']=='questions' for a in brief['attention'])
+    login(client,'logistician');assert client.get('/v2/sales/reviews/questions').status_code==403
