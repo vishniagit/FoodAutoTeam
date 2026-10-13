@@ -24,12 +24,12 @@ from ..workspace_v2_schemas import ProductPage,ProductView
 router = APIRouter(prefix='/v2',tags=['workspace-v2'])
 
 @router.get('/products',response_model=ProductPage,response_model_exclude_unset=True)
-def products(q:str=Query('',max_length=120),status:Literal['active','draft','archived','']='active',problem:Literal['','any','stock','sales','rating','review','card','ads','price']='',offset:int=Query(0,ge=0),limit:int=Query(100,ge=1,le=1000),since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
+def products(q:str=Query('',max_length=120),status:Literal['active','draft','archived','']='active',problem:Literal['','any','stock','sales','rating','review','card','ads','price','duplicate']='',offset:int=Query(0,ge=0),limit:int=Query(100,ge=1,le=1000),since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
     start,end=read.period(since,until)
     return read.products(db,user,start,end,q=q,status=status,offset=offset,limit=limit,attention=True,problem=problem)
 
 @router.get('/products/export')
-def products_export(q:str=Query('',max_length=120),status:Literal['active','draft','archived','']='active',problem:Literal['','any','stock','sales','rating','review','card','ads','price']='',since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
+def products_export(q:str=Query('',max_length=120),status:Literal['active','draft','archived','']='active',problem:Literal['','any','stock','sales','rating','review','card','ads','price','duplicate']='',since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
     """The registry as on screen (search, status, problem, period), all pages, for Excel."""
     import csv,io
     from fastapi import Response
@@ -52,11 +52,13 @@ def products_export(q:str=Query('',max_length=120),status:Literal['active','draf
 def products_attention(status:Literal['active','draft','archived','']='active',user=Depends(require('catalog.read')),db=Depends(db_session)):
     """How many products of the status have each kind of open problem."""
     from ..services.tasks_v2 import problems,KINDS
+    from ..services.duplicates_v2 import flags as twins
     flags=problems(db,user) if 'tasks.read' in permissions(user) else {}
+    for sku_id in twins(db,user):flags.setdefault(sku_id,[]).append({'key':'duplicate'})
     query=select(SKU.id).where(SKU.tenant_id==user['tenant_id'],SKU.id.in_(list(flags)))
     if status:query=query.where(SKU.status==status)
     ids=set(db.scalars(query))
-    kinds=[{'key':k,'label':label,'tone':tone,'count':sum(1 for i in ids if any(x['key']==k for x in flags[i]))} for k,(label,tone) in KINDS.items()]
+    kinds=[{'key':k,'label':label,'tone':tone,'count':sum(1 for i in ids if any(x['key']==k for x in flags[i]))} for k,(label,tone) in {**KINDS,'duplicate':('Возможный дубль','neutral')}.items()]
     return {'total':len(ids),'kinds':[k for k in kinds if k['count']]}
 
 @router.get('/products/unmatched')
@@ -158,6 +160,26 @@ def create_product_task(sku_id:str,body:ProductTaskInput,user=Depends(require('t
     task=tasks_v2.create_for_product(db,user,sku,body.title.strip(),body.role,body.priority,body.due_days)
     db.commit()
     return {'id':task.id,'title':task.title,'role':task.role}
+
+@router.get('/products/{sku_id}/duplicates')
+def product_duplicates(sku_id:str,user=Depends(require('catalog.read')),db=Depends(db_session)):
+    """Products this one probably duplicates, and which of the pair stays."""
+    from ..services import duplicates_v2
+    return {'items':[p for p in duplicates_v2.candidates(db,user) if sku_id in (p['target']['id'],p['source']['id'])]}
+
+class MergeInput(BaseModel):
+    source_id:str
+    target_id:str
+    source_version:int
+    target_version:int
+
+@router.post('/products/merge')
+def merge_products(body:MergeInput,user=Depends(require('catalog.write')),db=Depends(db_session)):
+    """Move the copy's marketplace offers to the working product and archive the copy."""
+    from ..services import duplicates_v2
+    result=duplicates_v2.merge(db,user,body.source_id,body.target_id,body.source_version,body.target_version)
+    db.commit()
+    return result
 
 @router.get('/products/{sku_id}/{tab}')
 def product_tab(sku_id:str,tab:Literal['data','channels','sales','stock','history','reviews'],since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):

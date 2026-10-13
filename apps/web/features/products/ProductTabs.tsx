@@ -9,6 +9,7 @@ import {ResponsiveContainer,BarChart,Bar,XAxis,YAxis,Tooltip,CartesianGrid} from
 import {money,number,timestamp} from '../../lib/format';
 import {Badge,EmptyState,Skeleton,ErrorState} from '../../ui';
 import {ProductTaskDialog} from './ProductTask';
+import {ProductDuplicates} from './Duplicates';
 import {PROVIDER_COLORS,Delta,change} from '../sales/Sales';
 type Channel={units:number;returns:number;revenue?:string};
 type Week={since:string;until:string;channels:Record<string,Channel>};
@@ -91,6 +92,7 @@ export function ProductOverview({p}:{p:Product}){const user=useSession();const r
  const weeks=sales.data?.weeks??[];const providers=[...new Set(weeks.flatMap(w=>Object.keys(w.channels)))].sort().reverse();
  const last=weeks[weeks.length-1],usual=weeks.slice(-4,-1).reduce((s,w)=>s+units(w),0)/3;
  return <div className="fat-overview">
+  <ProductDuplicates id={p.id}/>
   <section className="fat-panel"><h2>Продажи по неделям</h2>{sales.isPending?<Skeleton/>:weeks.length&&providers.length?<><p className="fat-overview-line"><strong>{number(units(last))} шт.</strong> за последнюю неделю · <Delta value={usual?change(units(last),usual):null}/> к обычной ({number(Math.round(usual))} шт.)</p>
    <div className="fat-chart fat-chart-small"><ResponsiveContainer width="100%" height="100%"><BarChart data={weeks.map(w=>({week:short(w.since),...Object.fromEntries(providers.map(x=>[x,w.channels[x]?.units??0]))}))} margin={{left:0,right:0,top:4,bottom:0}}><XAxis dataKey="week" tickLine={false} axisLine={false} fontSize={10}/><YAxis hide allowDecimals={false}/><Tooltip formatter={(v,name)=>[number(Number(v))+' шт.',NAMES[String(name)]??String(name)]}/>{providers.map((x,i)=><Bar key={x} dataKey={x} stackId="s" fill={PROVIDER_COLORS[x]} radius={i===providers.length-1?[3,3,0,0]:0}/>)}</BarChart></ResponsiveContainer></div>
    <Link href={'/products/'+p.id+'/sales'}>Подробнее →</Link></>:<p className="fat-muted">Продаж за 8 недель нет.</p>}</section>

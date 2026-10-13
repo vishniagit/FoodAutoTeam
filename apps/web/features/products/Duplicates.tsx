@@ -1,0 +1,22 @@
+'use client';
+import Link from 'next/link';
+import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {Badge,Button,ErrorState} from '../../ui';
+import {useSession} from '../workspace/AppShell';
+type Side={id:string;code:string;name:string;status:string;version:number;offers:{id:string;article:string;external_sku:string}[]};
+type Pair={target:Side;source:Side;reasons:string[]};
+// The same item imported twice: merge moves the copy's marketplace offers (and so its sales) to the working product.
+export function ProductDuplicates({id}:{id:string}){const user=useSession(),client=useQueryClient();
+ const query=useQuery({queryKey:['product-duplicates',id],queryFn:()=>api<{items:Pair[]}>('/v2/products/'+id+'/duplicates')});
+ const merge=useMutation({mutationFn:(p:Pair)=>api<{moved:number}>('/v2/products/merge','POST',{source_id:p.source.id,target_id:p.target.id,source_version:p.source.version,target_version:p.target.version}),
+  onSuccess:()=>{for(const key of ['product-duplicates','product','product-tab','products','products-attention'])void client.invalidateQueries({queryKey:[key]});}});
+ if(!query.data?.items.length)return null;
+ return <section className="fat-panel"><h2>Возможный дубль</h2>
+  {query.data.items.map(p=>{const other=p.target.id===id?p.source:p.target,here=p.target.id===id;
+   return <div key={other.id}><p><Link href={'/products/'+other.id}>{other.name}</Link> <small className="fat-muted">{other.code}</small> {other.status==='archived'&&<Badge>архив</Badge>}<br/><small className="fat-muted">Похоже: {p.reasons.join(', ')}. Карточек площадок у копии: {p.source.offers.length} ({p.source.offers.map(o=>o.article||o.external_sku).join(', ')}).</small></p>
+    {user.permissions.includes('catalog.write')&&<>{merge.error&&<ErrorState error={merge.error}/>}
+     <Button variant="secondary" disabled={merge.isPending} onClick={()=>{if(window.confirm(`Перенести карточки площадок «${p.source.name}» (${p.source.code}) в «${p.target.name}» (${p.target.code})? Продажи копии будут считаться у рабочего товара, копия останется в архиве.`))merge.mutate(p);}}>{here?'Перенести её карточки сюда':'Перенести карточки в рабочий товар'}</Button></>}
+   </div>;})}
+  {merge.isSuccess&&<p className="fat-muted" role="status">Перенесено карточек: {merge.data.moved}.</p>}
+ </section>;}
