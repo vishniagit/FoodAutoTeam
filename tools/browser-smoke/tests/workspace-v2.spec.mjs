@@ -44,14 +44,14 @@ test('sales period stays stable and retained sections render without browser err
  await page.getByRole('button',{name:'Открыть демо',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Мой день',exact:true})).toBeVisible();
  await page.goto('/sales?from=2026-10-04&to=2026-10-10');
- await expect(page.getByRole('heading',{name:'Продажи на маркетплейсах',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Продажи',exact:true})).toBeVisible();
  await page.waitForTimeout(1500);
  const settledUrl=page.url(),settledRequests=salesRequests.length;
  await page.waitForTimeout(1500);
  expect(page.url()).toBe(settledUrl);
  expect(salesRequests.length).toBe(settledRequests);
  await page.reload();
- await expect(page.getByRole('heading',{name:'Продажи на маркетплейсах',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Продажи',exact:true})).toBeVisible();
  for(const path of ['/sales/signals','/sales/prices','/sales/reviews','/supply/orders','/supply/stock','/supply/suppliers','/finance','/team','/team/processes','/settings/integrations','/settings/automation']){
   await page.goto(path);
   await expect(page.locator('#fat-main h1').first()).toBeVisible();
