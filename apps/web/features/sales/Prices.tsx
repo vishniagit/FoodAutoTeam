@@ -23,7 +23,7 @@ export function Prices({mode}:{mode:'prices'|'unit'}){const user=useSession(),pa
  const tabs=routes.filter(i=>(i.href===root||i.href.startsWith(root+'/'))&&allowed(i,user.permissions)).map(i=>i.href===root?{...i,label:mode==='prices'?'Сводка':'Прибыль'}:i);
  const data=query.data;
  const rows=useMemo(()=>{const text=q.trim().toLowerCase();return (data?.items??[]).filter(p=>(provider==='all'||p.provider===provider)&&(!text||p.name.toLowerCase().includes(text)||p.code.includes(text)));},[data,provider,q]);
- const header=mode==='prices'?<EntityHeader title="Цены" description={data?`Фактические цены продаж за ${short(data.since)} — ${short(data.until)} и изменение к трём неделям до этого`:'Фактические цены продаж'}/>:<EntityHeader title="Юнит-экономика" description="Сколько остаётся с одной проданной единицы на каждой площадке"/>;
+ const header=mode==='prices'?<EntityHeader title="Цены" description={data?`Фактические цены продаж за ${short(data.since)} — ${short(data.until)} и изменение к трём неделям до этого`:'Фактические цены продаж'} action={<Link className="fat-button fat-button-secondary" href="/sales/prices/promos">Акции WB</Link>}/>:<EntityHeader title="Юнит-экономика" description="Сколько остаётся с одной проданной единицы на каждой площадке"/>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const changed=data.items.filter(p=>p.price_change!==null&&Math.abs(p.price_change)>=5);

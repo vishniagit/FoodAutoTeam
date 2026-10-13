@@ -44,6 +44,11 @@ WB_ADS_STATS = Method('wb.ads_stats', 'GET', '/adv/v3/fullstats', 'ads')
 ADS_PAGE = 50
 # 9 — active, 11 — paused, 7 — completed (spend only while it ran).
 ADS_STATUSES = (9, 11, 7)
+# Promo calendar: promos for the next 60 days, then their details with how
+# many of our items are in and out. A basic token: 1 request per hour.
+WB_PROMOS = Method('wb.promos', 'GET', '/api/v1/calendar/promotions', 'promos')
+WB_PROMO_DETAILS = Method('wb.promo_details', 'GET', '/api/v1/calendar/promotions/details', 'promos')
+PROMOS_DAYS, PROMO_IDS = 60, 100
 WB_PRICES = Method('wb.prices', 'GET', '/api/v2/list/goods/filter', 'prices')
 OZON_PRICES = Method('ozon.prices', 'POST', '/v5/product/info/prices', 'prices')
 PRICES_PAGE = 1000
@@ -54,6 +59,8 @@ CONTRACTS = {
     ('wb', 'stocks'): ('https://seller-analytics-api.wildberries.ru', WB_STOCKS, 1801),
     # Read-only; the contract is checked on the first live load (2026-10-13).
     ('wb', 'funnel'): ('https://seller-analytics-api.wildberries.ru', WB_FUNNEL, 1801),
+    # Read-only; the contract is checked on the first live load (2026-10-13).
+    ('wb', 'promos'): ('https://dp-calendar-api.wildberries.ru', WB_PROMOS, 3601),
     ('wb', 'finance'): ('https://finance-api.wildberries.ru', WB_FINANCE, 61),
     # Read-only; verified against the connected account, 2026-10-11. Faster
     # paging got a multi-minute 429 lockout from WB.
@@ -147,6 +154,17 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
                 items = response_list(await client.request(WB_STOCKS, body), 'data.items')
                 rows = [wb_stock_row(item) for item in items]
                 return rows, {'offset': offset+len(items)}, len(items) < WB_STOCKS_PAGE
+            if kind == 'promos':
+                if checkpoint.get('stage') != 'details':
+                    start = datetime.combine(until, time.min, tzinfo=timezone.utc)
+                    data = await client.request(WB_PROMOS, {'startDateTime': start.strftime('%Y-%m-%dT%H:%M:%SZ'),
+                        'endDateTime': (start+timedelta(days=PROMOS_DAYS)).strftime('%Y-%m-%dT23:59:59Z'), 'allPromo': 'true', 'limit': 1000, 'offset': 0})
+                    ids = sorted({p['id'] for p in response_list(data, 'data.promotions') if isinstance(p.get('id'), int)})
+                    return [], {'stage': 'details', 'ids': ids, 'offset': 0}, not ids
+                ids, offset = checkpoint['ids'], checkpoint.get('offset', 0)
+                data = await client.request(WB_PROMO_DETAILS, {'promotionIDs': ids[offset:offset+PROMO_IDS]})
+                rows = response_list(data, 'data.promotions')
+                return rows, {'stage': 'details', 'ids': ids, 'offset': offset+PROMO_IDS}, offset+PROMO_IDS >= len(ids)
             if kind == 'funnel':
                 offset, end = checkpoint.get('offset', 0), until-timedelta(days=1)
                 body = {'selectedPeriod': {'start': str(end-timedelta(days=6)), 'end': str(end)},

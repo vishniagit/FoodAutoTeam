@@ -888,3 +888,30 @@ def test_archived_ozon_card_links_its_sales_to_an_archived_product(client,monkey
         status={code:status for code,status in db.execute(select(SKU.code,SKU.status).where(SKU.code.in_(['1209000001','1209000002'])))}
         assert status=={'1209000001':'active','1209000002':'archived'}
         assert db.scalar(select(Offer.sku_id).where(Offer.external_sku=='202')) is not None
+
+
+def test_wb_promo_calendar_list_then_details_and_overview(client,monkeypatch):
+    listing=FakeClient({'data':{'promotions':[{'id':5,'name':'Осень'},{'id':3,'name':'Скоро'}]}})
+    rows,cursor,done=asyncio.run(fetch_page('wb','promos',DAY,DAY,{},client=listing))
+    assert rows==[] and not done and cursor=={'stage':'details','ids':[3,5],'offset':0} and listing.calls[0][1]['allPromo']=='true'
+    assert listing.calls[0][1]['startDateTime']==str(DAY)+'T00:00:00Z' and request_interval('wb','promos')>=3600
+    details=FakeClient({'data':{'promotions':[]}})
+    rows,cursor,done=asyncio.run(fetch_page('wb','promos',DAY,DAY,cursor,client=details))
+    assert done and details.calls[0]==('/api/v1/calendar/promotions/details',{'promotionIDs':[3,5]})
+    accounts=setup(client,monkeypatch)
+    from datetime import datetime, timezone
+    iso=lambda d:d.strftime('%Y-%m-%dT%H:%M:%SZ')
+    current=datetime.now(timezone.utc)
+    running={'id':5,'name':'Осень','type':'regular','startDateTime':iso(current-timedelta(days=1)),'endDateTime':iso(current+timedelta(days=5)),
+             'inPromoActionTotal':4,'inPromoActionLeftovers':3,'notInPromoActionTotal':9,'notInPromoActionLeftovers':6,'participationPercentage':30,
+             'ranging':[{'participationRate':50,'boost':3}]}
+    soon={'id':3,'name':'Скоро','type':'auto','startDateTime':iso(current+timedelta(days=10)),'endDateTime':iso(current+timedelta(days=12))}
+    ended={'id':1,'name':'Прошла','type':'regular','startDateTime':iso(current-timedelta(days=9)),'endDateTime':iso(current-timedelta(days=2))}
+    finish(capture(client,accounts['wb'],'promos'),[running,soon,ended])
+    data=client.get('/v2/sales/promos').json()
+    assert [p['id'] for p in data['items']]==['5','3'] and data['items'][0]['status']=='now' and data['items'][1]['auto']
+    assert data['summary']=={'now':1,'soon':1,'in_now':4,'could_now':6} and data['items'][0]['ranging']==[{'condition':None,'rate':50,'boost':3}]
+    # The next load replaces the calendar.
+    finish(capture(client,accounts['wb'],'promos'),[soon])
+    assert [p['id'] for p in client.get('/v2/sales/promos').json()['items']]==['3']
+    login(client,'logistician');assert client.get('/v2/sales/promos').status_code==403

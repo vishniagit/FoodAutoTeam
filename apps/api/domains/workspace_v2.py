@@ -507,6 +507,12 @@ def price_change_task(sku_id:str,body:PriceChangeTask,user=Depends(require('sale
     return {'task_id':task.id,'title':task.title,'external_writes':0}
 
 
+@router.get('/sales/promos')
+def sales_promos(user=Depends(require('sales.read')),db=Depends(db_session)):
+    from ..services import promos_v2
+    return promos_v2.overview(db,user)
+
+
 @router.get('/sales/ads')
 def sales_ads(user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import ads_v2

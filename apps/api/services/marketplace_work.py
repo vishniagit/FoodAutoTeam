@@ -17,7 +17,7 @@ from ..connectors.http import ConnectorError, RateLimitError, ResponseError
 from . import marketplace_reports as legacy
 from .operations import exception_task, resolve_task, emit
 
-KINDS = {'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180, 'questions': 60, 'ads': 1440, 'funnel': 720}
+KINDS = {'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180, 'questions': 60, 'ads': 1440, 'funnel': 720, 'promos': 1440}
 EXPENSES = {'cost': 'Себестоимость периода', 'commission': 'Комиссии', 'logistics': 'Логистика',
     'storage': 'Хранение', 'ads': 'Реклама', 'other': 'Прочие расходы товара',
     'overhead': 'Общие расходы', 'tax': 'Налоги'}
@@ -284,6 +284,16 @@ def finish_capture(db, job, account):
         capture_ads(db, job, account, rows)
     elif job.kind == 'funnel':
         capture_funnel(db, job, account, rows)
+    elif job.kind == 'promos':
+        # A snapshot of the promo calendar: one fact per promo.
+        db.execute(delete(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'promos'))
+        db.flush()
+        for raw in rows:
+            if not isinstance(raw.get('id'), int): raise ResponseError('invalid_promo')
+            try: day = date.fromisoformat(str(raw.get('startDateTime'))[:10])
+            except ValueError: raise ResponseError('invalid_promo_date') from None
+            save_fact(db, job, str(raw['id']), '', day, str(raw.get('type') or ''), None, raw.get('inPromoActionTotal'), raw)
+        job.result = {'promos': len(rows)}
     elif job.kind == 'prices':
         capture_prices(db, job, account, rows)
     for offer in db.scalars(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id, Offer.sku_id.is_(None))):

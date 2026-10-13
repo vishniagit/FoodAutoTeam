@@ -78,7 +78,7 @@ def configure(identity: str, body: StreamInput, user=Depends(require('integratio
 
 
 class Capture(BaseModel):
-    kind: Literal['sales', 'catalog', 'stocks', 'finance', 'reviews', 'prices', 'questions', 'ads', 'funnel']
+    kind: Literal['sales', 'catalog', 'stocks', 'finance', 'reviews', 'prices', 'questions', 'ads', 'funnel', 'promos']
     since: date
     until: date
 
@@ -155,7 +155,7 @@ def stocks(account_id: str | None = None, q: str = Query('', max_length=120), of
 def fact(identity: str, user=Depends(actor), db=Depends(db_session)):
     account_tenant(user)
     row = owned(db, Fact, identity, user['tenant_id'])
-    needed = 'catalog.read' if row.kind == 'stocks' else 'finance.read' if row.kind == 'finance' else 'reviews.read' if row.kind in ('reviews', 'questions') else 'sales.read' if row.kind in ('ads', 'funnel') else 'marketplace_reports.read'
+    needed = 'catalog.read' if row.kind == 'stocks' else 'finance.read' if row.kind == 'finance' else 'reviews.read' if row.kind in ('reviews', 'questions') else 'sales.read' if row.kind in ('ads', 'funnel', 'promos') else 'marketplace_reports.read'
     if needed not in permissions(user): raise HTTPException(403, 'Нет доступа к исходной операции.')
     return {key: getattr(row, key) for key in ('id','source_id','account_id','kind','external_sku','day','category','amount','quantity','raw','revision','job_id','updated_at')}
 
