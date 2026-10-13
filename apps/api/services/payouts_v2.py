@@ -13,7 +13,7 @@ from sqlalchemy import select, func
 from ..models import now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceJob as Job
 from .marketplace_work import coverage
-from .money_v2 import PROVIDERS, amount
+from .money_v2 import PROVIDERS
 
 
 def period_of(provider, day):
@@ -31,14 +31,16 @@ def overview(db, user, days=90):
     for account in accounts.values():
         kind = 'finance' if account.provider == 'ozon' else 'sales'
         jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id == account.id, Job.kind == kind, Job.status == 'done')))
-        query = select(Fact.day, Fact.raw).where(Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == kind, Fact.day >= start)
-        for day, raw in db.execute(query):
-            raw = raw or {}
-            value = amount(raw.get('total_amount')) if account.provider == 'ozon' else Decimal(str(raw.get('forPay') or 0))
+        # Summed per day in the database: parsing tens of thousands of raw
+        # operations in Python took over a second.
+        value = Fact.raw[('total_amount', 'amount')] if account.provider == 'ozon' else Fact.raw['forPay']
+        query = select(Fact.day, func.sum(value.as_float()), func.count()).where(
+            Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == kind, Fact.day >= start).group_by(Fact.day)
+        for day, total, count in db.execute(query):
             since, until = period_of(account.provider, day)
             p = periods.setdefault((account.id, since), {'provider': account.provider, 'name': PROVIDERS.get(account.provider, account.provider),
                                                          'since': since, 'until': until, 'amount': Decimal(0), 'operations': 0, '_jobs': jobs})
-            p['amount'] += value; p['operations'] += 1
+            p['amount'] += Decimal(str(total or 0)); p['operations'] += count
     items = []
     for p in periods.values():
         jobs = p.pop('_jobs')

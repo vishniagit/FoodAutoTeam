@@ -15,7 +15,7 @@ from decimal import Decimal
 from sqlalchemy import select, func
 from ..models import SKU, now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceStream as Stream
-from .money_v2 import catalog, PROVIDERS
+from .money_v2 import catalog, PROVIDERS, per_session
 
 DEFICIT = {'DEFICIT', 'WAS_DEFICIT'}
 GRADES = {'DEFICIT': 'дефицит', 'WAS_DEFICIT': 'закончился', 'POPULAR': 'хорошо продаётся', 'ACTUAL': 'в норме',
@@ -38,6 +38,7 @@ def ozon_schemas(db, tenant, accounts, end):
     return result
 
 
+@per_session
 def overview(db, user):
     tenant = user['tenant_id']
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}

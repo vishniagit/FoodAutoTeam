@@ -12,7 +12,7 @@ from sqlalchemy import select
 from ..models import now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact
 from ..security import permissions
-from .money_v2 import catalog, amount, PROVIDERS
+from .money_v2 import catalog, amount, PROVIDERS, per_session
 
 ZERO = Decimal(0)
 
@@ -77,6 +77,7 @@ def current_prices(db, tenant, accounts, offers, skus):
     return result
 
 
+@per_session
 def overview(db, user):
     tenant = user['tenant_id']
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
