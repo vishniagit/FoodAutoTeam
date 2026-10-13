@@ -5,7 +5,7 @@ import {api} from '../../lib/api';
 import {number,timestamp} from '../../lib/format';
 import {EntityHeader,Badge,ErrorState,EmptyState,Skeleton} from '../../ui';
 type Promo={id:string;name:string;description:string;advantages:string[];start:string|null;end:string|null;status:'now'|'soon';auto:boolean;in_total:number;in_stock:number;out_total:number;out_stock:number;participation:number|null;excluded:number;ranging:{condition:string|null;rate:number|null;boost:number|null}[]};
-type Data={items:Promo[];enabled:boolean;updated_at:string|null;error:string|null;next_request_at:string|null;summary:{now:number;soon:number;in_now:number;could_now:number};limitation:string};
+type Data={items:Promo[];enabled:boolean;updated_at:string|null;error:string|null;next_request_at:string|null;summary:{now:number;soon:number;in_now:number;thin:number};limitation:string};
 const day=(v:string|null)=>v?new Date(v).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'—';
 const CABINET='https://seller.wildberries.ru/dp-promo-calendar';
 function Card({p}:{p:Promo}){
@@ -14,9 +14,9 @@ function Card({p}:{p:Promo}){
   {p.description&&<p className="fat-muted">{p.description}</p>}
   <dl className="fat-econ">
    <div><dt>Наши товары в акции</dt><dd>{number(p.in_total)}<small>с остатком — {number(p.in_stock)}</small></dd></div>
-   <div><dt>Могут участвовать</dt><dd>{p.auto?<span className="fat-muted">WB добавляет сам</span>:<>{number(p.out_total)}<small>с остатком — {number(p.out_stock)}</small></>}</dd></div>
+   <div><dt>Не участвуют</dt><dd>{number(p.out_total)}<small>с остатком — {number(p.out_stock)}</small>{p.auto&&p.out_total>0&&<small>в автоакцию WB включает товар, когда цена со скидкой ниже порога акции</small>}</dd></div>
    {p.participation!=null&&<div><dt>Доля участвующих товаров</dt><dd>{number(p.participation)} %</dd></div>}
-   {p.ranging.length>0&&<div><dt>Буст в поиске</dt><dd>{p.ranging.map((r,i)=><small key={i}>{r.rate!=null?`при участии от ${r.rate} % товаров`:r.condition} — +{r.boost}</small>)}</dd></div>}
+   {p.ranging.length>0&&<div><dt>Буст в поиске</dt><dd>{p.ranging.map((r,i)=><small key={i}>{r.rate!=null?`при участии от ${r.rate} % товаров`:r.condition} — +{r.boost} к позиции</small>)}</dd></div>}
   </dl>
   {p.advantages.length>0&&<p className="fat-muted">{p.advantages.join(' · ')}</p>}
  </li>;}
@@ -30,8 +30,8 @@ export function Promos(){const query=useQuery({queryKey:['sales-promos'],queryFn
  <p className="fat-notice">Календарь на 60 дней, обновлено {timestamp(d.updated_at)}. {d.limitation}</p>
  <div className="fat-kpis">
   <article className="fat-kpi"><span>Идут сейчас</span><strong>{number(s.now)}</strong><small>скоро начнутся — {number(s.soon)}</small></article>
-  <article className="fat-kpi"><span>Наших товаров в текущих акциях</span><strong>{number(s.in_now)}</strong><small>по всем акциям вместе</small></article>
-  <article className={'fat-kpi'+(s.could_now?' fat-kpi-alert':'')}><span>Могут участвовать сейчас</span><strong>{number(s.could_now)}</strong><small>товары с остатком, ещё не в акции</small></article>
+  <article className="fat-kpi"><span>Участий наших товаров</span><strong>{number(s.in_now)}</strong><small>в текущих акциях; товар может быть в нескольких</small></article>
+  <article className={'fat-kpi'+(s.thin?' fat-kpi-alert':'')}><span>Акций почти без наших товаров</span><strong>{number(s.thin)}</strong><small>участвует меньше 10 %, а товары с остатком есть</small></article>
  </div>
  <ul className="fat-reviews">{d.items.map(p=><Card key={p.id} p={p}/>)}</ul>
  <p className="fat-muted fat-footnote">Данные календаря акций WB: сколько товаров продавца в акции и вне её, в том числе с остатком на складах. Список товаров по каждой акции сайт не загружает — для базового ключа WB это по запросу в час на акцию; смотрите его в кабинете. Добавить товары в акцию можно только в кабинете WB.</p>

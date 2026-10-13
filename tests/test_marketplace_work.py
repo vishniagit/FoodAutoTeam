@@ -910,7 +910,7 @@ def test_wb_promo_calendar_list_then_details_and_overview(client,monkeypatch):
     finish(capture(client,accounts['wb'],'promos'),[running,soon,ended])
     data=client.get('/v2/sales/promos').json()
     assert [p['id'] for p in data['items']]==['5','3'] and data['items'][0]['status']=='now' and data['items'][1]['auto']
-    assert data['summary']=={'now':1,'soon':1,'in_now':4,'could_now':6} and data['items'][0]['ranging']==[{'condition':None,'rate':50,'boost':3}]
+    assert data['summary']=={'now':1,'soon':1,'in_now':4,'thin':0} and data['items'][0]['ranging']==[{'condition':None,'rate':50,'boost':3}]
     # The next load replaces the calendar.
     finish(capture(client,accounts['wb'],'promos'),[soon])
     assert [p['id'] for p in client.get('/v2/sales/promos').json()['items']]==['3']

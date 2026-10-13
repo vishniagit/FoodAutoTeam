@@ -10,6 +10,12 @@ def moment(value):
     except ValueError: return None
 
 
+def short(text, limit=400):
+    """WB descriptions run long: cut at a word with an ellipsis."""
+    text = text.strip()
+    return text if len(text) <= limit else text[:limit].rsplit(' ', 1)[0].rstrip(' ,.;:')+'…'
+
+
 def overview(db, user):
     tenant = user['tenant_id']
     accounts = [a.id for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == 'wb'))]
@@ -21,7 +27,7 @@ def overview(db, user):
         start, end = moment(raw.get('startDateTime')), moment(raw.get('endDateTime'))
         if end and end < current: continue
         number = lambda key: int(raw.get(key) or 0)
-        items.append({'id': f.source_id, 'name': raw.get('name') or '', 'description': (raw.get('description') or '')[:400],
+        items.append({'id': f.source_id, 'name': raw.get('name') or '', 'description': short(raw.get('description') or ''),
                       'advantages': [str(a) for a in raw.get('advantages') or []][:6], 'start': start.isoformat() if start else None, 'end': end.isoformat() if end else None,
                       'status': 'now' if start and start <= current else 'soon', 'auto': raw.get('type') == 'auto',
                       'in_total': number('inPromoActionTotal'), 'in_stock': number('inPromoActionLeftovers'),
@@ -32,6 +38,8 @@ def overview(db, user):
     now_items = [p for p in items if p['status'] == 'now']
     return {'items': items, 'enabled': bool(stream and stream.enabled), 'updated_at': stream.last_success_at if stream else None,
             'error': stream.error if stream else None, 'next_request_at': stream.next_request_at if stream else None,
+            # Counts per promo overlap (one item can be in several), so the
+            # summary counts promos, not items.
             'summary': {'now': len(now_items), 'soon': len(items)-len(now_items), 'in_now': sum(p['in_total'] for p in now_items),
-                        'could_now': sum(p['out_stock'] for p in now_items)},
+                        'thin': sum(1 for p in items if (p['participation'] or 0) < 10 and p['out_stock'])},
             'limitation': 'Акции Ozon — в «Ценах»: у каждого товара видно, в каких акциях Ozon он участвует.'}
