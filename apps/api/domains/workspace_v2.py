@@ -108,6 +108,22 @@ def product_tasks(sku_id:str,user=Depends(require('tasks.read')),db=Depends(db_s
     if not db.scalar(select(SKU.id).where(SKU.tenant_id==user['tenant_id'],SKU.id==sku_id)):raise HTTPException(404,'Товар не найден')
     return tasks_v2.for_product(db,user,sku_id)
 
+class ProductTaskInput(BaseModel):
+    title:str=Field(min_length=3,max_length=200)
+    role:str
+    priority:Literal['normal','high']='normal'
+    due_days:int=Field(default=2,ge=1,le=365)
+
+@router.post('/products/{sku_id}/tasks',status_code=201)
+def create_product_task(sku_id:str,body:ProductTaskInput,user=Depends(require('tasks.write')),db=Depends(db_session)):
+    from ..services import tasks_v2
+    sku=db.scalar(select(SKU).where(SKU.tenant_id==user['tenant_id'],SKU.id==sku_id))
+    if not sku:raise HTTPException(404,'Товар не найден')
+    if len(body.title.strip())<3:raise HTTPException(422,'Введите название задачи')
+    task=tasks_v2.create_for_product(db,user,sku,body.title.strip(),body.role,body.priority,body.due_days)
+    db.commit()
+    return {'id':task.id,'title':task.title,'role':task.role}
+
 @router.get('/products/{sku_id}/{tab}')
 def product_tab(sku_id:str,tab:Literal['data','channels','sales','stock','history','reviews'],since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
     start,end=read.period(since,until);item=read.product(db,user,sku_id,start,end)

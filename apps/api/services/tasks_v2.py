@@ -187,3 +187,21 @@ def problems(db, user):
         kinds[key] = kinds.get(key, 0)+1
     return {sku_id: [{'key': k, 'label': KINDS[k][0], 'tone': KINDS[k][1], 'count': n} for k, n in sorted(kinds.items(), key=lambda x: list(KINDS).index(x[0]))]
             for sku_id, kinds in result.items()}
+
+
+def create_for_product(db, user, sku, title, role, priority, due_days):
+    """A task a person sets about one product: the product page and the queue both show it.
+    Product people hand work to any role (designer, buyer); others set tasks for their own role."""
+    from fastapi import HTTPException
+    from ..security import permissions
+    from .audit import log
+    from .task_transitions import record_created
+    if role not in ROLES: raise HTTPException(422, 'Неизвестная роль')
+    if not set(user['roles']) & {'head', 'admin'} and 'catalog.write' not in permissions(user) and role not in user['roles']:
+        raise HTTPException(403, 'Можно поставить задачу только своей роли')
+    task = Task(tenant_id=user['tenant_id'], title=title, role=role, priority=priority, source='manual', object_ref=sku.id,
+                due_at=now()+timedelta(days=due_days))
+    db.add(task)
+    record_created(db, task, mode='manual', source_kind='task.manual_creation', actor=user.get('id') or None)
+    log(db, user, 'task.created', {'id': task.id, 'title': task.title, 'role': role, 'sku_id': sku.id})
+    return task

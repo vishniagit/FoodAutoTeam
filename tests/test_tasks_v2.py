@@ -67,3 +67,20 @@ def test_registry_flags_and_filters_products_with_open_problems(client):
     assert kinds['stock']>=1 and kinds['sales']>=1
     # An unknown kind of problem is rejected.
     assert client.get('/v2/products?problem=bogus').status_code==422
+
+
+def test_task_set_from_product_card(client):
+    with Session(app.state.engine) as db:
+        sku_id=db.scalars(select(SKU).where(SKU.tenant_id=='demo')).all()[2].id
+    login(client,'product_manager')
+    r=client.post(f'/v2/products/{sku_id}/tasks',json={'title':'Обновить фото упаковки','role':'designer','due_days':3})
+    assert r.status_code==201,r.text
+    login(client);data=client.get(f'/v2/products/{sku_id}/tasks').json()
+    task=next(t for t in data['open'] if t['id']==r.json()['id'])
+    assert task['source_name']=='Поставлена вручную' and task['href']==f'/products/{sku_id}'
+    detail=client.get('/v2/tasks/'+task['id']).json()
+    assert detail['product']['id']==sku_id and detail['history'][0]['how']=='поставлена вручную'
+    # A buyer sets tasks only for their own role; a missing product is 404.
+    login(client,'buyer')
+    assert client.post(f'/v2/products/{sku_id}/tasks',json={'title':'Чужая роль','role':'designer'}).status_code==403
+    assert client.post('/v2/products/missing/tasks',json={'title':'Нет товара','role':'buyer'}).status_code==404
