@@ -382,7 +382,16 @@ def test_full_catalog_uses_all_visibility_and_persistent_info_step():
     assert listing.calls[0][1]['filter']=={'visibility':'ALL'}
     info=FakeClient({'items':[{'sku':42,'offer_id':'fixture','name':'Synthetic item'}]})
     rows,next_cursor,done=asyncio.run(fetch_page('ozon','catalog',DAY,DAY,cursor,client=info))
-    assert rows[0]['sku']==42 and next_cursor=={'last_id':'cursor'}
+    assert rows[0]['sku']==42 and next_cursor=={'last_id':'cursor'} and not done
+    # After the last listing page the card content is read, then the load ends.
+    rows,next_cursor,done=asyncio.run(fetch_page('ozon','catalog',DAY,DAY,{**cursor,'done':True},client=info))
+    assert next_cursor=={'stage':'attributes','last_id':''} and not done
+    empty=FakeClient({'result':{'items':[],'last_id':'cursor'}})
+    assert asyncio.run(fetch_page('ozon','catalog',DAY,DAY,{'last_id':'cursor'},client=empty))==([],{'stage':'attributes','last_id':''},False)
+    content=FakeClient({'result':[{'id':123,'sku':42,'attributes':[]}],'total':1,'last_id':'next'})
+    rows,next_cursor,done=asyncio.run(fetch_page('ozon','catalog',DAY,DAY,next_cursor,client=content))
+    assert done and rows[0]['attributes']==[] and content.calls[0][0]=='/v4/product/info/attributes'
+    assert content.calls[0][1]=={'filter':{'visibility':'ALL'},'limit':1000,'last_id':''}
 
 
 def test_source_coverage_checks_all_calendar_days():
@@ -571,8 +580,8 @@ def test_content_audit_checks_wb_cards(client,monkeypatch):
     water={**good,'nmID':3,'title':'Вода','subjectName':'Вода питьевая','characteristics':[c for c in full if 'ценность' not in c['name']]}
     finish(capture(client,accounts['wb'],'catalog'),[good,bad,water])
     data=client.get('/v2/products/content-audit').json()
-    by={i['nm_id']:i for i in data['items']}
-    assert data['cards']==3 and data['items'][0]['nm_id']=='2'
+    by={i['external_id']:i for i in data['items']}
+    assert data['cards']==3 and data['items'][0]['external_id']=='2' and data['providers']['wb']['cards']==3 and data['providers']['ozon']['cards']==0
     assert {x['code'] for x in by['1']['issues']}=={'no_video','declaration_expiring'} and by['1']['photo_url']=='https://img/1.webp'
     codes={x['code']:x for x in by['2']['issues']}
     assert set(codes)=={'few_photos','short_description','missing_fields','documents','dimensions','no_video'} and by['2']['errors']==2
@@ -587,6 +596,44 @@ def test_content_audit_checks_wb_cards(client,monkeypatch):
         # Documents and dimensions are always a task; the short description is not.
         assert run(db,rule)['created']==1
         task=db.scalar(select(Task).where(Task.source=='v2.s9'))
-        assert task.object_ref=='2' and 'WB не принял документы' in task.title and 'Габариты' in task.title and 'описание' not in task.title
+        assert task.object_ref=='2' and 'карточку WB 2' in task.title and 'WB не принял документы' in task.title and 'Габариты' in task.title and 'описание' not in task.title
         db.rollback()
     login(client,'buyer');assert client.get('/v2/products/content-audit').status_code==403
+
+
+def test_content_audit_checks_ozon_cards(client,monkeypatch):
+    accounts=setup(client,monkeypatch)
+    def attrs(**values):return [{'id':k,'complex_id':0,'values':[{'dictionary_value_id':0,'value':v}]} for k,v in values.items()]
+    food={8050:'вода, сахар',7578:'365',4383:'300',7609:'120',7584:'1',7585:'2',7586:'3'}
+    listing=[{'id':10,'sku':101,'offer_id':'A','name':'Хорошая','images':['i']*6,'primary_image':['p'],'statuses':{'moderate_status':'approved','validation_status':'success'},'errors':[],'sources':[{'sku':101}]},
+             {'id':20,'sku':202,'offer_id':'B','name':'Плохая','images':[],'primary_image':[],'statuses':{'moderate_status':'declined','status_name':'Не прошёл модерацию'},
+              'errors':[{'code':'x','level':'ERROR_LEVEL_ERROR','texts':{'short_description':'Неверная категория'}}],'sources':[{'sku':202}]},
+             {'id':30,'sku':303,'offer_id':'C','name':'Вода питьевая','images':['i']*2,'primary_image':['p'],'statuses':{},'errors':[],'sources':[{'sku':303}]},
+             {'id':40,'sku':404,'offer_id':'D','name':'В архиве','is_archived':True,'images':[],'statuses':{},'errors':[],'sources':[{'sku':404}]}]
+    size={'height':10,'depth':10,'width':10,'weight':300}
+    content=[{'id':10,'sku':101,'images':['i']*6,'primary_image':'p','attributes':attrs(**{str(k):v for k,v in food.items()},**{'4191':'<p>'+'х'*1200+'</p>'}),
+              'complex_attributes':[{'id':21841,'values':[{'value':'v'}]}],**size},
+             {'id':20,'sku':202,'images':[],'attributes':attrs(**{'4191':'коротко','8050':'вода'}),'complex_attributes':[],'height':0,'depth':0,'width':0,'weight':0},
+             {'id':30,'sku':303,'images':['i']*2,'primary_image':'p','attributes':attrs(**{'8050':'вода','7578':'365','8163':'500','11254':'{}'}),'complex_attributes':[],**size}]
+    for row in content:row['attributes']=[{**a,'id':int(a['id'])} for a in row['attributes']]
+    finish(capture(client,accounts['ozon'],'catalog'),listing+content)
+    with Session(app.state.engine) as db:
+        # Content rows are not catalog offers.
+        assert sorted(db.scalars(select(Offer.external_sku).where(Offer.account_id==accounts['ozon']['id'])))==['101','202','303','404']
+    data=client.get('/v2/products/content-audit').json()
+    by={i['external_id']:i for i in data['items']}
+    assert set(by)=={'101','202','303'} and data['providers']['ozon']=={'cards':3,'clean':1,'loaded_at':data['providers']['ozon']['loaded_at']}
+    assert by['101']['issues']==[] and by['101']['photos']==7 and by['101']['video'] and by['101']['url']=='https://www.ozon.ru/product/101/' and by['101']['ref']=='ozon:101'
+    codes={x['code']:x for x in by['202']['issues']}
+    assert set(codes)=={'no_photos','short_description','missing_fields','moderation','dimensions','no_video'}
+    assert codes['moderation']['detail']=='Не прошёл модерацию; Неверная категория' and codes['missing_fields']['detail']=='Срок годности, Вес или объём, Калорийность, Белки, жиры, углеводы'
+    # Water needs no nutrition facts; rich content stands in for the description.
+    assert {x['code'] for x in by['303']['issues']}=={'few_photos','no_video'}
+    from apps.api.workspace_v2_models import WorkspaceSignalRule as Rule
+    from apps.api.services.workspace_signals import run
+    with Session(app.state.engine) as db:
+        rule=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S9'));rule.mode='active';db.flush()
+        assert run(db,rule)['created']==1
+        task=db.scalar(select(Task).where(Task.source=='v2.s9'))
+        assert task.object_ref=='ozon:202' and 'карточку Ozon 202' in task.title and 'Ozon не пропустил карточку' in task.title
+        db.rollback()

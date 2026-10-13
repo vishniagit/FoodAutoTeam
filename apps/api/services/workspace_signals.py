@@ -21,7 +21,7 @@ CATALOG = {
     'S6':{'name':'Низкая оценка в отзыве','role':'marketplace_manager','config':{'rating':3}},
     'S7':{'name':'Падает оценка товара','role':'product_manager','config':{'min_reviews':5}},
     'S8':{'name':'Предложение без товара','role':'product_manager','config':{}},
-    'S9':{'name':'Ошибка в карточке WB','role':'product_manager','config':{}},
+    'S9':{'name':'Ошибка в карточке товара','role':'product_manager','config':{}},
     'S13':{'name':'Ошибка подключения','role':'admin','config':{}},
 }
 
@@ -98,10 +98,11 @@ def candidates(db,rule,instant):
         # Compliance problems always; missing photos or description only on cards that sell.
         from .content_v2 import audit
         always={'documents','declaration_expired','dimensions'}
+        always.add('moderation')
         for card in audit(db,{'tenant_id':tenant,'roles':[],'id':'system:workspace-signals'})['items']:
-            known.add(card['nm_id'])
+            known.add(card['ref'])
             errors=[i for i in card['issues'] if i['level']=='error' and (i['code'] in always or card['units_week'])]
-            if errors:active[card['nm_id']]=f'Исправить карточку WB {card["nm_id"]} · {card["name"]}: '+'; '.join(e['title']+(f' ({e["detail"]})' if e['detail'] else '') for e in errors)
+            if errors:active[card['ref']]=f'Исправить карточку {card["provider"].upper().replace("OZON","Ozon")} {card["external_id"]} · {card["name"]}: '+'; '.join(e['title']+(f' ({e["detail"]})' if e['detail'] else '') for e in errors)
     elif code=='S8':
         accounts_by_id={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
         for o in db.scalars(select(Offer).where(Offer.tenant_id==tenant)):

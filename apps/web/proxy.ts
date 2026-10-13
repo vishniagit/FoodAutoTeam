@@ -8,7 +8,7 @@ export function proxy(request:NextRequest){
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development?" 'unsafe-eval'":''}`,
     // Composition previews use React style attributes. Scripts never allow unsafe-inline.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://*.wbbasket.ru https://*.wb.ru https://cdn1.ozone.ru https://cdn2.ozone.ru",
+    "img-src 'self' data: blob: https://*.wbbasket.ru https://*.wb.ru https://cdn1.ozone.ru https://cdn2.ozone.ru https://ir.ozone.ru",
     "font-src 'self'",
     `connect-src 'self'${development?' ws: wss:':''}`,
     "worker-src 'self'",

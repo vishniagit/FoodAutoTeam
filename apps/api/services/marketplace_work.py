@@ -228,6 +228,7 @@ def finish_capture(db, job, account):
             if account.provider == 'wb':
                 upsert_offer(db, account, raw.get('nmID'), str(raw.get('vendorCode') or ''), str(raw.get('title') or ''),
                     sorted({str(code) for size in raw.get('sizes', []) for code in size.get('skus', [])}), authoritative=True)
+            elif 'attributes' in raw: continue  # Ozon card content, read by the content audit
             else:
                 identities = {str(raw['sku'])} if raw.get('sku') else set()
                 identities.update(str(source['sku']) for source in raw.get('sources', []) if source.get('sku'))

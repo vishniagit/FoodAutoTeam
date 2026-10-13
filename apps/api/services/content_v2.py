@@ -1,8 +1,11 @@
 """Marketplace card quality from the loaded catalog: photos, description,
 food characteristics, the declaration of conformity and dimensions.
 
-WB returns full cards with the catalog load; they are read from the pages of
-the latest complete catalog load. Ozon's catalog list has no card content."""
+Both marketplaces return card content with the catalog load; it is read from
+the pages of the latest complete catalog load. WB cards carry everything; for
+Ozon the listing rows (photos, moderation) are joined with the attribute rows
+(description, composition, nutrition, video) by product id."""
+import re
 from datetime import date, timedelta
 from sqlalchemy import select
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceJob as Job, MarketplacePage as Page, MarketplaceOffer as Offer
@@ -24,20 +27,44 @@ ISSUES = {
     'no_description': ('error', 'Нет описания'), 'short_description': ('warning', 'Короткое описание'),
     'missing_fields': ('warning', 'Не заполнены характеристики'), 'documents': ('error', 'WB не принял документы'),
     'declaration_expired': ('error', 'Декларация истекла'), 'declaration_expiring': ('warning', 'Декларация скоро истекает'),
-    'dimensions': ('error', 'Габариты не прошли проверку WB'), 'no_video': ('info', 'Нет видео'),
+    'dimensions': ('error', 'Габариты не прошли проверку'), 'moderation': ('error', 'Ozon не пропустил карточку'),
+    'no_video': ('info', 'Нет видео'),
 }
+# Ozon attribute ids are global across categories.
+OZON_REQUIRED = [
+    ('composition', 'Состав', (8050,)), ('shelf_life', 'Срок годности', (7578,)),
+    ('weight', 'Вес или объём', (4383, 4497, 8163)), ('energy', 'Калорийность', (7609,)),
+    ('nutrition', 'Белки, жиры, углеводы', (7584, 7585, 7586)),
+]
+OZON_DESCRIPTION, OZON_RICH, OZON_VIDEO = 4191, 11254, (21841, 21845)
+NO_NUTRITION = ('Вода питьевая',)
+
+
+def latest_rows(db, tenant, provider):
+    """Rows of the latest complete catalog load per account of a marketplace."""
+    for account in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == provider)):
+        job = db.scalar(select(Job).where(Job.tenant_id == tenant, Job.account_id == account.id, Job.kind == 'catalog', Job.status == 'done')
+                        .order_by(Job.updated_at.desc()).limit(1))
+        if not job: continue
+        rows = [card for page in db.scalars(select(Page).where(Page.tenant_id == tenant, Page.job_id == job.id).order_by(Page.number)) for card in page.payload or []]
+        yield account, job.updated_at, rows
 
 
 def latest_cards(db, tenant):
     """WB cards of the latest complete catalog load per account, by nmID."""
+    return {(account.id, str(card['nmID'])): (card, updated) for account, updated, rows in latest_rows(db, tenant, 'wb') for card in rows if card.get('nmID')}
+
+
+def ozon_cards(db, tenant):
+    """Ozon listing rows with their attributes, by SKU; loads made before the
+    attributes step have no content and are skipped."""
     cards = {}
-    for account in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == 'wb')):
-        job = db.scalar(select(Job).where(Job.tenant_id == tenant, Job.account_id == account.id, Job.kind == 'catalog', Job.status == 'done')
-                        .order_by(Job.updated_at.desc()).limit(1))
-        if not job: continue
-        for page in db.scalars(select(Page).where(Page.tenant_id == tenant, Page.job_id == job.id).order_by(Page.number)):
-            for card in page.payload or []:
-                if card.get('nmID'): cards[(account.id, str(card['nmID']))] = (card, job.updated_at)
+    for account, updated, rows in latest_rows(db, tenant, 'ozon'):
+        content = {row['id']: row for row in rows if 'attributes' in row}
+        if not content: continue
+        for row in rows:
+            if 'attributes' in row or row.get('is_archived') or not row.get('sku'): continue
+            cards[(account.id, str(row['sku']))] = (row, content.get(row.get('id')) or {}, updated)
     return cards
 
 
@@ -73,32 +100,77 @@ def check(card, today):
     return issues, photos, len(text)
 
 
+def plain(html):
+    return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', html or '')).strip()
+
+
+def check_ozon(row, content):
+    """Issues of one Ozon card as (code, detail)."""
+    issues = []
+    values = {a.get('id'): [v.get('value') for v in a.get('values') or [] if v.get('value') not in (None, '')] for a in content.get('attributes') or []}
+    images = list(content.get('images') or row.get('images') or [])
+    primary = content.get('primary_image') or (row.get('primary_image') or [None])[0]
+    photos = len(images)+(1 if primary and primary not in images else 0)
+    if not photos: issues.append(('no_photos', 'добавьте не меньше 5 фото'))
+    elif photos < GOOD_PHOTOS: issues.append(('few_photos', f'{photos} из рекомендуемых {GOOD_PHOTOS}+'))
+    text = plain(' '.join(values.get(OZON_DESCRIPTION, [])))
+    # Rich content replaces the plain description on the product page.
+    rich = bool(values.get(OZON_RICH))
+    if not text and not rich: issues.append(('no_description', 'покупатель не видит описания товара'))
+    elif len(text) < MIN_DESCRIPTION and not rich: issues.append(('short_description', f'{len(text)} знаков, лучше от {MIN_DESCRIPTION}'))
+    nutrition = not (row.get('name') or '').startswith(NO_NUTRITION)
+    missing = [title for code, title, ids in OZON_REQUIRED if (nutrition or code not in ('energy', 'nutrition'))
+               and not (all if code == 'nutrition' else any)(values.get(i) for i in ids)]
+    if missing: issues.append(('missing_fields', ', '.join(missing)))
+    statuses = row.get('statuses') or {}
+    errors = [e for e in row.get('errors') or [] if (e.get('level') or '').upper() not in ('ERROR_LEVEL_WARNING', 'WARNING')]
+    if statuses.get('moderate_status') == 'declined' or statuses.get('validation_status') == 'fail' or statuses.get('status_failed') or errors:
+        texts = [((e.get('texts') or {}).get('short_description') or e.get('code') or '') for e in errors]
+        issues.append(('moderation', '; '.join(t for t in [statuses.get('status_name'), statuses.get('status_description'), *texts] if t)[:300]))
+    if content and not all(content.get(k) for k in ('height', 'depth', 'width', 'weight')):
+        issues.append(('dimensions', 'не указаны габариты или вес упаковки'))
+    videos = {c.get('id') for c in content.get('complex_attributes') or [] if c.get('values')}
+    if not videos & set(OZON_VIDEO): issues.append(('no_video', ''))
+    return issues, photos, len(text)
+
+
 def audit(db, user):
     tenant, today = user['tenant_id'], moscow_today()
     offers = {(o.account_id, o.external_sku): o for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant))}
     ids = {o.sku_id for o in offers.values() if o.sku_id}
     skus = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.id.in_(ids)))} if ids else {}
     from .prices_v2 import overview
-    try: units = {p['id']: p['units'] for p in overview(db, user)['items'] if p['provider'] == 'wb'}
+    try: units = {(p['provider'], p['id']): p['units'] for p in overview(db, user)['items']}
     except Exception: units = {}
-    items, loaded = [], None
-    for (account_id, nm), (card, updated) in latest_cards(db, tenant).items():
-        loaded = max(loaded, updated) if loaded else updated
-        offer = offers.get((account_id, nm))
+    items, loaded = [], {}
+
+    def add(provider, account_id, external, updated, issues, photos, length, **card):
+        loaded[provider] = max(loaded.get(provider) or updated, updated)
+        name = card.pop('name')
+        offer = offers.get((account_id, external))
         sku = skus.get(offer.sku_id) if offer and offer.sku_id else None
-        issues, photos, length = check(card, today)
-        photo = ((card.get('photos') or [{}])[0]).get('c246x328')
         problems = [{'code': c, 'level': ISSUES[c][0], 'title': ISSUES[c][1], 'detail': d} for c, d in issues]
-        items.append({'nm_id': nm, 'sku_id': sku.id if sku else None, 'name': card.get('title') or (sku.name if sku else nm),
-                      'code': card.get('vendorCode') or '', 'subject': card.get('subjectName') or '', 'photo_url': photo,
-                      'photos': photos, 'description': length, 'video': bool(card.get('video')),
-                      'units_week': units.get(sku.id, 0) if sku else 0, 'issues': problems,
-                      'errors': sum(1 for p in problems if p['level'] == 'error'), 'warnings': sum(1 for p in problems if p['level'] == 'warning'),
-                      'url': f'https://www.wildberries.ru/catalog/{nm}/detail.aspx'})
+        items.append({'provider': provider, 'external_id': external, 'ref': external if provider == 'wb' else provider+':'+external,
+                      'sku_id': sku.id if sku else None, 'name': name or (sku.name if sku else external), 'photos': photos, 'description': length,
+                      'units_week': units.get((provider, sku.id), 0) if sku else 0, 'issues': problems,
+                      'errors': sum(1 for p in problems if p['level'] == 'error'), 'warnings': sum(1 for p in problems if p['level'] == 'warning'), **card})
+    for (account_id, nm), (card, updated) in latest_cards(db, tenant).items():
+        issues, photos, length = check(card, today)
+        add('wb', account_id, nm, updated, issues, photos, length, name=card.get('title'), code=card.get('vendorCode') or '',
+            subject=card.get('subjectName') or '', photo_url=((card.get('photos') or [{}])[0]).get('c246x328'), video=bool(card.get('video')),
+            url=f'https://www.wildberries.ru/catalog/{nm}/detail.aspx')
+    for (account_id, sku_code), (row, content, updated) in ozon_cards(db, tenant).items():
+        issues, photos, length = check_ozon(row, content)
+        add('ozon', account_id, sku_code, updated, issues, photos, length, name=row.get('name'), code=row.get('offer_id') or '',
+            subject='', photo_url=(row.get('primary_image') or [None])[0] or ((row.get('images') or [None])[0]),
+            video=not any(i[0] == 'no_video' for i in issues), url=f'https://www.ozon.ru/product/{sku_code}/')
     # Cards that sell first; within that, the most serious problems first.
     items.sort(key=lambda i: (-(i['errors'] > 0), -(i['warnings'] > 0), -i['units_week'], i['name']))
     summary = {code: sum(1 for i in items if any(p['code'] == code for p in i['issues'])) for code in ISSUES}
-    return {'loaded_at': loaded, 'items': items, 'summary': summary, 'cards': len(items),
+    providers = {p: {'cards': sum(1 for i in items if i['provider'] == p), 'clean': sum(1 for i in items if i['provider'] == p and not i['errors'] and not i['warnings']),
+                     'loaded_at': loaded.get(p)} for p in ('wb', 'ozon')}
+    return {'loaded_at': max(loaded.values()) if loaded else None, 'items': items, 'summary': summary, 'cards': len(items), 'providers': providers,
             'clean': sum(1 for i in items if not i['errors'] and not i['warnings']),
             'issues': [{'code': c, 'level': l, 'title': t} for c, (l, t) in ISSUES.items()],
-            'limitation': 'Ozon: содержимое карточек пока не загружается — только список товаров.'}
+            'limitation': 'Ozon: документы и срок декларации не проверяются — их нет в характеристиках карточки.' if providers['ozon']['cards']
+                          else 'Карточки Ozon появятся после следующей загрузки каталога Ozon.'}

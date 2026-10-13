@@ -45,6 +45,7 @@ def import_assortment(db, tenant, *, actor_id='system:assortment', archive_demo=
     source_cards = {}
     for account_id,payload in db.execute(select(Job.account_id,Page.payload).join(Job,(Job.id == Page.job_id)&(Job.tenant_id == Page.tenant_id)).where(Page.tenant_id == tenant,Job.kind == 'catalog').order_by(Page.created_at)):
         for raw in payload:
+            if 'attributes' in raw: continue  # Ozon card content, not a listing row
             identities = {str(raw.get('nmID') or raw.get('sku') or '')}
             identities.update(str(source.get('sku')) for source in raw.get('sources',[]) if source.get('sku'))
             for external in identities:

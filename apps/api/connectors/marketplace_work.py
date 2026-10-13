@@ -9,6 +9,10 @@ from .marketplace_sales import WB_SALES, OZON_ACCRUALS, WB_CARDS, OZON_PRODUCTS,
 WB_STOCKS = Method('wb.stocks', 'POST', '/api/analytics/v1/stocks-report/wb-warehouses', 'stocks')
 WB_FINANCE = Method('wb.finance', 'POST', '/api/finance/v1/sales-reports/detailed', 'finance')
 OZON_LIST = Method('ozon.catalog', 'POST', '/v3/product/list', 'catalog')
+# Card content (description, composition, nutrition, video); read-only,
+# verified against the connected account, 2026-10-13.
+OZON_ATTRIBUTES = Method('ozon.attributes', 'POST', '/v4/product/info/attributes', 'catalog')
+ATTRIBUTES_PAGE = 1000
 # WB statistics returns at most ~80 000 rows per response.
 WB_SALES_PAGE = 80000
 OZON_STOCKS = Method('ozon.stocks', 'POST', '/v1/analytics/stocks', 'stocks')
@@ -157,12 +161,24 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
         if checkpoint.get('stage') == 'info':
             data = await client.request(OZON_PRODUCTS, {'product_id': checkpoint['product_ids']})
             rows = response_list(data, 'items')
-            return rows, {'last_id': checkpoint['next_id']}, checkpoint['done']
+            # After the last listing page the card content follows.
+            if checkpoint['done']: return rows, {'stage': 'attributes', 'last_id': ''}, False
+            return rows, {'last_id': checkpoint['next_id']}, False
+        if checkpoint.get('stage') == 'attributes':
+            cursor = checkpoint.get('last_id', '')
+            data = await client.request(OZON_ATTRIBUTES, {'filter': {'visibility': 'ALL'}, 'limit': ATTRIBUTES_PAGE, 'last_id': cursor})
+            rows = response_list(data, 'result')
+            next_id = data.get('last_id') or ''
+            if len(rows) < ATTRIBUTES_PAGE or not next_id: return rows, {'stage': 'attributes', 'last_id': next_id}, True
+            if next_id == cursor: raise ResponseError('pagination_cursor_did_not_advance')
+            return rows, {'stage': 'attributes', 'last_id': next_id}, False
         cursor = checkpoint.get('last_id', '')
         data = await client.request(OZON_LIST, {'filter': {'visibility': 'ALL'}, 'last_id': cursor, 'limit': 1000})
         rows = response_list(data, 'result.items')
         result = data['result']
-        if not rows: return [], checkpoint, True
+        # Ozon returns a last_id on the last page too: the listing ends with an
+        # empty page, and the card content follows.
+        if not rows: return [], {'stage': 'attributes', 'last_id': ''}, False
         product_ids = [str(row['product_id']) for row in rows if row.get('product_id')]
         if len(product_ids) != len(rows): raise ResponseError('missing_product_id')
         next_id = result.get('last_id', '')
