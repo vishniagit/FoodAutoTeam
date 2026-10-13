@@ -90,6 +90,13 @@ def summary(sku_id:str,since:date|None=None,until:date|None=None,user=Depends(re
     item['tasks']=[task_dict(t,db,user) for t in db.scalars(query_visible_tasks(user).where(or_(Task.object_ref==sku_id,Task.object_ref.startswith(sku_id+':',autoescape=True)),Task.status.not_in(('done','cancelled'))))] if 'tasks.read' in permissions(user) else []
     return item
 
+@router.get('/products/{sku_id}/tasks')
+def product_tasks(sku_id:str,user=Depends(require('tasks.read')),db=Depends(db_session)):
+    """Open tasks about the product and those closed in the last 90 days."""
+    from ..services import tasks_v2
+    if not db.scalar(select(SKU.id).where(SKU.tenant_id==user['tenant_id'],SKU.id==sku_id)):raise HTTPException(404,'Товар не найден')
+    return tasks_v2.for_product(db,user,sku_id)
+
 @router.get('/products/{sku_id}/{tab}')
 def product_tab(sku_id:str,tab:Literal['data','channels','sales','stock','history','reviews'],since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
     start,end=read.period(since,until);item=read.product(db,user,sku_id,start,end)

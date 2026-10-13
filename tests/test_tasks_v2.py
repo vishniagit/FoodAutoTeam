@@ -30,3 +30,21 @@ def test_queue_buckets_product_link_and_history(client):
     assert [h['how'] for h in detail['history']]==['создана правилом','закрылась сама: причины больше нет'] and detail['href']==f'/products/{sku_id}/sales'
     # A role sees only its own queue.
     login(client,'buyer');assert all(i['role']=='buyer' for i in client.get('/v2/tasks').json()['items'])
+
+
+def test_product_tasks_include_reviews_and_recently_resolved(client):
+    from apps.api.workspace_models import Review
+    with Session(app.state.engine) as db:
+        sku=db.scalars(select(SKU).where(SKU.tenant_id=='demo')).all()[1]
+        review=Review(tenant_id='demo',source_id='r-test',channel='WB',sku_id=sku.id,text='Плохо',rating=1,status='new',safety_flag=False)
+        db.add(review);db.flush()
+        exception_task(db,'demo','v2.s6',review.id,'Ответить на отзыв 1★','marketplace_manager')
+        exception_task(db,'demo','v2.s3',sku.id,'Продажи упали: '+sku.name,'marketplace_manager')
+        db.flush();resolve_task(db,'demo','v2.s3',sku.id)
+        exception_task(db,'demo','v2.s2','another:acc','Чужой товар','logistician')
+        db.commit();sku_id=sku.id
+    login(client);r=client.get(f'/v2/products/{sku_id}/tasks');assert r.status_code==200,r.text
+    data=r.json()
+    assert [t['source'] for t in data['open']]==['v2.s6'] and data['open'][0]['href']=='/sales/reviews'
+    assert data['closed_total']>=1 and data['closed'][0]['source']=='v2.s3' and data['closed'][0]['closed_how']=='сама: причины больше нет'
+    assert client.get('/v2/products/missing/tasks').status_code==404

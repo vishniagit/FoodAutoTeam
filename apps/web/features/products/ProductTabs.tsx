@@ -76,6 +76,13 @@ export function ProductEconomics({id}:{id:string}){const user=useSession();const
    {finance&&<><div><dt>Себестоимость</dt><dd>{p.cost?money(p.cost):'—'}</dd></div><div className="fat-econ-result"><dt>Прибыль с 1 шт.</dt><dd>{p.profit?<strong className={Number(p.profit)<0?'fat-negative':''}>{money(p.profit)}</strong>:'укажите себестоимость'}{p.margin!==null&&p.margin!==undefined&&<small>маржа {number(p.margin)} %</small>}</dd></div></>}
   </dl></section>)}</div></>;}
 type Rating={average:string|null;count:number;distribution:Record<string,number>;waiting:number;latest:{id:string;rating:number;text:string;day:string;channel:string;safety_flag:boolean}[]};
+type TaskRow={id:string;title:string;source_name:string;due_at:string;bucket:string|null;overdue_days:number;href:string|null;link_label:string|null;closed_at?:string;closed_how?:string|null;status:string};
+// Open tasks about the product, and what was resolved lately: the product's recent problems.
+function ProductTasks({id}:{id:string}){const query=useQuery({queryKey:['product-tasks',id],queryFn:()=>api<{open:TaskRow[];closed:TaskRow[];closed_total:number;days:number}>('/v2/products/'+id+'/tasks')});
+ return <section className="fat-panel"><h2>Задачи по товару</h2>{query.isPending?<Skeleton/>:query.error||!query.data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:<>
+  {query.data.open.length?<ul className="fat-list">{query.data.open.map(t=><li key={t.id}><Link href={'/tasks/'+t.id}>{t.title}</Link><small>{t.source_name} · {t.bucket==='overdue'?<span className="fat-negative">{t.overdue_days?`просрочена на ${t.overdue_days} дн.`:'просрочена сегодня'}</span>:'срок '+timestamp(t.due_at)}{t.href&&<> · <Link href={t.href}>{t.link_label}</Link></>}</small></li>)}</ul>:<p className="fat-muted">Открытых задач сейчас нет.</p>}
+  {query.data.closed.length>0&&<details><summary>Решено за {query.data.days} дней: {query.data.closed_total}</summary><ul className="fat-list">{query.data.closed.map(t=><li key={t.id}><Link href={'/tasks/'+t.id}>{t.title}</Link><small>{t.status==='done'?'закрыта':'отменена'} {timestamp(t.closed_at)}{t.closed_how?' · '+t.closed_how:''}</small></li>)}</ul>{query.data.closed_total>query.data.closed.length&&<small className="fat-muted">Показаны последние {query.data.closed.length}.</small>}</details>}
+ </>}</section>;}
 export function ProductOverview({p}:{p:Product}){const user=useSession();const reviews=user.permissions.includes('reviews.read');
  const sales=useQuery({queryKey:['product-tab',p.id,'sales-weeks'],queryFn:()=>api<{weeks:Week[]}>('/v2/products/'+p.id+'/sales')});
  const stock=useQuery({queryKey:['product-tab',p.id,'stock-view'],queryFn:()=>api<Stock>('/v2/products/'+p.id+'/stock')});
@@ -90,5 +97,5 @@ export function ProductOverview({p}:{p:Product}){const user=useSession();const r
   {reviews&&<section className="fat-panel"><h2>Оценка покупателей</h2>{rating.isPending?<Skeleton/>:rating.data?.average?<><p className="fat-overview-line"><strong>{number(rating.data.average)} ★</strong> за 30 дней · {number(rating.data.count)} отзывов{rating.data.waiting>0&&<> · <Link href="/sales/reviews">ждут ответа: {rating.data.waiting}</Link></>}</p>
    <ul className="fat-rating-bars">{[5,4,3,2,1].map(n=>{const c=rating.data!.distribution[String(n)]??0;return <li key={n}><span>{n} ★</span><i style={{width:(rating.data!.count?c*100/rating.data!.count:0)+'%'}} className={n<=3?'fat-bar-bad':''}/><small>{c}</small></li>;})}</ul>
    {rating.data.latest.filter(r=>r.rating<=3).map(r=><blockquote key={r.id} className="fat-quote">{'★'.repeat(r.rating)} · {short(r.day)}{r.safety_flag&&' · безопасность продукта'}<br/>{r.text}</blockquote>)}</>:<p className="fat-muted">Отзывов за 30 дней нет.</p>}</section>}
-  <section className="fat-panel"><h2>Задачи по товару</h2><ul className="fat-list">{p.tasks?.map(t=><li key={t.id}><Link href={'/tasks/'+t.id}>{t.title}</Link></li>)}</ul>{!p.tasks?.length&&<p className="fat-muted">Открытых задач сейчас нет.</p>}</section>
+  {user.permissions.includes('tasks.read')&&<ProductTasks id={p.id}/>}
  </div>;}

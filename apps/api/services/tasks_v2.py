@@ -2,7 +2,7 @@
 and the screen each task is about, and the task's own history."""
 from datetime import timedelta
 from zoneinfo import ZoneInfo
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from ..models import SKU, Task, now
 from ..security import ROLES
 from ..marketplace_work_models import MarketplaceOffer as Offer
@@ -107,6 +107,18 @@ def happened(fact):
     return 'закрылась сама: причины больше нет' if fact.to_status == 'done' else 'изменило правило'
 
 
+def closing(db, tenant, tasks, items):
+    """When and how each closed task closed: its latest status change."""
+    last = {}
+    for f in db.scalars(select(Transition).where(Transition.tenant_id == tenant, Transition.kind == 'status_changed',
+            Transition.task_id.in_([t.id for t in tasks])).order_by(Transition.new_version)):
+        last[f.task_id] = f
+    for i, t in zip(items, tasks):
+        f = last.get(t.id)
+        i['closed_at'] = utc(f.event_at if f else t.updated_at).isoformat()
+        i['closed_how'] = None if not f else 'вручную' if f.mode == 'manual' else 'сама: причины больше нет' if f.to_status == 'done' else 'правилом'
+
+
 def queue(db, user, *, closed=False):
     at = utc(now())
     query = query_visible_tasks(user)
@@ -119,16 +131,7 @@ def queue(db, user, *, closed=False):
     tasks = tasks[:LIMIT]
     skus, refs, staff = lookups(db, user['tenant_id'], tasks)
     items = [item(db, user, t, at, skus, refs, staff) for t in tasks]
-    if closed:
-        # Who closed it: the latest status change of each task.
-        last = {}
-        for f in db.scalars(select(Transition).where(Transition.tenant_id == user['tenant_id'], Transition.kind == 'status_changed',
-                Transition.task_id.in_([t.id for t in tasks])).order_by(Transition.new_version)):
-            last[f.task_id] = f
-        for i, t in zip(items, tasks):
-            f = last.get(t.id)
-            i['closed_at'] = utc(f.event_at if f else t.updated_at).isoformat()
-            i['closed_how'] = None if not f else 'вручную' if f.mode == 'manual' else 'сама: причины больше нет' if f.to_status == 'done' else 'правилом'
+    if closed: closing(db, user['tenant_id'], tasks, items)
     return {'items': items, 'closed': closed, 'more': more, 'closed_days': CLOSED_DAYS,
             'buckets': {b: sum(1 for i in items if i['bucket'] == b) for b in BUCKETS},
             'roles': tally(items, 'role'), 'sources': tally(items, 'source')}
@@ -143,3 +146,21 @@ def detail(db, user, task):
                           'how': happened(f)} for f in facts]
     result['object_ref'] = task.object_ref
     return result
+
+
+def for_product(db, user, sku_id, days=90, shown=10):
+    """Open tasks about a product and those closed lately: its reference starts with
+    the product id, or names one of its cards or reviews."""
+    tenant, at = user['tenant_id'], utc(now())
+    cards = [e for e, in db.execute(select(Offer.external_sku).where(Offer.tenant_id == tenant, Offer.sku_id == sku_id))]
+    reviews = [r for r, in db.execute(select(Review.id).where(Review.tenant_id == tenant, Review.sku_id == sku_id))]
+    refs = {sku_id, *cards, *('ozon:'+c for c in cards), *reviews}
+    about = or_(Task.object_ref.in_(refs), Task.object_ref.startswith(sku_id+':', autoescape=True))
+    tasks = list(db.scalars(query_visible_tasks(user).where(about, or_(Task.status.in_(ACTIVE), Task.updated_at >= at-timedelta(days=days)))
+                            .order_by(Task.due_at, Task.id).limit(LIMIT)))
+    skus, refs, staff = lookups(db, tenant, tasks)
+    active = [t for t in tasks if t.status in ACTIVE]
+    done = sorted((t for t in tasks if t.status in CLOSED), key=lambda t: utc(t.updated_at), reverse=True)
+    closed = [item(db, user, t, at, skus, refs, staff) for t in done[:shown]]
+    closing(db, tenant, done[:shown], closed)
+    return {'open': [item(db, user, t, at, skus, refs, staff) for t in active], 'closed': closed, 'closed_total': len(done), 'days': days}
