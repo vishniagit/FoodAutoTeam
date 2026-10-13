@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from ..models import SKU
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplacePage as Page, MarketplaceJob as Job
+from ..connectors.marketplace_work import content_row
 from .catalog_code_reservation import canonical_code, guard_codes, writer_lease
 from .operations import claim, resolve_task
 from .audit import log
@@ -45,7 +46,7 @@ def import_assortment(db, tenant, *, actor_id='system:assortment', archive_demo=
     source_cards = {}
     for account_id,payload in db.execute(select(Job.account_id,Page.payload).join(Job,(Job.id == Page.job_id)&(Job.tenant_id == Page.tenant_id)).where(Page.tenant_id == tenant,Job.kind == 'catalog').order_by(Page.created_at)):
         for raw in payload:
-            if 'attributes' in raw: continue  # Ozon card content, not a listing row
+            if content_row(raw): continue  # Ozon card content, not a listing row
             identities = {str(raw.get('nmID') or raw.get('sku') or '')}
             identities.update(str(source.get('sku')) for source in raw.get('sources',[]) if source.get('sku'))
             for external in identities:

@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceJob as Job, MarketplacePage as Page, MarketplaceOffer as Offer
 from ..models import SKU
+from ..connectors.marketplace_work import content_row
 from .marketplace_reports import today as moscow_today
 
 # Characteristics a food card must have; any one name of a group is enough.
@@ -38,6 +39,8 @@ OZON_REQUIRED = [
 ]
 OZON_DESCRIPTION, OZON_RICH, OZON_VIDEO = 4191, 11254, (21841, 21845)
 NO_NUTRITION = ('Вода питьевая',)
+# Below this Ozon's content score is shown as needing work.
+LOW_RATING = 60
 
 
 def latest_rows(db, tenant, provider):
@@ -62,10 +65,26 @@ def ozon_cards(db, tenant):
     for account, updated, rows in latest_rows(db, tenant, 'ozon'):
         content = {row['id']: row for row in rows if 'attributes' in row}
         if not content: continue
+        scores = {str(row.get('sku')): row for row in rows if 'groups' in row}
         for row in rows:
-            if 'attributes' in row or row.get('is_archived') or not row.get('sku'): continue
-            cards[(account.id, str(row['sku']))] = (row, content.get(row.get('id')) or {}, updated)
+            if content_row(row) or row.get('is_archived') or not row.get('sku'): continue
+            cards[(account.id, str(row['sku']))] = (row, content.get(row.get('id')) or {}, scores.get(str(row['sku'])), updated)
     return cards
+
+
+def field(name):
+    """Ozon field names as a manager reads them: «Озон.Видео: ссылка» → «Видео»."""
+    return re.sub(r'^Озон\.|: ссылка$|^#| JSON$', '', name).strip()
+
+
+def score(row):
+    """Ozon's content score: total and per group, with the fields Ozon asks to fill."""
+    if not row: return None
+    groups = [{'key': g.get('key'), 'name': g.get('name'), 'rating': g.get('rating'), 'weight': g.get('weight'),
+               'improve': list(dict.fromkeys(field(a.get('name')) for a in g.get('improve_attributes') or [] if a.get('name')))} for g in row.get('groups') or []]
+    # Points the card would gain if the group reached 100.
+    for g in groups: g['gain'] = round((100-(g['rating'] or 0))*(g['weight'] or 0)/100, 1)
+    return {'rating': row.get('rating'), 'groups': sorted(groups, key=lambda g: -g['gain'])}
 
 
 def parse_day(value):
@@ -159,16 +178,19 @@ def audit(db, user):
         add('wb', account_id, nm, updated, issues, photos, length, name=card.get('title'), code=card.get('vendorCode') or '',
             subject=card.get('subjectName') or '', photo_url=((card.get('photos') or [{}])[0]).get('c246x328'), video=bool(card.get('video')),
             url=f'https://www.wildberries.ru/catalog/{nm}/detail.aspx')
-    for (account_id, sku_code), (row, content, updated) in ozon_cards(db, tenant).items():
+    for (account_id, sku_code), (row, content, rating, updated) in ozon_cards(db, tenant).items():
         issues, photos, length = check_ozon(row, content)
-        add('ozon', account_id, sku_code, updated, issues, photos, length, name=row.get('name'), code=row.get('offer_id') or '',
+        add('ozon', account_id, sku_code, updated, issues, photos, length, name=row.get('name'), code=row.get('offer_id') or '', content_rating=score(rating),
             subject='', photo_url=(row.get('primary_image') or [None])[0] or ((row.get('images') or [None])[0]),
             video=not any(i[0] == 'no_video' for i in issues), url=f'https://www.ozon.ru/product/{sku_code}/')
     # Cards that sell first; within that, the most serious problems first.
     items.sort(key=lambda i: (-(i['errors'] > 0), -(i['warnings'] > 0), -i['units_week'], i['name']))
     summary = {code: sum(1 for i in items if any(p['code'] == code for p in i['issues'])) for code in ISSUES}
+    rated = [i['content_rating']['rating'] for i in items if i.get('content_rating') and i['content_rating']['rating'] is not None]
     providers = {p: {'cards': sum(1 for i in items if i['provider'] == p), 'clean': sum(1 for i in items if i['provider'] == p and not i['errors'] and not i['warnings']),
                      'loaded_at': loaded.get(p)} for p in ('wb', 'ozon')}
+    providers['ozon']['content_rating'] = round(sum(rated)/len(rated), 1) if rated else None
+    providers['ozon']['low_rating'] = sum(1 for r in rated if r < LOW_RATING)
     return {'loaded_at': max(loaded.values()) if loaded else None, 'items': items, 'summary': summary, 'cards': len(items), 'providers': providers,
             'clean': sum(1 for i in items if not i['errors'] and not i['warnings']),
             'issues': [{'code': c, 'level': l, 'title': t} for c, (l, t) in ISSUES.items()],

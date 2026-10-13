@@ -11,7 +11,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 from ..models import SKU, now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceStream as Stream, MarketplaceJob as Job, MarketplacePage as Page, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceExpenseImport as ExpenseImport
-from ..connectors.marketplace_work import CONTRACTS, fetch_page, request_interval
+from ..connectors.marketplace_work import CONTRACTS, content_row, fetch_page, request_interval
 from ..connectors.marketplace_sales import configured
 from ..connectors.http import ConnectorError, RateLimitError, ResponseError
 from . import marketplace_reports as legacy
@@ -228,7 +228,7 @@ def finish_capture(db, job, account):
             if account.provider == 'wb':
                 upsert_offer(db, account, raw.get('nmID'), str(raw.get('vendorCode') or ''), str(raw.get('title') or ''),
                     sorted({str(code) for size in raw.get('sizes', []) for code in size.get('skus', [])}), authoritative=True)
-            elif 'attributes' in raw: continue  # Ozon card content, read by the content audit
+            elif content_row(raw): continue  # Ozon card content, read by the content audit
             else:
                 identities = {str(raw['sku'])} if raw.get('sku') else set()
                 identities.update(str(source['sku']) for source in raw.get('sources', []) if source.get('sku'))

@@ -13,6 +13,15 @@ OZON_LIST = Method('ozon.catalog', 'POST', '/v3/product/list', 'catalog')
 # verified against the connected account, 2026-10-13.
 OZON_ATTRIBUTES = Method('ozon.attributes', 'POST', '/v4/product/info/attributes', 'catalog')
 ATTRIBUTES_PAGE = 1000
+# Ozon's own content score per SKU with what to fill; read-only, verified 2026-10-13.
+OZON_RATING = Method('ozon.content_rating', 'POST', '/v1/product/rating-by-sku', 'catalog')
+RATING_PAGE = 100
+
+
+def content_row(raw):
+    """Ozon catalog pages also hold card attributes and content scores; they
+    are not listing rows and create no offers."""
+    return 'attributes' in raw or 'groups' in raw
 # WB statistics returns at most ~80 000 rows per response.
 WB_SALES_PAGE = 80000
 OZON_STOCKS = Method('ozon.stocks', 'POST', '/v1/analytics/stocks', 'stocks')
@@ -169,9 +178,17 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
             data = await client.request(OZON_ATTRIBUTES, {'filter': {'visibility': 'ALL'}, 'limit': ATTRIBUTES_PAGE, 'last_id': cursor})
             rows = response_list(data, 'result')
             next_id = data.get('last_id') or ''
-            if len(rows) < ATTRIBUTES_PAGE or not next_id: return rows, {'stage': 'attributes', 'last_id': next_id}, True
+            skus = checkpoint.get('skus', [])+[row['sku'] for row in rows if isinstance(row.get('sku'), int) and row['sku'] > 0 and not row.get('is_archived')]
+            # The content score is requested for the SKUs seen in the attributes.
+            if len(rows) < ATTRIBUTES_PAGE or not next_id:
+                return rows, {'stage': 'rating', 'skus': skus, 'offset': 0}, not skus
             if next_id == cursor: raise ResponseError('pagination_cursor_did_not_advance')
-            return rows, {'stage': 'attributes', 'last_id': next_id}, False
+            return rows, {'stage': 'attributes', 'last_id': next_id, 'skus': skus}, False
+        if checkpoint.get('stage') == 'rating':
+            skus, offset = checkpoint['skus'], checkpoint.get('offset', 0)
+            data = await client.request(OZON_RATING, {'skus': skus[offset:offset+RATING_PAGE]})
+            rows = response_list(data, 'products')
+            return rows, {'stage': 'rating', 'skus': skus, 'offset': offset+RATING_PAGE}, offset+RATING_PAGE >= len(skus)
         cursor = checkpoint.get('last_id', '')
         data = await client.request(OZON_LIST, {'filter': {'visibility': 'ALL'}, 'last_id': cursor, 'limit': 1000})
         rows = response_list(data, 'result.items')

@@ -390,8 +390,13 @@ def test_full_catalog_uses_all_visibility_and_persistent_info_step():
     assert asyncio.run(fetch_page('ozon','catalog',DAY,DAY,{'last_id':'cursor'},client=empty))==([],{'stage':'attributes','last_id':''},False)
     content=FakeClient({'result':[{'id':123,'sku':42,'attributes':[]}],'total':1,'last_id':'next'})
     rows,next_cursor,done=asyncio.run(fetch_page('ozon','catalog',DAY,DAY,next_cursor,client=content))
-    assert done and rows[0]['attributes']==[] and content.calls[0][0]=='/v4/product/info/attributes'
+    assert not done and rows[0]['attributes']==[] and content.calls[0][0]=='/v4/product/info/attributes'
     assert content.calls[0][1]=={'filter':{'visibility':'ALL'},'limit':1000,'last_id':''}
+    # Then Ozon's content score for the SKUs seen, 100 per request.
+    assert next_cursor=={'stage':'rating','skus':[42],'offset':0}
+    rating=FakeClient({'products':[{'sku':42,'rating':55,'groups':[]}]})
+    rows,next_cursor,done=asyncio.run(fetch_page('ozon','catalog',DAY,DAY,next_cursor,client=rating))
+    assert done and rows[0]['rating']==55 and rating.calls[0]==('/v1/product/rating-by-sku',{'skus':[42]})
 
 
 def test_source_coverage_checks_all_calendar_days():
@@ -616,13 +621,18 @@ def test_content_audit_checks_ozon_cards(client,monkeypatch):
              {'id':20,'sku':202,'images':[],'attributes':attrs(**{'4191':'коротко','8050':'вода'}),'complex_attributes':[],'height':0,'depth':0,'width':0,'weight':0},
              {'id':30,'sku':303,'images':['i']*2,'primary_image':'p','attributes':attrs(**{'8050':'вода','7578':'365','8163':'500','11254':'{}'}),'complex_attributes':[],**size}]
     for row in content:row['attributes']=[{**a,'id':int(a['id'])} for a in row['attributes']]
-    finish(capture(client,accounts['ozon'],'catalog'),listing+content)
+    scores=[{'sku':202,'rating':12,'groups':[{'key':'media','name':'Медиа','rating':10,'weight':45,'improve_attributes':[{'id':4195,'name':'Изображения'}]},
+                                            {'key':'text','name':'Текстовое описание','rating':0,'weight':25,'improve_attributes':[{'id':4191,'name':'Аннотация'}]}]},
+            {'sku':101,'rating':90,'groups':[]}]
+    finish(capture(client,accounts['ozon'],'catalog'),listing+content+scores)
     with Session(app.state.engine) as db:
         # Content rows are not catalog offers.
         assert sorted(db.scalars(select(Offer.external_sku).where(Offer.account_id==accounts['ozon']['id'])))==['101','202','303','404']
     data=client.get('/v2/products/content-audit').json()
     by={i['external_id']:i for i in data['items']}
-    assert set(by)=={'101','202','303'} and data['providers']['ozon']=={'cards':3,'clean':1,'loaded_at':data['providers']['ozon']['loaded_at']}
+    assert set(by)=={'101','202','303'} and {k:v for k,v in data['providers']['ozon'].items() if k!='loaded_at'}=={'cards':3,'clean':1,'content_rating':51.0,'low_rating':1}
+    assert by['303']['content_rating'] is None and by['202']['content_rating']['rating']==12
+    assert by['202']['content_rating']['groups'][0]=={'key':'media','name':'Медиа','rating':10,'weight':45,'improve':['Изображения'],'gain':40.5}
     assert by['101']['issues']==[] and by['101']['photos']==7 and by['101']['video'] and by['101']['url']=='https://www.ozon.ru/product/101/' and by['101']['ref']=='ozon:101'
     codes={x['code']:x for x in by['202']['issues']}
     assert set(codes)=={'no_photos','short_description','missing_fields','moderation','dimensions','no_video'}
