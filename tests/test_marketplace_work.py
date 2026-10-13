@@ -847,3 +847,26 @@ def test_saved_page_resets_attempts_so_backoff_counts_failures_only(client,monke
         assert job.status=='retry' and job.attempts==1 and (service.instant(job.next_attempt_at)-now()).total_seconds()<120
         # A single network error is not yet a task for the administrator.
         assert not db.scalar(select(Task).where(Task.source=='marketplace_sync',Task.status!='done'))
+
+
+def test_s13_flags_streams_with_errors_and_streams_gone_quiet(client,monkeypatch):
+    accounts=setup(client,monkeypatch)
+    from apps.api.workspace_v2_models import WorkspaceSignalRule as Rule
+    from apps.api.services.workspace_signals import run
+    with Session(app.state.engine) as db:
+        streams={(a.provider,s.kind):s for s,a in db.execute(select(Stream,Account).join(Account,Account.id==Stream.account_id))}
+        for s in streams.values():s.enabled=True;s.error=None;s.last_success_at=now()
+        # Never loaded, with an error; and a one-off error after a fresh success.
+        streams['wb','sales'].error='Ключ отклонён';streams['wb','sales'].last_success_at=None
+        streams['ozon','prices'].error='Нет связи с API площадки.'
+        # Loaded yesterday, hourly: the loader stopped without recording an error.
+        streams['ozon','stocks'].last_success_at=now()-timedelta(days=1)
+        rule=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S13'))
+        if rule is None:rule=Rule(tenant_id='demo',code='S13',mode='active',config={});db.add(rule)
+        rule.mode='active';db.flush()
+        assert run(db,rule)['created']==2
+        titles=sorted(t.title for t in db.scalars(select(Task).where(Task.source=='marketplace_sync',Task.status!='done')))
+        assert titles[0].startswith('Загрузка OZON · остатки не обновлялась с') and titles[1]=='Исправить загрузку WB · продажи: Ключ отклонён'
+        streams['ozon','stocks'].last_success_at=now();db.flush()
+        assert run(db,rule)['closed']==1
+        db.rollback()

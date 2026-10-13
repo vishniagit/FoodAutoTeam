@@ -134,13 +134,24 @@ def candidates(db,rule,instant):
                 provider=accounts_by_id[o.account_id].provider.upper() if o.account_id in accounts_by_id else ''
                 active[o.id]=f'Сопоставить товар {provider}: {o.name or o.article or o.external_sku}'
     elif code=='S13':
+        from .settings_v2 import KINDS, stream_state
+        from ..connectors.marketplace_work import CONTRACTS
         accounts={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
-        kinds={'sales':'продажи','stocks':'остатки','finance':'финансы','catalog':'каталог'}
+        latest={}
+        for stream_id,status in db.execute(select(Job.stream_id,Job.status).where(Job.tenant_id==tenant).order_by(Job.created_at)):latest[stream_id]=status
         for s in db.scalars(select(Stream).where(Stream.tenant_id==tenant)):
             known.add(s.id)
-            if s.error:
-                provider=accounts[s.account_id].provider.upper() if s.account_id in accounts else ''
-                active[s.id]=f'Исправить загрузку {provider} · {kinds.get(s.kind,s.kind)}: {s.error}'
+            provider=accounts[s.account_id].provider if s.account_id in accounts else ''
+            name=f'{provider.upper()} · {KINDS.get(s.kind,s.kind).lower()}'
+            state=stream_state(s,(provider,s.kind) in CONTRACTS,instant)
+            # An error needs a person when the load never worked, has stopped
+            # for long, or ended for good; a single timeout or 429 retries itself.
+            if s.error and (state in ('error','stale') or latest.get(s.id)=='failed'):
+                active[s.id]=f'Исправить загрузку {name}: {s.error}'
+            # A stream that loaded before and has gone quiet without an error:
+            # the loader itself stopped (schema not upgraded, cron down).
+            elif not s.error and s.last_success_at and state=='stale':
+                active[s.id]=f'Загрузка {name} не обновлялась с {utc(s.last_success_at).astimezone(ZoneInfo("Europe/Moscow")):%d.%m %H:%M} — проверьте фоновую загрузку'
     return active,known
 
 
