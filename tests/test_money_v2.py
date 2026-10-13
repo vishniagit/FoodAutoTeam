@@ -78,6 +78,23 @@ def test_finance_breaks_down_ozon_fees_and_marks_wb_gaps(client):
     assert client.patch('/v2/products/'+sku+'/cost',json={'version':r.json()['version'],'cost':'1'}).status_code==403
 
 
+def test_finance_counts_wb_ad_spend_once_ads_are_loaded(client):
+    end=moscow_today();start=end-timedelta(days=29)
+    sku=seed([('wb','sales','123',end,'sale',Decimal(1000),1,{'forPay':700})],start,end)
+    with Session(app.state.engine) as db:
+        a=db.scalar(select(Offer.account_id).where(Offer.external_sku=='123'))
+        job=Job(tenant_id='demo',account_id=a,stream_id='synthetic',kind='ads',since=start,until=end,status='done',next_attempt_at=now());db.add(job);db.flush()
+        db.add(Fact(tenant_id='demo',account_id=a,kind='ads',source_id='11:x:123',external_sku='123',day=end,category='11',amount=Decimal(200),quantity=1,raw={},payload_hash='0'*64,job_id=job.id))
+        db.commit()
+    login(client);data=client.get('/v2/finance/overview').json()
+    wb=next(p for p in data['providers'] if p['provider']=='wb')
+    # Ad spend is an expense line of WB and of the product; logistics stay unknown.
+    assert {l['key']:Decimal(l['amount']) for l in wb['lines']}=={'commission':-300,'ads':-200} and Decimal(wb['payout'])==500
+    assert {u['key'] for u in wb['unknown']}=={'logistics','storage','penalties'} and 'реклам' in wb['source']
+    assert Decimal(next(p for p in data['products'] if p['id']==sku)['payout'])==500
+    gap=next(g for g in data['gaps'] if g['key']=='access:wb')
+    assert gap['description'].endswith('Учтены комиссия из продаж и реклама.')
+
 def test_payout_periods_half_month_for_ozon_and_weeks_for_wb(client):
     from apps.api.services.payouts_v2 import period_of
     from datetime import date

@@ -221,6 +221,16 @@ def finance(db, user, since, until):
                 item['units'] += sign*abs(quantity or 0)*factor(account, external); item['revenue'] += gross; item['payout'] += paid
                 item['fees'] += paid-gross; item['fees_complete'] = False
                 revenue += gross; payout += paid; lines['commission'] += paid-gross
+            # Ad spend from the ads stream, once it has loaded: an expense of the product.
+            if db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.account_id == account.id, Job.kind == 'ads', Job.status == 'done').limit(1)):
+                unknown.remove('ads'); source = 'продажи (к перечислению) и расход на рекламу'
+                for external, spend in db.execute(select(Fact.external_sku, Fact.amount).where(
+                        Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'ads', Fact.day >= since, Fact.day <= until)):
+                    spend = abs(spend or ZERO)
+                    if not spend: continue
+                    item = product(account, external)
+                    item['payout'] -= spend; item['fees'] -= spend
+                    payout -= spend; lines['ads'] -= spend
         ok = complete(db, tenant, account.id, kind, since, until)
         providers.append({'provider': account.provider, 'label': account.label, 'name': PROVIDERS.get(account.provider, account.provider),
                           'source': source, 'complete': ok, 'revenue': str(revenue), 'payout': str(payout), 'fees': str(payout-revenue),
@@ -259,7 +269,7 @@ def finance(db, user, since, until):
     for p in providers:
         if p['unknown']:
             gaps.append({'key': 'access:'+p['provider'], 'title': f'{p["name"]}: нет финансового отчёта',
-                         'description': 'Логистика, хранение, реклама и штрафы не загружены — токену не хватает прав «Финансы» и «Аналитика». Сейчас учтена только комиссия из продаж.', 'href': '/settings/integrations'})
+                         'description': ', '.join(u['label'] for u in p['unknown']).capitalize()+' не загружены — ключу WB не хватает категории «Финансы». Учтены комиссия из продаж'+(' и реклама.' if 'реклам' in p['source'] else '.'), 'href': '/settings/integrations'})
         if not p['complete']:
             gaps.append({'key': 'period:'+p['provider'], 'title': f'{p["name"]}: данные за период загружены не полностью',
                          'description': 'Часть дней ещё не загружена — суммы могут быть меньше фактических.', 'href': '/settings/integrations'})
