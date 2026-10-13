@@ -55,6 +55,8 @@ def overview(db, user):
         revenue[k] = revenue.get(k, Decimal(0))+abs(amount or 0)
     items = []
     for p in products.values():
+        # Only what advertised or sold from ads this week; last week stays in totals.
+        if not p['spend'] and not p['orders']: continue
         sku = skus.get(p['key'])
         r = revenue.get(p['key'], Decimal(0))
         items.append({'id': p['key'] if sku else None, 'name': sku.name if sku else p['name'] or 'WB '+', '.join(sorted(p['nm_ids'])),
@@ -62,21 +64,21 @@ def overview(db, user):
                       'spend': str(p['spend'].quantize(Decimal('1'))), 'spend_before': str(p['spend_before'].quantize(Decimal('1'))),
                       'views': p['views'], 'clicks': p['clicks'], 'ctr': share(Decimal(p['clicks']), Decimal(p['views'])),
                       'cpc': str((p['spend']/p['clicks']).quantize(Decimal('.1'))) if p['clicks'] else None,
-                      'orders': p['orders'], 'cpo': str((p['spend']/p['orders']).quantize(Decimal('1'))) if p['orders'] else None,
+                      'orders': p['orders'], 'cpo': str((p['spend']/p['orders']).quantize(Decimal('1'))) if p['orders'] and p['spend'] else None,
                       'ads_revenue': str(p['ads_revenue'].quantize(Decimal('1'))), 'revenue': str(r.quantize(Decimal('1'))),
                       'drr': share(p['spend'], r), 'campaigns': sorted(p['campaigns'])})
     items.sort(key=lambda i: -Decimal(i['spend']))
     campaign_list = [{**c, 'spend': str(c['spend'].quantize(Decimal('1'))), 'spend_before': str(c['spend_before'].quantize(Decimal('1'))),
                       'ads_revenue': str(c['ads_revenue'].quantize(Decimal('1'))), 'products': len(c['products']),
-                      'cpo': str((c['spend']/c['orders']).quantize(Decimal('1'))) if c['orders'] else None,
-                      'drr_ads': share(c['spend'], c['ads_revenue'])} for c in campaigns.values()]
+                      'cpo': str((c['spend']/c['orders']).quantize(Decimal('1'))) if c['orders'] and c['spend'] else None,
+                      'drr_ads': share(c['spend'], c['ads_revenue'])} for c in campaigns.values() if c['spend'] or c['orders']]
     campaign_list.sort(key=lambda c: -Decimal(c['spend']))
     spend = sum((Decimal(i['spend']) for i in items), Decimal(0))
     total_revenue = sum(revenue.values(), Decimal(0))
     return {'since': str(week), 'until': str(end), 'enabled': bool(stream and stream.enabled), 'updated_at': stream.last_success_at if stream else None,
             'error': stream.error if stream else None, 'next_request_at': stream.next_request_at if stream else None, 'items': items, 'campaigns': campaign_list,
             'days': [{**d, 'spend': str(d['spend'].quantize(Decimal('1')))} for d in sorted(days.values(), key=lambda d: d['day'])],
-            'summary': {'spend': str(spend.quantize(Decimal('1'))), 'spend_before': str(sum((Decimal(i['spend_before']) for i in items), Decimal(0)).quantize(Decimal('1'))),
+            'summary': {'spend': str(spend.quantize(Decimal('1'))), 'spend_before': str(sum((p['spend_before'] for p in products.values()), Decimal(0)).quantize(Decimal('1'))),
                         'revenue': str(total_revenue.quantize(Decimal('1'))), 'drr': share(spend, total_revenue),
                         'orders': sum(i['orders'] for i in items), 'campaigns': sum(1 for c in campaign_list if Decimal(c['spend']) > 0)},
             'limitation': 'Реклама Ozon загружается через отдельный ключ Ozon Performance — его пока нет.'}

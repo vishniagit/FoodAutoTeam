@@ -30,7 +30,7 @@ export function Ads(){const user=useSession(),path=usePathname();const [view,set
  if(!d.days.length)return <>{header}<Tabs active={path} items={tabs}/>{d.error&&<p className="fat-notice">{d.error.includes('ограничила запросы')?`WB ограничил запросы рекламы. Следующая попытка — ${timestamp(d.next_request_at)}.`:d.error}</p>}<EmptyState title="Статистика рекламы ещё не загружена" description={d.enabled?'Поток «Реклама» загружает статистику раз в сутки; WB отдаёт её не чаще раза в час, первая загрузка займёт до двух часов.':'Включите поток «Реклама» в подключениях.'} href="/settings/integrations" label="Подключения"/></>;
  const flagged=d.items.filter(costly);
  return <>{header}<Tabs active={path} items={tabs}/>
- <p className="fat-notice">Неделя {short(d.since)} — {short(d.until)}. {d.limitation} Обновлено: {timestamp(d.updated_at)}.</p>
+ <p className="fat-notice">Неделя {short(d.since)} — {short(d.until)}: {d.limitation} Обновлено: {timestamp(d.updated_at)}.</p>
  <div className="fat-kpis">
   <article className="fat-kpi fat-kpi-main"><span>Расход на рекламу за неделю</span><strong>{money(s.spend)}</strong><small><Delta value={change(s.spend,s.spend_before)} inverse/> к прошлой неделе · кампаний: {s.campaigns}</small></article>
   <article className={'fat-kpi'+(s.drr&&Number(s.drr)>=DRR?' fat-kpi-alert':'')}><span>ДРР по WB</span><strong>{s.drr?number(s.drr)+' %':'—'}</strong><small>реклама к выручке WB {money(s.revenue)}</small></article>

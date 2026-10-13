@@ -21,9 +21,12 @@ def period(since=None, until=None):
 
 
 def source_status(db, tenant):
+    # A stream with no verified source contract (Ozon reviews, questions and
+    # ads; the WB-only funnel) can never load and is not shown as pending.
+    from ..connectors.marketplace_work import CONTRACTS
     rows = db.execute(select(Stream,Account).join(Account,and_(Account.id == Stream.account_id,Account.tenant_id == Stream.tenant_id)).where(Stream.tenant_id == tenant).order_by(Account.provider,Stream.kind)).all()
     return [{'id':s.id,'provider':a.provider,'account':a.label,'kind':s.kind,'enabled':s.enabled,'last_success_at':s.last_success_at,
-             'status':'error' if s.error else 'ready' if s.last_success_at else 'pending','has_error':bool(s.error)} for s,a in rows]
+             'status':'error' if s.error else 'ready' if s.last_success_at else 'pending','has_error':bool(s.error)} for s,a in rows if (a.provider,s.kind) in CONTRACTS]
 
 
 def metrics(db, tenant, ids, since, until):

@@ -817,3 +817,13 @@ def test_wb_funnel_week_against_week_and_drop_causes(client,monkeypatch):
     finish(capture(client,accounts['wb'],'funnel'),[])
     with Session(app.state.engine) as db:assert by_product(db,'demo')=={}
     login(client);assert client.get('/v2/products/'+sku+'/sales').json()['funnel'] is None
+
+
+def test_status_hides_streams_that_can_never_load(client,monkeypatch):
+    from apps.api.connectors.marketplace_work import CONTRACTS
+    setup(client,monkeypatch)
+    r=client.get('/v2/integrations/status');assert r.status_code==200,r.text
+    shown={(i['provider'],i['kind']) for i in r.json()['items']}
+    # Ozon reviews, questions and ads need subscriptions or keys the site lacks.
+    assert ('wb','questions') in shown and ('wb','funnel') in shown and not shown-set(CONTRACTS)
+    assert ('ozon','reviews') not in shown and ('ozon','ads') not in shown and ('ozon','funnel') not in shown
