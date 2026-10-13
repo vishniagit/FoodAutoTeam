@@ -1,7 +1,8 @@
 'use client';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge} from '../../ui';
+import {Badge,Button} from '../../ui';
+import {ProductTaskDialog} from './ProductTask';
 import type {Product} from './types';
 type Kinds={total:number;kinds:{key:string;label:string;tone:string;count:number}[]};
 // Registry views by open problem: products that rule tasks are about right now.
@@ -20,3 +21,8 @@ export function ProblemBadges({product}:{product:Product}){
 // The registry as filtered on screen, all pages, as CSV for Excel.
 export function ExportLink({q,status,problem,period}:{q:string;status:string;problem:string;period:string}){
  return <a className="fat-button fat-button-secondary" style={{whiteSpace:'nowrap',marginLeft:'auto',marginBottom:12}} download href={'/api/v2/products/export?status='+status+'&q='+encodeURIComponent(q)+(problem?'&problem='+problem:'')+period}>Выгрузить в CSV</a>;}
+// Products ticked in the registry: one task each.
+export function PickedBar({ids,clear}:{ids:string[];clear:()=>void}){
+ if(!ids.length)return null;
+ return <div className="fat-row" style={{position:'sticky',top:8,zIndex:5,padding:'10px 14px',background:'var(--fat-panel)',border:'1px solid var(--fat-primary)',borderRadius:12,marginBottom:12}}>
+  <strong style={{marginRight:'auto'}}>Выбрано товаров: {ids.length}</strong><ProductTaskDialog ids={ids} label="Поставить задачу" onDone={clear}/><Button variant="secondary" onClick={clear}>Снять выбор</Button></div>;}

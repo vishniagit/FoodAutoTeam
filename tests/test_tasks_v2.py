@@ -97,3 +97,16 @@ def test_registry_export_matches_the_filtered_view(client):
     assert lines[0].startswith('Артикул;Товар;') and 'Выручка, руб.' in lines[0]
     assert any(name in l and 'Падают продажи' in l for l in lines[1:])
     login(client,'buyer');assert 'Выручка' not in client.get('/v2/products/export').content.decode('utf-8-sig').splitlines()[0]
+
+
+def test_same_task_for_several_products(client):
+    with Session(app.state.engine) as db:
+        ids=[s.id for s in db.scalars(select(SKU).where(SKU.tenant_id=='demo')).all()[:3]]
+    login(client,'product_manager')
+    r=client.post('/v2/products/tasks',json={'sku_ids':ids+[ids[0]],'title':'Проверить состав на упаковке','role':'designer'})
+    assert r.status_code==201,r.text
+    assert r.json()['created']==3
+    login(client)
+    for sku_id in ids:assert any(t['title']=='Проверить состав на упаковке' for t in client.get(f'/v2/products/{sku_id}/tasks').json()['open'])
+    assert client.post('/v2/products/tasks',json={'sku_ids':[ids[0],'missing'],'title':'Нет товара','role':'designer'}).status_code==404
+    login(client,'buyer');assert client.post('/v2/products/tasks',json={'sku_ids':ids,'title':'Чужая роль','role':'designer'}).status_code==403

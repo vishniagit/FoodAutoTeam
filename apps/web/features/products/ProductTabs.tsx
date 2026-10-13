@@ -1,15 +1,14 @@
 'use client';
 import Link from 'next/link';
-import {useState} from 'react';
-import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
+import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {useSession} from '../workspace/AppShell';
 import {CostInput} from '../finance/Finance';
 import type {Product} from './types';
 import {ResponsiveContainer,BarChart,Bar,XAxis,YAxis,Tooltip,CartesianGrid} from 'recharts';
 import {money,number,timestamp} from '../../lib/format';
-import {Badge,Button,Dialog,EmptyState,Skeleton,ErrorState} from '../../ui';
-import {roleNames} from '../../lib/types';
+import {Badge,EmptyState,Skeleton,ErrorState} from '../../ui';
+import {ProductTaskDialog} from './ProductTask';
 import {PROVIDER_COLORS,Delta,change} from '../sales/Sales';
 type Channel={units:number;returns:number;revenue?:string};
 type Week={since:string;until:string;channels:Record<string,Channel>};
@@ -80,22 +79,11 @@ export function ProductEconomics({id}:{id:string}){const user=useSession();const
 type Rating={average:string|null;count:number;distribution:Record<string,number>;waiting:number;latest:{id:string;rating:number;text:string;day:string;channel:string;safety_flag:boolean}[]};
 type TaskRow={id:string;title:string;source_name:string;due_at:string;bucket:string|null;overdue_days:number;href:string|null;link_label:string|null;closed_at?:string;closed_how?:string|null;status:string};
 // Open tasks about the product, and what was resolved lately: the product's recent problems.
-function ProductTasks({id}:{id:string}){const user=useSession();const query=useQuery({queryKey:['product-tasks',id],queryFn:()=>api<{open:TaskRow[];closed:TaskRow[];closed_total:number;days:number}>('/v2/products/'+id+'/tasks')});
- return <section className="fat-panel"><div className="fat-row" style={{justifyContent:'space-between',margin:0}}><h2>Задачи по товару</h2>{user.permissions.includes('tasks.write')&&<NewProductTask id={id}/>}</div>{query.isPending?<Skeleton/>:query.error||!query.data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:<>
+function ProductTasks({id}:{id:string}){const query=useQuery({queryKey:['product-tasks',id],queryFn:()=>api<{open:TaskRow[];closed:TaskRow[];closed_total:number;days:number}>('/v2/products/'+id+'/tasks')});
+ return <section className="fat-panel"><div className="fat-row" style={{justifyContent:'space-between',margin:0}}><h2>Задачи по товару</h2><ProductTaskDialog ids={[id]} label="Поставить задачу"/></div>{query.isPending?<Skeleton/>:query.error||!query.data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:<>
   {query.data.open.length?<ul className="fat-list">{query.data.open.map(t=><li key={t.id}><Link href={'/tasks/'+t.id}>{t.title}</Link><small>{t.source_name} · {t.bucket==='overdue'?<span className="fat-negative">{t.overdue_days?`просрочена на ${t.overdue_days} дн.`:'просрочена сегодня'}</span>:'срок '+timestamp(t.due_at)}{t.href&&<> · <Link href={t.href}>{t.link_label}</Link></>}</small></li>)}</ul>:<p className="fat-muted">Открытых задач сейчас нет.</p>}
   {query.data.closed.length>0&&<details><summary>Решено за {query.data.days} дней: {query.data.closed_total}</summary><ul className="fat-list">{query.data.closed.map(t=><li key={t.id}><Link href={'/tasks/'+t.id}>{t.title}</Link><small>{t.status==='done'?'закрыта':'отменена'} {timestamp(t.closed_at)}{t.closed_how?' · '+t.closed_how:''}</small></li>)}</ul>{query.data.closed_total>query.data.closed.length&&<small className="fat-muted">Показаны последние {query.data.closed.length}.</small>}</details>}
  </>}</section>;}
-// A task about this product for any role (product people) or one's own role.
-function NewProductTask({id}:{id:string}){const user=useSession(),client=useQueryClient();const [open,setOpen]=useState(false);
- const roles=Object.entries(roleNames).filter(([role])=>user.roles.some(r=>r==='head'||r==='admin')||user.permissions.includes('catalog.write')||user.roles.includes(role));
- const [title,setTitle]=useState(''),[role,setRole]=useState((roles.find(([key])=>key!=='head'&&key!=='admin')??roles[0])?.[0]??''),[days,setDays]=useState(2),[priority,setPriority]=useState('normal');
- const save=useMutation({mutationFn:()=>api('/v2/products/'+id+'/tasks','POST',{title,role,due_days:days,priority}),onSuccess:()=>{void client.invalidateQueries({queryKey:['product-tasks',id]});void client.invalidateQueries({queryKey:['tasks-v2']});setTitle('');setOpen(false);}});
- return <><Button variant="secondary" onClick={()=>setOpen(true)}>Поставить задачу</Button><Dialog open={open} onOpenChange={setOpen} title="Задача по товару">
-  <form onSubmit={e=>{e.preventDefault();save.mutate();}}><label>Что сделать<input value={title} onChange={e=>setTitle(e.target.value)} required minLength={3} maxLength={200} placeholder="Например: обновить фото упаковки"/></label>
-   <label>Кому<select value={role} onChange={e=>setRole(e.target.value)}>{roles.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-   <label>Срок, дней<input type="number" min={1} max={365} value={days} onChange={e=>setDays(Number(e.target.value))}/></label>
-   <label>Приоритет<select value={priority} onChange={e=>setPriority(e.target.value)}><option value="normal">Обычный</option><option value="high">Высокий</option></select></label>
-   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||title.trim().length<3}>Поставить</Button></form></Dialog></>;}
 export function ProductOverview({p}:{p:Product}){const user=useSession();const reviews=user.permissions.includes('reviews.read');
  const sales=useQuery({queryKey:['product-tab',p.id,'sales-weeks'],queryFn:()=>api<{weeks:Week[]}>('/v2/products/'+p.id+'/sales')});
  const stock=useQuery({queryKey:['product-tab',p.id,'stock-view'],queryFn:()=>api<Stock>('/v2/products/'+p.id+'/stock')});

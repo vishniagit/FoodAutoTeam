@@ -134,6 +134,21 @@ class ProductTaskInput(BaseModel):
     priority:Literal['normal','high']='normal'
     due_days:int=Field(default=2,ge=1,le=365)
 
+class ProductTasksInput(ProductTaskInput):
+    sku_ids:list[str]=Field(min_length=1,max_length=100)
+
+@router.post('/products/tasks',status_code=201)
+def create_product_tasks(body:ProductTasksInput,user=Depends(require('tasks.write')),db=Depends(db_session)):
+    """The same task for several products from the registry: one per product."""
+    from ..services import tasks_v2
+    ids=list(dict.fromkeys(body.sku_ids))
+    skus={s.id:s for s in db.scalars(select(SKU).where(SKU.tenant_id==user['tenant_id'],SKU.id.in_(ids)))}
+    if len(skus)!=len(ids):raise HTTPException(404,'Часть товаров не найдена')
+    if len(body.title.strip())<3:raise HTTPException(422,'Введите название задачи')
+    tasks=[tasks_v2.create_for_product(db,user,skus[i],body.title.strip(),body.role,body.priority,body.due_days) for i in ids]
+    db.commit()
+    return {'created':len(tasks),'ids':[t.id for t in tasks]}
+
 @router.post('/products/{sku_id}/tasks',status_code=201)
 def create_product_task(sku_id:str,body:ProductTaskInput,user=Depends(require('tasks.write')),db=Depends(db_session)):
     from ..services import tasks_v2
