@@ -17,7 +17,7 @@ export function Access(){const user=useSession(),path=usePathname();
  const d=query.data;
  return <>{header}<Tabs active={path} items={tabs}/>
  <p className="fat-notice">Права закреплены за ролями: сотрудник получает права всех своих ролей. Роли сотрудникам назначаются в разделе «Команда → Сотрудники».</p>
- <section className="fat-panel fat-flush"><div className="fat-table-wrap fat-borderless" style={{borderTop:0}}><table className="fat-table fat-access"><thead><tr><th>Раздел</th>{d.roles.map(r=><th key={r.role} className="fat-num">{r.name}<small>{r.people?`сотрудников: ${r.people}`:'никого'}</small></th>)}</tr></thead>
+ <section className="fat-panel fat-flush"><div className="fat-table-wrap fat-borderless" style={{borderTop:0}} tabIndex={0} role="region" aria-label="Права ролей по разделам"><table className="fat-table fat-access"><thead><tr><th>Раздел</th>{d.roles.map(r=><th key={r.role} className="fat-num">{r.name}<small>{r.people?`сотрудников: ${r.people}`:'никого'}</small></th>)}</tr></thead>
   <tbody>{d.areas.map(a=><tr key={a.key}><td>{a.name}</td>{d.roles.map(r=>{const v=r.areas[a.key];return <td key={r.role} className={'fat-num fat-access-'+(v??'none')} data-label={r.name}>{v?MARK[v]:'—'}</td>;})}</tr>)}
    <tr><td>Согласование задач и заявок</td>{d.roles.map(r=><td key={r.role} className={'fat-num fat-access-'+(r.approves?'write':'none')} data-label={r.name}>{r.approves?'согласует':'—'}</td>)}</tr></tbody></table></div></section>
  <details className="fat-panel"><summary>Расширенные настройки: декларации доступа и ограничения по строкам</summary><LegacyModule module="access"/></details>

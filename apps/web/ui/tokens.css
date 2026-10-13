@@ -36,7 +36,7 @@
 .fat-sidebar nav a svg {stroke-width:1.7;flex-shrink:0;}
 .fat-sidebar nav a:hover {background:#ebe6f3;}
 .fat-sidebar a[aria-current=page],.fat-mobile a[aria-current=page] {background:var(--md-secondary-container,#e8e3f2);color:var(--md-on-secondary-container,#302d41);}
-.fat-nav-label {display:block;font-size:10px;letter-spacing:.7px;font-weight:600;color:#766e81;margin:0 14px 10px;}
+.fat-nav-label {display:block;font-size:10px;letter-spacing:.7px;font-weight:600;color:var(--fat-muted);margin:0 14px 10px;}
 .fat-sidebar footer {border-top:1px solid var(--fat-border);padding:18px 10px 0;font-size:12px;}
 .fat-sidebar footer>.fat-button {justify-content:flex-start;padding-left:0;background:transparent;border:0;}
 .fat-topbar {min-height:72px;padding:12px 32px;background:var(--fat-bg);gap:20px;}
@@ -47,7 +47,7 @@
 .fat-button-primary:hover {background:#4838a5;box-shadow:0 3px 12px #5747bd22;}
 .fat-button-secondary:hover {background:#f3effb;}
 .fat-topbar .fat-button-secondary {background:transparent;}
-.fat-topbar kbd {font:inherit;font-size:10px;border:1px solid var(--fat-border);border-radius:5px;padding:1px 5px;color:#81788d;margin-left:4px;}
+.fat-topbar kbd {font:inherit;font-size:10px;border:1px solid var(--fat-border);border-radius:5px;padding:1px 5px;color:var(--fat-muted);margin-left:4px;}
 .fat-banner {font-size:12px;line-height:1.5;background:#f9f1df;color:#80662b;padding:9px 32px;border-bottom:1px solid #f0e6cc;}
 .fat-content {padding:30px 32px 40px;}
 .fat-heading {margin-bottom:24px;}
@@ -87,7 +87,7 @@
 .fat input:not(.fat-legacy-module *),.fat select:not(.fat-legacy-module *),.fat textarea:not(.fat-legacy-module *) {font-size:13px;border-color:#ded7e8;min-height:40px;}
 .fat-filters>a {color:var(--fat-primary);font-size:12px;padding:9px 0;}
 .fat-table {font-size:13px;}
-.fat-table th {background:#f5f2fa;color:#756d81;font-size:11px;font-weight:500;padding:13px 16px;}
+.fat-table th {background:#f5f2fa;color:var(--fat-muted);font-size:11px;font-weight:500;padding:13px 16px;}
 .fat-table td {padding:13px 16px;border-bottom-color:#eee9f4;}
 .fat-table tbody tr:hover {background:#faf8fe;}
 .fat-table td:first-child {max-width:440px;}
@@ -389,3 +389,4 @@ a.fat-kpi:hover{border-color:#b9abdf;}
 .fat-access-read{color:var(--fat-text);}
 .fat-access-none{color:var(--fat-muted);}
 .fat-access th:first-child,.fat-access td:first-child{position:sticky;left:0;z-index:1;background:var(--fat-panel);min-width:140px;}
+@media(max-width:800px){.fat-plan-lines{min-width:0;}}
