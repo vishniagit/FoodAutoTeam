@@ -145,6 +145,7 @@ def detail(db, user, task):
     result['history'] = [{'at': utc(f.event_at).isoformat(), 'from': STATUS.get(f.from_status) if f.from_status else None, 'to': STATUS.get(f.to_status, f.to_status),
                           'how': happened(f)} for f in facts]
     result['object_ref'] = task.object_ref
+    result['context'] = context(db, user, task)
     return result
 
 
@@ -205,3 +206,66 @@ def create_for_product(db, user, sku, title, role, priority, due_days):
     record_created(db, task, mode='manual', source_kind='task.manual_creation', actor=user.get('id') or None)
     log(db, user, 'task.created', {'id': task.id, 'title': task.title, 'role': role, 'sku_id': sku.id})
     return task
+
+
+def num(value):
+    return f'{float(value):,.1f}'.replace(',', ' ').replace('.', ',').removesuffix(',0')
+
+
+def context(db, user, task):
+    """Why the task exists, from the same data the rule read: facts, a quote and a list.
+    Each source is shown only to roles that may read it."""
+    from ..security import permissions
+    allowed, source, ref = permissions(user), task.source, task.object_ref or ''
+    facts, quote, title, lines = [], None, None, []
+    if source in ('v2.s2', 'v2.s3') and 'sales.read' in allowed:
+        from . import signals_v2
+        s = signals_v2.overview(db, user)
+        if source == 'v2.s2':
+            row = next((r for r in s['stockouts'] if r.get('task_id') == task.id), None)
+            if row:
+                facts = [('Площадка', 'Wildberries' if row['provider'] == 'wb' else 'Ozon'), ('Остаток на складах площадки', f'{row["available"]} шт.'),
+                         ('Продавалось', f'≈ {num(row["daily"])} шт. в день')]
+                if row.get('deficit_regions'): title, lines = 'Нет в регионах', row['deficit_regions']
+        else:
+            row = next((r for r in s['drops'] if r['id'] == ref), None)
+            if row:
+                facts = [('За неделю', f'{row["after"]} шт.'), ('Обычно', f'{num(row["before"])} шт.'), ('Изменение', f'{"−" if row["percent"] < 0 else "+"}{abs(row["percent"])} %')]
+                facts += [('Wildberries' if c['provider'] == 'wb' else 'Ozon', f'{c["after"]} шт. вместо {num(c["before"])}') for c in row['channels']]
+                title, lines = 'Возможные причины', row.get('causes') or ['В загруженных данных явной причины нет: остатки и цена в порядке. Проверьте рекламу, позиции в поиске и карточку.']
+    elif source == 'v2.s5' and 'sales.read' in allowed:
+        from . import ads_v2
+        row = next((r for r in ads_v2.overview(db, user)['items'] if r['id'] == ref or 'wb:'+','.join(r['nm_ids']) == ref), None)
+        if row:
+            facts = [('Расход за неделю', f'{num(row["spend"])} ₽'), ('ДРР', f'{num(row["drr"])} %' if row['drr'] else '—'), ('Заказы с рекламы', str(row['orders'])),
+                     ('Показы', str(row['views'])), ('Клики', str(row['clicks']))]
+            title, lines = 'Кампании', row['campaigns']
+    elif source == 'v2.s6' and 'reviews.read' in allowed:
+        review = db.scalar(select(Review).where(Review.tenant_id == user['tenant_id'], Review.id == ref))
+        if review:
+            facts = [('Оценка', f'{review.rating} из 5 ★'), ('Площадка', review.channel), ('Загружен', utc(review.created_at).astimezone(ZONE).strftime('%d.%m.%Y'))]
+            if review.safety_flag: facts.append(('Внимание', 'безопасность продукта — передать в контроль качества'))
+            quote = review.text or 'Без текста'
+    elif source == 'v2.s7' and 'reviews.read' in allowed:
+        from . import review_insights_v2
+        data = review_insights_v2.overview(db, user)
+        row = next((r for r in data['products'] if r['id'] == ref), None)
+        if row:
+            names = {t['code']: t['title'] for t in data['themes']}
+            facts = [('Оценка за 30 дней', f'{num(row["average"])} ★'), ('Было', f'{num(row["before"])} ★'), ('Отзывов', str(row['reviews']))]
+            title, lines = 'На что жалуются', [f'{names.get(k, k)} — {n}' for k, n in sorted(row['themes'].items(), key=lambda x: -x[1])]
+    elif source == 'v2.s15' and 'reviews.read' in allowed:
+        from . import questions_v2
+        row = next((r for r in questions_v2.overview(db, user)['waiting'] if r['id'] == ref), None)
+        if row:
+            facts = [('Товар', row['name']), ('Ждёт ответа', f'{row["hours"]} ч' if row['hours'] is not None else '—')]
+            quote = row['text']
+            if row.get('suggestion'): title, lines = 'Черновик ответа', [row['suggestion']]
+    elif source in ('v2.s9', 'v2.content') and 'content.read' in allowed:
+        from . import content_v2
+        card = next((c for c in content_v2.audit(db, user)['items'] if ref in (c['ref'], c['task_ref'])), None)
+        if card:
+            facts = [('Площадка', 'Wildberries' if card['provider'] == 'wb' else 'Ozon'), ('Карточка', card['external_id']), ('Фото', str(card['photos']))]
+            title, lines = 'Что не так', [i['title']+(f': {i["detail"]}' if i['detail'] else '') for i in card['issues'] if i['level'] != 'info'] or ['Ошибок в последней загрузке нет — задача закроется сама']
+    if not (facts or quote or lines): return None
+    return {'facts': [{'label': k, 'value': v} for k, v in facts], 'quote': quote, 'title': title, 'lines': lines}

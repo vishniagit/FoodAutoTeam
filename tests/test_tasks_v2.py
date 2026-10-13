@@ -110,3 +110,19 @@ def test_same_task_for_several_products(client):
     for sku_id in ids:assert any(t['title']=='Проверить состав на упаковке' for t in client.get(f'/v2/products/{sku_id}/tasks').json()['open'])
     assert client.post('/v2/products/tasks',json={'sku_ids':[ids[0],'missing'],'title':'Нет товара','role':'designer'}).status_code==404
     login(client,'buyer');assert client.post('/v2/products/tasks',json={'sku_ids':ids,'title':'Чужая роль','role':'designer'}).status_code==403
+
+
+def test_task_page_explains_why_from_the_source(client):
+    from apps.api.workspace_models import Review
+    with Session(app.state.engine) as db:
+        sku=db.scalars(select(SKU).where(SKU.tenant_id=='demo')).all()[0]
+        review=Review(tenant_id='demo',source_id='r-why',channel='WB',sku_id=sku.id,text='Пришла мятая коробка',rating=2,status='new',safety_flag=True)
+        db.add(review);db.flush()
+        task=exception_task(db,'demo','v2.s6',review.id,'Ответить на отзыв 2★','marketplace_manager')
+        db.commit();task_id=task.id
+    login(client);context=client.get('/v2/tasks/'+task_id).json()['context']
+    assert context['quote']=='Пришла мятая коробка'
+    facts={f['label']:f['value'] for f in context['facts']}
+    assert facts['Оценка']=='2 из 5 ★' and 'безопасность' in facts['Внимание']
+    # Another role's task is not visible at all.
+    login(client,'logistician');assert client.get('/v2/tasks/'+task_id).status_code==404

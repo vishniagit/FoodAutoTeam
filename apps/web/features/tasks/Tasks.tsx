@@ -19,7 +19,8 @@ type Item={id:string;title:string;status:string;status_name:string;priority:stri
  assignee_name:string|null;version:number;can_update:boolean;next:string|null;closed_at?:string;closed_how?:string|null};
 type Count={key:string;name:string;count:number};
 type Queue={items:Item[];closed:boolean;more:boolean;closed_days:number;buckets:Record<Bucket,number>;roles:Count[];sources:Count[]};
-type Detail=Item&{object_ref:string|null;history:{at:string;from:string|null;to:string;how:string}[]};
+type Context={facts:{label:string;value:string}[];quote:string|null;title:string|null;lines:string[]};
+type Detail=Item&{object_ref:string|null;history:{at:string;from:string|null;to:string;how:string}[];context:Context|null};
 const VIEWS:{key:string;label:string}[]=[{key:'overdue',label:'Просрочено'},{key:'today',label:'Сегодня'},{key:'week',label:'На неделе'},{key:'later',label:'Позже'},{key:'open',label:'Все открытые'},{key:'closed',label:'Завершённые'}];
 const PAGE=50;
 const ACTION:Record<string,string>={in_progress:'Взять в работу',waiting:'На согласование',done:'Завершить',cancelled:'Отменить'};
@@ -79,7 +80,6 @@ function Queue(){const user=useSession(),router=useRouter(),params=useSearchPara
  {closed&&<p className="fat-muted fat-footnote">Закрытые и отменённые за {d.closed_days} дней. Задачи от правил закрываются сами, когда причины больше нет: товар появился на складе, загрузка восстановилась.</p>}
  </>;}
 function CreateTask({onCreated}:{onCreated:()=>void}){const user=useSession();const form=useForm<z.infer<typeof schema>>({resolver:zodResolver(schema),defaultValues:{title:'',role:user.roles[0],priority:'normal',due_days:2}});const mutation=useMutation({mutationFn:(body:z.infer<typeof schema>)=>api('/tasks','POST',body),onSuccess:onCreated});return <form onSubmit={form.handleSubmit(body=>mutation.mutate(body))}><label>Название<input {...form.register('title')} maxLength={200}/></label>{form.formState.errors.title&&<p role="alert">{form.formState.errors.title.message}</p>}<label>Исполнитель по роли<select {...form.register('role')}>{Object.entries(roleNames).filter(([role])=>user.roles.some(r=>r==='admin'||r==='head')||user.roles.includes(role)).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><label>Срок, дней<input type="number" {...form.register('due_days',{valueAsNumber:true})} min={1} max={365}/></label><label>Приоритет<select {...form.register('priority')}><option value="normal">Обычный</option><option value="high">Высокий</option></select></label>{mutation.error&&<ErrorState error={mutation.error}/>}<Button disabled={mutation.isPending} type="submit">Создать</Button></form>;}
-function DropCauses({id}:{id:string}){const query=useQuery({queryKey:['sales-signals'],queryFn:()=>api<{drops:{id:string;causes?:string[]}[]}>('/v2/sales/signals')});const drop=query.data?.drops.find(d=>d.id===id);if(!drop)return null;return <div className="fat-notice"><strong>Возможные причины</strong>{drop.causes?.length?<ul className="fat-causes">{drop.causes.map(c=><li key={c}>{c}</li>)}</ul>:<p>В загруженных данных явной причины нет: остатки и цена в порядке. Проверьте рекламу, позиции в поиске и карточку товара.</p>}</div>;}
 function TaskDetail({id}:{id:string}){const user=useSession();
  const query=useQuery({queryKey:['task',id],queryFn:()=>api<Detail>('/v2/tasks/'+id)});
  const change=useChange();
@@ -98,7 +98,11 @@ function TaskDetail({id}:{id:string}){const user=useSession();
    {task.product&&<div><dt>Товар</dt><dd><Link href={'/products/'+task.product.id}>{task.product.name}</Link></dd></div>}
    <div><dt>Приоритет</dt><dd>{task.priority==='high'?'Высокий':'Обычный'}</dd></div>
   </dl>
-  {task.source==='v2.s3'&&task.object_ref&&user.permissions.includes('sales.read')&&<DropCauses id={task.object_ref}/>}
+  {task.context&&<div className={styles.context}><h3>Почему эта задача</h3>
+   {task.context.facts.length>0&&<dl className="fat-detail">{task.context.facts.map(f=><div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}
+   {task.context.quote&&<blockquote className="fat-quote">{task.context.quote}</blockquote>}
+   {task.context.lines.length>0&&<>{task.context.title&&<strong>{task.context.title}</strong>}<ul>{task.context.lines.map(l=><li key={l}>{l}</li>)}</ul></>}
+  </div>}
   {change.error&&<ErrorState error={change.error}/>}
   <div className={'fat-row '+styles.detailActions}>{task.href&&<Link className="fat-button fat-button-primary" href={task.href}>Открыть: {task.link_label}</Link>}
    {task.can_update&&user.permissions.includes('tasks.write')&&(transitions[task.status]??[]).map(status=><Button key={status} variant="secondary" disabled={change.isPending} onClick={()=>change.mutate({task,status})}>{ACTION[status]}</Button>)}</div>
