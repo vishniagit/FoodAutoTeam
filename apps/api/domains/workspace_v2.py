@@ -588,6 +588,28 @@ def settings_overview(user=Depends(require('integrations.read')),db=Depends(db_s
     return settings_v2.overview(db,user)
 
 
+# Sections of the permission table as an owner reads them, in screen order.
+ACCESS_AREAS=[('catalog','Товары и карточки'),('content','Контент карточек'),('design','Дизайн и упаковка'),('ideas','Идеи и новинки'),
+    ('sales','Продажи, цены, реклама'),('marketplace_reports','Отчёты маркетплейсов'),('reviews','Отзывы и вопросы'),('crm','Покупатели'),
+    ('procurement','Закупки и склад'),('suppliers','Поставщики'),('samples','Образцы'),('compliance','Документы качества'),
+    ('finance','Финансы'),('tasks','Задачи'),('team','Команда'),('automation','Автоматизация'),('integrations','Подключения'),('audit','Журнал изменений')]
+
+@router.get('/settings/roles')
+def settings_roles(user=Depends(require('team.write')),db=Depends(db_session)):
+    """What each role sees and changes, from the permission table itself."""
+    from ..security import ROLES,PERMISSIONS
+    from ..workspace_models import Employee
+    people=list(db.scalars(select(Employee).where(Employee.tenant_id==user['tenant_id'],Employee.active.is_(True))))
+    roles=[{'role':code,'name':name,'people':sum(1 for e in people if code in (e.roles or [])),
+            'areas':{key:'write' if key+'.write' in PERMISSIONS[code] else 'read' if key+'.read' in PERMISSIONS[code] else None for key,_ in ACCESS_AREAS},
+            'approves':'tasks.approve' in PERMISSIONS[code] or 'approvals.decide' in PERMISSIONS[code]} for code,name in ROLES.items()]
+    return {'areas':[{'key':k,'name':n} for k,n in ACCESS_AREAS],'roles':roles}
+
+@router.get('/team/workload')
+def team_workload(user=Depends(require('tasks.read')),db=Depends(db_session)):
+    from ..services import workload_v2
+    return workload_v2.overview(db,user)
+
 @router.get('/team/roles')
 def team_roles(user=Depends(require('team.read')),db=Depends(db_session)):
     """Open work per role queue and who covers it."""

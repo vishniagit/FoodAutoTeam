@@ -1,2 +1,2 @@
-import {Section} from '../../../../features/workspace/Section';
-export default function Page(){return <Section title="Нагрузка" root="/team" module="workload"/>;}
+import {Workload} from '../../../../features/team/Workload';
+export default function Page(){return <Workload/>;}

@@ -383,3 +383,9 @@ a.fat-kpi:hover{border-color:#b9abdf;}
 .fat-econ>div.fat-econ-text{display:grid;gap:4px;}
 .fat-econ-text dd{text-align:left;font-size:13px;line-height:1.5;}
 .fat-row-alert td:first-child{box-shadow:inset 3px 0 0 #c0392b;}
+.fat-section-title{font-size:16px;margin:28px 0 12px;}
+.fat-access th small{display:block;font-weight:400;color:var(--fat-muted);}
+.fat-access-write{color:#1d7a46;font-weight:600;}
+.fat-access-read{color:var(--fat-text);}
+.fat-access-none{color:var(--fat-muted);}
+.fat-access th:first-child,.fat-access td:first-child{position:sticky;left:0;z-index:1;background:var(--fat-panel);min-width:140px;}
