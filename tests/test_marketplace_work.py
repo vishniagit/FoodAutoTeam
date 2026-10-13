@@ -827,3 +827,23 @@ def test_status_hides_streams_that_can_never_load(client,monkeypatch):
     # Ozon reviews, questions and ads need subscriptions or keys the site lacks.
     assert ('wb','questions') in shown and ('wb','funnel') in shown and not shown-set(CONTRACTS)
     assert ('ozon','reviews') not in shown and ('ozon','ads') not in shown and ('ozon','funnel') not in shown
+
+
+def test_saved_page_resets_attempts_so_backoff_counts_failures_only(client,monkeypatch):
+    from apps.api.connectors.http import TransientError
+    account=setup(client,monkeypatch)['ozon']
+    job_id=capture(client,account,'sales',DAY,DAY+timedelta(days=2))
+    with Session(app.state.engine) as db:db.get(Job,job_id).attempts=40;db.commit()
+    due();lease=service.claim_job(app.state.engine)
+    async def page(*args,**kwargs):return [], {'day':str(DAY+timedelta(days=1)),'last_id':''}, False
+    with patch.object(service,'fetch_page',page):assert asyncio.run(service.process_one(app.state.engine,lease))
+    with Session(app.state.engine) as db:assert db.get(Job,job_id).attempts==0
+    due();lease=service.claim_job(app.state.engine)
+    async def down(*args,**kwargs):raise TransientError('network_unavailable')
+    with patch.object(service,'fetch_page',down):assert not asyncio.run(service.process_one(app.state.engine,lease))
+    with Session(app.state.engine) as db:
+        job=db.get(Job,job_id)
+        # One failure after progress waits about a minute, not an hour.
+        assert job.status=='retry' and job.attempts==1 and (service.instant(job.next_attempt_at)-now()).total_seconds()<120
+        # A single network error is not yet a task for the administrator.
+        assert not db.scalar(select(Task).where(Task.source=='marketplace_sync',Task.status!='done'))

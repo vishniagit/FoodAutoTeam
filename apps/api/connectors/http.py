@@ -68,7 +68,7 @@ class SafeHTTPClient:
         if not base_url.startswith('https://'): raise ValueError('HTTPS required')
         self.account_key, self.limiter, self.metadata_hook, self.raw_hook = account_key, limiter, metadata_hook, raw_hook
         self.attempts, self.sleeper = attempts, sleeper
-        self.client = httpx.AsyncClient(base_url=base_url.rstrip('/')+'/', headers=headers, timeout=httpx.Timeout(20, connect=5), follow_redirects=False, transport=transport)
+        self.client = httpx.AsyncClient(base_url=base_url.rstrip('/')+'/', headers=headers, timeout=httpx.Timeout(45, connect=5), follow_redirects=False, transport=transport)
 
     async def close(self): await self.client.aclose()
 

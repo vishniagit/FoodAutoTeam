@@ -479,7 +479,9 @@ async def process_one(engine, lease):
                     raise ResponseError('pagination_cursor_did_not_advance')
                 db.add(Page(tenant_id=job.tenant_id, job_id=job.id, number=job.pages+1, request_cursor=job.checkpoint,
                     next_cursor=checkpoint, payload=rows, payload_hash=digest(rows)))
-                job.pages += 1; job.checkpoint = checkpoint; job.error = None; db.flush()
+                # A saved page is progress: backoff and the attempt cap count
+                # consecutive failures only, so a long load is not penalised.
+                job.pages += 1; job.checkpoint = checkpoint; job.error = None; job.attempts = 0; db.flush()
             if done:
                 if rows is not None:
                     # Store the complete response first: if processing fails it
@@ -518,7 +520,10 @@ async def process_one(engine, lease):
                 # a 429 holds only this stream. Ozon holds the whole account.
                 if lease['provider'] != 'wb':
                     db.execute(update(Account).where(Account.id == job.account_id, Account.tenant_id == job.tenant_id).values(next_request_at=job.next_attempt_at))
-            exception_task(db, job.tenant_id, 'marketplace_sync', stream.id, f'Восстановить загрузку {lease["provider"].upper()} · {job.kind}', 'admin')
+            # A person is needed for a rejected key or a bad response, or after
+            # three failures in a row; a single timeout or 429 retries itself.
+            if terminal or job.attempts >= 3:
+                exception_task(db, job.tenant_id, 'marketplace_sync', stream.id, f'Восстановить загрузку {lease["provider"].upper()} · {job.kind}', 'admin')
             db.commit()
         return False
 
