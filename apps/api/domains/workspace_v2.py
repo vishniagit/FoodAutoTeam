@@ -28,6 +28,26 @@ def products(q:str=Query('',max_length=120),status:Literal['active','draft','arc
     start,end=read.period(since,until)
     return read.products(db,user,start,end,q=q,status=status,offset=offset,limit=limit,attention=True,problem=problem)
 
+@router.get('/products/export')
+def products_export(q:str=Query('',max_length=120),status:Literal['active','draft','archived','']='active',problem:Literal['','any','stock','sales','rating','review','card','ads','price']='',since:date|None=None,until:date|None=None,user=Depends(require('catalog.read')),db=Depends(db_session)):
+    """The registry as on screen (search, status, problem, period), all pages, for Excel."""
+    import csv,io
+    from fastapi import Response
+    start,end=read.period(since,until)
+    page=read.products(db,user,start,end,q=q,status=status,offset=0,limit=1000,attention=True,problem=problem)
+    finance='finance.read' in permissions(user)
+    safe=lambda value:"'"+str(value) if str(value).lstrip().startswith(('=','+','-','@')) else str(value)  # Labels must not become formulas.
+    number=lambda value:'' if value is None else str(value).replace('.',',')
+    output=io.StringIO();writer=csv.writer(output,delimiter=';')
+    writer.writerow(['Артикул','Товар','Категория','Бренд','Площадки','Продано, шт.','Возвраты, шт.',*(['Выручка, руб.'] if finance else []),'Запас, шт.','Дней запаса','Требует внимания','Период с','Период по'])
+    for p in page['items']:
+        writer.writerow([safe(p['code']),safe(p['name']),safe(p['category']),safe(p['brand'] or ''),', '.join('WB' if k=='wb' else 'Ozon' for k in p['channels']),
+            p['units'],p['returns'],*([number(p.get('revenue'))] if finance else []),number(p['stock']),number(p['days_stock']),
+            ', '.join(a['label']+(f' ({a["count"]})' if a['count']>1 else '') for a in p['attention']),str(start),str(end)])
+    log(db,user,'products.exported',{'count':len(page['items']),'status':status,'problem':problem})
+    db.commit()
+    return Response(('\ufeff'+output.getvalue()).encode('utf-8'),media_type='text/csv; charset=utf-8',headers={'Content-Disposition':f'attachment; filename="products-{start}-{end}.csv"'})
+
 @router.get('/products/attention')
 def products_attention(status:Literal['active','draft','archived','']='active',user=Depends(require('catalog.read')),db=Depends(db_session)):
     """How many products of the status have each kind of open problem."""

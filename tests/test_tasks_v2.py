@@ -84,3 +84,16 @@ def test_task_set_from_product_card(client):
     login(client,'buyer')
     assert client.post(f'/v2/products/{sku_id}/tasks',json={'title':'Чужая роль','role':'designer'}).status_code==403
     assert client.post('/v2/products/missing/tasks',json={'title':'Нет товара','role':'buyer'}).status_code==404
+
+
+def test_registry_export_matches_the_filtered_view(client):
+    with Session(app.state.engine) as db:
+        sku=db.scalars(select(SKU).where(SKU.tenant_id=='demo',SKU.status=='active').order_by(SKU.name)).all()[3]
+        exception_task(db,'demo','v2.s3',sku.id,'Продажи упали: '+sku.name,'marketplace_manager')
+        db.commit();name=sku.name
+    login(client);r=client.get('/v2/products/export?problem=sales');assert r.status_code==200,r.text
+    assert r.headers['content-type'].startswith('text/csv') and 'attachment' in r.headers['content-disposition']
+    lines=r.content.decode('utf-8-sig').splitlines()
+    assert lines[0].startswith('Артикул;Товар;') and 'Выручка, руб.' in lines[0]
+    assert any(name in l and 'Падают продажи' in l for l in lines[1:])
+    login(client,'buyer');assert 'Выручка' not in client.get('/v2/products/export').content.decode('utf-8-sig').splitlines()[0]
