@@ -12,10 +12,98 @@ import {timestamp} from '../../lib/format';
 import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import {DiscussionThread} from '../../components/DiscussionThread';
 import {useSession} from '../workspace/AppShell';
-type Task={id:string;title:string;role:string;status:string;source:string;due_at:string;version:number;can_update:boolean;object_ref:string|null};
-const names:Record<string,string>={open:'К выполнению',in_progress:'В работе',waiting:'Ожидает решения',done:'Готово',cancelled:'Отменено'};
+import styles from './Tasks.module.css';
+type Bucket='overdue'|'today'|'week'|'later';
+type Item={id:string;title:string;status:string;status_name:string;priority:string;role:string;role_name:string;source:string;source_name:string;automatic:boolean;
+ due_at:string;created_at:string;bucket:Bucket|null;overdue_days:number;product:{id:string;name:string;code:string}|null;href:string|null;link_label:string|null;
+ assignee_name:string|null;version:number;can_update:boolean;next:string|null;closed_at?:string;closed_how?:string|null};
+type Count={key:string;name:string;count:number};
+type Queue={items:Item[];closed:boolean;more:boolean;closed_days:number;buckets:Record<Bucket,number>;roles:Count[];sources:Count[]};
+type Detail=Item&{object_ref:string|null;history:{at:string;from:string|null;to:string;how:string}[]};
+const VIEWS:{key:string;label:string}[]=[{key:'overdue',label:'Просрочено'},{key:'today',label:'Сегодня'},{key:'week',label:'На неделе'},{key:'later',label:'Позже'},{key:'open',label:'Все открытые'},{key:'closed',label:'Завершённые'}];
+const PAGE=50;
+const ACTION:Record<string,string>={in_progress:'Взять в работу',waiting:'На согласование',done:'Завершить',cancelled:'Отменить'};
+const tone=(t:Item)=>t.status==='done'?'success':t.status==='cancelled'?'neutral':t.status==='waiting'?'warning':t.bucket==='overdue'?'error':'neutral';
+function due(t:Item){if(t.bucket==='overdue')return t.overdue_days?`просрочена на ${t.overdue_days} дн.`:'просрочена сегодня';if(t.closed_at)return (t.status==='done'?'закрыта ':'отменена ')+timestamp(t.closed_at)+(t.closed_how?' · '+t.closed_how:'');return 'срок '+timestamp(t.due_at);}
 const schema=z.object({title:z.string().trim().min(3,'Введите не менее 3 символов').max(200),role:z.string(),priority:z.enum(['normal','high']),due_days:z.number().min(1).max(365)});
-export function Tasks({id}:{id?:string}){const user=useSession(),client=useQueryClient(),router=useRouter(),params=useSearchParams();const [status,setStatus]=useState('open');const role=params.get('role')??'';const setRole=(value:string)=>router.push(value?'/tasks?role='+value:'/tasks');const shown=(t:Task)=>(!status||t.status===status)&&(!role||t.role===role);const create=params.get('create')==='1';const query=useQuery({queryKey:['tasks-v2'],queryFn:()=>api<Task[]>('/tasks')});const detail=useQuery({queryKey:['task',id],queryFn:()=>api<Task>('/v2/tasks/'+id),enabled:!!id});return <><EntityHeader title={id?'Карточка задачи':'Мои задачи'} action={user.permissions.includes('tasks.write')?<Button onClick={()=>router.push('/tasks?create=1')}>Создать задачу</Button>:undefined}/>{id?<><Link href="/tasks">← Все задачи</Link>{detail.isPending?<Skeleton/>:detail.error?<ErrorState error={detail.error}/>:<TaskDetail task={detail.data}/>}</>:<><div className="fat-filters"><label>Статус<select value={status} onChange={e=>setStatus(e.target.value)}><option value="">Все</option>{Object.entries(names).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><label>Роль<select value={role} onChange={e=>setRole(e.target.value)}><option value="">Все роли</option>{Object.entries(roleNames).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><Link href="/tasks/approvals">Согласования</Link></div>{query.isPending?<Skeleton/>:query.error?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:query.data.filter(shown).length?<section className="fat-panel"><ul className="fat-list">{query.data.filter(shown).map(t=><li key={t.id}><Link href={'/tasks/'+t.id}><Badge tone={t.status==='done'?'success':t.status==='waiting'?'warning':'neutral'}>{names[t.status]}</Badge> {t.title}<br/><small>{roleNames[t.role]} · срок {timestamp(t.due_at)}{t.source!=='manual'?' · автоматически':''}</small></Link></li>)}</ul></section>:<EmptyState title="Задач с такими условиями нет" description="Выберите другой статус или роль либо создайте задачу."/>}</>}<Dialog open={create} onOpenChange={open=>{if(!open)router.push('/tasks');}} title="Новая задача"><CreateTask onCreated={()=>{void client.invalidateQueries({queryKey:['tasks-v2']});void client.invalidateQueries({queryKey:['day']});router.push('/tasks');}}/></Dialog></>;}
+function useChange(onDone?:()=>void){const client=useQueryClient();return useMutation({mutationFn:({task,status}:{task:{id:string;version:number};status:string})=>api('/tasks/'+task.id,'PATCH',{version:task.version,status}),
+ onSettled:()=>{void client.invalidateQueries({queryKey:['tasks-v2']});void client.invalidateQueries({queryKey:['task']});void client.invalidateQueries({queryKey:['day']});onDone?.();}});}
+export function Tasks({id}:{id?:string}){const user=useSession(),client=useQueryClient(),router=useRouter(),params=useSearchParams();
+ const create=params.get('create')==='1';
+ const dialog=<Dialog open={create} onOpenChange={open=>{if(!open)router.push('/tasks');}} title="Новая задача"><CreateTask onCreated={()=>{void client.invalidateQueries({queryKey:['tasks-v2']});void client.invalidateQueries({queryKey:['day']});router.push('/tasks?view=open');}}/></Dialog>;
+ const action=user.permissions.includes('tasks.write')?<Button onClick={()=>router.push('/tasks?create=1')}>Создать задачу</Button>:undefined;
+ if(id)return <><EntityHeader title="Задача" action={action}/><Link href="/tasks">← Все задачи</Link><TaskDetail id={id}/>{dialog}</>;
+ return <><EntityHeader title={user.roles.some(r=>r==='head'||r==='admin')?'Задачи команды':'Мои задачи'} description="Что сделать и к какому сроку: задачи от правил и поставленные вручную" action={action}/><Queue/>{dialog}</>;}
+function Queue(){const user=useSession(),router=useRouter(),params=useSearchParams();
+ const role=params.get('role')??'',source=params.get('source')??'',q=params.get('q')??'',fallback=params.get('view');
+ const closed=fallback==='closed';
+ const query=useQuery({queryKey:['tasks-v2',closed],queryFn:()=>api<Queue>('/v2/tasks'+(closed?'?closed=true':''))});
+ const [selected,setSelected]=useState<string[]>([]);const [result,setResult]=useState('');const [limit,setLimit]=useState(PAGE);
+ const set=(key:string,value:string)=>{const next=new URLSearchParams(params.toString());if(value)next.set(key,value);else next.delete(key);setSelected([]);setResult('');setLimit(PAGE);router.push('/tasks'+(next.size?'?'+next:''));};
+ const change=useChange();
+ if(query.isPending)return <Skeleton/>;
+ if(query.error||!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
+ const d=query.data,b=d.buckets;
+ // Without a chosen view, open the most urgent non-empty one.
+ const view=fallback??(b.overdue?'overdue':b.today?'today':'open');
+ const words=q.toLowerCase().split(/\s+/).filter(Boolean);
+ const shown=d.items.filter(t=>(closed||view==='open'||t.bucket===view)&&(!role||t.role===role)&&(!source||t.source===source)&&words.every(w=>(t.title+' '+(t.product?.name??'')+' '+(t.product?.code??'')).toLowerCase().includes(w)));
+ const writable=user.permissions.includes('tasks.write');
+ const pickable=shown.slice(0,limit).filter(t=>writable&&t.can_update&&(t.status==='open'||t.status==='in_progress'));
+ const chosen=pickable.filter(t=>selected.includes(t.id));
+ const bulk=async(status:string)=>{let ok=0,failed=0;for(const t of chosen.filter(t=>status!=='in_progress'||t.status==='open')){try{await api('/tasks/'+t.id,'PATCH',{version:t.version,status});ok++;}catch{failed++;}}
+  setSelected([]);setResult(`Изменено задач: ${ok}${failed?`, не удалось: ${failed} — обновите страницу и попробуйте снова`:''}`);await query.refetch();};
+ const count=(key:string)=>key==='open'?d.items.length:key==='closed'?null:b[key as Bucket];
+ return <>
+ <div className="fat-chips" role="group" aria-label="Срок">{VIEWS.map(v=>{const n=closed?(v.key==='closed'?d.items.length:null):count(v.key);return <button key={v.key} aria-pressed={view===v.key} onClick={()=>set('view',v.key)}>{v.label}{n!==null&&n!==undefined?` · ${n}`:''}</button>;})}</div>
+ <div className="fat-filters">
+  <label>Поиск<input type="search" defaultValue={q} key={q} placeholder="Название или товар" onKeyDown={e=>{if(e.key==='Enter')set('q',e.currentTarget.value.trim());}} onBlur={e=>{if(e.currentTarget.value.trim()!==q)set('q',e.currentTarget.value.trim());}}/></label>
+  {d.roles.length>1&&<label>Роль<select value={role} onChange={e=>set('role',e.target.value)}><option value="">Все роли</option>{d.roles.map(r=><option key={r.key} value={r.key}>{r.name} · {r.count}</option>)}</select></label>}
+  <label>Откуда<select value={source} onChange={e=>set('source',e.target.value)}><option value="">Все источники</option>{d.sources.map(s=><option key={s.key} value={s.key}>{s.name} · {s.count}</option>)}</select></label>
+  <Link href="/tasks/approvals">Согласования</Link>
+ </div>
+ {result&&<p className="fat-notice" role="status">{result}</p>}
+ {change.error&&<ErrorState error={change.error}/>}
+ {chosen.length>0&&<div className={styles.bulk}><span>Выбрано: {chosen.length}</span>{chosen.some(t=>t.status==='open')&&<Button onClick={()=>void bulk('in_progress')}>Взять в работу</Button>}<Button variant="secondary" onClick={()=>void bulk('cancelled')}>Отменить</Button><Button variant="secondary" onClick={()=>setSelected([])}>Снять выбор</Button></div>}
+ {shown.length?<section className="fat-panel fat-flush">
+  {pickable.length>1&&<label className={styles.all}><input type="checkbox" checked={chosen.length===pickable.length} onChange={e=>setSelected(e.target.checked?pickable.map(t=>t.id):[])}/>Выбрать все на экране</label>}
+  <ul className={styles.list}>{shown.slice(0,limit).map(t=>{const pick=pickable.includes(t);return <li key={t.id} className={styles.item}>
+   {pick?<input type="checkbox" aria-label={'Выбрать: '+t.title} checked={selected.includes(t.id)} onChange={e=>setSelected(s=>e.target.checked?[...s,t.id]:s.filter(x=>x!==t.id))}/>:<span/>}
+   <div className={styles.body}><Link href={'/tasks/'+t.id} className={styles.title} title={t.title}>{t.priority==='high'&&!t.automatic&&<span className={styles.high} title="Высокий приоритет" aria-label="Высокий приоритет">!</span>}{t.title}</Link>
+    <small className={styles.meta}><Badge tone={tone(t)}>{t.status==='open'&&t.bucket==='overdue'?due(t):t.status_name}</Badge>
+     {t.product&&<Link href={'/products/'+t.product.id}>{t.product.name}</Link>}<span>{t.role_name}{t.assignee_name?' · '+t.assignee_name:''}</span><span>{t.source_name}</span>{!(t.status==='open'&&t.bucket==='overdue')&&<span>{due(t)}</span>}</small></div>
+   <div className={styles.actions}>{t.href&&<Link className="fat-button fat-button-secondary" href={t.href}>{t.link_label}</Link>}{writable&&t.can_update&&t.next&&<Button variant="secondary" disabled={change.isPending} onClick={()=>change.mutate({task:t,status:t.next!})}>{ACTION[t.next]}</Button>}</div>
+  </li>;})}</ul>{shown.length>limit&&<div className={styles.more}><Button variant="secondary" onClick={()=>setLimit(l=>l+PAGE)}>Показать ещё {Math.min(PAGE,shown.length-limit)} из {shown.length-limit}</Button></div>}</section>
+ :<EmptyState title={closed?`За ${d.closed_days} дней закрытых задач нет`:view==='overdue'&&!role&&!source&&!q?'Просроченных задач нет':'Задач с такими условиями нет'} description={closed?'Здесь появятся задачи, которые закрыли люди или правила.':'Выберите другой срок, роль или источник.'}/>}
+ {d.more&&<p className="fat-muted fat-footnote">Показаны первые {d.items.length} задач.</p>}
+ {closed&&<p className="fat-muted fat-footnote">Закрытые и отменённые за {d.closed_days} дней. Задачи от правил закрываются сами, когда причины больше нет: товар появился на складе, загрузка восстановилась.</p>}
+ </>;}
 function CreateTask({onCreated}:{onCreated:()=>void}){const user=useSession();const form=useForm<z.infer<typeof schema>>({resolver:zodResolver(schema),defaultValues:{title:'',role:user.roles[0],priority:'normal',due_days:2}});const mutation=useMutation({mutationFn:(body:z.infer<typeof schema>)=>api('/tasks','POST',body),onSuccess:onCreated});return <form onSubmit={form.handleSubmit(body=>mutation.mutate(body))}><label>Название<input {...form.register('title')} maxLength={200}/></label>{form.formState.errors.title&&<p role="alert">{form.formState.errors.title.message}</p>}<label>Исполнитель по роли<select {...form.register('role')}>{Object.entries(roleNames).filter(([role])=>user.roles.some(r=>r==='admin'||r==='head')||user.roles.includes(role)).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><label>Срок, дней<input type="number" {...form.register('due_days',{valueAsNumber:true})} min={1} max={365}/></label><label>Приоритет<select {...form.register('priority')}><option value="normal">Обычный</option><option value="high">Высокий</option></select></label>{mutation.error&&<ErrorState error={mutation.error}/>}<Button disabled={mutation.isPending} type="submit">Создать</Button></form>;}
 function DropCauses({id}:{id:string}){const query=useQuery({queryKey:['sales-signals'],queryFn:()=>api<{drops:{id:string;causes?:string[]}[]}>('/v2/sales/signals')});const drop=query.data?.drops.find(d=>d.id===id);if(!drop)return null;return <div className="fat-notice"><strong>Возможные причины</strong>{drop.causes?.length?<ul className="fat-causes">{drop.causes.map(c=><li key={c}>{c}</li>)}</ul>:<p>В загруженных данных явной причины нет: остатки и цена в порядке. Проверьте рекламу, позиции в поиске и карточку товара.</p>}</div>;}
-function TaskDetail({task}:{task:Task}){const user=useSession(),client=useQueryClient();const mutation=useMutation({mutationFn:(status:string)=>api('/tasks/'+task.id,'PATCH',{version:task.version,status}),onSuccess:()=>{void client.invalidateQueries({queryKey:['task',task.id]});void client.invalidateQueries({queryKey:['tasks-v2']});void client.invalidateQueries({queryKey:['day']});},onError:()=>{void client.invalidateQueries({queryKey:['task',task.id]});}});const transitions:Record<string,string[]>={open:['in_progress','cancelled'],in_progress:['waiting','done','cancelled'],waiting:['in_progress',...(user.permissions.includes('tasks.approve')?['done']:[]),'cancelled']};const labels:Record<string,string>={in_progress:'Взять в работу',waiting:'На согласование',done:'Завершить',cancelled:'Отменить'};return <><section className="fat-panel"><h2>{task.title}</h2><p><Badge>{names[task.status]}</Badge> {roleNames[task.role]} · срок {timestamp(task.due_at)}</p>{task.object_ref&&<Link href={(task.source==='v2.s8'||task.source==='marketplace_mapping')?'/products/quality':(task.source==='v2.s13'||task.source==='marketplace_sync')?'/settings/integrations':task.source==='v2.s6'?'/sales/reviews':task.source==='v2.s7'?'/sales/reviews/insights':task.source==='v2.s15'?'/sales/reviews/questions':task.source==='v2.s5'?'/sales/ads':task.source==='v2.s9'?'/products/content':task.source==='v2.content'?(task.object_ref.split(':').length===3?'/products/'+encodeURIComponent(task.object_ref.split(':')[0])+'/content':'/products/content'):task.source==='v2.price'?'/sales/prices/preview?sku='+encodeURIComponent(task.object_ref.split(':')[0]):task.source==='v2.s1'?'/supply':task.source==='v2.s2'?'/products/'+encodeURIComponent(task.object_ref.split(':')[0])+'/stock':task.source==='v2.s3'?'/products/'+encodeURIComponent(task.object_ref)+'/sales':task.source==='marketplace_stockout'?'/supply/stock':task.source==='purchase_order_approve'?'/supply/orders/'+encodeURIComponent(task.object_ref):'/products/'+encodeURIComponent(task.object_ref)}>Открыть связанный объект →</Link>}{task.source==='v2.s3'&&task.object_ref&&user.permissions.includes('sales.read')&&<DropCauses id={task.object_ref}/>}{mutation.error&&<ErrorState error={mutation.error}/>}<div className="fat-row">{task.can_update&&user.permissions.includes('tasks.write')&&(transitions[task.status]??[]).map((status,index)=><Button key={status} variant={index===0?'primary':'secondary'} disabled={mutation.isPending} onClick={()=>mutation.mutate(status)}>{labels[status]}</Button>)}</div></section><section className="fat-panel"><h2>Обсуждение</h2><DiscussionThread kind="task" identity={task.id} user={user}/></section></>;}
+function TaskDetail({id}:{id:string}){const user=useSession();
+ const query=useQuery({queryKey:['task',id],queryFn:()=>api<Detail>('/v2/tasks/'+id)});
+ const change=useChange();
+ if(query.isPending)return <Skeleton/>;
+ if(query.error||!query.data)return <ErrorState error={query.error}/>;
+ const task=query.data;
+ const transitions:Record<string,string[]>={open:['in_progress','cancelled'],in_progress:['waiting','done','cancelled'],waiting:['in_progress',...(user.permissions.includes('tasks.approve')?['done']:[]),'cancelled']};
+ return <>
+ <section className="fat-panel"><h2>{task.priority==='high'&&!task.automatic&&<span className={styles.high} title="Высокий приоритет" aria-label="Высокий приоритет">!</span>}{task.title}</h2>
+  <p><Badge tone={tone(task)}>{task.status_name}</Badge>{task.bucket==='overdue'&&<> <Badge tone="error">{due(task)}</Badge></>}</p>
+  <dl className="fat-detail">
+   <div><dt>Роль</dt><dd>{task.role_name}{task.assignee_name?' · '+task.assignee_name:''}</dd></div>
+   <div><dt>Срок</dt><dd>{timestamp(task.due_at)}</dd></div>
+   <div><dt>Откуда</dt><dd>{task.source_name}</dd></div>
+   <div><dt>Создана</dt><dd>{timestamp(task.created_at)}</dd></div>
+   {task.product&&<div><dt>Товар</dt><dd><Link href={'/products/'+task.product.id}>{task.product.name}</Link></dd></div>}
+   <div><dt>Приоритет</dt><dd>{task.priority==='high'?'Высокий':'Обычный'}</dd></div>
+  </dl>
+  {task.source==='v2.s3'&&task.object_ref&&user.permissions.includes('sales.read')&&<DropCauses id={task.object_ref}/>}
+  {change.error&&<ErrorState error={change.error}/>}
+  <div className={'fat-row '+styles.detailActions}>{task.href&&<Link className="fat-button fat-button-primary" href={task.href}>Открыть: {task.link_label}</Link>}
+   {task.can_update&&user.permissions.includes('tasks.write')&&(transitions[task.status]??[]).map(status=><Button key={status} variant="secondary" disabled={change.isPending} onClick={()=>change.mutate({task,status})}>{ACTION[status]}</Button>)}</div>
+  {task.automatic&&(task.status==='open'||task.status==='in_progress')&&<p className="fat-muted">Задачу создало правило. Она закроется сама, когда причины не станет, — закрывать вручную не обязательно.</p>}
+ </section>
+ {task.history.length>0&&<section className="fat-panel"><h2>История</h2><ul className="fat-list">{task.history.map((h,i)=><li key={i}>{h.from?`${h.from} → ${h.to}`:h.to}<small className={styles.meta}><span>{timestamp(h.at)}</span><span>{h.how}</span></small></li>)}</ul></section>}
+ <section className="fat-panel"><h2>Обсуждение</h2><DiscussionThread kind="task" identity={task.id} user={user}/></section>
+ </>;}

@@ -180,11 +180,18 @@ def day(user=Depends(require('tasks.read')),db=Depends(db_session)):
 def integrations(user=Depends(require('integrations.read')),db=Depends(db_session)):
     return {'items':read.source_status(db,user['tenant_id'])}
 
+@router.get('/tasks')
+def task_queue(closed:bool=False,user=Depends(require('tasks.read')),db=Depends(db_session)):
+    """Open tasks by due date, or those closed in the last 30 days."""
+    from ..services import tasks_v2
+    return tasks_v2.queue(db,user,closed=closed)
+
 @router.get('/tasks/{task_id}')
 def task(task_id:str,user=Depends(require('tasks.read')),db=Depends(db_session)):
+    from ..services import tasks_v2
     row=db.scalar(query_visible_tasks(user).where(Task.id==task_id))
     if not row:raise HTTPException(404,'Задача не найдена')
-    return task_dict(row,db,user)
+    return {**task_dict(row,db,user),**tasks_v2.detail(db,user,row)}
 
 @router.get('/search')
 def search(q:str=Query(min_length=1,max_length=120),user=Depends(require('catalog.read')),db=Depends(db_session)):

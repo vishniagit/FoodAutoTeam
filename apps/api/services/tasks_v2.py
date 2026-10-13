@@ -1,0 +1,145 @@
+"""Task queue: what is overdue, due today, this week or later, with the product
+and the screen each task is about, and the task's own history."""
+from datetime import timedelta
+from zoneinfo import ZoneInfo
+from sqlalchemy import select
+from ..models import SKU, Task, now
+from ..security import ROLES
+from ..marketplace_work_models import MarketplaceOffer as Offer
+from ..task_transition_models import TaskTransitionFact as Transition
+from ..workspace_models import Employee, Review
+from .task_access import can_work
+from .task_visibility import query_visible_tasks
+from .sla import utc
+from .workload_v2 import source_name
+
+ZONE = ZoneInfo('Europe/Moscow')
+ACTIVE = ('open', 'in_progress', 'waiting')
+CLOSED = ('done', 'cancelled')
+CLOSED_DAYS = 30
+LIMIT = 300
+BUCKETS = ('overdue', 'today', 'week', 'later')
+NEXT = {'open': 'in_progress', 'in_progress': 'done'}
+# What the generated task is about and where to act on it.
+LINKS = {'v2.s1': ('/supply', 'Что заказать'), 'v2.s5': ('/sales/ads', 'Реклама WB'), 'v2.s6': ('/sales/reviews', 'Отзывы'),
+         'v2.s7': ('/sales/reviews/insights', 'Что говорят покупатели'), 'v2.s8': ('/products/quality', 'Качество данных'),
+         'marketplace_mapping': ('/products/quality', 'Качество данных'), 'v2.s9': ('/products/content', 'Контент карточек'),
+         'v2.s13': ('/settings/integrations', 'Подключения'), 'marketplace_sync': ('/settings/integrations', 'Подключения'),
+         'v2.s15': ('/sales/reviews/questions', 'Вопросы покупателей'), 'marketplace_stockout': ('/supply/stock', 'Остатки'),
+         'marketplace_costs': ('/finance', 'Прибыль'), 'marketplace_finance': ('/finance/payouts', 'Выплаты')}
+STATUS = {'open': 'К выполнению', 'in_progress': 'В работе', 'waiting': 'Ожидает решения', 'done': 'Готово', 'cancelled': 'Отменено'}
+
+
+def bucket(task, at):
+    due = utc(task.due_at)
+    if due < at: return 'overdue'
+    local = at.astimezone(ZONE)
+    end = local.replace(hour=0, minute=0, second=0, microsecond=0)+timedelta(days=1)
+    if due < end: return 'today'
+    return 'week' if due < end+timedelta(days=6) else 'later'
+
+
+def sku_of(task, skus, refs):
+    """The product a task is about: its reference starts with the product id, names a card or a review."""
+    ref = task.object_ref or ''
+    first = ref.split(':')[0]
+    if first in skus: return first
+    if task.source == 'v2.s6': return refs.get(ref)
+    card = ref.split(':')[-1] if task.source in ('v2.s9', 'v2.content') else None
+    return refs.get(card) if card else None
+
+
+def link(task, sku_id):
+    ref, source = task.object_ref or '', task.source
+    if source == 'v2.s2' and sku_id: return f'/products/{sku_id}/stock', 'Запас товара'
+    if source == 'v2.s3' and sku_id: return f'/products/{sku_id}/sales', 'Продажи товара'
+    if source == 'v2.s9' and sku_id: return f'/products/{sku_id}/content', 'Контент товара'
+    if source == 'v2.content': return (f'/products/{sku_id}/content', 'Контент товара') if sku_id else ('/products/content', 'Контент карточек')
+    if source == 'v2.price' and sku_id: return f'/sales/prices/preview?sku={sku_id}', 'Изменение цены'
+    if source == 'purchase_order_approve' and ref: return f'/supply/orders/{ref}', 'Заказ поставщику'
+    if source in LINKS: return LINKS[source]
+    if sku_id: return f'/products/{sku_id}', 'Карточка товара'
+    return None, None
+
+
+def lookups(db, tenant, tasks):
+    firsts = {(t.object_ref or '').split(':')[0] for t in tasks if t.object_ref}
+    cards = {(t.object_ref or '').split(':')[-1] for t in tasks if t.object_ref and t.source in ('v2.s9', 'v2.content')}
+    # Card and review references that lead to a product.
+    refs = {o.external_sku: o.sku_id for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.external_sku.in_(cards), Offer.sku_id.is_not(None)))} if cards else {}
+    reviews = {t.object_ref for t in tasks if t.source == 'v2.s6' and t.object_ref}
+    if reviews:
+        refs.update(db.execute(select(Review.id, Review.sku_id).where(Review.tenant_id == tenant, Review.id.in_(reviews), Review.sku_id.is_not(None))).all())
+    ids = firsts | set(refs.values())
+    skus = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.id.in_(ids)))} if ids else {}
+    staff = {e.id: e for e in db.scalars(select(Employee).where(Employee.tenant_id == tenant))}
+    return skus, refs, staff
+
+
+def item(db, user, task, at, skus, refs, staff):
+    sku_id = sku_of(task, skus, refs)
+    href, label = link(task, sku_id)
+    due = utc(task.due_at)
+    employee = staff.get(task.assignee_id)
+    return {'id': task.id, 'title': task.title, 'status': task.status, 'status_name': STATUS.get(task.status, task.status),
+            'priority': task.priority, 'role': task.role, 'role_name': ROLES.get(task.role, task.role),
+            'source': task.source, 'source_name': 'Поставлена вручную' if task.source == 'manual' else source_name(task.source),
+            'automatic': task.source != 'manual', 'due_at': due.isoformat(), 'created_at': utc(task.created_at).isoformat(),
+            'bucket': bucket(task, at) if task.status in ACTIVE else None,
+            'overdue_days': (at-due).days if task.status in ACTIVE and due < at else 0,
+            'product': {'id': sku_id, 'name': skus[sku_id].name, 'code': skus[sku_id].code} if sku_id in skus else None,
+            'href': href, 'link_label': label, 'assignee_name': employee.name if employee else None,
+            'version': task.version, 'can_update': can_work(db, task, user, employee=employee),
+            'next': NEXT.get(task.status)}
+
+
+def tally(items, key):
+    names, counts = {}, {}
+    for i in items:
+        names[i[key]] = i[key+'_name']
+        counts[i[key]] = counts.get(i[key], 0)+1
+    return sorted(({'key': k, 'name': names[k], 'count': c} for k, c in counts.items()), key=lambda r: (-r['count'], r['name']))
+
+
+def happened(fact):
+    if fact.kind == 'created': return 'поставлена вручную' if fact.mode == 'manual' else 'создана правилом'
+    if fact.mode == 'manual': return 'вручную'
+    return 'закрылась сама: причины больше нет' if fact.to_status == 'done' else 'изменило правило'
+
+
+def queue(db, user, *, closed=False):
+    at = utc(now())
+    query = query_visible_tasks(user)
+    if closed:
+        query = query.where(Task.status.in_(CLOSED), Task.updated_at >= at-timedelta(days=CLOSED_DAYS)).order_by(Task.updated_at.desc())
+    else:
+        query = query.where(Task.status.in_(ACTIVE)).order_by(Task.due_at, Task.id)
+    tasks = list(db.scalars(query.limit(LIMIT+1)))
+    more = len(tasks) > LIMIT
+    tasks = tasks[:LIMIT]
+    skus, refs, staff = lookups(db, user['tenant_id'], tasks)
+    items = [item(db, user, t, at, skus, refs, staff) for t in tasks]
+    if closed:
+        # Who closed it: the latest status change of each task.
+        last = {}
+        for f in db.scalars(select(Transition).where(Transition.tenant_id == user['tenant_id'], Transition.kind == 'status_changed',
+                Transition.task_id.in_([t.id for t in tasks])).order_by(Transition.new_version)):
+            last[f.task_id] = f
+        for i, t in zip(items, tasks):
+            f = last.get(t.id)
+            i['closed_at'] = utc(f.event_at if f else t.updated_at).isoformat()
+            i['closed_how'] = None if not f else 'вручную' if f.mode == 'manual' else 'сама: причины больше нет' if f.to_status == 'done' else 'правилом'
+    return {'items': items, 'closed': closed, 'more': more, 'closed_days': CLOSED_DAYS,
+            'buckets': {b: sum(1 for i in items if i['bucket'] == b) for b in BUCKETS},
+            'roles': tally(items, 'role'), 'sources': tally(items, 'source')}
+
+
+def detail(db, user, task):
+    at = utc(now())
+    skus, refs, staff = lookups(db, user['tenant_id'], [task])
+    result = item(db, user, task, at, skus, refs, staff)
+    facts = db.scalars(select(Transition).where(Transition.tenant_id == user['tenant_id'], Transition.task_id == task.id).order_by(Transition.new_version, Transition.created_at))
+    result['history'] = [{'at': utc(f.event_at).isoformat(), 'from': STATUS.get(f.from_status) if f.from_status else None, 'to': STATUS.get(f.to_status, f.to_status),
+                          'how': happened(f)} for f in facts]
+    result['object_ref'] = task.object_ref
+    return result
