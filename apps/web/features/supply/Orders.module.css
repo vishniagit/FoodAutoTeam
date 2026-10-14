@@ -1,0 +1,8 @@
+.summary{display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0 8px;font-size:14px;color:var(--fat-muted);}
+.summary b{color:var(--fat-text);font-weight:600;}
+.late,.late b{color:#a3261c;}
+.note{margin:0;font-size:13px;color:var(--fat-muted);}
+.tasks{margin:0;font-size:13px;}
+.tasks a{color:var(--fat-primary);}
+.link{background:none;border:0;padding:0;font:inherit;color:var(--fat-primary);text-decoration:underline;cursor:pointer;}
+.focus{background:color-mix(in srgb,var(--fat-primary) 4%,var(--fat-panel));}

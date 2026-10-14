@@ -133,6 +133,12 @@ def supply_rfq(user=Depends(require('suppliers.read')),db=Depends(db_session)):
     from ..services import rfq_v2
     return rfq_v2.listing(db,user)
 
+@router.get('/supply/orders')
+def supply_orders(user=Depends(require('procurement.read')),db=Depends(db_session)):
+    """Orders to suppliers: stage, money, receipts, tasks and the next step."""
+    from ..services import purchase_orders_v2
+    return purchase_orders_v2.listing(db,user)
+
 @router.get('/supply/shipments')
 def supply_shipments(user=Depends(require('procurement.read')),db=Depends(db_session)):
     """Shipments to marketplace warehouses: planned, sent, accepted and the next step."""
