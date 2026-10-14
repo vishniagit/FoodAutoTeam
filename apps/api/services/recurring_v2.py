@@ -3,7 +3,7 @@ the worker step that sets the next task. One open task per schedule: while the
 last one is open, the next is not added on top of it."""
 from datetime import datetime, time, timedelta, timezone
 from fastapi import HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 from ..models import SKU, Task, now
 from ..security import ROLES, permissions
@@ -81,9 +81,11 @@ def view(s, tasks, skus):
             'open_task': {'id': task.id, 'status': task.status, 'due_at': task.due_at.isoformat()} if task else None}
 
 
-def listing(db, user):
+def listing(db, user, sku_id=None):
     query = select(Schedule).where(Schedule.tenant_id == user['tenant_id']).order_by(Schedule.active.desc(), Schedule.title)
-    if not manager(user): query = query.where(Schedule.role.in_(user['roles']))
+    if sku_id: query = query.where(Schedule.sku_id == sku_id)
+    if not manager(user):
+        query = query.where(or_(Schedule.role.in_(user['roles']), Schedule.author == user['id']) if 'catalog.write' in permissions(user) else Schedule.role.in_(user['roles']))
     rows = list(db.scalars(query))
     tasks = {t.object_ref: t for t in db.scalars(select(Task).where(Task.tenant_id == user['tenant_id'], Task.source == SOURCE, Task.status.in_(ACTIVE)))}
     ids = {s.sku_id for s in rows if s.sku_id}
@@ -93,7 +95,9 @@ def listing(db, user):
 
 def check(db, user, body):
     if body.role not in ROLES: raise HTTPException(422, 'Неверная роль')
-    if not manager(user) and body.role not in user['roles']: raise HTTPException(403, 'Можно ставить задачи только для своей роли')
+    # As for a one-off task about a product: catalog people set it for any role.
+    product_people = bool(body.sku_id) and 'catalog.write' in permissions(user)
+    if not manager(user) and not product_people and body.role not in user['roles']: raise HTTPException(403, 'Можно ставить задачи только для своей роли')
     if body.every == 'week' and body.weekday is None: raise HTTPException(422, 'Выберите день недели')
     if body.every == 'month' and body.monthday is None: raise HTTPException(422, 'Выберите число месяца')
     if body.sku_id and not db.scalar(select(SKU.id).where(SKU.tenant_id == user['tenant_id'], SKU.id == body.sku_id)): raise HTTPException(404, 'Товар не найден')
@@ -117,7 +121,7 @@ def create(db, user, body):
 
 def edit(db, user, schedule_id, body):
     s = db.scalar(select(Schedule).where(Schedule.tenant_id == user['tenant_id'], Schedule.id == schedule_id).with_for_update())
-    if not s or (not manager(user) and s.role not in user['roles']): raise HTTPException(404, 'Расписание не найдено')
+    if not s or (not manager(user) and s.role not in user['roles'] and not (s.author == user['id'] and 'catalog.write' in permissions(user))): raise HTTPException(404, 'Расписание не найдено')
     check(db, user, body)
     if s.version != body.version: raise HTTPException(409, 'Расписание изменилось. Обновите страницу')
     before = {'title': s.title, 'every': described(s), 'active': s.active}

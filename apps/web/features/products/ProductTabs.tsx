@@ -83,8 +83,13 @@ type TaskRow={id:string;title:string;source_name:string;due_at:string;bucket:str
 function ProductTasks({id}:{id:string}){const query=useQuery({queryKey:['product-tasks',id],queryFn:()=>api<{open:TaskRow[];closed:TaskRow[];closed_total:number;days:number}>('/v2/products/'+id+'/tasks')});
  return <section className="fat-panel"><div className="fat-row" style={{justifyContent:'space-between',margin:0}}><h2>Задачи по товару</h2><ProductTaskDialog ids={[id]} label="Поставить задачу"/></div>{query.isPending?<Skeleton/>:query.error||!query.data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:<>
   {query.data.open.length?<ul className="fat-list">{query.data.open.map(t=><li key={t.id}><Link href={'/tasks/'+t.id}>{t.title}</Link><small>{t.source_name} · {t.bucket==='overdue'?<span className="fat-negative">{t.overdue_days?`просрочена на ${t.overdue_days} дн.`:'просрочена сегодня'}</span>:'срок '+timestamp(t.due_at)}{t.href&&<> · <Link href={t.href}>{t.link_label}</Link></>}</small></li>)}</ul>:<p className="fat-muted">Открытых задач сейчас нет.</p>}
+  <ProductSchedules id={id}/>
   {query.data.closed.length>0&&<details><summary>Решено за {query.data.days} дней: {query.data.closed_total}</summary><ul className="fat-list">{query.data.closed.map(t=><li key={t.id}><Link href={'/tasks/'+t.id}>{t.title}</Link><small>{t.status==='done'?'закрыта':'отменена'} {timestamp(t.closed_at)}{t.closed_how?' · '+t.closed_how:''}</small></li>)}</ul>{query.data.closed_total>query.data.closed.length&&<small className="fat-muted">Показаны последние {query.data.closed.length}.</small>}</details>}
  </>}</section>;}
+// Repeating tasks about the product: what and how often.
+function ProductSchedules({id}:{id:string}){const query=useQuery({queryKey:['product-schedules',id],queryFn:()=>api<{items:{id:string;title:string;described:string;role_name:string;active:boolean}[]}>('/v2/tasks/schedules?sku_id='+id)});
+ const items=query.data?.items??[];if(!items.length)return null;
+ return <p className="fat-muted" style={{margin:'8px 0 0'}}>Повторяется: {items.map((s,i)=><span key={s.id}>{i>0&&'; '}{s.title} — {s.active?s.described:'остановлено'}, {s.role_name.toLowerCase()}</span>)} · <Link href="/tasks/recurring">Все повторяющиеся</Link></p>;}
 // Data a person still has to fill in, and the tab where it is filled.
 function ProductGaps({p}:{p:Product}){const gaps=(p.attention??[]).filter(a=>a.key==='data'||a.key==='cost');if(!gaps.length)return null;
  const data=gaps.find(a=>a.key==='data'),cost=gaps.some(a=>a.key==='cost'),base='/products/'+p.id;

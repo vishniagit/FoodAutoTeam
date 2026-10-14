@@ -354,10 +354,10 @@ class ScheduleEdit(ScheduleInput):
     version:int=Field(ge=1)
 
 @router.get('/tasks/schedules')
-def task_schedules(user=Depends(require('tasks.read')),db=Depends(db_session)):
-    """Recurring tasks: what repeats, when next, the task now open."""
+def task_schedules(sku_id:str|None=Query(None,max_length=64),user=Depends(require('tasks.read')),db=Depends(db_session)):
+    """Recurring tasks: what repeats, when next, the task now open; or those about one product."""
     from ..services import recurring_v2
-    return recurring_v2.listing(db,user)
+    return recurring_v2.listing(db,user,sku_id)
 
 @router.post('/tasks/schedules',status_code=201)
 def task_schedule_create(body:ScheduleInput,user=Depends(require('tasks.write')),db=Depends(db_session)):

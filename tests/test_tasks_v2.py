@@ -219,3 +219,17 @@ def test_task_checklist_steps(client):
     # Closed: frozen.
     done=client.patch('/tasks/'+task['id'],json={'status':'cancelled','version':data['version']}).json()
     assert client.put(url,json={'version':done['version'],'items':[]}).status_code==422
+
+
+def test_recurring_task_from_product_card(client):
+    with Session(app.state.engine) as db:
+        sku_id=db.scalar(select(SKU.id).where(SKU.tenant_id=='demo',SKU.status=='active').order_by(SKU.name.desc()))
+    # A product manager sets a repeating task about a product for another role, as for a one-off one.
+    login(client,'product_manager')
+    r=client.post('/v2/tasks/schedules',json={'title':'Проверить остаток на Ozon','role':'logistician','every':'day','sku_id':sku_id});assert r.status_code==201,r.text
+    mine=client.get('/v2/tasks/schedules?sku_id='+sku_id).json()['items']
+    assert [s['title'] for s in mine]==['Проверить остаток на Ozon'] and mine[0]['product']['id']==sku_id
+    body={k:mine[0][k] for k in ('title','role','priority','every','weekday','monthday','due_days','steps')}
+    assert client.put('/v2/tasks/schedules/'+mine[0]['id'],json={**body,'sku_id':sku_id,'active':False,'version':mine[0]['version']}).status_code==200
+    # Without a product, only one's own role.
+    assert client.post('/v2/tasks/schedules',json={'title':'Без товара','role':'logistician','every':'day'}).status_code==403
