@@ -279,6 +279,20 @@ def task(task_id:str,user=Depends(require('tasks.read')),db=Depends(db_session))
     if not row:raise HTTPException(404,'Задача не найдена')
     return {**task_dict(row,db,user),**tasks_v2.detail(db,user,row)}
 
+class DueInput(BaseModel):
+    due_on:date
+    version:int=Field(ge=1)
+
+@router.put('/tasks/{task_id}/due')
+def task_due(task_id:str,body:DueInput,user=Depends(require('tasks.write')),db=Depends(db_session)):
+    """Move a task's due date."""
+    from ..services import tasks_v2
+    row=db.scalar(query_visible_tasks(user).where(Task.id==task_id).with_for_update())
+    if not row:raise HTTPException(404,'Задача не найдена')
+    tasks_v2.reschedule(db,user,row,body.due_on,body.version)
+    db.commit()
+    return {**task_dict(row,db,user),**tasks_v2.detail(db,user,row)}
+
 @router.get('/search')
 def search(q:str=Query(min_length=1,max_length=120),user=Depends(require('catalog.read')),db=Depends(db_session)):
     start,end=read.period();items=[]

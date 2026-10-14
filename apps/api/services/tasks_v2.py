@@ -1,10 +1,10 @@
 """Task queue: what is overdue, due today, this week or later, with the product
 and the screen each task is about, and the task's own history."""
-from datetime import timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 from sqlalchemy import or_, select
-from ..models import SKU, Task, now
-from ..security import ROLES
+from ..models import SKU, Task, Audit, now
+from ..security import ROLES, permissions
 from ..marketplace_work_models import MarketplaceOffer as Offer
 from ..task_transition_models import TaskTransitionFact as Transition
 from ..workspace_models import Employee, Review
@@ -144,9 +144,55 @@ def detail(db, user, task):
     facts = db.scalars(select(Transition).where(Transition.tenant_id == user['tenant_id'], Transition.task_id == task.id).order_by(Transition.new_version, Transition.created_at))
     result['history'] = [{'at': utc(f.event_at).isoformat(), 'from': STATUS.get(f.from_status) if f.from_status else None, 'to': STATUS.get(f.to_status, f.to_status),
                           'how': happened(f)} for f in facts]
+    result['history'] = sorted(result['history']+edits(db, user, task, staff), key=lambda h: h['at'])
     result['object_ref'] = task.object_ref
+    result['assignee_id'] = task.assignee_id
+    result['assignees'] = assignees(user, task, staff)
+    result['can_reschedule'] = task.status in ACTIVE and result['can_update'] and 'tasks.write' in permissions(user)
+    result['due_on'] = utc(task.due_at).astimezone(ZONE).date().isoformat()
     result['context'] = context(db, user, task)
     return result
+
+
+EDITS = ('task.due_changed', 'task.assigned')
+
+
+def edits(db, user, task, staff):
+    """Due date and assignee changes made by people, from the audit log."""
+    people = {e.subject: e.name for e in staff.values() if e.subject}
+    result = []
+    for a in db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'], Audit.action.in_(EDITS), Audit.detail['id'].as_string() == task.id)):
+        d, who = a.detail, people.get(a.actor)
+        if a.action == 'task.due_changed':
+            text = 'Срок перенесён на '+f"{date.fromisoformat(d['after']):%d.%m.%Y}"
+        else:
+            text = 'Исполнитель: '+staff[d['after']].name if d.get('after') in staff else 'Исполнитель снят'
+        result.append({'at': utc(a.created_at).isoformat(), 'from': None, 'to': text, 'how': 'вручную'+(' · '+who if who else '')})
+    return result
+
+
+def assignees(user, task, staff):
+    """Who the task may be given to: a manager picks anyone with its role, others take a free task."""
+    if task.status not in ACTIVE or 'tasks.write' not in permissions(user): return []
+    people = sorted((e for e in staff.values() if e.active and task.role in (e.roles or [])), key=lambda e: e.name)
+    if 'team.write' not in permissions(user):
+        people = [e for e in people if e.subject == user['id'] and task.assignee_id in (None, e.id)]
+    return [{'id': e.id, 'name': e.name, 'is_self': e.subject == user['id']} for e in people]
+
+
+def reschedule(db, user, task, due_on, version):
+    """Move the due date: the end of the working day on the chosen date, Moscow time."""
+    from fastapi import HTTPException
+    from .operations import claim
+    from .audit import log
+    if task.status not in ACTIVE: raise HTTPException(422, 'Срок закрытой задачи не меняется')
+    if not can_work(db, task, user): raise HTTPException(403, 'Задача назначена другому исполнителю')
+    today = utc(now()).astimezone(ZONE).date()
+    if not today <= due_on <= today+timedelta(days=365): raise HTTPException(422, 'Выберите дату от сегодня до года вперёд')
+    before = utc(task.due_at).astimezone(ZONE).date()
+    claim(db, task, version)
+    task.due_at = datetime.combine(due_on, time(18), tzinfo=ZONE).astimezone(timezone.utc)
+    log(db, user, 'task.due_changed', {'id': task.id, 'before': before.isoformat(), 'after': due_on.isoformat()})
 
 
 def for_product(db, user, sku_id, days=90, shown=10):

@@ -12,6 +12,7 @@ import {timestamp} from '../../lib/format';
 import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import {DiscussionThread} from '../../components/DiscussionThread';
 import {useSession} from '../workspace/AppShell';
+import {TaskEdit,type Editable} from './TaskEdit';
 import styles from './Tasks.module.css';
 type Bucket='overdue'|'today'|'week'|'later';
 type Item={id:string;title:string;status:string;status_name:string;priority:string;role:string;role_name:string;source:string;source_name:string;automatic:boolean;
@@ -20,7 +21,7 @@ type Item={id:string;title:string;status:string;status_name:string;priority:stri
 type Count={key:string;name:string;count:number};
 type Queue={items:Item[];closed:boolean;more:boolean;closed_days:number;buckets:Record<Bucket,number>;roles:Count[];sources:Count[]};
 type Context={facts:{label:string;value:string}[];quote:string|null;title:string|null;lines:string[]};
-type Detail=Item&{object_ref:string|null;history:{at:string;from:string|null;to:string;how:string}[];context:Context|null};
+type Detail=Item&Editable&{object_ref:string|null;history:{at:string;from:string|null;to:string;how:string}[];context:Context|null};
 const VIEWS:{key:string;label:string}[]=[{key:'overdue',label:'Просрочено'},{key:'today',label:'Сегодня'},{key:'week',label:'На неделе'},{key:'later',label:'Позже'},{key:'open',label:'Все открытые'},{key:'closed',label:'Завершённые'}];
 const PAGE=50;
 const ACTION:Record<string,string>={in_progress:'Взять в работу',waiting:'На согласование',done:'Завершить',cancelled:'Отменить'};
@@ -98,6 +99,7 @@ function TaskDetail({id}:{id:string}){const user=useSession();
    {task.product&&<div><dt>Товар</dt><dd><Link href={'/products/'+task.product.id}>{task.product.name}</Link></dd></div>}
    <div><dt>Приоритет</dt><dd>{task.priority==='high'?'Высокий':'Обычный'}</dd></div>
   </dl>
+  <TaskEdit key={task.version} task={task} manager={user.permissions.includes('team.write')} roleName={task.role_name}/>
   {task.context&&<div className={styles.context}><h3>Почему эта задача</h3>
    {task.context.facts.length>0&&<dl className="fat-detail">{task.context.facts.map(f=><div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}
    {task.context.quote&&<blockquote className="fat-quote">{task.context.quote}</blockquote>}

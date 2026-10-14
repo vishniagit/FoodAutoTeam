@@ -126,3 +126,29 @@ def test_task_page_explains_why_from_the_source(client):
     assert facts['Оценка']=='2 из 5 ★' and 'безопасность' in facts['Внимание']
     # Another role's task is not visible at all.
     login(client,'logistician');assert client.get('/v2/tasks/'+task_id).status_code==404
+
+
+def test_task_due_date_and_assignee_from_the_task_page(client):
+    from zoneinfo import ZoneInfo
+    from apps.api.workspace_models import Employee
+    with Session(app.state.engine) as db:
+        worker=Employee(tenant_id='demo',name='Анна Логист',roles=['logistician'],active=True);db.add(worker);db.commit();worker_id=worker.id
+    login(client);task=client.post('/tasks',json={'title':'Сверить остатки','role':'logistician','due_days':1}).json()
+    detail=client.get('/v2/tasks/'+task['id']).json()
+    assert detail['can_reschedule'] and any(p['id']==worker_id for p in detail['assignees'])
+    today=now().astimezone(ZoneInfo('Europe/Moscow')).date();later=today+timedelta(days=5)
+    r=client.put(f"/v2/tasks/{task['id']}/due",json={'due_on':later.isoformat(),'version':detail['version']});assert r.status_code==200,r.text
+    moved=r.json();assert moved['due_on']==later.isoformat() and moved['bucket'] in ('week','later')
+    assert moved['history'][-1]['to']==f'Срок перенесён на {later:%d.%m.%Y}' and moved['history'][-1]['how'].startswith('вручную')
+    # A stale version, a past date and a date over a year away are refused.
+    assert client.put(f"/v2/tasks/{task['id']}/due",json={'due_on':later.isoformat(),'version':detail['version']}).status_code==409
+    for bad in (today-timedelta(days=1),today+timedelta(days=400)):
+        assert client.put(f"/v2/tasks/{task['id']}/due",json={'due_on':bad.isoformat(),'version':moved['version']}).status_code==422
+    r=client.put(f"/tasks/{task['id']}/assignment",json={'version':moved['version'],'employee_id':worker_id});assert r.status_code==200,r.text
+    detail=client.get('/v2/tasks/'+task['id']).json()
+    assert detail['assignee_id']==worker_id and detail['history'][-1]['to']=='Исполнитель: Анна Логист'
+    # Someone without the task's role cannot move it; a closed task keeps its date.
+    login(client,'buyer');assert client.put(f"/v2/tasks/{task['id']}/due",json={'due_on':later.isoformat(),'version':detail['version']}).status_code==404
+    login(client);done=client.patch('/tasks/'+task['id'],json={'status':'cancelled','version':detail['version']}).json()
+    closed=client.get('/v2/tasks/'+task['id']).json();assert not closed['can_reschedule'] and closed['assignees']==[]
+    assert client.put(f"/v2/tasks/{task['id']}/due",json={'due_on':later.isoformat(),'version':done['version']}).status_code==422
