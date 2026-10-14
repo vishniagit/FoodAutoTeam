@@ -57,3 +57,28 @@ class WorkspaceTaskSchedule(Entity, Base):
     last_task_id: Mapped[str | None] = mapped_column(String)
     checklist: Mapped[list] = mapped_column(JSON,default=list,server_default='[]')
     version: Mapped[int] = mapped_column(Integer,default=1)
+
+
+class WorkspaceProcess(Entity, Base):
+    """How the team does a recurring piece of work: steps, each with a responsible role and days."""
+    __tablename__ = 'workspace_processes'
+    title: Mapped[str] = mapped_column(String(200))
+    purpose: Mapped[str] = mapped_column(String(2000),default='')
+    trigger: Mapped[str] = mapped_column(String(500),default='')
+    owner_role: Mapped[str] = mapped_column(String(40))
+    steps: Mapped[list] = mapped_column(JSON,default=list)
+    active: Mapped[bool] = mapped_column(Boolean,default=True)
+    author: Mapped[str] = mapped_column(String(200))
+    version: Mapped[int] = mapped_column(Integer,default=1)
+
+
+class WorkspaceProcessRun(Entity, Base):
+    """One launch of a process: the steps as they were, each with the task it set."""
+    __tablename__ = 'workspace_process_runs'
+    process_id: Mapped[str] = mapped_column(String,index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    started_on: Mapped[date] = mapped_column(Date)
+    started_by: Mapped[str] = mapped_column(String(200))
+    steps: Mapped[list] = mapped_column(JSON,default=list)
+    cancelled: Mapped[bool] = mapped_column(Boolean,default=False)
+    version: Mapped[int] = mapped_column(Integer,default=1)

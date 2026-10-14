@@ -146,6 +146,40 @@ def team_knowledge(user=Depends(require('tasks.read')),db=Depends(db_session)):
     from ..services import knowledge_v2
     return knowledge_v2.listing(db,user)
 
+from ..services.processes_v2 import ProcessInput,ProcessEdit,RunInput,RunCancel
+
+@router.get('/team/processes')
+def team_processes(user=Depends(require('tasks.read')),db=Depends(db_session)):
+    """Team processes: steps with responsible roles and how each launch goes."""
+    from ..services import processes_v2
+    return processes_v2.listing(db,user)
+
+@router.post('/team/processes',status_code=201)
+def team_process_create(body:ProcessInput,user=Depends(require('team.write')),db=Depends(db_session)):
+    from ..services import processes_v2
+    row=processes_v2.create(db,user,body);db.commit()
+    return {'id':row.id,'version':row.version}
+
+@router.put('/team/processes/{process_id}')
+def team_process_edit(process_id:str,body:ProcessEdit,user=Depends(require('team.write')),db=Depends(db_session)):
+    from ..services import processes_v2
+    row=processes_v2.edit(db,user,process_id,body);db.commit()
+    return {'id':row.id,'version':row.version}
+
+@router.post('/team/processes/{process_id}/runs',status_code=201)
+def team_process_launch(process_id:str,body:RunInput,user=Depends(require('tasks.write')),db=Depends(db_session)):
+    """Launch: one task per step, deadlines one after another."""
+    from ..services import processes_v2
+    run=processes_v2.launch(db,user,process_id,body);db.commit()
+    return {'id':run.id,'tasks':[s['task_id'] for s in run.steps]}
+
+@router.post('/team/process-runs/{run_id}/cancel')
+def team_process_cancel(run_id:str,body:RunCancel,user=Depends(require('tasks.write')),db=Depends(db_session)):
+    """Stop a launch: its open tasks are cancelled."""
+    from ..services import processes_v2
+    run=processes_v2.cancel(db,user,run_id,body);db.commit()
+    return {'id':run.id,'version':run.version}
+
 @router.get('/products/fill')
 def products_fill(user=Depends(require('catalog.read')),db=Depends(db_session)):
     """Products missing a barcode, category or brand, with suggestions."""

@@ -26,7 +26,7 @@ LINKS = {'v2.s1': ('/supply', 'Что заказать'), 'v2.s5': ('/sales/ads'
          'marketplace_mapping': ('/products/quality', 'Качество данных'), 'v2.s9': ('/products/content', 'Контент карточек'),
          'v2.s13': ('/settings/integrations', 'Подключения'), 'marketplace_sync': ('/settings/integrations', 'Подключения'),
          'v2.s15': ('/sales/reviews/questions', 'Вопросы покупателей'), 'marketplace_stockout': ('/supply/stock', 'Остатки'),
-         'recurring': ('/tasks/recurring', 'Повторяющиеся задачи'), 'marketplace_costs': ('/finance', 'Прибыль'), 'marketplace_finance': ('/finance/payouts', 'Выплаты')}
+         'recurring': ('/tasks/recurring', 'Повторяющиеся задачи'), 'process': ('/team/processes', 'Процессы'), 'marketplace_costs': ('/finance', 'Прибыль'), 'marketplace_finance': ('/finance/payouts', 'Выплаты')}
 STATUS = {'open': 'К выполнению', 'in_progress': 'В работе', 'waiting': 'Ожидает решения', 'done': 'Готово', 'cancelled': 'Отменено'}
 
 
@@ -85,7 +85,7 @@ def item(db, user, task, at, skus, refs, staff):
     return {'id': task.id, 'title': task.title, 'status': task.status, 'status_name': STATUS.get(task.status, task.status),
             'priority': task.priority, 'role': task.role, 'role_name': ROLES.get(task.role, task.role),
             'source': task.source, 'source_name': 'Поставлена вручную' if task.source == 'manual' else source_name(task.source),
-            'automatic': task.source not in ('manual', 'recurring'), 'due_at': due.isoformat(), 'created_at': utc(task.created_at).isoformat(),
+            'automatic': task.source not in ('manual', 'recurring', 'process'), 'due_at': due.isoformat(), 'created_at': utc(task.created_at).isoformat(),
             'bucket': bucket(task, at) if task.status in ACTIVE else None,
             'overdue_days': (at-due).days if task.status in ACTIVE and due < at else 0,
             'product': {'id': sku_id, 'name': skus[sku_id].name, 'code': skus[sku_id].code} if sku_id in skus else None,
@@ -103,7 +103,7 @@ def tally(items, key):
 
 
 def happened(fact):
-    if fact.kind == 'created': return 'поставлена вручную' if fact.mode == 'manual' else 'создана по расписанию' if fact.source_kind == 'schedule.recurring' else 'создана правилом'
+    if fact.kind == 'created': return 'поставлена вручную' if fact.mode == 'manual' else 'создана по расписанию' if fact.source_kind == 'schedule.recurring' else 'поставлена запуском процесса' if fact.source_kind == 'process.run' else 'создана правилом'
     if fact.mode == 'manual': return 'вручную'
     if fact.source_kind == 'condition.product_archived': return 'отменена: товар убран в архив'
     return 'закрылась сама: причины больше нет' if fact.to_status == 'done' else 'изменило правило'
@@ -305,6 +305,9 @@ def context(db, user, task):
         if s:
             facts = [('Повторяется', described(s) if s.active else 'остановлено')]
             if s.active: facts.append(('Следующая', f'{s.next_on:%d.%m.%Y}'))
+    elif source == 'process':
+        from .processes_v2 import context as process_context
+        facts, quote = process_context(db, user, task)
     elif source in ('v2.s2', 'v2.s3') and 'sales.read' in allowed:
         from . import signals_v2
         s = signals_v2.overview(db, user)
