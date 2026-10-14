@@ -59,7 +59,8 @@ def tick(engine, instant=None):
             if open_task:
                 skipped += 1
             else:
-                task = Task(tenant_id=s.tenant_id, title=s.title, role=s.role, priority=s.priority, source=SOURCE, object_ref=ref(s), due_at=deadline(day, s.due_days))
+                task = Task(tenant_id=s.tenant_id, title=s.title, role=s.role, priority=s.priority, source=SOURCE, object_ref=ref(s), due_at=deadline(day, s.due_days),
+                            checklist=[{'key': f'step_{i+1}', 'label': label, 'done': False} for i, label in enumerate(s.checklist or [])])
                 db.add(task)
                 record_created(db, task, mode='rule', source_kind='schedule.recurring')
                 db.execute(update(Schedule).where(Schedule.id == s.id).values(last_task_id=task.id), execution_options={'synchronize_session': False})
@@ -76,7 +77,7 @@ def view(s, tasks, skus):
     task = tasks.get(ref(s))
     return {'id': s.id, 'title': s.title, 'role': s.role, 'role_name': ROLES.get(s.role, s.role), 'priority': s.priority, 'every': s.every,
             'weekday': s.weekday, 'monthday': s.monthday, 'due_days': s.due_days, 'active': s.active, 'next_on': s.next_on.isoformat() if s.active else None,
-            'described': described(s), 'version': s.version, 'product': {'id': s.sku_id, 'name': skus[s.sku_id]} if s.sku_id in skus else None,
+            'described': described(s), 'version': s.version, 'steps': list(s.checklist or []), 'product': {'id': s.sku_id, 'name': skus[s.sku_id]} if s.sku_id in skus else None,
             'open_task': {'id': task.id, 'status': task.status, 'due_at': task.due_at.isoformat()} if task else None}
 
 
@@ -101,7 +102,8 @@ def check(db, user, body):
 def fields(body):
     return {'title': body.title.strip(), 'role': body.role, 'priority': body.priority, 'every': body.every,
             'weekday': body.weekday if body.every == 'week' else None, 'monthday': body.monthday if body.every == 'month' else None,
-            'due_days': body.due_days, 'sku_id': body.sku_id or None, 'active': body.active}
+            'due_days': body.due_days, 'sku_id': body.sku_id or None, 'active': body.active,
+            'checklist': [step.strip() for step in body.steps if step.strip()]}
 
 
 def create(db, user, body):

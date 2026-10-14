@@ -55,4 +55,5 @@ class WorkspaceTaskSchedule(Entity, Base):
     next_on: Mapped[date] = mapped_column(Date)
     author: Mapped[str] = mapped_column(String(200))
     last_task_id: Mapped[str | None] = mapped_column(String)
+    checklist: Mapped[list] = mapped_column(JSON,default=list,server_default='[]')
     version: Mapped[int] = mapped_column(Integer,default=1)

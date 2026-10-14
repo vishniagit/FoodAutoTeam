@@ -2,7 +2,7 @@
 from datetime import date
 from decimal import Decimal
 from uuid import UUID
-from typing import Literal
+from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, or_, select, update, func
@@ -327,6 +327,7 @@ class ScheduleInput(BaseModel):
     due_days:int=Field(0,ge=0,le=30)
     sku_id:str|None=None
     active:bool=True
+    steps:list[Annotated[str,Field(max_length=200)]]=Field(default_factory=list,max_length=30)
 
 class ScheduleEdit(ScheduleInput):
     version:int=Field(ge=1)

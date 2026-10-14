@@ -165,7 +165,7 @@ def test_recurring_tasks_set_by_schedule(client):
         sku_id=db.scalar(select(SKU.id).where(SKU.tenant_id=='demo',SKU.status=='active'))
     login(client)
     today=recurring_v2.today()
-    r=client.post('/v2/tasks/schedules',json={'title':'Сверить остатки на складе','role':'logistician','every':'week','weekday':today.weekday(),'due_days':1,'sku_id':sku_id})
+    r=client.post('/v2/tasks/schedules',json={'title':'Сверить остатки на складе','role':'logistician','every':'week','weekday':today.weekday(),'due_days':1,'sku_id':sku_id,'steps':['Сверить остатки',' ','Отправить закупщику']})
     assert r.status_code==201,r.text
     weekly=r.json();assert weekly['next_on']==today.isoformat() and weekly['described'].startswith('кажд')
     daily=client.post('/v2/tasks/schedules',json={'title':'Ответить на вопросы','role':'marketplace_manager','every':'day'}).json()
@@ -177,9 +177,11 @@ def test_recurring_tasks_set_by_schedule(client):
     assert task['due_at'].startswith((today+timedelta(days=1)).isoformat())
     detail=client.get('/v2/tasks/'+task['id']).json()
     assert detail['history'][0]['how']=='создана по расписанию' and detail['context']['facts'][0]['label']=='Повторяется'
+    assert [c['label'] for c in detail['checklist']]==['Сверить остатки','Отправить закупщику'] and not detail['checklist_fixed']
     listing=client.get('/v2/tasks/schedules').json()['items']
     row=next(s for s in listing if s['id']==weekly['id'])
     assert row['open_task']['id']==task['id'] and row['next_on']==(today+timedelta(days=7)).isoformat()
+    assert row['steps']==['Сверить остатки','Отправить закупщику']
     # The same day again: nothing new. Tomorrow, while yesterday's task is open: not added on top.
     assert recurring_v2.tick(app.state.engine)['created']==0
     tomorrow=dt.combine(today+timedelta(days=1),dt.min.time()).replace(hour=9,tzinfo=recurring_v2.ZONE)
