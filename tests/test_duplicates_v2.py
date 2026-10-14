@@ -159,3 +159,18 @@ def test_category_and_brand_for_ticked_products(client):
     assert client.get(f'/v2/products/{ids[0]}/changes').json()['items'][0]['lines']==['Категория: Печенье → Печенье овсяное']
     assert client.post('/v2/products/fill',json={'sku_ids':ids,'category':' ','brand':''}).status_code==422
     login(client,'buyer');assert client.post('/v2/products/fill',json={'sku_ids':ids,'brand':'X'}).status_code==403
+
+
+def test_archive_and_restore_ticked_products(client):
+    with Session(app.state.engine) as db:
+        rows=[SKU(tenant_id='demo',code=f'99000003{i}',name=f'Архив {i}',category='Печенье',brand='Б',stock=0,price=Decimal(0),cost=Decimal(0),channels=[],status='active') for i in range(2)]
+        db.add_all(rows);db.commit();ids=[r.id for r in rows]
+    login(client)
+    assert client.post('/v2/products/archive',json={'sku_ids':ids}).json()=={'changed':2}
+    assert client.post('/v2/products/archive',json={'sku_ids':ids}).json()=={'changed':0}
+    assert not {p['id'] for p in client.get('/v2/products?limit=1000').json()['items']} & set(ids)
+    assert client.get(f'/v2/products/{ids[0]}/changes').json()['items'][0]['text']=='Убран в архив'
+    assert client.post('/v2/products/archive',json={'sku_ids':ids[:1],'restore':True}).json()=={'changed':1}
+    with Session(app.state.engine) as db:
+        assert [db.get(SKU,i).status for i in ids]==['draft','archived']
+    login(client,'buyer');assert client.post('/v2/products/archive',json={'sku_ids':ids}).status_code==403

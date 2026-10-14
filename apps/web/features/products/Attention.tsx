@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import {useState} from 'react';
+import {useSearchParams} from 'next/navigation';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Badge,Button,Dialog,ErrorState} from '../../ui';
@@ -31,7 +32,7 @@ export function ExportLink({q,status,problem,period}:{q:string;status:string;pro
 export function PickedBar({ids,clear}:{ids:string[];clear:()=>void}){
  if(!ids.length)return null;
  return <div className="fat-row" style={{position:'sticky',top:8,zIndex:5,padding:'10px 14px',background:'var(--fat-panel)',border:'1px solid var(--fat-primary)',borderRadius:12,marginBottom:12}}>
-  <strong style={{marginRight:'auto'}}>Выбрано товаров: {ids.length}</strong><ProductTaskDialog ids={ids} label="Поставить задачу" onDone={clear}/><CategoryDialog ids={ids} onDone={clear}/><Button variant="secondary" onClick={clear}>Снять выбор</Button></div>;}
+  <strong style={{marginRight:'auto'}}>Выбрано товаров: {ids.length}</strong><ProductTaskDialog ids={ids} label="Поставить задачу" onDone={clear}/><CategoryDialog ids={ids} onDone={clear}/><ArchiveButton ids={ids} onDone={clear}/><Button variant="secondary" onClick={clear}>Снять выбор</Button></div>;}
 
 const goods=(n:number)=>n%10===1&&n%100!==11?'товар':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'товара':'товаров';
 // One category or brand for the ticked products; empty fields stay as they are.
@@ -48,3 +49,12 @@ function CategoryDialog({ids,onDone}:{ids:string[];onDone:()=>void}){const user=
    <label>Бренд<input list="bulk-brands" value={brand} maxLength={120} placeholder="не менять" onChange={e=>setBrand(e.target.value)}/></label>
    {save.error&&<ErrorState error={save.error}/>}
    <Button type="submit" disabled={save.isPending||(!category.trim()&&!brand.trim())}>Изменить у {ids.length} {ids.length%10===1&&ids.length%100!==11?'товара':'товаров'}</Button></form></Dialog></>;}
+
+// Ticked products into the archive, or back as drafts (a draft is put to work through approval).
+function ArchiveButton({ids,onDone}:{ids:string[];onDone:()=>void}){const user=useSession(),client=useQueryClient(),params=useSearchParams();
+ const restore=params.get('status')==='archived';
+ const save=useMutation({mutationFn:()=>api<{changed:number}>('/v2/products/archive','POST',{sku_ids:ids,restore}),
+  onSuccess:()=>{for(const key of ['products','products-attention','products-fill','products-costs','product'])void client.invalidateQueries({queryKey:[key]});onDone();}});
+ if(!user.permissions.includes('catalog.write'))return null;
+ const ask=restore?`Вернуть ${ids.length} ${goods(ids.length)} из архива? ${ids.length===1?'Он станет черновиком':'Они станут черновиками'}; в работу черновик переводят через согласование.`:`Убрать ${ids.length} ${goods(ids.length)} в архив? ${ids.length===1?'Он пропадёт':'Они пропадут'} из реестра «В работе»; вернуть можно из статуса «Архив».`;
+ return <>{save.error&&<ErrorState error={save.error}/>}<Button variant="secondary" disabled={save.isPending} onClick={()=>{if(window.confirm(ask))save.mutate();}}>{restore?'Вернуть из архива':'В архив'}</Button></>;}

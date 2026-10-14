@@ -97,3 +97,24 @@ def fill_many(db, user, ids, values):
     for sku in db.scalars(select(SKU).where(SKU.tenant_id == user['tenant_id'], SKU.id.in_(ids)).order_by(SKU.id).with_for_update()):
         changed += bool(fill(db, user, sku.id, sku.version, values)['changed'])
     return {'changed': changed, 'found': db.scalar(select(func.count()).select_from(SKU).where(SKU.tenant_id == user['tenant_id'], SKU.id.in_(ids)))}
+
+
+def archive_many(db, user, ids, restore=False):
+    """Products out of work into the archive, or back as drafts: a draft becomes
+    a working product through approval, as in the catalog."""
+    from .operations import claim
+    from .audit import log
+    from ..domains.catalog import invalidate_approvals
+    changed = 0
+    for sku in db.scalars(select(SKU).where(SKU.tenant_id == user['tenant_id'], SKU.id.in_(ids)).order_by(SKU.id).with_for_update()):
+        if (sku.status == 'archived') != restore: continue
+        claim(db, sku, sku.version)
+        if restore:
+            sku.status = 'draft'
+            log(db, user, 'catalog.restored', {'id': sku.id, 'code': sku.code})
+        else:
+            sku.status = 'archived'
+            invalidate_approvals(db, sku, user)
+            log(db, user, 'catalog.archived', {'id': sku.id, 'code': sku.code})
+        changed += 1
+    return {'changed': changed}

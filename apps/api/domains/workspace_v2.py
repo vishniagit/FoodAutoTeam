@@ -94,6 +94,18 @@ def products_fill_many(body:FillManyInput,user=Depends(require('catalog.write'))
     db.commit()
     return result
 
+class ArchiveInput(BaseModel):
+    sku_ids:list[str]=Field(min_length=1,max_length=200)
+    restore:bool=False
+
+@router.post('/products/archive')
+def products_archive(body:ArchiveInput,user=Depends(require('catalog.write')),db=Depends(db_session)):
+    """Ticked products into the archive, or back from it as drafts."""
+    from ..services import fill_v2
+    result=fill_v2.archive_many(db,user,list(dict.fromkeys(body.sku_ids)),body.restore)
+    db.commit()
+    return result
+
 @router.patch('/products/{sku_id}/fill')
 def product_fill(sku_id:str,body:FillInput,user=Depends(require('catalog.write')),db=Depends(db_session)):
     from ..services import fill_v2
