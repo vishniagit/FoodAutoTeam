@@ -386,6 +386,31 @@ def task_schedule_edit(schedule_id:str,body:ScheduleEdit,user=Depends(require('t
     row=recurring_v2.edit(db,user,schedule_id,body);db.commit()
     return {'id':row.id,'version':row.version,'next_on':row.next_on.isoformat() if row.active else None,'described':recurring_v2.described(row)}
 
+@router.get('/tasks/export')
+def task_export(closed:bool=False,view:str=Query('',max_length=20),role:str=Query('',max_length=40),source:str=Query('',max_length=60),
+                status:str=Query('',max_length=20),q:str=Query('',max_length=120),user=Depends(require('tasks.read')),db=Depends(db_session)):
+    """The task queue as filtered on screen, for Excel."""
+    import csv,io
+    from datetime import datetime
+    from fastapi import Response
+    from ..services import tasks_v2
+    data=tasks_v2.queue(db,user,closed=closed)
+    words=q.lower().split()
+    items=[t for t in data['items'] if (closed or view in ('','open') or t['bucket']==view) and (not role or t['role']==role) and (not source or t['source']==source)
+           and (not status or t['status']==status) and all(w in (t['title']+' '+(t['product']['name'] if t['product'] else '')+' '+(t['assignee_name'] or '')).lower() for w in words)]
+    safe=lambda value:"'"+str(value) if str(value).lstrip().startswith(('=','+','-','@')) else str(value)  # Labels must not become formulas.
+    when=lambda iso:datetime.fromisoformat(iso).astimezone(tasks_v2.ZONE).strftime('%d.%m.%Y %H:%M') if iso else ''
+    output=io.StringIO();writer=csv.writer(output,delimiter=';')
+    writer.writerow(['Задача','Статус','Роль','Исполнитель','Откуда','Товар','Артикул','Срок','Просрочена, дн.','Создана',*(['Закрыта','Как закрыта'] if closed else []),'Ссылка'])
+    for t in items:
+        writer.writerow([safe(t['title']),t['status_name'],t['role_name'],safe(t['assignee_name'] or ''),safe(t['source_name']),safe(t['product']['name'] if t['product'] else ''),
+            safe(t['product']['code'] if t['product'] else ''),when(t['due_at']),t['overdue_days'] or '',when(t['created_at']),
+            *([when(t.get('closed_at')),t.get('closed_how') or ''] if closed else []),'/tasks/'+t['id']])
+    log(db,user,'tasks.exported',{'count':len(items),'closed':closed,'view':view,'role':role,'source':source})
+    db.commit()
+    name='tasks-closed' if closed else 'tasks'
+    return Response(('\ufeff'+output.getvalue()).encode('utf-8'),media_type='text/csv; charset=utf-8',headers={'Content-Disposition':f'attachment; filename="{name}.csv"'})
+
 @router.get('/tasks/{task_id}')
 def task(task_id:str,user=Depends(require('tasks.read')),db=Depends(db_session)):
     from ..services import tasks_v2

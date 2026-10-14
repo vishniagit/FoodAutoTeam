@@ -35,7 +35,8 @@ function useChange(onDone?:()=>void){const client=useQueryClient();return useMut
 export function Tasks({id}:{id?:string}){const user=useSession(),client=useQueryClient(),router=useRouter(),params=useSearchParams();
  const create=params.get('create')==='1';
  const dialog=<Dialog open={create} onOpenChange={open=>{if(!open)router.push('/tasks');}} title="Новая задача"><CreateTask onCreated={()=>{void client.invalidateQueries({queryKey:['tasks-v2']});void client.invalidateQueries({queryKey:['day']});router.push('/tasks?view=open');}}/></Dialog>;
- const action=<div className="fat-row"><Link className="fat-button fat-button-secondary" href="/tasks/recurring">Повторяющиеся</Link>{user.permissions.includes('tasks.write')&&<Button onClick={()=>router.push('/tasks?create=1')}>Создать задачу</Button>}</div>;
+ const exported=new URLSearchParams([...params.entries()].filter(([key])=>['role','source','status','q'].includes(key)));const view=params.get('view')??'';if(view==='closed')exported.set('closed','true');else if(view)exported.set('view',view);
+ const action=<div className="fat-row"><Link className="fat-button fat-button-secondary" href="/tasks/recurring">Повторяющиеся</Link>{!id&&<a className="fat-button fat-button-secondary" download href={'/api/v2/tasks/export'+(exported.size?'?'+exported:'')}>Выгрузить в CSV</a>}{user.permissions.includes('tasks.write')&&<Button onClick={()=>router.push('/tasks?create=1')}>Создать задачу</Button>}</div>;
  if(id)return <><EntityHeader title="Задача" action={action}/><Link href="/tasks">← Все задачи</Link><TaskDetail id={id}/>{dialog}</>;
  return <><EntityHeader title={user.roles.some(r=>r==='head'||r==='admin')?'Задачи команды':'Мои задачи'} description="Что сделать и к какому сроку: задачи от правил и поставленные вручную" action={action}/><Queue/>{dialog}</>;}
 function Queue(){const user=useSession(),router=useRouter(),params=useSearchParams();

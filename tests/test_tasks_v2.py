@@ -237,3 +237,17 @@ def test_recurring_task_from_product_card(client):
     assert client.put('/v2/tasks/schedules/'+mine[0]['id'],json={**body,'sku_id':sku_id,'active':False,'version':mine[0]['version']}).status_code==200
     # Without a product, only one's own role.
     assert client.post('/v2/tasks/schedules',json={'title':'Без товара','role':'logistician','every':'day'}).status_code==403
+
+
+def test_task_queue_export(client):
+    import csv,io
+    login(client);task=client.post('/tasks',json={'title':'=Выгрузить отчёт','role':'logistician','due_days':3}).json()
+    r=client.get('/v2/tasks/export?role=logistician&q=выгрузить');assert r.status_code==200,r.text
+    assert r.headers['content-type'].startswith('text/csv') and r.content.startswith('\ufeff'.encode())
+    rows=list(csv.reader(io.StringIO(r.content.decode('utf-8-sig')),delimiter=';'))
+    assert rows[0][:3]==['Задача','Статус','Роль'] and len(rows)==2
+    assert rows[1][0]=="'=Выгрузить отчёт" and rows[1][2]=='Логист' and rows[1][-1]=='/tasks/'+task['id']
+    assert len(list(csv.reader(io.StringIO(client.get('/v2/tasks/export?role=buyer&q=выгрузить').content.decode('utf-8-sig')),delimiter=';')))==1
+    client.patch('/tasks/'+task['id'],json={'status':'cancelled','version':task['version']})
+    closed=list(csv.reader(io.StringIO(client.get('/v2/tasks/export?closed=true&q=выгрузить').content.decode('utf-8-sig')),delimiter=';'))
+    assert 'Как закрыта' in closed[0] and closed[1][closed[0].index('Как закрыта')]=='вручную'
