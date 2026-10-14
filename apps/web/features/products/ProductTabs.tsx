@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
+import {DiscussionThread} from '../../components/DiscussionThread';
 import {useSession} from '../workspace/AppShell';
 import {CostInput} from '../finance/Finance';
 import type {Product} from './types';
@@ -115,4 +116,5 @@ export function ProductOverview({p}:{p:Product}){const user=useSession();const r
    <ul className="fat-rating-bars">{[5,4,3,2,1].map(n=>{const c=rating.data!.distribution[String(n)]??0;return <li key={n}><span>{n} ★</span><i style={{width:(rating.data!.count?c*100/rating.data!.count:0)+'%'}} className={n<=3?'fat-bar-bad':''}/><small>{c}</small></li>;})}</ul>
    {rating.data.latest.filter(r=>r.rating<=3).map(r=><blockquote key={r.id} className="fat-quote">{'★'.repeat(r.rating)} · {short(r.day)}{r.safety_flag&&' · безопасность продукта'}<br/>{r.text}</blockquote>)}</>:<p className="fat-muted">Отзывов за 30 дней нет.</p>}</section>}
   {user.permissions.includes('tasks.read')&&<ProductTasks id={p.id}/>}
+  <section className="fat-panel"><h2>Заметки команды</h2><p className="fat-muted">Что важно знать о товаре: договорённости с поставщиком, особенности упаковки, решения по цене.</p><DiscussionThread kind="product" identity={p.id} user={user}/></section>
  </div>;}

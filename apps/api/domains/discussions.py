@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, func, or_
 from sqlalchemy.exc import IntegrityError
 from ..discussion_models import DiscussionMessage as Message, DiscussionRead as ReadState
-from ..models import Approval, Task, Notification
+from ..models import Approval, Task, Notification, SKU
 from ..security import ROLES, actor, db_session, permissions
 from ..services.audit import log
 from ..services.task_visibility import query_visible_tasks
@@ -13,12 +13,18 @@ from .approvals import is_visible, approval_dict
 from ..services.task_presenter import task_dict
 
 router = APIRouter(prefix='/discussions', tags=['discussions'])
-Kind = Literal['task', 'approval']
+# A product thread holds the team's notes about the product; it notifies no one.
+Kind = Literal['task', 'approval', 'product']
+READ = {'task': 'tasks.read', 'approval': 'approvals.read', 'product': 'catalog.read'}
+WRITE = {'task': 'tasks.write', 'approval': 'approvals.create', 'product': 'tasks.write'}
 
 def visible_object(db, user, kind, identity):
-    if f'{"tasks" if kind == "task" else "approvals"}.read' not in permissions(user):
+    if READ[kind] not in permissions(user):
         raise HTTPException(403, 'Нет доступа к обсуждению')
-    if kind == 'task':
+    if kind == 'product':
+        from .catalog import catalog_read_query
+        row = db.scalar(catalog_read_query(db, user).where(SKU.id == identity))
+    elif kind == 'task':
         row = db.scalar(query_visible_tasks(user).where(Task.id == identity))
     else:
         row = db.scalar(select(Approval).where(Approval.id == identity, Approval.tenant_id == user['tenant_id']))
@@ -66,8 +72,7 @@ def messages(kind: Kind, identity: str, response: Response,
 def send(kind: Kind, identity: str, body: NewMessage,
          user=Depends(actor), db=Depends(db_session)):
     object_row = visible_object(db, user, kind, identity)
-    needed = 'tasks.write' if kind == 'task' else 'approvals.create'
-    if needed not in permissions(user):
+    if WRITE[kind] not in permissions(user):
         raise HTTPException(403, 'Обсуждение доступно только для чтения')
     request_id = str(body.request_id)
     def existing():
@@ -87,7 +92,7 @@ def send(kind: Kind, identity: str, body: NewMessage,
     db.add(row)
     try:
         db.flush()
-        recipients = {object_row.role} if kind == 'task' else set(object_row.route) | set(object_row.requester_roles)
+        recipients = set() if kind == 'product' else {object_row.role} if kind == 'task' else set(object_row.route) | set(object_row.requester_roles)
         for role in sorted(recipients - set(user['roles'])):
             kind_code = ('task' if kind == 'task' else 'approval') + '.discussion'
             notification = db.scalar(select(Notification).where(Notification.tenant_id == user['tenant_id'], Notification.kind == kind_code, Notification.object_ref == identity, Notification.role == role).with_for_update())
@@ -112,6 +117,7 @@ def send(kind: Kind, identity: str, body: NewMessage,
 def object_detail(kind: Kind, identity: str, response: Response, user=Depends(actor), db=Depends(db_session)):
     row = visible_object(db, user, kind, identity)
     response.headers['Cache-Control'] = 'no-store'
+    if kind == 'product': return {'id': row.id, 'code': row.code, 'name': row.name}
     return task_dict(row, db, user) if kind == 'task' else approval_dict(row, user, db)
 
 
@@ -127,7 +133,7 @@ def read_messages(kind: Kind, identity: str, body: ReadInput, user=Depends(actor
     # Serialize acknowledgements using the thread row, including SQLite's write
     # lock. A late request cannot move the personal read marker backwards.
     from sqlalchemy import update
-    model = Task if kind == 'task' else Approval
+    model = {'task': Task, 'approval': Approval, 'product': SKU}[kind]
     db.execute(update(model).where(model.id == identity, model.tenant_id == user['tenant_id']).values(id=identity))
     receipt = db.scalar(select(ReadState).where(ReadState.tenant_id == user['tenant_id'], ReadState.object_type == kind, ReadState.object_id == identity, ReadState.actor == user['id']))
     if receipt:

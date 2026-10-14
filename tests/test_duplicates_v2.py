@@ -128,3 +128,20 @@ def test_costs_for_many_products(client):
     # Cost is finance: a buyer has no access; finance may set it.
     login(client,'buyer');assert client.get('/v2/products/costs').status_code==403
     login(client,'finance');assert client.get('/v2/products/costs').json()['can_edit']
+
+
+def test_product_notes_thread(client):
+    from uuid import uuid4
+    with Session(app.state.engine) as db:
+        sku_id=db.scalar(select(SKU.id).where(SKU.tenant_id=='demo',SKU.status=='active'))
+    login(client,'buyer')
+    r=client.post('/discussions/product/'+sku_id,json={'text':'Поставщик меняет упаковку с ноября','request_id':str(uuid4())});assert r.status_code==201,r.text
+    login(client);page=client.get('/discussions/product/'+sku_id).json()
+    assert page['items'][-1]['text']=='Поставщик меняет упаковку с ноября' and page['unread_count']>=1
+    assert client.post(f'/discussions/product/{sku_id}/read',json={'last_message_id':page['items'][-1]['id']}).json()=={'ok':True}
+    assert client.get('/discussions/product/'+sku_id).json()['unread_count']==0
+    assert client.get('/discussions/objects/product/'+sku_id).json()['id']==sku_id
+    assert client.get('/discussions/product/missing').status_code==404
+    # A viewer reads the notes but does not write.
+    login(client,'viewer');assert client.get('/discussions/product/'+sku_id).status_code==200
+    assert client.post('/discussions/product/'+sku_id,json={'text':'X','request_id':str(uuid4())}).status_code==403
