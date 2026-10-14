@@ -1,0 +1,55 @@
+'use client';
+import {useState} from 'react';
+import Link from 'next/link';
+import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {roleNames} from '../../lib/types';
+import {timestamp} from '../../lib/format';
+import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {useSession} from '../workspace/AppShell';
+import styles from './Recurring.module.css';
+type Every='day'|'week'|'month';
+type Schedule={id:string;title:string;role:string;role_name:string;priority:'normal'|'high';every:Every;weekday:number|null;monthday:number|null;due_days:number;active:boolean;
+ next_on:string|null;described:string;version:number;product:{id:string;name:string}|null;open_task:{id:string;status:string;due_at:string}|null};
+type Body={title:string;role:string;priority:'normal'|'high';every:Every;weekday:number|null;monthday:number|null;due_days:number;sku_id:string|null;active:boolean};
+const WEEKDAYS=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+const day=(iso:string)=>new Date(iso+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'short'});
+/** Tasks that repeat: the worker sets the next one on the scheduled day. */
+export function Recurring(){const user=useSession(),client=useQueryClient();const [editing,setEditing]=useState<Schedule|'new'|null>(null);
+ const query=useQuery({queryKey:['task-schedules'],queryFn:()=>api<{items:Schedule[];can_write:boolean}>('/v2/tasks/schedules')});
+ const toggle=useMutation({mutationFn:(s:Schedule)=>api('/v2/tasks/schedules/'+s.id,'PUT',{...body(s),active:!s.active,version:s.version}),onSettled:()=>void client.invalidateQueries({queryKey:['task-schedules']})});
+ const writable=!!query.data?.can_write;
+ const header=<><EntityHeader title="Повторяющиеся задачи" description="Задачи, которые нужно делать регулярно: каждый день, в день недели или раз в месяц. В назначенный день задача сама появится в очереди." action={writable?<Button onClick={()=>setEditing('new')}>Новая повторяющаяся задача</Button>:undefined}/><Link href="/tasks">← Все задачи</Link></>;
+ const dialog=<Dialog open={!!editing} onOpenChange={open=>{if(!open)setEditing(null);}} title={editing==='new'?'Новая повторяющаяся задача':'Изменить повторяющуюся задачу'}>{editing&&<ScheduleForm key={editing==='new'?'new':editing.id} schedule={editing==='new'?null:editing} roles={Object.entries(roleNames).filter(([role])=>user.roles.some(r=>r==='admin'||r==='head')||user.roles.includes(role))} done={()=>{setEditing(null);void client.invalidateQueries({queryKey:['task-schedules']});}}/>}</Dialog>;
+ if(query.isPending)return <>{header}<Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ const items=query.data.items;
+ return <>{header}
+  {toggle.error&&<ErrorState error={toggle.error}/>}
+  {items.length?<ul className={styles.list}>{items.map(s=><li key={s.id} className={styles.item} data-active={s.active}>
+   <div className={styles.body}><strong>{s.priority==='high'&&<span className={styles.high} title="Высокий приоритет" aria-label="Высокий приоритет">!</span>}{s.title}</strong>
+    <small className={styles.meta}><span>{s.described}</span><span>{s.role_name}</span><span>{s.due_days===0?'сделать в тот же день':s.due_days===1?'срок — следующий день':`срок — ${s.due_days} дн.`}</span>{s.product&&<Link href={'/products/'+s.product.id}>{s.product.name}</Link>}</small>
+    <small className={styles.meta}>{s.active&&s.next_on?<span>Следующая: {day(s.next_on)}</span>:<Badge>Остановлена</Badge>}{s.open_task&&<Link href={'/tasks/'+s.open_task.id}>Открытая задача, срок {timestamp(s.open_task.due_at)}</Link>}</small></div>
+   {writable&&<div className={styles.actions}><Button variant="secondary" onClick={()=>setEditing(s)}>Изменить</Button><Button variant="secondary" disabled={toggle.isPending} onClick={()=>toggle.mutate(s)}>{s.active?'Остановить':'Возобновить'}</Button></div>}
+  </li>)}</ul>
+  :<EmptyState title="Повторяющихся задач пока нет" description="Например: каждый понедельник сверить остатки, 1-го числа проверить сроки сертификатов."/>}
+  {dialog}
+ </>;}
+const body=(s:Schedule):Body=>({title:s.title,role:s.role,priority:s.priority,every:s.every,weekday:s.weekday,monthday:s.monthday,due_days:s.due_days,sku_id:s.product?.id??null,active:s.active});
+function ScheduleForm({schedule,roles,done}:{schedule:Schedule|null;roles:[string,string][];done:()=>void}){
+ const [v,setV]=useState<Body>(schedule?body(schedule):{title:'',role:roles[0]?.[0]??'',priority:'normal',every:'week',weekday:0,monthday:1,due_days:0,sku_id:null,active:true});
+ const products=useQuery({queryKey:['product-options'],queryFn:()=>api<{items:{id:string;name:string}[]}>('/v2/products?limit=1000')});
+ const save=useMutation({mutationFn:()=>schedule?api('/v2/tasks/schedules/'+schedule.id,'PUT',{...v,version:schedule.version}):api('/v2/tasks/schedules','POST',v),onSuccess:done});
+ const set=(patch:Partial<Body>)=>setV({...v,...patch});
+ return <form onSubmit={e=>{e.preventDefault();save.mutate();}}>
+  <label>Что сделать<input value={v.title} required minLength={3} maxLength={200} onChange={e=>set({title:e.target.value})}/></label>
+  <label>Исполнитель по роли<select value={v.role} onChange={e=>set({role:e.target.value})}>{roles.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+  <label>Повторять<select value={v.every} onChange={e=>set({every:e.target.value as Every,weekday:v.weekday??0,monthday:v.monthday??1})}><option value="day">Каждый день</option><option value="week">Каждую неделю</option><option value="month">Каждый месяц</option></select></label>
+  {v.every==='week'&&<label>День недели<select value={v.weekday??0} onChange={e=>set({weekday:Number(e.target.value)})}>{WEEKDAYS.map((w,i)=><option key={w} value={i}>{w}</option>)}</select></label>}
+  {v.every==='month'&&<label>Число месяца<select value={v.monthday??1} onChange={e=>set({monthday:Number(e.target.value)})}>{Array.from({length:28},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}</select></label>}
+  <label>Срок<select value={v.due_days} onChange={e=>set({due_days:Number(e.target.value)})}>{[0,1,2,3,5,7,14].map(d=><option key={d} value={d}>{d===0?'В тот же день':d===1?'На следующий день':`Через ${d} дн.`}</option>)}</select></label>
+  <label>Приоритет<select value={v.priority} onChange={e=>set({priority:e.target.value as Body['priority']})}><option value="normal">Обычный</option><option value="high">Высокий</option></select></label>
+  <label>Товар, если задача о нём<select value={v.sku_id??''} onChange={e=>set({sku_id:e.target.value||null})}><option value="">Без товара</option>{products.data?.items.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+  {save.error&&<ErrorState error={save.error}/>}
+  <Button type="submit" disabled={save.isPending}>{schedule?'Сохранить':'Создать'}</Button>
+ </form>;}

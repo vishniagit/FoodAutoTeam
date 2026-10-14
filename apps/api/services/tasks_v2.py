@@ -26,7 +26,7 @@ LINKS = {'v2.s1': ('/supply', 'Что заказать'), 'v2.s5': ('/sales/ads'
          'marketplace_mapping': ('/products/quality', 'Качество данных'), 'v2.s9': ('/products/content', 'Контент карточек'),
          'v2.s13': ('/settings/integrations', 'Подключения'), 'marketplace_sync': ('/settings/integrations', 'Подключения'),
          'v2.s15': ('/sales/reviews/questions', 'Вопросы покупателей'), 'marketplace_stockout': ('/supply/stock', 'Остатки'),
-         'marketplace_costs': ('/finance', 'Прибыль'), 'marketplace_finance': ('/finance/payouts', 'Выплаты')}
+         'recurring': ('/tasks/recurring', 'Повторяющиеся задачи'), 'marketplace_costs': ('/finance', 'Прибыль'), 'marketplace_finance': ('/finance/payouts', 'Выплаты')}
 STATUS = {'open': 'К выполнению', 'in_progress': 'В работе', 'waiting': 'Ожидает решения', 'done': 'Готово', 'cancelled': 'Отменено'}
 
 
@@ -57,6 +57,7 @@ def link(task, sku_id):
     if source == 'v2.content': return (f'/products/{sku_id}/content', 'Контент товара') if sku_id else ('/products/content', 'Контент карточек')
     if source == 'v2.price' and sku_id: return f'/sales/prices/preview?sku={sku_id}', 'Изменение цены'
     if source == 'purchase_order_approve' and ref: return f'/supply/orders/{ref}', 'Заказ поставщику'
+    if source == 'recurring' and sku_id: return f'/products/{sku_id}', 'Карточка товара'
     if source in LINKS: return LINKS[source]
     if sku_id: return f'/products/{sku_id}', 'Карточка товара'
     return None, None
@@ -84,7 +85,7 @@ def item(db, user, task, at, skus, refs, staff):
     return {'id': task.id, 'title': task.title, 'status': task.status, 'status_name': STATUS.get(task.status, task.status),
             'priority': task.priority, 'role': task.role, 'role_name': ROLES.get(task.role, task.role),
             'source': task.source, 'source_name': 'Поставлена вручную' if task.source == 'manual' else source_name(task.source),
-            'automatic': task.source != 'manual', 'due_at': due.isoformat(), 'created_at': utc(task.created_at).isoformat(),
+            'automatic': task.source not in ('manual', 'recurring'), 'due_at': due.isoformat(), 'created_at': utc(task.created_at).isoformat(),
             'bucket': bucket(task, at) if task.status in ACTIVE else None,
             'overdue_days': (at-due).days if task.status in ACTIVE and due < at else 0,
             'product': {'id': sku_id, 'name': skus[sku_id].name, 'code': skus[sku_id].code} if sku_id in skus else None,
@@ -102,7 +103,7 @@ def tally(items, key):
 
 
 def happened(fact):
-    if fact.kind == 'created': return 'поставлена вручную' if fact.mode == 'manual' else 'создана правилом'
+    if fact.kind == 'created': return 'поставлена вручную' if fact.mode == 'manual' else 'создана по расписанию' if fact.source_kind == 'schedule.recurring' else 'создана правилом'
     if fact.mode == 'manual': return 'вручную'
     return 'закрылась сама: причины больше нет' if fact.to_status == 'done' else 'изменило правило'
 
@@ -264,7 +265,14 @@ def context(db, user, task):
     from ..security import permissions
     allowed, source, ref = permissions(user), task.source, task.object_ref or ''
     facts, quote, title, lines = [], None, None, []
-    if source in ('v2.s2', 'v2.s3') and 'sales.read' in allowed:
+    if source == 'recurring':
+        from ..workspace_v2_models import WorkspaceTaskSchedule as Schedule
+        from .recurring_v2 import described
+        s = db.scalar(select(Schedule).where(Schedule.tenant_id == user['tenant_id'], Schedule.id == ref.split(':')[-1]))
+        if s:
+            facts = [('Повторяется', described(s) if s.active else 'остановлено')]
+            if s.active: facts.append(('Следующая', f'{s.next_on:%d.%m.%Y}'))
+    elif source in ('v2.s2', 'v2.s3') and 'sales.read' in allowed:
         from . import signals_v2
         s = signals_v2.overview(db, user)
         if source == 'v2.s2':

@@ -152,3 +152,47 @@ def test_task_due_date_and_assignee_from_the_task_page(client):
     login(client);done=client.patch('/tasks/'+task['id'],json={'status':'cancelled','version':detail['version']}).json()
     closed=client.get('/v2/tasks/'+task['id']).json();assert not closed['can_reschedule'] and closed['assignees']==[]
     assert client.put(f"/v2/tasks/{task['id']}/due",json={'due_on':later.isoformat(),'version':done['version']}).status_code==422
+
+
+def test_recurring_tasks_set_by_schedule(client):
+    from datetime import date, datetime as dt
+    from types import SimpleNamespace
+    from apps.api.services import recurring_v2
+    from apps.api.workspace_v2_models import WorkspaceTaskSchedule as Schedule
+    month = lambda d, day: recurring_v2.on_or_after(SimpleNamespace(every='month', monthday=d, weekday=None), day)
+    assert month(5, date(2026, 1, 20)) == date(2026, 2, 5) and month(5, date(2026, 12, 20)) == date(2027, 1, 5) and month(5, date(2026, 3, 5)) == date(2026, 3, 5)
+    with Session(app.state.engine) as db:
+        sku_id=db.scalar(select(SKU.id).where(SKU.tenant_id=='demo',SKU.status=='active'))
+    login(client)
+    today=recurring_v2.today()
+    r=client.post('/v2/tasks/schedules',json={'title':'Сверить остатки на складе','role':'logistician','every':'week','weekday':today.weekday(),'due_days':1,'sku_id':sku_id})
+    assert r.status_code==201,r.text
+    weekly=r.json();assert weekly['next_on']==today.isoformat() and weekly['described'].startswith('кажд')
+    daily=client.post('/v2/tasks/schedules',json={'title':'Ответить на вопросы','role':'marketplace_manager','every':'day'}).json()
+    assert client.post('/v2/tasks/schedules',json={'title':'Без числа','role':'buyer','every':'month'}).status_code==422
+    assert recurring_v2.tick(app.state.engine)['created']>=2
+    queue=client.get('/v2/tasks').json()['items']
+    task=next(i for i in queue if i['source']=='recurring' and i['title']=='Сверить остатки на складе')
+    assert task['product']['id']==sku_id and task['href']=='/products/'+sku_id and task['source_name']=='Повторяющаяся задача' and not task['automatic']
+    assert task['due_at'].startswith((today+timedelta(days=1)).isoformat())
+    detail=client.get('/v2/tasks/'+task['id']).json()
+    assert detail['history'][0]['how']=='создана по расписанию' and detail['context']['facts'][0]['label']=='Повторяется'
+    listing=client.get('/v2/tasks/schedules').json()['items']
+    row=next(s for s in listing if s['id']==weekly['id'])
+    assert row['open_task']['id']==task['id'] and row['next_on']==(today+timedelta(days=7)).isoformat()
+    # The same day again: nothing new. Tomorrow, while yesterday's task is open: not added on top.
+    assert recurring_v2.tick(app.state.engine)['created']==0
+    tomorrow=dt.combine(today+timedelta(days=1),dt.min.time()).replace(hour=9,tzinfo=recurring_v2.ZONE)
+    result=recurring_v2.tick(app.state.engine,tomorrow);assert result['created']==0 and result['skipped']>=1
+    with Session(app.state.engine) as db:
+        assert db.get(Schedule,daily['id']).next_on==today+timedelta(days=2)
+        assert len(db.scalars(select(Task).where(Task.source=='recurring',Task.object_ref==daily['id'])).all())==1
+    # Paused: no next date, no new task.
+    d=next(s for s in client.get('/v2/tasks/schedules').json()['items'] if s['id']==daily['id'])
+    body={k:d[k] for k in ('title','role','priority','every','weekday','monthday','due_days')}
+    r=client.put('/v2/tasks/schedules/'+daily['id'],json={**body,'active':False,'version':d['version']});assert r.status_code==200 and r.json()['next_on'] is None
+    assert client.put('/v2/tasks/schedules/'+daily['id'],json={**body,'active':True,'version':d['version']}).status_code==409
+    # A buyer sees only buyer schedules and sets tasks only for the buyer role.
+    login(client,'buyer')
+    assert all(s['role']=='buyer' for s in client.get('/v2/tasks/schedules').json()['items'])
+    assert client.post('/v2/tasks/schedules',json={'title':'Чужая роль','role':'logistician','every':'day'}).status_code==403

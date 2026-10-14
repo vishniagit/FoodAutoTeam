@@ -9,6 +9,7 @@ from apps.api.services.personal_delivery_worker import personal_delivery_tick
 from apps.api.services.automatic_capture import tick as automatic_capture_tick
 from apps.api.services.marketplace_work import tick as marketplace_tick
 from apps.api.services.workspace_signals import tick as workspace_signals_tick
+from apps.api.services.recurring_v2 import tick as recurring_tick
 
 
 def run_cycle(engine):
@@ -26,7 +27,7 @@ def run_cycle(engine):
         cycles = begin_cycle(engine)
     except Exception as error:
         errors['heartbeat_start'] = error_code(error)
-    for stage, handler in (('scheduler', scheduler_tick), ('delivery', operations_delivery_tick), ('scan', operations_scan_tick), ('digests', digest_tick), ('sales_signals', sales_signal_tick), ('forecast_quality', forecast_quality_tick), ('personal_delivery', personal_delivery_tick), ('automatic_capture', automatic_capture_tick), ('marketplace', marketplace_tick), ('workspace_signals', workspace_signals_tick)):
+    for stage, handler in (('scheduler', scheduler_tick), ('delivery', operations_delivery_tick), ('scan', operations_scan_tick), ('digests', digest_tick), ('sales_signals', sales_signal_tick), ('forecast_quality', forecast_quality_tick), ('personal_delivery', personal_delivery_tick), ('automatic_capture', automatic_capture_tick), ('marketplace', marketplace_tick), ('workspace_signals', workspace_signals_tick), ('recurring', recurring_tick)):
         try:
             result = handler(engine)
             if stage == 'delivery':

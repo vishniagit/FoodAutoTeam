@@ -33,7 +33,7 @@ function useChange(onDone?:()=>void){const client=useQueryClient();return useMut
 export function Tasks({id}:{id?:string}){const user=useSession(),client=useQueryClient(),router=useRouter(),params=useSearchParams();
  const create=params.get('create')==='1';
  const dialog=<Dialog open={create} onOpenChange={open=>{if(!open)router.push('/tasks');}} title="Новая задача"><CreateTask onCreated={()=>{void client.invalidateQueries({queryKey:['tasks-v2']});void client.invalidateQueries({queryKey:['day']});router.push('/tasks?view=open');}}/></Dialog>;
- const action=user.permissions.includes('tasks.write')?<Button onClick={()=>router.push('/tasks?create=1')}>Создать задачу</Button>:undefined;
+ const action=<div className="fat-row"><Link className="fat-button fat-button-secondary" href="/tasks/recurring">Повторяющиеся</Link>{user.permissions.includes('tasks.write')&&<Button onClick={()=>router.push('/tasks?create=1')}>Создать задачу</Button>}</div>;
  if(id)return <><EntityHeader title="Задача" action={action}/><Link href="/tasks">← Все задачи</Link><TaskDetail id={id}/>{dialog}</>;
  return <><EntityHeader title={user.roles.some(r=>r==='head'||r==='admin')?'Задачи команды':'Мои задачи'} description="Что сделать и к какому сроку: задачи от правил и поставленные вручную" action={action}/><Queue/>{dialog}</>;}
 function Queue(){const user=useSession(),router=useRouter(),params=useSearchParams();

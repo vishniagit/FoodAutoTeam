@@ -298,6 +298,40 @@ def task_queue(closed:bool=False,user=Depends(require('tasks.read')),db=Depends(
     from ..services import tasks_v2
     return tasks_v2.queue(db,user,closed=closed)
 
+class ScheduleInput(BaseModel):
+    title:str=Field(min_length=3,max_length=200)
+    role:str=Field(max_length=40)
+    priority:Literal['normal','high']='normal'
+    every:Literal['day','week','month']
+    weekday:int|None=Field(None,ge=0,le=6)
+    monthday:int|None=Field(None,ge=1,le=28)
+    due_days:int=Field(0,ge=0,le=30)
+    sku_id:str|None=None
+    active:bool=True
+
+class ScheduleEdit(ScheduleInput):
+    version:int=Field(ge=1)
+
+@router.get('/tasks/schedules')
+def task_schedules(user=Depends(require('tasks.read')),db=Depends(db_session)):
+    """Recurring tasks: what repeats, when next, the task now open."""
+    from ..services import recurring_v2
+    return recurring_v2.listing(db,user)
+
+@router.post('/tasks/schedules',status_code=201)
+def task_schedule_create(body:ScheduleInput,user=Depends(require('tasks.write')),db=Depends(db_session)):
+    from ..services import recurring_v2
+    if len(body.title.strip())<3:raise HTTPException(422,'Введите название задачи')
+    row=recurring_v2.create(db,user,body);db.commit()
+    return {'id':row.id,'next_on':row.next_on.isoformat(),'described':recurring_v2.described(row)}
+
+@router.put('/tasks/schedules/{schedule_id}')
+def task_schedule_edit(schedule_id:str,body:ScheduleEdit,user=Depends(require('tasks.write')),db=Depends(db_session)):
+    from ..services import recurring_v2
+    if len(body.title.strip())<3:raise HTTPException(422,'Введите название задачи')
+    row=recurring_v2.edit(db,user,schedule_id,body);db.commit()
+    return {'id':row.id,'version':row.version,'next_on':row.next_on.isoformat() if row.active else None,'described':recurring_v2.described(row)}
+
 @router.get('/tasks/{task_id}')
 def task(task_id:str,user=Depends(require('tasks.read')),db=Depends(db_session)):
     from ..services import tasks_v2

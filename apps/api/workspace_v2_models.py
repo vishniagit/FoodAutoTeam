@@ -1,6 +1,6 @@
 """Versioned signal rules for the new role workspace."""
-from datetime import datetime
-from sqlalchemy import String, Integer, JSON, DateTime, UniqueConstraint, Boolean
+from datetime import date, datetime
+from sqlalchemy import String, Integer, JSON, Date, DateTime, UniqueConstraint, Boolean
 from sqlalchemy.orm import Mapped, mapped_column
 from .models import Base, Entity
 
@@ -37,4 +37,22 @@ class WorkspaceReplyTemplate(Entity, Base):
     title: Mapped[str] = mapped_column(String(200))
     text: Mapped[str] = mapped_column(String(4000))
     active: Mapped[bool] = mapped_column(Boolean,default=True)
+    version: Mapped[int] = mapped_column(Integer,default=1)
+
+
+class WorkspaceTaskSchedule(Entity, Base):
+    """A task that repeats every day, week or month; the worker sets each one."""
+    __tablename__ = 'workspace_task_schedules'
+    title: Mapped[str] = mapped_column(String(200))
+    role: Mapped[str] = mapped_column(String(40))
+    priority: Mapped[str] = mapped_column(String(10),default='normal')
+    every: Mapped[str] = mapped_column(String(10))
+    weekday: Mapped[int | None] = mapped_column(Integer)
+    monthday: Mapped[int | None] = mapped_column(Integer)
+    due_days: Mapped[int] = mapped_column(Integer,default=0)
+    sku_id: Mapped[str | None] = mapped_column(String)
+    active: Mapped[bool] = mapped_column(Boolean,default=True)
+    next_on: Mapped[date] = mapped_column(Date)
+    author: Mapped[str] = mapped_column(String(200))
+    last_task_id: Mapped[str | None] = mapped_column(String)
     version: Mapped[int] = mapped_column(Integer,default=1)

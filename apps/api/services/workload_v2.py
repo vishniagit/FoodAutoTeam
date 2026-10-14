@@ -14,7 +14,7 @@ DAYS = 14
 TERMINAL = ('done', 'cancelled')
 SOURCES = {'manual': 'Поставлены вручную', 'marketplace_mapping': 'Сопоставить товар площадки', 'marketplace_sync': 'Ошибка загрузки данных',
            'marketplace_stockout': 'Нет в наличии (прежняя версия)', 'marketplace_costs': 'Подтвердить себестоимость', 'marketplace_finance': 'Проверить финансы площадки',
-           'v2.price': 'Изменить цену', 'v2.content': 'Исправить карточку', 'purchase_order_approve': 'Согласовать заказ поставщику'}
+           'v2.price': 'Изменить цену', 'v2.content': 'Исправить карточку', 'purchase_order_approve': 'Согласовать заказ поставщику', 'recurring': 'Повторяющаяся задача'}
 
 
 def source_name(source):
