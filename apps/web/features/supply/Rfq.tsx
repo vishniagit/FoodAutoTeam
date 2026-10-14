@@ -10,7 +10,7 @@ type Event={kind:string;label:string;at:string;source:string;note:string;unit_ru
 type Request={id:string;version:number;status:string;stage:string;next:string;supplier_id:string;supplier_name:string;blocked:boolean;sku_id:string;sku_name:string;sku_code:string;quantity:number;deadline_at:string;late:boolean;
  cycle:number;text:string;conditions:string;conditions_source:string;stale:boolean;supplier_version:number|null;sku_version:number|null;quotes:{id:string;label:string}[];history:Event[]};
 type Data={items:Request[];statuses:{key:string;label:string;count:number}[];suppliers:{id:string;name:string;version:number;moq:number}[];products:{id:string;name:string;code:string;version:number}[];can:{write:boolean}};
-const TONE:Record<string,'neutral'|'warning'|'success'|'danger'>={waiting:'warning',responded:'success',cancelled:'danger'};
+const TONE:Record<string,'neutral'|'warning'|'success'|'error'>={waiting:'warning',responded:'success',cancelled:'error'};
 const OPEN=['draft','waiting','responded'];
 const when=(x:string)=>new Date(x).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
 const key=()=>crypto.randomUUID();
@@ -40,7 +40,7 @@ export function Rfq(){const client=useQueryClient();const [view,setView]=useStat
   {act.error&&<ErrorState error={act.error}/>}
   {shown.length?<ul className={list.list}>{shown.map(r=><li key={r.id} className={list.item}>
    <div className={list.body}>
-    <div className={list.head}><strong>{r.sku_name}</strong><Badge tone={r.late?'danger':TONE[r.status]??'neutral'}>{r.late?'Срок ответа прошёл':r.stage}</Badge></div>
+    <div className={list.head}><strong>{r.sku_name}</strong><Badge tone={r.late?'error':TONE[r.status]??'neutral'}>{r.late?'Срок ответа прошёл':r.stage}</Badge></div>
     <small className={list.meta}><span>{r.sku_code}</span><Link href="/supply/suppliers">{r.supplier_name}</Link><span>{r.quantity} шт.</span><span>Ответ до {when(r.deadline_at)}</span>{r.cycle>1&&<span>отправлен {r.cycle} раза</span>}{r.blocked&&<span>поставщик заблокирован</span>}</small>
     <details className={styles.quotes}><summary>История · {r.history.length}</summary><ul className={styles.history}>{r.history.map((h,i)=><li key={i}><b>{h.label}</b> · {when(h.at)}{h.kind!=='created'&&h.kind!=='draft_updated'&&<> · {h.source}: {h.note}</>}{h.unit_rub&&<> · КП {h.unit_rub} ₽ за ед.</>}</li>)}</ul></details>
     {r.next&&<p className={list.next}>Дальше: {r.next}</p>}

@@ -12,7 +12,7 @@ type Plan={id:string;version:number;status:string;stage:string;next:string;late:
  channel:'WB'|'Ozon';account_label:string;origin_label:string;destination_label:string;declared_slot:string|null;planned_on:string;planned_units:number;sent_units:number;accepted_units:number;actions:Kind[];history:Step[]};
 type Data={items:Plan[];statuses:{key:string;label:string;count:number}[];accounts:{channel:string;label:string}[];products:{id:string;name:string;code:string;version:number}[];today:string;can:{write:boolean}};
 type Kind='sent'|'accepted'|'revise'|'cancel';
-const TONE:Record<string,'neutral'|'warning'|'success'|'danger'>={sent:'warning',final:'success',cancelled:'danger'};
+const TONE:Record<string,'neutral'|'warning'|'success'|'error'>={sent:'warning',final:'success',cancelled:'error'};
 const OPEN=['planned','sent'];
 const LABELS:Record<Kind,string>={sent:'Отправили',accepted:'Приняли',revise:'Изменить',cancel:'Отменить'};
 const TITLES:Record<Kind,string>={sent:'Отметить отправку',accepted:'Отметить приёмку',revise:'Изменить план',cancel:'Отменить план'};
@@ -39,7 +39,7 @@ export function Shipments(){const client=useQueryClient();const [view,setView]=u
   <p className="fat-muted">Поставка создаётся и подтверждается в кабинете площадки, здесь команда ведёт её учёт: сколько собрали, отправили и сколько приняли. Остатки на складе от этих отметок не меняются. Сколько везти на склады Ozon, подсказывает <Link href="/supply/ozon">план поставок на Ozon</Link>.</p>
   {shown.length?<ul className={list.list}>{shown.map(p=>{const bar=progress(p);return <li key={p.id} className={list.item}>
    <div className={list.body}>
-    <div className={list.head}><strong>{p.sku_name}</strong><Badge tone={p.late||p.gap?'danger':TONE[p.status]??'neutral'}>{p.late?'Срок прошёл':p.gap?'Принято с расхождением':p.stage}</Badge></div>
+    <div className={list.head}><strong>{p.sku_name}</strong><Badge tone={p.late||p.gap?'error':TONE[p.status]??'neutral'}>{p.late?'Срок прошёл':p.gap?'Принято с расхождением':p.stage}</Badge></div>
     <small className={list.meta}><span>{p.sku_code}</span><span>{p.channel} · {p.account_label}</span><span>{p.origin_label} → {p.destination_label}</span><span>Отгрузка {day(p.planned_on)}</span>{p.declared_slot&&<span>{p.declared_slot}</span>}</small>
     <div className={own.bar} role="img" aria-label={`План ${p.planned_units} шт., отправлено ${p.sent_units}, принято ${p.accepted_units}`}><span className={own.sent} style={{width:bar.sent+'%'}}/><span className={own.accepted} style={{width:bar.accepted+'%'}}/></div>
     <small className={own.counts}><span>План <b>{p.planned_units}</b></span><span>Отправлено <b>{p.sent_units}</b></span><span>Принято <b>{p.accepted_units}</b></span></small>

@@ -10,7 +10,7 @@ type Quote={id:string;sku_id:string;sku_name:string;sku_code:string;quantity:num
 type Supplier={id:string;name:string;country:string;language:string;lead_days:number;moq:number;pack_size:number;status:string;status_label:string;version:number;next:string;
  moves:{status:string;label:string}[];quality:string|null;received:number;quotes:Quote[];samples:{open:number;accepted:number;rejected:number};orders:{open:number;sum:string;all:number};contract:string|null};
 type Data={items:Supplier[];statuses:{key:string;label:string;count:number}[];products:{id:string;name:string;code:string}[];can:{write:boolean;samples:boolean}};
-const TONE:Record<string,'neutral'|'warning'|'success'|'danger'>={active:'success',blocked:'danger',contract:'warning',evaluation:'warning'};
+const TONE:Record<string,'neutral'|'warning'|'success'|'error'>={active:'success',blocked:'error',contract:'warning',evaluation:'warning'};
 const decimal=(x:string)=>x.replace(/\s/g,'').replace(',','.');
 const rub=(x:number)=>x.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
 /** Full cost of one unit in rubles: price at the rate plus delivery, duties, taxes and certification spread over the batch. */

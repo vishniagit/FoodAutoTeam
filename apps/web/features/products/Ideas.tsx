@@ -12,7 +12,7 @@ type Idea={id:string;title:string;concept:string;status:string;status_label:stri
  margin:string;profit:string;margin_ok:boolean;score:string;factors:Factor[];launch:string|null;sku_id:string|null;rejected_before:number};
 type Data={items:Idea[];factors:{key:string;label:string;weight:number}[];can:{edit:boolean;decide:boolean}};
 const STATUSES=[['draft','Черновики'],['committee','На комитете'],['approved','Утверждены'],['rejected','Отклонены']] as const;
-const TONE:Record<string,'neutral'|'warning'|'success'|'danger'>={draft:'neutral',committee:'warning',approved:'success',rejected:'danger'};
+const TONE:Record<string,'neutral'|'warning'|'success'|'error'>={draft:'neutral',committee:'warning',approved:'success',rejected:'error'};
 const n=(x:string|number)=>Number(x).toLocaleString('ru-RU',{maximumFractionDigits:2});
 const decimal=(x:string)=>x.replace(/\s/g,'').replace(',','.');
 /** Margin after the marketplace fee, in percent of the price; null when the price is not a positive number. */

@@ -15,7 +15,7 @@ type Option={id:string;name:string;code?:string;draft?:boolean};
 type Data={items:Sample[];products:Option[];suppliers:Option[];product:Option|null;can:{request:boolean;decide:boolean}};
 const OPEN=['requested','shipped','received','evaluated'];
 const VIEWS=[['open','В работе'],['accepted','Приняты'],['rejected','Отклонены'],['all','Все']] as const;
-const TONE:Record<string,'neutral'|'warning'|'success'|'danger'>={requested:'neutral',shipped:'neutral',received:'warning',evaluated:'warning',accepted:'success',rejected:'danger'};
+const TONE:Record<string,'neutral'|'warning'|'success'|'error'>={requested:'neutral',shipped:'neutral',received:'warning',evaluated:'warning',accepted:'success',rejected:'error'};
 export const CRITERIA='Вкус и аромат\nВнешний вид и упаковка\nСостав соответствует спецификации';
 const date=(x:string)=>new Date(x+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
 /** Criteria from a textarea: one per line, trimmed, no blanks or repeats. */
