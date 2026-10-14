@@ -140,6 +140,12 @@ def supply_shipments(user=Depends(require('procurement.read')),db=Depends(db_ses
     shipment_plans.authorize(user)
     return shipment_plans_v2.listing(db,user)
 
+@router.get('/team/knowledge')
+def team_knowledge(user=Depends(require('tasks.read')),db=Depends(db_session)):
+    """Knowledge base documents with current text, review date and history."""
+    from ..services import knowledge_v2
+    return knowledge_v2.listing(db,user)
+
 @router.get('/products/fill')
 def products_fill(user=Depends(require('catalog.read')),db=Depends(db_session)):
     """Products missing a barcode, category or brand, with suggestions."""
