@@ -2,7 +2,7 @@
 marketplace card, a category and brand from the product with the most similar
 name. A person checks the suggestion and saves it."""
 import re
-from sqlalchemy import select
+from sqlalchemy import func, select
 from ..models import SKU
 from ..marketplace_work_models import MarketplaceOffer as Offer
 from .assortment import DEMO_CODES
@@ -86,3 +86,14 @@ def fill(db, user, sku_id, version, values):
         invalidate_approvals(db, sku, user)
         log(db, user, 'catalog.updated', {'id': sku.id, 'changes': changes})
     return {'id': sku.id, 'version': sku.version, 'changed': sorted(changes)}
+
+
+def fill_many(db, user, ids, values):
+    """The same category or brand for several products, each logged on its own."""
+    from fastapi import HTTPException
+    values = {k: v.strip() for k, v in values.items() if v and v.strip()}
+    if not values: raise HTTPException(422, 'Укажите категорию или бренд')
+    changed = 0
+    for sku in db.scalars(select(SKU).where(SKU.tenant_id == user['tenant_id'], SKU.id.in_(ids)).order_by(SKU.id).with_for_update()):
+        changed += bool(fill(db, user, sku.id, sku.version, values)['changed'])
+    return {'changed': changed, 'found': db.scalar(select(func.count()).select_from(SKU).where(SKU.tenant_id == user['tenant_id'], SKU.id.in_(ids)))}

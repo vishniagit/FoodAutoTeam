@@ -1,8 +1,10 @@
 'use client';
 import Link from 'next/link';
-import {useQuery} from '@tanstack/react-query';
+import {useState} from 'react';
+import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button} from '../../ui';
+import {Badge,Button,Dialog,ErrorState} from '../../ui';
+import {useSession} from '../workspace/AppShell';
 import {ProductTaskDialog} from './ProductTask';
 import type {Product} from './types';
 type Kinds={total:number;kinds:{key:string;label:string;tone:string;count:number}[]};
@@ -29,4 +31,20 @@ export function ExportLink({q,status,problem,period}:{q:string;status:string;pro
 export function PickedBar({ids,clear}:{ids:string[];clear:()=>void}){
  if(!ids.length)return null;
  return <div className="fat-row" style={{position:'sticky',top:8,zIndex:5,padding:'10px 14px',background:'var(--fat-panel)',border:'1px solid var(--fat-primary)',borderRadius:12,marginBottom:12}}>
-  <strong style={{marginRight:'auto'}}>Выбрано товаров: {ids.length}</strong><ProductTaskDialog ids={ids} label="Поставить задачу" onDone={clear}/><Button variant="secondary" onClick={clear}>Снять выбор</Button></div>;}
+  <strong style={{marginRight:'auto'}}>Выбрано товаров: {ids.length}</strong><ProductTaskDialog ids={ids} label="Поставить задачу" onDone={clear}/><CategoryDialog ids={ids} onDone={clear}/><Button variant="secondary" onClick={clear}>Снять выбор</Button></div>;}
+
+const goods=(n:number)=>n%10===1&&n%100!==11?'товар':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'товара':'товаров';
+// One category or brand for the ticked products; empty fields stay as they are.
+function CategoryDialog({ids,onDone}:{ids:string[];onDone:()=>void}){const user=useSession(),client=useQueryClient();const [open,setOpen]=useState(false);
+ const [category,setCategory]=useState(''),[brand,setBrand]=useState('');
+ const known=useQuery({queryKey:['products-fill'],queryFn:()=>api<{categories:string[];brands:string[]}>('/v2/products/fill'),enabled:open});
+ const save=useMutation({mutationFn:()=>api<{changed:number}>('/v2/products/fill','POST',{sku_ids:ids,category,brand}),
+  onSuccess:()=>{for(const key of ['products','products-attention','products-fill','product'])void client.invalidateQueries({queryKey:[key]});setCategory('');setBrand('');setOpen(false);onDone();}});
+ if(!user.permissions.includes('catalog.write'))return null;
+ return <><Button variant="secondary" onClick={()=>setOpen(true)}>Категория и бренд</Button><Dialog open={open} onOpenChange={setOpen} title={`Категория и бренд: ${ids.length} ${goods(ids.length)}`} description="Пустое поле не меняется">
+  <form onSubmit={e=>{e.preventDefault();save.mutate();}}>
+   <datalist id="bulk-categories">{known.data?.categories.map(c=><option key={c} value={c}/>)}</datalist><datalist id="bulk-brands">{known.data?.brands.map(b=><option key={b} value={b}/>)}</datalist>
+   <label>Категория<input list="bulk-categories" value={category} maxLength={100} placeholder="не менять" onChange={e=>setCategory(e.target.value)}/></label>
+   <label>Бренд<input list="bulk-brands" value={brand} maxLength={120} placeholder="не менять" onChange={e=>setBrand(e.target.value)}/></label>
+   {save.error&&<ErrorState error={save.error}/>}
+   <Button type="submit" disabled={save.isPending||(!category.trim()&&!brand.trim())}>Изменить у {ids.length} {ids.length%10===1&&ids.length%100!==11?'товара':'товаров'}</Button></form></Dialog></>;}

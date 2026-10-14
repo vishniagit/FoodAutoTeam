@@ -81,6 +81,19 @@ class FillInput(BaseModel):
     category:str=Field('',max_length=100)
     brand:str=Field('',max_length=120)
 
+class FillManyInput(BaseModel):
+    sku_ids:list[str]=Field(min_length=1,max_length=200)
+    category:str=Field('',max_length=100)
+    brand:str=Field('',max_length=120)
+
+@router.post('/products/fill')
+def products_fill_many(body:FillManyInput,user=Depends(require('catalog.write')),db=Depends(db_session)):
+    """One category or brand for the products ticked in the registry."""
+    from ..services import fill_v2
+    result=fill_v2.fill_many(db,user,list(dict.fromkeys(body.sku_ids)),{'category':body.category,'brand':body.brand})
+    db.commit()
+    return result
+
 @router.patch('/products/{sku_id}/fill')
 def product_fill(sku_id:str,body:FillInput,user=Depends(require('catalog.write')),db=Depends(db_session)):
     from ..services import fill_v2

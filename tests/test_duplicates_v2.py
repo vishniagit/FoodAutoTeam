@@ -145,3 +145,17 @@ def test_product_notes_thread(client):
     # A viewer reads the notes but does not write.
     login(client,'viewer');assert client.get('/discussions/product/'+sku_id).status_code==200
     assert client.post('/discussions/product/'+sku_id,json={'text':'X','request_id':str(uuid4())}).status_code==403
+
+
+def test_category_and_brand_for_ticked_products(client):
+    with Session(app.state.engine) as db:
+        rows=[SKU(tenant_id='demo',code=f'99000002{i}',name=f'Массовая правка {i}',category='Печенье',brand='Старый',stock=0,price=Decimal(0),cost=Decimal(0),channels=[],status='active') for i in range(3)]
+        db.add_all(rows);db.commit();ids=[r.id for r in rows]
+    login(client)
+    r=client.post('/v2/products/fill',json={'sku_ids':ids[:2],'category':'Печенье овсяное'});assert r.status_code==200,r.text
+    assert r.json()=={'changed':2,'found':2}
+    with Session(app.state.engine) as db:
+        assert [db.get(SKU,i).category for i in ids]==['Печенье овсяное','Печенье овсяное','Печенье'] and db.get(SKU,ids[0]).brand=='Старый'
+    assert client.get(f'/v2/products/{ids[0]}/changes').json()['items'][0]['lines']==['Категория: Печенье → Печенье овсяное']
+    assert client.post('/v2/products/fill',json={'sku_ids':ids,'category':' ','brand':''}).status_code==422
+    login(client,'buyer');assert client.post('/v2/products/fill',json={'sku_ids':ids,'brand':'X'}).status_code==403
