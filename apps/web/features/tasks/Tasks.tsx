@@ -22,7 +22,8 @@ type Item={id:string;title:string;status:string;status_name:string;priority:stri
 type Count={key:string;name:string;count:number};
 type Queue={items:Item[];closed:boolean;more:boolean;closed_days:number;buckets:Record<Bucket,number>;roles:Count[];sources:Count[]};
 type Context={facts:{label:string;value:string}[];quote:string|null;title:string|null;lines:string[]};
-type Detail=Item&Editable&Checkable&{object_ref:string|null;history:{at:string;from:string|null;to:string;how:string}[];context:Context|null};
+type Related={id:string;title:string;source_name:string;role_name:string;bucket:Bucket|null;overdue_days:number;due_at:string;status_name:string};
+type Detail=Item&Editable&Checkable&{related:Related[];object_ref:string|null;history:{at:string;from:string|null;to:string;how:string}[];context:Context|null};
 const VIEWS:{key:string;label:string}[]=[{key:'overdue',label:'Просрочено'},{key:'today',label:'Сегодня'},{key:'week',label:'На неделе'},{key:'later',label:'Позже'},{key:'open',label:'Все открытые'},{key:'closed',label:'Завершённые'}];
 const PAGE=50;
 const ACTION:Record<string,string>={in_progress:'Взять в работу',waiting:'На согласование',done:'Завершить',cancelled:'Отменить'};
@@ -107,6 +108,7 @@ function TaskDetail({id}:{id:string}){const user=useSession();
    {task.context.quote&&<blockquote className="fat-quote">{task.context.quote}</blockquote>}
    {task.context.lines.length>0&&<>{task.context.title&&<strong>{task.context.title}</strong>}<ul>{task.context.lines.map(l=><li key={l}>{l}</li>)}</ul></>}
   </div>}
+  {task.related.length>0&&task.product&&<div className={styles.related}><h3>Ещё по товару «{task.product.name}»</h3><ul>{task.related.map(r=><li key={r.id}><Link href={'/tasks/'+r.id}>{r.title}</Link><small>{r.source_name} · {r.role_name} · {r.bucket==='overdue'?<span className="fat-negative">{r.overdue_days?`просрочена на ${r.overdue_days} дн.`:'просрочена сегодня'}</span>:'срок '+timestamp(r.due_at)}</small></li>)}</ul></div>}
   {change.error&&<ErrorState error={change.error}/>}
   <div className={'fat-row '+styles.detailActions}>{task.href&&<Link className="fat-button fat-button-primary" href={task.href}>Открыть: {task.link_label}</Link>}
    {task.can_update&&user.permissions.includes('tasks.write')&&(transitions[task.status]??[]).map(status=><Button key={status} variant="secondary" disabled={change.isPending} onClick={()=>change.mutate({task,status})}>{ACTION[status]}</Button>)}</div>

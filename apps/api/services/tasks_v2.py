@@ -154,6 +154,10 @@ def detail(db, user, task):
     result['checklist'] = [{'key': i['key'], 'label': i['label'], 'done': bool(i.get('done'))} for i in (task.checklist or []) if isinstance(i, dict) and 'key' in i and 'label' in i]
     result['checklist_fixed'] = typed(task)
     result['context'] = context(db, user, task)
+    # Other open tasks about the same product: often one cause behind them.
+    product = result['product']['id'] if result['product'] else None
+    result['related'] = [{k: t[k] for k in ('id', 'title', 'source_name', 'role_name', 'bucket', 'overdue_days', 'due_at', 'status_name')}
+                         for t in for_product(db, user, product, shown=0)['open'] if t['id'] != task.id][:10] if product else []
     return result
 
 

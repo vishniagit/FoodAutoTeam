@@ -22,6 +22,10 @@ def test_queue_buckets_product_link_and_history(client):
     assert item['bucket']=='overdue' and item['overdue_days']>=2 and data['buckets']['overdue']>=1
     assert item['product']['id']==sku_id and item['product']['name']==name
     assert item['href']==f'/products/{sku_id}/stock' and item['source_name'].startswith('S2') and item['next']=='in_progress'
+    # The same product's other open task is shown on the task page.
+    other=client.post(f'/v2/products/{sku_id}/tasks',json={'title':'Проверить поставку','role':'logistician','priority':'normal','due_days':2}).json()
+    related=client.get('/v2/tasks/'+late_id).json()['related']
+    assert other['id'] in [r['id'] for r in related] and all(r['id']!=late_id for r in related)
     assert any(s['key']=='v2.s2' for s in data['sources'])
     closed=client.get('/v2/tasks?closed=true').json()
     done=next(i for i in closed['items'] if i['source']=='v2.s3' and i['product'] and i['product']['id']==sku_id)
