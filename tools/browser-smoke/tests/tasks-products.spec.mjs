@@ -91,3 +91,25 @@ test('new product: idea through committee and launch request to a draft with its
  await expect(row.getByRole('link',{name:'Карточка товара',exact:true})).toBeVisible();
  await noScroll(page);expect(errors).toEqual([]);
 });
+
+test('idea registry: recalculate a low-margin idea, then send it to the committee',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const title='Мармелад тест '+unique();
+ await send(page,'/ideas',{title,concept:'Жевательный мармелад на соке',price:'200',cost:'120'});
+ await page.goto('/products/ideas');
+ await page.getByRole('searchbox',{name:'Поиск по идеям'}).fill(title);
+ const row=page.getByRole('listitem').filter({hasText:title});
+ await expect(row).toContainText('Маржа 10 % (порог 20 %)');
+ await expect(row.getByRole('button',{name:'На комитет',exact:true})).toBeDisabled();
+ await row.getByRole('button',{name:'Пересчитать',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('textbox',{name:'Себестоимость, ₽'}).fill('80');
+ await expect(dialog.getByText('Маржа 30 % — можно отправлять на комитет')).toBeVisible();
+ await dialog.getByRole('combobox',{name:/Рост спроса/}).selectOption('8');
+ await expect(dialog.getByText('Итоговая оценка: 20')).toBeVisible();
+ await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(row).toContainText('Оценка 20');
+ await row.getByRole('button',{name:'На комитет',exact:true}).click();
+ await expect(row).toContainText('На комитете');
+ await noScroll(page);expect(errors).toEqual([]);
+});

@@ -11,7 +11,7 @@ type Item={kind:'idea'|'request'|'draft';id:string;title:string;stage:string;nex
  status?:string;idea_title?:string;code?:string;checks?:Check[];done?:number;total?:number;approval?:string|null};
 type Data={stages:{key:string;label:string;count:number}[];items:Item[];rejected:number;launched:number;can:{ideas:boolean;decide:boolean;launch:boolean}};
 const ONE:Record<string,string>={idea:'Идея',committee:'На комитете',approved:'Утверждена',request:'Заявка на запуск',draft:'Готовим к запуску'};
-type Ask={title:string;label:string;submit:string;value?:string;run:(reason:string)=>Promise<unknown>};
+export type Ask={title:string;label:string;submit:string;value?:string;run:(reason:string)=>Promise<unknown>};
 /** New products from idea to launch: each at its stage, with the next step. */
 export function Pipeline(){const client=useQueryClient();const [stage,setStage]=useState('');const [ask,setAsk]=useState<Ask|null>(null);const [idea,setIdea]=useState(false);const [launch,setLaunch]=useState<Item|null>(null);
  const query=useQuery({queryKey:['pipeline'],queryFn:()=>api<Data>('/v2/products/pipeline')});
@@ -53,7 +53,7 @@ export function Pipeline(){const client=useQueryClient();const [stage,setStage]=
   <Dialog open={idea} onOpenChange={setIdea} title="Новая идея">{idea&&<IdeaForm done={()=>{setIdea(false);refresh();}}/>}</Dialog>
   <Dialog open={!!launch} onOpenChange={open=>{if(!open)setLaunch(null);}} title="Заявка на запуск">{launch&&<LaunchForm idea={launch} done={()=>{setLaunch(null);refresh();}}/>}</Dialog>
  </>;}
-function ReasonForm({ask,done}:{ask:Ask;done:()=>void}){const [reason,setReason]=useState(ask.value??'');const save=useMutation({mutationFn:()=>ask.run(reason.trim()),onSuccess:done});
+export function ReasonForm({ask,done}:{ask:Ask;done:()=>void}){const [reason,setReason]=useState(ask.value??'');const save=useMutation({mutationFn:()=>ask.run(reason.trim()),onSuccess:done});
  return <form onSubmit={e=>{e.preventDefault();save.mutate();}}><label>{ask.label}<textarea rows={3} value={reason} maxLength={2000} onChange={e=>setReason(e.target.value)}/></label>
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||reason.trim().length<3}>{ask.submit}</Button></form>;}
 function IdeaForm({done}:{done:()=>void}){const [v,setV]=useState({title:'',concept:'',price:'',cost:''});const set=(k:keyof typeof v)=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});

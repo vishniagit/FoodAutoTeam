@@ -75,6 +75,30 @@ def products_pipeline(user=Depends(require('ideas.read')),db=Depends(db_session)
     from ..services import pipeline_v2
     return pipeline_v2.listing(db,user)
 
+@router.get('/products/ideas')
+def products_ideas(user=Depends(require('ideas.read')),db=Depends(db_session)):
+    """Every idea with its score by factor, economics and the committee decision."""
+    from ..services import ideas_v2
+    return ideas_v2.listing(db,user)
+
+class IdeaEdit(BaseModel):
+    version:int=Field(ge=1)
+    title:str=Field(min_length=3,max_length=200)
+    concept:str=Field(min_length=3,max_length=4000)
+    price:Decimal=Field(gt=0,max_digits=18,decimal_places=2)
+    cost:Decimal=Field(ge=0,max_digits=18,decimal_places=2)
+    fees_pct:Decimal=Field(ge=0,le=100,max_digits=8,decimal_places=2)
+    min_margin_pct:Decimal=Field(ge=0,le=100,max_digits=8,decimal_places=2)
+    components:dict[Literal['demand_growth','competition','margin','fit','social','season_risk'],Annotated[Decimal,Field(ge=0,le=1,max_digits=3,decimal_places=2)]]
+
+@router.put('/products/ideas/{idea_id}')
+def products_idea_edit(idea_id:str,body:IdeaEdit,user=Depends(require('ideas.write')),db=Depends(db_session)):
+    """Recalculate a draft idea: price, cost, fees and the factor scores."""
+    from ..services import ideas_v2
+    result=ideas_v2.edit(db,user,idea_id,body)
+    db.commit()
+    return result
+
 @router.get('/products/fill')
 def products_fill(user=Depends(require('catalog.read')),db=Depends(db_session)):
     """Products missing a barcode, category or brand, with suggestions."""
