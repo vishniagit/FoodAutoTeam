@@ -48,6 +48,25 @@ def products_export(q:str=Query('',max_length=120),status:Literal['active','draf
     db.commit()
     return Response(('\ufeff'+output.getvalue()).encode('utf-8'),media_type='text/csv; charset=utf-8',headers={'Content-Disposition':f'attachment; filename="products-{start}-{end}.csv"'})
 
+@router.get('/products/fill')
+def products_fill(user=Depends(require('catalog.read')),db=Depends(db_session)):
+    """Products missing a barcode, category or brand, with suggestions."""
+    from ..services import fill_v2
+    return fill_v2.listing(db,user)
+
+class FillInput(BaseModel):
+    version:int=Field(ge=1)
+    ean:str=Field('',max_length=13)
+    category:str=Field('',max_length=100)
+    brand:str=Field('',max_length=120)
+
+@router.patch('/products/{sku_id}/fill')
+def product_fill(sku_id:str,body:FillInput,user=Depends(require('catalog.write')),db=Depends(db_session)):
+    from ..services import fill_v2
+    result=fill_v2.fill(db,user,sku_id,body.version,body.model_dump(exclude={'version'}))
+    db.commit()
+    return result
+
 @router.get('/products/attention')
 def products_attention(status:Literal['active','draft','archived','']='active',user=Depends(require('catalog.read')),db=Depends(db_session)):
     """How many products of the status have each kind of flag."""

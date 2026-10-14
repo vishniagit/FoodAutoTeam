@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Badge,Button} from '../../ui';
@@ -14,6 +15,7 @@ export function ProblemChips({status,problem,onChange}:{status:string;problem:st
   <button aria-pressed={!problem} onClick={()=>onChange('')}>Все товары</button>
   <button aria-pressed={problem==='any'} onClick={()=>onChange('any')}>Требуют внимания · {d.total}</button>
   {d.kinds.map(k=><button key={k.key} aria-pressed={problem===k.key} onClick={()=>onChange(k.key)}>{k.label} · {k.count}</button>)}
+  {problem==='data'&&<Link className="fat-button fat-button-primary" href="/products/fill">Заполнить с подсказками</Link>}
  </div>;}
 export function ProblemBadges({product}:{product:Product}){
  // Cost is missing for most products until it is entered: a view of its own, not a badge on every row.

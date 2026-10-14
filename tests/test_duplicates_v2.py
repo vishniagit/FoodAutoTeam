@@ -51,3 +51,34 @@ def test_missing_data_and_cost_flags(client):
     # Cost is a finance matter: a buyer sees the data gap, not the cost.
     login(client,'buyer');item=next(p for p in client.get('/v2/products?problem=data&limit=1000').json()['items'] if p['id']==bare_id)
     assert [f['key'] for f in item['attention']]==['data']
+
+
+def test_fill_missing_data_with_suggestions(client):
+    with Session(app.state.engine) as db:
+        account=db.scalar(select(Account).where(Account.tenant_id=='demo'))
+        if not account:
+            account=Account(tenant_id='demo',provider='wb',account_key='test-fill',label='Тест',secret_ref='none');db.add(account);db.flush()
+        model=SKU(tenant_id='demo',code='9900000081',name='Кедровое молоко растворимое 250 грамм',category='Сухие напитки',brand='ТЕСТ БРЕНД',stock=0,price=Decimal(0),cost=Decimal(0),channels=[],status='active')
+        bare=SKU(tenant_id='demo',code='9900000082',name='Кедровое молоко растворимое',category='Без категории',brand='',stock=0,price=Decimal(0),cost=Decimal(0),channels=['WB'],status='active')
+        db.add_all([model,bare]);db.flush()
+        # The marketplace's own code (starts with 2) is not offered as the EAN.
+        db.add(Offer(tenant_id='demo',account_id=account.id,external_sku='fill-1',article='9900000082',name=bare.name,barcodes=['2045401210830','4620440670029'],sku_id=bare.id))
+        db.commit();bare_id=bare.id
+    login(client);r=client.get('/v2/products/fill');assert r.status_code==200,r.text
+    item=next(i for i in r.json()['items'] if i['id']==bare_id)
+    assert item['missing']==['ean','category','brand']
+    assert item['suggest']['ean']['value']=='4620440670029'
+    assert item['suggest']['category']=={'value':'Сухие напитки','why':'как у «Кедровое молоко растворимое 250 грамм»'} and item['suggest']['brand']['value']=='ТЕСТ БРЕНД'
+    url=f'/v2/products/{bare_id}/fill'
+    assert client.patch(url,json={'version':item['version'],'ean':'4620440670028'}).status_code==422
+    r=client.patch(url,json={'version':item['version'],'ean':'4620440670029','category':'Сухие напитки','brand':'ТЕСТ БРЕНД'});assert r.status_code==200,r.text
+    assert r.json()['changed']==['brand','category','ean']
+    assert client.patch(url,json={'version':item['version'],'brand':'Другой'}).status_code==409
+    assert bare_id not in {i['id'] for i in client.get('/v2/products/fill').json()['items']}
+    with Session(app.state.engine) as db:
+        sku=db.get(SKU,bare_id);assert (sku.ean,sku.category,sku.brand)==('4620440670029','Сухие напитки','ТЕСТ БРЕНД')
+        other=SKU(tenant_id='demo',code='9900000083',name='Другой товар',category='Без категории',brand='',stock=0,price=Decimal(0),cost=Decimal(0),channels=[],status='active');db.add(other);db.commit();other_id=other.id
+    # One barcode, one product; a buyer may look but not change.
+    assert client.patch(f'/v2/products/{other_id}/fill',json={'version':1,'ean':'4620440670029'}).status_code==422
+    login(client,'buyer');assert client.get('/v2/products/fill').status_code==200
+    assert client.patch(f'/v2/products/{other_id}/fill',json={'version':1,'brand':'X'}).status_code==403
