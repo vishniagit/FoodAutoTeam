@@ -20,7 +20,10 @@ def add_pair(db):
 
 
 def test_duplicates_found_and_merged(client):
-    with Session(app.state.engine) as db:keep_id,copy_id=add_pair(db)
+    with Session(app.state.engine) as db:
+        keep_id,copy_id=add_pair(db)
+        from apps.api.services.operations import exception_task
+        copy_task=exception_task(db,'demo','v2.s3',copy_id,'Продажи упали: копия','marketplace_manager').id;db.commit()
     login(client);pairs=client.get(f'/v2/products/{keep_id}/duplicates').json()['items']
     assert len(pairs)==1 and pairs[0]['target']['id']==keep_id and pairs[0]['source']['id']==copy_id and pairs[0]['reasons']==['одинаковое название']
     flags={p['id']:p['attention'] for p in client.get('/v2/products?problem=duplicate&limit=1000').json()['items']}
@@ -33,6 +36,8 @@ def test_duplicates_found_and_merged(client):
     with Session(app.state.engine) as db:
         assert db.scalar(select(Offer.sku_id).where(Offer.external_sku=='dup-1'))==keep_id
         assert db.get(SKU,copy_id).status=='archived'
+    # The copy is archived: its rule task would never close by itself.
+    assert client.get('/v2/tasks/'+copy_task).json()['status']=='cancelled'
     assert client.get(f'/v2/products/{keep_id}/duplicates').json()['items']==[]
     # A second click with the old versions is refused instead of merging twice.
     assert client.post('/v2/products/merge',json=body).status_code==409

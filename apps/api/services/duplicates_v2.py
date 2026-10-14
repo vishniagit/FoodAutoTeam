@@ -70,6 +70,8 @@ def merge(db, user, source_id, target_id, source_version, target_version):
         offer.sku_id, offer.confirmed_by = target.id, user['id']
     claim(db, source, source_version)
     source.status = 'archived'
+    from .fill_v2 import settle_tasks
+    settle_tasks(db, user, source)
     claim(db, target, target_version)
     log(db, user, 'assortment.products_merged', {'source_id': source.id, 'source_code': source.code, 'target_id': target.id,
                                                  'target_code': target.code, 'offers': [o.id for o in moved]})
