@@ -151,6 +151,8 @@ def detail(db, user, task):
     result['assignees'] = assignees(user, task, staff)
     result['can_reschedule'] = task.status in ACTIVE and result['can_update'] and 'tasks.write' in permissions(user)
     result['due_on'] = utc(task.due_at).astimezone(ZONE).date().isoformat()
+    result['checklist'] = [{'key': i['key'], 'label': i['label'], 'done': bool(i.get('done'))} for i in (task.checklist or []) if isinstance(i, dict) and 'key' in i and 'label' in i]
+    result['checklist_fixed'] = typed(task)
     result['context'] = context(db, user, task)
     return result
 
@@ -179,6 +181,32 @@ def assignees(user, task, staff):
     if 'team.write' not in permissions(user):
         people = [e for e in people if e.subject == user['id'] and task.assignee_id in (None, e.id)]
     return [{'id': e.id, 'name': e.name, 'is_self': e.subject == user['id']} for e in people]
+
+
+def typed(task):
+    """A task from a template keeps the template's steps: they are ticked, not edited."""
+    from ..domains.task_types import CATALOG
+    return task.type_code in CATALOG
+
+
+def set_checklist(db, user, task, items, version):
+    """Steps of the task: added, ticked and removed by the person doing it."""
+    from uuid import uuid4
+    from fastapi import HTTPException
+    from .operations import claim
+    from .audit import log
+    if task.status not in ACTIVE: raise HTTPException(422, 'Чек-лист закрытой задачи не меняется')
+    if not can_work(db, task, user): raise HTTPException(403, 'Задача назначена другому исполнителю')
+    before = [i for i in (task.checklist or []) if isinstance(i, dict) and 'key' in i]
+    known = {i['key']: i for i in before}
+    if typed(task) and ([i.key for i in items] != [i['key'] for i in before] or any(i.label.strip() != known[i.key]['label'] for i in items)):
+        raise HTTPException(422, 'Пункты типовой задачи можно только отмечать')
+    if any(i.key and i.key not in known for i in items): raise HTTPException(422, 'Пункт не найден. Обновите страницу')
+    after = [{'key': i.key or 'step_'+uuid4().hex[:8], 'label': i.label.strip(), 'done': i.done} for i in items]
+    if any(len(i['label']) < 1 for i in after): raise HTTPException(422, 'Пункт не может быть пустым')
+    claim(db, task, version)
+    task.checklist = after
+    log(db, user, 'task.checklist_changed', {'id': task.id, 'done': sum(i['done'] for i in after), 'total': len(after)})
 
 
 def reschedule(db, user, task, due_on, version):

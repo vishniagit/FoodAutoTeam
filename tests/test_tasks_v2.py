@@ -196,3 +196,24 @@ def test_recurring_tasks_set_by_schedule(client):
     login(client,'buyer')
     assert all(s['role']=='buyer' for s in client.get('/v2/tasks/schedules').json()['items'])
     assert client.post('/v2/tasks/schedules',json={'title':'Чужая роль','role':'logistician','every':'day'}).status_code==403
+
+
+def test_task_checklist_steps(client):
+    login(client);task=client.post('/tasks',json={'title':'Подготовить отгрузку','role':'logistician','due_days':2}).json()
+    url=f"/v2/tasks/{task['id']}/checklist"
+    detail=client.get('/v2/tasks/'+task['id']).json();assert detail['checklist']==[] and not detail['checklist_fixed']
+    r=client.put(url,json={'version':detail['version'],'items':[{'label':'Собрать коробки'},{'label':'Распечатать этикетки'}]});assert r.status_code==200,r.text
+    steps=r.json()['checklist'];assert [s['label'] for s in steps]==['Собрать коробки','Распечатать этикетки'] and all(s['key'] for s in steps)
+    r=client.put(url,json={'version':r.json()['version'],'items':[{**steps[0],'done':True},steps[1],{'label':'Вызвать машину'}]});assert r.status_code==200,r.text
+    data=r.json();assert [s['done'] for s in data['checklist']]==[True,False,False]
+    assert client.put(url,json={'version':detail['version'],'items':[]}).status_code==409
+    assert client.put(url,json={'version':data['version'],'items':[{'key':'nope','label':'X'}]}).status_code==422
+    # A template task: steps are ticked, not rewritten.
+    typed=client.post('/task-types/sample_evaluation/create',json={}).json()
+    detail=client.get('/v2/tasks/'+typed['id']).json();assert detail['checklist_fixed'] and len(detail['checklist'])==3
+    ticked=[{**detail['checklist'][0],'done':True},*detail['checklist'][1:]]
+    assert client.put(f"/v2/tasks/{typed['id']}/checklist",json={'version':detail['version'],'items':ticked}).status_code==200
+    assert client.put(f"/v2/tasks/{typed['id']}/checklist",json={'version':detail['version']+1,'items':ticked[:2]}).status_code==422
+    # Closed: frozen.
+    done=client.patch('/tasks/'+task['id'],json={'status':'cancelled','version':data['version']}).json()
+    assert client.put(url,json={'version':done['version'],'items':[]}).status_code==422

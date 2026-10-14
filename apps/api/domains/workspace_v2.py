@@ -298,6 +298,25 @@ def task_queue(closed:bool=False,user=Depends(require('tasks.read')),db=Depends(
     from ..services import tasks_v2
     return tasks_v2.queue(db,user,closed=closed)
 
+class StepInput(BaseModel):
+    key:str|None=Field(None,max_length=40)
+    label:str=Field(min_length=1,max_length=200)
+    done:bool=False
+
+class ChecklistInput(BaseModel):
+    version:int=Field(ge=1)
+    items:list[StepInput]=Field(max_length=30)
+
+@router.put('/tasks/{task_id}/checklist')
+def task_checklist(task_id:str,body:ChecklistInput,user=Depends(require('tasks.write')),db=Depends(db_session)):
+    """The task's steps, as the person ticks, adds and removes them."""
+    from ..services import tasks_v2
+    row=db.scalar(query_visible_tasks(user).where(Task.id==task_id).with_for_update())
+    if not row:raise HTTPException(404,'Задача не найдена')
+    tasks_v2.set_checklist(db,user,row,body.items,body.version)
+    db.commit()
+    return {**task_dict(row,db,user),**tasks_v2.detail(db,user,row)}
+
 class ScheduleInput(BaseModel):
     title:str=Field(min_length=3,max_length=200)
     role:str=Field(max_length=40)

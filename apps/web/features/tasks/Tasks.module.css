@@ -27,6 +27,18 @@
 .edit .editRow input,.edit .editRow select{width:auto;min-width:180px;max-width:100%;}
 .quick{padding:6px 10px!important;font-size:13px!important;}
 .edit a{color:var(--fat-primary);text-decoration:underline;}
+.checklist{margin:16px 0 0;padding-top:16px;border-top:1px solid var(--fat-border);}
+.checklist h3{margin:0 0 8px;font-size:15px;}
+.checklist h3 span{color:var(--fat-muted);font-weight:400;}
+.checklist ul{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:2px;}
+.checklist li{display:flex;align-items:center;gap:8px;}
+.checklist li label{display:flex!important;align-items:flex-start;gap:10px;flex:1;padding:6px 0;cursor:pointer;min-width:0;overflow-wrap:anywhere;}
+.checklist li input{width:18px;height:18px;margin:1px 0 0;padding:0;flex:none;}
+.checklist li span[data-done=true]{text-decoration:line-through;color:var(--fat-muted);}
+.remove{border:0;background:none;color:var(--fat-muted);font-size:20px;line-height:1;padding:4px 8px;cursor:pointer;border-radius:6px;}
+.remove:hover{background:var(--fat-bg);color:var(--fat-text);}
+.checklist .addStep{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.checklist .addStep input{flex:1 1 240px;min-width:0;}
 @media(max-width:800px){
  .item{grid-template-columns:20px minmax(0,1fr);padding:12px 14px;}
  .actions{grid-column:2;justify-content:flex-start;gap:6px;}
