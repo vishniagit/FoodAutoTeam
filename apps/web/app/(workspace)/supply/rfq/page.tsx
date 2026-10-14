@@ -1,2 +1,2 @@
-import {Section} from '../../../../features/workspace/Section';
-export default function Page(){return <Section title="Запросы КП" root="/supply" module="rfq"/>;}
+import {Rfq} from '../../../../features/supply/Rfq';
+export default function Page(){return <Rfq/>;}

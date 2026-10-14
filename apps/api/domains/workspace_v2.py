@@ -127,6 +127,12 @@ def supply_supplier_terms(supplier_id:str,body:SupplierTerms,user=Depends(requir
     db.commit()
     return result
 
+@router.get('/supply/rfq')
+def supply_rfq(user=Depends(require('suppliers.read')),db=Depends(db_session)):
+    """Requests for quotes with stage, deadline, text to send and history."""
+    from ..services import rfq_v2
+    return rfq_v2.listing(db,user)
+
 @router.get('/products/fill')
 def products_fill(user=Depends(require('catalog.read')),db=Depends(db_session)):
     """Products missing a barcode, category or brand, with suggestions."""

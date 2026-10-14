@@ -178,3 +178,34 @@ test('suppliers: add one, move it along, enter a quote in dollars and change ter
  await expect(row).toContainText('Мин. партия 200 шт.');
  await noScroll(page);expect(errors).toEqual([]);
 });
+
+test('rfq: draft from a product, copy the text, mark it sent and record the answer',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),name='Хлебцы '+id,supplier='Пекарня '+id;
+ await send(page,'/catalog',{code:'R'+id,name,category:'Хлебцы',brand:'',price:'100',cost:'40',channels:[]});
+ await send(page,'/suppliers',{name:supplier,country:'Россия'});
+ await page.goto('/supply/rfq');
+ await page.getByRole('button',{name:'Новый запрос',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('combobox',{name:'Поставщик'}).selectOption({label:supplier});
+ await dialog.getByRole('combobox',{name:'Товар'}).selectOption({label:name+' · R'+id});
+ await dialog.getByRole('textbox',{name:'Технические условия'}).fill('Пачка 100 г, срок годности от 6 месяцев');
+ await dialog.getByRole('textbox',{name:'Откуда условия'}).fill('Спецификация продакта');
+ await dialog.getByRole('button',{name:'Создать черновик',exact:true}).click();
+ const row=page.getByRole('listitem').filter({hasText:name});
+ await expect(row).toContainText('Черновик');
+ await row.getByRole('button',{name:'Текст запроса',exact:true}).click();
+ await expect(dialog.getByRole('textbox',{name:'Текст запроса'})).toHaveValue(/Пачка 100 г/);
+ await page.keyboard.press('Escape');
+ await row.getByRole('button',{name:'Отправили',exact:true}).click();
+ await dialog.getByRole('textbox',{name:'Комментарий'}).fill('Письмо менеджеру');
+ await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(row).toContainText('Ждём ответ');
+ await row.getByRole('button',{name:'Пришёл ответ',exact:true}).click();
+ await dialog.getByRole('textbox',{name:'Что ответили'}).fill('Цена 38 ₽, партия от 1000');
+ await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(row).toContainText('Ответ получен');
+ await row.getByText(/^История ·/).click();
+ await expect(row).toContainText('Цена 38 ₽, партия от 1000');
+ await noScroll(page);expect(errors).toEqual([]);
+});

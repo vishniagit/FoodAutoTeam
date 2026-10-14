@@ -9,3 +9,6 @@
 @media(max-width:600px){
  .pair,.three{grid-template-columns:1fr;}
 }
+.history{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;font-size:13px;}
+.text{display:grid;gap:10px;}
+.text textarea{width:100%;font-family:inherit;font-size:13px;}
