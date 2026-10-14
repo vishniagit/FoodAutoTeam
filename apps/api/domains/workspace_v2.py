@@ -105,6 +105,28 @@ def products_samples(sku_id:str|None=Query(None,max_length=64),user=Depends(requ
     from ..services import samples_v2
     return samples_v2.listing(db,user,sku_id)
 
+@router.get('/supply/suppliers')
+def supply_suppliers(user=Depends(require('suppliers.read')),db=Depends(db_session)):
+    """Suppliers by funnel stage with terms, quotes, samples, orders and contract."""
+    from ..services import suppliers_v2
+    return suppliers_v2.listing(db,user)
+
+class SupplierTerms(BaseModel):
+    version:int=Field(ge=1)
+    country:str=Field(min_length=2,max_length=100)
+    language:str=Field(min_length=2,max_length=60)
+    lead_days:int=Field(ge=1,le=365)
+    moq:int=Field(ge=1,le=1000000)
+    pack_size:int=Field(ge=1,le=1000000)
+
+@router.put('/supply/suppliers/{supplier_id}')
+def supply_supplier_terms(supplier_id:str,body:SupplierTerms,user=Depends(require('suppliers.write')),db=Depends(db_session)):
+    """Edit a supplier's terms: country, language, lead time, MOQ and pack size."""
+    from ..services import suppliers_v2
+    result=suppliers_v2.terms(db,user,supplier_id,body)
+    db.commit()
+    return result
+
 @router.get('/products/fill')
 def products_fill(user=Depends(require('catalog.read')),db=Depends(db_session)):
     """Products missing a barcode, category or brand, with suggestions."""

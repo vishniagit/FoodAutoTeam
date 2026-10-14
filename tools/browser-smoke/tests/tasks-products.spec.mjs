@@ -145,3 +145,36 @@ test('samples: request for a product, ship, receive, evaluate and accept',async(
  await expect(row).toContainText('Решение: Вкус и упаковка в норме');
  await noScroll(page);expect(errors).toEqual([]);
 });
+
+test('suppliers: add one, move it along, enter a quote in dollars and change terms',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),name='Фабрика '+id;
+ await send(page,'/catalog',{code:'Q'+id,name:'Вафли '+id,category:'Вафли',brand:'',price:'100',cost:'40',channels:[]});
+ await page.goto('/supply/suppliers');
+ await page.getByRole('button',{name:'Новый поставщик',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('textbox',{name:'Название'}).fill(name);
+ await dialog.getByRole('button',{name:'Добавить',exact:true}).click();
+ const row=page.getByRole('listitem').filter({hasText:name});
+ await expect(row).toContainText('Найден');
+ await row.getByRole('button',{name:'Запрос КП отправлен',exact:true}).click();
+ await expect(row).toContainText('Запрос КП');
+ await row.getByRole('button',{name:'Добавить КП',exact:true}).click();
+ await dialog.getByRole('combobox',{name:'Товар'}).selectOption({label:'Вафли '+id+' · Q'+id});
+ await dialog.getByRole('spinbutton',{name:'Партия, шт.'}).fill('100');
+ await dialog.getByRole('textbox',{name:'Цена за ед.'}).fill('2,5');
+ await dialog.getByRole('combobox',{name:'Валюта'}).selectOption('USD');
+ await dialog.getByRole('textbox',{name:/^Курс, ₽/}).fill('90');
+ await dialog.getByRole('textbox',{name:'Доставка за партию, ₽'}).fill('1000');
+ await dialog.getByRole('textbox',{name:'Откуда предложение'}).fill('Письмо поставщика');
+ await expect(dialog.getByText('Полная стоимость единицы: 235 ₽')).toBeVisible();
+ await dialog.getByRole('button',{name:'Сохранить предложение',exact:true}).click();
+ await expect(row).toContainText('Предложений: 1');
+ await row.getByText(/^Предложения ·/).click();
+ await expect(row.getByRole('cell',{name:/235 ₽/})).toBeVisible();
+ await row.getByRole('button',{name:'Условия',exact:true}).click();
+ await dialog.getByRole('spinbutton',{name:'Мин. партия, шт.'}).fill('200');
+ await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(row).toContainText('Мин. партия 200 шт.');
+ await noScroll(page);expect(errors).toEqual([]);
+});
