@@ -57,3 +57,37 @@ test('product data and cost: filled with suggestions and pasted from a table',as
  await expect(page.getByText('Сохранено: 1',{exact:true})).toBeVisible();
  await noScroll(page);expect(errors).toEqual([]);
 });
+
+test('new product: idea through committee and launch request to a draft with its checklist',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),title='Пастила тест '+id;
+ await page.goto('/products/new');
+ await page.getByRole('button',{name:'Новая идея',exact:true}).click();
+ let dialog=page.getByRole('dialog');
+ await dialog.getByRole('textbox',{name:'Название'}).fill(title);
+ await dialog.getByRole('textbox',{name:'Концепция'}).fill('Яблочная пастила без сахара');
+ await dialog.getByRole('textbox',{name:/Ожидаемая цена/}).fill('300');
+ await dialog.getByRole('textbox',{name:/Ожидаемая себестоимость/}).fill('90');
+ await dialog.getByRole('button',{name:'Создать идею',exact:true}).click();
+ const row=page.getByRole('listitem').filter({hasText:title});
+ await expect(row).toContainText('Дальше: Отправить на комитет');
+ await row.getByRole('button',{name:'На комитет',exact:true}).click();
+ await expect(row).toContainText('Дальше: Решение руководителя');
+ await row.getByRole('button',{name:'Утвердить',exact:true}).click();
+ await page.getByRole('dialog').getByRole('button',{name:'Утвердить',exact:true}).click();
+ await expect(row).toContainText('Дальше: Подготовить заявку на запуск');
+ await row.getByRole('button',{name:'Заявка на запуск',exact:true}).click();
+ dialog=page.getByRole('dialog');
+ await dialog.getByRole('textbox',{name:'Внутренний код (артикул)'}).fill('P'+id);
+ await dialog.getByRole('textbox',{name:'Категория'}).fill('Пастила');
+ await dialog.getByRole('button',{name:'Отправить заявку',exact:true}).click();
+ await expect(row).toContainText('Дальше: Одобрить заявку');
+ await row.getByRole('button',{name:'Одобрить',exact:true}).click();
+ await page.getByRole('dialog').getByRole('button',{name:'Одобрить',exact:true}).click();
+ await expect(row).toContainText('Дальше: Создать черновик товара');
+ await row.getByRole('button',{name:'Создать черновик товара',exact:true}).click();
+ await page.getByRole('dialog').getByRole('button',{name:'Создать черновик',exact:true}).click();
+ await expect(row).toContainText('Готовим к запуску');await expect(row).toContainText(/Готово \d из 7/);
+ await expect(row.getByRole('link',{name:'Карточка товара',exact:true})).toBeVisible();
+ await noScroll(page);expect(errors).toEqual([]);
+});

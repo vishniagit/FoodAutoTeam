@@ -69,6 +69,12 @@ def products_costs_save(body:CostsInput,user=Depends(require('finance.read')),db
     db.commit()
     return result
 
+@router.get('/products/pipeline')
+def products_pipeline(user=Depends(require('ideas.read')),db=Depends(db_session)):
+    """New products by stage, from idea to launch, with the next step for each."""
+    from ..services import pipeline_v2
+    return pipeline_v2.listing(db,user)
+
 @router.get('/products/fill')
 def products_fill(user=Depends(require('catalog.read')),db=Depends(db_session)):
     """Products missing a barcode, category or brand, with suggestions."""
