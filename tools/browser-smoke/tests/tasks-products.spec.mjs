@@ -1,0 +1,59 @@
+import {test,expect} from '@playwright/test';
+// Task and product screens on the synthetic database: each test makes its own data.
+const origin='http://127.0.0.1:3001';
+const unique=()=>String(Date.now()).slice(-7)+String(Math.floor(Math.random()*90+10));
+const ean=()=>{const d=('460'+String(Date.now()).slice(-9)).split('').map(Number);const sum=d.reduce((s,x,i)=>s+x*(i%2?3:1),0);return d.join('')+((10-sum%10)%10);};
+async function login(page){await page.goto('/login');await page.getByRole('button',{name:'Открыть демо',exact:true}).click();await expect(page.getByRole('heading',{name:'Мой день',exact:true})).toBeVisible();}
+async function send(page,url,data){const r=await page.request.post('/api'+url,{data,headers:{Origin:origin}});expect(r.ok(),await r.text()).toBe(true);return r.json();}
+async function noScroll(page){await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);}
+
+test('task page: move the due date, add and tick a step',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const task=await send(page,'/tasks',{title:'Подготовить отгрузку '+unique(),role:'logistician',due_days:2});
+ await page.goto('/tasks/'+task.id);
+ await page.getByRole('button',{name:'Через неделю',exact:true}).click();
+ await expect(page.getByText(/^Срок перенесён на /)).toBeVisible();
+ await page.getByRole('textbox',{name:'Новый шаг'}).fill('Собрать коробки');
+ await page.getByRole('button',{name:'Добавить',exact:true}).click();
+ const step=page.getByRole('checkbox',{name:'Собрать коробки'});
+ await expect(step).not.toBeChecked();await step.check();
+ await expect(page.getByText('· 1 из 1')).toBeVisible();await expect(step).toBeChecked();
+ await noScroll(page);expect(errors).toEqual([]);
+});
+
+test('recurring task: created with steps, then stopped',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const title='Сверить остатки '+unique();
+ await page.goto('/tasks/recurring');
+ await page.getByRole('button',{name:'Новая повторяющаяся задача',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('textbox',{name:'Что сделать'}).fill(title);
+ await dialog.getByRole('combobox',{name:'Повторять'}).selectOption('month');
+ await dialog.getByRole('textbox',{name:/Шаги/}).fill('Сверить остатки\nОтправить закупщику');
+ await dialog.getByRole('button',{name:'Создать',exact:true}).click();
+ const row=page.getByRole('listitem').filter({hasText:title});
+ await expect(row).toContainText('каждый месяц');await expect(row).toContainText('шагов: 2');
+ await row.getByRole('button',{name:'Остановить',exact:true}).click();
+ await expect(row).toContainText('Остановлена');
+ await noScroll(page);expect(errors).toEqual([]);
+});
+
+test('product data and cost: filled with suggestions and pasted from a table',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),code='T'+id,name='Тестовое печенье '+id;
+ await send(page,'/catalog',{code,name,category:'Без категории',brand:'',price:'100',cost:'0',channels:[]});
+ await page.goto('/products/fill');
+ const row=page.getByRole('listitem').filter({hasText:name});
+ await row.getByRole('textbox',{name:'Штрихкод EAN-13'}).fill(ean());
+ await row.getByRole('combobox',{name:'Категория'}).fill('Печенье');
+ await row.getByRole('combobox',{name:'Бренд'}).fill('ТЕСТ');
+ await row.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(page.getByRole('listitem').filter({hasText:name})).toHaveCount(0);
+ await page.goto('/products/costs');
+ await page.getByRole('textbox',{name:/Строки «артикул — себестоимость»/}).fill(code+'\t12,5');
+ await expect(page.getByText('Найдено товаров: 1')).toBeVisible();
+ await page.getByRole('button',{name:'Подставить в список',exact:true}).click();
+ await page.getByRole('button',{name:'Сохранить изменённые · 1',exact:true}).click();
+ await expect(page.getByText('Сохранено: 1',{exact:true})).toBeVisible();
+ await noScroll(page);expect(errors).toEqual([]);
+});

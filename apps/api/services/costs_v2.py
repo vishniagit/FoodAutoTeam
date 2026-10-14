@@ -15,7 +15,8 @@ def can_edit(user):
 
 def listing(db, user):
     start, end = read.period()
-    items = [p for p in read.products(db, user, start, end, q='', status='active', offset=0, limit=1000)['items'] if p['code'] not in DEMO_CODES]
+    # Drafts too: a new product needs its cost before it sells.
+    items = [p for p in read.products(db, user, start, end, q='', status='', offset=0, limit=1000)['items'] if p['code'] not in DEMO_CODES and p['status'] != 'archived']
     rows = [{'id': p['id'], 'code': p['code'], 'name': p['name'], 'ean': p.get('ean'), 'version': p['version'], 'cost': p['cost'],
              'units': p['units'], 'revenue': p['revenue'], 'price': p['price']} for p in items]
     rows.sort(key=lambda r: (r['cost'] is not None, -r['units'], r['name']))

@@ -7,10 +7,11 @@ import styles from './Tasks.module.css';
 type Step={key:string|null;label:string;done:boolean};
 export type Checkable={id:string;version:number;checklist:Step[];checklist_fixed:boolean;can_update:boolean;status:string};
 /** Steps of the task: ticked, added and removed by the person doing it. */
-export function TaskChecklist({task,writable}:{task:Checkable;writable:boolean}){const client=useQueryClient();const [draft,setDraft]=useState('');
- const save=useMutation({mutationFn:(items:Step[])=>api('/v2/tasks/'+task.id+'/checklist','PUT',{version:task.version,items}),
-  onSuccess:()=>setDraft(''),onSettled:()=>{void client.invalidateQueries({queryKey:['task']});void client.invalidateQueries({queryKey:['tasks-v2']});}});
- const open=['open','in_progress','waiting'].includes(task.status);const edit=writable&&task.can_update&&open;const steps=task.checklist;
+export function TaskChecklist({task,writable}:{task:Checkable;writable:boolean}){const client=useQueryClient();const [draft,setDraft]=useState('');const [pending,setPending]=useState<Step[]|null>(null);
+ const save=useMutation({onMutate:(items:Step[])=>setPending(items),mutationFn:(items:Step[])=>api('/v2/tasks/'+task.id+'/checklist','PUT',{version:task.version,items}),
+  onSuccess:()=>setDraft(''),onSettled:async()=>{await Promise.all([client.invalidateQueries({queryKey:['task']}),client.invalidateQueries({queryKey:['tasks-v2']})]);setPending(null);}});
+ const open=['open','in_progress','waiting'].includes(task.status);const edit=writable&&task.can_update&&open;// Shown at once as ticked; the server answer replaces it, or puts it back on error.
+ const steps=pending??task.checklist;
  if(!steps.length&&!edit)return null;
  const done=steps.filter(s=>s.done).length;
  return <div className={styles.checklist}><h3>Шаги{steps.length>0&&<span> · {done} из {steps.length}</span>}</h3>

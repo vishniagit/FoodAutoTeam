@@ -115,12 +115,12 @@ def test_product_change_log(client):
 def test_costs_for_many_products(client):
     with Session(app.state.engine) as db:
         a=SKU(tenant_id='demo',code='9900000101',name='Себестоимость А',category='Печенье',brand='Б',stock=0,price=Decimal(0),cost=Decimal(0),channels=[],status='active')
-        b=SKU(tenant_id='demo',code='9900000102',name='Себестоимость Б',category='Печенье',brand='Б',stock=0,price=Decimal(0),cost=Decimal(0),channels=[],status='active')
+        b=SKU(tenant_id='demo',code='9900000102',name='Себестоимость Б',category='Печенье',brand='Б',stock=0,price=Decimal(0),cost=Decimal(0),channels=[],status='draft')
         db.add_all([a,b]);db.commit();ids=(a.id,b.id)
     login(client);r=client.get('/v2/products/costs');assert r.status_code==200,r.text
     data=r.json();rows={i['id']:i for i in data['items']}
     assert rows[ids[0]]['cost'] is None and data['missing']>=2 and data['can_edit']
-    # Products without cost come first.
+    # A draft (a new product) is listed too; products without cost come first.
     assert all(i['cost'] is None for i in data['items'][:data['missing']])
     r=client.post('/v2/products/costs',json={'items':[{'id':ids[0],'version':rows[ids[0]]['version'],'cost':'41.5'},
                                                      {'id':ids[1],'version':rows[ids[1]]['version']+5,'cost':'10'}]})
