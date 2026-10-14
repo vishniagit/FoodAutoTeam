@@ -105,3 +105,26 @@ def test_product_change_log(client):
     login(client,'buyer');texts=[i['text'] for i in client.get(f'/v2/products/{sku_id}/changes').json()['items']]
     assert texts==['Изменены данные']
     assert client.get('/v2/products/missing/changes').status_code==404
+
+
+def test_costs_for_many_products(client):
+    with Session(app.state.engine) as db:
+        a=SKU(tenant_id='demo',code='9900000101',name='Себестоимость А',category='Печенье',brand='Б',stock=0,price=Decimal(0),cost=Decimal(0),channels=[],status='active')
+        b=SKU(tenant_id='demo',code='9900000102',name='Себестоимость Б',category='Печенье',brand='Б',stock=0,price=Decimal(0),cost=Decimal(0),channels=[],status='active')
+        db.add_all([a,b]);db.commit();ids=(a.id,b.id)
+    login(client);r=client.get('/v2/products/costs');assert r.status_code==200,r.text
+    data=r.json();rows={i['id']:i for i in data['items']}
+    assert rows[ids[0]]['cost'] is None and data['missing']>=2 and data['can_edit']
+    # Products without cost come first.
+    assert all(i['cost'] is None for i in data['items'][:data['missing']])
+    r=client.post('/v2/products/costs',json={'items':[{'id':ids[0],'version':rows[ids[0]]['version'],'cost':'41.5'},
+                                                     {'id':ids[1],'version':rows[ids[1]]['version']+5,'cost':'10'}]})
+    assert r.status_code==200,r.text
+    assert r.json()['saved']==1 and r.json()['failed']==[{'id':ids[1],'message':'Товар изменился. Обновите страницу'}]
+    rows={i['id']:i for i in client.get('/v2/products/costs').json()['items']}
+    assert Decimal(rows[ids[0]]['cost'])==Decimal('41.5') and rows[ids[1]]['cost'] is None
+    assert client.get(f'/v2/products/{ids[0]}/changes').json()['items'][0]['text']=='Изменена себестоимость'
+    assert client.post('/v2/products/costs',json={'items':[{'id':ids[1],'version':1,'cost':'0'}]}).status_code==422
+    # Cost is finance: a buyer has no access; finance may set it.
+    login(client,'buyer');assert client.get('/v2/products/costs').status_code==403
+    login(client,'finance');assert client.get('/v2/products/costs').json()['can_edit']

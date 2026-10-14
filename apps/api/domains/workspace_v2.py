@@ -48,6 +48,27 @@ def products_export(q:str=Query('',max_length=120),status:Literal['active','draf
     db.commit()
     return Response(('\ufeff'+output.getvalue()).encode('utf-8'),media_type='text/csv; charset=utf-8',headers={'Content-Disposition':f'attachment; filename="products-{start}-{end}.csv"'})
 
+@router.get('/products/costs')
+def products_costs(user=Depends(require('finance.read')),db=Depends(db_session)):
+    """Unit cost of every working product, those that sell and have none first."""
+    from ..services import costs_v2
+    return costs_v2.listing(db,user)
+
+class CostLine(BaseModel):
+    id:str=Field(max_length=64)
+    version:int=Field(ge=1)
+    cost:Decimal=Field(gt=0,le=10000000,max_digits=18,decimal_places=2)
+
+class CostsInput(BaseModel):
+    items:list[CostLine]=Field(min_length=1,max_length=1000)
+
+@router.post('/products/costs')
+def products_costs_save(body:CostsInput,user=Depends(require('finance.read')),db=Depends(db_session)):
+    from ..services import costs_v2
+    result=costs_v2.save(db,user,body.items)
+    db.commit()
+    return result
+
 @router.get('/products/fill')
 def products_fill(user=Depends(require('catalog.read')),db=Depends(db_session)):
     """Products missing a barcode, category or brand, with suggestions."""

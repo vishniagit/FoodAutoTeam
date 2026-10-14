@@ -1,0 +1,43 @@
+"""Unit cost for many products at once: typed in a list or pasted from a
+spreadsheet. Products that sell come first; without cost there is no profit."""
+from decimal import Decimal
+from fastapi import HTTPException
+from sqlalchemy import select
+from ..models import SKU
+from ..security import permissions
+from .assortment import DEMO_CODES
+from . import workspace_v2 as read
+
+
+def can_edit(user):
+    return 'catalog.write' in permissions(user) or 'finance' in user['roles']
+
+
+def listing(db, user):
+    start, end = read.period()
+    items = [p for p in read.products(db, user, start, end, q='', status='active', offset=0, limit=1000)['items'] if p['code'] not in DEMO_CODES]
+    rows = [{'id': p['id'], 'code': p['code'], 'name': p['name'], 'ean': p.get('ean'), 'version': p['version'], 'cost': p['cost'],
+             'units': p['units'], 'revenue': p['revenue'], 'price': p['price']} for p in items]
+    rows.sort(key=lambda r: (r['cost'] is not None, -r['units'], r['name']))
+    return {'items': rows, 'missing': sum(1 for r in rows if r['cost'] is None), 'since': start.isoformat(), 'until': end.isoformat(), 'can_edit': can_edit(user)}
+
+
+def save(db, user, items):
+    """Each product separately: one that changed meanwhile is reported, the rest are saved."""
+    from ..domains.catalog import invalidate_approvals
+    from .operations import claim
+    from .audit import log
+    if not can_edit(user): raise HTTPException(403, 'Нет права менять себестоимость')
+    saved, failed = 0, []
+    for item in items:
+        sku = db.scalar(select(SKU).where(SKU.tenant_id == user['tenant_id'], SKU.id == item.id).with_for_update())
+        if not sku: failed.append({'id': item.id, 'message': 'Товар не найден'}); continue
+        if sku.version != item.version: failed.append({'id': item.id, 'message': 'Товар изменился. Обновите страницу'}); continue
+        if sku.cost == item.cost: continue
+        before = sku.cost
+        claim(db, sku, item.version)
+        sku.cost = item.cost
+        invalidate_approvals(db, sku, user)
+        log(db, user, 'catalog.cost_updated', {'id': sku.id, 'before': str(before), 'after': str(item.cost), 'bulk': True})
+        saved += 1
+    return {'saved': saved, 'failed': failed}
