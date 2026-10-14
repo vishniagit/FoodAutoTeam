@@ -1,0 +1,9 @@
+.bar{position:relative;height:8px;border-radius:999px;background:var(--fat-border);overflow:hidden;max-width:420px;}
+.bar span{position:absolute;left:0;top:0;bottom:0;border-radius:999px;}
+.sent{background:#e0b25a;}
+.accepted{background:#2f8a52;}
+.counts{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--fat-muted);font-size:12px;}
+.counts b{color:var(--fat-text);font-weight:600;}
+.check{display:flex!important;align-items:flex-start;gap:8px;font-size:14px;}
+.check input{width:16px;height:16px;padding:0;margin-top:2px;flex:none;}
+.warn{margin:0;padding:8px 12px;border-radius:10px;background:#fdf1dc;color:#7a4a00;font-size:13px;}

@@ -133,6 +133,13 @@ def supply_rfq(user=Depends(require('suppliers.read')),db=Depends(db_session)):
     from ..services import rfq_v2
     return rfq_v2.listing(db,user)
 
+@router.get('/supply/shipments')
+def supply_shipments(user=Depends(require('procurement.read')),db=Depends(db_session)):
+    """Shipments to marketplace warehouses: planned, sent, accepted and the next step."""
+    from ..services import shipment_plans,shipment_plans_v2
+    shipment_plans.authorize(user)
+    return shipment_plans_v2.listing(db,user)
+
 @router.get('/products/fill')
 def products_fill(user=Depends(require('catalog.read')),db=Depends(db_session)):
     """Products missing a barcode, category or brand, with suggestions."""
