@@ -164,9 +164,17 @@ def test_category_and_brand_for_ticked_products(client):
 def test_archive_and_restore_ticked_products(client):
     with Session(app.state.engine) as db:
         rows=[SKU(tenant_id='demo',code=f'99000003{i}',name=f'Архив {i}',category='Печенье',brand='Б',stock=0,price=Decimal(0),cost=Decimal(0),channels=[],status='active') for i in range(2)]
-        db.add_all(rows);db.commit();ids=[r.id for r in rows]
+        db.add_all(rows);db.flush();ids=[r.id for r in rows]
+        from apps.api.services.operations import exception_task
+        rule_task=exception_task(db,'demo','v2.s2',ids[0]+':acc','Нет в наличии: Архив 0','logistician');db.commit();rule_task_id=rule_task.id
     login(client)
+    manual=client.post(f'/v2/products/{ids[0]}/tasks',json={'title':'Распродать остаток','role':'buyer','priority':'normal','due_days':5}).json()
+    schedule=client.post('/v2/tasks/schedules',json={'title':'Проверить остаток','role':'logistician','every':'day','sku_id':ids[0]}).json()
     assert client.post('/v2/products/archive',json={'sku_ids':ids}).json()=={'changed':2}
+    # The rule task would never close by itself: cancelled. The manual one stays; the schedule stops.
+    rule=client.get('/v2/tasks/'+rule_task_id).json();assert rule['status']=='cancelled' and rule['history'][-1]['how']=='отменена: товар убран в архив'
+    assert client.get('/v2/tasks/'+manual['id']).json()['status']=='open'
+    assert next(s for s in client.get('/v2/tasks/schedules?sku_id='+ids[0]).json()['items'] if s['id']==schedule['id'])['active'] is False
     assert client.post('/v2/products/archive',json={'sku_ids':ids}).json()=={'changed':0}
     assert not {p['id'] for p in client.get('/v2/products?limit=1000').json()['items']} & set(ids)
     assert client.get(f'/v2/products/{ids[0]}/changes').json()['items'][0]['text']=='Убран в архив'

@@ -115,6 +115,27 @@ def archive_many(db, user, ids, restore=False):
         else:
             sku.status = 'archived'
             invalidate_approvals(db, sku, user)
-            log(db, user, 'catalog.archived', {'id': sku.id, 'code': sku.code})
+            cancelled, stopped = settle_tasks(db, user, sku)
+            log(db, user, 'catalog.archived', {'id': sku.id, 'code': sku.code, 'tasks_cancelled': cancelled, 'schedules_stopped': stopped})
         changed += 1
     return {'changed': changed}
+
+
+def settle_tasks(db, user, sku):
+    """A product out of work: rules no longer look at it, so their open tasks about it
+    would never close; they are cancelled. Repeating tasks about it stop. Tasks people
+    set by hand stay for them to close."""
+    from ..models import Task
+    from ..workspace_v2_models import WorkspaceTaskSchedule as Schedule
+    from .tasks_v2 import for_product
+    from .task_transitions import change_status
+    ids = [t['id'] for t in for_product(db, {**user, 'roles': ['head']}, sku.id, shown=0)['open'] if t['automatic']]
+    cancelled = 0
+    for task in db.scalars(select(Task).where(Task.tenant_id == user['tenant_id'], Task.id.in_(ids)).with_for_update()):
+        change_status(db, task, task.version, 'cancelled', mode='domain_condition', source_kind='condition.product_archived')
+        cancelled += 1
+    stopped = 0
+    for s in db.scalars(select(Schedule).where(Schedule.tenant_id == user['tenant_id'], Schedule.sku_id == sku.id, Schedule.active.is_(True))):
+        s.active, s.version = False, s.version+1
+        stopped += 1
+    return cancelled, stopped

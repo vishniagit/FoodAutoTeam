@@ -105,6 +105,7 @@ def tally(items, key):
 def happened(fact):
     if fact.kind == 'created': return 'поставлена вручную' if fact.mode == 'manual' else 'создана по расписанию' if fact.source_kind == 'schedule.recurring' else 'создана правилом'
     if fact.mode == 'manual': return 'вручную'
+    if fact.source_kind == 'condition.product_archived': return 'отменена: товар убран в архив'
     return 'закрылась сама: причины больше нет' if fact.to_status == 'done' else 'изменило правило'
 
 
@@ -117,7 +118,7 @@ def closing(db, tenant, tasks, items):
     for i, t in zip(items, tasks):
         f = last.get(t.id)
         i['closed_at'] = utc(f.event_at if f else t.updated_at).isoformat()
-        i['closed_how'] = None if not f else 'вручную' if f.mode == 'manual' else 'сама: причины больше нет' if f.to_status == 'done' else 'правилом'
+        i['closed_how'] = None if not f else 'вручную' if f.mode == 'manual' else 'товар убран в архив' if f.source_kind == 'condition.product_archived' else 'сама: причины больше нет' if f.to_status == 'done' else 'правилом'
 
 
 def queue(db, user, *, closed=False):
