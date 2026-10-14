@@ -221,6 +221,24 @@ def create_product_task(sku_id:str,body:ProductTaskInput,user=Depends(require('t
     db.commit()
     return {'id':task.id,'title':task.title,'role':task.role}
 
+@router.get('/products/{sku_id}/orders')
+def product_orders(sku_id:str,user=Depends(require('procurement.read')),db=Depends(db_session)):
+    """Supplier orders for the product: those still coming with the expected date, and lately received."""
+    from datetime import timedelta
+    from ..models import now
+    from ..services import procurement_reads
+    from ..services.tasks_v2 import ZONE
+    if not db.scalar(select(SKU.id).where(SKU.tenant_id==user['tenant_id'],SKU.id==sku_id)):raise HTTPException(404,'Товар не найден')
+    names={'draft':'Черновик','approved':'Согласован','ordered':'Заказан','in_transit':'В пути','received':'Получен','cancelled':'Отменён'}
+    today=now().astimezone(ZONE).date()
+    rows=list(db.scalars(procurement_reads.order_query(user).where(PurchaseOrder.sku_id==sku_id,PurchaseOrder.status!='cancelled').order_by(PurchaseOrder.expected_on)))
+    suppliers=dict(db.execute(select(Supplier.id,Supplier.name).where(Supplier.tenant_id==user['tenant_id'],Supplier.id.in_({r.supplier_id for r in rows}))).all()) if rows else {}
+    view=lambda r:{'id':r.id,'status':r.status,'status_name':names.get(r.status,r.status),'quantity':r.quantity,'expected_on':r.expected_on.isoformat(),
+                   'supplier':suppliers.get(r.supplier_id,''),'late':r.status!='received' and r.expected_on<today,'href':'/supply/orders/'+r.id}
+    coming=[view(r) for r in rows if r.status!='received']
+    received=[view(r) for r in sorted(rows,key=lambda r:r.expected_on,reverse=True) if r.status=='received' and r.expected_on>=today-timedelta(days=90)][:5]
+    return {'coming':coming,'coming_units':sum(o['quantity'] for o in coming if o['status']!='draft'),'received':received}
+
 @router.get('/products/{sku_id}/changes')
 def product_changes(sku_id:str,user=Depends(require('catalog.read')),db=Depends(db_session)):
     """What happened to the product and who did it, newest first."""

@@ -187,3 +187,19 @@ def test_archive_and_restore_ticked_products(client):
     with Session(app.state.engine) as db:
         assert [db.get(SKU,i).status for i in ids]==['draft','archived']
     login(client,'buyer');assert client.post('/v2/products/archive',json={'sku_ids':ids}).status_code==403
+
+
+def test_product_supplier_orders(client):
+    from datetime import date, timedelta
+    from apps.api.workspace_models import PurchaseOrder, Supplier
+    with Session(app.state.engine) as db:
+        sku_id=db.scalar(select(SKU.id).where(SKU.tenant_id=='demo',SKU.status=='active').order_by(SKU.code.desc()))
+        supplier=Supplier(tenant_id='demo',name='ООО Тест-Поставщик',country='Россия',language='ru',lead_days=14,moq=1,pack_size=1);db.add(supplier);db.flush()
+        db.add_all([PurchaseOrder(tenant_id='demo',supplier_id=supplier.id,sku_id=sku_id,quantity=120,unit_cost=Decimal('50'),expected_on=date.today()+timedelta(days=5),status='in_transit'),
+                    PurchaseOrder(tenant_id='demo',supplier_id=supplier.id,sku_id=sku_id,quantity=40,unit_cost=Decimal('50'),expected_on=date.today()-timedelta(days=3),status='approved'),
+                    PurchaseOrder(tenant_id='demo',supplier_id=supplier.id,sku_id=sku_id,quantity=10,unit_cost=Decimal('50'),expected_on=date.today(),status='cancelled')])
+        db.commit()
+    login(client);r=client.get(f'/v2/products/{sku_id}/orders');assert r.status_code==200,r.text
+    d=r.json();mine=[o for o in d['coming'] if o['supplier']=='ООО Тест-Поставщик']
+    assert [(o['status_name'],o['quantity'],o['late']) for o in mine]==[('Согласован',40,True),('В пути',120,False)] and d['coming_units']>=160
+    assert client.get('/v2/products/missing/orders').status_code==404

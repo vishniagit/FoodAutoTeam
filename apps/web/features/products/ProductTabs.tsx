@@ -87,6 +87,15 @@ function ProductTasks({id}:{id:string}){const query=useQuery({queryKey:['product
   <ProductSchedules id={id}/>
   {query.data.closed.length>0&&<details><summary>Решено за {query.data.days} дней: {query.data.closed_total}</summary><ul className="fat-list">{query.data.closed.map(t=><li key={t.id}><Link href={'/tasks/'+t.id}>{t.title}</Link><small>{t.status==='done'?'закрыта':'отменена'} {timestamp(t.closed_at)}{t.closed_how?' · '+t.closed_how:''}</small></li>)}</ul>{query.data.closed_total>query.data.closed.length&&<small className="fat-muted">Показаны последние {query.data.closed.length}.</small>}</details>}
  </>}</section>;}
+type Order={id:string;status:string;status_name:string;quantity:number;expected_on:string;supplier:string;late:boolean;href:string};
+// Supplier orders still coming, with the expected date, and those received lately.
+function ProductOrders({id}:{id:string}){const query=useQuery({queryKey:['product-orders',id],queryFn:()=>api<{coming:Order[];coming_units:number;received:Order[]}>('/v2/products/'+id+'/orders')});
+ const day=(iso:string)=>new Date(iso+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+ const line=(o:Order)=><li key={o.id}><Link href={o.href}>{number(o.quantity)} шт.{o.supplier?' · '+o.supplier:''}</Link><small>{o.status_name} · {o.status==='received'?'ожидался ':'ожидается '}{day(o.expected_on)}{o.late&&<> · <span className="fat-negative">дата прошла</span></>}</small></li>;
+ return <section className="fat-panel"><h2>Заказы поставщику</h2>{query.isPending?<Skeleton/>:query.error||!query.data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:<>
+  {query.data.coming.length?<>{query.data.coming_units>0&&<p className="fat-muted">Едет и заказано: {number(query.data.coming_units)} шт.</p>}<ul className="fat-list">{query.data.coming.map(line)}</ul></>:<p className="fat-muted">Открытых заказов нет. <Link href="/supply">Что заказать</Link></p>}
+  {query.data.received.length>0&&<details><summary>Получено за 90 дней: {query.data.received.length}</summary><ul className="fat-list">{query.data.received.map(line)}</ul></details>}
+ </>}</section>;}
 // Repeating tasks about the product: what and how often.
 function ProductSchedules({id}:{id:string}){const query=useQuery({queryKey:['product-schedules',id],queryFn:()=>api<{items:{id:string;title:string;described:string;role_name:string;active:boolean}[]}>('/v2/tasks/schedules?sku_id='+id)});
  const items=query.data?.items??[];if(!items.length)return null;
@@ -115,6 +124,7 @@ export function ProductOverview({p}:{p:Product}){const user=useSession();const r
   {reviews&&<section className="fat-panel"><h2>Оценка покупателей</h2>{rating.isPending?<Skeleton/>:rating.data?.average?<><p className="fat-overview-line"><strong>{number(rating.data.average)} ★</strong> за 30 дней · {number(rating.data.count)} отзывов{rating.data.waiting>0&&<> · <Link href="/sales/reviews">ждут ответа: {rating.data.waiting}</Link></>}</p>
    <ul className="fat-rating-bars">{[5,4,3,2,1].map(n=>{const c=rating.data!.distribution[String(n)]??0;return <li key={n}><span>{n} ★</span><i style={{width:(rating.data!.count?c*100/rating.data!.count:0)+'%'}} className={n<=3?'fat-bar-bad':''}/><small>{c}</small></li>;})}</ul>
    {rating.data.latest.filter(r=>r.rating<=3).map(r=><blockquote key={r.id} className="fat-quote">{'★'.repeat(r.rating)} · {short(r.day)}{r.safety_flag&&' · безопасность продукта'}<br/>{r.text}</blockquote>)}</>:<p className="fat-muted">Отзывов за 30 дней нет.</p>}</section>}
+  {user.permissions.includes('procurement.read')&&<ProductOrders id={p.id}/>}
   {user.permissions.includes('tasks.read')&&<ProductTasks id={p.id}/>}
   <section className="fat-panel"><h2>Заметки команды</h2><p className="fat-muted">Что важно знать о товаре: договорённости с поставщиком, особенности упаковки, решения по цене.</p><DiscussionThread kind="product" identity={p.id} user={user}/></section>
  </div>;}
