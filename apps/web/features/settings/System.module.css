@@ -1,0 +1,30 @@
+.verdict{display:grid;gap:6px;justify-items:start;padding:18px 22px;border-radius:18px;border:1px solid var(--fat-border);background:var(--fat-panel);margin-top:4px;}
+.verdict[data-tone=success]{border-color:#bfe3cb;background:#f2fbf5;}
+.verdict[data-tone=warning]{border-color:#f1d9a6;background:#fffaf0;}
+.verdict[data-tone=error]{border-color:#f0cecc;background:#fff6f5;}
+.verdict h2{margin:0;font-size:20px;}
+.verdict p{margin:0;max-width:70ch;}
+.verdict small{color:var(--fat-muted);font-size:12px;}
+.link{background:none;border:0;padding:0;font:inherit;color:var(--fat-primary);text-decoration:underline;cursor:pointer;}
+.numbers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0;}
+.numbers div{background:var(--fat-panel);border:1px solid var(--fat-border);border-radius:14px;padding:12px 14px;}
+.numbers dt{color:var(--fat-muted);font-size:12px;}
+.numbers dd{margin:2px 0 0;font-size:22px;font-weight:600;}
+.panel{background:var(--fat-panel);border:1px solid var(--fat-border);border-radius:18px;padding:16px 20px;margin-bottom:14px;display:grid;gap:10px;}
+.panel h2{margin:0;font-size:16px;}
+.panel>summary{cursor:pointer;font-weight:600;}
+.panel details summary{cursor:pointer;font-size:13px;color:var(--fat-primary);}
+.dead,.cycles,.types{list-style:none;margin:0;padding:0;display:grid;}
+.dead li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:10px 0;border-top:1px solid var(--fat-border);}
+.dead li div{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere;}
+.dead small,.cycles small{color:var(--fat-muted);font-size:12px;}
+.cycles{gap:6px;font-size:13px;}
+.cycles li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;}
+.cycles li>span:first-child{min-width:150px;}
+.types{gap:2px;font-size:13px;margin-top:6px;}
+.settings{display:grid;gap:12px;margin-top:10px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px;}
+@media(max-width:700px){
+ .numbers{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+.saved{margin:0;color:#1b6236;font-size:13px;font-weight:600;}

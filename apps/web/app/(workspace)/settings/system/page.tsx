@@ -1,2 +1,2 @@
-import {Section} from '../../../../features/workspace/Section';
-export default function Page(){return <Section title="Система" root="/settings" module="queue"/>;}
+import {System} from '../../../../features/settings/System';
+export default function Page(){return <System/>;}

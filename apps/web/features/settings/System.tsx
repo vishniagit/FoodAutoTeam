@@ -1,0 +1,63 @@
+'use client';
+import {useState} from 'react';
+import Link from 'next/link';
+import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {useSession} from '../workspace/AppShell';
+import {Badge,Button,Dialog,EntityHeader,ErrorState,Skeleton} from '../../ui';
+import styles from './System.module.css';
+type Settings={version:number;batch_size:number;max_attempts:number;max_requeues:number;retry_seconds:number;retry_cap_seconds:number;heartbeat_stale_seconds:number};
+type Cycle={id:string;started_at:string;finished_at:string|null;status:string;error_code:string;summary:Record<string,number>};
+type Dead={id:string;event_id:string;event_type:string;attempts:number;total_attempts:number;error_code:string|null;requeues:number;version:number};
+type Health={settings:Settings;as_of:string;worker:{status:string;age_seconds:number|null;latest_error_code:string|null;cycles:Cycle[]};
+ outbox:{pending:number;retry:number;dead:number;oldest_age_seconds:number|null;by_type:Record<string,number>;dead_letters:Dead[];dead_letters_truncated:boolean}};
+const ERRORS:Record<string,string>={DOMAIN_VALIDATION:'данные не прошли проверку',INVALID_EVENT:'событие повреждено',DATA_CONFLICT:'конфликт с другими изменениями',DATABASE_ERROR:'ошибка базы данных',HANDLER_ERROR:'ошибка обработки',WORKER_ERROR:'сбой фоновой обработки'};
+/** How long ago, in words: seconds under a minute, then minutes, hours, days. */
+export function ago(seconds:number|null){if(seconds===null)return 'нет данных';if(seconds<60)return seconds+' с назад';const m=Math.floor(seconds/60);if(m<60)return m+' мин назад';const h=Math.floor(m/60);if(h<48)return h+' ч назад';return Math.floor(h/24)+' дн назад';}
+/** Plain-language state of background processing from the worker heartbeat and the queue. */
+export function verdict(h:Pick<Health,'worker'|'outbox'>):{tone:'success'|'warning'|'error';title:string;text:string}{
+ const w=h.worker,o=h.outbox;
+ if(w.status==='unknown')return {tone:'warning',title:'Фоновая обработка ещё не запускалась',text:'Задачи по событиям, напоминания и пересчёты не выполняются, пока не запущена фоновая обработка на сервере.'};
+ if(w.status==='stale')return {tone:'error',title:'Фоновая обработка остановилась',text:`Последний цикл был ${ago(w.age_seconds)}. Новые события копятся в очереди — нужно перезапустить обработку на сервере.`};
+ if(w.status==='failed')return {tone:'error',title:'Последний цикл обработки завершился ошибкой',text:'Ошибка: '+(ERRORS[w.latest_error_code??'']??w.latest_error_code??'неизвестна')+'. Следующий цикл попробует снова.'};
+ if(o.dead)return {tone:'error',title:`Не удалось обработать событий: ${o.dead}`,text:'Обработка работает, но эти события остановлены после всех попыток. Ниже можно отправить их на повтор после исправления причины.'};
+ if(o.retry)return {tone:'warning',title:`Повторяются события: ${o.retry}`,text:'Обработка работает; часть событий не прошла с первого раза и будет повторена автоматически.'};
+ return {tone:'success',title:'Всё работает',text:`Последний цикл ${ago(w.age_seconds)}, ${o.pending?`в очереди ${o.pending}`:'очередь пуста'}.`};}
+const STATUS:Record<string,string>={succeeded:'Успешно',failed:'Ошибка',running:'Идёт'};
+const time=(x:string)=>new Date(x.endsWith('Z')||x.includes('+')?x:x+'Z').toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+/** System state for the head and admin: is background processing alive, what is queued and what failed. */
+export function System(){const user=useSession();const client=useQueryClient();const write=user.permissions.includes('automation.write');const [retry,setRetry]=useState<Dead|null>(null);const [saved,setSaved]=useState(false);
+ const query=useQuery({queryKey:['queue-health'],queryFn:()=>api<Health>('/queue-health'),refetchInterval:30000});
+ const header=<EntityHeader title="Система" description="Работает ли фоновая обработка: напоминания, задачи по событиям, пересчёты"/>;
+ if(query.isPending)return <>{header}<Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ const h=query.data,v=verdict(h),o=h.outbox;
+ return <>{header}
+  <section className={styles.verdict} data-tone={v.tone} aria-live="polite"><Badge tone={v.tone}>{v.tone==='success'?'В порядке':v.tone==='warning'?'Внимание':'Нужно действие'}</Badge><h2>{v.title}</h2><p>{v.text}</p>
+   <small>Проверено {time(h.as_of)} · обновляется каждые 30 секунд · <button className={styles.link} onClick={()=>void query.refetch()}>обновить сейчас</button></small></section>
+  <dl className={styles.numbers}><div><dt>В очереди</dt><dd>{o.pending}</dd></div><div><dt>Самому старому</dt><dd>{o.oldest_age_seconds===null?'—':ago(o.oldest_age_seconds).replace(' назад','')}</dd></div><div><dt>Повторяются</dt><dd>{o.retry}</dd></div><div><dt>Не обработаны</dt><dd>{o.dead}</dd></div></dl>
+  {o.dead_letters.length>0&&<section className={styles.panel}><h2>Не обработанные события</h2><p className="fat-muted">Событие остановлено после {h.settings.max_attempts} попыток. Сначала исправьте причину (данные, настройки), потом отправьте на повтор — иначе оно снова упадёт.</p>
+   <ul className={styles.dead}>{o.dead_letters.map(d=><li key={d.id}><div><b>{d.event_type}</b><small>{ERRORS[d.error_code??'']??d.error_code??'причина не записана'} · попыток {d.total_attempts}{d.requeues?` · повторов вручную ${d.requeues}`:''}</small></div>
+    {write&&(d.requeues<h.settings.max_requeues?<Button variant="secondary" onClick={()=>setRetry(d)}>Повторить</Button>:<small>Лимит повторов исчерпан</small>)}</li>)}</ul>
+   {o.dead_letters_truncated&&<p className="fat-muted">Показаны первые 100.</p>}</section>}
+  <section className={styles.panel}><h2>Последние циклы</h2>{h.worker.cycles.length?<ul className={styles.cycles}>{h.worker.cycles.map(c=><li key={c.id}><span>{time(c.started_at)}</span><Badge tone={c.status==='failed'?'error':c.status==='running'?'warning':'success'}>{STATUS[c.status]??c.status}</Badge>
+   {c.error_code&&<small>{ERRORS[c.error_code]??c.error_code}</small>}{c.summary?.processed?<small>обработано {c.summary.processed}</small>:null}</li>)}</ul>:<p className="fat-muted">Циклов ещё не было.</p>}
+   {Object.keys(o.by_type).length>0&&<details><summary>В очереди по типам</summary><ul className={styles.types}>{Object.entries(o.by_type).map(([k,n])=><li key={k}><code>{k}</code> · {n}</li>)}</ul></details>}</section>
+  <p className="fat-muted">Загрузка данных с площадок — в <Link href="/settings/integrations">Подключениях</Link>.</p>
+  {write&&<details className={styles.panel}><summary>Настройки обработки</summary><SettingsForm key={h.settings.version} value={h.settings} edit={()=>setSaved(false)} done={async()=>{await client.invalidateQueries({queryKey:['queue-health']});setSaved(true);}}/>{saved&&<p role="status" className={styles.saved}>Настройки сохранены</p>}</details>}
+  <Dialog open={!!retry} onOpenChange={x=>{if(!x)setRetry(null);}} title="Повторить событие">{retry&&<RetryForm dead={retry} done={()=>{setRetry(null);void client.invalidateQueries({queryKey:['queue-health']});}}/>}</Dialog>
+ </>;}
+function RetryForm({dead,done}:{dead:Dead;done:()=>void}){const [reason,setReason]=useState('');const [key]=useState(()=>'requeue-'+crypto.randomUUID());
+ const save=useMutation({mutationFn:()=>api('/queue-health/deliveries/'+dead.id+'/requeue','POST',{version:dead.version,idempotency_key:key,reason:reason.trim()}),onSuccess:done});
+ return <form onSubmit={e=>{e.preventDefault();save.mutate();}}><p><b>{dead.event_type}</b> · {ERRORS[dead.error_code??'']??dead.error_code}</p>
+  <label>Что исправили<textarea rows={3} value={reason} onChange={e=>setReason(e.target.value)} required minLength={3} maxLength={1000} placeholder="Например: заполнили поставщика у товара"/></label>
+  <p className="fat-muted">Событие встанет в очередь заново и будет обработано в ближайшем цикле. Запись о повторе попадёт в журнал.</p>
+  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||reason.trim().length<3}>Отправить на повтор</Button></form>;}
+const FIELDS:[keyof Settings,string,number,number][]=[['max_attempts','Попыток до остановки события',1,10],['retry_seconds','Пауза перед первым повтором, с',1,600],['retry_cap_seconds','Наибольшая пауза между повторами, с',1,3600],
+ ['max_requeues','Сколько раз можно повторить вручную',0,10],['batch_size','Событий за один цикл',1,100],['heartbeat_stale_seconds','Считать обработку остановленной через, с',30,3600]];
+function SettingsForm({value,edit,done}:{value:Settings;edit:()=>void;done:()=>Promise<void>}){const [v,setV]=useState(value);
+ const save=useMutation({mutationFn:()=>api('/queue-health/settings','PUT',v),onSuccess:done});
+ return <form className={styles.settings} onSubmit={e=>{e.preventDefault();save.mutate();}}>
+  <div className={styles.grid}>{FIELDS.map(([k,label,min,max])=><label key={k}>{label}<input type="number" min={min} max={max} value={v[k]} onChange={e=>{edit();setV({...v,[k]:Number(e.target.value)});}} required/></label>)}</div>
+  <p className="fat-muted">Менять стоит, только если события часто останавливаются из-за временных сбоев. Обычно подходят значения по умолчанию: 5 попыток, паузы от 30 до 300 секунд.</p>
+  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>Сохранить настройки</Button></form>;}

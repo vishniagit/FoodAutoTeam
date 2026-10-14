@@ -288,3 +288,23 @@ test('knowledge base: write an instruction from a template, find it, publish a n
  await expect(page.getByRole('article',{name:title})).toContainText('В архиве');
  await noScroll(page);expect(errors).toEqual([]);
 });
+test('system: state in plain words, numbers and processing settings saved twice',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/settings/system');
+ await expect(page.getByRole('heading',{name:/Всё работает|Фоновая обработка|Повторяются|Не удалось|Последний цикл/})).toBeVisible();
+ await expect(page.getByText('В очереди',{exact:true})).toBeVisible();
+ await page.getByText('Настройки обработки',{exact:true}).click();
+ const field=page.getByRole('spinbutton',{name:'Попыток до остановки события'});
+ const before=Number(await field.inputValue()),next=before>=10?before-1:before+1;
+ await field.fill(String(next));
+ await page.getByRole('button',{name:'Сохранить настройки',exact:true}).click();
+ await expect(page.getByRole('status').filter({hasText:'Настройки сохранены'})).toBeVisible();
+ await expect(field).toHaveValue(String(next));
+ await field.fill(String(before));
+ await page.getByRole('button',{name:'Сохранить настройки',exact:true}).click();
+ await expect(page.getByRole('status').filter({hasText:'Настройки сохранены'})).toBeVisible();
+ await page.reload();
+ await page.getByText('Настройки обработки',{exact:true}).click();
+ await expect(page.getByRole('spinbutton',{name:'Попыток до остановки события'})).toHaveValue(String(before));
+ await noScroll(page);expect(errors).toEqual([]);
+});
