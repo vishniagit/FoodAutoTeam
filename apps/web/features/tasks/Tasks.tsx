@@ -82,7 +82,23 @@ function Queue(){const user=useSession(),router=useRouter(),params=useSearchPara
  {d.more&&<p className="fat-muted fat-footnote">Показаны первые {d.items.length} задач.</p>}
  {closed&&<p className="fat-muted fat-footnote">Закрытые и отменённые за {d.closed_days} дней. Задачи от правил закрываются сами, когда причины больше нет: товар появился на складе, загрузка восстановилась.</p>}
  </>;}
-function CreateTask({onCreated}:{onCreated:()=>void}){const user=useSession();const form=useForm<z.infer<typeof schema>>({resolver:zodResolver(schema),defaultValues:{title:'',role:user.roles[0],priority:'normal',due_days:2}});const mutation=useMutation({mutationFn:(body:z.infer<typeof schema>)=>api('/tasks','POST',body),onSuccess:onCreated});return <form onSubmit={form.handleSubmit(body=>mutation.mutate(body))}><label>Название<input {...form.register('title')} maxLength={200}/></label>{form.formState.errors.title&&<p role="alert">{form.formState.errors.title.message}</p>}<label>Исполнитель по роли<select {...form.register('role')}>{Object.entries(roleNames).filter(([role])=>user.roles.some(r=>r==='admin'||r==='head')||user.roles.includes(role)).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><label>Срок, дней<input type="number" {...form.register('due_days',{valueAsNumber:true})} min={1} max={365}/></label><label>Приоритет<select {...form.register('priority')}><option value="normal">Обычный</option><option value="high">Высокий</option></select></label>{mutation.error&&<ErrorState error={mutation.error}/>}<Button disabled={mutation.isPending} type="submit">Создать</Button></form>;}
+type Template={code:string;title:string;role:string;calendar_sla_minutes:number;checklist:{key:string;label:string}[]};
+// A free task, or one from a template that brings its steps and role.
+function CreateTask({onCreated}:{onCreated:()=>void}){const user=useSession();const form=useForm<z.infer<typeof schema>>({resolver:zodResolver(schema),defaultValues:{title:'',role:user.roles[0],priority:'normal',due_days:2}});
+ const templates=useQuery({queryKey:['task-templates'],queryFn:()=>api<{rows:Template[]}>('/task-types')});const [code,setCode]=useState('');
+ const roles=Object.entries(roleNames).filter(([role])=>user.roles.some(r=>r==='admin'||r==='head')||user.roles.includes(role));
+ const usable=(templates.data?.rows??[]).filter(t=>roles.some(([role])=>role===t.role)).sort((a,b)=>a.title.localeCompare(b.title,'ru'));
+ const template=usable.find(t=>t.code===code);
+ const pick=(next:string)=>{setCode(next);const t=usable.find(x=>x.code===next);if(t){form.setValue('title',t.title);form.setValue('role',t.role);form.setValue('due_days',Math.max(1,Math.round(t.calendar_sla_minutes/1440)));}};
+ const mutation=useMutation({mutationFn:(body:z.infer<typeof schema>)=>template?api('/task-types/'+template.code+'/create','POST',{title:body.title,due_minutes:body.due_days*1440}):api('/tasks','POST',body),onSuccess:onCreated});
+ return <form onSubmit={form.handleSubmit(body=>mutation.mutate(body))}>
+  {usable.length>0&&<label>Шаблон<select value={code} onChange={e=>pick(e.target.value)}><option value="">Без шаблона</option>{usable.map(t=><option key={t.code} value={t.code}>{t.title}</option>)}</select></label>}
+  {template&&<div className="fat-muted"><strong>Шаги из шаблона</strong><ol style={{margin:'4px 0 0',paddingLeft:20}}>{template.checklist.map(s=><li key={s.key}>{s.label}</li>)}</ol></div>}
+  <label>Название<input {...form.register('title')} maxLength={200}/></label>{form.formState.errors.title&&<p role="alert">{form.formState.errors.title.message}</p>}
+  <label>Исполнитель по роли<select {...form.register('role')}>{roles.filter(([key])=>!template||key===template.role).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+  <label>Срок, дней<input type="number" {...form.register('due_days',{valueAsNumber:true})} min={1} max={365}/></label>
+  {!template&&<label>Приоритет<select {...form.register('priority')}><option value="normal">Обычный</option><option value="high">Высокий</option></select></label>}
+  {mutation.error&&<ErrorState error={mutation.error}/>}<Button disabled={mutation.isPending} type="submit">Создать</Button></form>;}
 function TaskDetail({id}:{id:string}){const user=useSession();
  const query=useQuery({queryKey:['task',id],queryFn:()=>api<Detail>('/v2/tasks/'+id)});
  const change=useChange();
