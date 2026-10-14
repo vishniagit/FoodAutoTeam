@@ -36,7 +36,7 @@ export function Pipeline(){const client=useQueryClient();const [stage,setStage]=
   return null;};
  return <>{header}
   <div className="fat-chips" role="group" aria-label="Стадии"><button aria-pressed={!stage} onClick={()=>setStage('')}>Все · {d.items.length}</button>{d.stages.map(s=><button key={s.key} aria-pressed={stage===s.key} onClick={()=>setStage(s.key)}>{s.label} · {s.count}</button>)}</div>
-  <p className="fat-muted">Запущено из идей: {d.launched} · отклонено идей: {d.rejected} · <Link href="/products/ideas">реестр идей с оценками</Link></p>
+  <p className="fat-muted">Запущено из идей: {d.launched} · отклонено идей: {d.rejected} · <Link href="/products/ideas">реестр идей с оценками</Link> · <Link href="/products/samples">образцы от поставщиков</Link></p>
   {act.error&&<ErrorState error={act.error}/>}
   {shown.length?<ul className={styles.list}>{shown.map(i=><li key={i.kind+i.id} className={styles.item}>
    <div className={styles.body}>

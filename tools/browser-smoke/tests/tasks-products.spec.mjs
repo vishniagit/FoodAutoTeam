@@ -113,3 +113,35 @@ test('idea registry: recalculate a low-margin idea, then send it to the committe
  await expect(row).toContainText('На комитете');
  await noScroll(page);expect(errors).toEqual([]);
 });
+
+test('samples: request for a product, ship, receive, evaluate and accept',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),name='Образец печенья '+id;
+ const product=await send(page,'/catalog',{code:'S'+id,name,category:'Печенье',brand:'',price:'100',cost:'40',channels:[]});
+ await send(page,'/suppliers',{name:'Поставщик образцов '+id,country:'Россия'});
+ await page.goto('/products/samples?sku='+product.id);
+ await expect(page.getByText('Образцы товара '+name)).toBeVisible();
+ await page.getByRole('button',{name:'Запросить образец',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('combobox',{name:'Поставщик'}).selectOption({label:'Поставщик образцов '+id});
+ await dialog.getByRole('textbox',{name:/Что проверить/}).fill('Вкус\nУпаковка');
+ await dialog.getByRole('button',{name:'Запросить',exact:true}).click();
+ const row=page.getByRole('listitem').filter({hasText:name});
+ await expect(row).toContainText('Запрошен');
+ await row.getByRole('button',{name:'Отправлен',exact:true}).click();
+ await dialog.getByRole('textbox',{name:/Трек-номер/}).fill('СДЭК 123');
+ await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await expect(row).toContainText('Трек: СДЭК 123');
+ await row.getByRole('button',{name:'Получен',exact:true}).click();
+ await row.getByRole('button',{name:'Оценить',exact:true}).click();
+ for(const box of await dialog.getByRole('textbox',{name:'Что заметили'}).all())await box.fill('Без замечаний');
+ await dialog.getByRole('textbox',{name:'Итог для продакта'}).fill('Подходит для запуска');
+ await dialog.getByRole('button',{name:'Сохранить оценку',exact:true}).click();
+ await expect(row).toContainText('Оценка 4 из 5');
+ await row.getByRole('button',{name:'Принять',exact:true}).click();
+ await dialog.getByRole('textbox',{name:'Почему подходит'}).fill('Вкус и упаковка в норме');
+ await dialog.getByRole('button',{name:'Принять',exact:true}).click();
+ await page.getByRole('button',{name:/^Приняты/}).click();
+ await expect(row).toContainText('Решение: Вкус и упаковка в норме');
+ await noScroll(page);expect(errors).toEqual([]);
+});

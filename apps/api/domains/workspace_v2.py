@@ -99,6 +99,12 @@ def products_idea_edit(idea_id:str,body:IdeaEdit,user=Depends(require('ideas.wri
     db.commit()
     return result
 
+@router.get('/products/samples')
+def products_samples(sku_id:str|None=Query(None,max_length=64),user=Depends(require('samples.read')),db=Depends(db_session)):
+    """Supplier samples by stage with the next step; optionally for one product."""
+    from ..services import samples_v2
+    return samples_v2.listing(db,user,sku_id)
+
 @router.get('/products/fill')
 def products_fill(user=Depends(require('catalog.read')),db=Depends(db_session)):
     """Products missing a barcode, category or brand, with suggestions."""

@@ -49,7 +49,7 @@ def readiness(db, tenant, sku):
     sample = 'принят' if 'accepted' in samples else 'на оценке' if samples and set(samples) - {'rejected'} else 'отклонён' if samples else None
     design = 'утверждён' if 'approved' in designs else 'в работе' if designs else None
     checks = [
-        ('Образец от поставщика', 'accepted' in samples, sample or 'не заказан', '/supply/suppliers'),
+        ('Образец от поставщика', 'accepted' in samples, sample or 'не заказан', f'/products/samples?sku={sku.id}'),
         ('Дизайн упаковки', 'approved' in designs, design or 'не начат', '/products/designer'),
         ('Этикетка', 'approved' in labels, 'утверждена' if 'approved' in labels else 'черновик' if labels else 'нет', f'/products/{sku.id}/documents'),
         ('Штрихкод EAN', bool(sku.ean), sku.ean or 'нет', '/products/fill'),
