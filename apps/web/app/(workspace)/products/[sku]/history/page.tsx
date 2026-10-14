@@ -1,2 +1,3 @@
 import {ProductTab} from '../../../../../features/products/ProductCard';
-export default function Page(){return <ProductTab tab="history"/>;}
+import {ProductChanges} from '../../../../../features/products/ProductChanges';
+export default async function Page({params}:{params:Promise<{sku:string}>}){const {sku}=await params;return <><ProductChanges id={sku}/><ProductTab tab="history"/></>;}

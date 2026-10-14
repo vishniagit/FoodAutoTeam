@@ -175,6 +175,13 @@ def create_product_task(sku_id:str,body:ProductTaskInput,user=Depends(require('t
     db.commit()
     return {'id':task.id,'title':task.title,'role':task.role}
 
+@router.get('/products/{sku_id}/changes')
+def product_changes(sku_id:str,user=Depends(require('catalog.read')),db=Depends(db_session)):
+    """What happened to the product and who did it, newest first."""
+    from ..services import product_log_v2
+    if not db.scalar(select(SKU.id).where(SKU.tenant_id==user['tenant_id'],SKU.id==sku_id)):raise HTTPException(404,'Товар не найден')
+    return product_log_v2.changes(db,user,sku_id)
+
 @router.get('/products/{sku_id}/duplicates')
 def product_duplicates(sku_id:str,user=Depends(require('catalog.read')),db=Depends(db_session)):
     """Products this one probably duplicates, and which of the pair stays."""

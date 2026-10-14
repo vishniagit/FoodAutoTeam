@@ -82,3 +82,26 @@ def test_fill_missing_data_with_suggestions(client):
     assert client.patch(f'/v2/products/{other_id}/fill',json={'version':1,'ean':'4620440670029'}).status_code==422
     login(client,'buyer');assert client.get('/v2/products/fill').status_code==200
     assert client.patch(f'/v2/products/{other_id}/fill',json={'version':1,'brand':'X'}).status_code==403
+
+
+def test_product_change_log(client):
+    with Session(app.state.engine) as db:
+        account=db.scalar(select(Account).where(Account.tenant_id=='demo'))
+        if not account:
+            account=Account(tenant_id='demo',provider='wb',account_key='test-log',label='Тест',secret_ref='none');db.add(account);db.flush()
+        sku=SKU(tenant_id='demo',code='9900000091',name='Товар для журнала',category='Без категории',brand='',stock=0,price=Decimal(0),cost=Decimal(0),channels=[],status='active')
+        db.add(sku);db.flush()
+        db.add(Offer(tenant_id='demo',account_id=account.id,external_sku='log-1',article='A-1',name=sku.name,barcodes=[],sku_id=sku.id))
+        db.commit();sku_id,version=sku.id,sku.version
+    login(client)
+    assert client.patch(f'/v2/products/{sku_id}/fill',json={'version':version,'category':'Печенье','brand':'ТЕСТ'}).status_code==200
+    assert client.patch(f'/v2/products/{sku_id}/cost',json={'version':version+1,'cost':'55.5'}).status_code==200
+    r=client.get(f'/v2/products/{sku_id}/changes');assert r.status_code==200,r.text
+    items=r.json()['items']
+    assert items[0]['text']=='Изменена себестоимость' and items[0]['lines']==['0,00 ₽ → 55,50 ₽']
+    edit=items[1];assert edit['text']=='Изменены данные' and 'Категория: Без категории → Печенье' in edit['lines'] and 'Бренд: — → ТЕСТ' in edit['lines']
+    assert edit['who']=='Руководитель (демо)'
+    # Cost is a finance matter: a buyer sees the data edit, not the cost.
+    login(client,'buyer');texts=[i['text'] for i in client.get(f'/v2/products/{sku_id}/changes').json()['items']]
+    assert texts==['Изменены данные']
+    assert client.get('/v2/products/missing/changes').status_code==404
