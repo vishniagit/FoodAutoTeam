@@ -1152,3 +1152,26 @@ test('system: answer speed since restart and finding old service records',async(
  await expect(cleanup).toContainText(/записей\./);
  await noScroll(page);expect(errors).toEqual([]);
 });
+
+test('sales ABC and geography: open from the tabs, switch the period, product card shows its place',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/sales/abc');
+ await expect(page.getByRole('heading',{name:'ABC-анализ',level:1})).toBeVisible();
+ const periods=page.getByRole('group',{name:'Период'});
+ await expect(periods.getByRole('button',{name:'90 дней'})).toHaveAttribute('aria-pressed','true');
+ await periods.getByRole('button',{name:'30 дней'}).click();
+ await expect(page).toHaveURL(/\/sales\/abc\?days=30/);
+ await expect(periods.getByRole('button',{name:'30 дней'})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('main')).toContainText(/Продаж за период нет|первые 80 % выручки/);
+ await noScroll(page);
+ await page.getByRole('link',{name:'География продаж'}).first().click();
+ await expect(page.getByRole('heading',{name:'География продаж',level:1})).toBeVisible();
+ await expect(page.locator('main')).toContainText(/Wildberries не подключён|Продаж на Wildberries за период нет|Федеральные округа/);
+ await noScroll(page);
+ const p=(await (await page.request.get('/api/v2/products')).json()).items[0];
+ await page.goto('/products/'+p.id+'/sales');
+ await expect(page.getByRole('heading',{name:'Место в продажах · 90 дней'})).toBeVisible();
+ await expect(page.locator('main')).toContainText(/в ABC-анализ он не попал|всей выручки/);
+ const bad=await page.request.get('/api/v2/sales/geo?sku=nope');expect(bad.status()).toBe(404);
+ expect(errors).toEqual([]);
+});

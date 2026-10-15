@@ -30,7 +30,7 @@ export function TeamTime({period:asked}:{period?:string}){const user=useSession(
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/>{period}<Skeleton/></>;
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/>{period}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,own=d.scope==='own';
- if(!d.entries)return <>{header}<Tabs active={path} items={tabs}/>{period}<EmptyState title="Время не записано" description={`За ${d.days} дней ${own?'вы не записывали':'никто не записывал'} время по задачам. Записать его можно в карточке задачи — блок «Время».`} action={<Link className="fat-button fat-button-secondary" href="/tasks">Открыть задачи</Link>}/></>;
+ if(!d.entries)return <>{header}<Tabs active={path} items={tabs}/>{period}<EmptyState title="Время не записано" description={`За ${d.days} дней ${own?'вы не записывали':'никто не записывал'} время по задачам. Записать его можно в карточке задачи — блок «Время».`} href="/tasks" label="Открыть задачи"/></>;
  return <>{header}<Tabs active={path} items={tabs}/>{period}
   {own&&<p className="fat-notice">Здесь только ваше время. Время всей команды видят руководитель и администратор.</p>}
   <div className="fat-kpis">

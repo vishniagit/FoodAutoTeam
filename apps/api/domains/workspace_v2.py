@@ -879,6 +879,16 @@ def sales_overview(since:date|None=None,until:date|None=None,user=Depends(requir
     start,end=read.period(since,until)
     return money_v2.sales(db,user,start,end)
 
+@router.get('/sales/abc')
+def sales_abc(days:int=Query(90,ge=7,le=365),user=Depends(require('marketplace_reports.read')),db=Depends(db_session)):
+    from ..services import abc_v2
+    return abc_v2.report(db,user,days)
+
+@router.get('/sales/geo')
+def sales_geo(days:int=Query(30,ge=7,le=365),sku:str|None=Query(None,max_length=128),user=Depends(require('marketplace_reports.read')),db=Depends(db_session)):
+    from ..services import geo_v2
+    return geo_v2.report(db,user,days,sku)
+
 @router.get('/finance/overview')
 def finance_overview(since:date|None=None,until:date|None=None,user=Depends(require('finance.read')),db=Depends(db_session)):
     from ..services import money_v2

@@ -1,0 +1,22 @@
+'use client';
+import Link from 'next/link';
+import {useQuery} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {number} from '../../lib/format';
+import {Badge,Skeleton} from '../../ui';
+import {useSession} from '../workspace/AppShell';
+import {GRADE_TONE,moved,stockNote,type Item} from './Abc';
+import {part,type Geo} from './Geo';
+const WORDS={A:'входит в товары, которые дают 80 % выручки',B:'в средней группе: следующие 15 % выручки',C:'в группе с малым вкладом: последние 5 % выручки'};
+/** The product's place in sales: its ABC group over 90 days and where WB buyers of it live. */
+export function ProductReach({id}:{id:string}){const user=useSession();const can=user.permissions.includes('marketplace_reports.read');
+ const abc=useQuery({queryKey:['sales-abc',90],queryFn:()=>api<{items:Item[]}>('/v2/sales/abc?days=90'),enabled:can});
+ const geo=useQuery({queryKey:['sales-geo',90,id],queryFn:()=>api<Geo>('/v2/sales/geo?days=90&sku='+encodeURIComponent(id)),enabled:can});
+ if(!can)return null;
+ const item=abc.data?.items.find(i=>i.id===id),g=geo.data,m=item&&moved(item);
+ return <section className="fat-panel"><h2>Место в продажах · 90 дней</h2>
+  {abc.isPending?<Skeleton/>:item?<p><Badge tone={GRADE_TONE[item.grade]}>{item.grade}</Badge> {WORDS[item.grade]} — {item.share} % всей выручки{m?` (${m})`:''}.{item.stock.length>0&&<> <span className="fat-negative">Запас: {stockNote(item.stock)}.</span></>} <Link className="fat-link" href="/sales/abc">ABC-анализ</Link></p>
+   :abc.data?<p className="fat-muted">За 90 дней продаж товара не было — в ABC-анализ он не попал.</p>:null}
+  {geo.isPending?<Skeleton/>:g?.connected&&g.units?<p>На Wildberries чаще всего покупают: {(g.okrugs??[]).slice(0,3).map(o=>`${o.short??o.name} — ${part(o.units,g.units??0)}`).join(', ')}. Со своего склада отгружено {part(g.shipped?.seller??0,(g.shipped?.seller??0)+(g.shipped?.wb??0)+(g.shipped?.other??0))} · {number(g.units)} шт. <Link className="fat-link" href={'/sales/geo?days=90&sku='+encodeURIComponent(id)}>Вся география</Link></p>
+   :g?.connected?<p className="fat-muted">На Wildberries за 90 дней этот товар не продавался.</p>:null}
+ </section>;}
