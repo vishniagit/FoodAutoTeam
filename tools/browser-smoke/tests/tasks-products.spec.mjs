@@ -922,7 +922,9 @@ test('product readiness: a new product lists what is missing and the check leads
  const row=page.getByRole('listitem').filter({hasText:name}).first();
  await expect(row).toContainText('1 из 5');await expect(row).toContainText('нет документа');await expect(row).toContainText('не назначен');
  await row.getByRole('link',{name:'Пищевая информация'}).click();
- await expect(page).toHaveURL(/\/products\/specs$/);
+ await expect(page).toHaveURL(/\/products\/specs\?sku=/);
+ await expect(page.getByText('Показан один товар')).toBeVisible();
+ await expect(page.getByRole('listitem').filter({hasText:'Козинак '})).toHaveCount(1);
  await noScroll(page);
  expect(errors).toEqual([]);
 });

@@ -21,7 +21,7 @@ export function free(l:{remaining:number;disposals:{quantity:number;status:strin
 /** A request number people can read: СП-ГГММДД-xxxx. */
 export function reference(today:string,seed:string){return 'СП-'+today.slice(2).replace(/-/g,'')+'-'+seed.slice(0,4).toUpperCase();}
 /** Lots on the own warehouse by shelf life, quarantine and write-offs. */
-export function Lots({lot,disposal}:{lot?:string;disposal?:string}={}){const client=useQueryClient();const [proof,setProof]=useState<Lot|null>(null);const focus=!!(lot||disposal);const [view,setView]=useState(focus?'all':'attention');const [ask,setAsk]=useState<Ask|null>(null);const [q,setQ]=useState('');
+export function Lots({lot,disposal,sku}:{lot?:string;disposal?:string;sku?:string}={}){const client=useQueryClient();const [proof,setProof]=useState<Lot|null>(null);const focus=!!(lot||disposal);const [view,setView]=useState(focus||sku?'all':'attention');const [ask,setAsk]=useState<Ask|null>(null);const [q,setQ]=useState('');
  const query=useQuery({queryKey:['lots'],queryFn:()=>api<Data>('/v2/supply/lots')});
  const header=<EntityHeader title="Партии и сроки годности" description="Что осталось от каждой принятой партии, сколько срока годности осталось, карантин и списания" action={<Link className="fat-button fat-button-secondary" href="/supply/orders">Заказы поставщикам</Link>}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
@@ -30,11 +30,12 @@ export function Lots({lot,disposal}:{lot?:string;disposal?:string}={}){const cli
  const groups:[string,string,(l:Lot)=>boolean][]=[['attention','Требуют внимания',l=>l.state==='soon'||l.state==='expired'||l.state==='quarantine'||l.disposals.some(x=>x.status==='pending'||x.status==='approved')],
   ['stock','В запасе',l=>l.state!=='empty'],['empty','Закончились',l=>l.state==='empty'],['all','Все',()=>true]];
  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
- const shown=d.items.filter(l=>!focus||l.id===lot||l.disposals.some(x=>x.id===disposal)).filter(groups.find(g=>g[0]===view)![2]).filter(l=>words.every(w=>(l.sku_name+' '+l.sku_code+' '+l.lot+' '+l.supplier).toLowerCase().includes(w)));
+ const shown=d.items.filter(l=>!focus||l.id===lot||l.disposals.some(x=>x.id===disposal)).filter(l=>focus||!sku||l.sku_id===sku).filter(groups.find(g=>g[0]===view)![2]).filter(l=>words.every(w=>(l.sku_name+' '+l.sku_code+' '+l.lot+' '+l.supplier).toLowerCase().includes(w)));
  return <>{header}
   <div className={own.tiles}><article data-warn={s.soon>0}><span>Истекают за {d.soon_days} дней</span><strong>{s.soon} шт.</strong></article><article data-bad={s.expired>0}><span>Срок истёк</span><strong>{s.expired} шт.</strong></article>
    <article data-bad={s.quarantine>0}><span>На карантине</span><strong>{s.quarantine} шт.</strong></article><article><span>Годный запас</span><strong>{s.ok} шт.</strong></article><article data-warn={s.pending>0}><span>Заявок на списание</span><strong>{s.pending}</strong></article></div>
   {focus&&<p className="fat-muted">Показана одна партия · <Link href="/supply/lots">все партии</Link></p>}
+  {!focus&&sku&&<p className="fat-muted">Партии одного товара · <Link href="/supply/lots">все партии</Link></p>}
   <div className={own.tools}><div className="fat-chips" role="group" aria-label="Партии">{groups.map(([k,label,f])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
    <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Товар, партия или поставщик" aria-label="Поиск партии"/></div>
   <p className="fat-muted">Партия появляется при приёмке заказа поставщика. Сомнительную партию переводят на карантин — её нельзя отгружать. Списывают партию на карантине или с истёкшим сроком: заявку согласует и проводит руководитель, остаток товара уменьшается.</p>

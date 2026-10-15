@@ -21,7 +21,7 @@ export function check(v:{energy_kcal:string;protein_g:string;fat_g:string;carbs_
  const e=energy(v.protein_g,v.fat_g,v.carbs_g);if(e&&v.energy_kcal){const gap=Math.abs(Number(v.energy_kcal)-e)/e;if(gap>0.15)out.push(`Энергия ${v.energy_kcal} ккал заметно расходится с расчётом по БЖУ: ${e} ккал`);}
  return out;}
 /** Food information by product: what is filled in, missing and confirmed. */
-export function Specs(){const client=useQueryClient();const [view,setView]=useState('attention');const [q,setQ]=useState('');const [edit,setEdit]=useState<Item|null>(null);
+export function Specs({sku}:{sku?:string}={}){const client=useQueryClient();const [view,setView]=useState(sku?'all':'attention');const [q,setQ]=useState('');const [edit,setEdit]=useState<Item|null>(null);
  const query=useQuery({queryKey:['specs'],queryFn:()=>api<Data>('/v2/products/specs')});
  const header=<EntityHeader title="Пищевая информация" description="Состав, аллергены, КБЖУ на 100 г, вес, срок годности, хранение и производитель — то, что попадает на упаковку и в карточку"/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
@@ -29,12 +29,13 @@ export function Specs(){const client=useQueryClient();const [view,setView]=useSt
  const d=query.data,s=d.summary;
  const groups:[string,string,(i:Item)=>boolean][]=[['attention','Нужно дозаполнить',i=>i.state!=='complete'],['complete','Заполнено',i=>i.state==='complete'],['all','Все',()=>true]];
  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
- const shown=d.items.filter(groups.find(g=>g[0]===view)![2]).filter(i=>words.every(w=>(i.name+' '+i.code+' '+i.category+' '+(i.allergens??[]).join(' ')).toLowerCase().includes(w)));
+ const shown=d.items.filter(i=>!sku||i.sku_id===sku).filter(groups.find(g=>g[0]===view)![2]).filter(i=>words.every(w=>(i.name+' '+i.code+' '+i.category+' '+(i.allergens??[]).join(' ')).toLowerCase().includes(w)));
  return <>{header}
   <div className={own.tiles}><article data-bad={s.empty>0}><span>Не заполнено</span><strong>{s.empty}</strong></article><article data-warn={s.partial>0}><span>Частично</span><strong>{s.partial}</strong></article>
    <article data-warn={s.unconfirmed>0}><span>Ждёт подтверждения</span><strong>{s.unconfirmed}</strong></article><article><span>Заполнено</span><strong>{s.complete}</strong></article></div>
   <div className={own.tools}><div className="fat-chips" role="group" aria-label="Товары">{groups.map(([k,label,f])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
    <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Товар, категория или аллерген" aria-label="Поиск товара"/></div>
+  {sku&&<p className="fat-muted">Показан один товар · <Link href="/products/specs">все товары</Link></p>}
   <p className="fat-muted">Данные берите с упаковки или из технических условий производителя. «Подтверждаю» ставит тот, кто сверил данные с источником, — без этого информация считается черновой.</p>
   {shown.length?<ul className={list.list}>{shown.map(i=>{const [label,tone]=STATE[i.state];return <li key={i.sku_id} className={list.item}><div className={list.body}>
    <div className={list.head}><Link href={'/products/'+i.sku_id}><strong>{i.name}</strong></Link><Badge tone={tone}>{label}</Badge>{i.energy_gap!==null&&i.energy_gap>15&&<Badge tone="warning">Энергия не сходится с БЖУ</Badge>}</div>

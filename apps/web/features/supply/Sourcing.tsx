@@ -22,7 +22,7 @@ export function replaces<B extends {id:string;supplier_id:string}>(item:{primary
  if(role!=='primary'||!item.primary_id)return null;const current=item.bindings.find(b=>b.id===item.primary_id);return current&&current.supplier_id!==supplier?current:null;}
 type Ask={item:Item;binding?:Binding};
 /** Who supplies each product: primary and reserve suppliers with the terms for it. */
-export function Sourcing({supplier}:{supplier?:string}={}){const client=useQueryClient();const [view,setView]=useState(supplier?'all':'attention');const [q,setQ]=useState('');const [ask,setAsk]=useState<Ask|null>(null);
+export function Sourcing({supplier,sku}:{supplier?:string;sku?:string}={}){const client=useQueryClient();const [view,setView]=useState(supplier||sku?'all':'attention');const [q,setQ]=useState('');const [ask,setAsk]=useState<Ask|null>(null);
  const query=useQuery({queryKey:['sourcing'],queryFn:()=>api<Data>('/v2/supply/sourcing')});
  const header=<EntityHeader title="Кто поставляет" description="Основной и резервные поставщики каждого товара и условия именно для него" action={<Link className="fat-button fat-button-secondary" href="/supply/suppliers">Поставщики</Link>}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
@@ -30,9 +30,10 @@ export function Sourcing({supplier}:{supplier?:string}={}){const client=useQuery
  const d=query.data,s=d.summary,by=Object.fromEntries(d.suppliers.map(x=>[x.id,x]));
  const groups:[string,string,(i:Item)=>boolean][]=[['attention','Без резерва',i=>i.state!=='covered'],['none','Без основного',i=>i.state==='none'],['all','Все',()=>true]];
  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
- const shown=d.items.filter(i=>!supplier||i.bindings.some(b=>b.supplier_id===supplier)).filter(groups.find(g=>g[0]===view)![2]).filter(i=>words.every(w=>(i.name+' '+i.code+' '+i.bindings.map(b=>b.supplier).join(' ')).toLowerCase().includes(w)));
+ const shown=d.items.filter(i=>!supplier||i.bindings.some(b=>b.supplier_id===supplier)).filter(i=>!sku||i.sku_id===sku).filter(groups.find(g=>g[0]===view)![2]).filter(i=>words.every(w=>(i.name+' '+i.code+' '+i.bindings.map(b=>b.supplier).join(' ')).toLowerCase().includes(w)));
  return <>{header}
   <div className={own.tiles}><article data-bad={s.none>0}><span>Нет основного поставщика</span><strong>{s.none}</strong></article><article data-warn={s.single>0}><span>Только основной, без резерва</span><strong>{s.single}</strong></article><article><span>Есть резерв</span><strong>{s.covered}</strong></article></div>
+  {sku&&<p className="fat-muted">Показан один товар · <Link href="/supply/sourcing">все товары</Link></p>}
   {supplier&&<p className="fat-muted">Только товары поставщика «{d.suppliers.find(x=>x.id===supplier)?.name??'—'}» · <Link href="/supply/sourcing">все товары</Link> · <Link href={'/supply/suppliers/'+supplier}>карточка поставщика</Link></p>}
   <div className={own.tools}><div className="fat-chips" role="group" aria-label="Товары">{groups.map(([k,label,f])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
    <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Товар, артикул или поставщик" aria-label="Поиск товара"/></div>

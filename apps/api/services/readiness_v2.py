@@ -21,19 +21,19 @@ def listing(db, user):
               ('lots', 'Партии без проблем', 'procurement.read' in perms)]
     items = []
     for sku_id, s in specs.items():
-        out = [{'key': 'specs', 'ok': s['state'] == 'complete', 'note': 'заполнена' if s['state'] == 'complete' else ('не хватает: '+', '.join(s['missing_names'])) if s['state'] != 'empty' else 'не заполнена', 'href': '/products/specs'}]
+        out = [{'key': 'specs', 'ok': s['state'] == 'complete', 'note': 'заполнена' if s['state'] == 'complete' else ('не хватает: '+', '.join(s['missing_names'])) if s['state'] != 'empty' else 'не заполнена', 'href': f'/products/specs?sku={sku_id}'}]
         if docs is not None:
             d = docs.get(sku_id)
-            out.append({'key': 'documents', 'ok': bool(d and d['state'] in ('valid', 'soon')), 'note': d['state_name'].lower() + (f", до {d['until']}" if d and d['until'] else '') if d else 'нет документа', 'href': f'/products/documents?doc={d["documents"][0]["id"]}' if d and d['documents'] else '/products/documents'})
+            out.append({'key': 'documents', 'ok': bool(d and d['state'] in ('valid', 'soon')), 'note': d['state_name'].lower() + (f", до {d['until']}" if d and d['until'] else '') if d else 'нет документа', 'href': f'/products/documents?doc={d["documents"][0]["id"]}' if d and d['documents'] else f'/products/documents?sku={sku_id}'})
         if sourcing is not None:
             b = sourcing.get(sku_id)
             primary = next((x for x in (b or {}).get('bindings', []) if x['assignment'] == 'primary' and x['state'] == 'active' and not x['supplier_blocked']), None)
-            out.append({'key': 'primary', 'ok': primary is not None, 'note': primary['supplier'] if primary else 'не назначен', 'href': '/supply/sourcing'})
-            out.append({'key': 'reserve', 'ok': bool(b and b['state'] == 'covered'), 'note': 'есть' if b and b['state'] == 'covered' else 'нет', 'href': '/supply/sourcing'})
+            out.append({'key': 'primary', 'ok': primary is not None, 'note': primary['supplier'] if primary else 'не назначен', 'href': f'/supply/sourcing?sku={sku_id}'})
+            out.append({'key': 'reserve', 'ok': bool(b and b['state'] == 'covered'), 'note': 'есть' if b and b['state'] == 'covered' else 'нет', 'href': f'/supply/sourcing?sku={sku_id}'})
         if 'procurement.read' in perms:
             bad = [l for l in lots.get(sku_id, []) if l['state'] in ('expired', 'quarantine', 'soon')]
             out.append({'key': 'lots', 'ok': not bad, 'note': 'проблемных партий нет' if not bad else ', '.join(f"{l['lot']}: {'истёк' if l['state'] == 'expired' else 'карантин' if l['state'] == 'quarantine' else 'скоро истекает'}" for l in bad[:3]),
-                        'href': f'/supply/lots?lot={bad[0]["id"]}' if len(bad) == 1 else '/supply/lots'})
+                        'href': f'/supply/lots?lot={bad[0]["id"]}' if len(bad) == 1 else f'/supply/lots?sku={sku_id}'})
         items.append({'sku_id': sku_id, 'name': s['name'], 'code': s['code'], 'checks': out, 'done': sum(c['ok'] for c in out), 'total': len(out)})
     items.sort(key=lambda i: (i['done']/i['total'] if i['total'] else 1, i['name'].casefold()))
     shown = [(k, n) for k, n, on in checks if on]

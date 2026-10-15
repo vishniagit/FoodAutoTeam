@@ -18,7 +18,7 @@ export function link(value:string){const v=value.trim();try{const u=new URL(v);r
 /** The default validity: from today for a year, as declarations usually run. */
 export function period(today:string){const d=new Date(today+'T12:00:00');d.setFullYear(d.getFullYear()+1);d.setDate(d.getDate()-1);return {from:today,until:d.toISOString().slice(0,10)};}
 /** Quality documents by product: valid, expiring, expired or missing. */
-export function QualityDocs({doc}:{doc?:string}={}){const client=useQueryClient();const [view,setView]=useState(doc?'all':'attention');const [q,setQ]=useState('');const [add,setAdd]=useState<string|null|false>(false);
+export function QualityDocs({doc,sku}:{doc?:string;sku?:string}={}){const client=useQueryClient();const [view,setView]=useState(doc||sku?'all':'attention');const [q,setQ]=useState('');const [add,setAdd]=useState<string|null|false>(false);
  const query=useQuery({queryKey:['quality-docs'],queryFn:()=>api<Data>('/v2/products/documents')});
  const header=<EntityHeader title="Документы качества" description="Декларации, сертификаты и протоколы по товарам: что действует, что истекает и чего нет" action={query.data?.can.write?<Button onClick={()=>setAdd(null)}>Добавить документ</Button>:undefined}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
@@ -26,11 +26,11 @@ export function QualityDocs({doc}:{doc?:string}={}){const client=useQueryClient(
  const d=query.data,s=d.summary;
  const groups:[string,string,(i:Item)=>boolean][]=[['attention','Требуют внимания',i=>i.state!=='valid'],['valid','Действуют',i=>i.state==='valid'],['all','Все',()=>true]];
  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
- const shown=d.items.filter(i=>!doc||i.documents.some(x=>x.id===doc)).filter(groups.find(g=>g[0]===view)![2]).filter(i=>words.every(w=>(i.name+' '+i.code+' '+i.documents.map(x=>x.number).join(' ')).toLowerCase().includes(w)));
+ const shown=d.items.filter(i=>!doc||i.documents.some(x=>x.id===doc)).filter(i=>!sku||i.sku_id===sku).filter(groups.find(g=>g[0]===view)![2]).filter(i=>words.every(w=>(i.name+' '+i.code+' '+i.documents.map(x=>x.number).join(' ')).toLowerCase().includes(w)));
  return <>{header}
   <div className={own.tiles}><article data-bad={s.missing>0}><span>Нет документа</span><strong>{s.missing}</strong></article><article data-bad={s.expired>0}><span>Истёк</span><strong>{s.expired}</strong></article>
    <article data-warn={s.soon>0}><span>Истекает за {d.soon_days} дней</span><strong>{s.soon}</strong></article><article><span>Действует</span><strong>{s.valid}</strong></article></div>
-  {doc&&<p className="fat-muted">Показан товар документа из задачи · <Link href="/products/documents">все товары</Link></p>}
+  {(doc||sku)&&<p className="fat-muted">{doc?'Показан товар документа из задачи':'Показан один товар'} · <Link href="/products/documents">все товары</Link></p>}
   <div className={own.tools}><div className="fat-chips" role="group" aria-label="Документы">{groups.map(([k,label,f])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
    <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Товар, артикул или номер документа" aria-label="Поиск документа"/></div>
   <p className="fat-muted">Карточку товара согласуют к публикации только при действующей декларации или сертификате. Протокол испытаний хранится рядом, но его одного недостаточно.</p>
