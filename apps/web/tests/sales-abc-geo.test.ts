@@ -15,6 +15,7 @@ describe('ABC analysis',()=>{
  it('puts stock warnings in words',()=>{
   expect(stockNote([{provider:'wb',out:true,days:0},{provider:'ozon',out:false,days:6}])).toBe('нет на складах WB · Ozon: на 6 дн.');
   expect(stockNote([])).toBe('');
+  expect(stockNote([{provider:'wb',out:false,days:0}])).toBe('WB: меньше чем на день');
  });
  it('lists leaders running out and leaders that slipped',()=>{
   const items=[item({code:'a',stock:[{provider:'wb',out:true,days:0}]}),item({code:'b'}),item({code:'c',grade:'B',previous_grade:'B',stock:[{provider:'wb',out:true,days:0}]}),item({code:'d',grade:'C',previous_grade:'A'})];

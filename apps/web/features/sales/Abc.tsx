@@ -21,7 +21,7 @@ export const GRADE_TONE:Record<Grade,'success'|'info'|'neutral'>={A:'success',B:
 /** How the class changed against the previous period, in words; null when it did not. */
 export function moved(i:Pick<Item,'grade'|'previous_grade'>){if(!i.previous_grade)return 'новый в продажах';if(i.previous_grade===i.grade)return null;return (i.previous_grade<i.grade?'опустился из ':'поднялся из ')+i.previous_grade;}
 /** Stock warnings in words: «нет на складах WB», «Ozon: на 6 дн.». */
-export function stockNote(stock:Stock[]){return stock.map(s=>s.out?'нет на складах '+(SHOPS[s.provider]??s.provider):(SHOPS[s.provider]??s.provider)+': на '+s.days+' дн.').join(' · ');}
+export function stockNote(stock:Stock[]){return stock.map(s=>s.out?'нет на складах '+(SHOPS[s.provider]??s.provider):(SHOPS[s.provider]??s.provider)+(s.days?': на '+s.days+' дн.':': меньше чем на день')).join(' · ');}
 /** What needs a look first: leaders running out, leaders that slipped, leaders that stopped selling. */
 export function attention(items:Item[]){return {
  short:items.filter(i=>i.grade==='A'&&i.stock.length>0),
@@ -48,7 +48,7 @@ export function Abc({period:asked}:{period?:string}){const user=useSession(),pat
    {d.gone.length>0&&<><h3>Перестали продаваться</h3><ul className="fat-list fat-compact">{d.gone.map(g=><li key={g.code}>{g.id?<Link className="fat-link" href={'/products/'+g.id}>{g.name}</Link>:g.name}<small>был {g.grade} · {money(g.revenue)} в прошлом периоде · продаж нет</small></li>)}</ul></>}
   </section>}
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Товары · {shown.length}</h2><div className="fat-chips" role="group" aria-label="Группа">{(['','A','B','C'] as const).map(g=><button key={g} className="fat-control" aria-pressed={grade===g} onClick={()=>setGrade(g)}>{g||'Все'}</button>)}</div></div>
-   <div className="fat-table-wrap fat-borderless"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th>Группа</th><th className="fat-num">Выручка</th><th className="fat-num">Доля</th><th className="fat-num">Накопленная доля</th><th className="fat-num">К прошлому периоду</th><th className="fat-num">Продано, шт.</th>{d.stock_known&&<th>Запас</th>}</tr></thead>
+   <div className="fat-table-wrap fat-borderless" tabIndex={0} role="region" aria-label="Товары по группам"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th>Группа</th><th className="fat-num">Выручка</th><th className="fat-num">Доля</th><th className="fat-num">Накопленная доля</th><th className="fat-num">К прошлому периоду</th><th className="fat-num">Продано, шт.</th>{d.stock_known&&<th>Запас</th>}</tr></thead>
    <tbody>{shown.map(i=>{const m=moved(i);return <tr key={i.code+(i.id??'')}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Name i={i}/><small>{i.code}{Object.keys(i.channels).length?' · '+Object.keys(i.channels).map(c=>SHOPS[c]??c).join(', '):''}</small></div></div></td>
     <td data-label="Группа"><Badge tone={GRADE_TONE[i.grade]}>{i.grade}</Badge>{m&&<small className="fat-muted"> {m}</small>}</td>
     <td className="fat-num" data-label="Выручка">{money(i.revenue)}</td><td className="fat-num" data-label="Доля">{i.share} %</td><td className="fat-num" data-label="Накопленная доля">{i.cumulative} %</td>
