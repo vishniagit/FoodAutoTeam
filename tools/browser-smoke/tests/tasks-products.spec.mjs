@@ -700,6 +700,11 @@ test('who supplies: assign a primary, add a reserve, then make the reserve prima
  await expect(dialog).toContainText('Сейчас основной — Альфа '+id+'. После сохранения он станет резервным.');
  await dialog.getByRole('button',{name:'Сохранить'}).click();
  await expect(row.getByRole('listitem').first()).toContainText('Основной: Бета '+id);
+ const beta=(await (await page.request.get('/api/v2/supply/sourcing')).json()).suppliers.find(x=>x.name==='Бета '+id);
+ await page.goto('/supply/suppliers/'+beta.id);
+ await page.getByRole('link',{name:'Товары поставщика'}).click();
+ await expect(page.getByText('Только товары поставщика «Бета '+id+'»')).toBeVisible();
+ await expect(page.getByRole('listitem').filter({hasText:name}).first()).toBeVisible();
  await noScroll(page);
  expect(errors).toEqual([]);
 });
