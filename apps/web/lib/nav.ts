@@ -14,6 +14,7 @@ export const routes:NavItem[] = [
   {href:'/products/samples',label:'Образцы',permission:'samples.read'},
   {href:'/products/content',label:'Контент',permission:'content.read'},
   {href:'/products/quality',label:'Качество данных',permission:'catalog.read'},
+  {href:'/products/documents',label:'Документы качества',permission:'compliance.read'},
   {href:'/sales/signals',label:'Сигналы продаж',permission:'sales.read'},
   {href:'/sales/prices',label:'Цены',permission:'sales.read'},
   {href:'/sales/prices/index',label:'Индекс цен Ozon',permission:'sales.read'},
@@ -26,6 +27,9 @@ export const routes:NavItem[] = [
   {href:'/supply/shipments',label:'Поставки',permission:'procurement.read'},
   {href:'/supply/suppliers',label:'Поставщики',permission:'suppliers.read'},
   {href:'/supply/rfq',label:'Запросы КП',permission:'suppliers.read'},
+  {href:'/supply/sourcing',label:'Кто поставляет',permission:'suppliers.read'},
+  {href:'/supply/contracts',label:'Договоры',permission:'suppliers.read'},
+  {href:'/supply/lots',label:'Партии и сроки',permission:'procurement.read'},
   {href:'/finance/unit',label:'Юнит-экономика',permission:'finance.read'},
   {href:'/finance/payouts',label:'Выплаты',permission:'finance.read'},
   {href:'/finance/expenses',label:'Расходы',permission:'finance.read'},
@@ -39,6 +43,7 @@ export const routes:NavItem[] = [
   {href:'/settings/access',label:'Доступы',permission:'team.write'},
   {href:'/settings/notifications',label:'Уведомления',permission:'notifications.read'},
   {href:'/settings/system',label:'Система',permission:'audit.read'},
+  {href:'/settings/audit',label:'Журнал действий',permission:'audit.read'},
 ];
 export function routeFor(path:string) {return routes.filter(r=>path===r.href||r.href!=='/'&&path.startsWith(r.href+'/')).sort((a,b)=>b.href.length-a.href.length)[0];}
 export function allowed(item:NavItem,permissions:string[]) {return !item.permission||permissions.includes(item.permission);}
