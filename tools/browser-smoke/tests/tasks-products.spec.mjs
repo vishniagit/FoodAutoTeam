@@ -611,3 +611,25 @@ test('lots: received lot expiring soon goes to quarantine, write-off approved an
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('quality documents: product without a document gets a declaration and becomes valid',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),name='Халва '+id;
+ await send(page,'/catalog',{code:'H'+id,name,category:'Халва',brand:'',price:'100',cost:'40',channels:[]});
+ await page.goto('/products/documents');
+ await page.getByRole('searchbox',{name:'Поиск документа'}).fill(id);
+ const row=page.getByRole('listitem').filter({hasText:name});
+ await expect(row).toContainText('Нет документа');
+ await row.getByRole('button',{name:'Добавить',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('textbox',{name:'Номер'}).fill('ЕАЭС '+id);
+ await dialog.getByRole('textbox',{name:'Ссылка на файл'}).fill('http://disk/'+id);
+ await expect(dialog).toContainText('Нужна ссылка https://');
+ await dialog.getByRole('textbox',{name:'Ссылка на файл'}).fill('https://disk.example/'+id+'.pdf');
+ await dialog.getByRole('button',{name:'Сохранить документ'}).click();
+ await expect(dialog).toBeHidden();
+ await page.getByRole('button',{name:/^Действуют/}).click();
+ await expect(row).toContainText('Действует');await expect(row).toContainText('Декларация ЕАЭС '+id);
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});

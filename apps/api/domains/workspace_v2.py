@@ -198,6 +198,12 @@ def team_process_cancel(run_id:str,body:RunCancel,user=Depends(require('tasks.wr
     run=processes_v2.cancel(db,user,run_id,body);db.commit()
     return {'id':run.id,'version':run.version}
 
+@router.get('/products/documents')
+def product_documents_registry(user=Depends(require('compliance.read')),db=Depends(db_session)):
+    """Quality documents by product: valid, soon, expired or missing."""
+    from ..services import quality_docs_v2
+    return quality_docs_v2.listing(db,user)
+
 @router.get('/products/fill')
 def products_fill(user=Depends(require('catalog.read')),db=Depends(db_session)):
     """Products missing a barcode, category or brand, with suggestions."""
