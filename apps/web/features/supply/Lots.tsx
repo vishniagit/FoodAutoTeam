@@ -34,7 +34,7 @@ export function Lots({lot,disposal}:{lot?:string;disposal?:string}={}){const cli
  return <>{header}
   <div className={own.tiles}><article data-warn={s.soon>0}><span>Истекают за {d.soon_days} дней</span><strong>{s.soon} шт.</strong></article><article data-bad={s.expired>0}><span>Срок истёк</span><strong>{s.expired} шт.</strong></article>
    <article data-bad={s.quarantine>0}><span>На карантине</span><strong>{s.quarantine} шт.</strong></article><article><span>Годный запас</span><strong>{s.ok} шт.</strong></article><article data-warn={s.pending>0}><span>Заявок на списание</span><strong>{s.pending}</strong></article></div>
-  {focus&&<p className="fat-muted">Показана одна партия из задачи · <Link href="/supply/lots">все партии</Link></p>}
+  {focus&&<p className="fat-muted">Показана одна партия · <Link href="/supply/lots">все партии</Link></p>}
   <div className={own.tools}><div className="fat-chips" role="group" aria-label="Партии">{groups.map(([k,label,f])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
    <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Товар, партия или поставщик" aria-label="Поиск партии"/></div>
   <p className="fat-muted">Партия появляется при приёмке заказа поставщика. Сомнительную партию переводят на карантин — её нельзя отгружать. Списывают партию на карантине или с истёкшим сроком: заявку согласует и проводит руководитель, остаток товара уменьшается.</p>

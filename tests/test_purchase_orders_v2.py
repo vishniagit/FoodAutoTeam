@@ -31,7 +31,7 @@ def test_order_goes_from_approval_to_receipt(client):
     o=next(i for i in screen(client)['items'] if i['id']==oid);assert o['actions'][0]=='receive' and 'Примите товар' in o['next']
     r=client.post(f'/purchase-orders/{oid}/receipt',json={'version':o['version'],'received':15,'defective':2,'expires_on':(date.today()+timedelta(days=200)).isoformat(),'lot':'L-1','close_order':True});assert r.status_code==201,r.text
     o=next(i for i in screen(client)['items'] if i['id']==oid)
-    assert o['status']=='received' and o['accepted']==15 and o['defective']==2 and o['actions']==[] and o['receipts'][0]['lot']=='L-1'
+    assert o['status']=='received' and o['accepted']==15 and o['defective']==2 and o['actions']==[] and o['receipts'][0]['lot']=='L-1' and o['receipts'][0]['id']
     assert {'Сверить приёмку','Претензия по браку'}<={t['kind'] for t in o['tasks'] if t['open']}
     task=client.get('/v2/tasks/'+o['tasks'][0]['id']).json();assert task['href']=='/supply/orders/'+oid
 

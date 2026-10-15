@@ -381,6 +381,10 @@ test('supplier orders: create with the minimum order, approve, ship and receive 
  await expect(dialog).toBeHidden();
  await page.getByRole('button',{name:/^Принятые/}).click();
  await expect(row).toContainText('Принято 10');await expect(row).toContainText('Брак 1');
+ await row.getByRole('link',{name:/^партия П-/}).click();
+ await expect(page.getByText('Показана одна партия')).toBeVisible();
+ await page.goBack();
+ await page.getByRole('button',{name:/^Принятые/}).click();
  await row.getByRole('link',{name}).click();
  await expect(page.getByRole('link',{name:'← Все заказы'})).toBeVisible();
  await expect(page.getByText('партия П-'+id,{exact:false})).toBeVisible();
@@ -736,7 +740,7 @@ test('task link to a lot: only that lot is shown, with a way back to all',async(
  await send(page,'/purchase-orders/'+o.id+'/receipt',{version:3,received:5,defective:0,expires_on:'2031-01-01',lot:'F'+id,close_order:true});
  const lots=await (await page.request.get('/api/v2/supply/lots')).json();const lot=lots.items.find(l=>l.lot==='F'+id);
  await page.goto('/supply/lots?lot='+lot.id);
- await expect(page.getByText('Показана одна партия из задачи')).toBeVisible();
+ await expect(page.getByText('Показана одна партия')).toBeVisible();
  await expect(page.getByRole('listitem').filter({hasText:'Партия F'+id})).toHaveCount(1);
  await expect(page.getByRole('listitem').filter({hasText:'Партия '}).filter({hasNotText:'F'+id})).toHaveCount(0);
  await page.getByRole('link',{name:'все партии'}).click();

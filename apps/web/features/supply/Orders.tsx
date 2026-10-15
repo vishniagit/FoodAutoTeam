@@ -11,7 +11,7 @@ import own from './Orders.module.css';
 type Kind='approve'|'ship'|'receive'|'reschedule'|'cancel';
 type Order={id:string;version:number;status:string;stage:string;late:boolean;sku_id:string;sku_name:string;sku_code:string;supplier_id:string;supplier_name:string;quantity:number;accepted:number;defective:number;outstanding:number;
  expected_on:string;created_on:string;approved:boolean;note:string;next:string;actions:Kind[];unit_cost?:string;total?:string;
- receipts:{on:string;received:number;defective:number;lot:string;expires_on:string;note:string}[];tasks:{id:string;title:string;kind:string;open:boolean}[]};
+ receipts:{id:string;on:string;received:number;defective:number;lot:string;expires_on:string;note:string}[];tasks:{id:string;title:string;kind:string;open:boolean}[]};
 type Supplier={id:string;name:string;moq:number;pack_size:number;lead_days:number};
 type Data={items:Order[];statuses:{key:string;label:string;count:number}[];late:number;open_sum:string|null;today:string;filter:{supplier:string|null;sku:string|null};can:{create:boolean;write:boolean;approve:boolean;cost:boolean};
  suppliers?:Supplier[];products?:{id:string;name:string;code:string}[];prices?:{supplier_id:string;sku_id:string;unit_cost:string}[]};
@@ -63,7 +63,7 @@ function Row({o,open,cost,act}:{o:Order;open:boolean;cost:boolean;act:(k:Kind)=>
    {o.note&&<p className={own.note}>{o.note}</p>}
    {tasks.length>0&&<p className={own.tasks}>Задачи: {tasks.map((t,i)=><span key={t.id}>{i>0&&', '}<Link href={'/tasks/'+t.id}>{t.kind}</Link></span>)}</p>}
    {(o.receipts.length>0||o.tasks.length>tasks.length)&&<details className={styles.quotes} open={open}><summary>Приёмки · {o.receipts.length}</summary><ul className={styles.history}>
-    {o.receipts.map((r,i)=><li key={i}><b>{day(r.on)}</b> принято {r.received} шт.{r.defective>0&&<>, брак {r.defective}</>} · партия {r.lot} · годен до {day(r.expires_on)}{r.note&&<> · {r.note}</>}</li>)}
+    {o.receipts.map((r,i)=><li key={i}><b>{day(r.on)}</b> принято {r.received} шт.{r.defective>0&&<>, брак {r.defective}</>} · <Link href={'/supply/lots?lot='+r.id}>партия {r.lot}</Link> · годен до {day(r.expires_on)}{r.note&&<> · {r.note}</>}</li>)}
     {o.tasks.filter(t=>!t.open).map(t=><li key={t.id}><Link href={'/tasks/'+t.id}>{t.kind}</Link> — закрыта</li>)}</ul></details>}
    {o.next&&<p className={list.next}>Дальше: {o.next}</p>}
    {o.status==='received'&&o.accepted-o.defective>0&&<p className={list.next}>Дальше: отвезти на склад площадки — <Link href={'/supply/shipments?'+new URLSearchParams({sku:o.sku_id,units:String(o.accepted-o.defective)})}>запланировать поставку</Link></p>}

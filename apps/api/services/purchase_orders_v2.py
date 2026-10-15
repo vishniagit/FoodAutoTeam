@@ -70,7 +70,7 @@ def listing(db, user, by_supplier=None, by_sku=None):
                 'quantity': o.quantity, 'accepted': accepted, 'defective': defective, 'outstanding': max(0, o.quantity-accepted),
                 'expected_on': o.expected_on.isoformat(), 'created_on': o.created_at.date().isoformat(), 'approved': bool(o.approved_by), 'note': o.note,
                 'next': next_step(o, late, accepted), 'actions': actions(o, user),
-                'receipts': [{'on': r.created_at.date().isoformat(), 'received': r.received, 'defective': r.defective, 'lot': r.lot,
+                'receipts': [{'id': r.id, 'on': r.created_at.date().isoformat(), 'received': r.received, 'defective': r.defective, 'lot': r.lot,
                               'expires_on': r.expires_on.isoformat(), 'note': r.note} for r in got],
                 'tasks': [{'id': t.id, 'title': t.title, 'kind': KINDS[t.source], 'open': t.status in ACTIVE} for t in tasks.get(o.id, [])]}
         if cost: item.update(unit_cost=str(o.unit_cost), total=str(money(o.quantity*o.unit_cost)))
