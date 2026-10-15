@@ -29,6 +29,22 @@ export function roundUp(quantity:number,s:{moq:number;pack_size:number}){const q
 /** Accepted share of the order in whole percent for the progress bar. */
 export function share(o:{quantity:number;accepted:number}){return o.quantity?Math.min(100,Math.round(o.accepted*100/o.quantity)):0;}
 type Ask={order:Order;kind:Kind};
+type Projection={first_shortage_on:string|null;shortage_days:number;total_unmet_units:string};
+type Risk={state:'shortage_risk'|'no_shortage_in_horizon'|'insufficient_data'|string;reasons:string[];baseline:Projection|null;delayed:Projection|null;additional_unmet_units:string|null};
+const WHY:[RegExp,string][]=[[/forecast|demand/,'нет свежего прогноза продаж'],[/stock/,'неизвестен остаток на складе'],[/not_confirmed/,'заказ ещё не согласован'],[/no_remaining/,'по заказу уже всё принято'],[/outside_forecast_horizon/,'новая дата дальше 12 недель прогноза']];
+const units=(x:string|null|undefined)=>Math.ceil(Number(x??0)).toLocaleString('ru-RU');
+/** What moving the delivery means for stock, in words. */
+export function risk(r:Risk):{tone:'bad'|'ok'|'muted';text:string}{
+ if(r.state==='shortage_risk'&&r.delayed?.first_shortage_on){const d=r.delayed,b=r.baseline;
+  const before=b&&Number(b.total_unmet_units)>0?` Без переноса тоже не хватило бы ${units(b.total_unmet_units)} шт.`:' Без переноса нехватки не было бы.';
+  return {tone:'bad',text:`Товар закончится ${day(d.first_shortage_on!)}: за ${d.shortage_days} дн. не хватит около ${units(d.total_unmet_units)} шт.${before}`};}
+ if(r.state==='no_shortage_in_horizon')return {tone:'ok',text:'По прогнозу продаж запаса хватит и с новой датой: нехватки в ближайшие 12 недель нет.'};
+ const why=[...new Set(r.reasons.map(x=>WHY.find(([re])=>re.test(x))?.[1]??'данных недостаточно'))];
+ return {tone:'muted',text:'Оценить нехватку не получилось: '+(why.length?why.join(', '):'данных недостаточно')+'.'};}
+function RiskNote({o,date}:{o:Order;date:string}){const q=useQuery({queryKey:['supply-risk',o.id,o.version,date],queryFn:()=>api<{result:Risk}>('/supply-risk/'+o.id+'/preview','POST',{version:o.version,expected_on:date}),retry:false});
+ if(q.isPending)return <p className="fat-muted">Считаем, хватит ли запаса…</p>;
+ if(q.error||!q.data)return <p className="fat-muted">Оценить нехватку не получилось.</p>;
+ const r=risk(q.data.result);return <p className={r.tone==='bad'?ship.warn:'fat-muted'} role="status">{r.text}</p>;}
 /** Orders to suppliers: stage, dates, money and receipts; one order when `focus` is set. */
 export function Orders({focus,supplier,sku}:{focus?:string;supplier?:string;sku?:string}){const client=useQueryClient();const [view,setView]=useState('open');const [create,setCreate]=useState(false);const [ask,setAsk]=useState<Ask|null>(null);const [made,setMade]=useState<string|null>(null);
  const query=useQuery({queryKey:['purchase-orders',supplier??'',sku??''],queryFn:()=>api<Data>('/v2/supply/orders'+(supplier||sku?'?'+new URLSearchParams({...supplier?{supplier}:{},...sku?{sku}:{}}):''))});
@@ -109,7 +125,7 @@ function ActForm({order:o,kind,today,cost,done}:Ask&{today:string;cost:boolean;d
   {kind==='ship'&&<p className="fat-muted">Отметьте, когда поставщик отгрузил товар. После этого станет доступна приёмка.</p>}
   {kind==='cancel'&&<p className="fat-muted">Связанные задачи на согласование, оплату и перенос закроются. Запись останется в истории.</p>}
   {kind==='reschedule'&&<><label>Новая дата<input type="date" value={v.date} onChange={set('date')} required/></label>
-   {v.date>o.expected_on&&<p className={ship.warn}>Поставка сдвигается позже — закупщику будет поставлена задача разобрать перенос, а прогноз запаса пересчитается.</p>}</>}
+   {v.date>o.expected_on&&<><p className={ship.warn}>Поставка сдвигается позже — закупщику будет поставлена задача разобрать перенос, а прогноз запаса пересчитается.</p><RiskNote o={o} date={v.date}/></>}</>}
   {kind==='receive'&&<><div className={styles.pair}><label>Принято, шт.<input type="number" min={1} max={o.outstanding} value={v.received} onChange={set('received')} required/></label>
     <label>Из них брак, шт.<input type="number" min={0} max={received||0} value={v.defective} onChange={set('defective')}/></label></div>
    <div className={styles.pair}><label>Партия<input value={v.lot} onChange={set('lot')} required maxLength={120} placeholder="Номер партии с упаковки"/></label>

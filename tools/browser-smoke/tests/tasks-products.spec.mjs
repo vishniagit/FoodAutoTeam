@@ -985,3 +985,17 @@ test('shared bill: delivery split over two lots by units, drafts made with the p
  await expect(page.getByRole('heading',{name:'Общие счета'})).toBeVisible();
  await noScroll(page);expect(errors).toEqual([]);
 });
+
+test('order delay: moving the delivery later shows whether stock runs out',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),sku=await send(page,'/catalog',{code:'W'+id,name:'Вяленая дыня '+id,category:'Сухофрукты',brand:'',price:'100',cost:'40',channels:[]});
+ const s=await send(page,'/suppliers',{name:'Перенос '+id,country:'Узбекистан',lead_days:20,moq:1,pack_size:1});
+ const o=await send(page,'/purchase-orders',{supplier_id:s.id,sku_id:sku.id,quantity:50,unit_cost:'30',expected_on:'2030-03-01'});
+ const r=await page.request.patch('/api/purchase-orders/'+o.id,{data:{version:1,action:'approve'},headers:{Origin:origin}});expect(r.ok()).toBe(true);
+ await page.goto('/supply/orders/'+o.id);
+ await page.getByRole('button',{name:'Перенести',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByLabel('Новая дата').fill('2030-04-15');
+ await expect(dialog.getByRole('status')).toHaveText(/Оценить нехватку не получилось: .+|закончится|запаса хватит/);
+ await noScroll(page);expect(errors).toEqual([]);
+});
