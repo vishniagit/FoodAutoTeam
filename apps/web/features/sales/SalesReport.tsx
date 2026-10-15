@@ -7,7 +7,7 @@ import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui
 import {useSession} from '../workspace/AppShell';
 import styles from './SalesReport.module.css';
 type Totals={sales_quantity:number;returns_quantity:number;sales_amount:string;returns_amount:string;net_quantity:number;net_amount:string};
-type Row=Totals&{sku:string;article:string;name:string};
+type Row=Totals&{sku:string;article:string;name:string;product_id?:string|null};
 type Report={provider:string;since:string;until:string;updated_at:string;notes:string;totals:Totals;operation_count:number;daily:(Totals&{day:string})[];products:Row[]};
 type Source={provider:'wb'|'ozon';configured:boolean;report:Report|null;next_retry_at:string|null};
 type Data={since:string;until:string;sources:Source[]};
@@ -77,7 +77,7 @@ export function SalesReport(){const user=useSession(),client=useQueryClient();co
     <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Название, артикул или SKU" aria-label="Поиск товара"/>
     <a className="fat-button fat-button-secondary" href={'/api/marketplace-reports/csv?'+new URLSearchParams({since:d.since,until:d.until,provider:source.provider})}>Скачать CSV</a></div>
     {rows.length?<><div className="fat-table-wrap"><table className={"fat-table "+styles.table}><thead><tr>{head('name','Товар',false)}{head('sales_quantity','Продано, шт.')}{head('returns_quantity','Возвраты, шт.')}{head('returns_share','Доля возвратов')}{head('net_amount','Итог, ₽')}</tr></thead>
-     <tbody>{(more||q?rows:rows.slice(0,20)).map(r=>{const share=returnsShare(r);return <tr key={r.sku}><td><strong>{r.name||r.article||r.sku}</strong><small className={styles.sub}>{r.article&&r.article!==r.name?r.article+' · ':''}SKU {r.sku}</small></td>
+     <tbody>{(more||q?rows:rows.slice(0,20)).map(r=>{const share=returnsShare(r);return <tr key={r.sku}><td>{r.product_id?<Link href={'/products/'+r.product_id+'/sales'}><strong>{r.name||r.article||r.sku}</strong></Link>:<strong>{r.name||r.article||r.sku}</strong>}<small className={styles.sub}>{r.article&&r.article!==r.name?r.article+' · ':''}SKU {r.sku}</small></td>
       <td className="fat-num" data-label="Продано">{r.sales_quantity}</td><td className="fat-num" data-label="Возвраты">{r.returns_quantity}</td>
       <td className="fat-num" data-label="Доля возвратов">{share===null?'—':share>=15?<Badge tone="error">{share} %</Badge>:share+' %'}</td><td className="fat-num" data-label="Итог"><strong>{rub(r.net_amount)}</strong></td></tr>;})}</tbody></table></div>{!more&&!q&&rows.length>20&&<Button variant="secondary" onClick={()=>setMore(true)}>Показать все {rows.length}</Button>}</>
      :<p className="fat-muted">{q?'Ничего не нашли.':'Продаж за период нет.'}</p>}

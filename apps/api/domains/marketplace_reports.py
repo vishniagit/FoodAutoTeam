@@ -34,11 +34,22 @@ def period(since, until):
         raise HTTPException(422, str(error)) from None
 
 
+def linked(db, tenant, result):
+    """Product rows get the id of our product when the marketplace offer is linked to one."""
+    from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer
+    accounts = {a.id: a.provider for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+    links = {(accounts.get(o.account_id), o.external_sku): o.sku_id for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.sku_id.is_not(None)))}
+    for source in result['sources']:
+        for row in (source.get('report') or {}).get('products', []):
+            row['product_id'] = links.get((source['provider'], str(row.get('sku'))))
+    return result
+
+
 @router.get('')
 def read(since: date, until: date, user=Depends(require('marketplace_reports.read')), db=Depends(db_session)):
     account_tenant(user)
     period(since, until)
-    result = work.read_reports(db, user['tenant_id'], since, until)
+    result = linked(db, user['tenant_id'], work.read_reports(db, user['tenant_id'], since, until))
     log(db, user, 'marketplace_report.read', {'since': str(since), 'until': str(until)})
     db.commit()
     return result
@@ -52,7 +63,7 @@ def latest(user=Depends(require('marketplace_reports.read')), db=Depends(db_sess
         return None
     log(db, user, 'marketplace_report.read', saved)
     db.commit()
-    return work.read_reports(db, user['tenant_id'], date.fromisoformat(saved['since']), date.fromisoformat(saved['until']))
+    return linked(db, user['tenant_id'], work.read_reports(db, user['tenant_id'], date.fromisoformat(saved['since']), date.fromisoformat(saved['until'])))
 
 
 class SyncRequest(BaseModel):
