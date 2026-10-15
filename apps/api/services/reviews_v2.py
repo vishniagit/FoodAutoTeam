@@ -3,7 +3,7 @@ from .marketplace_reports import today as moscow_today
 from datetime import timedelta
 from decimal import Decimal
 from sqlalchemy import select
-from ..models import now
+from ..models import SKU, now
 from ..workspace_models import Review
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceStream as Stream
 from .money_v2 import catalog, PROVIDERS
@@ -22,7 +22,11 @@ def overview(db, user):
     since = moscow_today()-timedelta(days=30)
     items, ratings = [], {}
     by_code = {t.code: t for t in templates(db, tenant)}
-    for r in db.scalars(select(Review).where(Review.tenant_id == tenant)):
+    reviews = list(db.scalars(select(Review).where(Review.tenant_id == tenant)))
+    # Products without a marketplace offer (added by hand) are not in the catalog links.
+    missing = {r.sku_id for r in reviews if r.sku_id and r.sku_id not in skus}
+    if missing: skus = {**skus, **{s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.id.in_(missing)))}}
+    for r in reviews:
         day, raw = facts.get((channel_provider.get(r.channel, ''), r.source_id), (None, {}))
         details = (raw or {}).get('productDetails') or {}
         product = skus.get(r.sku_id)

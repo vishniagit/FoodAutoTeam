@@ -452,7 +452,7 @@ test('review answers: open from the task link, pick a template variant, save a d
  await expect(card).not.toContainText('Батончик пришёл раздавлен '+id);
  await expect(page.getByText(/Отмечено сейчас/)).toContainText('1');
  await page.getByRole('button',{name:/^Пятёрки без текста/}).click();
- await expect(page.getByRole('navigation',{name:'Очередь отзывов'})).toContainText('Без текста');
+ await expect(page.getByRole('navigation',{name:'Очередь отзывов'})).toContainText(name);
  await noScroll(page);
  expect(errors).toEqual([]);
 });
