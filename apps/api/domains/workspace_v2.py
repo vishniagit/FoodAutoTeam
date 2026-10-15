@@ -139,6 +139,12 @@ def supply_orders(supplier:str|None=None,sku:str|None=None,user=Depends(require(
     from ..services import purchase_orders_v2
     return purchase_orders_v2.listing(db,user,supplier,sku)
 
+@router.get('/supply/lots')
+def supply_lots(user=Depends(require('procurement.read')),db=Depends(db_session)):
+    """Lots on the own warehouse by shelf life, quarantine and write-offs."""
+    from ..services import lots_v2
+    return lots_v2.listing(db,user)
+
 @router.get('/supply/shipments')
 def supply_shipments(user=Depends(require('procurement.read')),db=Depends(db_session)):
     """Shipments to marketplace warehouses: planned, sent, accepted and the next step."""

@@ -1,0 +1,70 @@
+'use client';
+import {useState} from 'react';
+import Link from 'next/link';
+import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import list from '../products/Pipeline.module.css';
+import styles from './Suppliers.module.css';
+import own from './Lots.module.css';
+type Disposal={id:string;version:number;reference:string;quantity:number;reason:string;way:string;status:string;status_name:string;actions:('approve'|'reject'|'execute')[]};
+type Lot={id:string;version:number;lot:string;state:'ok'|'soon'|'expired'|'quarantine'|'empty';sku_id:string;sku_name:string;sku_code:string;supplier:string;order_id:string;received_on:string;
+ received:number;defective:number;remaining:number;expires_on:string;days_left:number;life_left:number;quarantine_reason:string;note:string;actions:('quarantine'|'release'|'dispose')[];disposals:Disposal[]};
+type Data={items:Lot[];summary:{soon:number;expired:number;quarantine:number;ok:number;pending:number};soon_days:number;today:string;can:{write:boolean;approve:boolean}};
+type Ask={lot:Lot;kind:'quarantine'|'release'|'dispose'}|{lot:Lot;disposal:Disposal;kind:'approve'|'reject'|'execute'};
+const STATE:Record<Lot['state'],[string,'neutral'|'warning'|'success'|'error']>={ok:['В запасе','success'],soon:['Скоро истекает','warning'],expired:['Срок истёк','error'],quarantine:['Карантин','error'],empty:['Закончилась','neutral']};
+const day=(x:string)=>new Date(x+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'});
+/** Words for the days left until the expiry date. */
+export function left(days:number){if(days<0)return `истёк ${-days} дн. назад`;if(days===0)return 'истекает сегодня';return `осталось ${days} дн.`;}
+/** Units still free to write off: the remainder minus open write-off requests. */
+export function free(l:{remaining:number;disposals:{quantity:number;status:string}[]}){return Math.max(0,l.remaining-l.disposals.filter(d=>d.status==='pending'||d.status==='approved').reduce((s,d)=>s+d.quantity,0));}
+/** A request number people can read: СП-ГГММДД-xxxx. */
+export function reference(today:string,seed:string){return 'СП-'+today.slice(2).replace(/-/g,'')+'-'+seed.slice(0,4).toUpperCase();}
+/** Lots on the own warehouse by shelf life, quarantine and write-offs. */
+export function Lots(){const client=useQueryClient();const [view,setView]=useState('attention');const [ask,setAsk]=useState<Ask|null>(null);const [q,setQ]=useState('');
+ const query=useQuery({queryKey:['lots'],queryFn:()=>api<Data>('/v2/supply/lots')});
+ const header=<EntityHeader title="Партии и сроки годности" description="Что осталось от каждой принятой партии, сколько срока годности осталось, карантин и списания" action={<Link className="fat-button fat-button-secondary" href="/supply/orders">Заказы поставщикам</Link>}/>;
+ if(query.isPending)return <>{header}<Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ const d=query.data,s=d.summary;
+ const groups:[string,string,(l:Lot)=>boolean][]=[['attention','Требуют внимания',l=>l.state==='soon'||l.state==='expired'||l.state==='quarantine'||l.disposals.some(x=>x.status==='pending'||x.status==='approved')],
+  ['stock','В запасе',l=>l.state!=='empty'],['empty','Закончились',l=>l.state==='empty'],['all','Все',()=>true]];
+ const words=q.toLowerCase().split(/\s+/).filter(Boolean);
+ const shown=d.items.filter(groups.find(g=>g[0]===view)![2]).filter(l=>words.every(w=>(l.sku_name+' '+l.sku_code+' '+l.lot+' '+l.supplier).toLowerCase().includes(w)));
+ return <>{header}
+  <div className={own.tiles}><article data-warn={s.soon>0}><span>Истекают за {d.soon_days} дней</span><strong>{s.soon} шт.</strong></article><article data-bad={s.expired>0}><span>Срок истёк</span><strong>{s.expired} шт.</strong></article>
+   <article data-bad={s.quarantine>0}><span>На карантине</span><strong>{s.quarantine} шт.</strong></article><article><span>Годный запас</span><strong>{s.ok} шт.</strong></article><article data-warn={s.pending>0}><span>Заявок на списание</span><strong>{s.pending}</strong></article></div>
+  <div className={own.tools}><div className="fat-chips" role="group" aria-label="Партии">{groups.map(([k,label,f])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
+   <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Товар, партия или поставщик" aria-label="Поиск партии"/></div>
+  <p className="fat-muted">Партия появляется при приёмке заказа поставщика. Сомнительную партию переводят на карантин — её нельзя отгружать. Списывают партию на карантине или с истёкшим сроком: заявку согласует и проводит руководитель, остаток товара уменьшается.</p>
+  {shown.length?<ul className={list.list}>{shown.map(l=>{const [label,tone]=STATE[l.state];return <li key={l.id} className={list.item}><div className={list.body}>
+   <div className={list.head}><Link href={'/products/'+l.sku_id+'/stock'}><strong>{l.sku_name}</strong></Link><Badge tone={tone}>{label}</Badge></div>
+   <small className={list.meta}><span>Партия {l.lot}</span><span>{l.sku_code}</span><Link href={'/supply/orders/'+l.order_id}>{l.supplier}</Link><span>Принята {day(l.received_on)}</span></small>
+   <div className={own.life}><div className={own.bar} data-state={l.state} role="img" aria-label={`Осталось ${l.life_left} % срока годности`}><span style={{width:l.life_left+'%'}}/></div>
+    <small>Годен до {day(l.expires_on)} · {left(l.days_left)} · {l.life_left} % срока</small></div>
+   <small className={own.counts}><span>Остаток <b>{l.remaining}</b> из {l.received}</span>{l.defective>0&&<span>Брак при приёмке <b>{l.defective}</b></span>}</small>
+   {l.quarantine_reason&&<p className={own.warn}>Карантин: {l.quarantine_reason}</p>}
+   {l.disposals.length>0&&<ul className={styles.history}>{l.disposals.map(x=><li key={x.id}><b>{x.reference}</b> · {x.way.toLowerCase()} {x.quantity} шт. · {x.status_name} · {x.reason}
+    {x.actions.map(a=><button key={a} type="button" className={own.link} onClick={()=>setAsk({lot:l,disposal:x,kind:a})}>{{approve:'согласовать',reject:'отклонить',execute:'провести'}[a]}</button>)}</li>)}</ul>}
+  </div><div className={list.actions}>{l.actions.map(a=><Button key={a} variant={a==='dispose'?'primary':'secondary'} onClick={()=>setAsk({lot:l,kind:a})}>{{quarantine:'На карантин',release:'Вернуть в запас',dispose:'Списать'}[a]}</Button>)}</div></li>;})}</ul>
+   :<EmptyState title={d.items.length?'Здесь пусто':'Партий пока нет'} description={d.items.length?'В этом фильтре партий нет.':'Партии появятся после приёмки заказов поставщикам.'}/>}
+  <Dialog open={!!ask} onOpenChange={o=>{if(!o)setAsk(null);}} title={ask?{quarantine:'Карантин партии',release:'Вернуть в запас',dispose:'Заявка на списание',approve:'Согласовать списание',reject:'Отклонить списание',execute:'Провести списание'}[ask.kind]:''}>
+   {ask&&<Form ask={ask} today={d.today} done={()=>{setAsk(null);void client.invalidateQueries({queryKey:['lots']});}}/>}</Dialog>
+ </>;}
+function Form({ask,today,done}:{ask:Ask;today:string;done:()=>void}){const l=ask.lot,max=free(l);
+ const [v,setV]=useState({reason:'',quantity:String(max),way:'destruction',doc:''});
+ const save=useMutation({mutationFn:()=>{if(ask.kind==='quarantine'||ask.kind==='release')return api('/inventory/lots/'+l.id+'/quarantine','PUT',{version:l.version,active:ask.kind==='quarantine',reason:v.reason.trim()});
+  if(ask.kind==='dispose')return api('/inventory/disposals','POST',{reference:reference(today,crypto.randomUUID()),receipt_id:l.id,receipt_version:l.version,quantity:Number(v.quantity),reason:v.reason.trim(),disposition:v.way});
+  if(!('disposal' in ask))throw new Error('Заявка не выбрана');
+  return api('/inventory/disposals/'+ask.disposal.id,'PATCH',{version:ask.disposal.version,action:ask.kind,reason:v.reason.trim(),execution_reference:v.doc.trim()});},onSuccess:done});
+ return <form onSubmit={e=>{e.preventDefault();save.mutate();}}>
+  <p><b>{l.sku_name}</b> · партия {l.lot} · остаток {l.remaining} шт. · годен до {day(l.expires_on)}</p>
+  {ask.kind==='quarantine'&&<p className="fat-muted">Партию нельзя будет отгружать, закупщику придёт задача разобраться.</p>}
+  {ask.kind==='dispose'&&<><div className={styles.pair}><label>Сколько списать, шт.<input type="number" min={1} max={max} value={v.quantity} onChange={e=>setV({...v,quantity:e.target.value})} required/></label>
+   <label>Как<select value={v.way} onChange={e=>setV({...v,way:e.target.value})}><option value="destruction">Уничтожение</option><option value="supplier_return">Возврат поставщику</option><option value="other">Другое</option></select></label></div>
+   <p className="fat-muted">Руководитель получит задачу согласовать списание. Остаток уменьшится, когда списание проведут.</p></>}
+  {'disposal' in ask&&<p>Заявка {ask.disposal.reference}: {ask.disposal.way.toLowerCase()} {ask.disposal.quantity} шт. — {ask.disposal.reason}</p>}
+  {ask.kind==='execute'&&<label>Подтверждающий документ<input value={v.doc} onChange={e=>setV({...v,doc:e.target.value})} required minLength={3} maxLength={200} placeholder="Например: акт уничтожения 12"/></label>}
+  <label>{ask.kind==='quarantine'?'Почему на карантин':ask.kind==='release'?'Почему партия годная':ask.kind==='dispose'?'Причина списания':'Комментарий'}<textarea rows={2} value={v.reason} onChange={e=>setV({...v,reason:e.target.value})} required minLength={3} maxLength={2000}/></label>
+  {save.error&&<ErrorState error={save.error}/>}
+  <Button type="submit" disabled={save.isPending}>{{quarantine:'Перевести на карантин',release:'Вернуть в запас',dispose:'Создать заявку',approve:'Согласовать',reject:'Отклонить',execute:'Провести списание'}[ask.kind]}</Button></form>;}
