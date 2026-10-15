@@ -540,3 +540,18 @@ test('supplier card: from the list to one supplier, then to its orders',async({p
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('process step instruction: the link opens that document in the knowledge base',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),code='kb-'+id,today=new Date().toISOString().slice(0,10),later=new Date(Date.now()+90*864e5).toISOString().slice(0,10);
+ await send(page,'/knowledge',{code,title:'Маркировка коробов '+id,owner:'Логист',source_ref:'Опыт склада',effective_from:today,review_on:later,access_roles:['logistician','head'],sections:[{key:'s1',title:'Порядок',text:'Клеим этикетку на торец.'}]});
+ await send(page,'/knowledge',{code:'kb-other-'+id,title:'Аааа другой документ '+id,owner:'Логист',source_ref:'Опыт',effective_from:today,review_on:later,access_roles:['head'],sections:[{key:'s1',title:'Текст',text:'Другое.'}]});
+ await send(page,'/v2/team/processes',{title:'Отгрузка '+id,purpose:'',trigger:'',owner_role:'logistician',steps:[{key:'s1',title:'Промаркировать короба',role:'logistician',days:1,doc:code}]});
+ await page.goto('/team/processes');
+ const card=page.getByRole('listitem').filter({hasText:'Отгрузка '+id});
+ await card.getByRole('link',{name:'Маркировка коробов '+id}).click();
+ await expect(page).toHaveURL(/\/team\/knowledge\?doc=/);
+ await expect(page.getByRole('article',{name:'Маркировка коробов '+id})).toBeVisible();
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});

@@ -14,6 +14,7 @@ from .task_transitions import record_created, change_status
 from .tasks_v2 import ACTIVE, STATUS
 from .recurring_v2 import today, deadline
 from .audit import log
+from ..knowledge_models import KnowledgeDocument as Doc, KnowledgeVersion as DocVersion
 
 SOURCE = 'process'
 
@@ -25,6 +26,7 @@ class StepInput(BaseModel):
     days: int = Field(ge=0, le=60)
     note: str = Field(default='', max_length=2000)
     checklist: list[Annotated[str, Field(max_length=200)]] = Field(default_factory=list, max_length=20)
+    doc: str = Field(default='', max_length=80)
 
 
 class ProcessInput(BaseModel):
@@ -87,8 +89,16 @@ def run_view(run, tasks, process_title=None):
             **({'process_title': process_title} if process_title else {})}
 
 
+def documents(db, tenant):
+    """Knowledge base documents a step can point to: code → current title, archived ones left out."""
+    rows = list(db.scalars(select(Doc).where(Doc.tenant_id == tenant, Doc.archived.is_(False))))
+    titles = {v.id: v.title for v in db.scalars(select(DocVersion).where(DocVersion.tenant_id == tenant, DocVersion.id.in_([d.current_version_id for d in rows if d.current_version_id])))} if rows else {}
+    return {d.code: titles[d.current_version_id] for d in rows if d.current_version_id in titles}
+
+
 def listing(db, user):
     tenant = user['tenant_id']
+    docs = documents(db, tenant)
     processes = list(db.scalars(select(Process).where(Process.tenant_id == tenant).order_by(Process.active.desc(), Process.title)))
     runs = list(db.scalars(select(Run).where(Run.tenant_id == tenant).order_by(Run.started_on.desc(), Run.created_at.desc())))
     ids = [s.get('task_id') for r in runs for s in r.steps if s.get('task_id')]
@@ -101,28 +111,31 @@ def listing(db, user):
         running = [v for v in views if v['state'] == 'running']
         items.append({'id': p.id, 'version': p.version, 'title': p.title, 'purpose': p.purpose, 'trigger': p.trigger, 'active': p.active,
                       'owner_role': p.owner_role, 'owner_name': ROLES.get(p.owner_role, p.owner_role),
-                      'steps': [{**s, 'role_name': ROLES.get(s['role'], s['role'])} for s in p.steps],
+                      'steps': [{**s, 'role_name': ROLES.get(s['role'], s['role']), 'doc_title': docs.get(s.get('doc') or '')} for s in p.steps],
                       'days': sum(s['days'] for s in p.steps), 'roles': sorted({ROLES.get(s['role'], s['role']) for s in p.steps}),
                       'running': running, 'finished': [v for v in views if v['state'] != 'running'][:5], 'launched': len(views),
                       'can_launch': p.active and can_launch(user, p)})
-    return {'items': items, 'roles': ROLES, 'today': today().isoformat(), 'can': {'write': 'team.write' in permissions(user)}}
+    return {'items': items, 'roles': ROLES, 'docs': [{'code': k, 'title': v} for k, v in sorted(docs.items(), key=lambda x: x[1].casefold())],
+            'today': today().isoformat(), 'can': {'write': 'team.write' in permissions(user)}}
 
 
-def check(body):
+def check(db, user, body):
     roles = {body.owner_role, *(s.role for s in body.steps)}
     if roles-set(ROLES): raise HTTPException(422, 'Неверная роль')
     if len({s.key for s in body.steps}) != len(body.steps): raise HTTPException(422, 'Шаги повторяются')
     if len(body.title.strip()) < 3 or any(len(s.title.strip()) < 2 for s in body.steps): raise HTTPException(422, 'Заполните названия процесса и шагов')
+    wanted = {s.doc for s in body.steps if s.doc}
+    if wanted-set(documents(db, user['tenant_id'])): raise HTTPException(422, 'Инструкция не найдена в базе знаний или в архиве')
 
 
 def fields(body):
     return {'title': body.title.strip(), 'purpose': body.purpose.strip(), 'trigger': body.trigger.strip(), 'owner_role': body.owner_role, 'active': body.active,
             'steps': [{'key': s.key, 'title': s.title.strip(), 'role': s.role, 'days': s.days, 'note': s.note.strip(),
-                       'checklist': [c.strip() for c in s.checklist if c.strip()]} for s in body.steps]}
+                       'checklist': [c.strip() for c in s.checklist if c.strip()], **({'doc': s.doc} if s.doc else {})} for s in body.steps]}
 
 
 def create(db, user, body):
-    check(body)
+    check(db, user, body)
     p = Process(tenant_id=user['tenant_id'], author=user['id'], **fields(body))
     db.add(p); db.flush()
     log(db, user, 'process.created', {'id': p.id, 'title': p.title, 'steps': len(p.steps)})
@@ -137,7 +150,7 @@ def owned(db, user, model, identity, what):
 
 def edit(db, user, process_id, body):
     p = owned(db, user, Process, process_id, 'Процесс')
-    check(body)
+    check(db, user, body)
     if p.version != body.version: raise HTTPException(409, 'Процесс изменился. Обновите страницу')
     before = {'title': p.title, 'steps': [s['title'] for s in p.steps], 'active': p.active}
     for k, v in fields(body).items(): setattr(p, k, v)
@@ -162,7 +175,7 @@ def launch(db, user, process_id, body):
                     checklist=[{'key': f'step_{j+1}', 'label': label, 'done': False} for j, label in enumerate(s.get('checklist') or [])])
         db.add(task)
         record_created(db, task, mode='manual', source_kind='process.run', actor=user['id'])
-        steps.append({'key': s['key'], 'title': s['title'], 'role': s['role'], 'note': s.get('note', ''), 'due_on': day.isoformat(), 'task_id': task.id})
+        steps.append({'key': s['key'], 'title': s['title'], 'role': s['role'], 'note': s.get('note', ''), 'due_on': day.isoformat(), 'task_id': task.id, **({'doc': s['doc']} if s.get('doc') else {})})
     run.steps = steps
     log(db, user, 'process.launched', {'process_id': p.id, 'run_id': run.id, 'title': title, 'tasks': len(steps)})
     return run
@@ -196,5 +209,9 @@ def context(db, user, task):
         prev = run.steps[i-1]
         before = db.scalar(select(Task.status).where(Task.tenant_id == user['tenant_id'], Task.id == prev['task_id']))
         facts.append(('Предыдущий шаг', f'{prev["title"]} — {STATUS.get(before, "задача удалена").lower()}'))
+    doc = run.steps[i].get('doc')
+    if doc:
+        title = documents(db, user['tenant_id']).get(doc)
+        facts.append(('Инструкция', f'«{title}» — Команда → База знаний' if title else 'документ в архиве или удалён'))
     note = run.steps[i].get('note') or ''
     return facts, note or None

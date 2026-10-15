@@ -53,3 +53,20 @@ def test_process_rights_and_validation(client):
     login(client,'buyer');p=next(i for i in screen(client)['items'] if i['id']==pid)
     assert not p['can_launch'] and p['running'][0]['title']=='Хлебцы'
     assert client.post(f'/v2/team/processes/{pid}/runs',json={'version':p['version'],'title':'Ещё','start_on':date.today().isoformat()}).status_code==403
+
+
+def test_process_step_points_to_a_knowledge_document(client):
+    login(client)
+    r=client.post('/knowledge',json={'code':'kb-shipment-'+date.today().isoformat(),'title':'Как собрать поставку','owner':'Логист','source_ref':'Опыт склада','effective_from':date.today().isoformat(),
+        'review_on':(date.today()+timedelta(days=90)).isoformat(),'access_roles':['logistician','head'],'sections':[{'key':'s1','title':'Порядок','text':'Сначала маркировка.'}]})
+    assert r.status_code in (200,201),r.text
+    code='kb-shipment-'+date.today().isoformat()
+    steps=body()['steps'];steps[1]['doc']=code
+    pid=client.post('/v2/team/processes',json=body(steps=steps)).json()['id']
+    d=screen(client);p=next(i for i in d['items'] if i['id']==pid)
+    assert p['steps'][1]['doc_title']=='Как собрать поставку' and {'code':code,'title':'Как собрать поставку'} in d['docs']
+    tasks=client.post(f'/v2/team/processes/{pid}/runs',json={'version':p['version'],'title':'Батончики','start_on':date.today().isoformat()}).json()['tasks']
+    facts={f['label']:f['value'] for f in client.get(f'/v2/tasks/{tasks[1]}').json()['context']['facts']}
+    assert facts['Инструкция']=='«Как собрать поставку» — Команда → База знаний'
+    steps[0]['doc']='no-such-doc'
+    assert client.post('/v2/team/processes',json=body(steps=steps)).status_code==422

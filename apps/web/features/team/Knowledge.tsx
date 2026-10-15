@@ -29,7 +29,7 @@ const TEMPLATES:Record<string,Section[]>={
 const TEMPLATE_NAMES={empty:'Пустой',rule:'Регламент',howto:'Инструкция',checklist:'Чек-лист'};
 const REVIEW={stale:'Пора перепроверить',soon:'Скоро проверка',ok:''};
 /** Knowledge base: team rules and instructions with an owner, review date and versions. */
-export function Knowledge(){const client=useQueryClient();const [q,setQ]=useState('');const [view,setView]=useState('all');const [open,setOpen]=useState<string|null>(null);const [edit,setEdit]=useState<Doc|'new'|null>(null);const [old,setOld]=useState<{id:string;data:Old}|null>(null);
+export function Knowledge({doc:link}:{doc?:string}={}){const client=useQueryClient();const [q,setQ]=useState('');const [view,setView]=useState('all');const [open,setOpen]=useState<string|null>(null);const [edit,setEdit]=useState<Doc|'new'|null>(null);const [old,setOld]=useState<{id:string;data:Old}|null>(null);
  const query=useQuery({queryKey:['knowledge'],queryFn:()=>api<Data>('/v2/team/knowledge')});
  const refresh=()=>void client.invalidateQueries({queryKey:['knowledge']});
  const archive=useMutation({mutationFn:(d:Doc)=>api('/knowledge/'+d.id+'/archive','PATCH',{version:d.version,archived:!d.archived}),onSettled:refresh});
@@ -39,7 +39,7 @@ export function Knowledge(){const client=useQueryClient();const [q,setQ]=useStat
  if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,live=d.items.filter(i=>!i.archived),check=live.filter(i=>i.review!=='ok');
  const pool=view==='check'?check:view==='archive'?d.items.filter(i=>i.archived):live;
- const found=find(pool,q),current=found.find(f=>f.doc.id===open)?.doc??found[0]?.doc;
+ const found=find(pool,q),current=found.find(f=>f.doc.id===open)?.doc??(open===null&&link?found.find(f=>f.doc.code===link)?.doc:undefined)??found[0]?.doc;
  const views=[['all','Все',live.length],['check','На проверку',check.length],...(d.can.write?[['archive','Архив',d.items.length-live.length]]:[])] as [string,string,number][];
  const shown=old&&current&&old.id===current.id?old.data:current;
  return <>{header}

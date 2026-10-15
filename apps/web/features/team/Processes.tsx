@@ -5,12 +5,12 @@ import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Badge,Button,Dialog,EntityHeader,ErrorState,Skeleton} from '../../ui';
 import styles from './Processes.module.css';
-type Step={key:string;title:string;role:string;days:number;note:string;checklist:string[]};
+type Step={key:string;title:string;role:string;days:number;note:string;checklist:string[];doc?:string};
 type RunStep={key:string;title:string;role:string;role_name:string;due_on:string;task_id:string|null;status:string;status_name:string;late:boolean};
 type Run={id:string;version:number;title:string;started_on:string;state:'running'|'done'|'cancelled';done:number;total:number;current:number|null;late:boolean;steps:RunStep[]};
-type Process={id:string;version:number;title:string;purpose:string;trigger:string;active:boolean;owner_role:string;owner_name:string;steps:(Step&{role_name:string})[];days:number;roles:string[];
+type Process={id:string;version:number;title:string;purpose:string;trigger:string;active:boolean;owner_role:string;owner_name:string;steps:(Step&{role_name:string;doc_title?:string|null})[];days:number;roles:string[];
  running:Run[];finished:Run[];launched:number;can_launch:boolean};
-type Data={items:Process[];roles:Record<string,string>;today:string;can:{write:boolean}};
+type Data={items:Process[];roles:Record<string,string>;docs:{code:string;title:string}[];today:string;can:{write:boolean}};
 type Draft={title:string;purpose:string;trigger:string;owner_role:string;active:boolean;steps:Step[]};
 const day=(x:string)=>new Date(x+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
 /** Deadline of each step when the launch starts on a day: steps go one after another, each takes its days. */
@@ -52,9 +52,9 @@ export function Processes(){const client=useQueryClient();const [edit,setEdit]=u
     {p.purpose&&<p className={styles.purpose}>{p.purpose}</p>}
     <small className={styles.meta}>{p.trigger&&<span>{p.trigger}</span>}<span>Отвечает: {p.owner_name}</span><span>Всего {days(p.days)}</span>{p.launched>0&&<span>Запусков: {p.launched}</span>}</small>
     <ol className={styles.steps}>{p.steps.map(s=><li key={s.key}><div><b>{s.title}</b><span className={styles.role}>{s.role_name}</span><span className={styles.days}>{days(s.days)}</span></div>
-     {s.note&&<p>{s.note}</p>}{s.checklist.length>0&&<p className={styles.check}>Проверить: {s.checklist.join(' · ')}</p>}</li>)}</ol>
+     {s.note&&<p>{s.note}</p>}{s.checklist.length>0&&<p className={styles.check}>Проверить: {s.checklist.join(' · ')}</p>}{s.doc&&<p className={styles.check}>Инструкция: {s.doc_title?<Link href={'/team/knowledge?doc='+encodeURIComponent(s.doc)}>{s.doc_title}</Link>:'документ в архиве или удалён'}</p>}</li>)}</ol>
     {p.finished.length>0&&<details className={styles.finished}><summary>Прошлые запуски · {p.finished.length}</summary><ul>{p.finished.map(r=><li key={r.id}>{r.title} · с {day(r.started_on)} · {r.state==='done'?'выполнен':`остановлен, сделано ${r.done-r.steps.filter(s=>s.status==='cancelled').length} из ${r.total}`}</li>)}</ul></details>}
-    <div className={styles.actions}>{p.can_launch&&<Button onClick={()=>setLaunch(p)}>Запустить</Button>}{d.can.write&&<Button variant="secondary" onClick={()=>setEdit({process:p,draft:{title:p.title,purpose:p.purpose,trigger:p.trigger,owner_role:p.owner_role,active:p.active,steps:p.steps.map(s=>({key:s.key,title:s.title,role:s.role,days:s.days,note:s.note,checklist:s.checklist}))}})}>Изменить</Button>}</div>
+    <div className={styles.actions}>{p.can_launch&&<Button onClick={()=>setLaunch(p)}>Запустить</Button>}{d.can.write&&<Button variant="secondary" onClick={()=>setEdit({process:p,draft:{title:p.title,purpose:p.purpose,trigger:p.trigger,owner_role:p.owner_role,active:p.active,steps:p.steps.map(s=>({key:s.key,title:s.title,role:s.role,days:s.days,note:s.note,checklist:s.checklist,doc:s.doc_title?s.doc:''}))}})}>Изменить</Button>}</div>
    </li>)}</ul></section>
   :<section className={styles.block}><h2>Процессов пока нет</h2><p className="fat-muted">{d.can.write?'Начните с готового шаблона и поправьте под себя: шаги, ответственных и сроки.':'Руководитель ещё не описал процессы команды.'}</p>
    {d.can.write&&<ul className={styles.templates}>{TEMPLATES.map(t=><li key={t.title}><button onClick={()=>setEdit({process:null,draft:structuredClone(t)})}><b>{t.title}</b><small>{t.steps.length} шагов · {days(t.steps.reduce((a,s)=>a+s.days,0))}</small><span>{t.purpose}</span></button></li>)}</ul>}</section>}
@@ -99,6 +99,7 @@ function Editor({data,process,initial,done}:{data:Data;process:Process|null;init
     <label>Дней на шаг<input type="number" min={0} max={60} value={s.days} onChange={e=>setStep(i,{days:Number(e.target.value)})} required/></label></div>
    <label>Подсказка исполнителю<textarea rows={2} value={s.note} onChange={e=>setStep(i,{note:e.target.value})} maxLength={2000}/></label>
    <label>Что проверить, по пункту в строке<textarea rows={2} value={notes[i]??''} onChange={e=>setNotes(notes.map((n,j)=>j===i?e.target.value:n))}/></label>
+   <label>Инструкция из базы знаний<select value={s.doc??''} onChange={e=>setStep(i,{doc:e.target.value})}><option value="">Без инструкции</option>{data.docs.map(d=><option key={d.code} value={d.code}>{d.title}</option>)}</select></label>
    <div className={styles.actions}>{i>0&&<Button type="button" variant="secondary" onClick={()=>move(i,i-1)}>Выше</Button>}{i<v.steps.length-1&&<Button type="button" variant="secondary" onClick={()=>move(i,i+1)}>Ниже</Button>}
     {v.steps.length>1&&<Button type="button" variant="secondary" onClick={()=>{setV({...v,steps:v.steps.filter((_,j)=>j!==i)});setNotes(notes.filter((_,j)=>j!==i));}}>Убрать шаг</Button>}</div></fieldset>)}
   {v.steps.length<30&&<Button type="button" variant="secondary" onClick={()=>{setV({...v,steps:[...v.steps,{key:nextKey(),title:'',role:v.steps[v.steps.length-1]?.role??'head',days:1,note:'',checklist:[]}]});setNotes([...notes,'']);}}>Добавить шаг</Button>}
