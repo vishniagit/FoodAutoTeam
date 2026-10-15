@@ -25,7 +25,12 @@ CATALOG = {
     'S9':{'name':'Ошибка в карточке товара','role':'product_manager','config':{}},
     'S13':{'name':'Ошибка подключения','role':'admin','config':{}},
     'S15':{'name':'Вопрос покупателя без ответа','role':'marketplace_manager','config':{'hours':24}},
+    'S16':{'name':'Проблемный запас на Ozon','role':'logistician','config':{}},
 }
+
+# Rule S16: kinds of Ozon stock that need the seller, most urgent first.
+STUCK_KINDS=('expiring','return','defect','docs','blocked')
+STUCK_MIN=5
 
 
 def candidates(db,rule,instant):
@@ -106,6 +111,20 @@ def candidates(db,rule,instant):
                 active[q['id']]=f'Ответить на вопрос WB · {q["name"]}: {q["text"][:100]}'
         # Answered and closed questions are known too, so their tasks close.
         known.update(db.scalars(select(Fact.source_id).where(Fact.tenant_id==tenant,Fact.kind=='questions')))
+    elif code=='S16':
+        # Ozon stock that needs the seller: expiring, waiting to be taken back,
+        # defective, waiting for documents or not on sale. Under 5 units is noise;
+        # surplus and «other» need no action. Closes only on fresh stock data.
+        from .stuck_v2 import report, KINDS, main_kind
+        data=report(db,{'tenant_id':tenant,'roles':[],'id':'system:workspace-signals'})
+        names={k:n for k,_,n,_ in KINDS};advice={k:a for k,_,_,a in KINDS}
+        fresh=data['updated_at'] is not None and utc(data['updated_at'])>=utc(instant)-timedelta(hours=25)
+        if fresh:known.update(db.scalars(select(Offer.sku_id).join(Account,Account.id==Offer.account_id).where(Offer.tenant_id==tenant,Offer.sku_id.is_not(None),Account.provider=='ozon')))
+        for p in data['items']:
+            kinds={k:u for k,u in p['kinds'].items() if k in STUCK_KINDS}
+            if not fresh or sum(kinds.values())<STUCK_MIN:continue
+            parts=', '.join(f'{names[k].lower()} — {u} шт.' for k,u in sorted(kinds.items(),key=lambda x:STUCK_KINDS.index(x[0])))
+            active[p['id']]=f'Проблемный запас Ozon: {p["name"]}. {parts[0].upper()+parts[1:]} {advice[main_kind(kinds)]}'
     elif code=='S7':
         # Product rating for 30 days against the 60 before, from review_insights_v2.
         from .review_insights_v2 import overview, THEMES

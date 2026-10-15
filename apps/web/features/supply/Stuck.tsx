@@ -1,0 +1,58 @@
+'use client';
+import {useState} from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import {usePathname} from 'next/navigation';
+import {useQuery} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {money,number,timestamp} from '../../lib/format';
+import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {routes,allowed} from '../../lib/nav';
+import {useSession} from '../workspace/AppShell';
+import {download} from '../../lib/csv';
+export type Kind='expiring'|'return'|'blocked'|'defect'|'docs'|'excess'|'other';
+export type StuckItem={id:string;code:string;name:string;photo_url:string|null;units:number;kinds:Partial<Record<Kind,number>>;kind:Kind;available:number;markable:boolean;price:string|null;value:string|null;warehouses:{name:string;kind:Kind;units:number}[]};
+type Total={kind:Kind;name:string;advice:string;units:number;products:number;value:string|null};
+export type Stuck={connected:boolean;loaded:boolean;updated_at:string|null;value_known:boolean;price_days:number;units:number;unlinked_units:number;kinds:Total[];items:StuckItem[]};
+export const KIND_NAME:Record<Kind,string>={expiring:'Истекает срок годности',return:'Ждёт вывоза',blocked:'Недоступно к продаже',defect:'Брак',docs:'Ждёт документов',excess:'Излишки',other:'Другой запас'};
+export const KIND_TONE:Record<Kind,string>={expiring:'error',return:'warning',blocked:'warning',defect:'error',docs:'warning',excess:'neutral',other:'neutral'};
+const ORDER:Kind[]=['expiring','return','blocked','defect','docs','excess','other'];
+/** Ozon warehouse name for people: «ДОМОДЕДОВО_РФЦ» → «ДОМОДЕДОВО РФЦ». */
+export const place=(name:string)=>name.replace(/_/g,' ');
+/** The product's problem stock in words, most urgent first: «истекает срок годности — 52 шт., ждёт вывоза — 3 шт.». */
+export function kindsNote(kinds:StuckItem['kinds']){return ORDER.filter(k=>kinds[k]).map(k=>KIND_NAME[k].toLowerCase()+' — '+number(kinds[k]!)+' шт.').join(', ');}
+/** The list as CSV rows, one per product and warehouse. */
+export function stuckRows(items:StuckItem[]){return [['Артикул','Товар','Склад Ozon','Что с запасом','Штук','Доступно к продаже, шт.','Цена продажи, ₽','Маркировка'],
+ ...items.flatMap(i=>i.warehouses.map(w=>[i.code,i.name,place(w.name),KIND_NAME[w.kind],String(w.units),String(i.available),i.price??'',i.markable?'да':'']))];}
+/** Ozon stock that cannot be sold as it is: what it is, where, and what to do. */
+export function StuckStock(){const user=useSession(),path=usePathname();const [kind,setKind]=useState<Kind|''>('');
+ const query=useQuery({queryKey:['supply-stuck'],queryFn:()=>api<Stuck>('/v2/supply/stuck')});
+ const tabs=routes.filter(i=>(i.href==='/supply'||i.href.startsWith('/supply/'))&&allowed(i,user.permissions)).map(i=>i.href==='/supply'?{...i,label:'Что заказать'}:i);
+ const header=<EntityHeader title="Проблемный запас Ozon" description="Товар на складах Ozon, который нельзя продать как есть: истекает срок, ждёт вывоза, брак или не продаётся"/>;
+ if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ const d=query.data;
+ if(!d.connected)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Ozon не подключён" description="Разбивку запаса по состояниям присылает только Ozon. Подключите кабинет, и здесь появится проблемный запас." href="/settings/integrations" label="Подключения"/></>;
+ if(!d.loaded)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Остатки Ozon ещё не загружены" description="Как только загрузка остатков пройдёт, здесь появится запас, который нельзя продать." href="/settings/integrations" label="Подключения"/></>;
+ if(!d.items.length)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Проблемного запаса нет" description={`По остаткам Ozon на ${timestamp(d.updated_at)} весь запас на складах доступен к продаже.`}/></>;
+ const shown=d.items.filter(i=>!kind||i.kinds[kind]);
+ return <>{header}<Tabs active={path} items={tabs}/>
+  <div className="fat-kpis">{d.kinds.map(k=><article key={k.kind} className="fat-kpi"><span>{k.name}</span><strong>{number(k.units)} шт.</strong><small>{number(k.products)} {k.products%10===1&&k.products%100!==11?'товар':k.products%10>=2&&k.products%10<=4&&(k.products%100<12||k.products%100>14)?'товара':'товаров'}{k.value!==null&&Number(k.value)>0?' · ≈ '+money(k.value):''}</small></article>)}</div>
+  <section className="fat-panel"><h2>Что делать</h2><ul className="fat-list fat-compact">{d.kinds.map(k=><li key={k.kind}><span><Badge tone={KIND_TONE[k.kind]}>{k.name}</Badge></span><small>{k.advice}</small></li>)}</ul>
+   <p className="fat-muted">Сайт ничего не меняет в кабинете Ozon: вывоз, утилизацию и документы оформляют там.</p></section>
+  <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Товары · {shown.length}</h2><div className="fat-row"><div className="fat-chips" role="group" aria-label="Что с запасом"><button className="fat-control" aria-pressed={!kind} onClick={()=>setKind('')}>Все</button>{d.kinds.map(k=><button key={k.kind} className="fat-control" aria-pressed={kind===k.kind} onClick={()=>setKind(k.kind)}>{k.name} · {k.products}</button>)}</div>
+    <Button variant="secondary" onClick={()=>download('ozon-problem-stock.csv',stuckRows(shown))}>Скачать CSV</Button></div></div>
+   <div className="fat-table-wrap fat-borderless" tabIndex={0} role="region" aria-label="Проблемный запас по товарам"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th>Что с запасом</th><th>Склады Ozon</th><th className="fat-num">Доступно к продаже</th>{d.value_known&&<th className="fat-num">По цене продажи</th>}</tr></thead>
+   <tbody>{shown.map(i=><tr key={i.id}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id}>{i.name}</Link><small>{i.code}{i.markable?' · товар с обязательной маркировкой':''}</small></div></div></td>
+    <td data-label="Что с запасом">{ORDER.filter(k=>i.kinds[k]).map(k=><div key={k}><Badge tone={KIND_TONE[k]}>{KIND_NAME[k]}</Badge> {number(i.kinds[k]!)} шт.</div>)}</td>
+    <td data-label="Склады Ozon"><small>{i.warehouses.slice(0,4).map(w=>place(w.name)+' — '+number(w.units)+' шт.'+(Object.keys(i.kinds).length>1?' ('+KIND_NAME[w.kind].toLowerCase()+')':'')).join(' · ')}{i.warehouses.length>4?` · ещё ${i.warehouses.length-4}`:''}</small></td>
+    <td className="fat-num" data-label="Доступно к продаже">{i.available?number(i.available)+' шт.':<span className="fat-negative">нет</span>}</td>
+    {d.value_known&&<td className="fat-num" data-label="По цене продажи">{i.value!==null?money(i.value):<span className="fat-muted">продаж не было</span>}</td>}</tr>)}</tbody></table></div></section>
+  <p className="fat-muted fat-footnote">По остаткам Ozon на {timestamp(d.updated_at)}. Состояние запаса — как его называет Ozon. {d.value_known?`Сумма — штуки по средней цене продажи товара на Ozon за ${d.price_days} дней с учётом возвратов, это не себестоимость. `:''}{d.unlinked_units>0?`Ещё ${number(d.unlinked_units)} шт. — по предложениям Ozon, не связанным с товарами. `:''}Правило S16 в разделе «Автоматизация» может ставить логисту задачу по каждому товару и закрывать её, когда запас уйдёт.</p>
+ </>;}
+/** The product's problem stock on Ozon, for its stock tab; nothing when there is none. */
+export function ProductStuck({id}:{id:string}){const query=useQuery({queryKey:['supply-stuck'],queryFn:()=>api<Stuck>('/v2/supply/stuck')});
+ const item=query.data?.items.find(i=>i.id===id);
+ if(!item)return null;
+ return <section className="fat-panel"><h2>Проблемный запас на Ozon</h2><p><span className="fat-negative">{kindsNote(item.kinds).replace(/^./,c=>c.toUpperCase())}.</span> {query.data!.kinds.find(k=>k.kind===item.kind)?.advice}</p>
+  <p className="fat-muted">{item.warehouses.map(w=>place(w.name)+' — '+number(w.units)+' шт.').join(' · ')}. <Link className="fat-link" href="/supply/stuck">Весь проблемный запас</Link></p></section>;}

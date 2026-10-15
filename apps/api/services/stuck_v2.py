@@ -1,0 +1,106 @@
+"""Stock on Ozon warehouses that cannot be sold as it is.
+
+Ozon splits each warehouse's stock into kinds: available, expiring, waiting
+for the seller to take it back, defective, not available for sale, waiting
+for documents, surplus and other. Only the problem kinds are listed here, by
+product and warehouse, with what to do. Value is at the product's average
+Ozon sale price over the last 90 days (net of returns), shown only to those
+who see sales reports; without sales there is no price and no value.
+WB reports no such split, so this is Ozon only. Read-only.
+"""
+from datetime import timedelta
+from decimal import Decimal
+from sqlalchemy import select
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceStream as Stream
+from ..security import permissions
+from . import money_v2
+from .marketplace_reports import today as moscow_today
+
+# Kind, Ozon stock categories, name, what to do. Most urgent first.
+KINDS = (
+    ('expiring', ('expiring_stock_count',), 'Истекает срок годности',
+     'Продать быстрее — скидка или акция — или вывезти, пока срок не вышел.'),
+    ('return', ('return_to_seller_stock_count',), 'Ждёт вывоза',
+     'Ozon готов вернуть товар вам. Оформите вывоз в кабинете Ozon: пока товар лежит, его нельзя продать.'),
+    ('blocked', ('stock_not_being_sold',), 'Недоступно к продаже',
+     'Товар на складе, но Ozon его не продаёт. Причину видно в кабинете Ozon, в разделе остатков.'),
+    ('defect', ('stock_defect_stock_count', 'transit_defect_stock_count'), 'Брак',
+     'Повреждён на складе или в пути. Решите в кабинете Ozon: вывезти или утилизировать.'),
+    ('docs', ('waiting_docs_stock_count',), 'Ждёт документов',
+     'Ozon не продаёт товар без документов — загрузите их в карточку на Ozon.'),
+    ('excess', ('excess_stock_count',), 'Излишки',
+     'Ozon считает запас лишним. Не довозите, пока он не продастся.'),
+    ('other', ('other_stock_count',), 'Другой запас',
+     'Ozon не уточняет причину — посмотрите товар в кабинете Ozon.'),
+)
+CATEGORY = {c: kind for kind, cats, *_ in KINDS for c in cats}
+ORDER = {kind: i for i, (kind, *_) in enumerate(KINDS)}
+PRICE_DAYS = 90
+
+
+def main_kind(kinds):
+    """The kind with the most units decides what to do; ties go to the more urgent."""
+    return min(kinds, key=lambda k: (-kinds[k], ORDER[k]))
+
+
+def prices(db, user):
+    """Average Ozon sale price per product over the last 90 days, net of returns."""
+    until = moscow_today()-timedelta(days=1)
+    out = {}
+    for p in money_v2.sales(db, user, until-timedelta(days=PRICE_DAYS-1), until)['products']:
+        ozon = p['channels'].get('ozon')
+        if p['id'] and ozon and ozon['units'] > 0 and Decimal(ozon['revenue']) > 0:
+            out[p['id']] = Decimal(ozon['revenue'])/ozon['units']
+    return out
+
+
+def report(db, user):
+    tenant = user['tenant_id']
+    accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == 'ozon'))}
+    offers, skus, photos = money_v2.catalog(db, tenant)
+    streams = [s for s in db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.kind == 'stocks')) if s.account_id in accounts]
+    updated = max((s.last_success_at for s in streams if s.last_success_at), default=None)
+    rows = db.execute(select(Fact.account_id, Fact.external_sku, Fact.warehouse, Fact.category, Fact.quantity, Fact.raw).where(
+        Fact.tenant_id == tenant, Fact.kind == 'stocks', Fact.account_id.in_(list(accounts) or ['']),
+        Fact.category.in_(list(CATEGORY) + ['available_stock_count']))).all()
+    products, unlinked, available = {}, 0, {}
+    for account_id, external, warehouse, category, quantity, raw in rows:
+        offer = offers.get((account_id, external))
+        units = (quantity or 0)*((offer.unit_factor if offer else None) or 1)
+        if units <= 0: continue
+        if not offer or offer.sku_id not in skus:
+            if category != 'available_stock_count': unlinked += units
+            continue
+        sku = offer.sku_id
+        if category == 'available_stock_count':
+            available[sku] = available.get(sku, 0)+units
+            continue
+        kind = CATEGORY[category]
+        s = skus[sku]
+        item = products.setdefault(sku, {'id': sku, 'code': s.code, 'name': s.name, 'photo_url': photos.get(sku),
+                                          'units': 0, 'kinds': {}, 'warehouses': {}, 'markable': False})
+        item['units'] += units
+        item['kinds'][kind] = item['kinds'].get(kind, 0)+units
+        name = (raw or {}).get('warehouse_name') or warehouse or 'Склад Ozon'
+        w = item['warehouses'].setdefault((name, kind), {'name': name, 'kind': kind, 'units': 0})
+        w['units'] += units
+        item['markable'] |= 'MARKABLE' in ((raw or {}).get('item_tags') or [])
+    price = prices(db, user) if 'marketplace_reports.read' in permissions(user) else None
+    items, totals = [], {kind: {'kind': kind, 'name': name, 'advice': advice, 'units': 0, 'products': 0, 'value': Decimal(0)}
+                         for kind, _, name, advice in KINDS}
+    for sku, item in products.items():
+        unit = price.get(sku) if price is not None else None
+        value = (unit*item['units']).quantize(Decimal('1')) if unit is not None else None
+        for kind, units in item['kinds'].items():
+            t = totals[kind]; t['units'] += units; t['products'] += 1
+            if unit is not None: t['value'] += unit*units
+        main = main_kind(item['kinds'])
+        items.append({**item, 'kind': main, 'available': available.get(sku, 0),
+                      'price': str(unit.quantize(Decimal('1'))) if unit is not None else None, 'value': str(value) if value is not None else None,
+                      'warehouses': sorted(item['warehouses'].values(), key=lambda w: (ORDER[w['kind']], -w['units'], w['name']))})
+    items.sort(key=lambda i: (ORDER[i['kind']], -i['units'], i['name']))
+    for t in totals.values(): t['value'] = str(t['value'].quantize(Decimal('1'))) if price is not None else None
+    return {'connected': bool(accounts), 'loaded': bool(rows) or any(s.last_success_at for s in streams), 'updated_at': updated,
+            'value_known': price is not None, 'price_days': PRICE_DAYS,
+            'units': sum(i['units'] for i in items), 'unlinked_units': unlinked,
+            'kinds': [t for t in totals.values() if t['units']], 'items': items}

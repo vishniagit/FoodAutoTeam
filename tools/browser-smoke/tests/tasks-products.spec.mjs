@@ -1175,3 +1175,22 @@ test('sales ABC and geography: open from the tabs, switch the period, product ca
  const bad=await page.request.get('/api/v2/sales/geo?sku=nope');expect(bad.status()).toBe(404);
  expect(errors).toEqual([]);
 });
+
+test('Ozon problem stock and WB funnel: open from the tabs, empty states read well, product stock tab works',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/supply/stuck');
+ await expect(page.getByRole('heading',{name:'Проблемный запас Ozon',level:1})).toBeVisible();
+ await expect(page.locator('main')).toContainText(/Ozon не подключён|Остатки Ozon ещё не загружены|Проблемного запаса нет|Что делать/);
+ await noScroll(page);
+ await page.goto('/sales/abc');
+ await page.getByRole('link',{name:'Воронка WB'}).first().click();
+ await expect(page).toHaveURL(/\/sales\/funnel$/);
+ await expect(page.getByRole('heading',{name:'Воронка WB',level:1})).toBeVisible();
+ await expect(page.locator('main')).toContainText(/Wildberries не подключён|Воронка ещё не загружена|Карточки ·/);
+ await noScroll(page);
+ const p=(await (await page.request.get('/api/v2/products')).json()).items[0];
+ await page.goto('/products/'+p.id+'/stock');
+ await expect(page.locator('main')).not.toContainText('Не удалось');
+ const stuck=await (await page.request.get('/api/v2/supply/stuck')).json();expect(typeof stuck.connected).toBe('boolean');
+ expect(errors).toEqual([]);
+});

@@ -673,7 +673,7 @@ def rules(user=Depends(require('automation.write')),db=Depends(db_session)):
     return {'items':[{'code':code,**definition,'mode':saved[code].mode if code in saved else 'disabled','version':saved[code].version if code in saved else 0,'config':{**definition['config'],**saved[code].config} if code in saved else definition['config'],'last_result':saved[code].last_result if code in saved else None} for code,definition in CATALOG.items()]}
 
 class RuleConfig(BaseModel):
-    code:Literal['S1','S2','S3','S5','S6','S7','S8','S9','S13','S15']
+    code:Literal['S1','S2','S3','S5','S6','S7','S8','S9','S13','S15','S16']
     version:int=Field(ge=0)
     mode:Literal['active','observe','disabled']
     config:dict[str,int]=Field(default_factory=dict)
@@ -888,6 +888,16 @@ def sales_abc(days:int=Query(90,ge=7,le=365),user=Depends(require('marketplace_r
 def sales_geo(days:int=Query(30,ge=7,le=365),sku:str|None=Query(None,max_length=128),user=Depends(require('marketplace_reports.read')),db=Depends(db_session)):
     from ..services import geo_v2
     return geo_v2.report(db,user,days,sku)
+
+@router.get('/sales/funnel')
+def sales_funnel(user=Depends(require('sales.read')),db=Depends(db_session)):
+    from ..services import funnel_v2
+    return funnel_v2.overview(db,user)
+
+@router.get('/supply/stuck')
+def supply_stuck(user=Depends(require('catalog.read')),db=Depends(db_session)):
+    from ..services import stuck_v2
+    return stuck_v2.report(db,user)
 
 @router.get('/finance/overview')
 def finance_overview(since:date|None=None,until:date|None=None,user=Depends(require('finance.read')),db=Depends(db_session)):

@@ -50,3 +50,54 @@ def causes(f):
     if now['to_order'] is not None and before['to_order'] and before['orderCount'] >= 10 and now['to_order'] <= before['to_order']*0.8:
         found.append(f'WB: из корзины заказывают реже — {ru(before["to_order"])} % → {ru(now["to_order"])} % (цена в корзине, срок доставки)')
     return found
+
+
+MIN_OPENS = 100
+
+
+def median(values):
+    values = sorted(values)
+    if not values: return None
+    mid = len(values)//2
+    return values[mid] if len(values) % 2 else (values[mid-1]+values[mid])/2
+
+
+def overview(db, user):
+    """All WB cards' funnel for the last full week against the one before.
+
+    A card opened at least 100 times is compared with the median of such
+    cards: adds to cart under 60 % of the median point at the card itself
+    (price, photos, reviews), orders from cart under 60 % — at the price in
+    the cart or the delivery time. Causes are the week-on-week narrowing."""
+    from .money_v2 import catalog
+    tenant = user['tenant_id']
+    data = by_product(db, tenant)
+    _, skus, photos = catalog(db, tenant)
+    accounts = {a.id for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == 'wb'))}
+    period, unlinked = None, 0
+    linked = {(o.account_id, o.external_sku) for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.sku_id.is_not(None)))}
+    for f in db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.kind == 'funnel', Fact.account_id.in_(accounts or ['']))):
+        raw = f.raw or {}
+        period = period or {'now': (raw.get('selected') or {}).get('period'), 'before': (raw.get('past') or {}).get('period')}
+        if (f.account_id, f.external_sku) not in linked: unlinked += 1
+    big = [f for f in data.values() if f['now']['openCount'] >= MIN_OPENS]
+    norm = {'to_cart': median([f['now']['to_cart'] for f in big if f['now']['to_cart'] is not None]),
+            'to_order': median([f['now']['to_order'] for f in big if f['now']['to_order'] is not None and f['now']['cartCount'] >= 10])}
+    items, totals = [], {p: dict.fromkeys(FIELDS, 0) for p in ('now', 'before')}
+    for sku, f in data.items():
+        s = skus.get(sku)
+        if not s: continue
+        for p in ('now', 'before'):
+            for field in FIELDS: totals[p][field] += f[p][field]
+        now, flags = f['now'], []
+        if now['openCount'] >= MIN_OPENS:
+            if norm['to_cart'] and now['to_cart'] is not None and now['to_cart'] < norm['to_cart']*0.6: flags.append('cart')
+            if norm['to_order'] and now['to_order'] is not None and now['cartCount'] >= 10 and now['to_order'] < norm['to_order']*0.6: flags.append('order')
+        items.append({'id': sku, 'code': s.code, 'name': s.name, 'photo_url': photos.get(sku), 'rating': f['rating'],
+                      'now': now, 'before': f['before'], 'flags': flags, 'causes': causes(f)})
+    for p in totals.values():
+        p['to_cart'] = percent(p['cartCount'], p['openCount'])
+        p['to_order'] = percent(p['orderCount'], p['cartCount'])
+    items.sort(key=lambda i: (-i['now']['openCount'], i['name']))
+    return {'connected': bool(accounts), 'period': period, 'min_opens': MIN_OPENS, 'norm': norm, 'totals': totals,
+            'unlinked': unlinked, 'items': items}

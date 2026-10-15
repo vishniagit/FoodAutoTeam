@@ -13,6 +13,7 @@ import type {Product} from './types';
 import {EditProduct,OfferPackaging,BundleEditor} from './ProductEditors';
 import {ProductSales,ProductStock,ProductEconomics,ProductOverview} from './ProductTabs';
 import {ProductReach} from '../sales/ProductReach';
+import {ProductStuck} from '../supply/Stuck';
 import {ProductContent,ProductDocuments} from './ProductContent';
 import {ProductSupply} from './ProductSupply';
 const ProductContext=createContext<Product|null>(null);
@@ -33,5 +34,5 @@ export function ProductTab({tab='overview'}:{tab?:string}){const p=useProduct(),
  if(tab==='channels'){const offers=query.data as NonNullable<Product['offers']>;return offers.length?<section className="fat-panel"><h2>Предложения маркетплейсов</h2><ul className="fat-list">{offers.map(o=><li key={o.id}><Badge tone={o.provider}>{o.provider==='wb'?'WB':'Ozon'}</Badge> {o.article} · {o.external_sku}<br/><small>EAN: {o.barcodes.join(', ')||'Не указан'} · упаковка: {o.unit_factor??'Не подтверждена'}</small><OfferPackaging offer={o} sku={p.id}/></li>)}</ul><Link href="/products/quality">Управлять связями →</Link></section>:<EmptyState title="Предложения ещё не связаны" description="Сопоставьте артикулы WB и Ozon с этим товаром." href="/products/quality" label="Сопоставить"/>;}
  if(tab==='history'){const rows=query.data as {id:string;field:string;version:number;created_at:string;source:string}[];return <section className="fat-panel"><h2>История источников</h2><ul className="fat-list">{rows.map(r=><li key={r.id}>{r.field} · {r.source} · версия {r.version}<br/><small>{timestamp(r.created_at)}</small></li>)}</ul>{!rows.length&&<p>Изменения ещё не зафиксированы.</p>}</section>;}
  if(tab==='sales'){const data=query.data as {weeks:Parameters<typeof ProductSales>[0]['weeks'];funnel?:Parameters<typeof ProductSales>[0]['funnel']};return <><ProductSales id={p.id} weeks={data.weeks} funnel={data.funnel}/><ProductReach id={p.id}/></>;}
- return <ProductStock id={p.id} data={query.data as Parameters<typeof ProductStock>[0]['data']}/>;
+ return <><ProductStock id={p.id} data={query.data as Parameters<typeof ProductStock>[0]['data']}/><ProductStuck id={p.id}/></>;
 }
