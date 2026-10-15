@@ -709,6 +709,12 @@ test('who supplies: assign a primary, add a reserve, then make the reserve prima
  await page.getByRole('link',{name:'Товары поставщика'}).click();
  await expect(page.getByText('Только товары поставщика «Бета '+id+'»')).toBeVisible();
  await expect(page.getByRole('listitem').filter({hasText:name}).first()).toBeVisible();
+ await page.goto('/supply/orders');
+ await page.getByRole('button',{name:'Новый заказ',exact:true}).click();
+ await page.getByRole('dialog').getByRole('combobox',{name:'Товар'}).selectOption({label:name+' · O'+id});
+ await expect(page.getByRole('dialog').getByRole('combobox',{name:'Поставщик'})).toHaveValue(beta.id);
+ await expect(page.getByRole('dialog')).toContainText('Это основной поставщик товара');
+ await page.keyboard.press('Escape');
  await noScroll(page);
  expect(errors).toEqual([]);
 });

@@ -44,3 +44,14 @@ def test_order_screen_rights(client):
     assert 'total' not in o and d['open_sum'] is None and not d['can']['approve'] and 'approve' not in o['actions']
     login(client);r=client.get('/v2/supply/orders',params={'supplier':s});assert r.json()['filter']['supplier']=='Поставщик заказов'
     login(client,'designer');assert client.get('/v2/supply/orders').status_code==403
+
+
+def test_new_order_knows_the_primary_supplier(client):
+    from uuid import uuid4
+    login(client)
+    s,sku=setup(client)
+    d=screen(client);sup=next(x for x in d['suppliers'] if x['id']==s)
+    item=next(i for i in client.get('/v2/supply/sourcing').json()['items'] if i['sku_id']==sku)
+    version=next(x for x in client.get('/v2/supply/sourcing').json()['suppliers'] if x['id']==s)['version']
+    r=client.put(f'/supplier-sku-conditions/pair/{sku}/{s}',json={'version':0,'sku_version':item['sku_version'],'supplier_version':version,'assignment':'primary','state':'active','lead_days':4,'source_ref':'Письмо','effective_on':date.today().isoformat(),'idempotency_key':str(uuid4())});assert r.status_code==200,r.text
+    assert {'sku_id':sku,'supplier_id':s,'lead_days':4} in screen(client)['primary']

@@ -11,6 +11,7 @@ from .operations import money
 from .supplier_quote_page import quote_totals
 from .recurring_v2 import today
 from .tasks_v2 import ACTIVE
+from ..supplier_sku_models import SupplierSKUCondition as Binding
 
 STATUS = {'draft': 'Ждёт согласования', 'approved': 'Согласован', 'in_transit': 'В пути', 'received': 'Принят', 'cancelled': 'Отменён'}
 # Tasks the order raises along the way (see domains/supply.py); they link back here.
@@ -88,7 +89,10 @@ def listing(db, user, by_supplier=None, by_sku=None):
         choices = {'suppliers': [{'id': s.id, 'name': s.name, 'moq': s.moq, 'pack_size': s.pack_size, 'lead_days': s.lead_days}
                                  for s in sorted(suppliers.values(), key=lambda s: s.name) if s.status != 'blocked'],
                    'products': sorted(({'id': s.id, 'name': s.name, 'code': s.code} for s in skus.values() if s.status != 'archived'), key=lambda s: s['name']),
-                   'prices': [{'supplier_id': k[0], 'sku_id': k[1], 'unit_cost': v} for k, v in prices.items()]}
+                   'prices': [{'supplier_id': k[0], 'sku_id': k[1], 'unit_cost': v} for k, v in prices.items()],
+                   # The primary supplier of each product from "Who supplies", with its lead time for that product.
+                   'primary': [{'sku_id': b.sku_id, 'supplier_id': b.supplier_id, 'lead_days': b.lead_days} for b in db.scalars(select(Binding).where(
+                       Binding.tenant_id == tenant, Binding.assignment == 'primary', Binding.state == 'active'))]}
     open_sum = sum((Decimal(i['total']) for i in opened), Decimal(0)) if cost else None
     return {'items': opened+closed, 'statuses': [{'key': k, 'label': v, 'count': sum(i['status'] == k for i in items)} for k, v in STATUS.items()],
             'late': sum(i['late'] for i in items), 'open_sum': str(money(open_sum)) if open_sum is not None else None,

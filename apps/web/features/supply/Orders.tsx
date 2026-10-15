@@ -14,7 +14,7 @@ type Order={id:string;version:number;status:string;stage:string;late:boolean;sku
  receipts:{id:string;on:string;received:number;defective:number;lot:string;expires_on:string;note:string}[];tasks:{id:string;title:string;kind:string;open:boolean}[]};
 type Supplier={id:string;name:string;moq:number;pack_size:number;lead_days:number};
 type Data={items:Order[];statuses:{key:string;label:string;count:number}[];late:number;open_sum:string|null;today:string;filter:{supplier:string|null;sku:string|null};can:{create:boolean;write:boolean;approve:boolean;cost:boolean};
- suppliers?:Supplier[];products?:{id:string;name:string;code:string}[];prices?:{supplier_id:string;sku_id:string;unit_cost:string}[]};
+ suppliers?:Supplier[];products?:{id:string;name:string;code:string}[];prices?:{supplier_id:string;sku_id:string;unit_cost:string}[];primary?:{sku_id:string;supplier_id:string;lead_days:number|null}[]};
 const TONE:Record<string,'neutral'|'warning'|'success'|'error'>={draft:'warning',in_transit:'warning',received:'success',cancelled:'error'};
 const OPEN=['draft','approved','in_transit'];
 const LABELS:Record<Kind,string>={approve:'Согласовать',ship:'В пути',receive:'Принять',reschedule:'Перенести',cancel:'Отменить'};
@@ -73,11 +73,13 @@ function Row({o,open,cost,act}:{o:Order;open:boolean;cost:boolean;act:(k:Kind)=>
 function CreateForm({data,supplier,sku,done}:{data:Data;supplier?:string;sku?:string;done:(id:string)=>void}){
  const suppliers=data.suppliers??[],products=data.products??[];
  const price=(s:string,p:string)=>data.prices?.find(x=>x.supplier_id===s&&x.sku_id===p)?.unit_cost??'';
- const [v,setV]=useState(()=>{const s=suppliers.find(x=>x.id===supplier)??suppliers[0],p=products.find(x=>x.id===sku)??products[0];
-  return {supplier:s?.id??'',sku:p?.id??'',quantity:s?String(roundUp(1,s)):'',cost:s&&p?price(s.id,p.id):'',expected:plus(data.today,s?.lead_days??14),note:''};});
+ const main=(p:string)=>{const b=data.primary?.find(x=>x.sku_id===p);const sup=b&&suppliers.find(x=>x.id===b.supplier_id);return sup?{supplier:sup,lead:b!.lead_days??sup.lead_days}:null;};
+ const [v,setV]=useState(()=>{const p=products.find(x=>x.id===sku)??products[0],m=p&&!supplier?main(p.id):null,s=m?.supplier??suppliers.find(x=>x.id===supplier)??suppliers[0];
+  return {supplier:s?.id??'',sku:p?.id??'',quantity:s?String(roundUp(1,s)):'',cost:s&&p?price(s.id,p.id):'',expected:plus(data.today,m?.lead??s?.lead_days??14),note:''};});
  const s=suppliers.find(x=>x.id===v.supplier),quantity=Number(v.quantity),problem=s?fits(quantity,s):'',total=quantity*Number(v.cost||0);
- const pick=(k:'supplier'|'sku')=>(e:{target:{value:string}})=>{const next={...v,[k]:e.target.value};const ns=suppliers.find(x=>x.id===next.supplier);
-  setV({...next,cost:price(next.supplier,next.sku)||v.cost,...(k==='supplier'&&ns?{expected:plus(data.today,ns.lead_days),quantity:String(roundUp(Number(v.quantity),ns))}:{})});};
+ const pick=(k:'supplier'|'sku')=>(e:{target:{value:string}})=>{const next={...v,[k]:e.target.value};const m=k==='sku'?main(next.sku):null;if(m)next.supplier=m.supplier.id;const ns=suppliers.find(x=>x.id===next.supplier);
+  setV({...next,cost:price(next.supplier,next.sku)||v.cost,...((k==='supplier'||m)&&ns?{expected:plus(data.today,m?.lead??ns.lead_days),quantity:String(roundUp(Number(v.quantity),ns))}:{})});};
+ const primary=main(v.sku);
  const set=(k:'quantity'|'cost'|'expected'|'note')=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});
  const save=useMutation({mutationFn:()=>api<{id:string}>('/purchase-orders','POST',{supplier_id:v.supplier,sku_id:v.sku,quantity,unit_cost:v.cost,expected_on:v.expected,note:v.note.trim()}),onSuccess:r=>done(r.id)});
  if(!suppliers.length||!products.length)return <p>Сначала нужны {suppliers.length?'':<Link href="/supply/suppliers">поставщик</Link>}{!suppliers.length&&!products.length?' и ':''}{products.length?'':<Link href="/products">товар</Link>}.</p>;
@@ -85,6 +87,7 @@ function CreateForm({data,supplier,sku,done}:{data:Data;supplier?:string;sku?:st
   <label>Поставщик<select value={v.supplier} onChange={pick('supplier')} required>{suppliers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
   {s&&<p className="fat-muted">Минимальный заказ {s.moq} шт., упаковка по {s.pack_size} шт., срок поставки {s.lead_days} дн.</p>}
   <label>Товар<select value={v.sku} onChange={pick('sku')} required>{products.map(x=><option key={x.id} value={x.id}>{x.name} · {x.code}</option>)}</select></label>
+  {primary&&<p className="fat-muted">{primary.supplier.id===v.supplier?'Это основной поставщик товара':'Основной поставщик товара — '+primary.supplier.name} (раздел <Link href="/supply/sourcing">«Кто поставляет»</Link>).</p>}
   <div className={styles.three}><label>Количество, шт.<input type="number" min={1} max={10000000} value={v.quantity} onChange={set('quantity')} required aria-invalid={!!problem&&!!v.quantity}/></label>
    <label>Цена за шт., ₽<input type="number" min={0.01} step={0.01} value={v.cost} onChange={set('cost')} required/></label>
    <label>Ждём к<input type="date" min={data.today} value={v.expected} onChange={set('expected')} required/></label></div>
