@@ -703,3 +703,19 @@ test('who supplies: assign a primary, add a reserve, then make the reserve prima
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('audit log: an action appears in words, filters by area and search',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),name='Журнал '+id;
+ await send(page,'/suppliers',{name,country:'Россия',lead_days:5,moq:1,pack_size:1});
+ await page.goto('/settings/audit');
+ await expect(page.getByText('Руководитель (демо) добавил поставщика').first()).toBeVisible();
+ await page.getByRole('group',{name:'Раздел'}).getByRole('button',{name:'Закупки и склад'}).click();
+ await page.getByRole('searchbox',{name:'Поиск в журнале'}).fill(id);
+ await page.getByRole('button',{name:'Найти'}).click();
+ const rows=page.locator('li').filter({has:page.locator('time')});
+ await expect(rows).toHaveCount(1);
+ await expect(rows).toContainText(name);
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});

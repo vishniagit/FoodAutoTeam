@@ -1029,6 +1029,12 @@ def review_answered(review_id:str,body:ReviewAnswered,user=Depends(require('revi
     return {'id':review.id,'status':review.status,'version':review.version}
 
 
+@router.get('/settings/audit')
+def settings_audit(people:bool=True,area:str|None=None,days:int=Query(30,ge=1,le=365),q:str|None=Query(None,max_length=120),before:str|None=Query(None,max_length=40),user=Depends(require('audit.read')),db=Depends(db_session)):
+    """The action log in words: who changed what and when."""
+    from ..services import audit_v2
+    return audit_v2.listing(db,user,people,area,days,q,before)
+
 @router.get('/settings/overview')
 def settings_overview(user=Depends(require('integrations.read')),db=Depends(db_session)):
     from ..services import settings_v2

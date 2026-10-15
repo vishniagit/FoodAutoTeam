@@ -1,0 +1,74 @@
+"""The action log in words: who changed what and when, by area. Automatic
+background events are hidden unless asked for."""
+from datetime import datetime, timedelta, timezone
+from fastapi import HTTPException
+from sqlalchemy import select
+from ..models import Audit
+from ..workspace_models import Employee
+from ..security import ROLES
+
+AREAS = {'tasks': 'Задачи', 'products': 'Товары', 'sales': 'Продажи', 'supply': 'Закупки и склад', 'finance': 'Финансы', 'team': 'Команда', 'system': 'Система'}
+PREFIX = [('task', 'tasks'), ('approval', 'tasks'), ('process', 'team'), ('employee', 'team'), ('knowledge', 'team'), ('team', 'team'),
+          ('purchase', 'supply'), ('supplier', 'supply'), ('contract', 'supply'), ('shipment', 'supply'), ('inventory', 'supply'), ('procurement', 'supply'), ('rfq', 'supply'), ('sample', 'supply'),
+          ('payout', 'finance'), ('finance', 'finance'), ('order_payment', 'finance'), ('cash', 'finance'),
+          ('review', 'sales'), ('sales', 'sales'), ('price', 'sales'), ('marketplace_report', 'sales'), ('ads', 'sales'), ('promo', 'sales'),
+          ('catalog', 'products'), ('assortment', 'products'), ('product', 'products'), ('design', 'products'), ('content', 'products'), ('quality', 'products'), ('idea', 'products')]
+WORDS = {'task.created': 'Поставил задачу', 'task.status_changed': 'Изменил статус задачи', 'task.assigned': 'Назначил исполнителя', 'tasks.exported': 'Выгрузил задачи',
+    'purchase.created': 'Создал заказ поставщику', 'purchase.changed': 'Изменил заказ поставщику', 'purchase.received': 'Принял заказ на склад',
+    'supplier.created': 'Добавил поставщика', 'supplier.status_changed': 'Перевёл поставщика на другой этап', 'supplier.quote_created': 'Внёс коммерческое предложение',
+    'contract.created': 'Внёс договор', 'contract.edited': 'Изменил договор', 'contract.submit': 'Отправил договор на согласование', 'contract.approve': 'Согласовал договор', 'contract.reject': 'Отклонил договор', 'contract.sign': 'Зафиксировал подписание договора',
+    'inventory.quarantine_changed': 'Изменил карантин партии', 'inventory.disposal_created': 'Создал заявку на списание',
+    'employee.created': 'Добавил сотрудника', 'employee.updated': 'Изменил сотрудника', 'process.created': 'Описал процесс', 'process.updated': 'Изменил процесс', 'process.launched': 'Запустил процесс', 'process.cancelled': 'Остановил запуск процесса',
+    'review.draft_saved': 'Сохранил черновик ответа', 'review.answered_in_cabinet': 'Отметил ответ на отзыв', 'review.template_saved': 'Изменил шаблон ответа', 'review.imported': 'Загрузил отзыв',
+    'marketplace_report.read': 'Открыл отчёт о продажах', 'marketplace_report.exported': 'Скачал отчёт о продажах', 'marketplace_report.sync_requested': 'Запросил загрузку отчётов',
+    'quality.document_added': 'Добавил документ качества', 'products.exported': 'Выгрузил товары', 'assortment.sku_created': 'Создал товар из каталога площадки', 'assortment.offer_linked': 'Связал товар с карточкой площадки',
+    'approval.gate_consumed': 'Использовал согласование', 'catalog.created': 'Добавил товар'}
+NOISE = ('workspace.signals_evaluated', 'sla.alerts_created', 'marketplace_report.read')
+SHOWN = ('title', 'name', 'number', 'reference', 'status', 'action', 'quantity', 'reason', 'note', 'sku_id', 'id')
+
+
+def area(action):
+    return next((a for p, a in PREFIX if action.startswith(p)), 'system')
+
+
+def who(actor, people):
+    if actor in people: return people[actor], True
+    if actor.startswith('demo:'): return ROLES.get(actor[5:], actor[5:])+' (демо)', True
+    if actor.startswith('system:') or actor.startswith('local-'): return 'Система', False
+    return actor, True
+
+
+def facts(detail):
+    if not isinstance(detail, dict): return []
+    out = []
+    for k in SHOWN:
+        v = detail.get(k)
+        if isinstance(v, (str, int, float)) and str(v).strip() and len(str(v)) <= 120: out.append(str(v))
+        if len(out) >= 3: break
+    return out
+
+
+def listing(db, user, people_only=True, area_key=None, days=30, q=None, before=None):
+    tenant = user['tenant_id']
+    people = {e.subject: e.name for e in db.scalars(select(Employee).where(Employee.tenant_id == tenant, Employee.subject.is_not(None)))}
+    since = datetime.now(timezone.utc)-timedelta(days=days)
+    query = select(Audit).where(Audit.tenant_id == tenant, Audit.created_at >= since)
+    if before:
+        try: query = query.where(Audit.created_at < datetime.fromisoformat(before))
+        except ValueError: raise HTTPException(422, 'Неверная дата')
+    if people_only: query = query.where(Audit.action.not_in(NOISE), ~Audit.actor.like('system:%'), ~Audit.actor.like('local-%'))
+    words = [w for w in (q or '').casefold().split() if w]
+    items, scanned, last = [], 0, None
+    for row in db.scalars(query.order_by(Audit.created_at.desc(), Audit.id.desc()).limit(2000)):
+        scanned += 1; last = row.created_at
+        a = area(row.action)
+        if area_key and a != area_key: continue
+        name, person = who(row.actor, people)
+        text = WORDS.get(row.action, row.action)
+        item = {'id': row.id, 'at': row.created_at.replace(tzinfo=row.created_at.tzinfo or timezone.utc).isoformat(), 'who': name, 'person': person,
+                'action': row.action, 'text': text, 'area': a, 'area_name': AREAS[a], 'facts': facts(row.detail)}
+        if words and not all(w in (name+' '+text+' '+' '.join(item['facts'])+' '+row.action).casefold() for w in words): continue
+        items.append(item)
+        if len(items) >= 100: break
+    more = len(items) >= 100 or scanned >= 2000
+    return {'items': items, 'more': more, 'next': last.isoformat() if more and last else None, 'areas': AREAS, 'days': days}
