@@ -66,6 +66,7 @@ function Row({o,open,cost,act}:{o:Order;open:boolean;cost:boolean;act:(k:Kind)=>
     {o.receipts.map((r,i)=><li key={i}><b>{day(r.on)}</b> принято {r.received} шт.{r.defective>0&&<>, брак {r.defective}</>} · партия {r.lot} · годен до {day(r.expires_on)}{r.note&&<> · {r.note}</>}</li>)}
     {o.tasks.filter(t=>!t.open).map(t=><li key={t.id}><Link href={'/tasks/'+t.id}>{t.kind}</Link> — закрыта</li>)}</ul></details>}
    {o.next&&<p className={list.next}>Дальше: {o.next}</p>}
+   {o.status==='received'&&o.accepted-o.defective>0&&<p className={list.next}>Дальше: отвезти на склад площадки — <Link href={'/supply/shipments?'+new URLSearchParams({sku:o.sku_id,units:String(o.accepted-o.defective)})}>запланировать поставку</Link></p>}
   </div>
   <div className={list.actions}>{o.actions.map(k=><Button key={k} variant={k==='approve'||k==='receive'?'primary':'secondary'} onClick={()=>act(k)}>{LABELS[k]}</Button>)}</div>
  </li>;}

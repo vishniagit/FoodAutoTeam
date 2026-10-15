@@ -25,7 +25,7 @@ export function progress(p:{planned_units:number;sent_units:number;accepted_unit
 export function remaining(p:{planned_units:number;sent_units:number;accepted_units:number},kind:'sent'|'accepted'){return kind==='sent'?p.planned_units-p.sent_units:p.sent_units-p.accepted_units;}
 type Ask={plan:Plan;kind:Kind};
 /** Shipments to marketplace warehouses: what is planned, sent and accepted. */
-export function Shipments(){const client=useQueryClient();const [view,setView]=useState('open');const [create,setCreate]=useState(false);const [ask,setAsk]=useState<Ask|null>(null);
+export function Shipments({sku,units}:{sku?:string;units?:number}={}){const client=useQueryClient();const [view,setView]=useState('open');const [create,setCreate]=useState(!!sku);const [ask,setAsk]=useState<Ask|null>(null);
  const query=useQuery({queryKey:['shipments'],queryFn:()=>api<Data>('/v2/supply/shipments')});
  const refresh=()=>void client.invalidateQueries({queryKey:['shipments']});
  const header=<EntityHeader title="Поставки" description="Отгрузки на склады маркетплейсов: что запланировано, отправлено и принято" action={query.data?.can.write?<Button onClick={()=>setCreate(true)}>Новая поставка</Button>:undefined}/>;
@@ -48,16 +48,16 @@ export function Shipments(){const client=useQueryClient();const [view,setView]=u
    </div>
    <div className={list.actions}>{p.actions.map(k=><Button key={k} variant="secondary" onClick={()=>setAsk({plan:p,kind:k})}>{LABELS[k]}</Button>)}</div>
   </li>;})}</ul>:<EmptyState title={d.items.length?'Здесь пусто':'Поставок пока нет'} description="Заведите поставку, когда решили, что и куда везти: товар, склад площадки, день отгрузки и количество."/>}
-  <Dialog open={create} onOpenChange={setCreate} title="Новая поставка">{create&&<PlanForm data={d} done={()=>{setCreate(false);setView('open');refresh();}}/>}</Dialog>
+  <Dialog open={create} onOpenChange={setCreate} title="Новая поставка">{create&&<PlanForm data={d} sku={sku} units={units} done={()=>{setCreate(false);setView('open');refresh();}}/>}</Dialog>
   <Dialog open={!!ask} onOpenChange={open=>{if(!open)setAsk(null);}} title={ask?TITLES[ask.kind]:''}>{ask&&(ask.kind==='revise'?<PlanForm data={d} plan={ask.plan} done={()=>{setAsk(null);refresh();}}/>:<FactForm {...ask} today={d.today} done={()=>{setAsk(null);refresh();}}/>)}</Dialog>
  </>;}
 function Grounds({v,set,cancel}:{v:{document:string;note:string};set:(k:'document'|'note')=>(e:{target:{value:string}})=>void;cancel?:boolean}){
  return <><label>Документ<input value={v.document} onChange={set('document')} required minLength={3} maxLength={200} placeholder="Номер поставки в кабинете или накладной"/></label>
   <label>{cancel?'Почему отменяем':'Комментарий'}<textarea rows={2} value={v.note} onChange={set('note')} required minLength={3} maxLength={2000}/></label>
   <p className="fat-muted">Без ссылок и символов «?» и «@»: в учёт попадает только номер документа.</p></>;}
-function PlanForm({data,plan,done}:{data:Data;plan?:Plan;done:()=>void}){
- const [v,setV]=useState(()=>({sku_id:plan?.sku_id??data.products[0]?.id??'',channel:plan?.channel??'WB',account:plan?.account_label??data.accounts.find(a=>a.channel==='WB')?.label??'',origin:plan?.origin_label??'',destination:plan?.destination_label??'',
-  slot:plan?.declared_slot??'',day:plan?.planned_on??data.today,units:String(plan?.planned_units??''),document:'',note:''}));
+function PlanForm({data,plan,sku,units,done}:{data:Data;plan?:Plan;sku?:string;units?:number;done:()=>void}){
+ const [v,setV]=useState(()=>({sku_id:plan?.sku_id??(data.products.some(p=>p.id===sku)?sku!:data.products[0]?.id??''),channel:plan?.channel??'WB',account:plan?.account_label??data.accounts.find(a=>a.channel==='WB')?.label??'',origin:plan?.origin_label??'',destination:plan?.destination_label??'',
+  slot:plan?.declared_slot??'',day:plan?.planned_on??data.today,units:String(plan?.planned_units??(units&&units>0?units:'')),document:'',note:''}));
  const set=(k:keyof typeof v)=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});
  const save=useMutation({mutationFn:()=>{const p=data.products.find(x=>x.id===v.sku_id);
   const body={sku_id:v.sku_id,sku_version:plan?plan.sku_version:p?.version,channel:v.channel,account_label:v.account.trim(),origin_label:v.origin.trim(),destination_label:v.destination.trim(),declared_slot:v.slot.trim()||null,

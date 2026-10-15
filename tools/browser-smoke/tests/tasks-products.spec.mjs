@@ -555,3 +555,22 @@ test('process step instruction: the link opens that document in the knowledge ba
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('received order: plan a marketplace shipment with the good units',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),name='Печенье '+id;
+ const sku=await send(page,'/catalog',{code:'C'+id,name,category:'Печенье',brand:'',price:'100',cost:'40',channels:[]});
+ const s=await send(page,'/suppliers',{name:'Пекарня '+id,country:'Россия',lead_days:5,moq:1,pack_size:1});
+ const o=await send(page,'/purchase-orders',{supplier_id:s.id,sku_id:sku.id,quantity:30,unit_cost:'20',expected_on:'2030-03-01'});
+ const patch=async(data)=>{const r=await page.request.patch('/api/purchase-orders/'+o.id,{data,headers:{Origin:origin}});expect(r.ok(),await r.text()).toBe(true);};
+ await patch({version:1,action:'approve'});await patch({version:2,action:'ship'});
+ await send(page,'/purchase-orders/'+o.id+'/receipt',{version:3,received:30,defective:2,expires_on:'2030-06-01',lot:'L'+id,close_order:true});
+ await page.goto('/supply/orders?sku='+sku.id);
+ await page.getByRole('button',{name:/^Принятые/}).click();
+ await page.getByRole('listitem').filter({hasText:name}).getByRole('link',{name:'запланировать поставку'}).click();
+ const dialog=page.getByRole('dialog');
+ await expect(dialog.getByRole('combobox',{name:'Товар'})).toHaveValue(sku.id);
+ await expect(dialog.getByRole('spinbutton',{name:'Количество, шт.'})).toHaveValue('28');
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});
