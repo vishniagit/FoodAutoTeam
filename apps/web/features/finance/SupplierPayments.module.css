@@ -20,3 +20,5 @@
 .ok{color:#1b6236;font-size:13px;}
 .bad{color:#a3261c;font-size:13px;font-weight:600;}
 @media(max-width:600px){.edit li{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px;}.edit li input:first-child{grid-column:1/-1;}}
+.counts{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--fat-muted);font-size:13px;}
+.counts b{color:var(--fat-text);font-weight:600;}

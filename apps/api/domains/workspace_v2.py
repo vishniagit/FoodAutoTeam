@@ -878,6 +878,24 @@ def finance_supplier_payments(user=Depends(require('tasks.read')),db=Depends(db_
     from ..services import supplier_payments_v2
     return supplier_payments_v2.listing(db,user)
 
+from ..services.payout_register_v2 import Received as PayoutReceived
+
+
+@router.get('/finance/payouts/register')
+def finance_payout_register(user=Depends(require('finance.read')),db=Depends(db_session)):
+    """Closed payout periods with what arrived in the bank and how it was reconciled."""
+    from ..services import payout_register_v2
+    return payout_register_v2.listing(db,user)
+
+
+@router.post('/finance/payouts/{provider}/{since}/received')
+def finance_payout_received(provider:str,since:str,body:'PayoutReceived',user=Depends(require('finance.read')),db=Depends(db_session)):
+    """Money for a period arrived: registered and reconciled, a difference accepted or sent to a task."""
+    from ..services import payout_register_v2
+    result=payout_register_v2.receive(db,user,provider,since,body)
+    db.commit()
+    return result
+
 @router.get('/finance/payouts')
 def finance_payouts(user=Depends(require('finance.read')),db=Depends(db_session)):
     from ..services import payouts_v2

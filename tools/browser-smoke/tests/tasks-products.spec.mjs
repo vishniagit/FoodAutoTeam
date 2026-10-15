@@ -511,3 +511,14 @@ test('supplier payments: schedule 50/50, confirm, record the first payment',asyn
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('payout register: opens, explains the periods and shows the filters',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/finance/payouts/register');
+ await expect(page.getByRole('heading',{name:'Сверка выплат'})).toBeVisible();
+ await expect(page.getByRole('group',{name:'Периоды'}).getByRole('button')).toHaveCount(4);
+ await page.getByRole('button',{name:/^Все/}).click();
+ await expect(page.getByRole('button',{name:/^Все/})).toHaveAttribute('aria-pressed','true');
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});
