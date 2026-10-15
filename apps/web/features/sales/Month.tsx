@@ -39,7 +39,7 @@ export function SalesMonth(){const user=useSession(),path=usePathname();
    <article className="fat-kpi"><span>Выручка в день</span><strong>{money(t.daily_rate)}</strong><small>в среднем за последние {d.rate_days} дней</small></article>
   </div>
   <section className="fat-panel"><h2>Нарастающим итогом</h2><div className="fat-chart"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={chart} margin={{left:8,right:8,top:8,bottom:0}}>
-   <CartesianGrid vertical={false} stroke="#ebe8f2"/><XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={11}/><YAxis tickLine={false} axisLine={false} fontSize={11} width={56} tickFormatter={(v:number)=>(v/1e6).toLocaleString('ru-RU',{maximumFractionDigits:1})+' млн'}/>
+   <CartesianGrid vertical={false} stroke="#ebe8f2"/><XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={11}/><YAxis tickLine={false} axisLine={false} fontSize={11} width={72} tickFormatter={(v:number)=>(v/1e6).toLocaleString('ru-RU',{maximumFractionDigits:1})+' млн'}/>
    <Tooltip formatter={(v)=>money(String(v))} labelFormatter={(l)=>String(l)+'-е число'}/><Legend formatter={(v:string)=><span style={{color:'#4a4458'}}>{v}</span>}/>
    <Bar dataKey="actual" name={d.month[0].toUpperCase()+d.month.slice(1)} fill="#8f7fd6" radius={[3,3,0,0]}/><Line dataKey="previous" name={d.previous.month[0].toUpperCase()+d.previous.month.slice(1)} stroke="#b03a2e" strokeWidth={2} dot={false}/></ComposedChart></ResponsiveContainer></div></section>
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>По площадкам</h2><Button variant="secondary" onClick={()=>download(`month-${d.since}.csv`,monthRows(d))}>Скачать CSV</Button></div>
