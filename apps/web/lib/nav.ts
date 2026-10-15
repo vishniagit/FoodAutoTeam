@@ -49,6 +49,7 @@ export const routes:NavItem[] = [
   {href:'/settings/notifications',label:'Уведомления',permission:'notifications.read'},
   {href:'/settings/system',label:'Система',permission:'audit.read'},
   {href:'/settings/calendar',label:'Рабочий календарь',permission:'tasks.read'},
+  {href:'/settings/launch',label:'Запуск системы',permission:'team.read'},
   {href:'/settings/audit',label:'Журнал действий',permission:'audit.read'},
   {href:'/settings/sessions',label:'Сессии входа',permission:'tasks.read'},
 ];

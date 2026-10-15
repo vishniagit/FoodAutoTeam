@@ -1048,3 +1048,20 @@ test('customers and deals: new customer, deal moves a stage, a call is planned, 
  await expect(row).toContainText('Причина: Выбрали поставщика дешевле');
  await noScroll(page);expect(errors).toEqual([]);
 });
+
+test('system launch: settings show what is missing with a link, a team check is confirmed',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/settings/launch');
+ await expect(page.getByRole('heading',{name:'Настройки'})).toBeVisible();
+ const roles=page.getByRole('listitem').filter({hasText:'Назначение восьми рабочих ролей'});
+ await expect(roles).toContainText('Назначено ролей:');
+ const training=page.getByRole('listitem').filter({hasText:'Обучение команды'});
+ await expect(training.getByRole('link',{name:'База знаний'})).toBeVisible();
+ await training.getByRole('button',{name:'Отметить'}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('textbox',{name:'Кто и как проверял'}).fill('Руководитель на встрече '+unique());
+ await dialog.getByRole('textbox',{name:'Что получилось'}).fill('Все прошли обучение по регламенту');
+ await dialog.getByRole('button',{name:'Сохранить'}).click();await expect(dialog).toBeHidden();
+ await expect(training).toContainText('Подтверждено');await expect(training).toContainText('Все прошли обучение по регламенту');
+ await noScroll(page);expect(errors).toEqual([]);
+});
