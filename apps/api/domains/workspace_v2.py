@@ -146,6 +146,12 @@ def supply_shipments(user=Depends(require('procurement.read')),db=Depends(db_ses
     shipment_plans.authorize(user)
     return shipment_plans_v2.listing(db,user)
 
+@router.get('/team/people')
+def team_people(user=Depends(require('team.read')),db=Depends(db_session)):
+    """Team members with roles, sign-in, open work, and what each role may change."""
+    from ..services import people_v2
+    return people_v2.listing(db,user)
+
 @router.get('/team/knowledge')
 def team_knowledge(user=Depends(require('tasks.read')),db=Depends(db_session)):
     """Knowledge base documents with current text, review date and history."""
