@@ -43,7 +43,7 @@ test('product data and cost: filled with suggestions and pasted from a table',as
  const id=unique(),code='T'+id,name='Тестовое печенье '+id;
  await send(page,'/catalog',{code,name,category:'Без категории',brand:'',price:'100',cost:'0',channels:[]});
  await page.goto('/products/fill');
- const row=page.getByRole('list',{name:'Список сотрудников'}).getByRole('listitem').filter({hasText:name});
+ const row=page.getByRole('listitem').filter({hasText:name});
  await row.getByRole('textbox',{name:'Штрихкод EAN-13'}).fill(ean());
  await row.getByRole('combobox',{name:'Категория'}).fill('Печенье');
  await row.getByRole('combobox',{name:'Бренд'}).fill('ТЕСТ');
@@ -126,7 +126,7 @@ test('samples: request for a product, ship, receive, evaluate and accept',async(
  await dialog.getByRole('combobox',{name:'Поставщик'}).selectOption({label:'Поставщик образцов '+id});
  await dialog.getByRole('textbox',{name:/Что проверить/}).fill('Вкус\nУпаковка');
  await dialog.getByRole('button',{name:'Запросить',exact:true}).click();
- const row=page.getByRole('list',{name:'Список сотрудников'}).getByRole('listitem').filter({hasText:name});
+ const row=page.getByRole('listitem').filter({hasText:name});
  await expect(row).toContainText('Запрошен');
  await row.getByRole('button',{name:'Отправлен',exact:true}).click();
  await dialog.getByRole('textbox',{name:/Трек-номер/}).fill('СДЭК 123');
@@ -155,7 +155,7 @@ test('suppliers: add one, move it along, enter a quote in dollars and change ter
  const dialog=page.getByRole('dialog');
  await dialog.getByRole('textbox',{name:'Название'}).fill(name);
  await dialog.getByRole('button',{name:'Добавить',exact:true}).click();
- const row=page.getByRole('list',{name:'Список сотрудников'}).getByRole('listitem').filter({hasText:name});
+ const row=page.getByRole('listitem').filter({hasText:name});
  await expect(row).toContainText('Найден');
  await row.getByRole('button',{name:'Запрос КП отправлен',exact:true}).click();
  await expect(row).toContainText('Запрос КП');
@@ -192,7 +192,7 @@ test('rfq: draft from a product, copy the text, mark it sent and record the answ
  await dialog.getByRole('textbox',{name:'Технические условия'}).fill('Пачка 100 г, срок годности от 6 месяцев');
  await dialog.getByRole('textbox',{name:'Откуда условия'}).fill('Спецификация продакта');
  await dialog.getByRole('button',{name:'Создать черновик',exact:true}).click();
- const row=page.getByRole('list',{name:'Список сотрудников'}).getByRole('listitem').filter({hasText:name});
+ const row=page.getByRole('listitem').filter({hasText:name});
  await expect(row).toContainText('Черновик');
  await row.getByRole('button',{name:'Текст запроса',exact:true}).click();
  await expect(dialog.getByRole('textbox',{name:'Текст запроса'})).toHaveValue(/Пачка 100 г/);
@@ -224,7 +224,7 @@ test('shipments: plan a shipment, mark it sent in two parts and accept with a sh
  await dialog.getByRole('textbox',{name:'Документ'}).fill('Поставка 2001');
  await dialog.getByRole('textbox',{name:'Комментарий'}).fill('Первая партия');
  await dialog.getByRole('button',{name:'Создать поставку',exact:true}).click();
- const row=page.getByRole('list',{name:'Список сотрудников'}).getByRole('listitem').filter({hasText:name});
+ const row=page.getByRole('listitem').filter({hasText:name});
  await expect(row).toContainText('Готовим');
  await row.getByRole('button',{name:'Отправили',exact:true}).click();
  await dialog.getByRole('spinbutton',{name:'Отправили, шт.'}).fill('60');
@@ -362,7 +362,7 @@ test('supplier orders: create with the minimum order, approve, ship and receive 
  await expect(dialog).toContainText('Сумма заказа: 600 ₽');
  await dialog.getByRole('button',{name:'Создать заказ',exact:true}).click();
  await expect(page.getByRole('status').filter({hasText:'Заказ создан'})).toBeVisible();
- const row=page.getByRole('list',{name:'Список сотрудников'}).getByRole('listitem').filter({hasText:name});
+ const row=page.getByRole('listitem').filter({hasText:name});
  await expect(row).toContainText('Ждёт согласования');await expect(row).toContainText('600 ₽');
  await row.getByRole('button',{name:'Согласовать',exact:true}).click();
  await dialog.getByRole('button',{name:'Согласовать',exact:true}).click();
