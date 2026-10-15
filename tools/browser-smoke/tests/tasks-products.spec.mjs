@@ -999,3 +999,16 @@ test('order delay: moving the delivery later shows whether stock runs out',async
  await expect(dialog.getByRole('status')).toHaveText(/Оценить нехватку не получилось: .+|закончится|запаса хватит/);
  await noScroll(page);expect(errors).toEqual([]);
 });
+
+test('product supply tab: without a primary supplier it says so and leads to assigning one',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),sku=await send(page,'/catalog',{code:'S'+id,name:'Чурчхела '+id,category:'Сладости',brand:'',price:'100',cost:'40',channels:[]});
+ await page.goto('/products/'+sku.id+'/supply');
+ await expect(page.getByRole('heading',{name:'Сколько заказать'})).toBeVisible();
+ await expect(page.getByText('Нет основного поставщика')).toBeVisible();
+ await expect(page.getByText('Поставщики не назначены.')).toBeVisible();
+ await page.getByRole('link',{name:'Назначить поставщика'}).click();
+ await expect(page).toHaveURL(new RegExp('/supply/sourcing\\?sku='+sku.id));
+ await expect(page.getByRole('listitem').filter({hasText:'Чурчхела '+id})).toHaveCount(1);
+ await noScroll(page);expect(errors).toEqual([]);
+});

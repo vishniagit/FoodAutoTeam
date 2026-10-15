@@ -13,6 +13,7 @@ import type {Product} from './types';
 import {EditProduct,OfferPackaging,BundleEditor} from './ProductEditors';
 import {ProductSales,ProductStock,ProductEconomics,ProductOverview} from './ProductTabs';
 import {ProductContent,ProductDocuments} from './ProductContent';
+import {ProductSupply} from './ProductSupply';
 const ProductContext=createContext<Product|null>(null);
 function useProduct(){const p=useContext(ProductContext);if(!p)throw new Error('Product layout missing');return p;}
 const tabs=[['','Обзор'],['data','Данные'],['channels','Маркетплейсы'],['sales','Продажи'],['stock','Запас'],['content','Контент'],['supply','Закупка'],['economics','Экономика'],['documents','Документы'],['history','История']];
@@ -24,6 +25,7 @@ export function ProductTab({tab='overview'}:{tab?:string}){const p=useProduct(),
  if(tab==='overview')return <ProductOverview p={p}/>;
  if(tab==='content')return <ProductContent id={p.id}/>;
  if(tab==='documents')return <ProductDocuments id={p.id}/>;
+ if(tab==='supply')return <ProductSupply id={p.id}/>;
  if(!supported){const targets:Record<string,{label:string;href:string}[]>={supply:[{label:'Условия поставщиков',href:'/supply/sourcing'},{label:'Заказы',href:'/supply/orders'},{label:'Партии и сроки',href:'/supply/lots'}],economics:[{label:'Юнит-экономика',href:'/finance/unit'},{label:'Предпросмотр изменения цены',href:'/sales/prices'}]};return <section className="fat-panel"><h2>{tabs.find(([key])=>key===tab)?.[1]}</h2><ul className="fat-list">{targets[tab]?.map(t=><li key={t.href}><Link href={t.href+'?sku='+p.id}>{t.label} →</Link></li>)}</ul></section>;}
  if(query.isPending)return <Skeleton/>;if(query.error)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
  if(tab==='data'){const data=query.data as {components:{component_id:string;name:string;quantity:number}[];provenance:{field:string;source:string;updated_at:string;current:boolean}[]};const sources=Object.fromEntries(data.provenance.map(x=>[x.field,x.source+(x.current?'':' · требует актуализации')]));return <><section className="fat-panel"><h2>Данные товара</h2><EditProduct product={p}/><dl className="fat-detail">{[['code','Артикул',p.code],['name','Название',p.name],['category','Категория',p.category],['brand','Бренд',p.brand||'Не заполнен'],['ean','EAN',p.ean||'Не заполнен']].map(([key,label,value])=><div key={key}><dt>{label}</dt><dd>{value}</dd><small>Источник: {sources[key]??'Не указан'}</small></div>)}</dl><div className="fat-row"><Link href={'/products/attributes?sku='+p.id}>Атрибуты и состав</Link><Link href={'/products/specs?sku='+p.id}>КБЖУ и срок годности</Link><Link href={'/legacy/catalog?sku='+p.id}>Редактировать карточку</Link></div></section>{p.is_bundle&&<BundleEditor key={p.version} product={p} components={data.components}/>}</>;}
