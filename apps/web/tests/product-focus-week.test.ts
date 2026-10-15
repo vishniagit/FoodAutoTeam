@@ -19,7 +19,8 @@ describe('what matters about a product',()=>{
   const points=focus('p',{abc:item({stock:[{provider:'ozon',out:true,days:null}]}),stuck,wb:[card({})],moves:[move({})],funnel});
   expect(points.map(p=>p.key)).toEqual(['leader','stuck','wb9','price','funneldelivery']);
   expect(points[0].text).toBe('12,5 % выручки за 90 дней · нет на складах Ozon.');
-  expect(points[1].href).toBe('/products/p/stock');
+  expect(points[1].href).toBe('/products/p/stock');expect(points[1].text).toBe('Истекает срок годности — 30 шт.');
+  expect(focus('p',{stuck:{...stuck,units:3,kinds:{other:3}}})).toEqual([]);
   expect(points[3].title).toBe('Подорожание на Ozon не окупилось');
  });
  it('skips a rise the buyer did not see and says when nothing is wrong',()=>{
