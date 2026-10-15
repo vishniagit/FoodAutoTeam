@@ -16,6 +16,8 @@ export type BandRow={band:Band;name:string;units:number;products:number;value:st
 export type TurnItem={id:string;code:string;name:string;photo_url:string|null;provider:'wb'|'ozon';available:number;daily:string;daily_own:string;days:number|null;band:Band;price:string|null;value:string|null};
 export type Turnover={sources:{provider:string;name:string}[];missing:string[];price_days:number;value_known:boolean;units:number;value:string|null;bands:BandRow[];items:TurnItem[]};
 export const TONE:Record<Band,string>={fast:'success',normal:'neutral',slow:'warning',stuck:'error'};
+/** Short band names for the table: a badge does not wrap on a phone. */
+export const SHORT:Record<Band,string>={fast:'Быстро',normal:'Нормально',slow:'Медленно',stuck:'Стоит'};
 const SHOPS={wb:'WB',ozon:'Ozon'};
 /** Days of cover in words; none — no sales from the marketplace's warehouses. */
 export function lasts(i:Pick<TurnItem,'days'>){if(i.days===null)return 'со складов площадки не продаётся';return i.days>365?'больше года':'на '+number(i.days)+' дн.';}
@@ -53,7 +55,7 @@ export function StockTurnover(){const user=useSession(),path=usePathname();const
    <tbody>{shown.map(i=><tr key={i.id+i.provider}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/stock'}>{i.name}</Link><small>{i.code}</small></div></div></td>
     <td data-label="Площадка">{SHOPS[i.provider]}</td><td className="fat-num" data-label="Запас">{number(i.available)} шт.</td>
     <td className="fat-num" data-label="Продажи в день">{decimal(i.daily)}{Number(i.daily_own)>0&&<><br/><small className="fat-muted">из них со своего склада {decimal(i.daily_own)}</small></>}</td>
-    <td className="fat-num" data-label="Хватит">{lasts(i)}</td><td data-label="Скорость"><Badge tone={TONE[i.band]}>{names[i.band]}</Badge></td>
+    <td className="fat-num" data-label="Хватит">{lasts(i)}</td><td data-label="Скорость"><Badge tone={TONE[i.band]}>{SHORT[i.band]}</Badge></td>
     {d.value_known&&<td className="fat-num" data-label="По цене продажи">{i.value?money(i.value):<span className="fat-muted">продаж не было</span>}</td>}</tr>)}</tbody></table></div>
    :<p className="fat-muted fat-pad">Под этот отбор товаров нет.</p>}</section>
   <p className="fat-muted fat-footnote">Запас — на складах WB и Ozon (на WB одним числом по всем складам). «Хватит» — запас, делённый на продажи со складов площадки за последние 28 дней: продажи со своего склада этот запас не расходуют. {d.value_known?`Деньги — запас по средней цене продажи товара на этой площадке за ${d.price_days} дней с учётом возвратов: столько он принесёт, а не столько стоил. `:''}Свой склад здесь не учитывается: его остатков в системе нет.</p>
