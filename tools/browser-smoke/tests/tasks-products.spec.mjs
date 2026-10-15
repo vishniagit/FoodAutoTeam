@@ -833,3 +833,35 @@ test('sessions: the current one is marked, another sign-in is ended by the head'
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('lot costs: delivery and duty make the unit cost, draft then fixed',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),name='Финики '+id;
+ const sku=await send(page,'/catalog',{code:'D'+id,name,category:'Сухофрукты',brand:'',price:'100',cost:'40',channels:[]});
+ const s=await send(page,'/suppliers',{name:'Импорт '+id,country:'ОАЭ',lead_days:30,moq:1,pack_size:1});
+ const o=await send(page,'/purchase-orders',{supplier_id:s.id,sku_id:sku.id,quantity:30,unit_cost:'20',expected_on:'2030-03-01'});
+ const patch=async(data)=>{const r=await page.request.patch('/api/purchase-orders/'+o.id,{data,headers:{Origin:origin}});expect(r.ok(),await r.text()).toBe(true);};
+ await patch({version:1,action:'approve'});await patch({version:2,action:'ship'});
+ await send(page,'/purchase-orders/'+o.id+'/receipt',{version:3,received:30,defective:0,expires_on:'2031-01-01',lot:'C'+id,close_order:true});
+ await page.goto('/finance/lot-costs');
+ const row=page.getByRole('listitem').filter({hasText:name});
+ await expect(row).toContainText('Не рассчитана');
+ await row.getByRole('button',{name:'Рассчитать'}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('textbox',{name:'Откуда закупочная цена'}).fill('Счёт '+id);
+ await dialog.getByRole('spinbutton',{name:'Сумма, ₽'}).fill('150');
+ await dialog.getByRole('textbox',{name:'Документ'}).fill('Счёт ТК '+id);
+ await dialog.getByRole('button',{name:'Добавить расход'}).click();
+ await dialog.getByRole('spinbutton',{name:'Сумма, ₽'}).nth(1).fill('10.01');
+ await dialog.getByRole('textbox',{name:'Документ'}).nth(1).fill('ДТ '+id);
+ await expect(dialog).toContainText('Себестоимость 25,33 ₽ за шт.');await expect(dialog).toContainText('выше закупки на 27 %');
+ await dialog.getByRole('button',{name:'Сохранить черновик'}).click();
+ await page.getByRole('button',{name:/^Черновики/}).click();
+ await expect(row).toContainText('Себестоимость 25,33 ₽ за шт.');
+ page.once('dialog',d=>d.accept());
+ await row.getByRole('button',{name:'Зафиксировать'}).click();
+ await page.getByRole('button',{name:/^Зафиксированы/}).click();
+ await expect(row).toContainText('Зафиксирована');
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});

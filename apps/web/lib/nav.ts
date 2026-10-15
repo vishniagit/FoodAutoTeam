@@ -35,6 +35,7 @@ export const routes:NavItem[] = [
   {href:'/finance/payouts',label:'Выплаты',permission:'finance.read'},
   {href:'/finance/expenses',label:'Расходы',permission:'finance.read'},
   {href:'/finance/cashflow',label:'Платежи',permission:'procurement.read'},
+  {href:'/finance/lot-costs',label:'Себестоимость партий',permission:'finance.read'},
   {href:'/team/workload',label:'Нагрузка',permission:'tasks.read'},
   {href:'/team/processes',label:'Процессы',permission:'tasks.read'},
   {href:'/team/knowledge',label:'База знаний',permission:'tasks.read'},
