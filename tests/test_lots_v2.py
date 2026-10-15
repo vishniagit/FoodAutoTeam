@@ -35,7 +35,8 @@ def test_lot_soon_quarantine_and_write_off(client):
     assert client.patch('/inventory/disposals/'+d['id'],json={'version':d['version'],'action':'execute','reason':'Уничтожено','execution_reference':'Акт 7'}).status_code==200
     lot=next(i for i in screen(client)['items'] if i['id']==lot['id'])
     assert lot['remaining']==13 and lot['disposals'][0]['status']=='executed'
-    login(client,'logistician');d=screen(client);assert d['can']=={'write':True,'approve':False}
+    assert lot['cost'] is None and screen(client)['can']['costs']
+    login(client,'logistician');d=screen(client);assert d['can']=={'write':True,'approve':False,'costs':False} and all(i['cost'] is None for i in d['items'])
     login(client,'designer');assert client.get('/v2/supply/lots').status_code==403
 
 

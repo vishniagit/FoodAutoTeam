@@ -9,8 +9,8 @@ import styles from './Suppliers.module.css';
 import own from './Lots.module.css';
 type Disposal={id:string;version:number;reference:string;quantity:number;reason:string;way:string;status:string;status_name:string;actions:('approve'|'reject'|'execute')[]};
 type Lot={id:string;version:number;lot:string;state:'ok'|'soon'|'expired'|'quarantine'|'empty';sku_id:string;sku_name:string;sku_code:string;supplier:string;order_id:string;received_on:string;
- received:number;defective:number;remaining:number;expires_on:string;days_left:number;life_left:number;quarantine_reason:string;note:string;actions:('quarantine'|'release'|'dispose')[];disposals:Disposal[]};
-type Data={items:Lot[];summary:{soon:number;expired:number;quarantine:number;ok:number;pending:number};soon_days:number;today:string;can:{write:boolean;approve:boolean}};
+ received:number;defective:number;remaining:number;expires_on:string;days_left:number;life_left:number;quarantine_reason:string;note:string;cost:{unit:string;status:string}|null;actions:('quarantine'|'release'|'dispose')[];disposals:Disposal[]};
+type Data={items:Lot[];summary:{soon:number;expired:number;quarantine:number;ok:number;pending:number};soon_days:number;today:string;can:{write:boolean;approve:boolean;costs:boolean}};
 type Ask={lot:Lot;kind:'quarantine'|'release'|'dispose'}|{lot:Lot;disposal:Disposal;kind:'approve'|'reject'|'execute'};
 const STATE:Record<Lot['state'],[string,'neutral'|'warning'|'success'|'error']>={ok:['В запасе','success'],soon:['Скоро истекает','warning'],expired:['Срок истёк','error'],quarantine:['Карантин','error'],empty:['Закончилась','neutral']};
 const day=(x:string)=>new Date(x+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'});
@@ -43,7 +43,7 @@ export function Lots({lot,disposal}:{lot?:string;disposal?:string}={}){const cli
    <small className={list.meta}><span>Партия {l.lot}</span><span>{l.sku_code}</span><Link href={'/supply/orders/'+l.order_id}>{l.supplier}</Link><span>Принята {day(l.received_on)}</span></small>
    <div className={own.life}><div className={own.bar} data-state={l.state} role="img" aria-label={`Осталось ${l.life_left} % срока годности`}><span style={{width:l.life_left+'%'}}/></div>
     <small>Годен до {day(l.expires_on)} · {left(l.days_left)} · {l.life_left} % срока</small></div>
-   <small className={own.counts}><span>Остаток <b>{l.remaining}</b> из {l.received}</span>{l.defective>0&&<span>Брак при приёмке <b>{l.defective}</b></span>}</small>
+   <small className={own.counts}><span>Остаток <b>{l.remaining}</b> из {l.received}</span>{l.defective>0&&<span>Брак при приёмке <b>{l.defective}</b></span>}{d.can.costs&&<Link href="/finance/lot-costs">{l.cost?`Себестоимость ${Number(l.cost.unit).toLocaleString('ru-RU',{minimumFractionDigits:2})} ₽/шт.${l.cost.status==='draft'?' (черновик)':''}`:'Себестоимость не рассчитана'}</Link>}</small>
    {l.quarantine_reason&&<p className={own.warn}>Карантин: {l.quarantine_reason}</p>}
    {l.disposals.length>0&&<ul className={styles.history}>{l.disposals.map(x=><li key={x.id}><b>{x.reference}</b> · {x.way.toLowerCase()} {x.quantity} шт. · {x.status_name} · {x.reason}
     {x.actions.map(a=><button key={a} type="button" className={own.link} onClick={()=>setAsk({lot:l,disposal:x,kind:a})}>{{approve:'согласовать',reject:'отклонить',execute:'провести'}[a]}</button>)}</li>)}</ul>}

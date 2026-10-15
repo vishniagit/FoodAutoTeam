@@ -872,6 +872,10 @@ test('lot costs: delivery and duty make the unit cost, draft then fixed',async({
  await row.getByRole('button',{name:'Зафиксировать'}).click();
  await page.getByRole('button',{name:/^Зафиксированы/}).click();
  await expect(row).toContainText('Зафиксирована');
+ await page.goto('/supply/lots');
+ await page.getByRole('button',{name:/^Все/}).click();
+ await page.getByRole('searchbox',{name:'Поиск партии'}).fill(id);
+ await expect(page.getByRole('listitem').filter({hasText:name})).toContainText('Себестоимость 25,33 ₽/шт.');
  await noScroll(page);
  expect(errors).toEqual([]);
 });

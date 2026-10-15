@@ -7,6 +7,7 @@ from ..workspace_models import PurchaseOrder as Order, Receipt, Supplier
 from ..disposal_models import InventoryDisposal as Disposal
 from ..security import permissions
 from .recurring_v2 import today
+from ..cost_models import LotCost
 
 SOON = 30
 DISPOSAL = {'pending': 'Ждёт согласования', 'approved': 'Согласовано, ждёт проведения', 'executed': 'Списано', 'rejected': 'Отклонено'}
@@ -30,6 +31,7 @@ def listing(db, user):
     for d in db.scalars(select(Disposal).where(Disposal.tenant_id == tenant).order_by(Disposal.created_at.desc())):
         disposals.setdefault(d.receipt_id, []).append(d)
     manager = bool(set(user['roles']) & {'head', 'admin'})
+    costs = {c.receipt_id: c for c in db.scalars(select(LotCost).where(LotCost.tenant_id == tenant))} if 'finance.read' in perms else {}
     write = 'procurement.write' in perms
     items = []
     for lot, order, sku in rows:
@@ -46,6 +48,7 @@ def listing(db, user):
                       'received': lot.received, 'defective': lot.defective, 'remaining': lot.remaining, 'expires_on': lot.expires_on.isoformat(),
                       'days_left': left, 'life_left': max(0, min(100, round(left*100/life))) if life > 0 else 0,
                       'quarantine_reason': lot.quarantine_reason if lot.quarantined else '', 'note': lot.note, 'actions': actions,
+                      'cost': {'unit': str(costs[lot.id].unit_cost), 'status': costs[lot.id].status} if lot.id in costs else None,
                       'disposals': [{'id': d.id, 'version': d.version, 'reference': d.reference, 'quantity': d.quantity, 'reason': d.reason,
                                      'way': WAY.get(d.disposition, d.disposition), 'status': d.status, 'status_name': DISPOSAL.get(d.status, d.status),
                                      'actions': (['approve', 'reject'] if d.status == 'pending' else ['execute', 'reject'] if d.status == 'approved' else []) if manager and write else []}
@@ -54,4 +57,4 @@ def listing(db, user):
     units = lambda k: sum(i['remaining'] for i in live if i['state'] == k)
     return {'items': items, 'summary': {'soon': units('soon'), 'expired': units('expired'), 'quarantine': units('quarantine'), 'ok': units('ok'),
             'pending': sum(1 for i in items for d in i['disposals'] if d['status'] in ('pending', 'approved'))},
-            'soon_days': SOON, 'today': day.isoformat(), 'can': {'write': write, 'approve': manager and write}}
+            'soon_days': SOON, 'today': day.isoformat(), 'can': {'write': write, 'approve': manager and write, 'costs': 'finance.read' in perms}}
