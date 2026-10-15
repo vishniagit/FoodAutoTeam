@@ -23,18 +23,19 @@ export function unquoted(text:string,deviations:{source_quote:string}[]){return 
 export function ordered<T extends {severe:boolean;clause:Clause}>(items:T[]){const order=Object.keys(CLAUSES);return [...items].sort((a,b)=>Number(b.severe)-Number(a.severe)||order.indexOf(a.clause)-order.indexOf(b.clause));}
 type Ask={kind:'edit';contract:Contract|null}|{kind:'submit'|'approve'|'reject'|'sign';contract:Contract};
 /** Contracts with suppliers: key terms, remarks to the text, approval and signing. */
-export function Contracts({supplier}:{supplier?:string}){const user=useSession(),client=useQueryClient();const [view,setView]=useState('open');const [ask,setAsk]=useState<Ask|null>(null);
+export function Contracts({supplier,contract}:{supplier?:string;contract?:string}){const user=useSession(),client=useQueryClient();const [view,setView]=useState(contract?'all':'open');const [ask,setAsk]=useState<Ask|null>(null);
  const query=useQuery({queryKey:['contracts'],queryFn:()=>api<Contract[]>('/contracts')});
  const suppliers=useQuery({queryKey:['contract-suppliers'],queryFn:()=>api<Supplier[]>('/suppliers')});
  const write=user.permissions.includes('suppliers.write'),manager=user.roles.some(r=>r==='head'||r==='admin');
  const header=<EntityHeader title="Договоры с поставщиками" description="Ключевые условия, замечания к тексту, согласование и подписание" action={write?<Button onClick={()=>setAsk({kind:'edit',contract:null})}>Новый договор</Button>:undefined}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
- const all=query.data.filter(c=>!supplier||c.supplier_id===supplier);
+ const all=query.data.filter(c=>(!supplier||c.supplier_id===supplier)&&(!contract||c.id===contract));
  const groups:[string,string,(c:Contract)=>boolean][]=[['open','В работе',c=>c.status!=='signed'],['signed','Подписанные',c=>c.status==='signed'],['all','Все',()=>true]];
  const shown=all.filter(groups.find(g=>g[0]===view)![2]);
  const name=supplier?suppliers.data?.find(s=>s.id===supplier)?.name??all[0]?.supplier_name:null;
  return <>{header}
+  {contract&&<p className="fat-muted">Показан договор из задачи · <Link href="/supply/contracts">все договоры</Link></p>}
   {supplier&&<p className="fat-muted">Только поставщик «{name??'—'}» · <Link href="/supply/contracts">все договоры</Link> · <Link href={'/supply/suppliers/'+supplier}>карточка поставщика</Link></p>}
   <div className="fat-chips" role="group" aria-label="Договоры">{groups.map(([k,label,f])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {all.filter(f).length}</button>)}</div>
   <p className="fat-muted">Закупщик вносит текст договора и выписывает ключевые условия, отмечает спорные места цитатой из текста. Руководитель согласует и фиксирует подписание — тогда поставщика можно перевести в работу.</p>

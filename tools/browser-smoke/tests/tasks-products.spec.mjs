@@ -719,3 +719,22 @@ test('audit log: an action appears in words, filters by area and search',async({
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('task link to a lot: only that lot is shown, with a way back to all',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),name='Творог '+id;
+ const sku=await send(page,'/catalog',{code:'T'+id,name,category:'Молочное',brand:'',price:'100',cost:'40',channels:[]});
+ const s=await send(page,'/suppliers',{name:'Ферма '+id,country:'Россия',lead_days:3,moq:1,pack_size:1});
+ const o=await send(page,'/purchase-orders',{supplier_id:s.id,sku_id:sku.id,quantity:5,unit_cost:'30',expected_on:'2030-03-01'});
+ const patch=async(data)=>{const r=await page.request.patch('/api/purchase-orders/'+o.id,{data,headers:{Origin:origin}});expect(r.ok(),await r.text()).toBe(true);};
+ await patch({version:1,action:'approve'});await patch({version:2,action:'ship'});
+ await send(page,'/purchase-orders/'+o.id+'/receipt',{version:3,received:5,defective:0,expires_on:'2031-01-01',lot:'F'+id,close_order:true});
+ const lots=await (await page.request.get('/api/v2/supply/lots')).json();const lot=lots.items.find(l=>l.lot==='F'+id);
+ await page.goto('/supply/lots?lot='+lot.id);
+ await expect(page.getByText('Показана одна партия из задачи')).toBeVisible();
+ await expect(page.getByRole('listitem').filter({hasText:'Партия F'+id})).toHaveCount(1);
+ await expect(page.getByRole('listitem').filter({hasText:'Партия '}).filter({hasNotText:'F'+id})).toHaveCount(0);
+ await page.getByRole('link',{name:'все партии'}).click();
+ await expect(page).toHaveURL(/\/supply\/lots$/);
+ expect(errors).toEqual([]);
+});
