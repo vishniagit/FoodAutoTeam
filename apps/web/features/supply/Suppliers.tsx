@@ -34,7 +34,7 @@ export function Suppliers({focus}:{focus?:string}={}){const client=useQueryClien
    <div className={list.body}>
     <div className={list.head}>{focus?<strong>{s.name}</strong>:<Link href={'/supply/suppliers/'+s.id}><strong>{s.name}</strong></Link>}<Badge tone={TONE[s.status]??'neutral'}>{s.status_label}</Badge></div>
     <small className={list.meta}><span>{s.country}</span><span>Срок поставки {s.lead_days} дн.</span><span>Мин. партия {s.moq} шт.</span><span>Кратность {s.pack_size}</span>
-     <span>{s.quality?`Годных при приёмке ${s.quality} % из ${s.received} шт.`:'Приёмок ещё не было'}</span>{s.contract&&<span>Договор: {s.contract}</span>}</small>
+     <span>{s.quality?`Годных при приёмке ${s.quality} % из ${s.received} шт.`:'Приёмок ещё не было'}</span><Link href={'/supply/contracts?supplier='+s.id}>{s.contract?'Договор: '+s.contract:'Договоры'}</Link></small>
     <small className={list.meta}>
      <span>Предложений: {s.quotes.length}</span>
      {d.can.samples?<Link href="/products/samples">Образцы: в работе {s.samples.open}, принято {s.samples.accepted}</Link>:<span>Образцы: в работе {s.samples.open}, принято {s.samples.accepted}</span>}

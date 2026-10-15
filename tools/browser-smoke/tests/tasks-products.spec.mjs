@@ -633,3 +633,43 @@ test('quality documents: product without a document gets a declaration and becom
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('contracts: draft with a remark, review, approval and signing activate the supplier',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),maker='Фабрика договоров '+id;
+ const s=await send(page,'/suppliers',{name:maker,country:'Россия',lead_days:9,moq:1,pack_size:1});
+ for(const status of ['rfq','quoted','samples','evaluation','contract']){const list=await (await page.request.get('/api/suppliers')).json();const me=list.find(x=>x.id===s.id);
+  const r=await page.request.patch('/api/suppliers/'+s.id,{data:{version:me.version,status},headers:{Origin:origin}});expect(r.ok(),await r.text()).toBe(true);}
+ await page.goto('/supply/contracts?supplier='+s.id);
+ await expect(page.getByText('Только поставщик «'+maker+'»')).toBeVisible();
+ await page.getByRole('button',{name:'Новый договор',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('textbox',{name:'Номер'}).fill('Д-'+id);
+ await dialog.getByRole('textbox',{name:'Название'}).fill('Договор поставки');
+ await dialog.getByRole('textbox',{name:'Текст договора'}).fill('1. Оплата: 100% предоплата. 2. Приёмка по количеству в день поставки. 3. Неустойка 0,1% в день. 4. Поставка в течение 30 дней.');
+ for(const [k,t] of [['Оплата','Предоплата полностью'],['Качество и приёмка','Приёмка в день поставки'],['Ответственность','0,1% в день'],['Поставка','30 дней']])await dialog.getByRole('textbox',{name:k,exact:true}).fill(t);
+ await dialog.getByRole('button',{name:'Добавить замечание'}).click();
+ await dialog.getByRole('textbox',{name:'Цитата из текста'}).fill('100% постоплата');
+ await expect(dialog).toContainText('Такой фразы нет в тексте договора');
+ await dialog.getByRole('textbox',{name:'Цитата из текста'}).fill('100% предоплата');
+ await dialog.getByRole('textbox',{name:'Что не так'}).fill('Хотим 50/50');
+ await dialog.getByRole('checkbox',{name:'Серьёзное'}).check();
+ await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();
+ const row=page.getByRole('listitem').filter({hasText:'Д-'+id});
+ await expect(row).toContainText('Серьёзных замечаний: 1');
+ await row.getByRole('button',{name:'На согласование'}).click();
+ await dialog.getByRole('button',{name:'Отправить',exact:true}).click();
+ await row.getByRole('button',{name:'Согласовать',exact:true}).click();
+ await expect(dialog).toContainText('серьёзные замечания');
+ await dialog.getByRole('button',{name:'Согласовать',exact:true}).click();
+ await row.getByRole('button',{name:'Подписан',exact:true}).click();
+ await dialog.getByRole('textbox',{name:'Реквизиты подписанного'}).fill('Скан Д-'+id);
+ await expect(dialog.getByRole('checkbox',{name:'Перевести поставщика в работу'})).toBeChecked();
+ await dialog.getByRole('button',{name:'Зафиксировать подписание'}).click();
+ await page.getByRole('button',{name:/^Подписанные/}).click();
+ await expect(row).toContainText('Подписан');
+ await page.goto('/supply/suppliers/'+s.id);
+ await expect(page.getByText('Работаем')).toBeVisible();
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});

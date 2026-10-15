@@ -18,3 +18,15 @@
 .counts b{color:var(--fat-text);font-weight:600;}
 .warn{margin:0;padding:8px 12px;border-radius:10px;background:#fdecea;color:#8c2318;font-size:13px;}
 .link{background:none;border:0;padding:0 0 0 8px;font:inherit;color:var(--fat-primary);text-decoration:underline;cursor:pointer;}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:6px 16px;margin:4px 0 0;}
+.terms div{display:grid;gap:1px;min-width:0;}
+.terms dt{font-size:11px;color:var(--fat-muted);}
+.terms dd{margin:0;font-size:13px;white-space:pre-line;overflow-wrap:anywhere;}
+.bad{color:#a3261c;}
+.text{margin:6px 0;font-size:13px;white-space:pre-line;max-height:260px;overflow:auto;background:var(--fat-bg);border-radius:8px;padding:8px 10px;}
+.form{display:grid;gap:12px;}
+.part{display:grid;gap:8px;border:1px solid var(--fat-border);border-radius:12px;padding:10px 12px;margin:0;}
+.part legend{font-size:13px;color:var(--fat-muted);padding:0 4px;}
+.dev{display:grid;gap:8px;padding:8px 0;border-bottom:1px dashed var(--fat-border);}
+.check{display:flex!important;align-items:center;gap:8px;font-size:14px;}
+.check input{width:16px;height:16px;padding:0;flex:none;}
