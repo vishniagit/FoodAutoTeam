@@ -33,6 +33,6 @@ describe('WB funnel',()=>{
   expect(pick(items,'order').map(i=>i.id)).toEqual(['b']);
   expect(pick(items,'worse').map(i=>i.id)).toEqual(['c']);
   const rows=funnelRows([items[0]]);
-  expect(rows[1]).toEqual(['1','Зефир','100','100','10','10','4','40','4000','4,5','Редко кладут в корзину']);
+  expect(rows[1]).toEqual(['1','Зефир','100','100','10','10','4','40','4000','','4,5','Редко кладут в корзину']);
  });
 });

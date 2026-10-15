@@ -94,7 +94,7 @@ def test_funnel_overview_flags_cards_below_the_usual_conversion(client):
     login(client);d=client.get('/v2/sales/funnel').json()
     assert d['connected'] and d['period']['now']=={'start':'2026-10-08','end':'2026-10-14'} and d['unlinked']==0
     # Medians of the cards opened at least 100 times: to cart 20, 18, 5 → 18; to order 40, 11.1, 40 → 40.
-    assert d['norm']=={'to_cart':18.0,'to_order':40.0}
+    assert d['norm']=={'to_cart':18.0,'to_order':40.0,'ready_hours':None}
     flags={i['id']:i['flags'] for i in d['items']}
     assert flags[ids['125']]==['cart'] and flags[ids['124']]==['order'] and flags[ids['123']]==[] and flags[ids['126']]==[]
     assert d['totals']['now']['openCount']==3050 and d['totals']['before']['openCount']==4050

@@ -1,0 +1,159 @@
+"""Selling price and units by week, and what sales did after a price change.
+
+Prices come from the sales themselves, as on the price page: the seller
+price is the one the seller set (WB after the seller's discount), the buyer
+price is what the buyer paid after the marketplace's own discount. Weeks are
+full weeks ending yesterday.
+
+A price change is a step of at least 5 % in the seller price between the
+week before and the week after a change week; the change week itself mixes
+both prices and is left out of the comparison. The change week is the first week off a level that held the week before
+(within 3 %), and the new level must hold the week after too, so a one-week
+promotion is not a change. Units
+and revenue per week are compared over up to two weeks on each side. A
+change in the last week has no «after» yet and is listed as too early to
+judge. Products selling under 5 units a week before the change are left
+out: a few units either way read as huge swings.
+
+The whole marketplace moves too (season, its own promotions), so each change
+is set against the marketplace's revenue over the same weeks: the verdict is
+on the product's revenue relative to the marketplace — 5 % or more better or
+worse, or about the same. Promotions, ads and stock-outs of the product
+itself still move its sales, so this is a hint, not a proof.
+"""
+from datetime import timedelta
+from decimal import Decimal
+from sqlalchemy import select
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact
+from .money_v2 import catalog, PROVIDERS
+from .prices_v2 import ozon_units
+from .marketplace_reports import today as moscow_today
+
+WEEKS = 13
+STEP = Decimal('0.05')
+HOLD = Decimal('0.03')
+SIDE = 2
+MIN_UNITS = 5
+ZERO = Decimal(0)
+
+
+def weekly(db, tenant, until, weeks=WEEKS, sku_id=None):
+    """{(sku_id, provider): [[units, seller sum, buyer sum] per week]} for full weeks ending at until."""
+    start = until-timedelta(days=7*weeks-1)
+    accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+    offers, skus, _ = catalog(db, tenant)
+    out = {}
+    query = select(Fact.account_id, Fact.external_sku, Fact.day, Fact.quantity, Fact.raw).where(
+        Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.day >= start, Fact.day <= until)
+    if sku_id:
+        query = query.where(Fact.external_sku.in_([e for (a, e), o in offers.items() if o.sku_id == sku_id] or ['']))
+    for account_id, external, day, quantity, raw in db.execute(query):
+        account, offer = accounts.get(account_id), offers.get((account_id, external))
+        if not account or not offer or offer.sku_id not in skus: continue
+        raw = raw or {}
+        if account.provider == 'wb':
+            units = abs(quantity or 0) or 1
+            seller = abs(Decimal(str(raw.get('priceWithDisc') or 0)))*units
+            buyer = abs(Decimal(str(raw.get('finishedPrice') or 0)))*units
+        else:
+            units, seller, buyer, _ = ozon_units(raw, external)
+        if not units or not seller: continue
+        week = out.setdefault((offer.sku_id, account.provider), [[0, ZERO, ZERO] for _ in range(weeks)])[(day-start).days//7]
+        week[0] += units; week[1] += seller; week[2] += buyer
+    return out, start
+
+
+def series(weeks, start):
+    """Weeks for people: dates, units and average prices (None without sales)."""
+    out = []
+    for i, (units, seller, buyer) in enumerate(weeks):
+        begin = start+timedelta(days=7*i)
+        out.append({'start': str(begin), 'end': str(begin+timedelta(days=6)), 'units': units,
+                    'seller': str((seller/units).quantize(Decimal('1'))) if units else None,
+                    'buyer': str((buyer/units).quantize(Decimal('1'))) if units and buyer else None})
+    return out
+
+
+def mean(values):
+    values = [v for v in values if v is not None]
+    return sum(values, ZERO)/len(values) if values else None
+
+
+def changes(weeks):
+    """Price steps in one product's weeks: (week, before, after, units and revenue per week on each side)."""
+    price = [(s/u) if u else None for u, s, _ in weeks]
+    found, w, n = [], 1, len(weeks)
+    held = lambda a, b: a is not None and b is not None and abs(a/b-1) <= HOLD
+    while w < n:
+        before, now = price[w-1], price[w]
+        last = w+1 >= n
+        after = now if last else price[w+1]
+        # The change week is the first one off a level that held the week before;
+        # the new level is the next week's and must hold a week too (no promotions).
+        if (before is None or now is None or after is None or held(now, before) or abs(after/before-1) < STEP
+                or (w >= 2 and price[w-2] is not None and not held(price[w-2], before))
+                or (w+2 < n and price[w+2] is not None and not held(price[w+2], after))):
+            w += 1; continue
+        # Weeks without sales count as zero on both sides.
+        side = list(range(max(0, w-SIDE), w))
+        later = [] if last else list(range(w+1, min(n, w+1+SIDE)))
+        units = lambda idx: mean([Decimal(weeks[i][0]) for i in idx])
+        revenue = lambda idx: mean([weeks[i][1] for i in idx])
+        found.append({'week': w, 'before': before, 'after': after, 'pending': last, 'side': side, 'later': later,
+                      'units_before': units(side), 'units_after': units(later) if later else None,
+                      'revenue_before': revenue(side), 'revenue_after': revenue(later) if later else None})
+        w += 2
+    return found
+
+
+def change(after, before):
+    return round(float((after-before)*100/before), 1) if after is not None and before else None
+
+
+def relative(own, market):
+    """The product's change against the marketplace's, in percent: +10 % while the marketplace fell 10 % is +22 %."""
+    if own is None or market is None or market <= -100: return None
+    return round(((100+own)/(100+market)-1)*100, 1)
+
+
+def verdict(c, versus):
+    """What the change did: revenue against the marketplace 5 % or more better or worse, or about the same."""
+    if c['pending'] or versus is None: return 'early'
+    return 'better' if versus >= 5 else 'worse' if versus <= -5 else 'same'
+
+
+def report(db, user, sku_id=None):
+    tenant = user['tenant_id']
+    until = moscow_today()-timedelta(days=1)
+    data, start = weekly(db, tenant, until, sku_id=sku_id)
+    _, skus, photos = catalog(db, tenant)
+    # The marketplace's revenue per week, from every product (not only the one asked for).
+    market = {}
+    for (_, provider), weeks in (weekly(db, tenant, until)[0] if sku_id else data).items():
+        total = market.setdefault(provider, [ZERO]*WEEKS)
+        for i, w in enumerate(weeks): total[i] += w[1]
+    items = []
+    for (sku, provider), weeks in data.items():
+        s = skus[sku]
+        for c in changes(weeks):
+            if c['units_before'] is None or c['units_before'] < MIN_UNITS: continue
+            m = market[provider]
+            ours = change(c['revenue_after'], c['revenue_before'])
+            theirs = change(mean([m[i] for i in c['later']]), mean([m[i] for i in c['side']])) if c['later'] else None
+            versus = relative(ours, theirs)
+            begin = start+timedelta(days=7*c['week'])
+            q = lambda v: str(v.quantize(Decimal('1'))) if v is not None else None
+            items.append({'id': sku, 'code': s.code, 'name': s.name, 'photo_url': photos.get(sku), 'provider': provider,
+                          'channel': PROVIDERS.get(provider, provider), 'week': str(begin), 'week_end': str(begin+timedelta(days=6)),
+                          'price_before': q(c['before']), 'price_after': q(c['after']), 'price_change': change(c['after'], c['before']),
+                          'units_before': str(c['units_before'].quantize(Decimal('.1'))) if c['units_before'] is not None else None,
+                          'units_after': str(c['units_after'].quantize(Decimal('.1'))) if c['units_after'] is not None else None,
+                          'units_change': change(c['units_after'], c['units_before']),
+                          'revenue_before': q(c['revenue_before']), 'revenue_after': q(c['revenue_after']),
+                          'revenue_change': ours, 'market_change': theirs, 'versus_market': versus, 'verdict': verdict(c, versus)})
+    items.sort(key=lambda i: (i['week'], i['name'], i['provider']), reverse=True)
+    out = {'since': str(start), 'until': str(until), 'weeks': WEEKS, 'step': int(STEP*100), 'min_units': MIN_UNITS, 'items': items,
+           'counts': {v: sum(1 for i in items if i['verdict'] == v) for v in ('better', 'same', 'worse', 'early')}}
+    if sku_id:
+        out['series'] = [{'provider': p, 'channel': PROVIDERS.get(p, p), 'weeks': series(w, start)} for (s, p), w in sorted(data.items(), key=lambda kv: kv[0][1]) if s == sku_id]
+    return out

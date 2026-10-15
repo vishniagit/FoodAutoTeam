@@ -1194,3 +1194,19 @@ test('Ozon problem stock and WB funnel: open from the tabs, empty states read we
  const stuck=await (await page.request.get('/api/v2/supply/stuck')).json();expect(typeof stuck.connected).toBe('boolean');
  expect(errors).toEqual([]);
 });
+
+test('price and sales: opens from the sales tabs, empty state reads well, product sales tab still works',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/sales/funnel');
+ await page.getByRole('link',{name:'Цена и продажи'}).first().click();
+ await expect(page).toHaveURL(/\/sales\/price-effect$/);
+ await expect(page.getByRole('heading',{name:'Цена и продажи',level:1})).toBeVisible();
+ await expect(page.locator('main')).toContainText(/Изменений цены не найдено|Изменения ·/);
+ await noScroll(page);
+ const p=(await (await page.request.get('/api/v2/products')).json()).items[0];
+ await page.goto('/products/'+p.id+'/sales');
+ await expect(page.getByRole('heading',{name:'Место в продажах · 90 дней'})).toBeVisible();
+ await expect(page.locator('main')).not.toContainText('Не удалось');
+ expect((await page.request.get('/api/v2/sales/price-effect?sku=nope')).status()).toBe(404);
+ expect(errors).toEqual([]);
+});

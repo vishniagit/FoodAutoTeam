@@ -894,6 +894,12 @@ def sales_funnel(user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import funnel_v2
     return funnel_v2.overview(db,user)
 
+@router.get('/sales/price-effect')
+def sales_price_effect(sku:str|None=Query(None,max_length=128),user=Depends(require('sales.read')),db=Depends(db_session)):
+    from ..services import price_effect_v2
+    if sku and not db.scalar(select(SKU.id).where(SKU.tenant_id==user['tenant_id'],SKU.id==sku)):raise HTTPException(404,'Товар не найден')
+    return price_effect_v2.report(db,user,sku)
+
 @router.get('/supply/stuck')
 def supply_stuck(user=Depends(require('catalog.read')),db=Depends(db_session)):
     from ..services import stuck_v2

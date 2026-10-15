@@ -28,6 +28,7 @@ export const routes:NavItem[] = [
   {href:'/sales/abc',label:'ABC-анализ',permission:'marketplace_reports.read'},
   {href:'/sales/geo',label:'География продаж',permission:'marketplace_reports.read'},
   {href:'/sales/funnel',label:'Воронка WB',permission:'sales.read'},
+  {href:'/sales/price-effect',label:'Цена и продажи',permission:'sales.read'},
   {href:'/sales/clients',label:'Клиенты и сделки',permission:'crm.read'},
   {href:'/supply/orders',label:'Заказы поставщикам',permission:'procurement.read'},
   {href:'/supply/stock',label:'Остатки по складам',permission:'catalog.read'},

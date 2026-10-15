@@ -11,15 +11,18 @@ import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {change,Delta} from './Sales';
 import {download,decimal} from '../../lib/csv';
-export type Step={openCount:number;cartCount:number;orderCount:number;orderSum:number;buyoutCount:number;to_cart:number|null;to_order:number|null};
+export type Step={openCount:number;cartCount:number;orderCount:number;orderSum:number;buyoutCount:number;to_cart:number|null;to_order:number|null;ready_hours?:number};
 type Period={start:string;end:string}|null|undefined;
-export type Flag='cart'|'order';
+export type Flag='cart'|'order'|'delivery';
 export type FunnelItem={id:string;code:string;name:string;photo_url:string|null;rating:number|null;now:Step;before:Step;flags:Flag[];causes:string[]};
-export type Funnel={connected:boolean;period:{now:Period;before:Period}|null;min_opens:number;norm:{to_cart:number|null;to_order:number|null};totals:{now:Step;before:Step};unlinked:number;items:FunnelItem[]};
+export type Funnel={connected:boolean;period:{now:Period;before:Period}|null;min_opens:number;norm:{to_cart:number|null;to_order:number|null;ready_hours?:number|null};totals:{now:Step;before:Step};unlinked:number;items:FunnelItem[]};
 export const FLAG:Record<Flag,{name:string;why:string}>={
  cart:{name:'Редко кладут в корзину',why:'Карточку открывают, но не выбирают: сравните цену, главное фото и отзывы с соседями в поиске.'},
- order:{name:'Редко заказывают из корзины',why:'Товар отложили, но не купили: проверьте цену со скидкой в корзине и срок доставки.'}};
-const FILTERS:[string,string][]=[['','Все'],['cart',FLAG.cart.name],['order',FLAG.order.name],['worse','Хуже прошлой недели']];
+ order:{name:'Редко заказывают из корзины',why:'Товар отложили, но не купили: проверьте цену со скидкой в корзине и срок доставки.'},
+ delivery:{name:'Долгая доставка',why:'Заказ идёт до пункта выдачи заметно дольше обычного — часто это значит, что его везут со своего склада или с далёкого склада WB. Покупатель видит срок до заказа, и долгий срок отпугивает.'}};
+const FILTERS:[string,string][]=[['','Все'],['cart',FLAG.cart.name],['order',FLAG.order.name],['delivery',FLAG.delivery.name],['worse','Хуже прошлой недели']];
+/** Delivery time in words: 58 → «2 дн. 10 ч»; none when WB did not say. */
+export function ready(hours?:number|null){if(!hours)return '—';const d=Math.floor(hours/24),h=hours%24;return (d?d+' дн.':'')+(d&&h?' ':'')+(h?h+' ч':'');}
 /** A conversion, in Russian: 12.3 → «12,3 %»; none when there was nothing to convert. */
 export const pct=(v:number|null)=>v===null?'—':String(v).replace('.',',')+' %';
 /** Change of a conversion in percentage points: «+2,1 п.п.»; null when either week has none. */
@@ -28,8 +31,8 @@ const day=(v:string)=>new Date(v+'T00:00:00').toLocaleDateString('ru-RU',{day:'n
 /** «8–14 окт.» for a WB funnel period. */
 export const span=(p:Period)=>p?day(p.start)+' – '+day(p.end):'';
 /** The table as CSV rows. */
-export function funnelRows(items:FunnelItem[]){return [['Артикул','Товар','Открыли карточку','Открыли неделей раньше','В корзину, шт.','Конверсия в корзину, %','Заказы, шт.','Конверсия корзины в заказ, %','Заказано на, ₽','Рейтинг','Что не так'],
- ...items.map(i=>[i.code,i.name,String(i.now.openCount),String(i.before.openCount),String(i.now.cartCount),i.now.to_cart===null?'':decimal(i.now.to_cart),String(i.now.orderCount),i.now.to_order===null?'':decimal(i.now.to_order),String(i.now.orderSum),i.rating===null?'':decimal(i.rating),[...i.flags.map(f=>FLAG[f].name),...i.causes].join('; ')])];}
+export function funnelRows(items:FunnelItem[]){return [['Артикул','Товар','Открыли карточку','Открыли неделей раньше','В корзину, шт.','Конверсия в корзину, %','Заказы, шт.','Конверсия корзины в заказ, %','Заказано на, ₽','Доставка, часов','Рейтинг','Что не так'],
+ ...items.map(i=>[i.code,i.name,String(i.now.openCount),String(i.before.openCount),String(i.now.cartCount),i.now.to_cart===null?'':decimal(i.now.to_cart),String(i.now.orderCount),i.now.to_order===null?'':decimal(i.now.to_order),String(i.now.orderSum),i.now.ready_hours?String(i.now.ready_hours):'',i.rating===null?'':decimal(i.rating),[...i.flags.map(f=>FLAG[f].name),...i.causes].join('; ')])];}
 /** Which items a filter keeps. */
 export function pick(items:FunnelItem[],filter:string){return items.filter(i=>!filter||(filter==='worse'?i.causes.length>0:i.flags.includes(filter as Flag)));}
 function Trend({now,before}:{now:number|null;before:number|null}){const p=points(now,before);if(!p)return null;return <span className={'fat-delta'+(p.startsWith('−')?' fat-down':p.startsWith('+')?' fat-up':'')}>{p}</span>;}
@@ -53,19 +56,19 @@ export function SalesFunnel(){const user=useSession(),path=usePathname();const [
    <article className="fat-kpi"><span>Заказано на</span><strong>{money(t.now.orderSum)}</strong><small><Delta value={change(t.now.orderSum,t.before.orderSum)}/> к прошлой неделе</small></article>
   </div>
   {flagged.length>0&&<section className="fat-panel"><h2>Где теряются покупатели</h2>
-   <p className="fat-muted">Среди карточек, которые открыли хотя бы {d.min_opens} раз, обычно кладут в корзину {pct(d.norm.to_cart)} открывших, а заказывают {pct(d.norm.to_order)} положивших. Ниже — карточки заметно хуже этого.</p>
-   {(['cart','order'] as const).map(f=>{const list=flagged.filter(i=>i.flags.includes(f));return list.length>0&&<div key={f}><h3>{FLAG[f].name} · {list.length}</h3><p className="fat-muted">{FLAG[f].why}</p>
-    <ul className="fat-list fat-compact">{list.map(i=><li key={i.id}><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small>{f==='cart'?`${pct(i.now.to_cart)} в корзину при ${number(i.now.openCount)} открытиях`:`${pct(i.now.to_order)} из корзины в заказ · в корзине ${number(i.now.cartCount)} шт.`}</small></li>)}</ul></div>;})}
+   <p className="fat-muted">Среди карточек, которые открыли хотя бы {d.min_opens} раз, обычно кладут в корзину {pct(d.norm.to_cart)} открывших, а заказывают {pct(d.norm.to_order)} положивших{d.norm.ready_hours?`; заказ доходит до пункта выдачи за ${ready(d.norm.ready_hours)}`:''}. Ниже — карточки заметно хуже этого.</p>
+   {(['cart','order','delivery'] as const).map(f=>{const list=flagged.filter(i=>i.flags.includes(f));return list.length>0&&<div key={f}><h3>{FLAG[f].name} · {list.length}</h3><p className="fat-muted">{FLAG[f].why}</p>
+    <ul className="fat-list fat-compact">{list.map(i=><li key={i.id}><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small>{f==='cart'?`${pct(i.now.to_cart)} в корзину при ${number(i.now.openCount)} открытиях`:f==='order'?`${pct(i.now.to_order)} из корзины в заказ · в корзине ${number(i.now.cartCount)} шт.${i.flags.includes('delivery')?' · доставка '+ready(i.now.ready_hours):''}`:`доставка ${ready(i.now.ready_hours)} · из корзины в заказ ${pct(i.now.to_order)}`}</small></li>)}</ul></div>;})}
   </section>}
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Карточки · {shown.length}</h2><div className="fat-row"><div className="fat-chips" role="group" aria-label="Отбор">{FILTERS.map(([k,label])=><button key={k} className="fat-control" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{label}</button>)}</div>
     <Button variant="secondary" onClick={()=>download(`wb-funnel-${d.period?.now?.start??''}.csv`,funnelRows(shown))}>Скачать CSV</Button></div></div>
-   {shown.length?<div className="fat-table-wrap fat-borderless" tabIndex={0} role="region" aria-label="Воронка по карточкам"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th className="fat-num">Открыли</th><th className="fat-num">В корзину</th><th className="fat-num">Из корзины в заказ</th><th className="fat-num">Заказы</th><th className="fat-num">Заказано на</th></tr></thead>
+   {shown.length?<div className="fat-table-wrap fat-borderless" tabIndex={0} role="region" aria-label="Воронка по карточкам"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th className="fat-num">Открыли</th><th className="fat-num">В корзину</th><th className="fat-num">Из корзины в заказ</th><th className="fat-num">Заказы</th><th className="fat-num">Заказано на</th><th className="fat-num">Доставка</th></tr></thead>
    <tbody>{shown.map(i=><tr key={i.id}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small>{i.code}{i.rating!==null?' · рейтинг карточки '+String(i.rating).replace('.',',')+' из 10':''}</small>
      {(i.flags.length>0||i.causes.length>0)&&<div className="fat-row">{i.flags.map(f=><Badge key={f} tone="warning">{FLAG[f].name}</Badge>)}{i.causes.length>0&&<Badge tone="error">Хуже прошлой недели</Badge>}</div>}</div></div></td>
     <td className="fat-num" data-label="Открыли">{number(i.now.openCount)}<br/><Delta value={change(i.now.openCount,i.before.openCount)}/></td>
     <td className="fat-num" data-label="В корзину">{pct(i.now.to_cart)}<br/><Trend now={i.now.to_cart} before={i.before.to_cart}/></td>
     <td className="fat-num" data-label="Из корзины в заказ">{pct(i.now.to_order)}<br/><Trend now={i.now.to_order} before={i.before.to_order}/></td>
-    <td className="fat-num" data-label="Заказы">{number(i.now.orderCount)}</td><td className="fat-num" data-label="Заказано на">{money(i.now.orderSum)}</td></tr>)}</tbody></table></div>
+    <td className="fat-num" data-label="Заказы">{number(i.now.orderCount)}</td><td className="fat-num" data-label="Заказано на">{money(i.now.orderSum)}</td><td className="fat-num" data-label="Доставка">{ready(i.now.ready_hours)}</td></tr>)}</tbody></table></div>
    :<p className="fat-muted fat-pad">Под этот отбор карточек нет.</p>}</section>
-  <p className="fat-muted fat-footnote">По воронке Wildberries за последнюю полную неделю, как её считает WB: открытия карточки, добавления в корзину и заказы, не выкупы. «Хуже прошлой недели» — карточку открыли на 20 % реже или конверсия упала на пятую часть и больше. Выкупы здесь не сравниваются: WB досчитывает их ещё несколько дней после заказа.{d.unlinked>0?` Карточек WB без связи с товаром: ${d.unlinked} — их здесь нет.`:''}</p>
+  <p className="fat-muted fat-footnote">По воронке Wildberries за последнюю полную неделю, как её считает WB: открытия карточки, добавления в корзину и заказы, не выкупы. Доставка — сколько заказ идёт до пункта выдачи, по оценке WB. «Хуже прошлой недели» — карточку открыли на 20 % реже или конверсия упала на пятую часть и больше. Выкупы здесь не сравниваются: WB досчитывает их ещё несколько дней после заказа.{d.unlinked>0?` Карточек WB без связи с товаром: ${d.unlinked} — их здесь нет.`:''}</p>
  </>;}

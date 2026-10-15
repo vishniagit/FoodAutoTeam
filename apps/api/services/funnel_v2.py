@@ -26,6 +26,10 @@ def by_product(db, tenant):
         item['rating'] = (raw.get('product') or {}).get('productRating') or item['rating']
         for period, key in (('now', 'selected'), ('before', 'past')):
             for field in FIELDS: item[period][field] += Decimal(str((raw.get(key) or {}).get(field) or 0))
+            # Hours from order to the pickup point, as WB counts them; the slowest card counts.
+            ready = (raw.get(key) or {}).get('timeToReady') or {}
+            hours = (ready.get('days') or 0)*24+(ready.get('hours') or 0)
+            if hours: item[period]['ready_hours'] = max(item[period].get('ready_hours') or 0, hours)
     for item in result.values():
         for period in ('now', 'before'):
             p = item[period]
@@ -49,7 +53,16 @@ def causes(f):
         found.append(f'WB: в корзину кладут реже — {ru(before["to_cart"])} % → {ru(now["to_cart"])} % открытий (цена, фото, отзывы)')
     if now['to_order'] is not None and before['to_order'] and before['orderCount'] >= 10 and now['to_order'] <= before['to_order']*0.8:
         found.append(f'WB: из корзины заказывают реже — {ru(before["to_order"])} % → {ru(now["to_order"])} % (цена в корзине, срок доставки)')
+    slow, was = now.get('ready_hours') or 0, before.get('ready_hours') or 0
+    if was and slow >= 72 and slow >= was*1.3:
+        found.append(f'WB: доставка стала дольше — {hours(was)} → {hours(slow)} до пункта выдачи, покупатель видит этот срок до заказа')
     return found
+
+
+def hours(value):
+    """58 → «2 дн. 10 ч»."""
+    d, h = divmod(int(value), 24)
+    return ' '.join(p for p in (f'{d} дн.' if d else '', f'{h} ч' if h else '') if p)
 
 
 MIN_OPENS = 100
@@ -68,7 +81,9 @@ def overview(db, user):
     A card opened at least 100 times is compared with the median of such
     cards: adds to cart under 60 % of the median point at the card itself
     (price, photos, reviews), orders from cart under 60 % — at the price in
-    the cart or the delivery time. Causes are the week-on-week narrowing."""
+    the cart or the delivery time. Delivery half as long again as the median
+    (and three days or more) is flagged too. Causes are the week-on-week
+    narrowing."""
     from .money_v2 import catalog
     tenant = user['tenant_id']
     data = by_product(db, tenant)
@@ -82,7 +97,8 @@ def overview(db, user):
         if (f.account_id, f.external_sku) not in linked: unlinked += 1
     big = [f for f in data.values() if f['now']['openCount'] >= MIN_OPENS]
     norm = {'to_cart': median([f['now']['to_cart'] for f in big if f['now']['to_cart'] is not None]),
-            'to_order': median([f['now']['to_order'] for f in big if f['now']['to_order'] is not None and f['now']['cartCount'] >= 10])}
+            'to_order': median([f['now']['to_order'] for f in big if f['now']['to_order'] is not None and f['now']['cartCount'] >= 10]),
+            'ready_hours': median([f['now']['ready_hours'] for f in big if f['now'].get('ready_hours')])}
     items, totals = [], {p: dict.fromkeys(FIELDS, 0) for p in ('now', 'before')}
     for sku, f in data.items():
         s = skus.get(sku)
@@ -93,6 +109,7 @@ def overview(db, user):
         if now['openCount'] >= MIN_OPENS:
             if norm['to_cart'] and now['to_cart'] is not None and now['to_cart'] < norm['to_cart']*0.6: flags.append('cart')
             if norm['to_order'] and now['to_order'] is not None and now['cartCount'] >= 10 and now['to_order'] < norm['to_order']*0.6: flags.append('order')
+            if norm['ready_hours'] and (now.get('ready_hours') or 0) >= max(72, norm['ready_hours']*1.5): flags.append('delivery')
         items.append({'id': sku, 'code': s.code, 'name': s.name, 'photo_url': photos.get(sku), 'rating': f['rating'],
                       'now': now, 'before': f['before'], 'flags': flags, 'causes': causes(f)})
     for p in totals.values():
