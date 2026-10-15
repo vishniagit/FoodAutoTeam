@@ -16,7 +16,7 @@ judge. Products selling under 5 units a week before the change are left
 out: a few units either way read as huge swings.
 
 The whole marketplace moves too (season, its own promotions), so each change
-is set against the marketplace's revenue over the same weeks: the verdict is
+is set against the marketplace's revenue (all its sales) over the same weeks: the verdict is
 on the product's revenue relative to the marketplace — 5 % or more better or
 worse, or about the same. Promotions, ads and stock-outs of the product
 itself still move its sales, so this is a hint, not a proof. The buyer price on both sides shows whether buyers saw
@@ -24,7 +24,7 @@ the change: a marketplace discount can absorb a seller's rise.
 """
 from datetime import timedelta
 from decimal import Decimal
-from sqlalchemy import select
+from sqlalchemy import select, func
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact
 from .money_v2 import catalog, PROVIDERS
 from .prices_v2 import ozon_units
@@ -62,6 +62,17 @@ def weekly(db, tenant, until, weeks=WEEKS, sku_id=None):
         week = out.setdefault((offer.sku_id, account.provider), [[0, ZERO, ZERO] for _ in range(weeks)])[(day-start).days//7]
         week[0] += units; week[1] += seller; week[2] += buyer
     return out, start
+
+
+def market_weeks(db, tenant, start, until, weeks=WEEKS):
+    """{provider: [revenue per week]} of all sales on each marketplace, summed in the database."""
+    providers = {a.id: a.provider for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+    out = {}
+    for account_id, day, amount in db.execute(select(Fact.account_id, Fact.day, func.sum(func.abs(Fact.amount))).where(
+            Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.day >= start, Fact.day <= until).group_by(Fact.account_id, Fact.day)):
+        if account_id not in providers: continue
+        out.setdefault(providers[account_id], [ZERO]*weeks)[(day-start).days//7] += Decimal(str(amount or 0))
+    return out
 
 
 def series(weeks, start):
@@ -130,11 +141,8 @@ def report(db, user, sku_id=None):
     until = moscow_today()-timedelta(days=1)
     data, start = weekly(db, tenant, until, sku_id=sku_id)
     _, skus, photos = catalog(db, tenant)
-    # The marketplace's revenue per week, from every product (not only the one asked for).
-    market = {}
-    for (_, provider), weeks in (weekly(db, tenant, until)[0] if sku_id else data).items():
-        total = market.setdefault(provider, [ZERO]*WEEKS)
-        for i, w in enumerate(weeks): total[i] += w[1]
+    # The marketplace's revenue per week, from every sale on it (not only the product asked for).
+    market = market_weeks(db, tenant, start, until)
     items = []
     for (sku, provider), weeks in data.items():
         s = skus[sku]

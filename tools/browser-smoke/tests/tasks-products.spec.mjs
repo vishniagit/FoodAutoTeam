@@ -1238,3 +1238,18 @@ test('WB warehouse stock: opens from the supply tabs, period switches, product s
  expect((await page.request.get('/api/v2/supply/wb?days=10')).status()).toBe(422);
  expect(errors).toEqual([]);
 });
+
+test('main points of the week and product focus: open and read well without data',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/sales/month');
+ await page.getByRole('link',{name:'Главное за неделю'}).first().click();
+ await expect(page).toHaveURL(/\/sales\/focus$/);
+ await expect(page.getByRole('heading',{name:'Главное за неделю',level:1})).toBeVisible();
+ await expect(page.locator('main')).toContainText(/Собрано из экранов/);
+ await noScroll(page);
+ const p=(await (await page.request.get('/api/v2/products')).json()).items[0];
+ await page.goto('/products/'+p.id);
+ await expect(page.getByRole('heading',{name:'Что важно по товару'})).toBeVisible();
+ await expect(page.locator('main')).not.toContainText('Не удалось');
+ expect(errors).toEqual([]);
+});

@@ -15,6 +15,7 @@ import {ProductSales,ProductStock,ProductEconomics,ProductOverview} from './Prod
 import {ProductReach} from '../sales/ProductReach';
 import {ProductStuck} from '../supply/Stuck';
 import {ProductWb} from '../supply/WbStock';
+import {ProductFocus} from './ProductFocus';
 import {ProductPrice} from '../sales/PriceEffect';
 import {ProductContent,ProductDocuments} from './ProductContent';
 import {ProductSupply} from './ProductSupply';
@@ -26,7 +27,7 @@ export function ProductLayout({id,children}:{id:string;children:ReactNode}){cons
 }
 export function ProductTab({tab='overview'}:{tab?:string}){const p=useProduct(),period=usePeriod();const supported=['data','channels','sales','stock','history'].includes(tab);const query=useQuery({queryKey:['product-tab',p.id,tab,period],queryFn:()=>api<unknown>('/v2/products/'+p.id+'/'+tab+'?'+period.replace(/^&/,'')),enabled:supported});
  if(tab==='economics')return <ProductEconomics id={p.id}/>;
- if(tab==='overview')return <ProductOverview p={p}/>;
+ if(tab==='overview')return <><ProductFocus id={p.id}/><ProductOverview p={p}/></>;
  if(tab==='content')return <ProductContent id={p.id}/>;
  if(tab==='documents')return <ProductDocuments id={p.id}/>;
  if(tab==='supply')return <ProductSupply id={p.id}/>;

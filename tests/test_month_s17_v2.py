@@ -98,3 +98,10 @@ def test_rule_s17_task_opens_product_sales(client):
     assert result['created']==1 and result['external_writes']==0
     task=next(t for t in client.get('/v2/tasks').json()['items'] if t['source']=='v2.s17')
     assert task['href']=='/products/'+sku+'/sales' and task['source_name']=='S17 · Подорожание ухудшило продажи'
+
+
+def test_one_product_is_still_set_against_the_whole_marketplace(client):
+    # The marketplace comes from all its sales, not only from the product asked for.
+    sku=seed_rise()
+    login(client);m=client.get('/v2/sales/price-effect?sku='+sku).json()['items'][0]
+    assert m['market_change']==-12.6 and m['revenue_change']==-48.6 and m['verdict']=='worse'
