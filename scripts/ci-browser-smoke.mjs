@@ -26,6 +26,8 @@ cpSync('apps/web/.next/static',path.join(bundle,'.next/static'),{recursive:true}
 const fixture=path.join(mkdtempSync(path.join(tmpdir(),'slimteam-browser-')),'synthetic.db');
 const runtime=process.env.CI?{python:'python',pythonPath:process.cwd()}:pythonRuntime();
 const env={...process.env,PYTHONPATH:runtime.pythonPath,DEMO_MODE:'true',DEMO_EXTENDED_DATA:'false',
+  // Every scenario signs in again; the production limit of 30 sign-ins a minute is for real users.
+  REQUEST_LIMIT_LOGIN_REQUESTS:'600',
   DATABASE_URL:`sqlite:///${fixture.replaceAll('\\','/')}`,WEB_ORIGIN:'http://127.0.0.1:3001',COOKIE_SECURE:'false',NEXT_TELEMETRY_DISABLED:'1',PORT:String(webPort),HOSTNAME:'127.0.0.1'};
 const children=[];
 let stopping=false;
