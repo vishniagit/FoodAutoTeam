@@ -38,3 +38,4 @@
 .reminders{display:grid;gap:8px;background:var(--fat-panel);border:1px solid var(--fat-border);border-radius:14px;padding:10px 14px;margin:0 0 12px;justify-items:start;}
 .reminders p{margin:0;font-size:13px;}
 .terms label{display:grid;gap:2px;font-size:12px;color:var(--fat-muted);}
+.okLine{margin:0;padding:8px 12px;border-radius:10px;background:#e3f3e8;color:#1b6236;font-size:13px;}

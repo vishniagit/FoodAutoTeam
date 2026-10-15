@@ -865,3 +865,36 @@ test('lot costs: delivery and duty make the unit cost, draft then fixed',async({
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('receipt evidence: barcode checked against the product and a photo saved for the lot',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),name='Мармелад '+id,code=ean();
+ const sku=await send(page,'/catalog',{code:'M'+id,name,category:'Мармелад',brand:'',price:'100',cost:'40',channels:[],ean:code});
+ const s=await send(page,'/suppliers',{name:'Фабрика '+id,country:'Россия',lead_days:3,moq:1,pack_size:1});
+ const o=await send(page,'/purchase-orders',{supplier_id:s.id,sku_id:sku.id,quantity:6,unit_cost:'30',expected_on:'2030-03-01'});
+ const patch=async(data)=>{const r=await page.request.patch('/api/purchase-orders/'+o.id,{data,headers:{Origin:origin}});expect(r.ok(),await r.text()).toBe(true);};
+ await patch({version:1,action:'approve'});await patch({version:2,action:'ship'});
+ await send(page,'/purchase-orders/'+o.id+'/receipt',{version:3,received:6,defective:0,expires_on:'2031-01-01',lot:'E'+id,close_order:true});
+ await page.goto('/supply/lots');
+ await page.getByRole('button',{name:/^Все/}).click();
+ await page.getByRole('searchbox',{name:'Поиск партии'}).fill(id);
+ await page.getByRole('listitem').filter({hasText:name}).getByRole('button',{name:'Фото и штрихкод'}).click();
+ const dialog=page.getByRole('dialog');
+ await expect(dialog).toContainText('Подтверждений приёмки ещё нет');
+ await dialog.getByRole('textbox',{name:'Штрихкод с упаковки'}).fill('4600000000000');
+ await dialog.getByRole('button',{name:'Проверить'}).click();
+ await expect(dialog).toContainText(/штрихкод (не совпал|не похож)/);
+ await dialog.getByRole('textbox',{name:'Штрихкод с упаковки'}).fill(code);
+ await dialog.getByRole('button',{name:'Проверить'}).click();
+ await expect(dialog).toContainText('штрихкод совпал с товаром');
+ const zlib=await import('node:zlib');const chunk=(kind,data)=>{const k=Buffer.from(kind),len=Buffer.alloc(4),crc=Buffer.alloc(4);len.writeUInt32BE(data.length);crc.writeUInt32BE(zlib.crc32(Buffer.concat([k,data]))>>>0);return Buffer.concat([len,k,data,crc]);};
+ const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(32,0);ihdr.writeUInt32BE(32,4);ihdr[8]=8;ihdr[9]=2;
+ const rows=Buffer.concat(Array.from({length:32},()=>Buffer.concat([Buffer.from([0]),Buffer.alloc(96,200)])));
+ const png=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),chunk('IDAT',zlib.deflateSync(rows)),chunk('IEND',Buffer.alloc(0))]);
+ await dialog.getByLabel('Фото акта или упаковки').setInputFiles({name:'act.png',mimeType:'image/png',buffer:png});
+ await dialog.getByRole('textbox',{name:'Что подтверждаем'}).fill('Пересчитали коробки');
+ await dialog.getByRole('button',{name:'Сохранить подтверждение'}).click();
+ await expect(dialog.getByRole('status')).toContainText('Подтверждение сохранено');
+ await expect(dialog).toContainText('Пересчитали коробки');await expect(dialog.getByRole('link',{name:'фото'})).toBeVisible();
+ expect(errors).toEqual([]);
+});

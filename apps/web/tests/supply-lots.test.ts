@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {free,left,reference} from '../features/supply/Lots';
+import {base64,free,left,reference} from '../features/supply/Lots';
 
 describe('lots',()=>{
  it('says how much shelf life is left',()=>{
@@ -13,5 +13,9 @@ describe('lots',()=>{
  });
  it('makes a readable request number',()=>{
   expect(reference('2026-10-15','ab12cd')).toBe('СП-261015-AB12');
+ });
+ it('takes base64 out of a data URL',()=>{
+  expect(base64('data:image/png;base64,iVBORw0')).toBe('iVBORw0');
+  expect(base64('abc')).toBe('abc');
  });
 });

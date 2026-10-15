@@ -21,7 +21,7 @@ export function free(l:{remaining:number;disposals:{quantity:number;status:strin
 /** A request number people can read: СП-ГГММДД-xxxx. */
 export function reference(today:string,seed:string){return 'СП-'+today.slice(2).replace(/-/g,'')+'-'+seed.slice(0,4).toUpperCase();}
 /** Lots on the own warehouse by shelf life, quarantine and write-offs. */
-export function Lots({lot,disposal}:{lot?:string;disposal?:string}={}){const client=useQueryClient();const focus=!!(lot||disposal);const [view,setView]=useState(focus?'all':'attention');const [ask,setAsk]=useState<Ask|null>(null);const [q,setQ]=useState('');
+export function Lots({lot,disposal}:{lot?:string;disposal?:string}={}){const client=useQueryClient();const [proof,setProof]=useState<Lot|null>(null);const focus=!!(lot||disposal);const [view,setView]=useState(focus?'all':'attention');const [ask,setAsk]=useState<Ask|null>(null);const [q,setQ]=useState('');
  const query=useQuery({queryKey:['lots'],queryFn:()=>api<Data>('/v2/supply/lots')});
  const header=<EntityHeader title="Партии и сроки годности" description="Что осталось от каждой принятой партии, сколько срока годности осталось, карантин и списания" action={<Link className="fat-button fat-button-secondary" href="/supply/orders">Заказы поставщикам</Link>}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
@@ -47,11 +47,41 @@ export function Lots({lot,disposal}:{lot?:string;disposal?:string}={}){const cli
    {l.quarantine_reason&&<p className={own.warn}>Карантин: {l.quarantine_reason}</p>}
    {l.disposals.length>0&&<ul className={styles.history}>{l.disposals.map(x=><li key={x.id}><b>{x.reference}</b> · {x.way.toLowerCase()} {x.quantity} шт. · {x.status_name} · {x.reason}
     {x.actions.map(a=><button key={a} type="button" className={own.link} onClick={()=>setAsk({lot:l,disposal:x,kind:a})}>{{approve:'согласовать',reject:'отклонить',execute:'провести'}[a]}</button>)}</li>)}</ul>}
-  </div><div className={list.actions}>{l.actions.map(a=><Button key={a} variant={a==='dispose'?'primary':'secondary'} onClick={()=>setAsk({lot:l,kind:a})}>{{quarantine:'На карантин',release:'Вернуть в запас',dispose:'Списать'}[a]}</Button>)}</div></li>;})}</ul>
+  </div><div className={list.actions}>{l.actions.map(a=><Button key={a} variant={a==='dispose'?'primary':'secondary'} onClick={()=>setAsk({lot:l,kind:a})}>{{quarantine:'На карантин',release:'Вернуть в запас',dispose:'Списать'}[a]}</Button>)}<Button variant="secondary" onClick={()=>setProof(l)}>Фото и штрихкод</Button></div></li>;})}</ul>
    :<EmptyState title={d.items.length?'Здесь пусто':'Партий пока нет'} description={d.items.length?'В этом фильтре партий нет.':'Партии появятся после приёмки заказов поставщикам.'}/>}
   <Dialog open={!!ask} onOpenChange={o=>{if(!o)setAsk(null);}} title={ask?{quarantine:'Карантин партии',release:'Вернуть в запас',dispose:'Заявка на списание',approve:'Согласовать списание',reject:'Отклонить списание',execute:'Провести списание'}[ask.kind]:''}>
    {ask&&<Form ask={ask} today={d.today} done={()=>{setAsk(null);void client.invalidateQueries({queryKey:['lots']});}}/>}</Dialog>
+  <Dialog open={!!proof} onOpenChange={o=>{if(!o)setProof(null);}} title={'Подтверждение приёмки · партия '+(proof?.lot??'')}>{proof&&<Evidence lot={proof}/>}</Dialog>
  </>;}
+type Proof={context:{receipt_version:number;sku_version:number;registered_ean:string|null;sku_name:string};items:{id:string;attachment_id:string|null;note:string;created_at:string;snapshot:{barcode?:{state?:string;value?:string}|null}}[];
+ photos:{id:string;file_name:string;size:number}[];can_record:boolean};
+const STATES:Record<string,string>={matched:'штрихкод совпал с товаром',mismatch:'штрихкод не совпал с товаром',invalid:'штрихкод не похож на EAN-13',unavailable:'у товара нет штрихкода в карточке'};
+/** Reads a picked photo as base64 without the data URL prefix. */
+export function base64(dataUrl:string){const i=dataUrl.indexOf(',');return i>=0?dataUrl.slice(i+1):dataUrl;}
+function Evidence({lot}:{lot:Lot}){const client=useQueryClient();
+ const query=useQuery({queryKey:['receipt-evidence',lot.id],queryFn:()=>api<Proof>('/receipt-evidence/'+lot.id)});
+ const [v,setV]=useState({barcode:'',note:'',file:null as null|{name:string;type:string;data:string}});const [check,setCheck]=useState<string|null>(null);const [ok,setOk]=useState('');
+ const preview=useMutation({mutationFn:()=>api<{state:string}>('/receipt-evidence/'+lot.id+'/barcode-preview','POST',{barcode:v.barcode.trim()}),onSuccess:r=>setCheck(r.state)});
+ const save=useMutation({mutationFn:()=>api('/receipt-evidence/'+lot.id+'/record','POST',{receipt_version:query.data!.context.receipt_version,sku_version:query.data!.context.sku_version,idempotency_key:crypto.randomUUID(),note:v.note.trim(),
+  barcode:v.barcode.trim()||null,...(v.file?{file_name:v.file.name,mime_type:v.file.type,content_base64:v.file.data}:{})}),onSuccess:()=>{setOk('Подтверждение сохранено.');setV({barcode:'',note:'',file:null});setCheck(null);void client.invalidateQueries({queryKey:['receipt-evidence',lot.id]});}});
+ const pick=(f:File|undefined)=>{if(!f)return;if(f.size>5*1024*1024){setOk('');alert('Файл больше 5 МБ');return;}const r=new FileReader();r.onload=()=>setV(x=>({...x,file:{name:f.name,type:f.type,data:base64(String(r.result))}}));r.readAsDataURL(f);};
+ if(query.isPending)return <Skeleton/>;if(query.error||!query.data)return <ErrorState error={query.error}/>;
+ const d=query.data,photo=(id:string|null)=>d.photos.find(p=>p.id===id);
+ return <div className={own.form}>
+  <p><b>{d.context.sku_name}</b> · партия {lot.lot} · штрихкод в карточке: {d.context.registered_ean??'не указан'}</p>
+  {d.items.length>0?<ul className={styles.history}>{d.items.map(i=><li key={i.id}>{new Date(i.created_at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · {i.note}
+   {i.snapshot?.barcode?.state&&<> · {STATES[i.snapshot.barcode.state]??i.snapshot.barcode.state}</>}{photo(i.attachment_id)&&<> · <a href={'/api/receipt-evidence/'+lot.id+'/photos/'+i.attachment_id+'/download'}>фото</a></>}</li>)}</ul>
+   :<p className="fat-muted">Подтверждений приёмки ещё нет.</p>}
+  {d.can_record&&<form className={own.form} onSubmit={e=>{e.preventDefault();setOk('');save.mutate();}}>
+   <div className={own.tools}><label>Штрихкод с упаковки<input value={v.barcode} inputMode="numeric" maxLength={13} onChange={e=>{setV({...v,barcode:e.target.value});setCheck(null);}} placeholder="13 цифр"/></label>
+    <Button type="button" variant="secondary" disabled={!v.barcode.trim()||preview.isPending} onClick={()=>preview.mutate()}>Проверить</Button></div>
+   {check&&<p className={check==='matched'?own.okLine:own.warn}>{STATES[check]??check}</p>}
+   <label>Фото акта или упаковки<input type="file" accept="image/png,image/jpeg" onChange={e=>pick(e.target.files?.[0])}/></label>
+   <label>Что подтверждаем<textarea rows={2} value={v.note} onChange={e=>setV({...v,note:e.target.value})} required minLength={3} maxLength={2000} placeholder="Например: пересчитали коробки, упаковка целая"/></label>
+   {!v.barcode.trim()&&!v.file&&<p className="fat-muted">Нужен штрихкод или фото.</p>}
+   {save.error&&<ErrorState error={save.error}/>}{ok&&<p className={own.okLine} role="status">{ok}</p>}
+   <Button type="submit" disabled={save.isPending||(!v.barcode.trim()&&!v.file)}>Сохранить подтверждение</Button></form>}
+ </div>;}
 function Form({ask,today,done}:{ask:Ask;today:string;done:()=>void}){const l=ask.lot,max=free(l);
  const [v,setV]=useState({reason:'',quantity:String(max),way:'destruction',doc:''});
  const save=useMutation({mutationFn:()=>{if(ask.kind==='quarantine'||ask.kind==='release')return api('/inventory/lots/'+l.id+'/quarantine','PUT',{version:l.version,active:ask.kind==='quarantine',reason:v.reason.trim()});

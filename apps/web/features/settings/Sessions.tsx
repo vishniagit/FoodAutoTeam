@@ -20,7 +20,7 @@ export function Sessions(){const user=useSession(),client=useQueryClient();const
  const staff=useQuery({queryKey:['session-people'],enabled:user.permissions.includes('team.read'),queryFn:()=>api<Employee[]>('/employees')});
  const people=Object.fromEntries((staff.data??[]).filter(e=>e.subject).map(e=>[e.subject!,e.name]));
  const refresh=()=>void client.invalidateQueries({queryKey:['sessions']});
- const revoke=useMutation({mutationFn:(s:Session)=>api<{current_revoked:boolean}>(`/sessions/${s.kind}/${s.id}/revoke`,'POST',{}),onSuccess:r=>{if(r.current_revoked)window.location.href='/login';else{setNote('Сессия завершена.');refresh();}}});
+ const revoke=useMutation({mutationFn:(s:Session)=>api<{current_revoked:boolean}>(`/sessions/${s.kind}/${s.id}/revoke`,'POST',{}),onSuccess:r=>{if(r.current_revoked)window.location.assign(new URL('/login',window.location.origin).href);else{setNote('Сессия завершена.');refresh();}}});
  const others=useMutation({mutationFn:()=>api<{revoked_count:number}>('/sessions/revoke-own','POST',{include_current:false}),onSuccess:r=>{setNote(r.revoked_count?`Завершено других сессий: ${r.revoked_count}.`:'Других сессий не было.');refresh();}});
  const header=<EntityHeader title="Сессии входа" description="Где открыт вход в систему и до какого времени он действует"/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
