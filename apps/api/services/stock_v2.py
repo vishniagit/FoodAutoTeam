@@ -5,9 +5,12 @@ turnover grade. Its per-warehouse average daily sales overstate real sales,
 so the sales rate comes from loaded sales of the last 28 complete days. A marketplace without stock access is
 listed as missing, never as zero stock.
 
-Ozon also sells from the seller's own warehouse (FBS). A product with no
-stock in Ozon warehouses that still sold FBS in the last 7 days is not out
-of stock, it is only missing from Ozon warehouses (status 'own').
+Both marketplaces also sell from the seller's own warehouse (FBS; WB marks
+such a sale with the warehouse type «Склад продавца»). A product with no
+stock in marketplace warehouses that still sold FBS in the last 7 days is
+not out of stock, it is only missing from marketplace warehouses (status
+'own'). Days of stock count only sales from marketplace warehouses: own
+warehouse sales do not use that stock.
 """
 from .marketplace_reports import today as moscow_today
 from datetime import timedelta
@@ -23,15 +26,16 @@ GRADES = {'DEFICIT': 'дефицит', 'WAS_DEFICIT': 'закончился', 'P
           'WAS_SURPLUS': 'закончился', 'WAS_NO_SALES': 'нет продаж'}
 
 
-def ozon_schemas(db, tenant, accounts, end):
-    """FBO and FBS units per Ozon offer for 28 days up to end and FBS units of its last 7 days."""
-    ozon = [a.id for a in accounts.values() if a.provider == 'ozon']
+def seller_schemas(db, tenant, accounts, end):
+    """FBO and FBS units per offer for 28 days up to end and FBS units of its last 7 days."""
+    ids = [a.id for a in accounts.values() if a.provider in ('ozon', 'wb')]
     result = {}
-    if not ozon: return result
+    if not ids: return result
     for account_id, external, day, quantity, raw in db.execute(select(Fact.account_id, Fact.external_sku, Fact.day, Fact.quantity, Fact.raw).where(
-            Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.account_id.in_(ozon),
+            Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.account_id.in_(ids),
             Fact.day > end-timedelta(days=28), Fact.day <= end)):
-        own = (((raw or {}).get('posting') or {}).get('delivery_schema') or '').lower() == 'fbs'
+        raw = raw or {}
+        own = raw.get('warehouseType') == 'Склад продавца' or ((raw.get('posting') or {}).get('delivery_schema') or '').lower() == 'fbs'
         item = result.setdefault((account_id, external), {'fbo': 0, 'fbs': 0, 'fbs_week': 0})
         item['fbs' if own else 'fbo'] += quantity or 0
         if own and day > end-timedelta(days=7): item['fbs_week'] += quantity or 0
@@ -83,9 +87,9 @@ def overview(db, user):
         offer = offers.get((account_id, external))
         if offer and account_id in accounts and (offer.sku_id, accounts[account_id].provider) in products:
             products[offer.sku_id, accounts[account_id].provider]['daily'] += Decimal((quantity or 0)*(offer.unit_factor or 1))/28
-    for (account_id, external), units in ozon_schemas(db, tenant, accounts, end).items():
+    for (account_id, external), units in seller_schemas(db, tenant, accounts, end).items():
         offer = offers.get((account_id, external))
-        item = products.get((offer.sku_id, 'ozon')) if offer else None
+        item = products.get((offer.sku_id, accounts[account_id].provider)) if offer and account_id in accounts else None
         if item:
             item['own'] += Decimal(units['fbs']*(offer.unit_factor or 1))/28
             item['own_week'] += units['fbs_week']*(offer.unit_factor or 1)
@@ -97,7 +101,8 @@ def overview(db, user):
         deficit = [r['name'] for r in regions if r['grade'] in DEFICIT and r['available'] == 0]
         top = with_stock[0] if with_stock else None
         share = round(top['available']*100/item['available']) if top and item['available'] else None
-        days = (Decimal(item['available'])/item['daily']).quantize(Decimal('1')) if item['daily'] > 0 else None
+        rate = item['daily']-item['own']
+        days = (Decimal(item['available'])/rate).quantize(Decimal('1')) if rate > 0 else None
         if item['available'] == 0: status = 'own' if item['own_week'] else 'out'
         elif not item.get('no_regions') and (len(with_stock) == 1 or (share or 0) >= 80): status = 'one_region'
         elif deficit: status = 'deficit'

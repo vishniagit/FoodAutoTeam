@@ -14,7 +14,7 @@ from sqlalchemy import select, func
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact
 from .marketplace_reports import today as moscow_today
 from .money_v2 import catalog
-from .stock_v2 import ozon_schemas, DEFICIT
+from .stock_v2 import seller_schemas, DEFICIT
 
 DAYS = (14, 28, 42)
 
@@ -39,7 +39,7 @@ def plan(db, user, days=28, minimum=5):
     sold = {(a, s): q or 0 for a, s, q in db.execute(select(Fact.account_id, Fact.external_sku, func.sum(Fact.quantity)).where(
         Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.account_id.in_(accounts),
         Fact.day > end-timedelta(days=28), Fact.day <= end).group_by(Fact.account_id, Fact.external_sku))}
-    schemas = ozon_schemas(db, tenant, accounts, end)
+    schemas = seller_schemas(db, tenant, accounts, end)
     overall = defaultdict(float)
     for rates in demand.values():
         for name, rate in rates.items(): overall[name] += rate

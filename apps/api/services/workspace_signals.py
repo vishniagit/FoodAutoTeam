@@ -62,11 +62,11 @@ def candidates(db,rule,instant):
             for (a,s),q in sales.items():
                 if (offers.get((a,s)),a) in totals:
                     stock,sold=totals[offers[a,s],a];totals[offers[a,s],a]=(stock,sold+(q or 0))
-            # Ozon sells from the seller's own warehouse too (FBS): a product
-            # still sold that way this week is not out of stock.
-            from .stock_v2 import ozon_schemas
+            # Both marketplaces sell from the seller's own warehouse too (FBS):
+            # a product still sold that way this week is not out of stock.
+            from .stock_v2 import seller_schemas
             own={}
-            for (a,s),units in ozon_schemas(db,tenant,accounts,end).items():
+            for (a,s),units in seller_schemas(db,tenant,accounts,end).items():
                 if offers.get((a,s)):own[offers[a,s],a]=own.get((offers[a,s],a),0)+units['fbs_week']
             for (sku_id,a),(stock,sold) in totals.items():
                 ref=sku_id+':'+a;known.add(ref)

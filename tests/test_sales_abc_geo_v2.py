@@ -48,3 +48,22 @@ def test_geo_by_district_region_country_and_warehouse(client):
     one=client.get(f'/v2/sales/geo?days=30&sku={sku}').json()
     assert one['product']['id']==sku and one['units']==3 and [r['name'] for r in one['regions']]==['Москва']
     assert client.get('/v2/sales/geo?sku=nope').status_code==404
+
+
+def test_xyz_variation_bounds():
+    from apps.api.services.abc_v2 import variation,xyz
+    assert variation([5]*8)==0 and xyz(variation([5]*8))=='X'
+    assert xyz(variation([3,7]*4))=='Y' and xyz(variation([4,6]*4))=='X' and xyz(variation([10,0]*4))=='Z'
+    assert variation([0]*8) is None and xyz(None) is None
+
+
+def test_abc_marks_steady_irregular_and_new_demand(client):
+    end=moscow_today()-timedelta(days=1);start=end-timedelta(days=55)
+    rows=[('wb','sales','123',start+timedelta(days=d),'sale',Decimal(100),1,{}) for d in range(56)]
+    rows+=[('ozon','sales','999',start,'sale',Decimal(700),7,{}),('ozon','sales','999',end,'sale',Decimal(700),7,{}),('wb','sales','555',end,'sale',Decimal(50),1,{})]
+    sku=seed(rows,start-timedelta(days=60),end)
+    login(client);d=client.get('/v2/sales/abc?days=30').json()
+    items={i['id'] or i['code']:i for i in d['items']}
+    assert d['weeks']==8 and (items[sku]['xyz'],items[sku]['variation'])==('X',0)
+    assert items['999']['xyz']=='Z' and items['555']['xyz'] is None and items['555']['variation'] is None
+    assert d['matrix']['AX']==1 and sum(d['matrix'].values())==2

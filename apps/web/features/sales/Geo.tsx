@@ -4,11 +4,12 @@ import {usePathname,useRouter} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
-import {EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {change,Delta} from './Sales';
 import styles from './Geo.module.css';
+import {download} from '../../lib/csv';
 export type Place={name:string;short?:string;area?:string;units:number;returns:number;revenue:string;previous_units:number;share:number};
 export type Geo={days:number;since:string;until:string;product:{id:string;code:string;name:string}|null;connected:boolean;complete?:boolean;units?:number;returns?:number;revenue?:string;previous_units?:number;abroad?:number;
  shipped?:{seller:number;wb:number;other:number};countries?:Place[];okrugs?:Place[];regions?:Place[];region_count?:number};
@@ -22,6 +23,9 @@ function Table({rows,total,first,area}:{rows:Place[];total:number;first:string;a
   <tbody>{rows.map(r=><tr key={r.name}><td>{r.short??r.name}</td>{area&&<td data-label="Округ">{r.area||'—'}</td>}<td className="fat-num" data-label="Продано, шт.">{number(r.units)}</td>
    <td className="fat-num" data-label="Доля"><span className={styles.meter} aria-hidden="true"><i style={{width:Math.min(100,r.share)+'%'}}/></span> {part(r.units,total)}</td>
    <td className="fat-num" data-label="К прошлому периоду"><Delta value={change(r.units,r.previous_units)}/></td><td className="fat-num" data-label="Выручка">{money(r.revenue)}</td><td className="fat-num" data-label="Возвраты">{r.returns?number(r.returns):'—'}</td></tr>)}</tbody></table></div>;}
+/** All places as CSV rows: districts, regions and countries in one sheet. */
+export function geoRows(d:Geo){const line=(kind:string,r:Place)=>[kind,r.name,r.area??'',String(r.units),String(r.previous_units),String(r.share).replace('.',','),r.revenue.replace('.',','),String(r.returns)];
+ return [['Уровень','Место','Округ','Продано, шт.','Продано в прошлом периоде, шт.','Доля, %','Выручка, ₽','Возвраты, шт.'],...(d.okrugs??[]).map(r=>line('Округ',r)),...(d.regions??[]).map(r=>line('Регион',r)),...(d.countries??[]).map(r=>line('Страна',r))];}
 /** Where Wildberries buyers are: countries, federal districts and regions, and which warehouse shipped. */
 export function SalesGeo({period:asked,sku}:{period?:string;sku?:string}){const user=useSession(),path=usePathname(),router=useRouter();
  const days=PERIODS.includes(Number(asked))?Number(asked):30;
@@ -44,7 +48,7 @@ export function SalesGeo({period:asked,sku}:{period?:string;sku?:string}){const 
    <article className="fat-kpi"><span>За пределами России</span><strong>{part(d.abroad??0,units)}</strong><small>{number(d.abroad??0)} шт.{(d.countries?.length??0)>1?' · '+d.countries!.filter(c=>c.name!=='Россия').slice(0,3).map(c=>c.name).join(', '):''}</small></article>
    <article className="fat-kpi"><span>Отгружено со своего склада</span><strong>{part(ship.seller,shipped)}</strong><small>{number(ship.seller)} шт. своим складом · {number(ship.wb)} шт. со складов WB</small></article>
   </div>
-  <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Федеральные округа</h2></div><Table rows={d.okrugs??[]} total={units} first="Округ"/></section>
+  <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Федеральные округа</h2><Button variant="secondary" onClick={()=>download(`geo-wb-${d.since}-${d.until}${d.product?'-'+d.product.code:''}.csv`,geoRows(d))}>Скачать CSV</Button></div><Table rows={d.okrugs??[]} total={units} first="Округ"/></section>
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Регионы{(d.region_count??0)>30?' · первые 30 из '+d.region_count:''}</h2></div><Table rows={d.regions??[]} total={units} first="Регион" area/></section>
   {(d.countries?.length??0)>1&&<section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Страны</h2></div><Table rows={d.countries!} total={units} first="Страна"/></section>}
   <p className="fat-muted fat-footnote">По отчёту Wildberries о продажах с {d.since} по {d.until}: регион — куда доставлен заказ. Ozon не передаёт регион покупателя, поэтому его продаж здесь нет. Возвраты уменьшают выручку; сравнение — с таким же числом дней до начала периода.</p>
