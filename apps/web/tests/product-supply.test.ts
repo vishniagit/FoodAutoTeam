@@ -8,6 +8,6 @@ describe('product supply',()=>{
  });
  it('leaves out what is unknown',()=>{
   expect(explain({stock:null,days_stock:null,quantity:null,reason:'Нет продаж',note:null,supplier_id:null,supplier_name:null,lead_days:0,moq:1,pack_size:1,enough:false,units_30:null,target_days:21,primary_outdated:false}))
-   .toBe('Держим запас на 21 дн. плюс 0 дн. на поставку.');
+   .toBe('Держим запас на 21 дн.; срок поставки неизвестен — нет основного поставщика.');
  });
 });

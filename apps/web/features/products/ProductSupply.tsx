@@ -13,7 +13,7 @@ type Line={stock:number|null;days_stock:string|null;quantity:number|null;reason:
 export function explain(l:Line){const out:string[]=[];
  if(l.units_30!==null)out.push(`за 30 дней продано ${number(l.units_30)} шт.`);
  if(l.stock!==null)out.push(`на площадках ${number(l.stock)} шт.${l.days_stock!==null?` — хватит примерно на ${Number(l.days_stock).toLocaleString('ru-RU')} дн.`:''}`);
- out.push(`держим запас на ${l.target_days} дн. плюс ${l.lead_days} дн. на поставку`);
+ out.push(l.supplier_id||l.lead_days?`держим запас на ${l.target_days} дн. плюс ${l.lead_days} дн. на поставку`:`держим запас на ${l.target_days} дн.; срок поставки неизвестен — нет основного поставщика`);
  if(l.moq>1||l.pack_size>1)out.push(`минимум ${number(l.moq)} шт., кратно ${number(l.pack_size)}`);
  const text=out.join('; ');return text.charAt(0).toUpperCase()+text.slice(1)+'.';}
 /** Product supply: how much to order now and why — the same count as the order list and rule S1 — and who supplies it. */

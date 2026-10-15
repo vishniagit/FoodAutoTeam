@@ -13,7 +13,7 @@ type Deal={id:string;version:number;title:string;customer_id:string;customer:str
 type Customer={id:string;version:number;name:string;company:string;email:string;phone:string;source:string;note:string;active:boolean;deals:number;open_amount:string;won_amount:string};
 type Data={deals:Deal[];customers:Customer[];summary:{open:number;open_amount:string;late:number;won_amount:string};owners:{key:string;name:string}[];today:string;can:{write:boolean}};
 type Ask={kind:'deal';deal:Deal|null;customer?:string}|{kind:'customer';customer:Customer|null}|{kind:'step';deal:Deal}|{kind:'lost'|'reopen';deal:Deal};
-const rub=(x:string|number)=>Number(x).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
+const rub=(x:string|number)=>{const n=Number(x);return n.toLocaleString('ru-RU',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+' ₽';};
 const plus=(x:string,n:number)=>{const d=new Date(x+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
 const day=(x:string)=>new Date(x.length===10?x+'T12:00:00':x).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
 const TONE:Record<string,'neutral'|'warning'|'success'|'error'>={new:'neutral',qualified:'neutral',proposal:'neutral',negotiation:'warning',won:'success',lost:'error'};
