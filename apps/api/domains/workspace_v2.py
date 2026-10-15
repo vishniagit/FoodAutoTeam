@@ -210,6 +210,12 @@ def product_documents_registry(user=Depends(require('compliance.read')),db=Depen
     from ..services import quality_docs_v2
     return quality_docs_v2.listing(db,user)
 
+@router.get('/products/specs')
+def product_specs(user=Depends(require('catalog.read')),db=Depends(db_session)):
+    """Food information by product and what is missing."""
+    from ..services import specs_v2
+    return specs_v2.listing(db,user)
+
 @router.get('/products/fill')
 def products_fill(user=Depends(require('catalog.read')),db=Depends(db_session)):
     """Products missing a barcode, category or brand, with suggestions."""
