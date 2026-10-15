@@ -673,3 +673,33 @@ test('contracts: draft with a remark, review, approval and signing activate the 
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('who supplies: assign a primary, add a reserve, then make the reserve primary',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),name='Орехи '+id;
+ await send(page,'/catalog',{code:'O'+id,name,category:'Орехи',brand:'',price:'100',cost:'40',channels:[]});
+ await send(page,'/suppliers',{name:'Альфа '+id,country:'Россия',lead_days:10,moq:20,pack_size:5});
+ await send(page,'/suppliers',{name:'Бета '+id,country:'Узбекистан',lead_days:30,moq:100,pack_size:10});
+ await page.goto('/supply/sourcing');
+ await page.getByRole('searchbox',{name:'Поиск товара'}).fill(id);
+ const row=page.getByRole('listitem').filter({hasText:name}).first();
+ await expect(row).toContainText('Нет основного поставщика');
+ const dialog=page.getByRole('dialog');
+ const assign=async(supplier,role,source)=>{await dialog.getByRole('combobox',{name:'Поставщик'}).selectOption({label:supplier});await dialog.getByRole('combobox',{name:'Роль'}).selectOption({label:role});
+  await dialog.getByRole('textbox',{name:'Откуда условия'}).fill(source);await dialog.getByRole('button',{name:'Сохранить'}).click();await expect(dialog).toBeHidden();};
+ await row.getByRole('button',{name:'Назначить поставщика'}).click();
+ await dialog.getByRole('spinbutton',{name:'Срок, дн.'}).fill('7');
+ await assign('Альфа '+id,'Основной','Письмо от поставщика');
+ await page.getByRole('button',{name:/^Все/}).click();
+ await expect(row).toContainText('Только основной');await expect(row).toContainText('срок 7 дн. · от 20 шт. · кратно 5');
+ await row.getByRole('button',{name:'Добавить поставщика'}).click();
+ await assign('Бета '+id,'Резервный','Прайс-лист');
+ await expect(row).toContainText('Есть резерв');
+ await row.getByRole('listitem').filter({hasText:'Бета '+id}).getByRole('button',{name:'изменить'}).click();
+ await dialog.getByRole('combobox',{name:'Роль'}).selectOption({label:'Основной'});
+ await expect(dialog).toContainText('Сейчас основной — Альфа '+id+'. После сохранения он станет резервным.');
+ await dialog.getByRole('button',{name:'Сохранить'}).click();
+ await expect(row.getByRole('listitem').first()).toContainText('Основной: Бета '+id);
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});

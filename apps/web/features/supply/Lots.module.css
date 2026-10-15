@@ -30,3 +30,4 @@
 .dev{display:grid;gap:8px;padding:8px 0;border-bottom:1px dashed var(--fat-border);}
 .check{display:flex!important;align-items:center;gap:8px;font-size:14px;}
 .check input{width:16px;height:16px;padding:0;flex:none;}
+.off{opacity:.6;}

@@ -145,6 +145,12 @@ def supply_lots(user=Depends(require('procurement.read')),db=Depends(db_session)
     from ..services import lots_v2
     return lots_v2.listing(db,user)
 
+@router.get('/supply/sourcing')
+def supply_sourcing(user=Depends(require('catalog.read')),db=Depends(db_session)):
+    """Primary and reserve suppliers of each product with their terms."""
+    from ..services import sourcing_v2
+    return sourcing_v2.listing(db,user)
+
 @router.get('/supply/shipments')
 def supply_shipments(user=Depends(require('procurement.read')),db=Depends(db_session)):
     """Shipments to marketplace warehouses: planned, sent, accepted and the next step."""
