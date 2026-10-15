@@ -815,3 +815,21 @@ test('business calendar: holidays added, a working Saturday, saved and shown in 
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('sessions: the current one is marked, another sign-in is ended by the head',async({page,browser})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const second=await browser.newContext({baseURL:origin});const other=await second.newPage();await login(other);
+ await page.goto('/settings/sessions');
+ await expect(page.getByText('Это вы, сейчас')).toBeVisible();
+ await page.getByRole('group',{name:'Чьи сессии'}).getByRole('button',{name:'Вся команда'}).click();
+ const rows=page.getByRole('listitem').filter({hasNotText:'Это вы, сейчас'}).filter({has:page.getByRole('button',{name:'Завершить'})});
+ await expect(rows.last()).toBeVisible();
+ const before=await page.getByRole('button',{name:'Завершить'}).count();
+ await rows.last().getByRole('button',{name:'Завершить'}).click();
+ await expect(page.getByRole('status').filter({hasText:'Сессия завершена'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Завершить'})).toHaveCount(before-1);
+ await expect(page.getByText('Это вы, сейчас')).toBeVisible();
+ await second.close();
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});

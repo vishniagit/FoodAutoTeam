@@ -46,6 +46,7 @@ export const routes:NavItem[] = [
   {href:'/settings/system',label:'Система',permission:'audit.read'},
   {href:'/settings/calendar',label:'Рабочий календарь',permission:'tasks.read'},
   {href:'/settings/audit',label:'Журнал действий',permission:'audit.read'},
+  {href:'/settings/sessions',label:'Сессии входа',permission:'tasks.read'},
 ];
 export function routeFor(path:string) {return routes.filter(r=>path===r.href||r.href!=='/'&&path.startsWith(r.href+'/')).sort((a,b)=>b.href.length-a.href.length)[0];}
 export function allowed(item:NavItem,permissions:string[]) {return !item.permission||permissions.includes(item.permission);}
