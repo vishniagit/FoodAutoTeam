@@ -911,6 +911,11 @@ def supply_wb(days:int=Query(28),user=Depends(require('catalog.read')),db=Depend
     if days not in wb_stock_v2.DAYS:raise HTTPException(422,'Срок — 14, 28 или 42 дня')
     return wb_stock_v2.report(db,user,days)
 
+@router.get('/supply/turnover')
+def supply_turnover(user=Depends(require('catalog.read')),db=Depends(db_session)):
+    from ..services import turnover_v2
+    return turnover_v2.report(db,user)
+
 @router.get('/supply/stuck')
 def supply_stuck(user=Depends(require('catalog.read')),db=Depends(db_session)):
     from ..services import stuck_v2

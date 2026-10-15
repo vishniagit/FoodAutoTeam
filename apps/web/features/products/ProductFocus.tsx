@@ -10,9 +10,10 @@ import {kindsNote,type Stuck,type StuckItem} from '../supply/Stuck';
 import {type WbCard,type WbStock} from '../supply/WbStock';
 import {story,unseen,type Effect,type Move} from '../sales/PriceEffect';
 import {FLAG,type Funnel,type FunnelItem} from '../sales/Funnel';
+import {lasts,type TurnItem,type Turnover} from '../supply/Turnover';
 export type Point={key:string;tone:string;title:string;text:string;href:string};
 /** What matters about one product, most pressing first, from the reports it appears in. */
-export function focus(id:string,{abc,stuck,wb,moves,funnel}:{abc?:Item;stuck?:StuckItem;wb?:WbCard[];moves?:Move[];funnel?:FunnelItem}):Point[]{const out:Point[]=[];
+export function focus(id:string,{abc,stuck,wb,moves,funnel,ozon}:{abc?:Item;stuck?:StuckItem;wb?:WbCard[];moves?:Move[];funnel?:FunnelItem;ozon?:TurnItem}):Point[]{const out:Point[]=[];
  if(abc&&abc.grade==='A'&&abc.stock.length)out.push({key:'leader',tone:'error',title:'Лидер продаж с малым запасом',text:`${abc.share.replace('.',',')} % выручки за 90 дней · ${stockNote(abc.stock)}.`,href:`/products/${id}/stock`});
  // A few units are noise, as for rule S16.
  if(stuck&&stuck.units>=5)out.push({key:'stuck',tone:'warning',title:'Проблемный запас на Ozon',text:kindsNote(stuck.kinds).replace(/^./,c=>c.toUpperCase()),href:`/products/${id}/stock`});
@@ -20,6 +21,8 @@ export function focus(id:string,{abc,stuck,wb,moves,funnel}:{abc?:Item;stuck?:St
   if(c.status==='stuck')out.push({key:'wb'+c.nm_id,tone:'warning',title:'Запас на складах WB не продаётся',text:`${number(c.stock)} шт. на складах WB, за 28 дней оттуда продано ${number(c.sold_wb)}, со своего склада — ${number(c.sold_own)}.`,href:'/supply/wb'});
   else if(c.status==='ship')out.push({key:'wb'+c.nm_id,tone:'neutral',title:'Можно довезти на WB',text:`${number(c.ship)} шт. — продаётся со своего склада, на складах WB почти нет.`,href:'/supply/wb'});
  }
+ // WB stock that does not move is above; Ozon's slow stock is here.
+ if(ozon&&(ozon.band==='slow'||ozon.band==='stuck'))out.push({key:'ozon-slow',tone:'warning',title:'Медленный запас на Ozon',text:`${number(ozon.available)} шт. на складах Ozon, ${lasts(ozon)} при нынешних продажах — подумайте об акции и не довозите.`,href:'/supply/turnover'});
  const hurt=(moves??[]).find(m=>m.verdict==='worse'&&m.price_change>0&&!unseen(m));
  if(hurt)out.push({key:'price',tone:'warning',title:`Подорожание на ${hurt.channel} не окупилось`,text:story(hurt),href:`/products/${id}/sales`});
  for(const f of funnel?.flags??[])out.push({key:'funnel'+f,tone:'warning',title:'WB: '+FLAG[f].name.toLowerCase(),text:FLAG[f].why,href:`/products/${id}/sales`});
@@ -33,9 +36,10 @@ export function ProductFocus({id}:{id:string}){const user=useSession(),can=(p:st
  const wb=useQuery({queryKey:['supply-wb',28],queryFn:()=>api<WbStock>('/v2/supply/wb?days=28'),enabled:can('catalog.read')});
  const moves=useQuery({queryKey:['price-effect',id],queryFn:()=>api<Effect>('/v2/sales/price-effect?sku='+encodeURIComponent(id)),enabled:can('sales.read')});
  const funnel=useQuery({queryKey:['sales-funnel'],queryFn:()=>api<Funnel>('/v2/sales/funnel'),enabled:can('sales.read')});
- const queries=[abc,stuck,wb,moves,funnel].filter(q=>q.fetchStatus!=='idle'||q.data);
+ const turnover=useQuery({queryKey:['supply-turnover'],queryFn:()=>api<Turnover>('/v2/supply/turnover'),enabled:can('catalog.read')});
+ const queries=[abc,stuck,wb,moves,funnel,turnover].filter(q=>q.fetchStatus!=='idle'||q.data);
  if(!queries.length)return null;
- const points=focus(id,{abc:abc.data?.items.find(i=>i.id===id),stuck:stuck.data?.items.find(i=>i.id===id),wb:wb.data?.items.filter(i=>i.id===id),moves:moves.data?.items,funnel:funnel.data?.items.find(i=>i.id===id)});
+ const points=focus(id,{abc:abc.data?.items.find(i=>i.id===id),stuck:stuck.data?.items.find(i=>i.id===id),wb:wb.data?.items.filter(i=>i.id===id),moves:moves.data?.items,funnel:funnel.data?.items.find(i=>i.id===id),ozon:turnover.data?.items.find(i=>i.id===id&&i.provider==='ozon')});
  const loading=queries.some(q=>q.isPending);
  return <section className="fat-panel"><h2>Что важно по товару</h2>
   {points.length?<ul className="fat-list fat-compact">{points.map(p=><li key={p.key}><span><Badge tone={p.tone}>{p.title}</Badge></span><small>{p.text} <Link className="fat-link" href={p.href}>Подробнее</Link></small></li>)}</ul>

@@ -1253,3 +1253,14 @@ test('main points of the week and product focus: open and read well without data
  await expect(page.locator('main')).not.toContainText('Не удалось');
  expect(errors).toEqual([]);
 });
+
+test('stock turnover: opens from the supply tabs and reads well without data',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/supply/wb');
+ await page.getByRole('link',{name:'Оборачиваемость запаса'}).first().click();
+ await expect(page).toHaveURL(/\/supply\/turnover$/);
+ await expect(page.getByRole('heading',{name:'Оборачиваемость запаса',level:1})).toBeVisible();
+ await expect(page.locator('main')).toContainText(/Запаса на складах площадок нет|Товары ·/);
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});
