@@ -44,6 +44,7 @@ export const routes:NavItem[] = [
   {href:'/settings/access',label:'Доступы',permission:'team.write'},
   {href:'/settings/notifications',label:'Уведомления',permission:'notifications.read'},
   {href:'/settings/system',label:'Система',permission:'audit.read'},
+  {href:'/settings/calendar',label:'Рабочий календарь',permission:'tasks.read'},
   {href:'/settings/audit',label:'Журнал действий',permission:'audit.read'},
 ];
 export function routeFor(path:string) {return routes.filter(r=>path===r.href||r.href!=='/'&&path.startsWith(r.href+'/')).sort((a,b)=>b.href.length-a.href.length)[0];}

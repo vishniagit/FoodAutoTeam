@@ -794,3 +794,24 @@ test('food information: fill composition and nutrition, energy check, confirm',a
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('business calendar: holidays added, a working Saturday, saved and shown in the deadline example',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/settings/calendar');
+ await expect(page.getByRole('heading',{name:'Рабочий календарь'})).toBeVisible();
+ const year=new Date().getFullYear()+1;
+ await page.getByRole('button',{name:'Праздники России '+year}).click();
+ await expect(page.getByText('День народного единства').first()).toBeVisible();
+ await page.getByLabel('Дата').fill(year+'-11-07');
+ await page.getByRole('combobox',{name:'День'}).selectOption('1');
+ const why='Перенос выходного '+unique();
+ await page.getByRole('textbox',{name:'Почему'}).fill(why);
+ await page.getByRole('button',{name:'Добавить',exact:true}).click();
+ await page.getByRole('button',{name:'Сохранить календарь'}).click();
+ await expect(page.getByRole('status').filter({hasText:'Календарь сохранён'})).toBeVisible();
+ await expect(page.getByText(/получит срок/)).toBeVisible();
+ await page.reload();
+ await expect(page.getByText(why)).toBeVisible();
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});
