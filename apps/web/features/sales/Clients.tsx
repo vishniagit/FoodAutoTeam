@@ -14,6 +14,7 @@ type Customer={id:string;version:number;name:string;company:string;email:string;
 type Data={deals:Deal[];customers:Customer[];summary:{open:number;open_amount:string;late:number;won_amount:string};owners:{key:string;name:string}[];today:string;can:{write:boolean}};
 type Ask={kind:'deal';deal:Deal|null;customer?:string}|{kind:'customer';customer:Customer|null}|{kind:'step';deal:Deal}|{kind:'lost'|'reopen';deal:Deal};
 const rub=(x:string|number)=>Number(x).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
+const plus=(x:string,n:number)=>{const d=new Date(x+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
 const day=(x:string)=>new Date(x.length===10?x+'T12:00:00':x).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
 const TONE:Record<string,'neutral'|'warning'|'success'|'error'>={new:'neutral',qualified:'neutral',proposal:'neutral',negotiation:'warning',won:'success',lost:'error'};
 /** The deal a link points at: by deal, by a call or meeting of it, or none. */
@@ -73,9 +74,9 @@ function CustomerForm({c,done}:{c:Customer|null;done:()=>void}){const [v,setV]=u
   <label>Заметка<textarea rows={3} value={v.note} onChange={set('note')} maxLength={4000}/></label>
   {c&&<label className={own.check}><input type="checkbox" checked={!v.active} onChange={e=>setV({...v,active:!e.target.checked})}/>В архиве — новые сделки с ним не заводятся</label>}
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>{c?'Сохранить':'Добавить клиента'}</Button></form>;}
-function DealForm({x,customer,data,done}:{x:Deal|null;customer?:string;data:Data;done:()=>void}){const week=new Date(Date.now()+14*864e5).toISOString().slice(0,10);
+function DealForm({x,customer,data,done}:{x:Deal|null;customer?:string;data:Data;done:()=>void}){
  const options=data.customers.filter(c=>c.active||c.id===x?.customer_id);
- const [v,setV]=useState({customer:x?.customer_id??customer??options[0]?.id??'',title:x?.title??'',amount:x?Number(x.amount).toString():'',on:x?.expected_on??week,owner:x?.owner_role??'marketplace_manager'});
+ const [v,setV]=useState(()=>({customer:x?.customer_id??customer??options[0]?.id??'',title:x?.title??'',amount:x?Number(x.amount).toString():'',on:x?.expected_on??plus(data.today,14),owner:x?.owner_role??'marketplace_manager'}));
  const set=(k:'customer'|'title'|'amount'|'on'|'owner')=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});
  const save=useMutation({mutationFn:()=>{const body={customer_id:v.customer,title:v.title.trim(),amount:Number(v.amount.replace(',','.')).toFixed(2),owner_role:v.owner,assignee_id:v.owner===x?.owner_role?x.assignee_id:null,expected_on:v.on};
   return x?api('/crm/deals/'+x.id,'PUT',{...body,version:x.version}):api('/crm/deals','POST',body);},onSuccess:done});
