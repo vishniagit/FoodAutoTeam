@@ -522,3 +522,21 @@ test('payout register: opens, explains the periods and shows the filters',async(
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('supplier card: from the list to one supplier, then to its orders',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),name='Кондитерская '+id;
+ const sku=await send(page,'/catalog',{code:'K'+id,name:'Зефир '+id,category:'Зефир',brand:'',price:'100',cost:'40',channels:[]});
+ const s=await send(page,'/suppliers',{name,country:'Россия',lead_days:9,moq:1,pack_size:1});
+ await send(page,'/purchase-orders',{supplier_id:s.id,sku_id:sku.id,quantity:5,unit_cost:'20',expected_on:'2030-02-01'});
+ await page.goto('/supply/suppliers');
+ await page.getByRole('link',{name}).click();
+ await expect(page).toHaveURL(new RegExp('/supply/suppliers/'+s.id+'$'));
+ await expect(page.getByRole('link',{name:'← Все поставщики'})).toBeVisible();
+ await expect(page.getByText('Срок поставки 9 дн.')).toBeVisible();
+ await page.getByRole('link',{name:/Открытых заказов 1/}).click();
+ await expect(page.getByText('Только поставщик «'+name+'»')).toBeVisible();
+ await expect(page.getByRole('listitem').filter({hasText:'Зефир '+id})).toContainText('Ждёт согласования');
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});

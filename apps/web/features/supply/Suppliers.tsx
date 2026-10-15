@@ -18,28 +18,28 @@ export function unitCost(v:{quantity:string;unit_price:string;exchange_rate:stri
  const n=(x:string)=>Number(decimal(x||'0'));const q=n(v.quantity);if(!(q>0)||!(n(v.unit_price)>0)||!(n(v.exchange_rate)>0))return null;
  const total=n(v.unit_price)*q*n(v.exchange_rate)+n(v.shipping)+n(v.duties)+n(v.tax)+n(v.certification);return Number.isFinite(total)?Math.round(total/q*100)/100:null;}
 /** Suppliers from first contact to regular work: stage, terms, quotes, samples, orders. */
-export function Suppliers(){const client=useQueryClient();const [status,setStatus]=useState('');const [create,setCreate]=useState(false);const [terms,setTerms]=useState<Supplier|null>(null);const [quote,setQuote]=useState<Supplier|null>(null);
+export function Suppliers({focus}:{focus?:string}={}){const client=useQueryClient();const [status,setStatus]=useState('');const [create,setCreate]=useState(false);const [terms,setTerms]=useState<Supplier|null>(null);const [quote,setQuote]=useState<Supplier|null>(null);
  const query=useQuery({queryKey:['suppliers'],queryFn:()=>api<Data>('/v2/supply/suppliers')});
  const refresh=()=>void client.invalidateQueries({queryKey:['suppliers']});
  const act=useMutation({mutationFn:(run:()=>Promise<unknown>)=>run(),onSettled:refresh});
- const header=<EntityHeader title="Поставщики" description="От первого контакта до постоянной работы: стадия, условия, предложения, образцы и заказы" action={query.data?.can.write?<Button onClick={()=>setCreate(true)}>Новый поставщик</Button>:undefined}/>;
+ const header=<EntityHeader title="Поставщики" description="От первого контакта до постоянной работы: стадия, условия, предложения, образцы и заказы" action={query.data?.can.write&&!focus?<Button onClick={()=>setCreate(true)}>Новый поставщик</Button>:undefined}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
- const d=query.data,shown=d.items.filter(i=>!status||i.status===status);
+ const d=query.data,shown=d.items.filter(i=>focus?i.id===focus:!status||i.status===status);
  return <>{header}
-  <div className="fat-chips" role="group" aria-label="Стадия"><button aria-pressed={!status} onClick={()=>setStatus('')}>Все · {d.items.length}</button>
-   {d.statuses.filter(s=>s.count||s.key===status).map(s=><button key={s.key} aria-pressed={status===s.key} onClick={()=>setStatus(s.key)}>{s.label} · {s.count}</button>)}</div>
+  {focus?<Link className="fat-button fat-button-secondary" href="/supply/suppliers">← Все поставщики</Link>:<div className="fat-chips" role="group" aria-label="Стадия"><button aria-pressed={!status} onClick={()=>setStatus('')}>Все · {d.items.length}</button>
+   {d.statuses.filter(s=>s.count||s.key===status).map(s=><button key={s.key} aria-pressed={status===s.key} onClick={()=>setStatus(s.key)}>{s.label} · {s.count}</button>)}</div>}
   {act.error&&<ErrorState error={act.error}/>}
   {shown.length?<ul className={list.list}>{shown.map(s=><li key={s.id} className={list.item}>
    <div className={list.body}>
-    <div className={list.head}><strong>{s.name}</strong><Badge tone={TONE[s.status]??'neutral'}>{s.status_label}</Badge></div>
+    <div className={list.head}>{focus?<strong>{s.name}</strong>:<Link href={'/supply/suppliers/'+s.id}><strong>{s.name}</strong></Link>}<Badge tone={TONE[s.status]??'neutral'}>{s.status_label}</Badge></div>
     <small className={list.meta}><span>{s.country}</span><span>Срок поставки {s.lead_days} дн.</span><span>Мин. партия {s.moq} шт.</span><span>Кратность {s.pack_size}</span>
      <span>{s.quality?`Годных при приёмке ${s.quality} % из ${s.received} шт.`:'Приёмок ещё не было'}</span>{s.contract&&<span>Договор: {s.contract}</span>}</small>
     <small className={list.meta}>
      <span>Предложений: {s.quotes.length}</span>
      {d.can.samples?<Link href="/products/samples">Образцы: в работе {s.samples.open}, принято {s.samples.accepted}</Link>:<span>Образцы: в работе {s.samples.open}, принято {s.samples.accepted}</span>}
-     <Link href="/supply/orders">{s.orders.open?`Открытых заказов ${s.orders.open} на ${s.orders.sum} ₽`:`Заказов всего ${s.orders.all}`}</Link></small>
-    {s.quotes.length>0&&<details className={styles.quotes}><summary>Предложения · за единицу с доставкой и пошлинами</summary>
+     <Link href={'/supply/orders?supplier='+s.id}>{s.orders.open?`Открытых заказов ${s.orders.open} на ${s.orders.sum} ₽`:`Заказов всего ${s.orders.all}`}</Link></small>
+    {s.quotes.length>0&&<details className={styles.quotes} open={!!focus}><summary>Предложения · за единицу с доставкой и пошлинами</summary>
      <div className="fat-table-wrap"><table><thead><tr><th>Товар</th><th>Партия</th><th>Цена</th><th>Полная за ед.</th><th>Источник</th></tr></thead>
       <tbody>{s.quotes.map(q=><tr key={q.id}><td>{q.sku_name}<small>{q.sku_code}</small></td><td>{q.quantity} шт.</td><td>{q.unit_price} {q.currency}</td><td><b>{q.unit_rub} ₽</b><small>всего {q.total_rub} ₽</small></td><td>{q.source}<small>курс на {new Date(q.rate_date).toLocaleDateString('ru-RU')}</small></td></tr>)}</tbody></table></div></details>}
     {s.next&&<p className={list.next}>Дальше: {s.next}</p>}
@@ -50,7 +50,7 @@ export function Suppliers(){const client=useQueryClient();const [status,setStatu
     <Button variant="secondary" onClick={()=>setTerms(s)}>Условия</Button>
     {s.moves.some(m=>m.status==='blocked')&&<Button variant="secondary" disabled={act.isPending} onClick={()=>{if(window.confirm(`Заблокировать «${s.name}»? Новые заказы и образцы у него оформить будет нельзя.`))act.mutate(()=>api('/suppliers/'+s.id,'PATCH',{version:s.version,status:'blocked'}));}}>Заблокировать</Button>}
    </div>}
-  </li>)}</ul>:<EmptyState title={d.items.length?'На этой стадии поставщиков нет':'Поставщиков пока нет'} description="Заведите поставщика: название и страну, срок поставки, минимальную партию и кратность упаковки."/>}
+  </li>)}</ul>:<EmptyState title={focus?'Поставщик не найден':d.items.length?'На этой стадии поставщиков нет':'Поставщиков пока нет'} description="Заведите поставщика: название и страну, срок поставки, минимальную партию и кратность упаковки."/>}
   <Dialog open={create} onOpenChange={setCreate} title="Новый поставщик">{create&&<CreateForm done={()=>{setCreate(false);refresh();}}/>}</Dialog>
   <Dialog open={!!terms} onOpenChange={open=>{if(!open)setTerms(null);}} title={'Условия · '+(terms?.name??'')}>{terms&&<TermsForm supplier={terms} done={()=>{setTerms(null);refresh();}}/>}</Dialog>
   <Dialog open={!!quote} onOpenChange={open=>{if(!open)setQuote(null);}} title={'Коммерческое предложение · '+(quote?.name??'')}>{quote&&<QuoteForm supplier={quote} products={d.products} done={()=>{setQuote(null);refresh();}}/>}</Dialog>
