@@ -52,7 +52,7 @@ def sku_of(task, skus, refs):
 def link(task, sku_id):
     ref, source = task.object_ref or '', task.source
     if source in ('v2.s2', 'v2.s16') and sku_id: return f'/products/{sku_id}/stock', 'Запас товара'
-    if source == 'v2.s3' and sku_id: return f'/products/{sku_id}/sales', 'Продажи товара'
+    if source in ('v2.s3', 'v2.s17') and sku_id: return f'/products/{sku_id}/sales', 'Продажи товара'
     if source == 'v2.s9' and sku_id: return f'/products/{sku_id}/content', 'Контент товара'
     if source == 'v2.content': return (f'/products/{sku_id}/content', 'Контент товара') if sku_id else ('/products/content', 'Контент карточек')
     if source == 'v2.price' and sku_id: return f'/sales/prices/preview?sku={sku_id}', 'Изменение цены'

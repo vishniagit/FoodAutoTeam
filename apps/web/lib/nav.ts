@@ -25,6 +25,7 @@ export const routes:NavItem[] = [
   {href:'/sales/reviews',label:'Отзывы',permission:'reviews.read'},
   {href:'/sales/ads',label:'Реклама',permission:'sales.read'},
   {href:'/sales/report',label:'Детальный отчёт',permission:'marketplace_reports.read'},
+  {href:'/sales/month',label:'Прогноз месяца',permission:'marketplace_reports.read'},
   {href:'/sales/abc',label:'ABC-анализ',permission:'marketplace_reports.read'},
   {href:'/sales/geo',label:'География продаж',permission:'marketplace_reports.read'},
   {href:'/sales/funnel',label:'Воронка WB',permission:'sales.read'},

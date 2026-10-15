@@ -11,6 +11,7 @@ import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {change,Delta} from './Sales';
 import {download,decimal} from '../../lib/csv';
+import {story,unseen,type Effect,type Move} from './PriceEffect';
 export type Grade='A'|'B'|'C';
 export type Demand='X'|'Y'|'Z';
 export type Stock={provider:string;out:boolean;days:number|null};
@@ -30,6 +31,9 @@ export const ADVICE:[string,string][]=[['AX, BX','Держать запас бе
 /** The table as CSV rows. */
 export function rows(items:Item[]){return [['Артикул','Товар','Группа','Спрос','Колебания, %','Выручка, ₽','Доля, %','Накопленная доля, %','Выручка в прошлом периоде, ₽','Продано, шт.','Площадки','Запас'],
  ...items.map(i=>[i.code,i.name,i.grade,i.xyz??'',i.variation===null?'':String(i.variation),decimal(i.revenue),decimal(i.share),decimal(i.cumulative),decimal(i.previous_revenue),String(i.units),Object.keys(i.channels).map(c=>SHOPS[c]??c).join(', '),stockNote(i.stock)])];}
+/** Leaders whose price rise, seen by buyers, left their revenue behind the marketplace: the latest such change per product. */
+export function hurt(items:Item[],moves:Move[]){const leaders=new Map(items.filter(i=>i.grade==='A'&&i.id).map(i=>[i.id,i]));const out=new Map<string,Move>();
+ for(const m of moves)if(leaders.has(m.id)&&m.verdict==='worse'&&m.price_change>0&&!unseen(m)&&!out.has(m.id+m.provider))out.set(m.id+m.provider,m);return [...out.values()];}
 /** What needs a look first: leaders running out, leaders that slipped, leaders that stopped selling. */
 export function attention(items:Item[]){return {
  short:items.filter(i=>i.grade==='A'&&i.stock.length>0),
@@ -38,6 +42,7 @@ export function attention(items:Item[]){return {
 export function Abc({period:asked}:{period?:string}){const user=useSession(),path=usePathname(),router=useRouter();const [grade,setGrade]=useState<Grade|''>(''),[demand,setDemand]=useState<Demand|''>('');
  const days=PERIODS.includes(Number(asked))?Number(asked):90;
  const query=useQuery({queryKey:['sales-abc',days],queryFn:()=>api<Report>('/v2/sales/abc?days='+days)});
+ const prices=useQuery({queryKey:['price-effect',''],queryFn:()=>api<Effect>('/v2/sales/price-effect'),enabled:user.permissions.includes('sales.read')});
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
  const header=<EntityHeader title="ABC-анализ" description="Какие товары приносят основную выручку, а какие почти не влияют на неё"/>;
  const chips=<div className="fat-chips" role="group" aria-label="Период">{PERIODS.map(p=><button key={p} className="fat-control" aria-pressed={p===days} onClick={()=>router.replace(path+'?days='+p)}>{p} дней</button>)}</div>;
@@ -45,7 +50,7 @@ export function Abc({period:asked}:{period?:string}){const user=useSession(),pat
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/>{chips}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data;
  if(!d.items.length)return <>{header}<Tabs active={path} items={tabs}/>{chips}<EmptyState title="Продаж за период нет" description="Площадки не прислали продаж за выбранные дни. Проверьте подключения." href="/settings/integrations" label="Подключения"/></>;
- const look=attention(d.items),shown=d.items.filter(i=>(!grade||i.grade===grade)&&(!demand||i.xyz===demand)),tone={A:'#469a88',B:'#5b7fd6',C:'#b8b2c4'};
+ const look=attention(d.items),pricy=hurt(d.items,prices.data?.items??[]),shown=d.items.filter(i=>(!grade||i.grade===grade)&&(!demand||i.xyz===demand)),tone={A:'#469a88',B:'#5b7fd6',C:'#b8b2c4'};
  return <>{header}<Tabs active={path} items={tabs}/>{chips}
   {!d.complete&&<p className="fat-notice">За часть дней площадки ещё не прислали продажи — классы могут сдвинуться после загрузки.</p>}
   <div className="fat-kpis">{d.groups.map(g=><article key={g.grade} className="fat-kpi"><span>{g.grade} · {g.name}</span><strong>{number(g.products)} {g.products%10===1&&g.products%100!==11?'товар':g.products%10>=2&&g.products%10<=4&&(g.products%100<12||g.products%100>14)?'товара':'товаров'}</strong><small>{g.share} % выручки · {money(g.revenue)}</small></article>)}</div>
@@ -55,9 +60,10 @@ export function Abc({period:asked}:{period?:string}){const user=useSession(),pat
    <div className="fat-table-wrap fat-borderless" tabIndex={0} role="region" aria-label="Группы и спрос"><table className="fat-table"><thead><tr><th>Группа</th>{(['X','Y','Z'] as const).map(x=><th key={x} className="fat-num">{x} · {DEMAND[x]}</th>)}</tr></thead>
     <tbody>{(['A','B','C'] as const).map(a=><tr key={a}><td><Badge tone={GRADE_TONE[a]}>{a}</Badge></td>{(['X','Y','Z'] as const).map(x=><td key={x} className="fat-num" data-label={x+' · '+DEMAND[x]}>{d.matrix[a+x]?<button type="button" className="fat-link" aria-pressed={grade===a&&demand===x} onClick={()=>{setGrade(a);setDemand(x);}}>{number(d.matrix[a+x])}</button>:<span className="fat-muted">—</span>}</td>)}</tr>)}</tbody></table></div>
    <ul className="fat-list fat-compact">{ADVICE.map(([cells,text])=><li key={cells}><b>{cells}</b><small>{text}</small></li>)}</ul></section>
-  {(look.short.length>0||look.slipped.length>0||d.gone.length>0)&&<section className="fat-panel"><h2>Что проверить</h2>
+  {(look.short.length>0||look.slipped.length>0||d.gone.length>0||pricy.length>0)&&<section className="fat-panel"><h2>Что проверить</h2>
    {look.short.length>0&&<><h3>Лидеры с малым запасом</h3><ul className="fat-list fat-compact">{look.short.map(i=><li key={i.code}><Name i={i}/><small>{i.share} % выручки · {stockNote(i.stock)}</small></li>)}</ul></>}
    {look.slipped.length>0&&<><h3>Выпали из группы A</h3><ul className="fat-list fat-compact">{look.slipped.map(i=><li key={i.code}><Name i={i}/><small>теперь {i.grade} · {money(i.previous_revenue)} → {money(i.revenue)}</small></li>)}</ul></>}
+   {pricy.length>0&&<><h3>Лидеры после подорожания</h3><ul className="fat-list fat-compact">{pricy.map(m=><li key={m.id+m.provider}><Link className="fat-link" href={'/products/'+m.id+'/sales'}>{m.name}</Link><small>{m.channel}: {story(m)}</small></li>)}</ul></>}
    {d.gone.length>0&&<><h3>Перестали продаваться</h3><ul className="fat-list fat-compact">{d.gone.map(g=><li key={g.code}>{g.id?<Link className="fat-link" href={'/products/'+g.id}>{g.name}</Link>:g.name}<small>был {g.grade} · {money(g.revenue)} в прошлом периоде · продаж нет</small></li>)}</ul></>}
   </section>}
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Товары · {shown.length}</h2><div className="fat-row"><div className="fat-chips" role="group" aria-label="Группа">{(['','A','B','C'] as const).map(g=><button key={g} className="fat-control" aria-pressed={grade===g} onClick={()=>setGrade(g)}>{g||'Все'}</button>)}</div>

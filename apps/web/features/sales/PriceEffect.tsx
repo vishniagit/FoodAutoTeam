@@ -12,7 +12,7 @@ import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download,decimal} from '../../lib/csv';
 export type Verdict='better'|'same'|'worse'|'early';
-export type Move={id:string;code:string;name:string;photo_url:string|null;provider:string;channel:string;week:string;week_end:string;price_before:string;price_after:string;price_change:number;
+export type Move={id:string;code:string;name:string;photo_url:string|null;provider:string;channel:string;week:string;week_end:string;price_before:string;price_after:string;price_change:number;buyer_before?:string|null;buyer_after?:string|null;buyer_change?:number|null;
  units_before:string|null;units_after:string|null;units_change:number|null;revenue_before:string|null;revenue_after:string|null;revenue_change:number|null;market_change:number|null;versus_market:number|null;verdict:Verdict};
 type Week={start:string;end:string;units:number;seller:string|null;buyer:string|null};
 export type Effect={since:string;until:string;weeks:number;step:number;min_units:number;items:Move[];counts:Record<Verdict,number>;series?:{provider:string;channel:string;weeks:Week[]}[]};
@@ -23,14 +23,16 @@ export function signed(v:number|null){if(v===null)return '—';return (v>0?'+':v
 /** What happened, in one sentence: «Цену подняли на 6,7 %: продажи −48,5 %, выручка −44,9 % при −21,7 % у площадки». */
 export function story(m:Move){const up=m.price_change>0;const head=`Цену ${up?'подняли':'снизили'} на ${signed(Math.abs(m.price_change)).replace('+','')}`;
  if(m.verdict==='early'||m.units_change===null)return head+': прошла только неделя после изменения, судить рано.';
- return `${head}: продажи ${signed(m.units_change)}, выручка ${signed(m.revenue_change)}${m.market_change!==null?` при ${signed(m.market_change)} у площадки`:''}.`;}
+ return `${head}: продажи ${signed(m.units_change)}, выручка ${signed(m.revenue_change)}${m.market_change!==null?` при ${signed(m.market_change)} у площадки`:''}.${unseen(m)?' Покупатель изменения почти не заметил: цена для него сдвинулась на '+signed(m.buyer_change??0)+'.':''}`;}
+/** The buyer barely saw the change (under 2 % against the seller's 5 % and more): a marketplace discount absorbed it. */
+export function unseen(m:Pick<Move,'price_change'|'buyer_change'>){return m.buyer_change!==null&&m.buyer_change!==undefined&&Math.abs(m.buyer_change)<2;}
 /** The list as CSV rows. */
-export function effectRows(items:Move[]){return [['Артикул','Товар','Площадка','Неделя изменения','Цена до, ₽','Цена после, ₽','Изменение цены, %','Продажи в неделю до, шт.','Продажи в неделю после, шт.','Изменение продаж, %','Выручка в неделю до, ₽','Выручка в неделю после, ₽','Изменение выручки, %','Площадка за те же недели, %','Итог'],
- ...items.map(m=>[m.code,m.name,m.channel,m.week,m.price_before,m.price_after,decimal(m.price_change),m.units_before?decimal(m.units_before):'',m.units_after?decimal(m.units_after):'',m.units_change===null?'':decimal(m.units_change),m.revenue_before??'',m.revenue_after??'',m.revenue_change===null?'':decimal(m.revenue_change),m.market_change===null?'':decimal(m.market_change),VERDICT[m.verdict].name])];}
+export function effectRows(items:Move[]){return [['Артикул','Товар','Площадка','Неделя изменения','Цена до, ₽','Цена после, ₽','Изменение цены, %','Цена для покупателя до, ₽','Цена для покупателя после, ₽','Продажи в неделю до, шт.','Продажи в неделю после, шт.','Изменение продаж, %','Выручка в неделю до, ₽','Выручка в неделю после, ₽','Изменение выручки, %','Площадка за те же недели, %','Итог'],
+ ...items.map(m=>[m.code,m.name,m.channel,m.week,m.price_before,m.price_after,decimal(m.price_change),m.buyer_before??'',m.buyer_after??'',m.units_before?decimal(m.units_before):'',m.units_after?decimal(m.units_after):'',m.units_change===null?'':decimal(m.units_change),m.revenue_before??'',m.revenue_after??'',m.revenue_change===null?'':decimal(m.revenue_change),m.market_change===null?'':decimal(m.market_change),VERDICT[m.verdict].name])];}
 /** Which changes a filter keeps: direction of the price and the verdict. */
-export function choose(items:Move[],direction:string,verdict:string){return items.filter(m=>(!direction||(direction==='up'?m.price_change>0:m.price_change<0))&&(!verdict||m.verdict===verdict));}
+export function choose(items:Move[],direction:string,verdict:string,search=''){const q=search.trim().toLowerCase();return items.filter(m=>(!direction||(direction==='up'?m.price_change>0:m.price_change<0))&&(!verdict||m.verdict===verdict)&&(!q||m.name.toLowerCase().includes(q)||m.code.includes(q)));}
 /** Price changes and what sales did after them, against the marketplace over the same weeks. */
-export function PriceEffect(){const user=useSession(),path=usePathname();const [direction,setDirection]=useState(''),[verdict,setVerdict]=useState('');
+export function PriceEffect(){const user=useSession(),path=usePathname();const [direction,setDirection]=useState(''),[verdict,setVerdict]=useState(''),[search,setSearch]=useState('');
  const query=useQuery({queryKey:['price-effect',''],queryFn:()=>api<Effect>('/v2/sales/price-effect')});
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
  const header=<EntityHeader title="Цена и продажи" description="Как продажи и выручка менялись после того, как меняли цену, — в сравнении со всей площадкой"/>;
@@ -38,7 +40,7 @@ export function PriceEffect(){const user=useSession(),path=usePathname();const [
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data;
  if(!d.items.length)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Изменений цены не найдено" description={`За ${d.weeks} недель цена продавца ни у одного товара с заметными продажами не менялась на ${d.step} % и больше.`}/></>;
- const shown=choose(d.items,direction,verdict),up=d.items.filter(m=>m.price_change>0),down=d.items.filter(m=>m.price_change<0);
+ const shown=choose(d.items,direction,verdict,search),up=d.items.filter(m=>m.price_change>0),down=d.items.filter(m=>m.price_change<0);
  const share=(list:Move[])=>{const done=list.filter(m=>m.verdict!=='early');return done.length?`лучше площадки — ${done.filter(m=>m.verdict==='better').length} из ${done.length}`:'судить рано';};
  return <>{header}<Tabs active={path} items={tabs}/>
   <div className="fat-kpis">
@@ -51,17 +53,18 @@ export function PriceEffect(){const user=useSession(),path=usePathname();const [
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Изменения · {shown.length}</h2><div className="fat-row">
     <div className="fat-chips" role="group" aria-label="Цена">{[['','Все'],['up','Подняли'],['down','Снизили']].map(([k,label])=><button key={k} className="fat-control" aria-pressed={direction===k} onClick={()=>setDirection(k)}>{label}</button>)}</div>
     <div className="fat-chips" role="group" aria-label="Итог">{[['','Любой итог'],...(['better','same','worse','early'] as const).filter(v=>d.counts[v]).map(v=>[v,VERDICT[v].name+' · '+d.counts[v]])].map(([k,label])=><button key={k} className="fat-control" aria-pressed={verdict===k} onClick={()=>setVerdict(k)}>{label}</button>)}</div>
+    <input type="search" className="fat-control" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Название или артикул" aria-label="Найти товар"/>
     <Button variant="secondary" onClick={()=>download(`price-effect-${d.since}-${d.until}.csv`,effectRows(shown))}>Скачать CSV</Button></div></div>
    {shown.length?<div className="fat-table-wrap fat-borderless" tabIndex={0} role="region" aria-label="Изменения цены"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th>Неделя</th><th className="fat-num">Цена</th><th className="fat-num">Продажи в неделю</th><th className="fat-num">Выручка в неделю</th><th className="fat-num">Площадка</th><th>Итог</th></tr></thead>
    <tbody>{shown.map(m=><tr key={m.id+m.provider+m.week}><td><div className="fat-product-cell">{m.photo_url?<Image src={m.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+m.id+'/sales'}>{m.name}</Link><small>{m.code} · {m.channel}</small></div></div></td>
     <td data-label="Неделя">{day(m.week)} – {day(m.week_end)}</td>
-    <td className="fat-num" data-label="Цена">{money(m.price_before)} → {money(m.price_after)}<br/><small className={m.price_change>0?'fat-delta fat-up':'fat-delta fat-down'}>{signed(m.price_change)}</small></td>
+    <td className="fat-num" data-label="Цена">{money(m.price_before)} → {money(m.price_after)}<br/><small className={m.price_change>0?'fat-delta fat-up':'fat-delta fat-down'}>{signed(m.price_change)}</small>{m.buyer_before&&m.buyer_after&&<><br/><small className="fat-muted">для покупателя {money(m.buyer_before)} → {money(m.buyer_after)}{unseen(m)?' · почти без изменений':''}</small></>}</td>
     <td className="fat-num" data-label="Продажи в неделю">{m.units_before?decimal(m.units_before):'—'} → {m.units_after?decimal(m.units_after):'…'}<br/><small className="fat-delta">{signed(m.units_change)}</small></td>
     <td className="fat-num" data-label="Выручка в неделю">{m.revenue_change===null?'…':signed(m.revenue_change)}</td>
     <td className="fat-num" data-label="Площадка">{signed(m.market_change)}</td>
-    <td data-label="Итог"><Badge tone={VERDICT[m.verdict].tone}>{VERDICT[m.verdict].name}</Badge>{m.versus_market!==null&&<small className="fat-muted"> {signed(m.versus_market)}</small>}</td></tr>)}</tbody></table></div>
+    <td data-label="Итог"><Badge tone={VERDICT[m.verdict].tone}>{VERDICT[m.verdict].name}</Badge>{m.versus_market!==null&&<small className="fat-muted"> {signed(m.versus_market)}</small>}{m.verdict==='worse'&&m.price_change>0&&!unseen(m)&&<><br/><Link className="fat-link" href={'/sales/prices/preview?sku='+encodeURIComponent(m.id)}>Проверить цену</Link></>}</td></tr>)}</tbody></table></div>
    :<p className="fat-muted fat-pad">Под этот отбор изменений нет.</p>}</section>
-  <p className="fat-muted fat-footnote">По продажам WB и Ozon с {day(d.since)} по {day(d.until)}: цена продавца — та, что поставили вы (на WB — после вашей скидки), её средняя за неделю по проданным штукам. Товары, которые продавались меньше {d.min_units} шт. в неделю до изменения, не показаны: на нескольких штуках проценты ничего не говорят. Площадка — выручка всех товаров на ней за те же недели.</p>
+  <p className="fat-muted fat-footnote">По продажам WB и Ozon с {day(d.since)} по {day(d.until)}: цена продавца — та, что поставили вы (на WB — после вашей скидки), её средняя за неделю по проданным штукам. Товары, которые продавались меньше {d.min_units} шт. в неделю до изменения, не показаны: на нескольких штуках проценты ничего не говорят. Площадка — выручка всех товаров на ней за те же недели. Цена для покупателя — сколько он заплатил после скидки площадки: если она почти не изменилась, покупатель изменения не заметил, и причина изменения продаж в другом. Правило S17 ставит менеджеру задачу, если подорожание, которое увидели покупатели, обернулось выручкой хуже площадки (по умолчанию на 15 %; порог — в «Автоматизации»).</p>
  </>;}
 /** The product's price and sales by week on each marketplace, with its price changes. */
 export function ProductPrice({id}:{id:string}){const user=useSession();const can=user.permissions.includes('sales.read');

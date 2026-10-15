@@ -26,11 +26,14 @@ CATALOG = {
     'S13':{'name':'Ошибка подключения','role':'admin','config':{}},
     'S15':{'name':'Вопрос покупателя без ответа','role':'marketplace_manager','config':{'hours':24}},
     'S16':{'name':'Проблемный запас на Ozon','role':'logistician','config':{}},
+    'S17':{'name':'Подорожание ухудшило продажи','role':'marketplace_manager','config':{'drop_percent':15}},
 }
 
 # Rule S16: kinds of Ozon stock that need the seller, most urgent first.
 STUCK_KINDS=('expiring','return','defect','docs','blocked')
 STUCK_MIN=5
+# Rule S17 looks at price rises of the last six weeks.
+PRICE_WEEKS=6
 
 
 def candidates(db,rule,instant):
@@ -125,6 +128,26 @@ def candidates(db,rule,instant):
             if not fresh or sum(kinds.values())<STUCK_MIN:continue
             parts=', '.join(f'{names[k].lower()} — {u} шт.' for k,u in sorted(kinds.items(),key=lambda x:STUCK_KINDS.index(x[0])))
             active[p['id']]=f'Проблемный запас Ozon: {p["name"]}. {parts[0].upper()+parts[1:]} {advice[main_kind(kinds)]}'
+    elif code=='S17':
+        # A price rise in the last six weeks that buyers saw (their price up 2 % or
+        # more) after which the product's revenue fell behind its marketplace's by
+        # the threshold or more (price_effect_v2).
+        from .price_effect_v2 import report
+        from .marketplace_reports import today as moscow_today
+        drop={**CATALOG['S17']['config'],**rule.config}['drop_percent']
+        since=str(moscow_today()-timedelta(days=PRICE_WEEKS*7))
+        providers={a.provider for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
+        known.update(f'{s}:{p}' for s in db.scalars(select(SKU.id).where(SKU.tenant_id==tenant)) for p in providers)
+        for m in report(db,{'tenant_id':tenant,'roles':[],'id':'system:workspace-signals'})['items']:
+            if m['week']<since or m['price_change']<=0 or m['versus_market'] is None or m['versus_market']>-drop:continue
+            # Buyers did not see the rise (the marketplace's discount absorbed it): the price is not the cause.
+            if m['buyer_change'] is not None and m['buyer_change']<2:continue
+            ref=f'{m["id"]}:{m["provider"]}'
+            if ref in active:continue
+            ru=lambda v:f'{abs(v):g}'.replace('.',',')
+            sign=lambda v:('−' if v<0 else '+' if v>0 else '')+ru(v)
+            active[ref]=(f'Цена {m["channel"]} · {m["name"]}: подняли на {ru(m["price_change"])} % ({m["price_before"]} → {m["price_after"]} ₽), '
+                         f'выручка за 2 недели {sign(m["revenue_change"])} % при {sign(m["market_change"])} % у площадки. Проверьте цену')
     elif code=='S7':
         # Product rating for 30 days against the 60 before, from review_insights_v2.
         from .review_insights_v2 import overview, THEMES

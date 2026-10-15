@@ -19,7 +19,8 @@ The whole marketplace moves too (season, its own promotions), so each change
 is set against the marketplace's revenue over the same weeks: the verdict is
 on the product's revenue relative to the marketplace — 5 % or more better or
 worse, or about the same. Promotions, ads and stock-outs of the product
-itself still move its sales, so this is a hint, not a proof.
+itself still move its sales, so this is a hint, not a proof. The buyer price on both sides shows whether buyers saw
+the change: a marketplace discount can absorb a seller's rise.
 """
 from datetime import timedelta
 from decimal import Decimal
@@ -82,6 +83,7 @@ def mean(values):
 def changes(weeks):
     """Price steps in one product's weeks: (week, before, after, units and revenue per week on each side)."""
     price = [(s/u) if u else None for u, s, _ in weeks]
+    paid = [(b/u) if u and b else None for u, _, b in weeks]
     found, w, n = [], 1, len(weeks)
     held = lambda a, b: a is not None and b is not None and abs(a/b-1) <= HOLD
     while w < n:
@@ -100,6 +102,7 @@ def changes(weeks):
         units = lambda idx: mean([Decimal(weeks[i][0]) for i in idx])
         revenue = lambda idx: mean([weeks[i][1] for i in idx])
         found.append({'week': w, 'before': before, 'after': after, 'pending': last, 'side': side, 'later': later,
+                      'buyer_before': paid[w-1], 'buyer_after': paid[w] if last else paid[w+1],
                       'units_before': units(side), 'units_after': units(later) if later else None,
                       'revenue_before': revenue(side), 'revenue_after': revenue(later) if later else None})
         w += 2
@@ -146,6 +149,7 @@ def report(db, user, sku_id=None):
             items.append({'id': sku, 'code': s.code, 'name': s.name, 'photo_url': photos.get(sku), 'provider': provider,
                           'channel': PROVIDERS.get(provider, provider), 'week': str(begin), 'week_end': str(begin+timedelta(days=6)),
                           'price_before': q(c['before']), 'price_after': q(c['after']), 'price_change': change(c['after'], c['before']),
+                          'buyer_before': q(c['buyer_before']), 'buyer_after': q(c['buyer_after']), 'buyer_change': change(c['buyer_after'], c['buyer_before']),
                           'units_before': str(c['units_before'].quantize(Decimal('.1'))) if c['units_before'] is not None else None,
                           'units_after': str(c['units_after'].quantize(Decimal('.1'))) if c['units_after'] is not None else None,
                           'units_change': change(c['units_after'], c['units_before']),

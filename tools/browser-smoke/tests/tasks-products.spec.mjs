@@ -1210,3 +1210,16 @@ test('price and sales: opens from the sales tabs, empty state reads well, produc
  expect((await page.request.get('/api/v2/sales/price-effect?sku=nope')).status()).toBe(404);
  expect(errors).toEqual([]);
 });
+
+test('month forecast: opens from the sales tabs and reads well without sales',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/sales/abc');
+ await page.getByRole('link',{name:'Прогноз месяца'}).first().click();
+ await expect(page).toHaveURL(/\/sales\/month$/);
+ await expect(page.getByRole('heading',{name:'Прогноз месяца',level:1})).toBeVisible();
+ await expect(page.locator('main')).toContainText(/Продаж пока нет|С начала месяца/);
+ await noScroll(page);
+ await page.goto('/sales/price-effect');
+ await expect(page.getByRole('heading',{name:'Цена и продажи',level:1})).toBeVisible();
+ expect(errors).toEqual([]);
+});
