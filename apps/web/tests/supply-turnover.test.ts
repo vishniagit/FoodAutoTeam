@@ -9,7 +9,7 @@ const band=(b:Band,value:string,units=10)=>({band:b,name:names[b],units,products
 
 describe('stock turnover',()=>{
  it('says how long stock lasts and shares',()=>{
-  expect(lasts(item({}))).toBe('на 90 дн.');expect(lasts(item({days:400}))).toBe('больше года');expect(lasts(item({days:null}))).toBe('со складов площадки не продаётся');
+  expect(lasts(item({}))).toBe('на 90 дн.');expect(lasts(item({days:400}))).toBe('больше года');expect(lasts(item({days:null}))).toBe('не продаётся');
   expect(part('25','100')).toBe('25 %');expect(part(null,'100')).toBe('0 %');expect(part('5','0')).toBe('0 %');
  });
  it('exports rows',()=>{

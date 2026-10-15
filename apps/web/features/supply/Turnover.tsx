@@ -19,8 +19,8 @@ export const TONE:Record<Band,string>={fast:'success',normal:'neutral',slow:'war
 /** Short band names for the table: a badge does not wrap on a phone. */
 export const SHORT:Record<Band,string>={fast:'Быстро',normal:'Нормально',slow:'Медленно',stuck:'Стоит'};
 const SHOPS={wb:'WB',ozon:'Ozon'};
-/** Days of cover in words; none — no sales from the marketplace's warehouses. */
-export function lasts(i:Pick<TurnItem,'days'>){if(i.days===null)return 'со складов площадки не продаётся';return i.days>365?'больше года':'на '+number(i.days)+' дн.';}
+/** Days of cover in words, short enough for a number column; none — no sales from the marketplace's warehouses. */
+export function lasts(i:Pick<TurnItem,'days'>){if(i.days===null)return 'не продаётся';return i.days>365?'больше года':'на '+number(i.days)+' дн.';}
 /** The share of the total, in whole percent. */
 export const part=(v:string|number|null,total:string|number|null)=>!v||!total||!Number(total)?'0 %':Math.round(Number(v)*100/Number(total))+' %';
 /** The list as CSV rows. */
