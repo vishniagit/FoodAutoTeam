@@ -56,6 +56,7 @@ def link(task, sku_id):
     if source == 'v2.s9' and sku_id: return f'/products/{sku_id}/content', 'Контент товара'
     if source == 'v2.content': return (f'/products/{sku_id}/content', 'Контент товара') if sku_id else ('/products/content', 'Контент карточек')
     if source == 'v2.price' and sku_id: return f'/sales/prices/preview?sku={sku_id}', 'Изменение цены'
+    if source == 'v2.s6' and ref: return f'/sales/reviews/drafts?review={ref}', 'Ответить на отзыв'
     if source in ('purchase_order_approve', 'purchase_payment', 'supply_delayed', 'acceptance_mismatch', 'quality_claim') and ref: return f'/supply/orders/{ref}', 'Заказ поставщику'
     if source == 'recurring' and sku_id: return f'/products/{sku_id}', 'Карточка товара'
     if source in LINKS: return LINKS[source]

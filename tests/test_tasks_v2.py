@@ -46,10 +46,10 @@ def test_product_tasks_include_reviews_and_recently_resolved(client):
         exception_task(db,'demo','v2.s3',sku.id,'Продажи упали: '+sku.name,'marketplace_manager')
         db.flush();resolve_task(db,'demo','v2.s3',sku.id)
         exception_task(db,'demo','v2.s2','another:acc','Чужой товар','logistician')
-        db.commit();sku_id=sku.id
+        db.commit();sku_id=sku.id;review_id=review.id
     login(client);r=client.get(f'/v2/products/{sku_id}/tasks');assert r.status_code==200,r.text
     data=r.json()
-    assert [t['source'] for t in data['open']]==['v2.s6'] and data['open'][0]['href']=='/sales/reviews'
+    assert [t['source'] for t in data['open']]==['v2.s6'] and data['open'][0]['href']=='/sales/reviews/drafts?review='+review_id
     assert data['closed_total']>=1 and data['closed'][0]['source']=='v2.s3' and data['closed'][0]['closed_how']=='сама: причины больше нет'
     assert client.get('/v2/products/missing/tasks').status_code==404
 

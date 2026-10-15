@@ -428,3 +428,31 @@ test('people: add a member with two roles, see the role card, take a role away a
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('review answers: open from the task link, pick a template variant, save a draft, mark answered and move on',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),name='Батончик '+id;
+ const sku=await send(page,'/catalog',{code:'R'+id,name,category:'Батончики',brand:'',price:'100',cost:'40',channels:[]});
+ const bad=await send(page,'/reviews',{source_id:'q-'+id,channel:'WB',sku_id:sku.id,text:'Батончик пришёл раздавлен '+id,rating:2});
+ await send(page,'/reviews',{source_id:'q5-'+id,channel:'WB',sku_id:sku.id,text:'Без текста',rating:5});
+ await page.goto('/sales/reviews/drafts?review='+bad.id);
+ const card=page.getByRole('region',{name:'Отзыв'});
+ await expect(card).toContainText('Батончик пришёл раздавлен '+id);
+ await expect(card.getByRole('combobox',{name:'Шаблон'})).toHaveValue('damaged');
+ const answer=card.getByRole('textbox',{name:'Ответ'});
+ const first=await answer.inputValue();expect(first).toContain('Здравствуйте');
+ await card.getByRole('button',{name:/^Другой вариант/}).click();
+ await expect(answer).not.toHaveValue(first);
+ await answer.fill('Здравствуйте! Простите за раздавленный батончик '+id+'. Оформите возврат — деньги вернутся.');
+ await card.getByRole('button',{name:'Сохранить черновик',exact:true}).click();
+ await expect(page.getByRole('status').filter({hasText:'Черновик сохранён'})).toBeVisible();
+ await expect(card.getByRole('combobox',{name:'Шаблон'})).toHaveValue('');
+ await expect(answer).toHaveValue(/раздавленный батончик/);
+ await card.getByRole('button',{name:'Ответ отправлен',exact:true}).click();
+ await expect(card).not.toContainText('Батончик пришёл раздавлен '+id);
+ await expect(page.getByText(/Отмечено сейчас/)).toContainText('1');
+ await page.getByRole('button',{name:/^Пятёрки без текста/}).click();
+ await expect(page.getByRole('navigation',{name:'Очередь отзывов'})).toContainText('Без текста');
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});
