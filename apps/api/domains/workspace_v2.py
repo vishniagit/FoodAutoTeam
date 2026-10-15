@@ -872,6 +872,12 @@ def morning_brief(user=Depends(require('tasks.read')),db=Depends(db_session)):
     return brief_v2.brief(db,user)
 
 
+@router.get('/finance/supplier-payments')
+def finance_supplier_payments(user=Depends(require('tasks.read')),db=Depends(db_session)):
+    """Payment schedules of approved supplier orders: paid, due and late."""
+    from ..services import supplier_payments_v2
+    return supplier_payments_v2.listing(db,user)
+
 @router.get('/finance/payouts')
 def finance_payouts(user=Depends(require('finance.read')),db=Depends(db_session)):
     from ..services import payouts_v2
