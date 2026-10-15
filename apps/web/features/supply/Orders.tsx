@@ -13,7 +13,7 @@ type Order={id:string;version:number;status:string;stage:string;late:boolean;sku
  expected_on:string;created_on:string;approved:boolean;note:string;next:string;actions:Kind[];unit_cost?:string;total?:string;
  receipts:{on:string;received:number;defective:number;lot:string;expires_on:string;note:string}[];tasks:{id:string;title:string;kind:string;open:boolean}[]};
 type Supplier={id:string;name:string;moq:number;pack_size:number;lead_days:number};
-type Data={items:Order[];statuses:{key:string;label:string;count:number}[];late:number;open_sum:string|null;today:string;can:{create:boolean;write:boolean;approve:boolean;cost:boolean};
+type Data={items:Order[];statuses:{key:string;label:string;count:number}[];late:number;open_sum:string|null;today:string;filter:{supplier:string|null;sku:string|null};can:{create:boolean;write:boolean;approve:boolean;cost:boolean};
  suppliers?:Supplier[];products?:{id:string;name:string;code:string}[];prices?:{supplier_id:string;sku_id:string;unit_cost:string}[]};
 const TONE:Record<string,'neutral'|'warning'|'success'|'error'>={draft:'warning',in_transit:'warning',received:'success',cancelled:'error'};
 const OPEN=['draft','approved','in_transit'];
@@ -31,7 +31,7 @@ export function share(o:{quantity:number;accepted:number}){return o.quantity?Mat
 type Ask={order:Order;kind:Kind};
 /** Orders to suppliers: stage, dates, money and receipts; one order when `focus` is set. */
 export function Orders({focus,supplier,sku}:{focus?:string;supplier?:string;sku?:string}){const client=useQueryClient();const [view,setView]=useState('open');const [create,setCreate]=useState(false);const [ask,setAsk]=useState<Ask|null>(null);const [made,setMade]=useState<string|null>(null);
- const query=useQuery({queryKey:['purchase-orders'],queryFn:()=>api<Data>('/v2/supply/orders')});
+ const query=useQuery({queryKey:['purchase-orders',supplier??'',sku??''],queryFn:()=>api<Data>('/v2/supply/orders'+(supplier||sku?'?'+new URLSearchParams({...supplier?{supplier}:{},...sku?{sku}:{}}):''))});
  const refresh=()=>void client.invalidateQueries({queryKey:['purchase-orders']});
  const header=<EntityHeader title="Заказы поставщикам" description="Что заказали, у кого, на какую сумму, когда ждём и сколько уже приняли" action={query.data?.can.create&&!focus?<Button onClick={()=>setCreate(true)}>Новый заказ</Button>:undefined}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
@@ -39,7 +39,7 @@ export function Orders({focus,supplier,sku}:{focus?:string;supplier?:string;sku?
  const d=query.data,count=(k:string)=>d.statuses.find(s=>s.key===k)?.count??0;
  const scoped=d.items.filter(o=>(!focus||o.id===focus)&&(!supplier||o.supplier_id===supplier)&&(!sku||o.sku_id===sku));
  const shown=focus?scoped:scoped.filter(o=>view==='all'||(view==='open'?OPEN.includes(o.status):o.status===view));
- const by=supplier?d.items.find(o=>o.supplier_id===supplier)?.supplier_name:sku?d.items.find(o=>o.sku_id===sku)?.sku_name:null;
+ const by=supplier?d.filter.supplier:sku?d.filter.sku:null;
  const views=[['open','В работе',count('draft')+count('approved')+count('in_transit')],['draft','Ждут согласования',count('draft')],['in_transit','В пути',count('in_transit')],['received','Принятые',count('received')],['cancelled','Отменённые',count('cancelled')],['all','Все',d.items.length]] as const;
  return <>{header}
   {focus?<Link className="fat-button fat-button-secondary" href="/supply/orders">← Все заказы</Link>:<>

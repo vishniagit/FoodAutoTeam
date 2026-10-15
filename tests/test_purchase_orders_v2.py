@@ -42,4 +42,5 @@ def test_order_screen_rights(client):
     oid=client.post('/purchase-orders',json={'supplier_id':s,'sku_id':sku,'quantity':10,'unit_cost':'5','expected_on':(date.today()-timedelta(days=1)).isoformat()}).json()['id']
     login(client,'logistician');d=screen(client);o=next(i for i in d['items'] if i['id']==oid)
     assert 'total' not in o and d['open_sum'] is None and not d['can']['approve'] and 'approve' not in o['actions']
+    login(client);r=client.get('/v2/supply/orders',params={'supplier':s});assert r.json()['filter']['supplier']=='Поставщик заказов'
     login(client,'designer');assert client.get('/v2/supply/orders').status_code==403

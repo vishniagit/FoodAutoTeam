@@ -42,7 +42,7 @@ def actions(o, user):
     return found+['reschedule', 'cancel']
 
 
-def listing(db, user):
+def listing(db, user, by_supplier=None, by_sku=None):
     tenant = user['tenant_id']
     perms = permissions(user)
     cost = 'finance.read' in perms or 'buyer' in user['roles']
@@ -92,4 +92,5 @@ def listing(db, user):
     open_sum = sum((Decimal(i['total']) for i in opened), Decimal(0)) if cost else None
     return {'items': opened+closed, 'statuses': [{'key': k, 'label': v, 'count': sum(i['status'] == k for i in items)} for k, v in STATUS.items()],
             'late': sum(i['late'] for i in items), 'open_sum': str(money(open_sum)) if open_sum is not None else None,
+            'filter': {'supplier': suppliers[by_supplier].name if by_supplier in suppliers else None, 'sku': skus[by_sku].name if by_sku in skus else None},
             'today': day.isoformat(), 'can': {'create': can_create, 'write': 'procurement.write' in perms, 'approve': manager(user), 'cost': cost}, **choices}
