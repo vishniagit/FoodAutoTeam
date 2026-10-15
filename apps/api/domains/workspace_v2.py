@@ -216,6 +216,12 @@ def product_specs(user=Depends(require('catalog.read')),db=Depends(db_session)):
     from ..services import specs_v2
     return specs_v2.listing(db,user)
 
+@router.get('/products/attributes')
+def product_attributes(user=Depends(require('catalog.read')),db=Depends(db_session)):
+    """Handling notes by product with owner roles and sources."""
+    from ..services import attributes_v2
+    return attributes_v2.listing(db,user)
+
 @router.get('/products/readiness')
 def product_readiness(user=Depends(require('catalog.read')),db=Depends(db_session)):
     """Each product's readiness: food info, documents, suppliers, lots."""

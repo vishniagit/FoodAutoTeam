@@ -928,3 +928,26 @@ test('product readiness: a new product lists what is missing and the check leads
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('handling notes: pallet size and fragile saved with a source, shown on the product row',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),name='Пастила '+id;
+ const sku=await send(page,'/catalog',{code:'P'+id,name,category:'Пастила',brand:'',price:'100',cost:'40',channels:[]});
+ await page.goto('/products/attributes?sku='+sku.id);
+ await expect(page.getByText('Показан один товар')).toBeVisible();
+ const row=page.getByRole('listitem').filter({hasText:name});
+ await expect(row).toContainText('Нет данных');
+ await row.getByRole('button',{name:'Заполнить'}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('textbox',{name:'Штук на паллете'}).fill('0');
+ await expect(dialog.getByText('Число от 1 до 100000')).toBeVisible();
+ await dialog.getByRole('textbox',{name:'Штук на паллете'}).fill('480');
+ await dialog.getByRole('combobox',{name:'Хрупкий товар'}).selectOption('yes');
+ await dialog.getByRole('textbox',{name:'Документ или основание'}).fill('https://x.ru');
+ await expect(dialog.getByText(/Без ссылок/)).toBeVisible();
+ await dialog.getByRole('textbox',{name:'Документ или основание'}).fill('Спецификация поставщика от 10.10');
+ await dialog.getByRole('button',{name:'Сохранить · полей: 2'}).click();
+ await expect(dialog).toBeHidden();
+ await expect(row).toContainText('Штук на паллете: 480');await expect(row).toContainText('Хрупкий товар: да');await expect(row).toContainText('Заполнено');
+ await noScroll(page);expect(errors).toEqual([]);
+});

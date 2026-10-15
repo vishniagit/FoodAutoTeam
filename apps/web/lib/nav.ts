@@ -17,6 +17,7 @@ export const routes:NavItem[] = [
   {href:'/products/readiness',label:'Готовность товаров',permission:'catalog.read'},
   {href:'/products/documents',label:'Документы качества',permission:'compliance.read'},
   {href:'/products/specs',label:'Пищевая информация',permission:'catalog.read'},
+  {href:'/products/attributes',label:'Особенности товара',permission:'catalog.read'},
   {href:'/sales/signals',label:'Сигналы продаж',permission:'sales.read'},
   {href:'/sales/prices',label:'Цены',permission:'sales.read'},
   {href:'/sales/prices/index',label:'Индекс цен Ozon',permission:'sales.read'},
