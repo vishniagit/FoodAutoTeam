@@ -5,6 +5,7 @@ import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import {useSession} from '../workspace/AppShell';
+import {LotSplit,SplitHistory} from './LotSplit';
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
@@ -18,13 +19,13 @@ export function unit(received:number,purchase:string,charges:{amount:string}[]){
 /** How much the full cost is above the purchase price, in whole percent. */
 export function markup(purchase:string,unitCost:string){const p=Number(purchase);return p>0?Math.round((Number(unitCost)-p)*100/p):null;}
 /** Full cost of each received lot: purchase price plus delivery, duties, taxes and certification. */
-export function LotCosts(){const user=useSession(),client=useQueryClient();const [view,setView]=useState('todo');const [ask,setAsk]=useState<{basis:Basis;cost:Cost|null}|null>(null);
+export function LotCosts(){const user=useSession(),client=useQueryClient();const [view,setView]=useState('todo');const [ask,setAsk]=useState<{basis:Basis;cost:Cost|null}|null>(null);const [split,setSplit]=useState(false);
  const options=useQuery({queryKey:['lot-cost-options'],queryFn:()=>api<Basis[]>('/lot-costs/options')});
  const costs=useQuery({queryKey:['lot-costs'],queryFn:()=>api<Cost[]>('/lot-costs')});
- const refresh=()=>{void client.invalidateQueries({queryKey:['lot-cost-options']});void client.invalidateQueries({queryKey:['lot-costs']});};
+ const refresh=()=>{void client.invalidateQueries({queryKey:['lot-cost-options']});void client.invalidateQueries({queryKey:['lot-costs']});void client.invalidateQueries({queryKey:['lot-allocations']});};
  const write=user.permissions.includes('finance.write');
  const fix=useMutation({mutationFn:({b,c}:{b:Basis;c:Cost})=>api('/lot-costs/'+c.id+'/finalize','POST',{version:c.version,receipt_version:b.receipt_version,order_version:b.order_version}),onSuccess:refresh});
- const header=<EntityHeader title="Себестоимость партий" description="Полная стоимость единицы в каждой партии: закупка плюс доставка, пошлины, налоги и сертификация" action={<Link className="fat-button fat-button-secondary" href="/supply/lots">Партии и сроки</Link>}/>;
+ const header=<EntityHeader title="Себестоимость партий" description="Полная стоимость единицы в каждой партии: закупка плюс доставка, пошлины, налоги и сертификация" action={<div className="fat-row">{write&&(options.data?.length??0)>=2&&<Button variant="secondary" onClick={()=>setSplit(true)}>Разнести общий счёт</Button>}<Link className="fat-button fat-button-secondary" href="/supply/lots">Партии и сроки</Link></div>}/>;
  if(options.isPending||costs.isPending)return <>{header}<Skeleton/></>;
  if(options.error||costs.error||!options.data||!costs.data)return <>{header}<ErrorState error={options.error??costs.error} retry={()=>{void options.refetch();void costs.refetch();}}/></>;
  const by=Object.fromEntries(costs.data.map(c=>[c.receipt_id,c]));
@@ -43,6 +44,8 @@ export function LotCosts(){const user=useSession(),client=useQueryClient();const
   </div><div className={list.actions}>{write&&!c&&<Button onClick={()=>setAsk({basis:b,cost:null})}>Рассчитать</Button>}
    {write&&c?.status==='draft'&&<><Button variant="secondary" onClick={()=>setAsk({basis:b,cost:c})}>Изменить</Button><Button disabled={fix.isPending||!c.basis_current} onClick={()=>{if(window.confirm('После фиксации расчёт нельзя изменить. Зафиксировать?'))fix.mutate({b,c});}}>Зафиксировать</Button></>}</div></li>;})}</ul>
    :<EmptyState title={rows.length?'Здесь пусто':'Партий пока нет'} description="Партии появляются при приёмке заказов поставщикам."/>}
+  <SplitHistory/>
+  <Dialog open={split} onOpenChange={setSplit} title="Общий счёт на несколько партий">{split&&<LotSplit lots={options.data} done={refresh}/>}</Dialog>
   <Dialog open={!!ask} onOpenChange={o=>{if(!o)setAsk(null);}} title={'Себестоимость партии '+(ask?.basis.lot??'')}>{ask&&<Form {...ask} done={()=>{setAsk(null);refresh();}}/>}</Dialog>
  </>;}
 function Form({basis:b,cost:c,done}:{basis:Basis;cost:Cost|null;done:()=>void}){const today=new Date().toISOString().slice(0,10);

@@ -951,3 +951,37 @@ test('handling notes: pallet size and fragile saved with a source, shown on the 
  await expect(row).toContainText('Штук на паллете: 480');await expect(row).toContainText('Хрупкий товар: да');await expect(row).toContainText('Заполнено');
  await noScroll(page);expect(errors).toEqual([]);
 });
+
+test('shared bill: delivery split over two lots by units, drafts made with the parts',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),s=await send(page,'/suppliers',{name:'Общий счёт '+id,country:'Россия',lead_days:10,moq:1,pack_size:1});
+ const lot=async(name,quantity,cost,code)=>{const sku=await send(page,'/catalog',{code:code+id,name,category:'Сухофрукты',brand:'',price:'100',cost:'40',channels:[]});
+  const o=await send(page,'/purchase-orders',{supplier_id:s.id,sku_id:sku.id,quantity,unit_cost:cost,expected_on:'2030-03-01'});
+  const patch=async(data)=>{const r=await page.request.patch('/api/purchase-orders/'+o.id,{data,headers:{Origin:origin}});expect(r.ok(),await r.text()).toBe(true);};
+  await patch({version:1,action:'approve'});await patch({version:2,action:'ship'});
+  await send(page,'/purchase-orders/'+o.id+'/receipt',{version:3,received:quantity,defective:0,expires_on:'2031-01-01',lot:code+id,close_order:true});};
+ await lot('Инжир '+id,10,'20','F');await lot('Курага '+id,30,'10','K');
+ await page.goto('/finance/lot-costs');
+ await page.getByRole('button',{name:'Разнести общий счёт'}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('checkbox',{name:new RegExp('партия F'+id)}).check();
+ await dialog.getByRole('checkbox',{name:new RegExp('партия K'+id)}).check();
+ await dialog.getByRole('textbox',{name:'Сумма, ₽'}).fill('100');
+ await dialog.getByRole('textbox',{name:'Документ'}).fill('Счёт ТК '+id);
+ await dialog.getByRole('textbox',{name:'Откуда закупочные цены'}).fill('Счета поставщика '+id);
+ await dialog.getByRole('button',{name:'Рассчитать доли'}).click();
+ const parts=dialog.getByLabel('Доли партий');
+ await expect(parts.getByRole('listitem').filter({hasText:'Инжир'})).toContainText('Доля расходов 25,00 ₽');
+ await expect(parts.getByRole('listitem').filter({hasText:'Инжир'})).toContainText('Себестоимость 22,50 ₽ за шт.');
+ await expect(parts.getByRole('listitem').filter({hasText:'Курага'})).toContainText('Себестоимость 12,50 ₽ за шт.');
+ await dialog.getByRole('button',{name:'Сохранить расчёт'}).click();
+ await expect(dialog).toContainText('разнесены на 2 партии');
+ await dialog.getByRole('button',{name:'Внести доли в черновики'}).click();
+ await expect(dialog).toContainText('Черновиков себестоимости создано: 2.');
+ await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:/^Черновики/}).click();
+ const row=page.getByRole('listitem').filter({hasText:'Инжир '+id});
+ await expect(row).toContainText('Себестоимость 22,50 ₽ за шт.');await expect(row).toContainText('доля общего счёта');
+ await expect(page.getByRole('heading',{name:'Общие счета'})).toBeVisible();
+ await noScroll(page);expect(errors).toEqual([]);
+});
