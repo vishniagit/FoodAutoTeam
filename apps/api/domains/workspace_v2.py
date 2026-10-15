@@ -216,6 +216,12 @@ def product_specs(user=Depends(require('catalog.read')),db=Depends(db_session)):
     from ..services import specs_v2
     return specs_v2.listing(db,user)
 
+@router.get('/products/readiness')
+def product_readiness(user=Depends(require('catalog.read')),db=Depends(db_session)):
+    """Each product's readiness: food info, documents, suppliers, lots."""
+    from ..services import readiness_v2
+    return readiness_v2.listing(db,user)
+
 @router.get('/products/fill')
 def products_fill(user=Depends(require('catalog.read')),db=Depends(db_session)):
     """Products missing a barcode, category or brand, with suggestions."""

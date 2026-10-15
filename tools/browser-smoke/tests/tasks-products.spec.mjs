@@ -912,3 +912,17 @@ test('receipt evidence: barcode checked against the product and a photo saved fo
  await expect(dialog).toContainText('Пересчитали коробки');await expect(dialog.getByRole('link',{name:'фото'})).toBeVisible();
  expect(errors).toEqual([]);
 });
+
+test('product readiness: a new product lists what is missing and the check leads to its screen',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const id=unique(),name='Козинак '+id;
+ await send(page,'/catalog',{code:'K'+id,name,category:'Козинаки',brand:'',price:'100',cost:'40',channels:[]});
+ await page.goto('/products/readiness');
+ await page.getByRole('searchbox',{name:'Поиск товара'}).fill(id);
+ const row=page.getByRole('listitem').filter({hasText:name}).first();
+ await expect(row).toContainText('1 из 5');await expect(row).toContainText('нет документа');await expect(row).toContainText('не назначен');
+ await row.getByRole('link',{name:'Пищевая информация'}).click();
+ await expect(page).toHaveURL(/\/products\/specs$/);
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});
