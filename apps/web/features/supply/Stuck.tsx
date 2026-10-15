@@ -54,5 +54,5 @@ export function StuckStock(){const user=useSession(),path=usePathname();const [k
 export function ProductStuck({id}:{id:string}){const query=useQuery({queryKey:['supply-stuck'],queryFn:()=>api<Stuck>('/v2/supply/stuck')});
  const item=query.data?.items.find(i=>i.id===id);
  if(!item)return null;
- return <section className="fat-panel"><h2>Проблемный запас на Ozon</h2><p><span className="fat-negative">{kindsNote(item.kinds).replace(/^./,c=>c.toUpperCase())}.</span> {query.data!.kinds.find(k=>k.kind===item.kind)?.advice}</p>
-  <p className="fat-muted">{item.warehouses.map(w=>place(w.name)+' — '+number(w.units)+' шт.').join(' · ')}. <Link className="fat-link" href="/supply/stuck">Весь проблемный запас</Link></p></section>;}
+ return <section className="fat-panel"><h2>Проблемный запас на Ozon</h2><p><span className="fat-negative">{kindsNote(item.kinds).replace(/^./,c=>c.toUpperCase())}</span> {query.data!.kinds.find(k=>k.kind===item.kind)?.advice}</p>
+  <p className="fat-muted">{item.warehouses.map(w=>place(w.name)+' — '+number(w.units)+' шт.').join(' · ')} <Link className="fat-link" href="/supply/stuck">Весь проблемный запас</Link></p></section>;}

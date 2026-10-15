@@ -59,7 +59,7 @@ def median(values):
     values = sorted(values)
     if not values: return None
     mid = len(values)//2
-    return values[mid] if len(values) % 2 else (values[mid-1]+values[mid])/2
+    return values[mid] if len(values) % 2 else round((values[mid-1]+values[mid])/2, 1)
 
 
 def overview(db, user):

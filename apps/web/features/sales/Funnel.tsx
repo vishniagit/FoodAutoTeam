@@ -45,7 +45,7 @@ export function SalesFunnel(){const user=useSession(),path=usePathname();const [
  if(!d.items.length)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Воронка ещё не загружена" description="Wildberries присылает воронку раз в сутки за прошлую неделю. Она появится после ближайшей загрузки." href="/settings/integrations" label="Подключения"/></>;
  const t=d.totals,shown=pick(d.items,filter),flagged=d.items.filter(i=>i.flags.length);
  return <>{header}<Tabs active={path} items={tabs}/>
-  {d.period&&<p className="fat-muted">Неделя {span(d.period.now)} в сравнении с {span(d.period.before)}.</p>}
+  {d.period&&<p className="fat-muted">Неделя {span(d.period.now)} в сравнении с {span(d.period.before)}</p>}
   <div className="fat-kpis">
    <article className="fat-kpi"><span>Открыли карточки</span><strong>{number(t.now.openCount)}</strong><small><Delta value={change(t.now.openCount,t.before.openCount)}/> к прошлой неделе</small></article>
    <article className="fat-kpi"><span>Положили в корзину</span><strong>{pct(t.now.to_cart)}</strong><small>{number(t.now.cartCount)} шт. · <Trend now={t.now.to_cart} before={t.before.to_cart}/></small></article>
@@ -60,7 +60,7 @@ export function SalesFunnel(){const user=useSession(),path=usePathname();const [
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Карточки · {shown.length}</h2><div className="fat-row"><div className="fat-chips" role="group" aria-label="Отбор">{FILTERS.map(([k,label])=><button key={k} className="fat-control" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{label}</button>)}</div>
     <Button variant="secondary" onClick={()=>download(`wb-funnel-${d.period?.now?.start??''}.csv`,funnelRows(shown))}>Скачать CSV</Button></div></div>
    {shown.length?<div className="fat-table-wrap fat-borderless" tabIndex={0} role="region" aria-label="Воронка по карточкам"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th className="fat-num">Открыли</th><th className="fat-num">В корзину</th><th className="fat-num">Из корзины в заказ</th><th className="fat-num">Заказы</th><th className="fat-num">Заказано на</th></tr></thead>
-   <tbody>{shown.map(i=><tr key={i.id}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small>{i.code}{i.rating!==null?' · рейтинг карточки '+String(i.rating).replace('.',','):''}</small>
+   <tbody>{shown.map(i=><tr key={i.id}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small>{i.code}{i.rating!==null?' · рейтинг карточки '+String(i.rating).replace('.',',')+' из 10':''}</small>
      {(i.flags.length>0||i.causes.length>0)&&<div className="fat-row">{i.flags.map(f=><Badge key={f} tone="warning">{FLAG[f].name}</Badge>)}{i.causes.length>0&&<Badge tone="error">Хуже прошлой недели</Badge>}</div>}</div></div></td>
     <td className="fat-num" data-label="Открыли">{number(i.now.openCount)}<br/><Delta value={change(i.now.openCount,i.before.openCount)}/></td>
     <td className="fat-num" data-label="В корзину">{pct(i.now.to_cart)}<br/><Trend now={i.now.to_cart} before={i.before.to_cart}/></td>
