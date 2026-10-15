@@ -608,6 +608,20 @@ def task_export(closed:bool=False,view:str=Query('',max_length=20),role:str=Quer
     name='tasks-closed' if closed else 'tasks'
     return Response(('\ufeff'+output.getvalue()).encode('utf-8'),media_type='text/csv; charset=utf-8',headers={'Content-Disposition':f'attachment; filename="{name}.csv"'})
 
+@router.get('/tasks/time')
+def tasks_time(days:int=Query(30,ge=7,le=92),user=Depends(require('tasks.read')),db=Depends(db_session)):
+    """Where the team's hours went: by person, by kind of work, longest tasks."""
+    from ..services import task_time_v2
+    return task_time_v2.report(db,user,days)
+
+@router.get('/tasks/{task_id}/time')
+def task_time(task_id:str,user=Depends(require('tasks.read')),db=Depends(db_session)):
+    """Time recorded on one task."""
+    from ..services import task_time_v2
+    row=db.scalar(query_visible_tasks(user).where(Task.id==task_id))
+    if not row:raise HTTPException(404,'Задача не найдена')
+    return task_time_v2.for_task(db,user,row)
+
 @router.get('/tasks/{task_id}')
 def task(task_id:str,user=Depends(require('tasks.read')),db=Depends(db_session)):
     from ..services import tasks_v2
@@ -806,6 +820,7 @@ class ProductEdit(BaseModel):
     category:str=Field(min_length=2,max_length=100)
     brand:str=Field(default='',max_length=120)
     is_bundle:bool=False
+    ean:str|None=Field(default=None,max_length=32)
 
 @router.patch('/products/{sku_id}/data')
 def edit_product(sku_id:str,body:ProductEdit,user=Depends(require('catalog.write')),db=Depends(db_session)):
@@ -815,7 +830,13 @@ def edit_product(sku_id:str,body:ProductEdit,user=Depends(require('catalog.write
     if sku.version!=body.version:raise HTTPException(409,'Карточка изменилась. Обновите данные')
     from ..workspace_v2_models import WorkspaceProductDetail
     detail=db.scalar(select(WorkspaceProductDetail).where(WorkspaceProductDetail.tenant_id==user['tenant_id'],WorkspaceProductDetail.sku_id==sku_id))
-    values=body.model_dump(exclude={'version','is_bundle'})
+    values=body.model_dump(exclude={'version','is_bundle','ean'})
+    if 'ean' in body.model_fields_set:
+        from .catalog import ProductFields
+        try:values['ean']=ProductFields.validate_ean((body.ean or '').strip()) or None
+        except ValueError as error:raise HTTPException(422,str(error)) from None
+        other=values['ean'] and db.scalar(select(SKU).where(SKU.tenant_id==user['tenant_id'],SKU.ean==values['ean'],SKU.id!=sku_id))
+        if other:raise HTTPException(409,f'Этот штрихкод уже у товара {other.code} · {other.name}')
     for key in ('name','category','brand'):
         values[key]=values[key].strip()
         if len(values[key])<{'name':3,'category':2,'brand':0}[key]:raise HTTPException(422,'Заполните обязательные поля')

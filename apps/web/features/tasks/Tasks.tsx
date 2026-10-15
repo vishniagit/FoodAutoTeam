@@ -14,6 +14,7 @@ import {DiscussionThread} from '../../components/DiscussionThread';
 import {useSession} from '../workspace/AppShell';
 import {TaskEdit,type Editable} from './TaskEdit';
 import {TaskChecklist,type Checkable} from './TaskChecklist';
+import {TaskTime} from './TaskTime';
 import styles from './Tasks.module.css';
 type Bucket='overdue'|'today'|'week'|'later';
 type Item={id:string;title:string;status:string;status_name:string;priority:string;role:string;role_name:string;source:string;source_name:string;automatic:boolean;
@@ -36,7 +37,7 @@ export function Tasks({id}:{id?:string}){const user=useSession(),client=useQuery
  const create=params.get('create')==='1';
  const dialog=<Dialog open={create} onOpenChange={open=>{if(!open)router.push('/tasks');}} title="Новая задача"><CreateTask onCreated={()=>{void client.invalidateQueries({queryKey:['tasks-v2']});void client.invalidateQueries({queryKey:['day']});router.push('/tasks?view=open');}}/></Dialog>;
  const exported=new URLSearchParams([...params.entries()].filter(([key])=>['role','source','status','q'].includes(key)));const view=params.get('view')??'';if(view==='closed')exported.set('closed','true');else if(view)exported.set('view',view);
- const action=<div className="fat-row"><Link className="fat-button fat-button-secondary" href="/tasks/recurring">Повторяющиеся</Link>{!id&&<a className="fat-button fat-button-secondary" download href={'/api/v2/tasks/export'+(exported.size?'?'+exported:'')}>Выгрузить в CSV</a>}{user.permissions.includes('tasks.write')&&<Button onClick={()=>router.push('/tasks?create=1')}>Создать задачу</Button>}</div>;
+ const action=<div className="fat-row"><Link className="fat-button fat-button-secondary" href="/tasks/recurring">Повторяющиеся</Link><Link className="fat-button fat-button-secondary" href="/tasks/templates">Типовые задачи</Link>{!id&&<a className="fat-button fat-button-secondary" download href={'/api/v2/tasks/export'+(exported.size?'?'+exported:'')}>Выгрузить в CSV</a>}{user.permissions.includes('tasks.write')&&<Button onClick={()=>router.push('/tasks?create=1')}>Создать задачу</Button>}</div>;
  if(id)return <><EntityHeader title="Задача" action={action}/><Link href="/tasks">← Все задачи</Link><TaskDetail id={id}/>{dialog}</>;
  return <><EntityHeader title={user.roles.some(r=>r==='head'||r==='admin')?'Задачи команды':'Мои задачи'} description="Что сделать и к какому сроку: задачи от правил и поставленные вручную" action={action}/><Queue/>{dialog}</>;}
 function Queue(){const user=useSession(),router=useRouter(),params=useSearchParams();
@@ -132,5 +133,6 @@ function TaskDetail({id}:{id:string}){const user=useSession();
   {task.automatic&&(task.status==='open'||task.status==='in_progress')&&<p className="fat-muted">Задачу создало правило. Она закроется сама, когда причины не станет, — закрывать вручную не обязательно.</p>}
  </section>
  {task.history.length>0&&<section className="fat-panel"><h2>История</h2><ul className="fat-list">{task.history.map((h,i)=><li key={i}>{h.from?`${h.from} → ${h.to}`:h.to}<small className={styles.meta}><span>{timestamp(h.at)}</span><span>{h.how}</span></small></li>)}</ul></section>}
+ <TaskTime id={task.id}/>
  <section className="fat-panel"><h2>Обсуждение</h2><DiscussionThread kind="task" identity={task.id} user={user}/></section>
  </>;}

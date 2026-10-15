@@ -1065,3 +1065,90 @@ test('system launch: settings show what is missing with a link, a team check is 
  await expect(training).toContainText('Подтверждено');await expect(training).toContainText('Все прошли обучение по регламенту');
  await noScroll(page);expect(errors).toEqual([]);
 });
+
+const crcTable=Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0;});
+const crc32=b=>{let c=0xFFFFFFFF;for(const x of b)c=crcTable[(c^x)&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+// A minimal stored (uncompressed) .xlsx with one sheet of text cells.
+function xlsx(rows){const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');const SML='http://schemas.openxmlformats.org/spreadsheetml/2006/main',DOC='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+ const sheet=`<worksheet xmlns="${SML}"><sheetData>`+rows.map((r,i)=>`<row r="${i+1}">`+r.map((v,j)=>`<c r="${String.fromCharCode(65+j)}${i+1}" t="inlineStr"><is><t>${esc(v)}</t></is></c>`).join('')+'</row>').join('')+'</sheetData></worksheet>';
+ const parts={'[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>','xl/workbook.xml':`<workbook xmlns="${SML}" xmlns:r="${DOC}"><sheets><sheet name="Прайс" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+  'xl/_rels/workbook.xml.rels':`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${DOC}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,'xl/worksheets/sheet1.xml':sheet};
+ const local=[],central=[];let offset=0;
+ for(const [name,text] of Object.entries(parts)){const n=Buffer.from(name),d=Buffer.from(text),crc=crc32(d);
+  const h=Buffer.alloc(30);h.writeUInt32LE(0x04034b50,0);h.writeUInt16LE(20,4);h.writeUInt16LE(0x800,6);h.writeUInt32LE(crc,14);h.writeUInt32LE(d.length,18);h.writeUInt32LE(d.length,22);h.writeUInt16LE(n.length,26);
+  const c=Buffer.alloc(46);c.writeUInt32LE(0x02014b50,0);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt16LE(0x800,8);c.writeUInt32LE(crc,16);c.writeUInt32LE(d.length,20);c.writeUInt32LE(d.length,24);c.writeUInt16LE(n.length,28);c.writeUInt32LE(offset,42);
+  local.push(h,n,d);central.push(c,n);offset+=30+n.length+d.length;}
+ const dir=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(central.length/2,8);end.writeUInt16LE(central.length/2,10);end.writeUInt32LE(dir.length,12);end.writeUInt32LE(offset,16);
+ return Buffer.concat([...local,dir,end]);}
+
+test('task templates and time: start a standard task, record time, see it in the team report',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/tasks/templates');
+ await expect(page.getByRole('heading',{name:'Типовые задачи'})).toBeVisible();
+ const item=page.getByRole('listitem').filter({hasText:'Проверить договор поставщика'});
+ await expect(item).toContainText('срок 3 дня');await expect(item).toContainText('Проверить реквизиты → Сверить условия оплаты и поставки');
+ await item.getByRole('button',{name:'Поставить задачу'}).click();
+ const title='Проверить договор «Вкусный край» '+unique();
+ let dialog=page.getByRole('dialog');await dialog.getByRole('textbox',{name:'Название'}).fill(title);
+ await dialog.getByRole('button',{name:'Поставить',exact:true}).click();
+ await expect(page).toHaveURL(/\/tasks\/[^/]+$/);await expect(page.getByRole('heading',{name:title})).toBeVisible();
+ await expect(page.getByRole('checkbox',{name:'Проверить реквизиты'})).toBeVisible();
+ const time=page.locator('section').filter({has:page.getByRole('heading',{name:'Время',exact:true})});
+ await expect(time).toContainText('Время по задаче ещё не записано');
+ await time.getByRole('button',{name:'Записать время'}).click();
+ dialog=page.getByRole('dialog');
+ await dialog.getByRole('spinbutton',{name:'Минут'}).fill('40');
+ await dialog.getByRole('textbox',{name:'Что делали'}).fill('Сверил реквизиты с выпиской');
+ await dialog.getByRole('button',{name:'Сохранить'}).click();await expect(dialog).toBeHidden();
+ await expect(time).toContainText('Потрачено 40 мин');await expect(time).toContainText('Сверил реквизиты с выпиской');
+ await page.goto('/team/time?days=7');
+ await expect(page.getByRole('heading',{name:'Время команды'})).toBeVisible();
+ await expect(page.getByRole('row').filter({hasText:'Проверить договор поставщика'})).toBeVisible();
+ await expect(page.getByRole('link',{name:title})).toBeVisible();
+ await noScroll(page);expect(errors).toEqual([]);
+});
+
+test('excel import: a complete row becomes a product, an incomplete one is left out with the reason',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const code='XL-'+unique(),name='Пастила яблочная '+code;
+ const file=xlsx([['Артикул','Наименование','Категория','Цена','Себестоимость','Штрихкод'],[code,name,'Сладости','250','120',ean()],[code+'-2','Пастила без цены','Сладости','','','']]);
+ await page.goto('/products/import');
+ await page.getByLabel(/Файл Excel/).setInputFiles({name:'прайс.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:file});
+ await expect(page.getByRole('heading',{name:'2. Колонки'})).toBeVisible();
+ await expect(page.getByRole('combobox',{name:'Артикул'})).toHaveValue('Артикул');await expect(page.getByRole('combobox',{name:'Себестоимость'})).toHaveValue('Себестоимость');
+ await page.getByRole('button',{name:'Сверить со справочником'}).click();
+ const good=page.getByRole('listitem').filter({hasText:name}),bad=page.getByRole('listitem').filter({hasText:'Пастила без цены'});
+ await expect(good).toContainText('Новый товар');await expect(bad).toContainText('Пропустить');await expect(bad).toContainText('Цена: не заполнено');
+ await page.getByRole('textbox',{name:'Откуда файл'}).fill('Прайс поставщика от 15.10');
+ await page.getByRole('button',{name:'Добавить 1 и связать 0'}).click();
+ await expect(page.getByRole('heading',{name:'Готово'})).toBeVisible();await expect(page.locator('main')).toContainText('Новых товаров: 1');
+ const found=await (await page.request.get('/api/v2/search?q='+encodeURIComponent(code))).json();
+ expect(found.items.some(i=>i.title===name)).toBe(true);
+ await noScroll(page);expect(errors).toEqual([]);
+});
+
+test('product data: the barcode is changed in the data form, a wrong one is refused',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ const p=(await (await page.request.get('/api/v2/products')).json()).items[0];
+ await page.goto('/products/'+p.id+'/data');
+ await page.getByRole('button',{name:'Редактировать данные'}).click();
+ const dialog=page.getByRole('dialog'),code=ean();
+ await dialog.getByRole('textbox',{name:'Штрихкод EAN-13'}).fill(code.slice(0,12)+String((Number(code[12])+1)%10));
+ await dialog.getByRole('button',{name:'Сохранить'}).click();await expect(dialog).toContainText('контрольная цифра');
+ await dialog.getByRole('textbox',{name:'Штрихкод EAN-13'}).fill(code);
+ await dialog.getByRole('button',{name:'Сохранить'}).click();await expect(dialog).toBeHidden();
+ await expect(page.locator('main')).toContainText(code);
+ await expect(page.getByRole('link',{name:'Редактировать карточку'})).toHaveCount(0);
+ expect(errors).toEqual([]);
+});
+
+test('system: answer speed since restart and finding old service records',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/settings/system');
+ await expect(page.getByRole('heading',{name:'Скорость ответов'})).toBeVisible();
+ await expect(page.locator('main')).toContainText(/обработано [\d\s ]+ запрос/);
+ const cleanup=page.locator('section').filter({has:page.getByRole('heading',{name:'Служебная история'})});
+ await cleanup.getByRole('button',{name:'Найти старые записи'}).click();
+ await expect(cleanup).toContainText(/записей\./);
+ await noScroll(page);expect(errors).toEqual([]);
+});

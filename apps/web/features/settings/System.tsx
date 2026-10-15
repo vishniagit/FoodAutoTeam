@@ -6,6 +6,7 @@ import {api} from '../../lib/api';
 import {useSession} from '../workspace/AppShell';
 import {Badge,Button,Dialog,EntityHeader,ErrorState,Skeleton} from '../../ui';
 import styles from './System.module.css';
+import {Cleanup,Speed} from './SystemExtras';
 type Settings={version:number;batch_size:number;max_attempts:number;max_requeues:number;retry_seconds:number;retry_cap_seconds:number;heartbeat_stale_seconds:number};
 type Cycle={id:string;started_at:string;finished_at:string|null;status:string;error_code:string;summary:Record<string,number>};
 type Dead={id:string;event_id:string;event_type:string;attempts:number;total_attempts:number;error_code:string|null;requeues:number;version:number};
@@ -43,6 +44,8 @@ export function System(){const user=useSession();const client=useQueryClient();c
   <section className={styles.panel}><h2>Последние циклы</h2>{h.worker.cycles.length?<ul className={styles.cycles}>{h.worker.cycles.map(c=><li key={c.id}><span>{time(c.started_at)}</span><Badge tone={c.status==='failed'?'error':c.status==='running'?'warning':'success'}>{STATUS[c.status]??c.status}</Badge>
    {c.error_code&&<small>{ERRORS[c.error_code]??c.error_code}</small>}{c.summary?.processed?<small>обработано {c.summary.processed}</small>:null}</li>)}</ul>:<p className="fat-muted">Циклов ещё не было.</p>}
    {Object.keys(o.by_type).length>0&&<details><summary>В очереди по типам</summary><ul className={styles.types}>{Object.entries(o.by_type).map(([k,n])=><li key={k}><code>{k}</code> · {n}</li>)}</ul></details>}</section>
+  <Speed/>
+  <Cleanup write={write}/>
   <p className="fat-muted">Загрузка данных с площадок — в <Link href="/settings/integrations">Подключениях</Link>.</p>
   {write&&<details className={styles.panel}><summary>Настройки обработки</summary><SettingsForm key={h.settings.version} value={h.settings} edit={()=>setSaved(false)} done={async()=>{await client.invalidateQueries({queryKey:['queue-health']});setSaved(true);}}/>{saved&&<p role="status" className={styles.saved}>Настройки сохранены</p>}</details>}
   <Dialog open={!!retry} onOpenChange={x=>{if(!x)setRetry(null);}} title="Повторить событие">{retry&&<RetryForm dead={retry} done={()=>{setRetry(null);void client.invalidateQueries({queryKey:['queue-health']});}}/>}</Dialog>

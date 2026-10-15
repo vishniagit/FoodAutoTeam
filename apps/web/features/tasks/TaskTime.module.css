@@ -1,0 +1,5 @@
+.form{display:grid;gap:12px}
+.form label{display:grid;gap:4px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.check{display:flex!important;align-items:flex-start;gap:8px}
+.check input{margin-top:3px}
