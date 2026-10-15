@@ -456,3 +456,19 @@ test('review answers: open from the task link, pick a template variant, save a d
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('sales report: periods, a wrong range is explained, channels switch without loading from marketplaces',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/sales/report');
+ await expect(page.getByRole('heading',{name:'Отчёт о продажах'})).toBeVisible();
+ await page.getByRole('group',{name:'Готовые периоды'}).getByRole('button',{name:'Вчера',exact:true}).click();
+ await expect(page.getByRole('group',{name:'Готовые периоды'}).getByRole('button',{name:'Вчера',exact:true})).toHaveAttribute('aria-pressed','true');
+ await page.getByLabel('С',{exact:true}).fill('2026-01-01');
+ await expect(page.getByText('Не больше 31 дня')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Показать',exact:true})).toBeDisabled();
+ await page.getByRole('button',{name:/^Ozon/}).click();
+ await expect(page.getByRole('button',{name:/^Ozon/})).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByRole('button',{name:'Загрузить отчёты за период'})).toBeVisible();
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});
