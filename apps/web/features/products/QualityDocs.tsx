@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {useSession} from '../workspace/AppShell';
 import list from './Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
@@ -33,6 +34,7 @@ export function QualityDocs({doc}:{doc?:string}={}){const client=useQueryClient(
   <div className={own.tools}><div className="fat-chips" role="group" aria-label="Документы">{groups.map(([k,label,f])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
    <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Товар, артикул или номер документа" aria-label="Поиск документа"/></div>
   <p className="fat-muted">Карточку товара согласуют к публикации только при действующей декларации или сертификате. Протокол испытаний хранится рядом, но его одного недостаточно.</p>
+  <Reminders/>
   {shown.length?<ul className={list.list}>{shown.map(i=><li key={i.sku_id} className={list.item}><div className={list.body}>
    <div className={list.head}><Link href={'/products/'+i.sku_id+'/documents'}><strong>{i.name}</strong></Link><Badge tone={TONE[i.state]}>{i.state_name}</Badge></div>
    <small className={list.meta}><span>{i.code}</span>{i.until&&<span>{i.state==='expired'?'Истёк':'Действует до'} {day(i.until)}{i.days_left!==null&&i.days_left>=0&&` · осталось ${i.days_left} дн.`}</span>}</small>
@@ -41,6 +43,24 @@ export function QualityDocs({doc}:{doc?:string}={}){const client=useQueryClient(
    :<EmptyState title={d.items.length?'Здесь пусто':'Товаров нет'} description={d.items.length?'В этом фильтре товаров нет.':'Добавьте товары в каталог.'}/>}
   <Dialog open={add!==false} onOpenChange={o=>{if(!o)setAdd(false);}} title="Документ качества">{add!==false&&<Form data={d} sku={add} done={()=>{setAdd(false);void client.invalidateQueries({queryKey:['quality-docs']});}}/>}</Dialog>
  </>;}
+type Policy={enabled:boolean;routes:Record<'60'|'30'|'7'|'0',string>;version:number;allowed_roles:string[]};
+const ROLE:Record<string,string>={product_manager:'продакт-менеджеру',logistician:'логисту',head:'руководителю',admin:'администратору'};
+const NAME:Record<string,string>={product_manager:'Продакт-менеджер',logistician:'Логист',head:'Руководитель',admin:'Администратор'};
+const STEPS=[['60','за 60 дней'],['30','за 30 дней'],['7','за 7 дней'],['0','в день окончания']] as const;
+/** Who gets the expiry reminder at each step, in one line. */
+export function plan(p:{enabled:boolean;routes:Record<string,string>}){if(!p.enabled)return 'Напоминания выключены: задачи о сроках документов не ставятся.';
+ return 'Задача придёт '+STEPS.map(([k,w])=>`${w} — ${ROLE[p.routes[k]]??p.routes[k]}`).join(', ')+'.';}
+function Reminders(){const user=useSession(),client=useQueryClient();const [edit,setEdit]=useState(false);
+ const query=useQuery({queryKey:['quality-expiry-policy'],queryFn:()=>api<Policy>('/quality-expiry/policy')});
+ if(!query.data)return null;const p=query.data,can=user.permissions.includes('automation.write');
+ return <div className={own.reminders}><p><b>Напоминания о сроках.</b> {plan(p)}</p>{can&&!edit&&<Button variant="secondary" onClick={()=>setEdit(true)}>Настроить</Button>}
+  {edit&&<ReminderForm p={p} done={()=>{setEdit(false);void client.invalidateQueries({queryKey:['quality-expiry-policy']});}}/>}</div>;}
+function ReminderForm({p,done}:{p:Policy;done:()=>void}){const [v,setV]=useState({enabled:p.enabled,routes:{...p.routes}});
+ const save=useMutation({mutationFn:()=>api('/quality-expiry/policy','PUT',{version:p.version,enabled:v.enabled,routes:v.routes}),onSuccess:done});
+ return <form className={own.form} onSubmit={e=>{e.preventDefault();save.mutate();}}>
+  <label className={own.check}><input type="checkbox" checked={v.enabled} onChange={e=>setV({...v,enabled:e.target.checked})}/>Ставить задачи о сроках документов</label>
+  <div className={own.terms}>{STEPS.map(([k,w])=><label key={k}>{w.charAt(0).toUpperCase()+w.slice(1)}<select value={v.routes[k]} disabled={!v.enabled} onChange={e=>setV({...v,routes:{...v.routes,[k]:e.target.value}})}>{p.allowed_roles.map(r=><option key={r} value={r}>{NAME[r]??r}</option>)}</select></label>)}</div>
+  {save.error&&<ErrorState error={save.error}/>}<div className={own.tools}><Button type="submit" disabled={save.isPending}>Сохранить</Button><Button type="button" variant="secondary" onClick={done}>Отмена</Button></div></form>;}
 function Form({data,sku,done}:{data:Data;sku:string|null;done:()=>void}){const p=period(data.today);
  const [v,setV]=useState({sku:sku??data.items[0]?.sku_id??'',kind:'declaration',number:'',from:p.from,until:p.until,file:''});
  const set=(k:keyof typeof v)=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});

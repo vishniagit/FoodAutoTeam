@@ -738,3 +738,18 @@ test('task link to a lot: only that lot is shown, with a way back to all',async(
  await expect(page).toHaveURL(/\/supply\/lots$/);
  expect(errors).toEqual([]);
 });
+
+test("quality document reminders: who gets them, changed by the head",async({page})=>{
+ const errors=[];page.on("pageerror",e=>errors.push(e.message));await login(page);
+ await page.goto("/products/documents");
+ await expect(page.getByText(/Задача придёт за 60 дней/)).toBeVisible();
+ await page.getByRole("button",{name:"Настроить"}).click();
+ await page.getByRole("combobox",{name:"За 7 дней"}).selectOption({label:"Руководитель"});
+ await page.getByRole("button",{name:"Сохранить",exact:true}).click();
+ await expect(page.getByText(/за 7 дней — руководителю/)).toBeVisible();
+ await page.getByRole("button",{name:"Настроить"}).click();
+ await page.getByRole("combobox",{name:"За 7 дней"}).selectOption({label:"Продакт-менеджер"});
+ await page.getByRole("button",{name:"Сохранить",exact:true}).click();
+ await expect(page.getByText(/за 7 дней — продакт-менеджеру/)).toBeVisible();
+ expect(errors).toEqual([]);
+});
