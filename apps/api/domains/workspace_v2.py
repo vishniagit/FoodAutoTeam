@@ -673,7 +673,7 @@ def rules(user=Depends(require('automation.write')),db=Depends(db_session)):
     return {'items':[{'code':code,**definition,'mode':saved[code].mode if code in saved else 'disabled','version':saved[code].version if code in saved else 0,'config':{**definition['config'],**saved[code].config} if code in saved else definition['config'],'last_result':saved[code].last_result if code in saved else None} for code,definition in CATALOG.items()]}
 
 class RuleConfig(BaseModel):
-    code:Literal['S1','S2','S3','S5','S6','S7','S8','S9','S13','S15','S16','S17']
+    code:Literal['S1','S2','S3','S5','S6','S7','S8','S9','S13','S15','S16','S17','S18']
     version:int=Field(ge=0)
     mode:Literal['active','observe','disabled']
     config:dict[str,int]=Field(default_factory=dict)
@@ -904,6 +904,12 @@ def sales_price_effect(sku:str|None=Query(None,max_length=128),user=Depends(requ
     from ..services import price_effect_v2
     if sku and not db.scalar(select(SKU.id).where(SKU.tenant_id==user['tenant_id'],SKU.id==sku)):raise HTTPException(404,'Товар не найден')
     return price_effect_v2.report(db,user,sku)
+
+@router.get('/supply/wb')
+def supply_wb(days:int=Query(28),user=Depends(require('catalog.read')),db=Depends(db_session)):
+    from ..services import wb_stock_v2
+    if days not in wb_stock_v2.DAYS:raise HTTPException(422,'Срок — 14, 28 или 42 дня')
+    return wb_stock_v2.report(db,user,days)
 
 @router.get('/supply/stuck')
 def supply_stuck(user=Depends(require('catalog.read')),db=Depends(db_session)):

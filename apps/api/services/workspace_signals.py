@@ -27,6 +27,7 @@ CATALOG = {
     'S15':{'name':'Вопрос покупателя без ответа','role':'marketplace_manager','config':{'hours':24}},
     'S16':{'name':'Проблемный запас на Ozon','role':'logistician','config':{}},
     'S17':{'name':'Подорожание ухудшило продажи','role':'marketplace_manager','config':{'drop_percent':15}},
+    'S18':{'name':'Запас на складах WB не продаётся','role':'logistician','config':{}},
 }
 
 # Rule S16: kinds of Ozon stock that need the seller, most urgent first.
@@ -148,6 +149,15 @@ def candidates(db,rule,instant):
             sign=lambda v:('−' if v<0 else '+' if v>0 else '')+ru(v)
             active[ref]=(f'Цена {m["channel"]} · {m["name"]}: подняли на {ru(m["price_change"])} % ({m["price_before"]} → {m["price_after"]} ₽), '
                          f'выручка за 2 недели {sign(m["revenue_change"])} % при {sign(m["market_change"])} % у площадки. Проверьте цену')
+    elif code=='S18':
+        # One task for all WB cards whose stock in WB warehouses barely sells from
+        # there while they sell from the seller's warehouse (wb_stock_v2), like S1.
+        # It is set and closed only on fresh WB stock data.
+        from .wb_stock_v2 import report
+        data=report(db,{'tenant_id':tenant,'roles':[],'id':'system:workspace-signals'})
+        if data['updated_at'] is not None and utc(data['updated_at'])>=utc(instant)-timedelta(hours=25):
+            known.add('wb-stock');t=data['totals']
+            if t['stuck']:active['wb-stock']=f'Разобрать запас на складах WB: {t["stuck"]} карт., {t["stuck_units"]} шт. лежат, а продажи идут со своего склада. Проверьте в кабинете WB, где лежит товар и доступен ли он к продаже'
     elif code=='S7':
         # Product rating for 30 days against the 60 before, from review_insights_v2.
         from .review_insights_v2 import overview, THEMES

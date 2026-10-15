@@ -10,6 +10,7 @@ from sqlalchemy import select,update,cast,func,String,LargeBinary
 from ..models import SKU
 from ..security import permissions
 from ..shipment_models import ShipmentPlan as Plan,ShipmentEvidence as Evidence
+from zoneinfo import ZoneInfo
 MAX_BYTES=16384
 FIELDS=('id','sku_id','sku_version','version','channel','account_label','origin_label','destination_label','declared_slot','planned_on','planned_units','sent_units','accepted_units','accepted_final','cancelled','source_ref','source_note','task_id')
 def now():return datetime.now(timezone.utc)
@@ -57,7 +58,7 @@ class FactInput(Grounds):
     @field_validator('observed_on')
     @classmethod
     def day(cls,value):
-        if not date(2000,1,1)<=value<=now().date():raise ValueError('Ручной факт не может быть из будущего')
+        if not date(2000,1,1)<=value<=now().astimezone(ZoneInfo('Europe/Moscow')).date():raise ValueError('Ручной факт не может быть из будущего')
         return value
     @model_validator(mode='after')
     def positive(self):

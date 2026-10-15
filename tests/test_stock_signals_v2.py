@@ -186,7 +186,7 @@ def test_settings_overview_lists_streams_rules_and_owner_items(client):
     states={(s['provider'],s['kind']):s['state'] for s in data['streams']}
     assert states[('wb','stocks')]=='error' and states[('wb','sales')]=='ok' and data['streams'][0]['kind']=='stocks'
     keys=[o['key'] for o in data['owner']]
-    assert keys[0]=='wb_token' and 'cost' in keys and 'people' in keys and data['rules'] and len(data["rules"])==12
+    assert keys[0]=='wb_token' and 'cost' in keys and 'people' in keys and data['rules'] and len(data["rules"])==13
 
 
 def test_price_preview_coefficients_history_and_change_task(client):

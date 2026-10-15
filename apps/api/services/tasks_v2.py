@@ -25,7 +25,7 @@ LINKS = {'v2.s1': ('/supply', 'Что заказать'), 'v2.s5': ('/sales/ads'
          'v2.s7': ('/sales/reviews/insights', 'Что говорят покупатели'), 'v2.s8': ('/products/quality', 'Качество данных'),
          'marketplace_mapping': ('/products/quality', 'Качество данных'), 'v2.s9': ('/products/content', 'Контент карточек'),
          'v2.s13': ('/settings/integrations', 'Подключения'), 'marketplace_sync': ('/settings/integrations', 'Подключения'),
-         'v2.s15': ('/sales/reviews/questions', 'Вопросы покупателей'), 'marketplace_stockout': ('/supply/stock', 'Остатки'),
+         'v2.s15': ('/sales/reviews/questions', 'Вопросы покупателей'), 'v2.s18': ('/supply/wb', 'Запас на складах WB'), 'marketplace_stockout': ('/supply/stock', 'Остатки'),
          'recurring': ('/tasks/recurring', 'Повторяющиеся задачи'), 'process': ('/team/processes', 'Процессы'), 'marketplace_costs': ('/finance', 'Прибыль'), 'marketplace_finance': ('/finance/payouts', 'Выплаты')}
 STATUS = {'open': 'К выполнению', 'in_progress': 'В работе', 'waiting': 'Ожидает решения', 'done': 'Готово', 'cancelled': 'Отменено'}
 

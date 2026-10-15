@@ -14,6 +14,7 @@ from ..workspace_models import Supplier,Quote
 from ..contract_models import SupplierContract
 from ..supplier_sku_models import SupplierSKUCondition as Binding,SupplierSKUConditionHistory as History
 from ..security import permissions
+from zoneinfo import ZoneInfo
 
 MAX_BYTES=16384
 FIELDS=('id','sku_id','supplier_id','version','sku_version','supplier_version','assignment','state','lead_days','moq','pack_units','conditions','source_ref','effective_on','reference_kind','reference_id','reference_version','reference_hash')
@@ -177,7 +178,7 @@ def save(db,user,sku_id,supplier_id,body):
     if replay:
         if replay.request_hash!=request_hash or replay.sku_id!=sku_id or replay.supplier_id!=supplier_id:raise HTTPException(409,'Ключ использован с другими условиями')
         return {**evidence(db,user,replay),'unchanged':True}
-    if not date(2000,1,1)<=body.effective_on<=now().date():raise HTTPException(422,'Дата источника не может быть будущей')
+    if not date(2000,1,1)<=body.effective_on<=now().astimezone(ZoneInfo('Europe/Moscow')).date():raise HTTPException(422,'Дата источника не может быть будущей')
     lock_sources(db,user,sku_id,supplier_id,body)
     sku,supplier=parents(db,user,sku_id,supplier_id,body)
     if sku['status']=='archived' or supplier['status']=='blocked':raise HTTPException(422,'Архивный SKU или заблокированный поставщик не назначаются')

@@ -1223,3 +1223,18 @@ test('month forecast: opens from the sales tabs and reads well without sales',as
  await expect(page.getByRole('heading',{name:'Цена и продажи',level:1})).toBeVisible();
  expect(errors).toEqual([]);
 });
+
+test('WB warehouse stock: opens from the supply tabs, period switches, product stock tab works',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/supply/stuck');
+ await page.getByRole('link',{name:'Запас на складах WB'}).first().click();
+ await expect(page).toHaveURL(/\/supply\/wb$/);
+ await expect(page.getByRole('heading',{name:'Запас на складах WB',level:1})).toBeVisible();
+ await expect(page.locator('main')).toContainText(/Wildberries не подключён|Данных пока нет|Карточки ·/);
+ await noScroll(page);
+ const p=(await (await page.request.get('/api/v2/products')).json()).items[0];
+ await page.goto('/products/'+p.id+'/stock');
+ await expect(page.locator('main')).not.toContainText('Не удалось');
+ expect((await page.request.get('/api/v2/supply/wb?days=10')).status()).toBe(422);
+ expect(errors).toEqual([]);
+});

@@ -15,6 +15,7 @@ from ..security import db_session, require
 from ..services import lot_allocations as service
 from ..services.operations import owned
 from .paged_lists import page, clean_search
+from zoneinfo import ZoneInfo
 
 router=APIRouter(prefix='/lot-allocations',tags=['lot-allocations'])
 
@@ -73,7 +74,7 @@ class Preview(BaseModel):
     @field_validator('effective_on')
     @classmethod
     def past_date(cls,value):
-        if value>now().date():raise ValueError('Фактические расходы не датируются будущим числом')
+        if value>now().astimezone(ZoneInfo('Europe/Moscow')).date():raise ValueError('Фактические расходы не датируются будущим числом')
         return value
 
     @model_validator(mode='after')

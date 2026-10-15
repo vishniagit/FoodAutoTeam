@@ -34,6 +34,7 @@ export const routes:NavItem[] = [
   {href:'/supply/orders',label:'Заказы поставщикам',permission:'procurement.read'},
   {href:'/supply/stock',label:'Остатки по складам',permission:'catalog.read'},
   {href:'/supply/stuck',label:'Проблемный запас Ozon',permission:'catalog.read'},
+  {href:'/supply/wb',label:'Запас на складах WB',permission:'catalog.read'},
   {href:'/supply/ozon',label:'Поставки на Ozon',permission:'catalog.read'},
   {href:'/supply/shipments',label:'Поставки',permission:'procurement.read'},
   {href:'/supply/suppliers',label:'Поставщики',permission:'suppliers.read'},

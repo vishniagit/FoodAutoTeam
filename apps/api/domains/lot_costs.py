@@ -12,6 +12,7 @@ from ..security import db_session, require
 from ..services.audit import log
 from ..services.operations import claim, owned
 from ..services.lot_costs import assert_versions, basis_current, calculate, lot_basis
+from zoneinfo import ZoneInfo
 
 router = APIRouter(prefix='/lot-costs', tags=['lot-costs'])
 
@@ -49,7 +50,7 @@ class CostInput(BaseModel):
     @field_validator('effective_on')
     @classmethod
     def known_date(cls, value):
-        if value>now().date(): raise ValueError('Фактическая себестоимость не может иметь будущую дату')
+        if value>now().astimezone(ZoneInfo('Europe/Moscow')).date(): raise ValueError('Фактическая себестоимость не может иметь будущую дату')
         return value
 
 

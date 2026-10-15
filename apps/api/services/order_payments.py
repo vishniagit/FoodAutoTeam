@@ -11,6 +11,7 @@ from sqlalchemy.orm import load_only
 from ..security import permissions
 from ..workspace_models import PurchaseOrder,CashEntry
 from ..order_payment_models import OrderPaymentPlan as Plan,OrderPaymentStage as Stage,OrderPaymentEvidence as Evidence
+from zoneinfo import ZoneInfo
 
 MAX_UNITS=999999999999999999
 MAX_EVIDENCE=10000
@@ -244,7 +245,7 @@ def save(db,user,order_id,body,action):
             if row.status!='ready':raise HTTPException(422,'Нет подтверждённой внутренней готовности')
             stage=next((s for s in stages if s.stage_id==body.stage_id),None)
             if stage is None:raise HTTPException(404,'Этап не найден')
-            if not date(2000,1,1)<=body.paid_on<=now().date():raise HTTPException(422,'Факт оплаты не может быть из будущего')
+            if not date(2000,1,1)<=body.paid_on<=now().astimezone(ZoneInfo('Europe/Moscow')).date():raise HTTPException(422,'Факт оплаты не может быть из будущего')
             value=cents(body.amount)
             if value>stage.amount_units-paid.get(stage.stage_id,0):raise HTTPException(422,'Оплата превышает остаток этапа')
             event_payment={'stage_id':stage.stage_id,'amount_units':value,'paid_on':str(body.paid_on),'source_ref':body.source_ref,'source_note':body.source_note,'basis':'manually_reported_unverified_payment'}

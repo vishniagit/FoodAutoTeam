@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from zoneinfo import ZoneInfo
 from decimal import Decimal
 from uuid import uuid4
 import pytest
@@ -116,7 +117,7 @@ def test_bad_inputs_do_not_create_cost(client,extra):
     # Resolve tomorrow when this case runs, rather than during collection.
     extra=dict(extra)
     if 'effective_on_offset' in extra:
-        extra['effective_on']=(now().date()+timedelta(days=extra.pop('effective_on_offset'))).isoformat()
+        extra['effective_on']=(now().astimezone(ZoneInfo('Europe/Moscow')).date()+timedelta(days=extra.pop('effective_on_offset'))).isoformat()
     login(client);receipt,_,_=create_lot();assert client.post('/lot-costs',json=body(receipt,**extra)).status_code==422
     with Session(app.state.engine) as db:assert not db.scalars(select(LotCost)).all()
 
