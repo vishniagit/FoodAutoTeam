@@ -380,6 +380,14 @@ def create_product_task(sku_id:str,body:ProductTaskInput,user=Depends(require('t
     db.commit()
     return {'id':task.id,'title':task.title,'role':task.role}
 
+@router.get('/products/{sku_id}/supply')
+def product_supply(sku_id:str,user=Depends(require('procurement.read')),db=Depends(db_session)):
+    """The order recommendation for one product, computed as in the order list."""
+    start,end=read.period();catalog=read.products(db,user,start,end,status='',limit=1000)
+    p=next((x for x in catalog['items'] if x['id']==sku_id),None)
+    if p is None:raise HTTPException(404,'Товар не найден')
+    return {**supply_line(p,supply_basis(db,user)),'status':p['status']}
+
 @router.get('/products/{sku_id}/orders')
 def product_orders(sku_id:str,user=Depends(require('procurement.read')),db=Depends(db_session)):
     """Supplier orders for the product: those still coming with the expected date, and lately received."""
@@ -687,43 +695,51 @@ def evaluate(user=Depends(require('automation.write')),db=Depends(db_session)):
     except IntegrityError:db.rollback();raise HTTPException(409,'Проверка уже выполняется')
     return {'items':result}
 
-@router.get('/supply/recommendations')
-def recommendations(user=Depends(require('procurement.read')),db=Depends(db_session)):
-    from decimal import Decimal, ROUND_CEILING
+def supply_basis(db,user):
+    """Primary supplier terms and the cover target, shared by the order list, the product card and rule S1."""
     from ..supplier_sku_models import SupplierSKUCondition
     from ..workspace_v2_models import WorkspaceSignalRule
-    start,end=read.period();catalog=read.products(db,user,start,end,limit=1000)
     conditions={c.sku_id:c for c in db.scalars(select(SupplierSKUCondition).where(SupplierSKUCondition.tenant_id==user['tenant_id'],SupplierSKUCondition.assignment=='primary',SupplierSKUCondition.state=='active'))}
     suppliers={s.id:s for s in db.scalars(select(Supplier).where(Supplier.tenant_id==user['tenant_id'],Supplier.status!='blocked'))}
     # The same cover target as automation rule S1, so the task and this list agree.
     rule=db.scalar(select(WorkspaceSignalRule).where(WorkspaceSignalRule.tenant_id==user['tenant_id'],WorkspaceSignalRule.code=='S1'))
-    target=(rule.config if rule else {}).get('days',21);default_lead=(rule.config if rule else {}).get('lead_days',0)
-    items=[]
-    for p in catalog['items']:
-        condition=conditions.get(p['id']);supplier=suppliers.get(condition.supplier_id) if condition else None
-        current=bool(supplier and condition.sku_version==p['version'] and condition.supplier_version==supplier.version)
-        lead=(condition.lead_days or supplier.lead_days) if current else default_lead
-        moq=max(supplier.moq,condition.moq or 1) if current else 1
-        pack=supplier.pack_size if current else 1
-        threshold=target+lead
-        # Stock cannot move between marketplaces: each channel with complete
-        # sales and a known stock is calculated on its own; others are named.
-        usable={k:c for k,c in p['channels'].items() if c['sales_complete'] and c['stock'] is not None}
-        missing=sorted(k.upper() for k in p['channels'] if k not in usable)
-        units=sum(c['units'] for c in usable.values());stock=sum(c['stock'] for c in usable.values()) if usable else None
-        days=(Decimal(stock)*30/Decimal(units)).quantize(Decimal('.1')) if usable and units else None
-        if days is not None and days>=threshold and not missing:continue
-        reason=None
-        if not usable:reason='Нет продаж за 30 дней или остатков ни по одной площадке'
-        elif not p['unit_factor_confirmed']:reason='Подтвердите единицы продажи и упаковки'
-        elif not units:reason='Нет продаж за 30 дней'
-        needed=None
-        if not reason:
-            raw=sum((max(Decimal(0),Decimal(c['units'])*threshold/30-Decimal(c['stock'])) for c in usable.values()),Decimal(0))
-            needed=int((max(raw,Decimal(moq))/pack).to_integral_value(rounding=ROUND_CEILING))*pack if raw>0 else 0
-        items.append({**{k:p[k] for k in ('id','code','name','version')},'stock':stock,'days_stock':str(days) if days is not None else None,
-            'quantity':needed,'reason':reason,'note':'Без учёта '+', '.join(missing)+': нет данных' if missing and usable else None,'supplier_id':supplier.id if current else None,'supplier_name':supplier.name if current else None,'supplier_version':supplier.version if current else None,'lead_days':lead,'moq':moq,'pack_size':pack})
-    return {'items':items,'suppliers':[{'id':s.id,'name':s.name,'version':s.version,'moq':s.moq,'pack_size':s.pack_size,'lead_days':s.lead_days} for s in suppliers.values()]}
+    return conditions,suppliers,(rule.config if rule else {}).get('days',21),(rule.config if rule else {}).get('lead_days',0)
+
+def supply_line(p,basis):
+    """How much of one product to order now; 'enough' when stock covers the target on every channel."""
+    from decimal import ROUND_CEILING
+    conditions,suppliers,target,default_lead=basis
+    condition=conditions.get(p['id']);supplier=suppliers.get(condition.supplier_id) if condition else None
+    current=bool(supplier and condition.sku_version==p['version'] and condition.supplier_version==supplier.version)
+    lead=(condition.lead_days or supplier.lead_days) if current else default_lead
+    moq=max(supplier.moq,condition.moq or 1) if current else 1
+    pack=supplier.pack_size if current else 1
+    threshold=target+lead
+    # Stock cannot move between marketplaces: each channel with complete
+    # sales and a known stock is calculated on its own; others are named.
+    usable={k:c for k,c in p['channels'].items() if c['sales_complete'] and c['stock'] is not None}
+    missing=sorted(k.upper() for k in p['channels'] if k not in usable)
+    units=sum(c['units'] for c in usable.values());stock=sum(c['stock'] for c in usable.values()) if usable else None
+    days=(Decimal(stock)*30/Decimal(units)).quantize(Decimal('.1')) if usable and units else None
+    enough=days is not None and days>=threshold and not missing
+    reason=None
+    if not usable:reason='Нет продаж за 30 дней или остатков ни по одной площадке'
+    elif not p['unit_factor_confirmed']:reason='Подтвердите единицы продажи и упаковки'
+    elif not units:reason='Нет продаж за 30 дней'
+    needed=None
+    if not reason and not enough:
+        raw=sum((max(Decimal(0),Decimal(c['units'])*threshold/30-Decimal(c['stock'])) for c in usable.values()),Decimal(0))
+        needed=int((max(raw,Decimal(moq))/pack).to_integral_value(rounding=ROUND_CEILING))*pack if raw>0 else 0
+    return {**{k:p[k] for k in ('id','code','name','version')},'stock':stock,'days_stock':str(days) if days is not None else None,
+        'quantity':0 if enough else needed,'reason':reason,'note':'Без учёта '+', '.join(missing)+': нет данных' if missing and usable else None,'supplier_id':supplier.id if current else None,'supplier_name':supplier.name if current else None,'supplier_version':supplier.version if current else None,'lead_days':lead,'moq':moq,'pack_size':pack,
+        'enough':enough,'units_30':units if usable else None,'target_days':target,'primary_outdated':bool(condition and supplier and not current)}
+
+@router.get('/supply/recommendations')
+def recommendations(user=Depends(require('procurement.read')),db=Depends(db_session)):
+    start,end=read.period();catalog=read.products(db,user,start,end,limit=1000)
+    basis=supply_basis(db,user)
+    items=[x for x in (supply_line(p,basis) for p in catalog['items']) if not x['enough']]
+    return {'items':items,'suppliers':[{'id':s.id,'name':s.name,'version':s.version,'moq':s.moq,'pack_size':s.pack_size,'lead_days':s.lead_days} for s in basis[1].values()]}
 
 class OrderLine(BaseModel):
     sku_id:str

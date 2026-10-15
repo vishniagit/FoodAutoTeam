@@ -7,38 +7,25 @@ import {Badge,ErrorState,Skeleton} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 type Binding={supplier_id:string;supplier:string;supplier_blocked:boolean;assignment:'primary'|'reserve'|'unassigned';role:string;state:'active'|'suspended';lead_days:number|null;moq:number|null;pack_units:number|null;price:string|null};
 type Sourcing={items:{sku_id:string;state_name:string;bindings:Binding[]}[];suppliers:{id:string;name:string;lead_days:number;moq:number;pack_size:number}[]};
-type Plan={forecast:{daily:string|null;reliable:boolean;observed_days:number};available_stock:number|null;in_transit:number|null;history_days:number;excluded_stockout_days:number;
- parameters:{lead_days:number;safety_days:number|null;shelf_life_days:number|null;moq:number;pack_size:number};recommendation:{quantity:number;blocked:boolean;reason:string}};
+type Line={stock:number|null;days_stock:string|null;quantity:number|null;reason:string|null;note:string|null;supplier_id:string|null;supplier_name:string|null;lead_days:number;moq:number;pack_size:number;
+ enough:boolean;units_30:number|null;target_days:number;primary_outdated:boolean;status?:string};
 /** Why the recommended quantity is what it is, in words a buyer checks against reality. */
-export function explain(p:Plan){const x=p.parameters,out:string[]=[];
- if(p.forecast.daily!==null)out.push(`Продаётся около ${Number(p.forecast.daily).toLocaleString('ru-RU',{maximumFractionDigits:1})} шт. в день — по ${p.forecast.observed_days} дн. продаж, когда товар был в наличии`);
- out.push(`на складе доступно ${p.available_stock===null?'неизвестно сколько':number(p.available_stock)+' шт.'}${p.in_transit?`, в пути ${number(p.in_transit)} шт.`:''}`);
- out.push(`поставка идёт ${x.lead_days} дн.${x.safety_days!==null?`, страховой запас на ${x.safety_days} дн.`:''}`);
- if(x.moq>1||x.pack_size>1)out.push(`минимум ${number(x.moq)} шт., кратно ${number(x.pack_size)}`);
- return out.join('; ')+'.';}
-/** What blocks a recommendation, said plainly. */
-export function blocked(reason:string){if(/срок годности и страховой запас/.test(reason))return 'Для товара не заданы страховой запас и срок годности для закупки.';
- if(/14 наблюдаемых дней/.test(reason))return 'Мало истории продаж: нужно хотя бы 14 дней, когда товар был в наличии.';
- if(/заблокирован/.test(reason))return 'Основной поставщик заблокирован — назначьте другого.';
- if(/сверка/.test(reason))return 'Остаток по партиям больше, чем на складе, — сначала сверьте остатки.';
- if(/срок/.test(reason))return 'Минимальная партия не успеет продаться до конца срока годности.';return reason;}
-/** Product supply: who supplies it, how much to order now and why, open orders. */
+export function explain(l:Line){const out:string[]=[];
+ if(l.units_30!==null)out.push(`за 30 дней продано ${number(l.units_30)} шт.`);
+ if(l.stock!==null)out.push(`на площадках ${number(l.stock)} шт.${l.days_stock!==null?` — хватит примерно на ${Number(l.days_stock).toLocaleString('ru-RU')} дн.`:''}`);
+ out.push(`держим запас на ${l.target_days} дн. плюс ${l.lead_days} дн. на поставку`);
+ if(l.moq>1||l.pack_size>1)out.push(`минимум ${number(l.moq)} шт., кратно ${number(l.pack_size)}`);
+ const text=out.join('; ');return text.charAt(0).toUpperCase()+text.slice(1)+'.';}
+/** Product supply: how much to order now and why — the same count as the order list and rule S1 — and who supplies it. */
 export function ProductSupply({id}:{id:string}){const user=useSession();const can=user.permissions.includes('procurement.read'),sees=user.permissions.includes('suppliers.read');
  const sourcing=useQuery({queryKey:['sourcing'],queryFn:()=>api<Sourcing>('/v2/supply/sourcing'),enabled:sees});
  const item=sourcing.data?.items.find(i=>i.sku_id===id);
  const primary=item?.bindings.find(b=>b.assignment==='primary'&&b.state==='active'&&!b.supplier_blocked);
- const plan=useQuery({queryKey:['product-plan',id,primary?.supplier_id,primary?.lead_days,primary?.moq,primary?.pack_units],enabled:can&&!!primary,retry:false,
-  queryFn:()=>api<Plan>('/planning/preview','POST',{sku_id:id,supplier_id:primary!.supplier_id,...(primary!.lead_days!=null?{lead_days:primary!.lead_days}:{}),...(primary!.moq!=null?{moq:primary!.moq}:{}),...(primary!.pack_units!=null?{pack_size:primary!.pack_units}:{})})});
+ const line=useQuery({queryKey:['product-supply',id],enabled:can,queryFn:()=>api<Line>('/v2/products/'+id+'/supply')});
  if(!can&&!sees)return <section className="fat-panel"><h2>Закупка</h2><p className="fat-muted">Закупки и поставщики вам не видны.</p></section>;
  return <>
   {can&&<section className="fat-panel"><h2>Сколько заказать</h2>
-   {!sees||sourcing.isPending?(sees?<Skeleton/>:<p className="fat-muted">Рекомендация считается по основному поставщику, а поставщики вам не видны.</p>)
-    :!primary?<p>Нет основного поставщика — рекомендацию не посчитать. <Link className="fat-link" href={'/supply/sourcing?sku='+id}>Назначить поставщика</Link></p>
-    :plan.isPending?<Skeleton/>:plan.error||!plan.data?<ErrorState error={plan.error} retry={()=>void plan.refetch()}/>
-    :plan.data.recommendation.blocked?<><p><Badge tone="warning">Не посчитать</Badge> {blocked(plan.data.recommendation.reason)}</p><p className="fat-muted">{explain(plan.data)}</p></>
-    :<><p>{plan.data.recommendation.quantity>0?<>Заказать <b>{number(plan.data.recommendation.quantity)} шт.</b> у {primary.supplier}</>:<>Запаса хватает — заказывать пока не нужно</>}</p>
-     <p className="fat-muted">{explain(plan.data)}</p>
-     {plan.data.recommendation.quantity>0&&<Link className="fat-button" href={'/supply/orders?sku='+id}>Оформить заказ</Link>}</>}
+   {line.isPending?<Skeleton/>:line.error||!line.data?<ErrorState error={line.error} retry={()=>void line.refetch()}/>:<Advice l={line.data} id={id} assign={sees&&!primary}/>}
   </section>}
   {sees&&<section className="fat-panel"><h2>Кто поставляет</h2>{sourcing.isPending?<Skeleton/>:sourcing.error?<ErrorState error={sourcing.error} retry={()=>void sourcing.refetch()}/>
    :item&&item.bindings.length?<ul className="fat-list">{item.bindings.map(b=>{const s=sourcing.data!.suppliers.find(x=>x.id===b.supplier_id);const lead=b.lead_days??s?.lead_days;
@@ -46,3 +33,12 @@ export function ProductSupply({id}:{id:string}){const user=useSession();const ca
    :<p className="fat-muted">Поставщики не назначены.</p>}
    <p><Link className="fat-link" href={'/supply/sourcing?sku='+id}>Изменить поставщиков</Link> · <Link className="fat-link" href={'/supply/orders?sku='+id}>Заказы товара</Link> · <Link className="fat-link" href={'/supply/lots?sku='+id}>Партии и сроки</Link></p></section>}
  </>;}
+function Advice({l,id,assign}:{l:Line;id:string;assign:boolean}){return <>
+ {l.status&&l.status!=='active'?<p>Товар ещё не в продаже — заказ посчитаем, когда он появится на площадках.</p>
+  :l.reason?<p><Badge tone="warning">Не посчитать</Badge> {l.reason}.</p>
+  :l.enough?<p>Запаса хватает — заказывать пока не нужно.</p>
+  :<p>Заказать <b>{number(l.quantity??0)} шт.</b>{l.supplier_name?<> у {l.supplier_name}</>:<> — основной поставщик не назначен</>}</p>}
+ <p className="fat-muted">{explain(l)}{l.note?' '+l.note+'.':''}</p>
+ {l.primary_outdated&&<p className="fat-muted">Условия основного поставщика устарели: товар или поставщик изменились после записи. <Link className="fat-link" href={'/supply/sourcing?sku='+id}>Проверить в «Кто поставляет»</Link></p>}
+ {assign&&<p><Link className="fat-link" href={'/supply/sourcing?sku='+id}>Назначить поставщика</Link></p>}
+ {!l.reason&&!l.enough&&(l.quantity??0)>0&&<Link className="fat-button" href={'/supply/orders?sku='+id}>Оформить заказ</Link>}</>;}

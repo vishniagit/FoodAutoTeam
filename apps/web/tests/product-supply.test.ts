@@ -1,15 +1,13 @@
 import {describe,expect,it} from 'vitest';
-import {blocked,explain} from '../features/products/ProductSupply';
+import {explain} from '../features/products/ProductSupply';
 
 describe('product supply',()=>{
- it('explains the recommendation',()=>{
-  const text=explain({forecast:{daily:'3.25',reliable:true,observed_days:40},available_stock:20,in_transit:30,history_days:60,excluded_stockout_days:5,
-   parameters:{lead_days:14,safety_days:7,shelf_life_days:180,moq:50,pack_size:10},recommendation:{quantity:20,blocked:false,reason:''}});
-  expect(text).toContain('Продаётся около 3,3 шт. в день — по 40 дн.');expect(text).toContain('в пути 30 шт.');expect(text).toContain('страховой запас на 7 дн.');expect(text).toContain('минимум 50 шт., кратно 10');
+ it('explains the recommendation like the order list counts it',()=>{
+  const text=explain({stock:40,days_stock:'12.5',quantity:60,reason:null,note:null,supplier_id:'s',supplier_name:'Сады',lead_days:14,moq:50,pack_size:10,enough:false,units_30:96,target_days:21,primary_outdated:false});
+  expect(text).toBe('За 30 дней продано 96 шт.; на площадках 40 шт. — хватит примерно на 12,5 дн.; держим запас на 21 дн. плюс 14 дн. на поставку; минимум 50 шт., кратно 10.');
  });
- it('says plainly what blocks it',()=>{
-  expect(blocked('Заполните срок годности и страховой запас в настройках SKU')).toContain('не заданы страховой запас');
-  expect(blocked('Нужно не менее 14 наблюдаемых дней без дефицита; ручная правка не заменяет историю')).toContain('Мало истории продаж');
-  expect(blocked('Поставщик заблокирован')).toContain('назначьте другого');
+ it('leaves out what is unknown',()=>{
+  expect(explain({stock:null,days_stock:null,quantity:null,reason:'Нет продаж',note:null,supplier_id:null,supplier_name:null,lead_days:0,moq:1,pack_size:1,enough:false,units_30:null,target_days:21,primary_outdated:false}))
+   .toBe('Держим запас на 21 дн. плюс 0 дн. на поставку.');
  });
 });
