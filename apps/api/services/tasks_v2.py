@@ -61,6 +61,7 @@ def link(task, sku_id):
     if source in ('inventory_disposal_approve', 'inventory_disposal_execute') and ref: return f'/supply/lots?disposal={ref}', 'Списание партии'
     if source == 'quality_doc_expiring' and ref: return f'/products/documents?doc={ref}', 'Документ качества'
     if source == 'contract_review' and ref: return f'/supply/contracts?contract={ref}', 'Договор'
+    if source == 'crm_followup' and ref: return f'/sales/clients?step={ref}', 'Сделка'
     if source in ('purchase_order_approve', 'purchase_payment', 'supply_delayed', 'acceptance_mismatch', 'quality_claim') and ref: return f'/supply/orders/{ref}', 'Заказ поставщику'
     if source == 'recurring' and sku_id: return f'/products/{sku_id}', 'Карточка товара'
     if source in LINKS: return LINKS[source]

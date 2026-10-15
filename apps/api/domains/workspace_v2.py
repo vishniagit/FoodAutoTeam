@@ -1076,6 +1076,12 @@ def settings_roles(user=Depends(require('team.write')),db=Depends(db_session)):
             'approves':'tasks.approve' in PERMISSIONS[code] or 'approvals.decide' in PERMISSIONS[code]} for code,name in ROLES.items()]
     return {'areas':[{'key':k,'name':n} for k,n in ACCESS_AREAS],'roles':roles}
 
+@router.get('/sales/clients')
+def sales_clients(user=Depends(require('crm.read')),db=Depends(db_session)):
+    """Customers and deals by stage with the history and next step."""
+    from ..services import crm_v2
+    return crm_v2.listing(db,user)
+
 @router.get('/settings/digest')
 def settings_digest(user=Depends(require('notifications.read')),db=Depends(db_session)):
     """Morning digest preview: every role for those who configure automation, otherwise one's own roles."""
