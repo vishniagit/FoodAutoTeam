@@ -996,7 +996,7 @@ test('order delay: moving the delivery later shows whether stock runs out',async
  await page.getByRole('button',{name:'Перенести',exact:true}).click();
  const dialog=page.getByRole('dialog');
  await dialog.getByLabel('Новая дата').fill('2030-04-15');
- await expect(dialog.getByRole('status')).toHaveText(/Оценить нехватку не получилось: .+|закончится|запаса хватит/);
+ await expect(dialog.getByRole('status')).toContainText(/Оценить нехватку не получилось: .+|закончится|хватит примерно/);
  await noScroll(page);expect(errors).toEqual([]);
 });
 

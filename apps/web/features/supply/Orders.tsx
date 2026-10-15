@@ -29,22 +29,21 @@ export function roundUp(quantity:number,s:{moq:number;pack_size:number}){const q
 /** Accepted share of the order in whole percent for the progress bar. */
 export function share(o:{quantity:number;accepted:number}){return o.quantity?Math.min(100,Math.round(o.accepted*100/o.quantity)):0;}
 type Ask={order:Order;kind:Kind};
-type Projection={first_shortage_on:string|null;shortage_days:number;total_unmet_units:string};
-type Risk={state:'shortage_risk'|'no_shortage_in_horizon'|'insufficient_data'|string;reasons:string[];baseline:Projection|null;delayed:Projection|null;additional_unmet_units:string|null};
-const WHY:[RegExp,string][]=[[/forecast|demand/,'нет свежего прогноза продаж'],[/stock/,'неизвестен остаток на складе'],[/not_confirmed/,'заказ ещё не согласован'],[/no_remaining/,'по заказу уже всё принято'],[/outside_forecast_horizon/,'новая дата дальше 12 недель прогноза']];
-const units=(x:string|null|undefined)=>Math.ceil(Number(x??0)).toLocaleString('ru-RU');
-/** What moving the delivery means for stock, in words. */
-export function risk(r:Risk):{tone:'bad'|'ok'|'muted';text:string}{
- if(r.state==='shortage_risk'&&r.delayed?.first_shortage_on){const d=r.delayed,b=r.baseline;
-  const before=b&&Number(b.total_unmet_units)>0?` Без переноса тоже не хватило бы ${units(b.total_unmet_units)} шт.`:' Без переноса нехватки не было бы.';
-  return {tone:'bad',text:`Товар закончится ${day(d.first_shortage_on!)}: за ${d.shortage_days} дн. не хватит около ${units(d.total_unmet_units)} шт.${before}`};}
- if(r.state==='no_shortage_in_horizon')return {tone:'ok',text:'По прогнозу продаж запаса хватит и с новой датой: нехватки в ближайшие 12 недель нет.'};
- const why=[...new Set(r.reasons.map(x=>WHY.find(([re])=>re.test(x))?.[1]??'данных недостаточно'))];
- return {tone:'muted',text:'Оценить нехватку не получилось: '+(why.length?why.join(', '):'данных недостаточно')+'.'};}
-function RiskNote({o,date}:{o:Order;date:string}){const q=useQuery({queryKey:['supply-risk',o.id,o.version,date],queryFn:()=>api<{result:Risk}>('/supply-risk/'+o.id+'/preview','POST',{version:o.version,expected_on:date}),retry:false});
+type Cover={days_stock:string|null;units_30:number|null;reason:string|null;note:string|null};
+const between=(a:string,b:string)=>Math.round((new Date(b+'T12:00:00').getTime()-new Date(a+'T12:00:00').getTime())/864e5);
+/** What moving the delivery from one date to another means for stock on the marketplaces, in words. */
+export function risk(c:Cover,today:string,from:string,to:string):{tone:'bad'|'ok'|'muted';text:string}{
+ if(c.days_stock===null||!c.units_30)return {tone:'muted',text:'Оценить нехватку не получилось: '+(c.reason?c.reason.charAt(0).toLowerCase()+c.reason.slice(1):'нет продаж или остатков')+'.'};
+ const out=plus(today,Math.floor(Number(c.days_stock))),daily=c.units_30/30;
+ if(out>=to)return {tone:'ok',text:`Запаса на площадках хватит примерно до ${day(out)} — дольше новой даты, нехватки из-за переноса не будет.`};
+ const start=out>from?out:from,gap=between(start,to),lost=Math.max(1,Math.round(daily*gap));
+ const text=out<from?`Товар закончится примерно ${day(out)}, ещё до прежней даты; перенос добавит ${gap} дн. без товара — около ${lost.toLocaleString('ru-RU')} шт. продаж.`
+  :`Товар закончится примерно ${day(out)}: до новой даты ${gap} дн. без товара — около ${lost.toLocaleString('ru-RU')} шт. продаж.`;
+ return {tone:'bad',text:text+(c.note?' '+c.note+'.':'')};}
+function RiskNote({o,date,today}:{o:Order;date:string;today:string}){const q=useQuery({queryKey:['product-supply',o.sku_id],queryFn:()=>api<Cover>('/v2/products/'+o.sku_id+'/supply'),retry:false});
  if(q.isPending)return <p className="fat-muted">Считаем, хватит ли запаса…</p>;
  if(q.error||!q.data)return <p className="fat-muted">Оценить нехватку не получилось.</p>;
- const r=risk(q.data.result);return <p className={r.tone==='bad'?ship.warn:'fat-muted'} role="status">{r.text}</p>;}
+ const r=risk(q.data,today,o.expected_on<today?today:o.expected_on,date);return <p className={r.tone==='bad'?ship.warn:'fat-muted'} role="status">{r.text} <small>По продажам за 30 дней и остаткам на площадках, без времени на отгрузку на площадку.</small></p>;}
 /** Orders to suppliers: stage, dates, money and receipts; one order when `focus` is set. */
 export function Orders({focus,supplier,sku}:{focus?:string;supplier?:string;sku?:string}){const client=useQueryClient();const [view,setView]=useState('open');const [create,setCreate]=useState(false);const [ask,setAsk]=useState<Ask|null>(null);const [made,setMade]=useState<string|null>(null);
  const query=useQuery({queryKey:['purchase-orders',supplier??'',sku??''],queryFn:()=>api<Data>('/v2/supply/orders'+(supplier||sku?'?'+new URLSearchParams({...supplier?{supplier}:{},...sku?{sku}:{}}):''))});
@@ -125,7 +124,7 @@ function ActForm({order:o,kind,today,cost,done}:Ask&{today:string;cost:boolean;d
   {kind==='ship'&&<p className="fat-muted">Отметьте, когда поставщик отгрузил товар. После этого станет доступна приёмка.</p>}
   {kind==='cancel'&&<p className="fat-muted">Связанные задачи на согласование, оплату и перенос закроются. Запись останется в истории.</p>}
   {kind==='reschedule'&&<><label>Новая дата<input type="date" value={v.date} onChange={set('date')} required/></label>
-   {v.date>o.expected_on&&<><p className={ship.warn}>Поставка сдвигается позже — закупщику будет поставлена задача разобрать перенос, а прогноз запаса пересчитается.</p><RiskNote o={o} date={v.date}/></>}</>}
+   {v.date>o.expected_on&&<><p className={ship.warn}>Поставка сдвигается позже — закупщику будет поставлена задача разобрать перенос, а прогноз запаса пересчитается.</p><RiskNote o={o} date={v.date} today={today}/></>}</>}
   {kind==='receive'&&<><div className={styles.pair}><label>Принято, шт.<input type="number" min={1} max={o.outstanding} value={v.received} onChange={set('received')} required/></label>
     <label>Из них брак, шт.<input type="number" min={0} max={received||0} value={v.defective} onChange={set('defective')}/></label></div>
    <div className={styles.pair}><label>Партия<input value={v.lot} onChange={set('lot')} required maxLength={120} placeholder="Номер партии с упаковки"/></label>

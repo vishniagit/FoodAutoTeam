@@ -1,16 +1,20 @@
 import {describe,expect,it} from 'vitest';
 import {risk} from '../features/supply/Orders';
 
+const cover=(days:string|null,units:number|null,reason:string|null=null)=>({days_stock:days,units_30:units,reason,note:null});
 describe('delivery delay risk',()=>{
- it('names the day stock runs out and the shortfall',()=>{
-  const r=risk({state:'shortage_risk',reasons:[],additional_unmet_units:'40',baseline:{first_shortage_on:null,shortage_days:0,total_unmet_units:'0'},delayed:{first_shortage_on:'2030-03-10',shortage_days:8,total_unmet_units:'39.2'}});
-  expect(r.tone).toBe('bad');expect(r.text).toContain('Товар закончится 10 марта 2030');expect(r.text).toContain('не хватит около 40 шт.');expect(r.text).toContain('Без переноса нехватки не было бы.');
+ it('says stock lasts past the new date',()=>{
+  const r=risk(cover('40',30),'2030-03-01','2030-03-10','2030-03-20');
+  expect(r.tone).toBe('ok');expect(r.text).toContain('хватит примерно до 10 апреля 2030');
  });
- it('says when stock is enough',()=>{
-  expect(risk({state:'no_shortage_in_horizon',reasons:[],baseline:null,delayed:null,additional_unmet_units:null}).tone).toBe('ok');
+ it('counts days and sales lost when stock runs out between the dates',()=>{
+  const r=risk(cover('12.4',60),'2030-03-01','2030-03-10','2030-03-20');
+  expect(r.tone).toBe('bad');expect(r.text).toBe('Товар закончится примерно 13 марта 2030 г.: до новой даты 7 дн. без товара — около 14 шт. продаж.');
  });
- it('explains missing data in words',()=>{
-  const r=risk({state:'insufficient_data',reasons:['no_saved_daily_forecast','forecast_unknown_demand','stock_unknown'],baseline:null,delayed:null,additional_unmet_units:null});
-  expect(r.text).toBe('Оценить нехватку не получилось: нет свежего прогноза продаж, неизвестен остаток на складе.');
+ it('counts only the added days when stock runs out before the old date',()=>{
+  expect(risk(cover('3',30),'2030-03-01','2030-03-10','2030-03-15').text).toContain('ещё до прежней даты; перенос добавит 5 дн. без товара — около 5 шт. продаж');
+ });
+ it('says why it cannot judge',()=>{
+  expect(risk(cover(null,null,'Нет продаж за 30 дней'),'2030-03-01','2030-03-10','2030-03-15').text).toBe('Оценить нехватку не получилось: нет продаж за 30 дней.');
  });
 });
