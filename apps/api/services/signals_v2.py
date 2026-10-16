@@ -7,8 +7,12 @@ from ..workspace_v2_models import WorkspaceSignalRule as Rule
 from .workspace_signals import CATALOG, weekly_changes
 from .money_v2 import catalog
 from . import stock_v2
+from .money_v2 import per_session
+from ..security import permissions
 
 
+# The same for every role; price causes come from prices_v2, which differs only by finance access.
+@per_session(scope=lambda user: 'finance.read' in permissions(user))
 def overview(db, user):
     tenant = user['tenant_id']
     skus = list(db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.status == 'active')))

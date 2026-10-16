@@ -34,18 +34,24 @@ OZON_GROUP = {type_id: group for group, ids in OZON_TYPES.items() for type_id in
 PROVIDERS = {'wb': 'Wildberries', 'ozon': 'Ozon'}
 
 
-def per_session(function):
+def per_session(function=None, *, scope=None):
     """Reuse a read-only overview within one database session (one request):
-    the brief and the sales-drop causes both need prices and stock."""
+    the brief and the sales-drop causes both need prices and stock. scope(user)
+    says what in the user the result depends on — all permissions by default;
+    the morning digest asks for every role in one request, and an overview
+    that does not depend on them is computed once."""
     from functools import wraps
-    @wraps(function)
-    def wrapper(db, user):
-        from ..security import permissions
-        key = (function.__module__, function.__name__, user['tenant_id'], frozenset(permissions(user)))
-        if key not in db.info: db.info[key] = function(db, user)
-        # A shallow copy: callers may replace top-level keys (the prices endpoint filters items).
-        return dict(db.info[key])
-    return wrapper
+    def decorate(function):
+        @wraps(function)
+        def wrapper(db, user):
+            from ..security import permissions
+            part = scope(user) if scope else frozenset(permissions(user))
+            key = (function.__module__, function.__name__, user['tenant_id'], part)
+            if key not in db.info: db.info[key] = function(db, user)
+            # A shallow copy: callers may replace top-level keys (the prices endpoint filters items).
+            return dict(db.info[key])
+        return wrapper
+    return decorate(function) if function else decorate
 
 
 def amount(value):

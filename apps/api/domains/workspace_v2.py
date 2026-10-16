@@ -21,6 +21,7 @@ from ..services.access_scope_guard import sku_predicates,context_for_actor
 
 from ..workspace_v2_schemas import ProductPage,ProductView
 
+from ..services.report_cache import cached
 router = APIRouter(prefix='/v2',tags=['workspace-v2'])
 
 @router.get('/products',response_model=ProductPage,response_model_exclude_unset=True)
@@ -737,7 +738,11 @@ def supply_line(p,basis):
     days=(Decimal(stock)*30/Decimal(units)).quantize(Decimal('.1')) if usable and units else None
     enough=days is not None and days>=threshold and not missing
     reason=None
-    if not usable:reason='Нет продаж за 30 дней или остатков ни по одной площадке'
+    # Loaded sales show none and the stock reports list no rows: the marketplaces
+    # list only products with stock, so this is a product that stopped, not a gap.
+    idle=bool(p['channels']) and all(c['sales_complete'] and not c['units'] and not c['stock'] for c in p['channels'].values())
+    if idle:reason='Не продавался 30 дней, на складах площадок нет — закажите, если товар ещё нужен, или уберите в архив'
+    elif not usable:reason='Нет продаж за 30 дней или остатков ни по одной площадке'
     elif not p['unit_factor_confirmed']:reason='Подтвердите единицы продажи и упаковки'
     elif not units:reason='Нет продаж за 30 дней'
     needed=None
@@ -746,7 +751,7 @@ def supply_line(p,basis):
         needed=int((max(raw,Decimal(moq))/pack).to_integral_value(rounding=ROUND_CEILING))*pack if raw>0 else 0
     return {**{k:p[k] for k in ('id','code','name','version')},'stock':stock,'days_stock':str(days) if days is not None else None,
         'quantity':0 if enough else needed,'reason':reason,'note':'Без учёта '+', '.join(missing)+': нет данных' if missing and usable else None,'supplier_id':supplier.id if current else None,'supplier_name':supplier.name if current else None,'supplier_version':supplier.version if current else None,'lead_days':lead,'moq':moq,'pack_size':pack,
-        'enough':enough,'units_30':units if usable else None,'target_days':target,'primary_outdated':bool(condition and supplier and not current)}
+        'enough':enough,'idle':idle,'units_30':units if usable else None,'target_days':target,'primary_outdated':bool(condition and supplier and not current)}
 
 @router.get('/supply/recommendations')
 def recommendations(user=Depends(require('procurement.read')),db=Depends(db_session)):
@@ -882,7 +887,7 @@ def sales_overview(since:date|None=None,until:date|None=None,user=Depends(requir
 @router.get('/sales/abc')
 def sales_abc(days:int=Query(90,ge=7,le=365),user=Depends(require('marketplace_reports.read')),db=Depends(db_session)):
     from ..services import abc_v2
-    return abc_v2.report(db,user,days)
+    return cached(db,user,'abc',lambda:abc_v2.report(db,user,days),days)
 
 @router.get('/sales/geo')
 def sales_geo(days:int=Query(30,ge=7,le=365),sku:str|None=Query(None,max_length=128),user=Depends(require('marketplace_reports.read')),db=Depends(db_session)):
@@ -892,7 +897,7 @@ def sales_geo(days:int=Query(30,ge=7,le=365),sku:str|None=Query(None,max_length=
 @router.get('/sales/month')
 def sales_month(user=Depends(require('marketplace_reports.read')),db=Depends(db_session)):
     from ..services import month_v2
-    return month_v2.report(db,user)
+    return cached(db,user,'month',lambda:month_v2.report(db,user))
 
 @router.get('/sales/funnel')
 def sales_funnel(user=Depends(require('sales.read')),db=Depends(db_session)):
@@ -903,17 +908,17 @@ def sales_funnel(user=Depends(require('sales.read')),db=Depends(db_session)):
 def sales_price_effect(sku:str|None=Query(None,max_length=128),user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import price_effect_v2
     if sku and not db.scalar(select(SKU.id).where(SKU.tenant_id==user['tenant_id'],SKU.id==sku)):raise HTTPException(404,'Товар не найден')
-    return price_effect_v2.report(db,user,sku)
+    return cached(db,user,'price-effect',lambda:price_effect_v2.report(db,user,sku),sku)
 
 @router.get('/sales/trends')
 def sales_trends(user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import trends_v2
-    return trends_v2.report(db,user)
+    return cached(db,user,'trends',lambda:trends_v2.report(db,user))
 
 @router.get('/sales/channels')
 def sales_channels(user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import channels_v2
-    return channels_v2.report(db,user)
+    return cached(db,user,'channels',lambda:channels_v2.report(db,user))
 
 @router.get('/team/rules')
 def team_rules(user=Depends(require('tasks.read')),db=Depends(db_session)):
@@ -924,17 +929,17 @@ def team_rules(user=Depends(require('tasks.read')),db=Depends(db_session)):
 def supply_wb(days:int=Query(28),user=Depends(require('catalog.read')),db=Depends(db_session)):
     from ..services import wb_stock_v2
     if days not in wb_stock_v2.DAYS:raise HTTPException(422,'Срок — 14, 28 или 42 дня')
-    return wb_stock_v2.report(db,user,days)
+    return cached(db,user,'supply-wb',lambda:wb_stock_v2.report(db,user,days),days)
 
 @router.get('/supply/turnover')
 def supply_turnover(user=Depends(require('catalog.read')),db=Depends(db_session)):
     from ..services import turnover_v2
-    return turnover_v2.report(db,user)
+    return cached(db,user,'turnover',lambda:turnover_v2.report(db,user))
 
 @router.get('/supply/stuck')
 def supply_stuck(user=Depends(require('catalog.read')),db=Depends(db_session)):
     from ..services import stuck_v2
-    return stuck_v2.report(db,user)
+    return cached(db,user,'stuck',lambda:stuck_v2.report(db,user))
 
 @router.get('/finance/overview')
 def finance_overview(since:date|None=None,until:date|None=None,user=Depends(require('finance.read')),db=Depends(db_session)):
@@ -1014,7 +1019,7 @@ from ..services.payout_register_v2 import Received as PayoutReceived
 @router.get('/finance/ozon-fees')
 def finance_ozon_fees(user=Depends(require('finance.read')),db=Depends(db_session)):
     from ..services import ozon_fees_v2
-    return ozon_fees_v2.report(db,user)
+    return cached(db,user,'ozon-fees',lambda:ozon_fees_v2.report(db,user))
 
 @router.get('/finance/payouts/register')
 def finance_payout_register(user=Depends(require('finance.read')),db=Depends(db_session)):

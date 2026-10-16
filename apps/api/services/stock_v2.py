@@ -42,7 +42,7 @@ def seller_schemas(db, tenant, accounts, end):
     return result
 
 
-@per_session
+@per_session(scope=lambda user: ())
 def overview(db, user):
     tenant = user['tenant_id']
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
