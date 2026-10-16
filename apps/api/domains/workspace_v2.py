@@ -905,6 +905,11 @@ def sales_price_effect(sku:str|None=Query(None,max_length=128),user=Depends(requ
     if sku and not db.scalar(select(SKU.id).where(SKU.tenant_id==user['tenant_id'],SKU.id==sku)):raise HTTPException(404,'Товар не найден')
     return price_effect_v2.report(db,user,sku)
 
+@router.get('/sales/trends')
+def sales_trends(user=Depends(require('sales.read')),db=Depends(db_session)):
+    from ..services import trends_v2
+    return trends_v2.report(db,user)
+
 @router.get('/supply/wb')
 def supply_wb(days:int=Query(28),user=Depends(require('catalog.read')),db=Depends(db_session)):
     from ..services import wb_stock_v2

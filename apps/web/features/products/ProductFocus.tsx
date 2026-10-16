@@ -12,12 +12,13 @@ import {story,unseen,type Effect,type Move} from '../sales/PriceEffect';
 import {FLAG,type Funnel,type FunnelItem} from '../sales/Funnel';
 import {lasts,type TurnItem,type Turnover} from '../supply/Turnover';
 import {schemeNote,type FeeItem,type OzonFees} from '../finance/OzonFees';
+import {signed as trendSigned,trendNote,type TrendItem,type Trends} from '../sales/Trends';
 /** FBS logistics per unit above FBO by at least this many roubles is worth a look. */
 export const FBS_GAP=20;
-const FEE_DAYS=28;
+const FEE_DAYS=28,HALF=4;
 export type Point={key:string;tone:string;title:string;text:string;href:string};
 /** What matters about one product, most pressing first, from the reports it appears in. */
-export function focus(id:string,{abc,stuck,wb,moves,funnel,ozon,fees}:{abc?:Item;stuck?:StuckItem;wb?:WbCard[];moves?:Move[];funnel?:FunnelItem;ozon?:TurnItem;fees?:FeeItem}):Point[]{const out:Point[]=[];
+export function focus(id:string,{abc,stuck,wb,moves,funnel,ozon,fees,trend}:{abc?:Item;stuck?:StuckItem;wb?:WbCard[];moves?:Move[];funnel?:FunnelItem;ozon?:TurnItem;fees?:FeeItem;trend?:TrendItem}):Point[]{const out:Point[]=[];
  if(abc&&abc.grade==='A'&&abc.stock.length)out.push({key:'leader',tone:'error',title:'Лидер продаж с малым запасом',text:`${abc.share.replace('.',',')} % выручки за 90 дней · ${stockNote(abc.stock)}.`,href:`/products/${id}/stock`});
  // A few units are noise, as for rule S16.
  if(stuck&&stuck.units>=5)out.push({key:'stuck',tone:'warning',title:'Проблемный запас на Ozon',text:kindsNote(stuck.kinds).replace(/^./,c=>c.toUpperCase()),href:`/products/${id}/stock`});
@@ -27,11 +28,15 @@ export function focus(id:string,{abc,stuck,wb,moves,funnel,ozon,fees}:{abc?:Item
  }
  // WB stock that does not move is above; Ozon's slow stock is here.
  if(ozon&&(ozon.band==='slow'||ozon.band==='stuck'))out.push({key:'ozon-slow',tone:'warning',title:'Медленный запас на Ozon',text:`${number(ozon.available)} шт. на складах Ozon, ${lasts(ozon)} при нынешних продажах — подумайте об акции и не довозите.`,href:'/supply/turnover'});
+ if(trend?.status==='stopped')out.push({key:'trend',tone:'error',title:'Перестал продаваться',text:`За ${HALF} недели до — ${number(trend.before)} шт., последние 2 недели продаж нет. ${trendNote(trend)}.`,href:'/sales/trends'});
+ else if(trend?.status==='down')out.push({key:'trend',tone:'warning',title:'Продажи падают',text:`${trendSigned(trend.change)} за ${HALF} недели к ${HALF} предыдущим: ${number(trend.before)} → ${number(trend.after)} шт.${trendNote(trend)?' '+trendNote(trend)+'.':''}`,href:'/sales/trends'});
+ else if(trend?.short)out.push({key:'trend',tone:'warning',title:'Растёт быстрее запаса',text:`${trendSigned(trend.change)} за ${HALF} недели к ${HALF} предыдущим. ${trendNote(trend)}.`,href:`/products/${id}/stock`});
  const hurt=(moves??[]).find(m=>m.verdict==='worse'&&m.price_change>0&&!unseen(m));
  if(hurt)out.push({key:'price',tone:'warning',title:`Подорожание на ${hurt.channel} не окупилось`,text:story(hurt),href:`/products/${id}/sales`});
  for(const f of funnel?.flags??[])out.push({key:'funnel'+f,tone:'warning',title:'WB: '+FLAG[f].name.toLowerCase(),text:FLAG[f].why,href:`/products/${id}/sales`});
  if(funnel&&funnel.causes.length)out.push({key:'funnel-week',tone:'warning',title:'WB: хуже прошлой недели',text:funnel.causes.join('; ')+'.',href:`/products/${id}/sales`});
  if(abc&&!out.length)out.push({key:'grade',tone:'success',title:`Группа ${abc.grade}${abc.xyz?abc.xyz:''}`,text:`${abc.share.replace('.',',')} % выручки за 90 дней${abc.xyz?`, спрос ${DEMAND[abc.xyz]}`:''}. Явных проблем в продажах и запасе нет.`,href:'/sales/abc'});
+ if(trend?.status==='up'&&!trend.short)out.push({key:'trend',tone:'success',title:'Продажи растут',text:`${trendSigned(trend.change)} за ${HALF} недели к ${HALF} предыдущим: ${number(trend.before)} → ${number(trend.after)} шт.`,href:'/sales/trends'});
  // A saving, not a problem: after the grade line, so a product with no problems still says so.
  if(fees&&Number(fees.fbs_diff)>=FBS_GAP)out.push({key:'ozon-fbs',tone:'neutral',title:'Ozon: со своего склада дороже',text:`Логистика ${schemeNote(fees)} за шт. — за ${FEE_DAYS} дней ${money(fees.fbs_extra)} лишних удержаний Ozon при доставке со своего склада.`,href:'/finance/ozon-fees'});
  return out;}
@@ -44,9 +49,10 @@ export function ProductFocus({id}:{id:string}){const user=useSession(),can=(p:st
  const funnel=useQuery({queryKey:['sales-funnel'],queryFn:()=>api<Funnel>('/v2/sales/funnel'),enabled:can('sales.read')});
  const turnover=useQuery({queryKey:['supply-turnover'],queryFn:()=>api<Turnover>('/v2/supply/turnover'),enabled:can('catalog.read')});
  const fees=useQuery({queryKey:['finance-ozon-fees'],queryFn:()=>api<OzonFees>('/v2/finance/ozon-fees'),enabled:can('finance.read')});
- const queries=[abc,stuck,wb,moves,funnel,turnover,fees].filter(q=>q.fetchStatus!=='idle'||q.data);
+ const trends=useQuery({queryKey:['sales-trends'],queryFn:()=>api<Trends>('/v2/sales/trends'),enabled:can('sales.read')});
+ const queries=[abc,stuck,wb,moves,funnel,turnover,fees,trends].filter(q=>q.fetchStatus!=='idle'||q.data);
  if(!queries.length)return null;
- const points=focus(id,{abc:abc.data?.items.find(i=>i.id===id),stuck:stuck.data?.items.find(i=>i.id===id),wb:wb.data?.items.filter(i=>i.id===id),moves:moves.data?.items,funnel:funnel.data?.items.find(i=>i.id===id),ozon:turnover.data?.items.find(i=>i.id===id&&i.provider==='ozon'),fees:fees.data?.items.find(i=>i.id===id)});
+ const points=focus(id,{abc:abc.data?.items.find(i=>i.id===id),stuck:stuck.data?.items.find(i=>i.id===id),wb:wb.data?.items.filter(i=>i.id===id),moves:moves.data?.items,funnel:funnel.data?.items.find(i=>i.id===id),ozon:turnover.data?.items.find(i=>i.id===id&&i.provider==='ozon'),fees:fees.data?.items.find(i=>i.id===id),trend:trends.data?.items.find(i=>i.id===id)});
  const loading=queries.some(q=>q.isPending);
  return <section className="fat-panel"><h2>Что важно по товару</h2>
   {points.length?<ul className="fat-list fat-compact">{points.map(p=><li key={p.key}><span><Badge tone={p.tone}>{p.title}</Badge></span><small>{p.text} <Link className="fat-link" href={p.href}>Подробнее</Link></small></li>)}</ul>

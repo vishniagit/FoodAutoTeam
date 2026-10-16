@@ -1275,3 +1275,14 @@ test('ozon fees: opens from the finance tabs and reads well without data',async(
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('sales trends: opens from the sales tabs and reads well without data',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/sales/month');
+ await page.getByRole('link',{name:'Динамика продаж'}).first().click();
+ await expect(page).toHaveURL(/\/sales\/trends$/);
+ await expect(page.getByRole('heading',{name:'Динамика продаж',level:1})).toBeVisible();
+ await expect(page.locator('main')).toContainText(/Продаж за 8 недель нет|Товары ·/);
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});
