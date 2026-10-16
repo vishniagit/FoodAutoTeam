@@ -5,6 +5,7 @@ import {api} from '../../lib/api';
 import {Badge,Button,EntityHeader,ErrorState,Skeleton} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import own from './Calendar.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Override={date:string;working:boolean;reason:string};
 type Settings={version:number;timezone:'UTC'|'Europe/Moscow';workweek:number[];start_minute:number;end_minute:number;overrides:Override[]};
 type Preview={due_at:string;skipped_dates:string[]};
@@ -24,9 +25,9 @@ const iso=(d:Date)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'
 export function BusinessCalendar(){const user=useSession(),client=useQueryClient();const [ok,setOk]=useState(false);
  const query=useQuery({queryKey:['business-calendar'],queryFn:()=>api<Settings>('/business-calendar')});
  const header=<EntityHeader title="Рабочий календарь" description="Рабочие дни и часы команды: сроки автоматических задач считаются только по рабочему времени"/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
- return <>{header}<Editor key={query.data.version} saved={query.data} write={user.permissions.includes('team.write')} ok={ok} touched={()=>setOk(false)} done={async()=>{await client.invalidateQueries({queryKey:['business-calendar']});setOk(true);}}/></>;}
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ return <>{header}<SectionTabs/><Editor key={query.data.version} saved={query.data} write={user.permissions.includes('team.write')} ok={ok} touched={()=>setOk(false)} done={async()=>{await client.invalidateQueries({queryKey:['business-calendar']});setOk(true);}}/></>;}
 function Editor({saved,write,ok,touched,done}:{saved:Settings;write:boolean;ok:boolean;touched:()=>void;done:()=>Promise<void>}){
  const [v,setV]=useState<Settings>(saved);const [add,setAdd]=useState({date:'',working:false,reason:''});
  const changed=JSON.stringify(v)!==JSON.stringify(saved);
@@ -48,7 +49,7 @@ function Editor({saved,write,ok,touched,done}:{saved:Settings;write:boolean;ok:b
    {write&&<div className={own.row}><Button variant="secondary" onClick={()=>set({overrides:merge(v.overrides,holidays(year))})}>Праздники России {year}</Button><Button variant="secondary" onClick={()=>set({overrides:merge(v.overrides,holidays(year+1))})}>Праздники России {year+1}</Button></div>}
    <p className="fat-muted">Переносы выходных каждый год свои — добавьте их по постановлению правительства: рабочую субботу как рабочий день, перенесённый выходной как нерабочий.</p>
    {v.overrides.length>0&&<ul className={own.list}>{v.overrides.map(o=><li key={o.date}><span>{new Date(o.date+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric',weekday:'short'})}</span><Badge tone={o.working?'warning':'neutral'}>{o.working?'Рабочий':'Выходной'}</Badge><span className={own.reason}>{o.reason}</span>
-    {write&&<button type="button" className={own.remove} aria-label={'Убрать '+o.date} onClick={()=>set({overrides:v.overrides.filter(x=>x.date!==o.date)})}>×</button>}</li>)}</ul>}
+    {write&&<button type="button" className={"fat-icon-button fat-icon-button-danger "+(own.remove)} aria-label={'Убрать '+o.date} onClick={()=>set({overrides:v.overrides.filter(x=>x.date!==o.date)})}>×</button>}</li>)}</ul>}
    {write&&<form className={own.row} onSubmit={e=>{e.preventDefault();if(add.date&&add.reason.trim()){set({overrides:merge(v.overrides.filter(x=>x.date!==add.date),[{...add,reason:add.reason.trim()}])});setAdd({date:'',working:false,reason:''});}}}>
     <label>Дата<input type="date" value={add.date} onChange={e=>setAdd({...add,date:e.target.value})} required/></label>
     <label>День<select value={add.working?'1':'0'} onChange={e=>setAdd({...add,working:e.target.value==='1'})}><option value="0">Выходной</option><option value="1">Рабочий</option></select></label>

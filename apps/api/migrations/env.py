@@ -12,6 +12,7 @@ from apps.api import monthly_adoption_models, forecast_quality_models, forecast_
 from apps.api import design_revision_models, task_transition_models, raci_models, rule_config_models, sku_attribute_models, core_field_provenance_models, order_payment_models
 from apps.api import payout_reconciliation_models
 from apps.api import sku_launch_models
+from apps.api import warehouse_stock_models
 from apps.api import supplier_sku_models,finance_mapping_models,buyer_conversation_models,shipment_models
 from apps.api import personal_delivery_models
 from apps.api import automatic_capture_models

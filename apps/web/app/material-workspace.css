@@ -1,12 +1,12 @@
 /* Material Design 3 roles, shared by the workspace shell and work surfaces. */
 :root{
-  --md-primary:#5747bd;--md-on-primary:#ffffff;
-  --md-primary-container:#e8e0ff;--md-on-primary-container:#25105e;
-  --md-secondary-container:#e8e3f2;--md-on-secondary-container:#302d41;
-  --md-surface:#faf8ff;--md-surface-container-low:#f4f1fa;
-  --md-surface-container:#eeebf4;--md-surface-container-high:#e8e5ee;
-  --md-on-surface:#1d1b24;--md-on-surface-variant:#494552;
-  --md-outline:#797482;--md-outline-variant:#cbc4d5;
+  --md-primary:var(--ds-brand);--md-on-primary:var(--ds-surface);
+  --md-primary-container:var(--ds-brand-soft);--md-on-primary-container:#25105e;
+  --md-secondary-container:var(--ds-brand-soft);--md-on-secondary-container:var(--ds-text);
+  --md-surface:var(--ds-canvas);--md-surface-container-low:var(--ds-surface-soft);
+  --md-surface-container:var(--ds-surface-soft);--md-surface-container-high:var(--ds-surface-soft);
+  --md-on-surface:var(--ds-text);--md-on-surface-variant:var(--ds-muted);
+  --md-outline:#797482;--md-outline-variant:var(--ds-border-strong);
   --md-error:#ba1a1a;--md-error-container:#ffdad6;--md-on-error-container:#410002;
   --md-shape-small:8px;--md-shape-medium:12px;--md-shape-large:16px;
   --green:var(--md-primary);--dark:var(--md-on-surface);--muted:var(--md-on-surface-variant);
@@ -22,8 +22,8 @@
 .shell .sidebar .workspace-nav-search input{min-height:40px;background:transparent;font-size:14px;color:var(--md-on-surface);box-shadow:none}
 .shell .sidebar .workspace-nav-search button{min-width:40px;min-height:40px}
 .shell .sidebar .workspace-nav .nav-item,.shell .sidebar .workspace-nav-hub{min-height:48px;padding:12px 16px;margin:4px 0;border-radius:24px;font-size:14px;color:var(--md-on-surface-variant);gap:12px}
-.shell .sidebar .workspace-nav :is(.nav-item,.workspace-nav-hub):hover{background:var(--md-surface-container-high)}
-.shell .sidebar .workspace-nav :is(.nav-item,.workspace-nav-hub).selected{background:var(--md-secondary-container);color:var(--md-on-secondary-container);font-weight:600}
+.shell .sidebar .workspace-nav:is(.nav-item,.workspace-nav-hub):hover{background:var(--md-surface-container-high)}
+.shell .sidebar .workspace-nav:is(.nav-item,.workspace-nav-hub).selected{background:var(--md-secondary-container);color:var(--md-on-secondary-container);font-weight:600}
 .shell .sidebar .workspace-nav-label{margin:16px 16px 8px;color:var(--md-on-surface-variant);font-size:12px;letter-spacing:.3px}
 .shell .sidebar .workspace-nav-work{border-color:var(--md-outline-variant);padding-bottom:12px}
 .shell .topbar{min-height:64px;height:auto;padding:8px 32px;background:var(--md-surface);border-bottom:1px solid var(--md-outline-variant)}
@@ -37,7 +37,7 @@
 .shell h2{font-size:22px;line-height:1.3;font-weight:500;letter-spacing:0}
 .shell h3{font-size:16px;line-height:1.5;letter-spacing:.15px}
 .shell .panel,.shell .task-card{border-radius:var(--md-shape-large);border-color:var(--md-outline-variant);box-shadow:none}
-.shell .panel{padding:24px;background:#fff}
+.shell .panel{padding:24px;background:var(--ds-surface)}
 .shell .primary,.shell .secondary,.shell .text-button{min-height:40px;padding:10px 24px;border-radius:20px;font-size:14px;line-height:20px;font-weight:600;letter-spacing:.1px;box-shadow:none}
 .shell .primary{background:var(--md-primary);color:var(--md-on-primary);border:1px solid transparent}
 .shell .primary:hover{background:#4e3dac}
@@ -45,10 +45,10 @@
 .shell .secondary:hover,.shell .text-button:hover{background:var(--md-primary-container)}
 .shell .text-button{color:var(--md-primary);border:0;background:transparent}
 .shell button:disabled{cursor:default;opacity:.45}
-.shell :is(input:not([type=checkbox]):not([type=radio]),select,textarea){min-height:48px;font-size:16px;line-height:24px;border:1px solid var(--md-outline);border-radius:var(--md-shape-small);color:var(--md-on-surface);background:#fff;padding:12px}
-.shell :is(input,select,textarea):disabled{background:var(--md-surface-container);color:var(--md-on-surface-variant)}
+.shell:is(input:not([type=checkbox]):not([type=radio]),select,textarea){min-height:48px;font-size:16px;line-height:24px;border:1px solid var(--md-outline);border-radius:var(--md-shape-small);color:var(--md-on-surface);background:var(--ds-surface);padding:12px}
+.shell:is(input,select,textarea):disabled{background:var(--md-surface-container);color:var(--md-on-surface-variant)}
 .shell label{font-size:14px;line-height:20px;color:var(--md-on-surface-variant)}
-.shell :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid var(--md-primary)!important;outline-offset:3px}
+.shell:is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid var(--md-primary)!important;outline-offset:3px}
 .shell .error{color:var(--md-on-error-container);background:var(--md-error-container);border-color:var(--md-error);font-size:14px;border-radius:var(--md-shape-medium)}
 .shell .panel-note{font-size:12px;line-height:1.6;color:var(--md-on-surface-variant)}
 .shell .tag{font-size:12px;border-radius:8px;padding:4px 8px}
@@ -70,7 +70,7 @@
 .shell .section-tool-search input{border:0;background:transparent;min-width:0;width:100%;font-size:14px}
 .shell .section-tool-search svg{flex-shrink:0}
 .shell .section-tool-grid{gap:16px}
-.shell .section-tool-grid button{border:1px solid var(--md-outline-variant);border-radius:var(--md-shape-medium);padding:20px;background:#fff;gap:16px;color:var(--md-on-surface)}
+.shell .section-tool-grid button{border:1px solid var(--md-outline-variant);border-radius:var(--md-shape-medium);padding:20px;background:var(--ds-surface);gap:16px;color:var(--md-on-surface)}
 .shell .section-tool-grid button>svg:first-child{color:var(--md-primary)}
 .shell .section-tool-grid button:hover{background:var(--md-surface-container-low);border-color:var(--md-outline)}
 .shell .section-tool-grid strong{font-size:16px;font-weight:500;line-height:24px}

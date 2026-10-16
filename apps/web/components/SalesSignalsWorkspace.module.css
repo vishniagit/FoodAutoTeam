@@ -1,34 +1,34 @@
-.workspace { display: grid; gap: 20px; min-width: 0; }
-.workspace > :global(.panel) { padding: 20px; min-width: 0; }
-.workspace h2 { margin: 0 0 14px; font-size: 22px; line-height: 1.3; letter-spacing: -.35px; }
-.workspace h3 { margin: 0 0 12px; font-size: 18px; line-height: 1.4; }
-.workspace p { line-height: 1.6; overflow-wrap: anywhere; }
-.workspace :global(.toolbar) { display: grid; grid-template-columns: minmax(220px, 1fr) auto auto; align-items: end; gap: 10px; margin: 18px 0; }
-.workspace label { display: grid; gap: 7px; color: #34483e; font-size: 13px; font-weight: 600; min-width: 0; }
-.workspace input:not([type="checkbox"]), .workspace textarea { width: 100%; min-width: 0; min-height: 40px; padding: 10px 12px; box-sizing: border-box; border: 1px solid #d9e2dd; border-radius: 9px; background: #fff; color: #243c30; font: inherit; font-weight: 400; outline-offset: 2px; }
-.workspace textarea { min-height: 86px; resize: vertical; line-height: 1.5; }
-.workspace input:not([type="checkbox"]):focus, .workspace textarea:focus { border-color: #398160; outline: 2px solid #39816026; }
-.workspace input:disabled, .workspace textarea:disabled { background: #f4f7f5; color: #65736b; }
-.workspace label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: 9px; align-self: center; line-height: 1.5; }
-.workspace input[type="checkbox"] { width: 17px; height: 17px; flex: 0 0 17px; accent-color: #28714e; }
-.workspace :global(.secondary), .workspace :global(.primary) { min-height: 40px; white-space: normal; }
-.selector { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.selector button { text-align: left; max-width: 100%; overflow-wrap: anywhere; }
-.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; border: 0; padding: 0; margin: 18px 0; }
-.fields legend { padding: 0 0 12px; font-weight: 600; color: #34483e; }
-.signals { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
-.signal { border: 1px solid var(--border, #e2e8e5); border-radius: 12px; padding: 16px; min-width: 0; }
-.signal h4 { margin: 0 0 10px; font-size: 15px; }
-.signal p { margin: 10px 0; }
-.evidence { overflow-x: auto; padding-top: 20px; margin-top: 18px; border-top: 1px solid var(--border, #e2e8e5); }
-.history { border-top: 1px solid var(--border, #e2e8e5); padding: 14px 0; }
-.workspace details > summary { cursor: pointer; padding: 8px 0; line-height: 1.5; color: #34483e; font-weight: 600; }
-.workspace table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.workspace th, .workspace td { padding: 9px 8px; border-bottom: 1px solid #e2e8e5; text-align: left; }
-@media (max-width: 640px) {
- .workspace > :global(.panel) { padding: 18px; }
- .workspace :global(.toolbar) { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
- .workspace :global(.toolbar) button, .selector button { width: 100%; }
- .fields, .signals { grid-template-columns: minmax(0, 1fr); }
- .workspace :global(.section-toolbar) { flex-wrap: wrap; gap: 10px; }
+.workspace { display:grid; gap:20px; min-width:0; }
+.workspace > :global(.panel) { padding:20px; min-width:0; }
+.workspace h2 { margin:0 0 14px; font-size:22px; line-height:1.3; letter-spacing:-.35px; }
+.workspace h3 { margin:0 0 12px; font-size:18px; line-height:1.4; }
+.workspace p { line-height:1.6; overflow-wrap:anywhere; }
+.workspace:global(.toolbar) { display:grid; grid-template-columns:minmax(220px, 1fr) auto auto; align-items:end; gap:10px; margin:18px 0; }
+.workspace label { display:grid; gap:7px; color:var(--ds-text); font-size:13px; font-weight:600; min-width:0; }
+.workspace input:not([type="checkbox"]), .workspace textarea { width:100%; min-width:0; min-height:40px; padding:10px 12px; box-sizing:border-box; border:1px solid var(--ds-border); border-radius:9px; background:var(--ds-surface); color:var(--ds-text); font:inherit; font-weight:400; outline-offset:2px; }
+.workspace textarea { min-height:86px; resize:vertical; line-height:1.5; }
+.workspace input:not([type="checkbox"]):focus, .workspace textarea:focus { border-color:var(--ds-muted); outline:2px solid #39816026; }
+.workspace input:disabled, .workspace textarea:disabled { background:var(--ds-canvas); color:var(--ds-muted); }
+.workspace label:has(input[type="checkbox"]) { display:flex; align-items:center; gap:9px; align-self:center; line-height:1.5; }
+.workspace input[type="checkbox"] { width:17px; height:17px; flex:0 0 17px; accent-color:#28714e; }
+.workspace:global(.secondary), .workspace :global(.primary) { min-height:40px; white-space:normal; }
+.selector { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.selector button { text-align:left; max-width:100%; overflow-wrap:anywhere; }
+.fields { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:16px; border:0; padding:0; margin:18px 0; }
+.fields legend { padding:0 0 12px; font-weight:600; color:var(--ds-text); }
+.signals { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px; }
+.signal { border:1px solid var(--border, var(--ds-border)); border-radius:12px; padding:16px; min-width:0; }
+.signal h4 { margin:0 0 10px; font-size:15px; }
+.signal p { margin:10px 0; }
+.evidence { overflow-x:auto; padding-top:20px; margin-top:18px; border-top:1px solid var(--border, var(--ds-border)); }
+.history { border-top:1px solid var(--border, var(--ds-border)); padding:14px 0; }
+.workspace details > summary { cursor:pointer; padding:8px 0; line-height:1.5; color:var(--ds-text); font-weight:600; }
+.workspace table { width:100%; border-collapse:collapse; font-size:12px; }
+.workspace th, .workspace td { padding:9px 8px; border-bottom:1px solid var(--ds-border); text-align:left; }
+@media (max-width:640px) {
+ .workspace > :global(.panel) { padding:18px; }
+ .workspace:global(.toolbar) { grid-template-columns:minmax(0, 1fr); align-items:stretch; }
+ .workspace:global(.toolbar) button, .selector button { width:100%; }
+ .fields, .signals { grid-template-columns:minmax(0, 1fr); }
+ .workspace:global(.section-toolbar) { flex-wrap:wrap; gap:10px; }
 }

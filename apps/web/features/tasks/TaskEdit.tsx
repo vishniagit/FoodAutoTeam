@@ -29,6 +29,6 @@ export function TaskEdit({task,manager,roleName}:{task:Editable;manager:boolean;
     <option value="">Без исполнителя — любой с этой ролью</option>{task.assignees.map(p=><option key={p.id} value={p.id}>{p.name}{p.is_self?' (вы)':''}</option>)}</select></label>
 </div>
    :<div className={styles.editRow}><Button variant="secondary" disabled={busy} onClick={()=>give.mutate(self!.id)}>Взять на себя</Button></div>)}
-  {nobody&&<p className="fat-muted">Назначить исполнителя некому: в команде нет сотрудников с ролью «{roleName}». <Link href="/team/people">Добавить в команду</Link></p>}
+  {nobody&&<p className="fat-muted">Назначить исполнителя некому: в команде нет сотрудников с ролью «{roleName}». <Link className="fat-link" href="/team/people">Добавить в команду</Link></p>}
   {(move.error||give.error)&&<ErrorState error={move.error??give.error}/>}
  </div>;}

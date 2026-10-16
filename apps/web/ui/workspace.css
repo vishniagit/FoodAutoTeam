@@ -1,0 +1,41 @@
+.fat-skip-link {position:fixed;top:12px;left:12px;z-index:250;transform:translateY(-150%);}
+.fat-skip-link:focus {transform:translateY(0);}
+.fat-tabs-shell {display:flex;align-items:center;gap:8px;min-width:0;margin-bottom:24px;}
+.fat-tabs-shell .fat-tabs {position:relative;flex:1;min-width:0;margin:0;scrollbar-width:thin;scrollbar-color:#d4cae6 transparent;}
+.fat-tabs-shell .fat-icon-button {flex-shrink:0;}
+.fat .fat-search-field {display:flex;align-items:center;gap:9px;min-width:0;width:260px;max-width:100%;min-height:40px;padding:0 10px 0 12px;border:1px solid var(--fat-border);border-radius:12px;background:var(--fat-panel);color:var(--fat-muted);}
+.fat .fat-search-field:focus-within {border-color:var(--fat-primary);outline:2px solid var(--fat-primary);outline-offset:2px;}
+.fat .fat-search-field>svg {flex-shrink:0;}
+.fat .fat-search-field input {flex:1;min-width:0;width:100%;min-height:38px;margin:0;padding:8px 0;border:0;border-radius:0;background:transparent;box-shadow:none;font:inherit;font-size:13px;outline:0!important;}
+.fat .fat-search-clear {display:grid;place-items:center;flex-shrink:0;width:30px;height:30px;min-height:30px;padding:4px;border:0;border-radius:50%;background:var(--ds-brand-soft);color:var(--fat-primary);cursor:pointer;}
+.fat .fat-search-clear:hover {background:var(--ds-brand-soft);}
+.fat .fat-search-clear:focus-visible {outline:3px solid var(--fat-primary);outline-offset:2px;}
+.fat .fat-search-clear:disabled {opacity:.5;cursor:not-allowed;}
+.fat-search-form .fat-search-field {width:100%;}
+.fat-empty-icon,.fat-error-icon {display:grid;place-items:center;width:52px;height:52px;margin:0 auto 16px;border-radius:16px;background:var(--ds-brand-soft);color:var(--fat-primary);}
+.fat-empty h2 {margin-bottom:8px;}
+.fat-empty p {max-width:540px;margin:8px auto 0;line-height:1.7;}
+.fat-error-icon {margin:0;background:var(--ds-danger-soft);color:var(--ds-danger);}
+.fat-error-state {display:flex;align-items:flex-start;gap:16px;border:1px solid var(--ds-border);background:var(--ds-danger-soft);border-radius:18px;padding:20px;}
+.fat-error-state>div:last-child {flex:1;min-width:0;}
+.fat-error-state h2 {font-size:16px;margin-bottom:8px;}
+.fat-error-state p {overflow-wrap:anywhere;}
+.fat-error-state .fat-button {margin-top:10px;}
+.fat-shell[data-density=compact] .fat-content {padding-top:22px;}
+.fat-shell[data-density=compact] .fat-panel:not(.fat-flush) {padding:18px;}
+.fat-shell[data-density=compact] .fat-panel-head {padding:14px 18px;}
+.fat-shell[data-density=compact] .fat-table:is(th,td) {padding-top:10px;padding-bottom:10px;}
+.fat-shell[data-density=compact] [data-ui=metrics] {gap:12px;margin-bottom:18px;}
+.fat-shell[data-density=compact] [data-ui=metrics]>:is(article,a) {padding:16px;gap:10px;}
+.fat-shell[data-density=compact] [data-ui=actions] {gap:10px;margin-bottom:18px;}
+.fat-shell[data-density=compact] [data-ui=actions]>a {padding:14px;}
+.fat-shell[data-density=compact] [data-ui=record-card] {padding:16px;}
+.fat-shell[data-density=compact] .fat-legacy-module .operation-card {padding:16px;}
+@media(min-width:1000px) {
+ :is(.fat-table-wrap,.adaptive-records-scroll):has(tbody tr:nth-child(13)) {max-height:68dvh;overflow:auto;scrollbar-gutter:stable;}
+ :is(.fat-table-wrap,.adaptive-records-scroll) thead th {position:sticky;top:0;z-index:2;}
+}
+@media(max-width:800px) {.fat-tabs-shell {gap:5px;margin-bottom:20px;}.fat .fat-search-field {min-height:44px;}.fat .fat-search-field input {font-size:16px;min-height:42px;}.fat .fat-search-clear {width:36px;height:36px;min-height:36px;}.fat-shell[data-density=compact] .fat-content {padding-top:20px;}.fat-shell[data-density=compact] .fat-panel:not(.fat-flush) {padding:16px;}.fat-shell[data-density=compact] [data-ui=metrics]>:is(article,a) {padding:12px;}.fat-panel-head .fat-search-field {width:100%;}.fat-error-state {padding:16px;gap:12px;}.fat-error-icon {width:40px;height:40px;flex-shrink:0;}}
+@media(max-width:540px) {.fat-shell[data-density=compact] [data-ui=metrics] {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}.fat-shell[data-density=compact] [data-ui=metrics]>:is(article,a)>strong {font-size:20px;}}
+@media(max-width:800px) {.fat-shell[data-density=compact] [data-ui=record-card] {padding:12px;}}
+@media(max-width:650px) {.fat-search-form {display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:10px;}.fat-search-form>label {min-width:0;}.fat-search-form>.fat-button {width:100%;}}

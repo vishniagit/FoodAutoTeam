@@ -4,8 +4,8 @@
 .score{margin-left:auto;font-weight:600;font-size:14px;white-space:nowrap;}
 .reason{margin:0;font-size:13px;}
 .warn{margin:0;font-size:13px;color:#8a4b00;}
-.low{color:#a12a2a;}
-.ok{color:#1b6236;}
+.low{color:var(--ds-danger);}
+.ok{color:var(--ds-success);}
 .factors summary{cursor:pointer;font-size:13px;color:var(--fat-primary);}
 .factors ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;max-width:520px;}
 .factors li{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:10px;align-items:center;font-size:13px;}

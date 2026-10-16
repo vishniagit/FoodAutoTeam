@@ -1,0 +1,16 @@
+[Unit]
+Description=Slim Team public demo website
+After=network-online.target slimteam-demo-api.service
+Wants=network-online.target slimteam-demo-api.service
+
+[Service]
+WorkingDirectory=/home/vishnia/Foodautoteam/.tools/public-demo/release/apps/web
+EnvironmentFile=/home/vishnia/Foodautoteam/.tools/public-demo/demo.env
+Environment=HOSTNAME=10.77.0.11 PORT=3001
+ExecStart=/home/vishnia/Foodautoteam/.tools/node/bin/node /home/vishnia/Foodautoteam/.tools/public-demo/release/apps/web/.next/standalone/apps/web/server.js
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=default.target

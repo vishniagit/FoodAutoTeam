@@ -1,6 +1,6 @@
 .summary{display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0 8px;font-size:14px;color:var(--fat-muted);}
 .summary b{color:var(--fat-text);font-weight:600;}
-.late,.late b{color:#a3261c;}
+.late,.late b{color:var(--ds-danger);}
 .note{margin:0;font-size:13px;color:var(--fat-muted);}
 .tasks{margin:0;font-size:13px;}
 .tasks a{color:var(--fat-primary);}

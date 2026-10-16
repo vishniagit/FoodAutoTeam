@@ -1,6 +1,7 @@
 export type NavItem = {href:string;label:string;permission?:string};
 export const sections:NavItem[] = [
   {href:'/products',label:'Товары',permission:'catalog.read'},
+  {href:'/products/design',label:'Новые продукты',permission:'design.read'},
   {href:'/sales',label:'Продажи',permission:'marketplace_reports.read'},
   {href:'/supply',label:'Закупки и склад',permission:'procurement.read'},
   {href:'/finance',label:'Финансы',permission:'finance.read'},
@@ -8,8 +9,11 @@ export const sections:NavItem[] = [
   {href:'/settings',label:'Настройки',permission:'integrations.read'},
 ];
 export const routes:NavItem[] = [
-  {href:'/',label:'Мой день',permission:'tasks.read'},{href:'/tasks',label:'Задачи',permission:'tasks.read'},...sections,
+  {href:'/',label:'Главная',permission:'tasks.read'},{href:'/tasks',label:'Задачи',permission:'tasks.read'},...sections,
   {href:'/products/new',label:'Новинки',permission:'ideas.read'},
+  {href:'/products/cards',label:'ИИ-карточки товара',permission:'design.read'},
+  {href:'/products/editor',label:'Фото и ИИ',permission:'design.read'},
+  {href:'/products/designer',label:'Студия дизайнера',permission:'design.read'},
   {href:'/products/ideas',label:'Идеи',permission:'ideas.read'},
   {href:'/products/samples',label:'Образцы',permission:'samples.read'},
   {href:'/products/content',label:'Контент',permission:'content.read'},
@@ -36,6 +40,7 @@ export const routes:NavItem[] = [
   {href:'/sales/clients',label:'Клиенты и сделки',permission:'crm.read'},
   {href:'/supply/orders',label:'Заказы поставщикам',permission:'procurement.read'},
   {href:'/supply/stock',label:'Остатки по складам',permission:'catalog.read'},
+  {href:'/supply/warehouse',label:'Свой склад (1С)',permission:'catalog.read'},
   {href:'/supply/stuck',label:'Проблемный запас Ozon',permission:'catalog.read'},
   {href:'/supply/wb',label:'Запас на складах WB',permission:'catalog.read'},
   {href:'/supply/turnover',label:'Оборачиваемость запаса',permission:'catalog.read'},
@@ -59,6 +64,7 @@ export const routes:NavItem[] = [
   {href:'/team/knowledge',label:'База знаний',permission:'tasks.read'},
   {href:'/team/people',label:'Сотрудники',permission:'team.read'},
   {href:'/settings/integrations',label:'Подключения',permission:'integrations.read'},
+  {href:'/settings/onec',label:'1С: остатки склада',permission:'integrations.read'},
   {href:'/settings/automation',label:'Автоматизация',permission:'automation.write'},
   {href:'/settings/access',label:'Доступы',permission:'team.write'},
   {href:'/settings/notifications',label:'Уведомления',permission:'notifications.read'},

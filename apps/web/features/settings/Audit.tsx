@@ -4,6 +4,7 @@ import {useInfiniteQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import own from './Audit.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Item={id:string;at:string;who:string;person:boolean;action:string;text:string;area:string;area_name:string;facts:string[]};
 type Page={items:Item[];more:boolean;next:string|null;areas:Record<string,string>;days:number};
 /** Records grouped by local day, newest first, keeping the order inside a day. */
@@ -15,11 +16,11 @@ const time=(x:string)=>new Date(x).toLocaleTimeString('ru-RU',{hour:'2-digit',mi
 export function AuditLog(){const [f,setF]=useState({people:true,area:'',days:30,q:''});const [q,setQ]=useState('');
  const query=useInfiniteQuery({queryKey:['audit',f],initialPageParam:null as string|null,queryFn:({pageParam})=>api<Page>('/v2/settings/audit?'+params(f,pageParam)),getNextPageParam:last=>last.more?last.next:null});
  const header=<EntityHeader title="Журнал действий" description="Кто, что и когда менял в системе"/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const first=query.data.pages[0],items=query.data.pages.flatMap(p=>p.items);
- return <>{header}
-  <div className="fat-chips" role="group" aria-label="Раздел"><button aria-pressed={!f.area} onClick={()=>setF({...f,area:''})}>Все разделы</button>{Object.entries(first.areas).map(([k,n])=><button key={k} aria-pressed={f.area===k} onClick={()=>setF({...f,area:k})}>{n}</button>)}</div>
+ return <>{header}<SectionTabs/>
+  <div className="fat-chips" role="group" aria-label="Раздел"><button className="fat-control" aria-pressed={!f.area} onClick={()=>setF({...f,area:''})}>Все разделы</button>{Object.entries(first.areas).map(([k,n])=><button className="fat-control" key={k} aria-pressed={f.area===k} onClick={()=>setF({...f,area:k})}>{n}</button>)}</div>
   <form className={own.tools} onSubmit={e=>{e.preventDefault();setF({...f,q});}}>
    <label>Период<select value={f.days} onChange={e=>setF({...f,days:Number(e.target.value)})}><option value={1}>Сегодня и вчера</option><option value={7}>7 дней</option><option value={30}>30 дней</option><option value={90}>90 дней</option><option value={365}>Год</option></select></label>
    <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Кто, что или номер" aria-label="Поиск в журнале"/><Button type="submit" variant="secondary">Найти</Button>

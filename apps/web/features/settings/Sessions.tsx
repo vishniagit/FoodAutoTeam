@@ -5,6 +5,7 @@ import {api} from '../../lib/api';
 import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import own from './Calendar.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Session={id:string;kind:'oidc'|'demo';subject:string;roles:string[];expires_at:string;is_current:boolean};
 type Data={scope:'own'|'tenant';can_manage_tenant:boolean;sessions:Session[]};
 type Employee={id:string;name:string;subject?:string|null};
@@ -23,12 +24,12 @@ export function Sessions(){const user=useSession(),client=useQueryClient();const
  const revoke=useMutation({mutationFn:(s:Session)=>api<{current_revoked:boolean}>(`/sessions/${s.kind}/${s.id}/revoke`,'POST',{}),onSuccess:r=>{if(r.current_revoked)window.location.assign(new URL('/login',window.location.origin).href);else{setNote('Сессия завершена.');refresh();}}});
  const others=useMutation({mutationFn:()=>api<{revoked_count:number}>('/sessions/revoke-own','POST',{include_current:false}),onSuccess:r=>{setNote(r.revoked_count?`Завершено других сессий: ${r.revoked_count}.`:'Других сессий не было.');refresh();}});
  const header=<EntityHeader title="Сессии входа" description="Где открыт вход в систему и до какого времени он действует"/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,groups=grouped(d.sessions,people),mine=d.sessions.filter(s=>!s.is_current).length;
  const end=(s:Session)=>{if(!s.is_current||window.confirm('Это ваш текущий вход — после завершения нужно будет войти заново. Продолжить?'))revoke.mutate(s);};
- return <>{header}
-  {d.can_manage_tenant&&<div className="fat-chips" role="group" aria-label="Чьи сессии"><button aria-pressed={scope==='own'} onClick={()=>{setNote('');setScope('own');}}>Мои</button><button aria-pressed={scope==='tenant'} onClick={()=>{setNote('');setScope('tenant');}}>Вся команда</button></div>}
+ return <>{header}<SectionTabs/>
+  {d.can_manage_tenant&&<div className="fat-chips" role="group" aria-label="Чьи сессии"><button className="fat-control" aria-pressed={scope==='own'} onClick={()=>{setNote('');setScope('own');}}>Мои</button><button className="fat-control" aria-pressed={scope==='tenant'} onClick={()=>{setNote('');setScope('tenant');}}>Вся команда</button></div>}
   <p className="fat-muted">Сессия — открытый вход в браузере. Если телефон потерян или сотрудник ушёл, завершите его сессии: войти снова можно будет только с паролем. Время и устройство входа система не записывает, видно только, до какого момента вход действует.</p>
   {note&&<p className={own.info} role="status">{note}</p>}
   {scope==='own'&&mine>0&&<div className={own.row}><Button variant="secondary" disabled={others.isPending} onClick={()=>{if(window.confirm('Завершить все ваши входы, кроме этого?'))others.mutate();}}>Выйти на других устройствах · {mine}</Button></div>}

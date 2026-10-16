@@ -8,6 +8,7 @@ import {useSession} from '../workspace/AppShell';
 import list from '../products/Pipeline.module.css';
 import styles from './Suppliers.module.css';
 import own from './Lots.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Clause='payment'|'quality'|'liability'|'delivery';
 type Deviation={clause:Clause;source_quote:string;comment:string;severe:boolean};
 type Contract={id:string;supplier_id:string;supplier_name:string;supplier_status:string;reference:string;title:string;terms:Record<Clause,string>;source_text:string;deviations:Deviation[];
@@ -28,20 +29,20 @@ export function Contracts({supplier,contract}:{supplier?:string;contract?:string
  const suppliers=useQuery({queryKey:['contract-suppliers'],queryFn:()=>api<Supplier[]>('/suppliers')});
  const write=user.permissions.includes('suppliers.write'),manager=user.roles.some(r=>r==='head'||r==='admin');
  const header=<EntityHeader title="Договоры с поставщиками" description="Ключевые условия, замечания к тексту, согласование и подписание" action={write?<Button onClick={()=>setAsk({kind:'edit',contract:null})}>Новый договор</Button>:undefined}/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const all=query.data.filter(c=>(!supplier||c.supplier_id===supplier)&&(!contract||c.id===contract));
  const groups:[string,string,(c:Contract)=>boolean][]=[['open','В работе',c=>c.status!=='signed'],['signed','Подписанные',c=>c.status==='signed'],['all','Все',()=>true]];
  const shown=all.filter(groups.find(g=>g[0]===view)![2]);
  const name=supplier?suppliers.data?.find(s=>s.id===supplier)?.name??all[0]?.supplier_name:null;
- return <>{header}
-  {contract&&<p className="fat-muted">Показан договор из задачи · <Link href="/supply/contracts">все договоры</Link></p>}
-  {supplier&&<p className="fat-muted">Только поставщик «{name??'—'}» · <Link href="/supply/contracts">все договоры</Link> · <Link href={'/supply/suppliers/'+supplier}>карточка поставщика</Link></p>}
-  <div className="fat-chips" role="group" aria-label="Договоры">{groups.map(([k,label,f])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {all.filter(f).length}</button>)}</div>
+ return <>{header}<SectionTabs/>
+  {contract&&<p className="fat-muted">Показан договор из задачи · <Link className="fat-link" href="/supply/contracts">все договоры</Link></p>}
+  {supplier&&<p className="fat-muted">Только поставщик «{name??'—'}» · <Link className="fat-link" href="/supply/contracts">все договоры</Link> · <Link className="fat-link" href={'/supply/suppliers/'+supplier}>карточка поставщика</Link></p>}
+  <div className="fat-chips" role="group" aria-label="Договоры">{groups.map(([k,label,f])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {all.filter(f).length}</button>)}</div>
   <p className="fat-muted">Закупщик вносит текст договора и выписывает ключевые условия, отмечает спорные места цитатой из текста. Руководитель согласует и фиксирует подписание — тогда поставщика можно перевести в работу.</p>
   {shown.length?<ul className={list.list}>{shown.map(c=>{const [label,tone]=STATUS[c.status];const severe=c.deviations.filter(d=>d.severe).length;return <li key={c.id} className={list.item}><div className={list.body}>
    <div className={list.head}><strong>{c.title}</strong><Badge tone={tone}>{label}</Badge>{severe>0&&<Badge tone="error">Серьёзных замечаний: {severe}</Badge>}</div>
-   <small className={list.meta}><Link href={'/supply/suppliers/'+c.supplier_id}>{c.supplier_name}</Link><span>№ {c.reference}</span>{c.signed_on&&<span>Подписан {new Date(c.signed_on+'T12:00:00').toLocaleDateString('ru-RU')} · {c.signed_reference}</span>}</small>
+   <small className={list.meta}><Link className="fat-link" href={'/supply/suppliers/'+c.supplier_id}>{c.supplier_name}</Link><span>№ {c.reference}</span>{c.signed_on&&<span>Подписан {new Date(c.signed_on+'T12:00:00').toLocaleDateString('ru-RU')} · {c.signed_reference}</span>}</small>
    <dl className={own.terms}>{(Object.keys(CLAUSES) as Clause[]).map(k=><div key={k}><dt>{CLAUSES[k]}</dt><dd>{c.terms[k]}</dd></div>)}</dl>
    {c.deviations.length>0&&<ul className={styles.history}>{ordered(c.deviations).map((d,i)=><li key={i}><b className={d.severe?own.bad:undefined}>{CLAUSES[d.clause]}{d.severe?' · серьёзно':''}:</b> «{d.source_quote}» — {d.comment}</li>)}</ul>}
    {c.reason&&<p className={own.warn}>{c.status==='rejected'?'Причина отклонения':'Комментарий'}: {c.reason}</p>}

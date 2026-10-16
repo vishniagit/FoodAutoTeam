@@ -9,6 +9,7 @@ import {useSession} from '../workspace/AppShell';
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Setting={key:string;title:string;description:string;state:'ready'|'missing'|'incomplete';counts:Record<string,number|string[]>};
 type Check={key:string;title:string;description:string;status:'pending'|'confirmed'|'rejected'|'expired';version:number;observed_on:string|null;expires_on:string|null;source_note?:string;evidence_note?:string};
 type Report={demo_session:boolean;configuration:Setting[];confirmations:Check[];summary:{configuration_ready:number;configuration_total:number;human_confirmed:number;human_total:number;remaining:number}};
@@ -37,10 +38,10 @@ export function Launch(){const user=useSession(),client=useQueryClient();const [
  const query=useQuery({queryKey:['onboarding'],queryFn:()=>api<Report>('/onboarding')});
  const write=user.permissions.includes('team.write');
  const header=<EntityHeader title="Запуск системы" description="Что настроить и проверить, прежде чем команда каждый день работает в системе"/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;const link=(key:string)=>WHERE[key]&&<Link className="fat-button fat-button-secondary" href={WHERE[key][0]}>{WHERE[key][1]}</Link>;
- return <>{header}
+ return <>{header}<SectionTabs/>
   {d.demo_session&&<p className="fat-notice">Вы в демо-режиме: сотрудники с демо-входом не считаются настоящими.</p>}
   <div className={own.tiles}><article data-warn={s.configuration_ready<s.configuration_total}><span>Настроено</span><strong>{s.configuration_ready} из {s.configuration_total}</strong></article>
    <article data-warn={s.human_confirmed<s.human_total}><span>Проверено командой</span><strong>{s.human_confirmed} из {s.human_total}</strong></article><article data-bad={s.remaining>0}><span>Осталось</span><strong>{s.remaining}</strong></article></div>

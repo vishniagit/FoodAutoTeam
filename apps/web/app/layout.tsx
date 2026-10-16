@@ -1,26 +1,19 @@
 import type { Metadata, Viewport } from 'next';
+import localFont from 'next/font/local';
 import {connection} from 'next/server';
 import './globals.css';
 import './features.css';
 import './operations.css';
-import './samples.css';
-import './workload.css';
-import './planning.css';
-import './radar.css';
 import './task-types.css';
-import './contracts.css';
-import './quarantine.css';
 import './notification-settings.css';
-export const metadata: Metadata = { title: 'FoodAutoTeam — рабочее пространство', description: 'Единая платформа для продуктовой команды', manifest: '/manifest.webmanifest', appleWebApp:{ capable:true, title:'Slim Team', statusBarStyle:'default' }, icons:{apple:'/icon-192.png'} };
-export const viewport: Viewport = { themeColor: '#25644b', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
+const workspaceFont=localFont({src:'../../../assets/fonts/NotoSans-Regular.ttf',variable:'--font-workspace',weight:'100 900',display:'swap'});
+export const metadata: Metadata = { title: 'FoodAutoTeam — рабочее пространство', description: 'Единая платформа для продуктовой команды', manifest: '/manifest.webmanifest', appleWebApp:{ capable:true, title:'FoodAutoTeam', statusBarStyle:'default' }, icons:{apple:'/icon-192.png'} };
+export const viewport: Viewport = { themeColor: '#6255d9', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 import {Polyfills} from './Polyfills';
-export default async function Layout({children}:{children:React.ReactNode}) { await connection(); return <html lang="ru"><body><Polyfills/>{children}</body></html>; }
+export default async function Layout({children}:{children:React.ReactNode}) { await connection(); return <html lang="ru" className={workspaceFont.variable}><body><Polyfills/>{children}</body></html>; }
 
-import './disposal.css';
 import './calendar.css';
-import './food-specs.css';
 
-import './approvals-v11.css';
 
 import './analytics.css';
 
@@ -33,3 +26,9 @@ import './material-workspace.css';
 import './adaptive-workspace.css';
 
 import "../ui/tokens.css";
+import "../ui/actions.css";
+import "../ui/workspace.css";
+
+import "../ui/design-system.css";
+
+import "../ui/density.css";

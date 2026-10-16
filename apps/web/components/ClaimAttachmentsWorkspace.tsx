@@ -41,6 +41,6 @@ function ClaimAttachmentsSession({user,onChange,restart}:Props&{restart:()=>void
  {stale&&<p role="status">Версия претензии изменилась: актуальная v{current?.version}. Выберите её снова.</p>}
  {task&&<AttachmentsWorkspace user={user} objectType="quality_claim" objectId={task.id} objectVersion={task.version} onChange={uploaded}/>}
  {!claims.length&&<p className="empty">На загруженной странице доступных претензий нет.</p>}
- {page.has_more&&page.next_cursor&&<button className="secondary" disabled={loadingMore} onClick={more}>{loadingMore?'Загрузка следующей страницы…':'Загрузить ещё претензии'}</button>}</>}
- <button className="secondary" onClick={restart}>Обновить список претензий</button></section>;
+ {page.has_more&&page.next_cursor&&<button className="fat-button fat-button-secondary secondary" disabled={loadingMore} onClick={more}>{loadingMore?'Загрузка следующей страницы…':'Загрузить ещё претензии'}</button>}</>}
+ <button className="fat-button fat-button-secondary secondary" onClick={restart}>Обновить список претензий</button></section>;
 }

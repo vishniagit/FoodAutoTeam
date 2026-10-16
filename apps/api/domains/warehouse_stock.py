@@ -1,0 +1,134 @@
+"""Own warehouse stock from 1C: file upload, rows over the API and a key for 1C itself.
+
+1C calls POST /integrations/onec/stock with the header X-Integration-Key. The key
+is issued in Settings → «1С: остатки склада»; only its SHA-256 is kept, and the
+key's organization is where the stock loads. Without an active key the
+endpoint answers 404.
+"""
+import base64
+import binascii
+import hashlib
+import secrets
+from datetime import date
+from decimal import Decimal
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from ..models import now
+from ..security import db_session, require
+from ..services import onec_stock as stock
+from ..services.audit import log
+from ..warehouse_stock_models import IntegrationKey, WarehouseStockSnapshot as Snapshot
+
+router = APIRouter(tags=['warehouse-stock'])
+
+
+class FileInput(BaseModel):
+    filename: str = Field(default='', max_length=255)
+    content_base64: str = Field(min_length=1, max_length=7*1024*1024)
+    as_of: date | None = None
+    dry_run: bool = True
+
+
+class RowInput(BaseModel):
+    warehouse: str = Field(default='', max_length=200)
+    code: str = Field(min_length=1, max_length=64)
+    name: str = Field(default='', max_length=500)
+    quantity: Decimal = Field(ge=-10**9, le=10**9, max_digits=18, decimal_places=3)
+
+
+class RowsInput(BaseModel):
+    as_of: date
+    rows: list[RowInput] = Field(min_length=1, max_length=stock.MAX_ROWS)
+    dry_run: bool = False
+
+
+def run(db, user, items, as_of, **options):
+    try:
+        result = stock.load(db, user, items, as_of, **options)
+        db.commit()
+    except stock.StockError as error:
+        db.rollback()
+        raise HTTPException(409 if isinstance(error, stock.Stale) else 422, str(error)) from None
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, 'Остатки изменились во время загрузки; повторите') from None
+    return result
+
+
+@router.get('/v2/supply/warehouse')
+def overview(user=Depends(require('catalog.read')), db=Depends(db_session)):
+    return stock.overview(db, user['tenant_id'])
+
+
+@router.post('/v2/supply/warehouse/file')
+def upload(body: FileInput, user=Depends(require('catalog.write')), db=Depends(db_session)):
+    """A report saved from 1C (.xls, .xlsx or text). Check with dry_run first, then load."""
+    try:
+        data = base64.b64decode(body.content_base64, validate=True)
+        items, as_of, warnings = stock.parse(stock.file_rows(data, body.filename))
+    except (ValueError, binascii.Error) as error:
+        raise HTTPException(422, str(error) if isinstance(error, stock.StockError) else 'Файл не прочитан: нужен base64') from None
+    return run(db, user, items, body.as_of or as_of, source='file', filename=body.filename, warnings=warnings, dry_run=body.dry_run)
+
+
+@router.post('/v2/supply/warehouse/rows')
+def rows(body: RowsInput, user=Depends(require('catalog.write')), db=Depends(db_session)):
+    try: items = stock.normalized([r.model_dump() for r in body.rows])
+    except stock.StockError as error: raise HTTPException(422, str(error)) from None
+    return run(db, user, items, body.as_of, source='api', dry_run=body.dry_run)
+
+
+SYSTEM = 'onec_stock'
+
+
+def integration(key: str = Header(default='', alias='X-Integration-Key', max_length=200), db=Depends(db_session)):
+    if not key: raise HTTPException(401, 'Нужен заголовок X-Integration-Key')
+    row = db.scalar(select(IntegrationKey).where(IntegrationKey.key_hash == hashlib.sha256(key.encode()).hexdigest(), IntegrationKey.system == SYSTEM))
+    if not row or row.revoked_at:
+        if not db.scalar(select(IntegrationKey.id).where(IntegrationKey.system == SYSTEM, IntegrationKey.revoked_at.is_(None)).limit(1)): raise HTTPException(404)
+        raise HTTPException(401, 'Неверный ключ интеграции')
+    row.last_used_at = now()
+    return {'id': 'integration:onec', 'tenant_id': row.tenant_id, 'roles': [], 'demo': False}
+
+
+def active_key(db, tenant):
+    return db.scalar(select(IntegrationKey).where(IntegrationKey.tenant_id == tenant, IntegrationKey.system == SYSTEM, IntegrationKey.revoked_at.is_(None)))
+
+
+@router.get('/settings/onec-stock')
+def settings(user=Depends(require('integrations.read')), db=Depends(db_session)):
+    key = active_key(db, user['tenant_id'])
+    last = db.scalar(select(Snapshot).where(Snapshot.tenant_id == user['tenant_id'], Snapshot.source == 'integration').order_by(Snapshot.created_at.desc()).limit(1))
+    return {'path': '/api/integrations/onec/stock',
+            'key': {k: getattr(key, k) for k in ('prefix', 'created_by', 'created_at', 'last_used_at')} if key else None,
+            'last_load': {'as_of': last.as_of, 'loaded_at': last.created_at, 'rows': last.row_count} if last else None}
+
+
+@router.post('/settings/onec-stock/key')
+def issue(user=Depends(require('integrations.write')), db=Depends(db_session)):
+    """A new key, shown once; the previous one stops working."""
+    if old := active_key(db, user['tenant_id']): old.revoked_at = now()
+    value = 'onec_' + secrets.token_urlsafe(32)
+    db.add(IntegrationKey(tenant_id=user['tenant_id'], system=SYSTEM, key_hash=hashlib.sha256(value.encode()).hexdigest(), prefix=value[:10], created_by=str(user['id'])[:200]))
+    log(db, user, 'integration.key_issued', {'system': SYSTEM, 'prefix': value[:10], 'replaced': bool(old)})
+    db.commit()
+    return {'key': value, 'prefix': value[:10]}
+
+
+@router.delete('/settings/onec-stock/key')
+def revoke(user=Depends(require('integrations.write')), db=Depends(db_session)):
+    key = active_key(db, user['tenant_id'])
+    if not key: raise HTTPException(404, 'Ключ не выпущен')
+    key.revoked_at = now()
+    log(db, user, 'integration.key_revoked', {'system': SYSTEM, 'prefix': key.prefix})
+    db.commit()
+    return {'ok': True}
+
+
+@router.post('/integrations/onec/stock')
+def from_onec(body: RowsInput, user=Depends(integration), db=Depends(db_session)):
+    try: items = stock.normalized([r.model_dump() for r in body.rows])
+    except stock.StockError as error: raise HTTPException(422, str(error)) from None
+    return run(db, user, items, body.as_of, source='integration', dry_run=body.dry_run)

@@ -1,33 +1,38 @@
 'use client';
 import Link from 'next/link';
-import {useState} from 'react';
+import {useState,type ReactNode} from 'react';
 import {useSearchParams} from 'next/navigation';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Badge,Button,Dialog,ErrorState} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import {ProductTaskDialog} from './ProductTask';
+import own from './ProductRegistry.module.css';
 import type {Product} from './types';
 type Kinds={total:number;kinds:{key:string;label:string;tone:string;count:number}[]};
 // Registry views by open problem: products that rule tasks are about right now.
-export function ProblemChips({status,problem,onChange}:{status:string;problem:string;onChange:(value:string)=>void}){
+export function ProblemChips({status,problem,onChange,controls}:{status:string;problem:string;onChange:(value:string)=>void;controls?:ReactNode}){
  const query=useQuery({queryKey:['products-attention',status],queryFn:()=>api<Kinds>('/v2/products/attention?status='+status)});
- if(!query.data?.total&&!problem)return null;
+ if(!query.data?.total&&!problem&&!controls)return null;
  const d=query.data??{total:0,kinds:[]};
- return <div className="fat-chips" role="group" aria-label="Проблемы товаров" style={{flex:'1 1 320px',minWidth:0}}>
-  <button aria-pressed={!problem} onClick={()=>onChange('')}>Все товары</button>
-  <button aria-pressed={problem==='any'} onClick={()=>onChange('any')}>Требуют внимания · {d.total}</button>
-  {d.kinds.map(k=><button key={k.key} aria-pressed={problem===k.key} onClick={()=>onChange(k.key)}>{k.label} · {k.count}</button>)}
-  {problem==='data'&&<Link className="fat-button fat-button-primary" href="/products/fill">Заполнить с подсказками</Link>}
-  {problem==='cost'&&<Link className="fat-button fat-button-primary" href="/products/costs">Ввести себестоимость</Link>}
+ const selected=d.kinds.find(k=>k.key===problem);
+ return <div className={own.problemTabs} role="group" aria-label="Проблемы товаров">
+  <button className="fat-control" aria-pressed={!problem} onClick={()=>onChange('')}>Все товары</button>
+  <button className="fat-control" aria-pressed={problem==='any'} onClick={()=>onChange('any')}>Требуют внимания <span>{d.total}</span></button>
+  <details className={own.filterMenu} key={problem}><summary className={own.filterTrigger} data-active={!!problem&&problem!=='any'}>{selected?selected.label:'Все фильтры'}{' '}{selected&&<span>{selected.count}</span>}<span aria-hidden="true">⌄</span></summary>
+   <div className={own.filterPanel}>{controls&&<div className={own.filterFields}>{controls}</div>}<strong>Проблемы товара</strong>{d.kinds.map(k=><button className="fat-control" key={k.key} aria-pressed={problem===k.key} onClick={event=>{event.currentTarget.closest('details')?.removeAttribute('open');onChange(k.key);}}>{k.label}{' '}<span>{k.count}</span></button>)}
+    {problem==='data'&&<Link className="fat-link" href="/products/fill">Заполнить с подсказками →</Link>}{problem==='cost'&&<Link className="fat-link" href="/products/costs">Ввести себестоимость →</Link>}
+   </div>
+  </details>
  </div>;}
+
 export function ProblemBadges({product}:{product:Product}){
  // Cost is missing for most products until it is entered: a view of its own, not a badge on every row.
  const shown=(product.attention??[]).filter(a=>a.key!=='cost');if(!shown.length)return null;
  return <span style={{display:'flex',flexWrap:'wrap',gap:4}}>{shown.map(a=><span key={a.key} title={a.detail}><Badge tone={a.tone}>{a.label}{a.count>1&&a.key!=='data'?' · '+a.count:''}</Badge></span>)}</span>;}
 // The registry as filtered on screen, all pages, as CSV for Excel.
 export function ExportLink({q,status,problem,period}:{q:string;status:string;problem:string;period:string}){
- return <a className="fat-button fat-button-secondary" style={{whiteSpace:'nowrap',marginLeft:'auto',marginBottom:12}} download href={'/api/v2/products/export?status='+status+'&q='+encodeURIComponent(q)+(problem?'&problem='+problem:'')+period}>Выгрузить в CSV</a>;}
+ return <a className="fat-link" download href={'/api/v2/products/export?status='+status+'&q='+encodeURIComponent(q)+(problem?'&problem='+problem:'')+period}>Выгрузить в CSV</a>;}
 // Products ticked in the registry: one task each.
 export function PickedBar({ids,clear}:{ids:string[];clear:()=>void}){
  if(!ids.length)return null;

@@ -5,6 +5,8 @@ import {networkInterfaces} from 'node:os';
 import {loadEnvFile} from 'node:process';
 const marketplaceEnv = path.resolve('.env.marketplaces');
 if (existsSync(marketplaceEnv)) loadEnvFile(marketplaceEnv);
+const designEnv = path.resolve('.env.design');
+if (existsSync(designEnv)) loadEnvFile(designEnv);
 import {pythonRuntime} from './python-runtime.mjs';
 const {python,pythonPath}=pythonRuntime();
 const lan = process.argv.includes('--lan');
@@ -24,7 +26,7 @@ if (!existsSync(python)) throw new Error('Сначала создайте .venv 
 const env = { ...process.env, PYTHONPATH:pythonPath, DEMO_MODE: 'true', DEMO_EXTENDED_DATA: 'true', DATABASE_URL: process.env.DEMO_DATABASE_URL || `sqlite:///${path.resolve('slimteam.db').replaceAll('\\','/')}`, API_URL: 'http://127.0.0.1:8765', WEB_ORIGIN: [...origins].join(','), COOKIE_SECURE: 'false', NEXT_TELEMETRY_DISABLED: '1' };
 const api = spawn(python, ['-m', 'uvicorn', 'apps.api.main:app', '--host', '127.0.0.1', '--port', '8765', '--no-proxy-headers', '--no-access-log'], { stdio: 'inherit', env });
 const webEnv = {...env};
-for (const key of ['WB_API_TOKEN', 'OZON_CLIENT_ID', 'OZON_API_KEY']) delete webEnv[key];
+for (const key of ['WB_API_TOKEN', 'OZON_CLIENT_ID', 'OZON_API_KEY', 'OPENAI_API_KEY']) delete webEnv[key];
 const web = spawn(process.execPath, [path.resolve('apps/web/node_modules/next/dist/bin/next'), 'dev', '--hostname', webHost], {cwd:path.resolve('apps/web'), stdio:'inherit', env: {...webEnv, WEB_ORIGIN: env.WEB_ORIGIN}});
 process.stdout.write(`Открыть сайт: ${[...origins].join(', ')}\n`);
 let stopping = false;

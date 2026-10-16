@@ -7,6 +7,8 @@ import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '.
 import list from '../products/Pipeline.module.css';
 import styles from './Suppliers.module.css';
 import own from './Lots.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
+import {Upload} from 'lucide-react';
 type Disposal={id:string;version:number;reference:string;quantity:number;reason:string;way:string;status:string;status_name:string;actions:('approve'|'reject'|'execute')[]};
 type Lot={id:string;version:number;lot:string;state:'ok'|'soon'|'expired'|'quarantine'|'empty';sku_id:string;sku_name:string;sku_code:string;supplier:string;order_id:string;received_on:string;
  received:number;defective:number;remaining:number;expires_on:string;days_left:number;life_left:number;quarantine_reason:string;note:string;cost:{unit:string;status:string}|null;actions:('quarantine'|'release'|'dispose')[];disposals:Disposal[]};
@@ -24,30 +26,30 @@ export function reference(today:string,seed:string){return 'СП-'+today.slice(2
 export function Lots({lot,disposal,sku}:{lot?:string;disposal?:string;sku?:string}={}){const client=useQueryClient();const [proof,setProof]=useState<Lot|null>(null);const focus=!!(lot||disposal);const [view,setView]=useState(focus||sku?'all':'attention');const [ask,setAsk]=useState<Ask|null>(null);const [q,setQ]=useState('');
  const query=useQuery({queryKey:['lots'],queryFn:()=>api<Data>('/v2/supply/lots')});
  const header=<EntityHeader title="Партии и сроки годности" description="Что осталось от каждой принятой партии, сколько срока годности осталось, карантин и списания" action={<Link className="fat-button fat-button-secondary" href="/supply/orders">Заказы поставщикам</Link>}/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;
  const groups:[string,string,(l:Lot)=>boolean][]=[['attention','Требуют внимания',l=>l.state==='soon'||l.state==='expired'||l.state==='quarantine'||l.disposals.some(x=>x.status==='pending'||x.status==='approved')],
   ['stock','В запасе',l=>l.state!=='empty'],['empty','Закончились',l=>l.state==='empty'],['all','Все',()=>true]];
  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
  const shown=d.items.filter(l=>!focus||l.id===lot||l.disposals.some(x=>x.id===disposal)).filter(l=>focus||!sku||l.sku_id===sku).filter(groups.find(g=>g[0]===view)![2]).filter(l=>words.every(w=>(l.sku_name+' '+l.sku_code+' '+l.lot+' '+l.supplier).toLowerCase().includes(w)));
- return <>{header}
+ return <>{header}<SectionTabs/>
   <div className={own.tiles}><article data-warn={s.soon>0}><span>Истекают за {d.soon_days} дней</span><strong>{s.soon} шт.</strong></article><article data-bad={s.expired>0}><span>Срок истёк</span><strong>{s.expired} шт.</strong></article>
    <article data-bad={s.quarantine>0}><span>На карантине</span><strong>{s.quarantine} шт.</strong></article><article><span>Годный запас</span><strong>{s.ok} шт.</strong></article><article data-warn={s.pending>0}><span>Заявок на списание</span><strong>{s.pending}</strong></article></div>
-  {focus&&<p className="fat-muted">Показана одна партия · <Link href="/supply/lots">все партии</Link></p>}
-  {!focus&&sku&&<p className="fat-muted">Партии одного товара · <Link href="/supply/lots">все партии</Link></p>}
-  <div className={own.tools}><div className="fat-chips" role="group" aria-label="Партии">{groups.map(([k,label,f])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
+  {focus&&<p className="fat-muted">Показана одна партия · <Link className="fat-link" href="/supply/lots">все партии</Link></p>}
+  {!focus&&sku&&<p className="fat-muted">Партии одного товара · <Link className="fat-link" href="/supply/lots">все партии</Link></p>}
+  <div className={own.tools}><div className="fat-chips" role="group" aria-label="Партии">{groups.map(([k,label,f])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
    <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Товар, партия или поставщик" aria-label="Поиск партии"/></div>
   <p className="fat-muted">Партия появляется при приёмке заказа поставщика. Сомнительную партию переводят на карантин — её нельзя отгружать. Списывают партию на карантине или с истёкшим сроком: заявку согласует и проводит руководитель, остаток товара уменьшается.</p>
   {shown.length?<ul className={list.list}>{shown.map(l=>{const [label,tone]=STATE[l.state];return <li key={l.id} className={list.item}><div className={list.body}>
-   <div className={list.head}><Link href={'/products/'+l.sku_id+'/stock'}><strong>{l.sku_name}</strong></Link><Badge tone={tone}>{label}</Badge></div>
-   <small className={list.meta}><span>Партия {l.lot}</span><span>{l.sku_code}</span><Link href={'/supply/orders/'+l.order_id}>{l.supplier}</Link><span>Принята {day(l.received_on)}</span></small>
+   <div className={list.head}><Link className="fat-link" href={'/products/'+l.sku_id+'/stock'}><strong>{l.sku_name}</strong></Link><Badge tone={tone}>{label}</Badge></div>
+   <small className={list.meta}><span>Партия {l.lot}</span><span>{l.sku_code}</span><Link className="fat-link" href={'/supply/orders/'+l.order_id}>{l.supplier}</Link><span>Принята {day(l.received_on)}</span></small>
    <div className={own.life}><div className={own.bar} data-state={l.state} role="img" aria-label={`Осталось ${l.life_left} % срока годности`}><span style={{width:l.life_left+'%'}}/></div>
     <small>Годен до {day(l.expires_on)} · {left(l.days_left)} · {l.life_left} % срока</small></div>
-   <small className={own.counts}><span>Остаток <b>{l.remaining}</b> из {l.received}</span>{l.defective>0&&<span>Брак при приёмке <b>{l.defective}</b></span>}{d.can.costs&&<Link href="/finance/lot-costs">{l.cost?`Себестоимость ${Number(l.cost.unit).toLocaleString('ru-RU',{minimumFractionDigits:2})} ₽/шт.${l.cost.status==='draft'?' (черновик)':''}`:'Себестоимость не рассчитана'}</Link>}</small>
+   <small className={own.counts}><span>Остаток <b>{l.remaining}</b> из {l.received}</span>{l.defective>0&&<span>Брак при приёмке <b>{l.defective}</b></span>}{d.can.costs&&<Link className="fat-link" href="/finance/lot-costs">{l.cost?`Себестоимость ${Number(l.cost.unit).toLocaleString('ru-RU',{minimumFractionDigits:2})} ₽/шт.${l.cost.status==='draft'?' (черновик)':''}`:'Себестоимость не рассчитана'}</Link>}</small>
    {l.quarantine_reason&&<p className={own.warn}>Карантин: {l.quarantine_reason}</p>}
    {l.disposals.length>0&&<ul className={styles.history}>{l.disposals.map(x=><li key={x.id}><b>{x.reference}</b> · {x.way.toLowerCase()} {x.quantity} шт. · {x.status_name} · {x.reason}
-    {x.actions.map(a=><button key={a} type="button" className={own.link} onClick={()=>setAsk({lot:l,disposal:x,kind:a})}>{{approve:'согласовать',reject:'отклонить',execute:'провести'}[a]}</button>)}</li>)}</ul>}
+    {x.actions.map(a=><button key={a} type="button" className={"fat-link-button "+(own.link)} onClick={()=>setAsk({lot:l,disposal:x,kind:a})}>{{approve:'согласовать',reject:'отклонить',execute:'провести'}[a]}</button>)}</li>)}</ul>}
   </div><div className={list.actions}>{l.actions.map(a=><Button key={a} variant={a==='dispose'?'primary':'secondary'} onClick={()=>setAsk({lot:l,kind:a})}>{{quarantine:'На карантин',release:'Вернуть в запас',dispose:'Списать'}[a]}</Button>)}<Button variant="secondary" onClick={()=>setProof(l)}>Фото и штрихкод</Button></div></li>;})}</ul>
    :<EmptyState title={d.items.length?'Здесь пусто':'Партий пока нет'} description={d.items.length?'В этом фильтре партий нет.':'Партии появятся после приёмки заказов поставщикам.'}/>}
   <Dialog open={!!ask} onOpenChange={o=>{if(!o)setAsk(null);}} title={ask?{quarantine:'Карантин партии',release:'Вернуть в запас',dispose:'Заявка на списание',approve:'Согласовать списание',reject:'Отклонить списание',execute:'Провести списание'}[ask.kind]:''}>
@@ -71,13 +73,13 @@ function Evidence({lot}:{lot:Lot}){const client=useQueryClient();
  return <div className={own.form}>
   <p><b>{d.context.sku_name}</b> · партия {lot.lot} · штрихкод в карточке: {d.context.registered_ean??'не указан'}</p>
   {d.items.length>0?<ul className={styles.history}>{d.items.map(i=><li key={i.id}>{new Date(i.created_at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · {i.note}
-   {i.snapshot?.barcode?.state&&<> · {STATES[i.snapshot.barcode.state]??i.snapshot.barcode.state}</>}{photo(i.attachment_id)&&<> · <a href={'/api/receipt-evidence/'+lot.id+'/photos/'+i.attachment_id+'/download'}>фото</a></>}</li>)}</ul>
+   {i.snapshot?.barcode?.state&&<> · {STATES[i.snapshot.barcode.state]??i.snapshot.barcode.state}</>}{photo(i.attachment_id)&&<> · <a className="fat-link" href={'/api/receipt-evidence/'+lot.id+'/photos/'+i.attachment_id+'/download'}>фото</a></>}</li>)}</ul>
    :<p className="fat-muted">Подтверждений приёмки ещё нет.</p>}
   {d.can_record&&<form className={own.form} onSubmit={e=>{e.preventDefault();setOk('');save.mutate();}}>
    <div className={own.tools}><label>Штрихкод с упаковки<input value={v.barcode} inputMode="numeric" maxLength={13} onChange={e=>{setV({...v,barcode:e.target.value});setCheck(null);}} placeholder="13 цифр"/></label>
     <Button type="button" variant="secondary" disabled={!v.barcode.trim()||preview.isPending} onClick={()=>preview.mutate()}>Проверить</Button></div>
    {check&&<p className={check==='matched'?own.okLine:own.warn}>{STATES[check]??check}</p>}
-   <label>Фото акта или упаковки<input type="file" accept="image/png,image/jpeg" onChange={e=>pick(e.target.files?.[0])}/></label>
+   <label className="fat-upload">Фото акта или упаковки<span className="fat-button fat-button-secondary"><Upload size={16} aria-hidden="true"/>Выбрать файл</span><input className="fat-sr" type="file" accept="image/png,image/jpeg" onChange={e=>pick(e.target.files?.[0])}/></label>
    <label>Что подтверждаем<textarea rows={2} value={v.note} onChange={e=>setV({...v,note:e.target.value})} required minLength={3} maxLength={2000} placeholder="Например: пересчитали коробки, упаковка целая"/></label>
    {!v.barcode.trim()&&!v.file&&<p className="fat-muted">Нужен штрихкод или фото.</p>}
    {save.error&&<ErrorState error={save.error}/>}{ok&&<p className={own.okLine} role="status">{ok}</p>}

@@ -7,6 +7,7 @@ import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '.
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from './SupplierPayments.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Stage={stage_id:string;label:string;due_on:string;amount:string;paid:string;remaining:string;state:'planned'|'partial'|'paid';late:boolean};
 type Plan={id:string;version:number;status:string;source_ref:string;source_note:string;current:boolean;stages:Stage[]};
 type Item={order_id:string;order_version:number;order_status:string;supplier:string;supplier_id:string;sku_name:string;quantity:number;total:string;expected_on:string;task_id:string|null;
@@ -37,15 +38,15 @@ type Ask={item:Item;kind:Kind};
 export function SupplierPayments(){const client=useQueryClient();const [view,setView]=useState('open');const [ask,setAsk]=useState<Ask|null>(null);
  const query=useQuery({queryKey:['supplier-payments'],queryFn:()=>api<Data>('/v2/finance/supplier-payments')});
  const header=<EntityHeader title="Платежи поставщикам" description="Графики оплат по согласованным заказам: что оплачено, что к оплате и что просрочено" action={<Link className="fat-button fat-button-secondary" href="/supply/orders">Заказы поставщикам</Link>}/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;
  const groups:[string,string,(i:Item)=>boolean][]=[['open','К оплате',i=>i.state==='ready'],['setup','Нужен график',i=>i.state==='none'||i.state==='draft'||i.state==='broken'||!!i.plan&&!i.plan.current&&i.state!=='paid'&&i.state!=='cancelled'],['paid','Оплаченные',i=>i.state==='paid'],['all','Все',()=>true]];
  const shown=d.items.filter(groups.find(g=>g[0]===view)![2]);
- return <>{header}
+ return <>{header}<SectionTabs/>
   <div className={own.tiles}><article data-bad={Number(s.overdue)>0}><span>Просрочено</span><strong>{rub(s.overdue)}</strong></article><article><span>На этой неделе</span><strong>{rub(s.week)}</strong></article>
    <article data-warn={s.no_plan>0}><span>Без графика</span><strong>{s.no_plan}</strong></article><article><span>Ждут подтверждения</span><strong>{s.unconfirmed}</strong></article></div>
-  <div className="fat-chips" role="group" aria-label="Платежи">{groups.map(([k,label,f])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
+  <div className="fat-chips" role="group" aria-label="Платежи">{groups.map(([k,label,f])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
   <p className="fat-muted">После согласования заказа закупщик или финансист задаёт график оплат, финансист его подтверждает и отмечает оплаты по платёжкам. Отсюда ничего не платится и в банк не уходит.</p>
   {shown.length?<ul className={list.list}>{shown.map(i=><Row key={i.order_id} i={i} d={d} act={kind=>setAsk({item:i,kind})}/>)}</ul>
    :<EmptyState title={d.items.length?'Здесь пусто':'Согласованных заказов нет'} description="Графики оплат появляются у заказов после согласования руководителем."/>}
@@ -61,13 +62,13 @@ function Row({i,d,act}:{i:Item;d:Data;act:(k:Kind)=>void}){const p=i.plan,stale=
   if((i.state==='draft'||i.state==='ready')&&d.can.pay)actions.push('cancel');}
  return <li className={list.item}><div className={list.body}>
   <div className={list.head}><strong>{i.supplier}</strong><Badge tone={i.late?'error':stale?'warning':TONE[i.state]??'neutral'}>{i.late?'Просрочена оплата':stale?'Заказ изменился':d.statuses[i.state]}</Badge></div>
-  <small className={list.meta}><Link href={'/supply/orders/'+i.order_id}>{i.sku_name}</Link><span>{i.quantity} шт. · {i.order_status}</span><span>Сумма {rub(i.total)}</span><span>Поставка {day(i.expected_on)}</span>{p&&<span>Основание: {p.source_ref}</span>}</small>
+  <small className={list.meta}><Link className="fat-link" href={'/supply/orders/'+i.order_id}>{i.sku_name}</Link><span>{i.quantity} шт. · {i.order_status}</span><span>Сумма {rub(i.total)}</span><span>Поставка {day(i.expected_on)}</span>{p&&<span>Основание: {p.source_ref}</span>}</small>
   {p&&<><div className={own.bar} role="img" aria-label={`Оплачено ${paidShare} %`}><span style={{width:paidShare+'%'}}/></div>
    <ol className={own.stages}>{p.stages.map(st=><li key={st.stage_id} data-state={st.state} data-late={st.late}><b>{st.label}</b> · {rub(st.amount)} до {day(st.due_on)}<small>{st.state==='paid'?'оплачено':st.state==='partial'?`оплачено ${rub(st.paid)}, осталось ${rub(st.remaining)}`:st.late?'просрочено':'не оплачено'}</small></li>)}</ol></>}
   {i.problem&&<p className={own.warn}>{i.problem}</p>}
   {stale&&<p className={own.warn}>Заказ изменился после того, как задали график (например, его отгрузили). Обновите график по заказу — финансист подтвердит его заново, оплаты сохранятся.</p>}
   {i.state==='ready'&&i.next_due&&<p className={list.next}>Дальше: оплатить {rub(i.remaining)}, ближайший срок {day(i.next_due)}</p>}
-  {i.state==='none'&&<p className={list.next}>Дальше: задать график оплат{i.task_id&&<> · <Link href={'/tasks/'+i.task_id}>задача финансисту</Link></>}</p>}
+  {i.state==='none'&&<p className={list.next}>Дальше: задать график оплат{i.task_id&&<> · <Link className="fat-link" href={'/tasks/'+i.task_id}>задача финансисту</Link></>}</p>}
   {i.state==='draft'&&!stale&&<p className={list.next}>Дальше: финансист подтверждает график</p>}
  </div><div className={list.actions}>{actions.map(k=><Button key={k} variant={k==='payment'||k==='confirm'?'primary':'secondary'} onClick={()=>act(k)}>{{terms:i.plan?'Изменить график':'Задать график',refresh:'Обновить по заказу',confirm:'Подтвердить',payment:'Отметить оплату',cancel:'Отменить график'}[k]}</Button>)}</div></li>;}
 function Form({item:i,kind,today,done}:Ask&{today:string;done:()=>void}){
@@ -84,10 +85,10 @@ function Form({item:i,kind,today,done}:Ask&{today:string;done:()=>void}){
  const stage=open.find(s=>s.stage_id===v.stage);
  return <form onSubmit={e=>{e.preventDefault();if(kind!=='terms'||off===0)save.mutate();}}>
   <p><b>{i.supplier}</b> · {i.sku_name} · {rub(i.total)}{Number(i.paid)>0&&<>, оплачено {rub(i.paid)}</>}</p>
-  {kind==='terms'&&<>{!p||p.status==='cancelled'?<div className="fat-chips" role="group" aria-label="Готовые графики">{ready.map(t=><button type="button" key={t.key} onClick={()=>setStages(t.stages)}>{t.label}</button>)}</div>:null}
+  {kind==='terms'&&<>{!p||p.status==='cancelled'?<div className="fat-chips" role="group" aria-label="Готовые графики">{ready.map(t=><button className="fat-control" type="button" key={t.key} onClick={()=>setStages(t.stages)}>{t.label}</button>)}</div>:null}
    <ol className={own.edit}>{stages.map((s,n)=>{const fixed=Number(p?.stages.find(x=>x.stage_id===s.id)?.paid??0)>0;return <li key={n}><input aria-label={`Этап ${n+1}`} value={s.label} onChange={set(n,'label')} required minLength={3} maxLength={200}/>
     <input type="date" aria-label={`Срок этапа ${n+1}`} value={s.due_on} onChange={set(n,'due_on')} required/><input type="number" aria-label={`Сумма этапа ${n+1}`} min={0.01} step={0.01} value={s.amount} onChange={set(n,'amount')} required/>
-    <button type="button" className={own.remove} aria-label={`Убрать этап ${n+1}`} disabled={stages.length<2||fixed} onClick={()=>setStages(stages.filter((_,j)=>j!==n))}>×</button></li>;})}</ol>
+    <button type="button" className={"fat-icon-button fat-icon-button-danger "+(own.remove)} aria-label={`Убрать этап ${n+1}`} disabled={stages.length<2||fixed} onClick={()=>setStages(stages.filter((_,j)=>j!==n))}>×</button></li>;})}</ol>
    <div className={own.row}><Button type="button" variant="secondary" disabled={stages.length>=20} onClick={()=>setStages([...stages,{label:'Ещё платёж',due_on:today,amount:(Math.max(0,off)/100).toFixed(2)}])}>Добавить этап</Button>
     <span className={off===0?own.ok:own.bad}>{off===0?'Сумма сходится с заказом':off>0?`Не распределено ${rub(off/100)}`:`Больше суммы заказа на ${rub(-off/100)}`}</span></div>
    {p&&Number(i.paid)>0&&<p className="fat-muted">Оплаченные этапы нельзя убрать или уменьшить ниже оплаченного.</p>}

@@ -28,5 +28,5 @@ export function Dialog({title,onClose,children,busy=false,closeLabel='Закры
     if(!first){e.preventDefault();return;}
     if(e.shiftKey&&(document.activeElement===first||document.activeElement===ref.current)){e.preventDefault();last.focus();}
     else if(!e.shiftKey&&(document.activeElement===last||document.activeElement===ref.current)){e.preventDefault();first.focus();}
-  }}><div className="modal-title"><h2 id={heading}>{title}</h2><button type="button" aria-label={closeLabel} disabled={busy} onClick={onClose}><X size={20}/></button></div><div className="adaptive-dialog-body">{children}</div></div></div>,document.body);
+  }}><div className="modal-title"><h2 id={heading}>{title}</h2><button className="fat-icon-button" type="button" aria-label={closeLabel} disabled={busy} onClick={onClose}><X size={20}/></button></div><div className="adaptive-dialog-body">{children}</div></div></div>,document.body);
 }

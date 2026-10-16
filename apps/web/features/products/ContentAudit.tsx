@@ -1,5 +1,8 @@
 'use client';
-import {useState} from 'react';
+import {useState,type CSSProperties} from 'react';
+import {Package,TriangleAlert,ShieldCheck,FileText,Star,LayoutGrid,Table2,ArrowUpRight} from 'lucide-react';
+import {MetricTiles,type Metric} from '../../ui/OverviewTiles';
+import styles from '../../ui/OverviewTiles.module.css';
 import Link from 'next/link';
 import Image from 'next/image';
 import {usePathname} from 'next/navigation';
@@ -19,7 +22,7 @@ const LOW=60;
 // What to add first: the group that would add the most points.
 function ScoreCell({s}:{s:Score}){const next=s.groups.find(g=>g.gain>0&&g.improve.length);
  return <><span className={s.rating!==null&&s.rating<LOW?'fat-negative':''}>{s.rating===null?'—':number(s.rating)}</span>{next&&<small title={next.name}>+{number(next.gain)}: {next.improve.slice(0,3).join(', ').toLowerCase()}</small>}</>;}
-export function ContentAudit(){const user=useSession(),path=usePathname();const canWrite=user.permissions.includes('content.write');const [filter,setFilter]=useState('problems'),[provider,setProvider]=useState<'all'|'wb'|'ozon'>('all');
+export function ContentAudit(){const user=useSession(),path=usePathname();const canWrite=user.permissions.includes('content.write');const [filter,setFilter]=useState('problems'),[provider,setProvider]=useState<'all'|'wb'|'ozon'>('all'),[layout,setLayout]=useState<'tiles'|'table'>('tiles');
  const query=useQuery({queryKey:['content-audit'],queryFn:()=>api<Data>('/v2/products/content-audit')});
  const tabs=routes.filter(i=>(i.href==='/products'||i.href.startsWith('/products/'))&&allowed(i,user.permissions)).map(i=>i.href==='/products'?{...i,label:'Реестр'}:i);
  const header=<EntityHeader title="Контент карточек" description="Что поправить в карточках WB и Ozon: фото, описание, характеристики для продуктов питания, документы, модерация и габариты"/>;
@@ -34,30 +37,28 @@ export function ContentAudit(){const user=useSession(),path=usePathname();const 
  const withErrors=items.filter(i=>i.errors).length,clean=items.filter(i=>!i.errors&&!i.warnings).length;
  const count=(code:string)=>items.filter(i=>i.issues.some(x=>x.code===code)).length;
  const loaded=(['wb','ozon'] as const).filter(p=>d.providers[p].cards).map(p=>NAME[p]+' — '+timestamp(d.providers[p].loaded_at)).join(', ');
- return <>{header}<Tabs active={path} items={tabs}/>
+ const metrics:Metric[]=[{label:'Карточек',value:items.length,icon:Package,featured:true,note:`Без замечаний — ${clean}`},{label:'С ошибками',value:withErrors,icon:TriangleAlert,tone:withErrors?'rose':'mint',note:'Фото, описание, документы, модерация и габариты'},{label:'Не прошли проверку площадки',value:count('documents')+count('moderation'),icon:ShieldCheck,tone:count('documents')+count('moderation')?'amber':'mint',note:'Документы WB и модерация Ozon'},{label:'Не заполнены характеристики',value:count('missing_fields'),icon:FileText,tone:'blue',note:'Состав, срок, КБЖУ, вес, декларация'}];
+ if(rated)metrics.push({label:'Рейтинг контента Ozon',value:number(d.providers.ozon.content_rating),icon:Star,tone:'violet',note:`В среднем из 100; ниже ${LOW} — у ${d.providers.ozon.low_rating}`});
+
+ return <div className={styles.workspace}>{header}<Tabs active={path} items={tabs}/>
  <p className="fat-notice">{d.limitation} Данные на: {loaded}; карточки обновляются раз в сутки.</p>
- <div className="fat-chips" role="group" aria-label="Площадка">{(['all','wb','ozon'] as const).filter(p=>p==='all'||d.providers[p].cards).map(p=><button key={p} aria-pressed={provider===p} onClick={()=>setProvider(p)}>{p==='all'?'Все площадки':NAME[p]} · {p==='all'?d.cards:d.providers[p].cards}</button>)}</div>
- <div className="fat-kpis">
-  <article className="fat-kpi"><span>Карточек</span><strong>{items.length}</strong><small>без замечаний — {clean}</small></article>
-  <article className={'fat-kpi'+(withErrors?' fat-kpi-alert':'')}><span>С ошибками</span><strong>{withErrors}</strong><small>нет фото или описания, документы, модерация, габариты</small></article>
-  <article className={'fat-kpi'+(count('documents')+count('moderation')?' fat-kpi-alert':'')}><span>Не прошли проверку площадки</span><strong>{count('documents')+count('moderation')}</strong><small>документы WB, модерация Ozon</small></article>
-  <article className="fat-kpi"><span>Не заполнены характеристики</span><strong>{count('missing_fields')}</strong><small>состав, срок, КБЖУ, вес, декларация</small></article>
-  {rated&&<article className="fat-kpi"><span>Рейтинг контента Ozon</span><strong>{number(d.providers.ozon.content_rating??0)}</strong><small>в среднем из 100; ниже {LOW} — у {d.providers.ozon.low_rating}</small></article>}
- </div>
+ <div className="fat-chips" role="group" aria-label="Площадка">{(['all','wb','ozon'] as const).filter(p=>p==='all'||d.providers[p].cards).map(p=><button className="fat-control" key={p} aria-pressed={provider===p} onClick={()=>setProvider(p)}>{p==='all'?'Все площадки':NAME[p]} · {p==='all'?d.cards:d.providers[p].cards}</button>)}</div>
+ <MetricTiles label="Сводка контента" items={metrics}/>
  <div className="fat-chips" role="group" aria-label="Показать">
-  <button aria-pressed={filter==='problems'} onClick={()=>setFilter('problems')}>С замечаниями · {items.length-clean}</button>
-  {d.issues.filter(i=>count(i.code)).map(i=><button key={i.code} aria-pressed={filter===i.code} onClick={()=>setFilter(i.code)}>{i.title} · {count(i.code)}</button>)}
-  {rated&&d.providers.ozon.low_rating>0&&<button aria-pressed={filter==='low_rating'} onClick={()=>setFilter('low_rating')}>Рейтинг Ozon ниже {LOW} · {d.providers.ozon.low_rating}</button>}
-  <button aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>Все · {items.length}</button>
+  <button className="fat-control" aria-pressed={filter==='problems'} onClick={()=>setFilter('problems')}>С замечаниями · {items.length-clean}</button>
+  {d.issues.filter(i=>count(i.code)).map(i=><button className="fat-control" key={i.code} aria-pressed={filter===i.code} onClick={()=>setFilter(i.code)}>{i.title} · {count(i.code)}</button>)}
+  {rated&&d.providers.ozon.low_rating>0&&<button className="fat-control" aria-pressed={filter==='low_rating'} onClick={()=>setFilter('low_rating')}>Рейтинг Ozon ниже {LOW} · {d.providers.ozon.low_rating}</button>}
+  <button className="fat-control" aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>Все · {items.length}</button>
  </div>
- <section className="fat-panel fat-flush">{rows.length?<div className="fat-table-wrap fat-borderless" style={{borderTop:0}}><table className="fat-table fat-sales"><thead><tr><th>Карточка</th><th className="fat-num">Продано за неделю</th><th className="fat-num">Фото</th><th className="fat-num">Описание, знаков</th>{rated&&<th className="fat-num">Рейтинг Ozon</th>}<th>Что поправить</th><th></th></tr></thead>
-  <tbody>{rows.map(c=><tr key={c.ref}><td><div className="fat-product-cell">{c.photo_url?<Image src={c.photo_url} alt="" width={40} height={53} unoptimized/>:<span className="fat-photo-empty"/>}<div>{c.sku_id?<Link href={'/products/'+c.sku_id}>{c.name}</Link>:<span>{c.name}</span>}<small>{[c.subject,c.code,NAME[c.provider]+' '+c.external_id].filter(Boolean).join(' · ')}</small></div></div></td>
+ <div className={styles.toolbar}><h2>Карточки площадок · {rows.length}</h2><div className={styles.view} role="group" aria-label="Вид контента"><button className="fat-control" type="button" aria-pressed={layout==='tiles'} onClick={()=>setLayout('tiles')}><LayoutGrid size={16} aria-hidden="true"/>Карточки</button><button className="fat-control" type="button" aria-pressed={layout==='table'} onClick={()=>setLayout('table')}><Table2 size={16} aria-hidden="true"/>Таблица</button></div></div>
+ <section className="fat-panel fat-flush">{rows.length?(layout==='table'?<div className="fat-table-wrap fat-borderless" style={{borderTop:0}}><table className="fat-table fat-sales"><thead><tr><th>Карточка</th><th className="fat-num">Продано за неделю</th><th className="fat-num">Фото</th><th className="fat-num">Описание, знаков</th>{rated&&<th className="fat-num">Рейтинг Ozon</th>}<th>Что поправить</th><th></th></tr></thead>
+  <tbody>{rows.map(c=><tr key={c.ref}><td><div className="fat-product-cell">{c.photo_url?<Image src={c.photo_url} alt="" width={40} height={53} unoptimized/>:<span className="fat-photo-empty"/>}<div>{c.sku_id?<Link className="fat-link" href={'/products/'+c.sku_id}>{c.name}</Link>:<span>{c.name}</span>}<small>{[c.subject,c.code,NAME[c.provider]+' '+c.external_id].filter(Boolean).join(' · ')}</small></div></div></td>
    <td className="fat-num" data-label="За неделю">{c.units_week?number(c.units_week):<span className="fat-muted">0</span>}</td>
    <td className="fat-num" data-label="Фото">{c.photos}{c.video&&<small>есть видео</small>}</td>
    <td className="fat-num" data-label="Описание">{number(c.description)}</td>
    {rated&&<td className="fat-num" data-label="Рейтинг Ozon">{c.content_rating?<ScoreCell s={c.content_rating}/>:<span className="fat-muted">—</span>}</td>}
    <td data-label="Что поправить"><ul className="fat-issues">{c.issues.filter(x=>x.level!=='info').map(x=><li key={x.code}><Badge tone={TONE[x.level]}>{x.title}</Badge>{x.detail&&<small>{x.detail}</small>}</li>)}{!c.errors&&!c.warnings&&<li className="fat-muted">всё заполнено</li>}</ul></td>
-   <td data-label=""><a href={c.url} target="_blank" rel="noreferrer">на {NAME[c.provider]} ↗</a>{canWrite&&c.errors+c.warnings>0&&<div style={{marginTop:8}}><ContentTaskButton card={c}/></div>}</td></tr>)}</tbody></table></div>
+   <td data-label=""><a className="fat-button fat-button-secondary" href={c.url} target="_blank" rel="noreferrer">на {NAME[c.provider]} ↗</a>{canWrite&&c.errors+c.warnings>0&&<div style={{marginTop:8}}><ContentTaskButton card={c}/></div>}</td></tr>)}</tbody></table></div>:<div className={`${styles.statusGrid} ${styles.compactGrid}`}>{rows.map((c,index)=><article data-ui="record-card" className={`${styles.card} ${styles.numericCard}`} key={c.ref} data-tone={c.errors?'rose':c.warnings?'amber':'mint'} style={{'--tile-delay':`${Math.min(index,8)*45}ms`} as CSSProperties}><div className={styles.cardHead}>{c.photo_url?<Image className={styles.photo} src={c.photo_url} alt="" width={60} height={60} unoptimized/>:<span className={styles.icon}><Package size={23} aria-hidden="true"/></span>}<Badge tone={c.provider}>{NAME[c.provider]}</Badge></div>{c.sku_id?<Link className={`fat-entity-link ${styles.productLink}`} href={'/products/'+c.sku_id}>{c.name}<small>{c.code}</small></Link>:<><h3>{c.name}</h3><small>{c.code}</small></>}<small>{[c.subject,NAME[c.provider]+' '+c.external_id].filter(Boolean).join(' · ')}</small><dl className={styles.cardNumbers} style={{gridTemplateColumns:'repeat(3,minmax(0,1fr))'}}><div><dt>За неделю</dt><dd>{number(c.units_week)}</dd></div><div><dt>Фото</dt><dd>{c.photos}</dd></div><div><dt>Описание</dt><dd>{number(c.description)}</dd></div></dl>{c.video&&<Badge tone="neutral">Есть видео</Badge>}{rated&&<div className={styles.facts}><div><span>Рейтинг Ozon</span><strong>{c.content_rating?<ScoreCell s={c.content_rating}/>:<span>—</span>}</strong></div></div>}<div className={styles.issueList}>{c.issues.filter(issue=>issue.level!=='info').map(issue=><div key={issue.code}><Badge tone={TONE[issue.level]}>{issue.title}</Badge>{issue.detail&&<p>{issue.detail}</p>}</div>)}{!c.errors&&!c.warnings&&<Badge tone="success">Всё заполнено</Badge>}</div><div className={styles.cardFooter}><a className="fat-button fat-button-secondary" href={c.url} target="_blank" rel="noreferrer">На {NAME[c.provider]} <ArrowUpRight size={16} aria-hidden="true"/></a>{canWrite&&c.errors+c.warnings>0&&<ContentTaskButton card={c}/>}</div></article>)}</div>)
   :<EmptyState title="Замечаний нет" description="По выбранному фильтру карточек нет."/>}</section>
  <p className="fat-muted fat-footnote">Проверки: фото (не меньше 5), описание (от 1 000 знаков), характеристики, обязательные для продуктов питания (состав, срок годности, вес или объём, калорийность, белки, жиры и углеводы, номер декларации), статус документов в WB и срок действия декларации, модерация Ozon, габариты. Если в карточке Ozon есть rich-контент, короткое описание не считается замечанием. Рейтинг Ozon — оценка контента самим Ozon (медиа, описание, остальные характеристики); под ним — сколько баллов добавит группа и что в ней заполнить. Видео не считается ошибкой. Править карточки — в кабинетах площадок; сайт сам на площадки не пишет.</p>
- </>;}
+ </div>;}

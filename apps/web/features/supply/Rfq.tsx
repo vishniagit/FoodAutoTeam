@@ -6,6 +6,7 @@ import {api} from '../../lib/api';
 import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import list from '../products/Pipeline.module.css';
 import styles from './Suppliers.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Event={kind:string;label:string;at:string;source:string;note:string;unit_rub:string|null};
 type Request={id:string;version:number;status:string;stage:string;next:string;supplier_id:string;supplier_name:string;blocked:boolean;sku_id:string;sku_name:string;sku_code:string;quantity:number;deadline_at:string;late:boolean;
  cycle:number;text:string;conditions:string;conditions_source:string;stale:boolean;supplier_version:number|null;sku_version:number|null;quotes:{id:string;label:string}[];history:Event[]};
@@ -24,8 +25,8 @@ export function Rfq(){const client=useQueryClient();const [view,setView]=useStat
  const refresh=()=>{void client.invalidateQueries({queryKey:['rfq']});void client.invalidateQueries({queryKey:['suppliers']});};
  const act=useMutation({mutationFn:(run:()=>Promise<unknown>)=>run(),onSettled:refresh});
  const header=<EntityHeader title="Запросы КП" description="Запрос коммерческого предложения поставщику: текст, срок ответа и что ответили" action={query.data?.can.write?<Button onClick={()=>setCreate(true)}>Новый запрос</Button>:undefined}/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,match=(r:Request)=>view==='all'||(view==='open'?OPEN.includes(r.status):r.status===view),shown=d.items.filter(match);
  const refreshDraft=(r:Request)=>api('/rfqs/'+r.id,'PUT',{version:r.version,supplier_id:r.supplier_id,sku_id:r.sku_id,supplier_version:r.supplier_version,sku_version:r.sku_version,quantity:r.quantity,deadline_at:r.deadline_at,conditions:r.conditions,conditions_source:r.conditions_source,idempotency_key:key()});
  const buttons=(r:Request)=>{if(!d.can.write||!OPEN.includes(r.status))return <Button variant="secondary" onClick={()=>setText(r)}>Текст запроса</Button>;
@@ -34,14 +35,14 @@ export function Rfq(){const client=useQueryClient();const [view,setView]=useStat
    {r.status!=='draft'&&<Button variant="secondary" onClick={()=>setEvent({request:r,kind:'incoming'})}>Пришёл ответ</Button>}
    {r.status==='draft'?<Button variant="secondary" onClick={()=>setEvent({request:r,kind:'cancel'})}>Отменить</Button>:<Button variant="secondary" onClick={()=>setEvent({request:r,kind:'close'})}>Закрыть</Button>}</>;};
  const views=[['open','В работе',d.items.filter(r=>OPEN.includes(r.status)).length],['closed','Закрытые',d.items.filter(r=>r.status==='closed').length],['cancelled','Отменённые',d.items.filter(r=>r.status==='cancelled').length],['all','Все',d.items.length]] as const;
- return <>{header}
-  <div className="fat-chips" role="group" aria-label="Запросы">{views.map(([k,label,n])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {n}</button>)}</div>
+ return <>{header}<SectionTabs/>
+  <div className="fat-chips" role="group" aria-label="Запросы">{views.map(([k,label,n])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {n}</button>)}</div>
   <p className="fat-muted">Система не отправляет письма: текст копируется и уходит поставщику вашим обычным способом, здесь отмечается, что и когда отправили и что ответили. Если срок ответа прошёл, закупщику ставится задача проверить ответ.</p>
   {act.error&&<ErrorState error={act.error}/>}
   {shown.length?<ul className={list.list}>{shown.map(r=><li key={r.id} className={list.item}>
    <div className={list.body}>
     <div className={list.head}><strong>{r.sku_name}</strong><Badge tone={r.late?'error':TONE[r.status]??'neutral'}>{r.late?'Срок ответа прошёл':r.stage}</Badge></div>
-    <small className={list.meta}><span>{r.sku_code}</span><Link href="/supply/suppliers">{r.supplier_name}</Link><span>{r.quantity} шт.</span><span>Ответ до {when(r.deadline_at)}</span>{r.cycle>1&&<span>отправлен {r.cycle} раза</span>}{r.blocked&&<span>поставщик заблокирован</span>}</small>
+    <small className={list.meta}><span>{r.sku_code}</span><Link className="fat-link" href="/supply/suppliers">{r.supplier_name}</Link><span>{r.quantity} шт.</span><span>Ответ до {when(r.deadline_at)}</span>{r.cycle>1&&<span>отправлен {r.cycle} раза</span>}{r.blocked&&<span>поставщик заблокирован</span>}</small>
     <details className={styles.quotes}><summary>История · {r.history.length}</summary><ul className={styles.history}>{r.history.map((h,i)=><li key={i}><b>{h.label}</b> · {when(h.at)}{h.kind!=='created'&&h.kind!=='draft_updated'&&<> · {h.source}: {h.note}</>}{h.unit_rub&&<> · КП {h.unit_rub} ₽ за ед.</>}</li>)}</ul></details>
     {r.next&&<p className={list.next}>Дальше: {r.next}</p>}
    </div>
@@ -61,7 +62,7 @@ function CreateForm({data,done}:{data:Data;done:()=>void}){
  const set=(k:keyof typeof v)=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});
  const save=useMutation({mutationFn:()=>{const s=data.suppliers.find(x=>x.id===v.supplier_id),p=data.products.find(x=>x.id===v.sku_id);
   return api('/rfqs','POST',{supplier_id:v.supplier_id,sku_id:v.sku_id,supplier_version:s?.version,sku_version:p?.version,quantity:Number(v.quantity),deadline_at:deadline(v.day),conditions:v.conditions.trim(),conditions_source:v.source.trim(),idempotency_key:key()});},onSuccess:done});
- if(!data.suppliers.length)return <p>Сначала заведите поставщика: <Link href="/supply/suppliers">Поставщики</Link>.</p>;
+ if(!data.suppliers.length)return <p>Сначала заведите поставщика: <Link className="fat-link" href="/supply/suppliers">Поставщики</Link>.</p>;
  return <form onSubmit={e=>{e.preventDefault();save.mutate();}}>
   <label>Поставщик<select value={v.supplier_id} onChange={set('supplier_id')} required>{data.suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
   <label>Товар<select value={v.sku_id} onChange={set('sku_id')} required>{data.products.map(p=><option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></label>
@@ -80,5 +81,5 @@ function EventForm({request,kind,done}:Pending&{done:()=>void}){
   <label>{kind==='outgoing'?'Комментарий':kind==='incoming'?'Что ответили':'Почему'}<textarea rows={3} value={v.note} onChange={set('note')} required minLength={3} maxLength={12000}/></label>
   {kind==='outgoing'&&<label>Новый срок ответа, если меняется<input type="date" min={today} value={v.day} onChange={set('day')}/></label>}
   {kind==='incoming'&&(request.quotes.length?<label>Связать с КП<select value={v.quote} onChange={set('quote')}><option value="">Без КП</option>{request.quotes.map(q=><option key={q.id} value={q.id}>{q.label}</option>)}</select></label>
-   :<p className="fat-muted">Цены из ответа внесите как КП на экране <Link href="/supply/suppliers">Поставщики</Link> — тогда его можно будет связать с этим запросом.</p>)}
+   :<p className="fat-muted">Цены из ответа внесите как КП на экране <Link className="fat-link" href="/supply/suppliers">Поставщики</Link> — тогда его можно будет связать с этим запросом.</p>)}
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||v.note.trim().length<3}>Сохранить</Button></form>;}

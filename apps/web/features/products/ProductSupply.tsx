@@ -29,7 +29,7 @@ export function ProductSupply({id}:{id:string}){const user=useSession();const ca
   </section>}
   {sees&&<section className="fat-panel"><h2>Кто поставляет</h2>{sourcing.isPending?<Skeleton/>:sourcing.error?<ErrorState error={sourcing.error} retry={()=>void sourcing.refetch()}/>
    :item&&item.bindings.length?<ul className="fat-list">{item.bindings.map(b=>{const s=sourcing.data!.suppliers.find(x=>x.id===b.supplier_id);const lead=b.lead_days??s?.lead_days;
-    return <li key={b.supplier_id}><Link href={'/supply/suppliers/'+b.supplier_id}>{b.supplier}</Link><small>{b.role}{b.state!=='active'?' · приостановлен':''}{b.supplier_blocked?' · заблокирован':''}{lead!=null?` · ${lead} дн.`:''}{b.price?` · по КП ${Number(b.price).toLocaleString('ru-RU')} ₽/шт.`:''}</small></li>;})}</ul>
+    return <li key={b.supplier_id}><Link className="fat-link" href={'/supply/suppliers/'+b.supplier_id}>{b.supplier}</Link><small>{b.role}{b.state!=='active'?' · приостановлен':''}{b.supplier_blocked?' · заблокирован':''}{lead!=null?` · ${lead} дн.`:''}{b.price?` · по КП ${Number(b.price).toLocaleString('ru-RU')} ₽/шт.`:''}</small></li>;})}</ul>
    :<p className="fat-muted">Поставщики не назначены.</p>}
    <p><Link className="fat-link" href={'/supply/sourcing?sku='+id}>Изменить поставщиков</Link> · <Link className="fat-link" href={'/supply/orders?sku='+id}>Заказы товара</Link> · <Link className="fat-link" href={'/supply/lots?sku='+id}>Партии и сроки</Link></p></section>}
  </>;}

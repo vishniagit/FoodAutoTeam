@@ -1,0 +1,21 @@
+import {expect,it} from 'vitest';
+import {fireEvent,render,screen} from '@testing-library/react';
+import {DayTasks} from '../features/workspace/DayTasks';
+it('filters tasks due by the end of today and returns to the full queue',()=>{
+ const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);const later=new Date();later.setDate(later.getDate()+7);
+ render(<DayTasks title="Мои задачи" storageKey="test:day:filter" items={[{id:'a',title:'Срочная проверка',due_at:yesterday.toISOString(),status:'in_progress',source:'manual'},{id:'b',title:'План на неделю',due_at:later.toISOString(),status:'open',source:'manual'}]}/>);
+ fireEvent.click(screen.getByRole('button',{name:'До конца дня · 1'}));expect(screen.queryByText('План на неделю')).toBeNull();expect(screen.getByText('Срочная проверка')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Все · 2'}));expect(screen.getByText('План на неделю')).toBeTruthy();
+});
+it('offers creation only when permitted and explains empty signals',()=>{
+ const view=render(<DayTasks title="Мои задачи" storageKey="test:day:empty" items={[]} canCreate/>);
+ expect(screen.getByRole('link',{name:'Создать задачу'}).getAttribute('href')).toBe('/tasks?create=1');
+ view.rerender(<DayTasks title="Сигналы" storageKey="test:day:signals" items={[]} signals/>);
+ expect(screen.queryByRole('link',{name:'Создать задачу'})).toBeNull();expect(screen.getByText('Сигналов сейчас нет')).toBeTruthy();
+});
+it('searches personal task cards immediately and restores them after clearing',()=>{
+ render(<DayTasks title="Мои задачи" storageKey="test:day:search" items={[{id:'a',title:'Проверить новую упаковку',due_at:'2099-01-01T12:00:00Z',status:'open',source:'manual'},{id:'b',title:'Запросить цену поставщика',due_at:'2099-01-01T12:00:00Z',status:'open',source:'manual'}]}/>);
+ fireEvent.change(screen.getByLabelText('Поиск: Мои задачи'),{target:{value:'упаковку'}});expect(screen.getByText('Проверить новую упаковку')).toBeTruthy();expect(screen.queryByText('Запросить цену поставщика')).toBeNull();
+ fireEvent.change(screen.getByLabelText('Поиск: Мои задачи'),{target:{value:'нет совпадений'}});expect(screen.getByText('Ничего не найдено')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Очистить поиск'}));expect(screen.getByText('Запросить цену поставщика')).toBeTruthy();
+});

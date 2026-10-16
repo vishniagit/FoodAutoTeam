@@ -8,6 +8,7 @@ import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '.
 import {ReasonForm,type Ask} from './Pipeline';
 import list from './Pipeline.module.css';
 import styles from './Samples.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Score={criterion:string;score:number;comment:string};
 type Sample={id:string;version:number;status:string;stage:string;next:string;action:'ship'|'receive'|'evaluate'|'decide'|null;sku_id:string;sku_name:string;sku_code:string;supplier_name:string;
  assignee_name:string|null;quantity:number;due_on:string;late:boolean;tracking:string;criteria:string[];note:string;scores:Score[];average:number|null;summary:string;decision:string};
@@ -27,8 +28,8 @@ export function Samples(){const client=useQueryClient(),params=useSearchParams()
  const refresh=()=>{void client.invalidateQueries({queryKey:['samples']});void client.invalidateQueries({queryKey:['pipeline']});};
  const act=useMutation({mutationFn:(run:()=>Promise<unknown>)=>run(),onSettled:refresh});
  const header=<EntityHeader title="Образцы" description="Образцы от поставщиков: запрос, доставка, оценка по критериям и решение" action={query.data?.can.request?<Button onClick={()=>setRequest(true)}>Запросить образец</Button>:undefined}/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,count=(v:string)=>d.items.filter(i=>v==='all'||(v==='open'?OPEN.includes(i.status):i.status===v)).length;
  const shown=d.items.filter(i=>view==='all'||(view==='open'?OPEN.includes(i.status):i.status===view));
  const decide=(s:Sample,action:string,reason:string)=>api('/samples/'+s.id+'/decision','POST',{version:s.version,action,reason});
@@ -39,9 +40,9 @@ export function Samples(){const client=useQueryClient(),params=useSearchParams()
   if(s.action==='decide')return <><Button variant="secondary" onClick={()=>setAsk({title:'Принять образец',label:'Почему подходит',submit:'Принять',run:r=>decide(s,'accepted',r)})}>Принять</Button>
    <Button variant="secondary" onClick={()=>setAsk({title:'Отклонить образец',label:'Почему не подходит',submit:'Отклонить',run:r=>decide(s,'rejected',r)})}>Отклонить</Button></>;
   return null;};
- return <>{header}
-  {d.product&&<p className={styles.scope}>Образцы товара <Link href={'/products/'+d.product.id}>{d.product.name}</Link> · <Link href="/products/samples">все образцы</Link></p>}
-  <div className="fat-chips" role="group" aria-label="Образцы">{VIEWS.map(([k,label])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {count(k)}</button>)}</div>
+ return <>{header}<SectionTabs/>
+  {d.product&&<p className={styles.scope}>Образцы товара <Link className="fat-link" href={'/products/'+d.product.id}>{d.product.name}</Link> · <Link className="fat-link" href="/products/samples">все образцы</Link></p>}
+  <div className="fat-chips" role="group" aria-label="Образцы">{VIEWS.map(([k,label])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {count(k)}</button>)}</div>
   {act.error&&<ErrorState error={act.error}/>}
   {shown.length?<ul className={list.list}>{shown.map(s=><li key={s.id} className={list.item}>
    <div className={list.body}>
@@ -65,7 +66,7 @@ function RequestForm({data,sku,done}:{data:Data;sku:string;done:()=>void}){const
  const [v,setV]=useState(()=>({sku_id:sku||data.products[0]?.id||'',supplier_id:data.suppliers[0]?.id??'',quantity:'2',due_on:new Date(Date.now()+14*864e5).toISOString().slice(0,10),criteria:CRITERIA,note:''}));
  const set=(k:keyof typeof v)=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});const items=criteria(v.criteria);
  const save=useMutation({mutationFn:()=>api('/samples','POST',{sku_id:v.sku_id,supplier_id:v.supplier_id,quantity:Number(v.quantity),due_on:v.due_on,criteria:items,note:v.note.trim(),request_key:crypto.randomUUID()}),onSuccess:done});
- if(!data.suppliers.length)return <p>Сначала заведите поставщика: <Link href="/supply/suppliers">Поставщики</Link>.</p>;
+ if(!data.suppliers.length)return <p>Сначала заведите поставщика: <Link className="fat-link" href="/supply/suppliers">Поставщики</Link>.</p>;
  return <form onSubmit={e=>{e.preventDefault();save.mutate();}}>
   <label>Товар<select value={v.sku_id} onChange={set('sku_id')} required>{data.products.map(p=><option key={p.id} value={p.id}>{p.name} · {p.code}{p.draft?' · новинка':''}</option>)}</select></label>
   <label>Поставщик<select value={v.supplier_id} onChange={set('supplier_id')} required>{data.suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>

@@ -47,6 +47,7 @@ from .domains.team import router as team_router
 from .domains.crm import router as crm_router
 from .domains.crm_reads import router as crm_reads_router
 from .domains.design import router as design_router
+from .domains.packaging_ai import router as packaging_ai_router
 from .domains.design_reads import router as design_reads_router
 from .domains.design_revisions import router as design_revisions_router
 from .domains.task_transitions import router as task_transitions_router
@@ -105,6 +106,7 @@ from .domains.retention import router as retention_router
 from .domains.assistant_tools import router as assistant_tools_router
 from .domains.rfq import router as rfq_router
 from .domains.quality_expiry import router as quality_expiry_router
+from .domains.warehouse_stock import router as warehouse_stock_router
 from .domains.request_metrics import router as request_metrics_router
 from .services.request_limits import RequestLimiter, config_from_env
 from .services.request_limits_http import enforce_peer_limit
@@ -224,6 +226,7 @@ app.include_router(supplier_options_router)
 app.include_router(supplier_directory_router)
 app.include_router(supplier_quotes_page_router)
 app.include_router(process_uat_export_router)
+app.include_router(packaging_ai_router)
 app.include_router(workload_reads_router)
 app.include_router(procurement_reads_router)
 app.include_router(forecast_history_router)
@@ -234,7 +237,7 @@ app.include_router(catalog_router)
 app.include_router(approvals_router)
 app.include_router(notifications_router)
 app.include_router(discussions_router)
-for domain_router in (finance_router, master_data_router, supply_router, growth_router, platform_router, team_router, crm_router, design_router, samples_router, workload_router, planning_router, radar_router, task_types_router, contracts_router, quarantine_router, notification_settings_router, disposal_router, business_calendar_router, food_specs_router, approval_policies_router, time_norms_router, attachments_router, packaging_router, content_quality_router, forecast_decisions_router, lot_costs_router, content_experiments_router, change_reviews_router, review_analysis_router, data_marts_router, sessions_router, streams_router, onboarding_router, effort_router, prompts_router, ai_gateway_router, queue_health_router, knowledge_router, retention_router, assistant_tools_router, rfq_router, quality_expiry_router):
+for domain_router in (finance_router, master_data_router, supply_router, growth_router, platform_router, team_router, crm_router, design_router, samples_router, workload_router, planning_router, radar_router, task_types_router, contracts_router, quarantine_router, notification_settings_router, disposal_router, business_calendar_router, food_specs_router, approval_policies_router, time_norms_router, attachments_router, packaging_router, content_quality_router, forecast_decisions_router, lot_costs_router, content_experiments_router, change_reviews_router, review_analysis_router, data_marts_router, sessions_router, streams_router, onboarding_router, effort_router, prompts_router, ai_gateway_router, queue_health_router, knowledge_router, retention_router, assistant_tools_router, rfq_router, quality_expiry_router, warehouse_stock_router):
     app.include_router(domain_router)
 
 app.add_middleware(RequestBodyLimitMiddleware)

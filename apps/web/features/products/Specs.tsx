@@ -7,6 +7,7 @@ import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '.
 import list from './Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Values={ingredients:string|null;allergens:string[]|null;energy_kcal:string|null;protein_g:string|null;fat_g:string|null;carbs_g:string|null;net_weight_g:string|null;shelf_life_days:number|null;
  storage:string|null;manufacturer_name:string|null;manufacturer_address:string|null;source_note:string|null;facts_confirmed:boolean};
 type Item=Values&{sku_id:string;name:string;code:string;category:string;version:number;state:'empty'|'partial'|'unconfirmed'|'complete';missing:string[];missing_names:string[];energy_gap:number|null};
@@ -24,21 +25,21 @@ export function check(v:{energy_kcal:string;protein_g:string;fat_g:string;carbs_
 export function Specs({sku}:{sku?:string}={}){const client=useQueryClient();const [view,setView]=useState(sku?'all':'attention');const [q,setQ]=useState('');const [edit,setEdit]=useState<Item|null>(null);
  const query=useQuery({queryKey:['specs'],queryFn:()=>api<Data>('/v2/products/specs')});
  const header=<EntityHeader title="Пищевая информация" description="Состав, аллергены, КБЖУ на 100 г, вес, срок годности, хранение и производитель — то, что попадает на упаковку и в карточку"/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;
  const groups:[string,string,(i:Item)=>boolean][]=[['attention','Нужно дозаполнить',i=>i.state!=='complete'],['complete','Заполнено',i=>i.state==='complete'],['all','Все',()=>true]];
  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
  const shown=d.items.filter(i=>!sku||i.sku_id===sku).filter(groups.find(g=>g[0]===view)![2]).filter(i=>words.every(w=>(i.name+' '+i.code+' '+i.category+' '+(i.allergens??[]).join(' ')).toLowerCase().includes(w)));
- return <>{header}
+ return <>{header}<SectionTabs/>
   <div className={own.tiles}><article data-bad={s.empty>0}><span>Не заполнено</span><strong>{s.empty}</strong></article><article data-warn={s.partial>0}><span>Частично</span><strong>{s.partial}</strong></article>
    <article data-warn={s.unconfirmed>0}><span>Ждёт подтверждения</span><strong>{s.unconfirmed}</strong></article><article><span>Заполнено</span><strong>{s.complete}</strong></article></div>
-  <div className={own.tools}><div className="fat-chips" role="group" aria-label="Товары">{groups.map(([k,label,f])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
+  <div className={own.tools}><div className="fat-chips" role="group" aria-label="Товары">{groups.map(([k,label,f])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
    <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Товар, категория или аллерген" aria-label="Поиск товара"/></div>
-  {sku&&<p className="fat-muted">Показан один товар · <Link href="/products/specs">все товары</Link></p>}
+  {sku&&<p className="fat-muted">Показан один товар · <Link className="fat-link" href="/products/specs">все товары</Link></p>}
   <p className="fat-muted">Данные берите с упаковки или из технических условий производителя. «Подтверждаю» ставит тот, кто сверил данные с источником, — без этого информация считается черновой.</p>
   {shown.length?<ul className={list.list}>{shown.map(i=>{const [label,tone]=STATE[i.state];return <li key={i.sku_id} className={list.item}><div className={list.body}>
-   <div className={list.head}><Link href={'/products/'+i.sku_id}><strong>{i.name}</strong></Link><Badge tone={tone}>{label}</Badge>{i.energy_gap!==null&&i.energy_gap>15&&<Badge tone="warning">Энергия не сходится с БЖУ</Badge>}</div>
+   <div className={list.head}><Link className="fat-link" href={'/products/'+i.sku_id}><strong>{i.name}</strong></Link><Badge tone={tone}>{label}</Badge>{i.energy_gap!==null&&i.energy_gap>15&&<Badge tone="warning">Энергия не сходится с БЖУ</Badge>}</div>
    <small className={list.meta}><span>{i.code}</span><span>{i.category}</span>{i.net_weight_g&&<span>{Number(i.net_weight_g)} г</span>}{i.shelf_life_days&&<span>годен {i.shelf_life_days} дн.</span>}</small>
    {(i.energy_kcal||i.protein_g)&&<small className={own.counts}><span>На 100 г: <b>{i.energy_kcal??'—'}</b> ккал</span><span>Б <b>{i.protein_g??'—'}</b></span><span>Ж <b>{i.fat_g??'—'}</b></span><span>У <b>{i.carbs_g??'—'}</b></span></small>}
    {i.allergens&&i.allergens.length>0&&<small className={list.meta}><span>Аллергены: {i.allergens.join(', ')}</span></small>}
@@ -70,7 +71,7 @@ function Editor({item,data,done}:{item:Item;data:Data;done:()=>void}){
   <fieldset className={own.part}><legend>На 100 г продукта</legend><div className={own.four}>
    <label>Энергия, ккал<input inputMode="decimal" value={v.energy_kcal} onChange={set('energy_kcal')}/></label><label>Белки, г<input inputMode="decimal" value={v.protein_g} onChange={set('protein_g')}/></label>
    <label>Жиры, г<input inputMode="decimal" value={v.fat_g} onChange={set('fat_g')}/></label><label>Углеводы, г<input inputMode="decimal" value={v.carbs_g} onChange={set('carbs_g')}/></label></div>
-   {calc!==null&&<p className="fat-muted">По БЖУ получается {calc} ккал. {!v.energy_kcal&&<button type="button" className={own.link} onClick={()=>setV({...v,energy_kcal:String(calc),facts_confirmed:false})}>Подставить</button>}</p>}</fieldset>
+   {calc!==null&&<p className="fat-muted">По БЖУ получается {calc} ккал. {!v.energy_kcal&&<button type="button" className={"fat-link-button "+(own.link)} onClick={()=>setV({...v,energy_kcal:String(calc),facts_confirmed:false})}>Подставить</button>}</p>}</fieldset>
   {warn.map(w=><p key={w} className={own.warn}>{w}</p>)}
   <div className={styles.pair}><label>Вес нетто, г<input inputMode="decimal" value={v.net_weight_g} onChange={set('net_weight_g')}/></label><label>Срок годности, дней<input type="number" min={1} max={3650} value={v.shelf_life_days} onChange={set('shelf_life_days')}/></label></div>
   <label>Условия хранения<input value={v.storage} onChange={set('storage')} maxLength={2000} placeholder="Например: при температуре от +5 до +25 °C"/></label>

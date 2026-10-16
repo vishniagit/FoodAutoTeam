@@ -31,3 +31,11 @@ ST.zip
 .agents/
 .codex/
 .aws/
+.env.design
+!.env.design.example
+output/codex-design/
+# Pasted bot token; the real setting is .env.telegram
+tgapi.txt
+# Installed by tools/install-photocraft.py; generated images
+apps/web/public/vendor/photocraft/
+output/imagegen/

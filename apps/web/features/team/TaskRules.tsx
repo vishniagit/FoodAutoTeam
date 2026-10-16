@@ -26,7 +26,7 @@ export function hintText(r:RuleRow,h:Hint,nobody=false){
 /** How each task rule works: its tasks now and over 30 days, and what to fix. */
 export function TaskRulesPage(){const user=useSession(),path=usePathname();
  const query=useQuery({queryKey:['team-rules'],queryFn:()=>api<TaskRules>('/v2/team/rules')});
- const tabs=routes.filter(i=>(i.href==='/team'||i.href.startsWith('/team/'))&&allowed(i,user.permissions)).map(i=>i.href==='/team'?{...i,label:'Сводка'}:i);
+ const tabs=routes.filter(i=>(i.href==='/team'||i.href.startsWith('/team/'))&&allowed(i,user.permissions)).map(i=>i.href==='/team'?{...i,label:'Роли и задачи'}:i);
  const header=<EntityHeader title="Правила задач" description="Какие задачи ставит система, успевают ли их делать и не дёргается ли правило"/>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;

@@ -1,0 +1,66 @@
+'use client';
+import {useMemo,useState} from 'react';
+import {Warehouse,Package,TriangleAlert,Upload} from 'lucide-react';
+import Link from 'next/link';
+import {usePathname} from 'next/navigation';
+import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {number,timestamp} from '../../lib/format';
+import {EntityHeader,Tabs,Badge,Button,ErrorState,EmptyState} from '../../ui';
+import {routes,allowed} from '../../lib/nav';
+import {useSession} from '../workspace/AppShell';
+import {SupplySummary,SupplySkeleton} from './SupplyTiles';
+import {SearchInput} from '../../ui/SearchInput';
+import styles from './Supply.module.css';
+type Product={code:string;name_1c:string;sku:{id:string;name:string;status:string;stock:number}|null;total:string;warehouses:Record<string,string>};
+type Overview={snapshot:{id:string;as_of:string;source:string;filename:string;author:string;loaded_at:string;total:string;warnings:string[]}|null;warehouses:{name:string;total:string;articles:number}[];products:Product[];
+ history:{id:string;as_of:string;source:string;filename:string;rows:number;total:string;author:string;loaded_at:string}[]};
+type Report={as_of:string;rows:number;articles:number;total:string;warehouses:{name:string;rows:number;total:string}[];matched:number;unmatched:{code:string;name:string;quantity:string}[];
+ changes:{code:string;name:string;before:number;after:number}[];zeroed:number;warnings:string[];dry_run:boolean;unchanged:boolean};
+const SOURCE:Record<string,string>={file:'файл',api:'API',integration:'1С напрямую'};
+const date=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+const base64=(f:File)=>new Promise<string>((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]??'');r.onerror=()=>fail(r.error);r.readAsDataURL(f);});
+/** Own warehouse stock from the 1C report «Ведомость по товарам на складах», matched to catalog products by article. */
+export function WarehouseStock(){const user=useSession(),path=usePathname(),client=useQueryClient();const write=user.permissions.includes('catalog.write');
+ const [filter,setFilter]=useState<'all'|'linked'|'unknown'>('all'),[q,setQ]=useState('');const [file,setFile]=useState<{name:string;data:string}|null>(null);
+ const query=useQuery({queryKey:['supply-warehouse'],queryFn:()=>api<Overview>('/v2/supply/warehouse')});
+ const check=useMutation({mutationFn:(f:{name:string;data:string})=>api<Report>('/v2/supply/warehouse/file','POST',{filename:f.name,content_base64:f.data,dry_run:true})});
+ const load=useMutation({mutationFn:()=>api<Report>('/v2/supply/warehouse/file','POST',{filename:file!.name,content_base64:file!.data,dry_run:false}),
+  onSuccess:()=>{setFile(null);check.reset();void client.invalidateQueries({queryKey:['supply-warehouse']});}});
+ const tabs=routes.filter(i=>(i.href==='/supply'||i.href.startsWith('/supply/'))&&allowed(i,user.permissions)).map(i=>i.href==='/supply'?{...i,label:'Что заказать'}:i);
+ const data=query.data;
+ const rows=useMemo(()=>{const text=q.trim().toLowerCase();return (data?.products??[]).filter(p=>(filter==='all'||(filter==='linked')===Boolean(p.sku))&&(!text||p.code.toLowerCase().includes(text)||p.name_1c.toLowerCase().includes(text)||(p.sku?.name.toLowerCase().includes(text)??false)));},[data,filter,q]);
+ const header=<EntityHeader title="Свой склад (1С)" description="Остатки из 1С по складам, сопоставленные с товарами по артикулу"/>;
+ if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><SupplySkeleton/></>;
+ if(query.error||!data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ const pick=async(f:File|undefined)=>{if(!f)return;load.reset();const next={name:f.name,data:await base64(f)};setFile(next);check.mutate(next);};
+ const report=check.data,linked=data.products.filter(p=>p.sku).length;
+ const upload=write&&<section className="fat-panel"><h2>Загрузить остатки</h2>
+  <p className="fat-muted">В 1С сформируйте «Ведомость по товарам на складах» с группировкой Склад → Номенклатура.Артикул → Номенклатура и сохраните как Excel (.xls или .xlsx). Подойдёт и текст отчёта (.txt). Каждая загрузка — полный снимок на дату: товар, которого нет в новом отчёте, получает нулевой остаток.</p>
+  <label className="fat-button fat-button-secondary"><Upload size={16} aria-hidden="true"/>Выбрать файл<input className="fat-sr" type="file" accept=".xls,.xlsx,.txt,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain" onChange={e=>{void pick(e.target.files?.[0]);e.target.value='';}}/></label>
+  {check.isPending&&<p className="fat-muted">Проверяем файл…</p>}{check.error&&<ErrorState error={check.error}/>}{load.error&&<ErrorState error={load.error}/>}
+  {load.data&&<p>Остатки на {date(load.data.as_of)} загружены: {number(load.data.matched)} товаров обновлено{load.data.unmatched.length?`, ${number(load.data.unmatched.length)} артикулов нет в справочнике`:''}.</p>}
+  {report&&file&&<div>
+   <p><b>{file.name}</b> · остатки на {date(report.as_of)} · {number(report.articles)} артикулов · {number(report.total)} шт.</p>
+   <ul className="fat-list fat-compact">{report.warehouses.map(w=><li key={w.name}>{w.name}<small>{number(w.rows)} строк · {number(w.total)} шт.</small></li>)}</ul>
+   <p>Найдено в справочнике: <b>{number(report.matched)}</b>. Нет в справочнике: <b>{number(report.unmatched.length)}</b>. Остаток изменится у {number(report.changes.length)} товаров{report.zeroed?`, из них ${number(report.zeroed)} пропали из отчёта и получат 0`:''}.</p>
+   {report.warnings.map(w=><p className={styles.notice} key={w}><TriangleAlert size={17} aria-hidden="true"/>{w}</p>)}
+   {report.unchanged?<p className="fat-muted">Этот отчёт уже загружен, изменений нет.</p>:<div className="fat-row"><Button disabled={load.isPending} onClick={()=>load.mutate()}>{load.isPending?'Загружаем…':'Загрузить остатки'}</Button><Button variant="secondary" onClick={()=>{setFile(null);check.reset();}}>Отмена</Button></div>}
+  </div>}
+ </section>;
+ if(!data.snapshot)return <>{header}<Tabs active={path} items={tabs}/><div className={styles.workspace}>{upload}<EmptyState title="Остатки ещё не загружались" description="Загрузите ведомость из 1С или настройте отправку из 1С через API."/></div></>;
+ const s=data.snapshot;
+ return <>{header}<Tabs active={path} items={tabs}/><div className={styles.workspace}>
+  <SupplySummary eyebrow={'ОСТАТКИ НА '+date(s.as_of).toUpperCase()} title="Свой склад" description={data.warehouses.map(w=>w.name).join(', ')} metrics={[{label:'Всего, шт.',value:Number(s.total),icon:Warehouse},{label:'Артикулов в 1С',value:data.products.length,icon:Package},{label:'Нет в справочнике',value:data.products.length-linked,icon:TriangleAlert}]}/>
+  {upload}
+  <div className={styles.toolbar}><div><h2 id="warehouse-title">Товары <span>{number(rows.length)}</span></h2><span className={styles.caption}>Остаток товара в справочнике — сумма по всем складам</span></div><SearchInput className={styles.search} label="Поиск товара" placeholder="Артикул или название" value={q} onValueChange={setQ}/></div>
+  <div className={styles.filters} role="group" aria-label="Сопоставление">{([['all','Все',data.products.length],['linked','В справочнике',linked],['unknown','Нет в справочнике',data.products.length-linked]] as const).map(([value,label,count])=><button className="fat-control" key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label}<span>{number(count)}</span></button>)}</div>
+  {rows.length?<section className="fat-panel fat-flush" aria-labelledby="warehouse-title"><div className="fat-table-wrap fat-borderless" tabIndex={0} role="region" aria-label="Остатки по складам"><table className="fat-table">
+   <thead><tr><th>Артикул</th><th>Номенклатура 1С</th><th>Товар в справочнике</th>{data.warehouses.map(w=><th className="fat-num" key={w.name}>{w.name}</th>)}<th className="fat-num">Итого</th></tr></thead>
+   <tbody>{rows.map(p=><tr key={p.code}><td>{p.code}</td><td>{p.name_1c}</td><td data-label="Товар в справочнике">{p.sku?<><Link className="fat-link" href={'/products/'+p.sku.id+'/stock'}>{p.sku.name}</Link>{p.sku.status==='archived'&&<> <Badge>В архиве</Badge></>}</>:<Badge tone="warning">Нет в справочнике</Badge>}</td>
+    {data.warehouses.map(w=><td className="fat-num" data-label={w.name} key={w.name}>{p.warehouses[w.name]?number(p.warehouses[w.name]):'—'}</td>)}<td className="fat-num" data-label="Итого"><strong>{number(p.total)}</strong></td></tr>)}</tbody></table></div></section>
+  :<EmptyState title="Нет товаров" description="По выбранному фильтру ничего не найдено."/>}
+  <p className={styles.footnote}>Загружено {timestamp(s.loaded_at)} · {SOURCE[s.source]??s.source}{s.filename?` «${s.filename}»`:''}. Сопоставление — по артикулу 1С и коду товара. Артикулы, которых нет в справочнике, хранятся и сопоставятся сами, когда товар с таким кодом появится. {user.permissions.includes('integrations.read')&&<>1С может отправлять остатки сама — ключ и инструкция в <Link className="fat-link" href="/settings/onec">Настройках</Link>.</>}{data.history.length>1&&<> Предыдущие загрузки: {data.history.slice(1,4).map(h=>`${date(h.as_of)} (${number(h.total)} шт.)`).join(', ')}.</>}</p>
+  {s.warnings.map(w=><p className={styles.notice} key={w}><TriangleAlert size={17} aria-hidden="true"/>{w}</p>)}
+ </div></>;
+}

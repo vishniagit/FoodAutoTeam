@@ -1,0 +1,125 @@
+PhotoCraft integration — 2026-10-16
+
+Route: /products/editor (design.read); saving requires design.write.
+Self-hosted PhotoCraft web v0.9.0 is pinned under public/vendor/photocraft.
+Upstream archive SHA-256 and licenses are included in PROVENANCE.txt.
+Reinstall vendor assets with python3 tools/install-photocraft.py.
+The WASM/JS assets stay byte-identical to the upstream release. Only index.html
+loads our foodautoteam-bridge.js; fonts/manifest.txt is intentionally empty.
+
+Workflow:
+1. Choose an existing product, then upload PNG/JPEG/WebP or open a library asset.
+   Studio result links pass designSku and asset; the asset detail must belong
+   to the selected SKU before image retrieval.
+2. The host normalizes input to alpha-preserving PNG <=2000x2000 / 8 MiB.
+   The local bridge passes that PNG through PhotoCraft's standard file-drop
+   handling. The bridge is our integration, not an official upstream API.
+3. Edit in PhotoCraft. File > Export > Quick Export as PNG downloads the image
+   and sends a copy to the host preview. Manual export upload is also supported.
+4. Enter a name/rights statement and explicitly save. POST /design/assets
+   creates a new library asset for that SKU. It never overwrites an existing
+   asset or publishes to marketplace listings. Saving layered native files
+   remains PhotoCraft's own local download workflow.
+
+Boundaries:
+PhotoCraft is the manual photo editor, separate from existing AI generation.
+No new API credentials, server-side image editor, tables or migration added.
+Message origin, iframe source and document ID are checked. Product selection is
+locked while a document is open. Late output from closed documents is ignored.
+Exports are limited to PNG/JPEG/WebP <=32 MiB, then normalized before saving.
+The ordinary app CSP and frame denial remain; only the pinned vendor directory
+allows same-origin embedding and its standalone WASM loader. Third-party
+compiled JS is excluded from ESLint; our bridge and application code are linted.
+
+Validation:
+- Unit: photo-editor.test.tsx covers message boundaries, product lock, explicit
+  new asset saving, read-only access, and save failure/retry.
+- Browser: photo-editor.spec.mjs opens the real WASM editor on desktop, applies
+  a brush stroke, verifies it exists in the exported PNG, and captures a mocked
+  save request. Desktop/mobile layout and scoped response headers are checked.
+  Native canvas export automation is skipped on mobile; layout is tested.
+- A separate authenticated smoke exercises real catalog reads and actual
+  PhotoCraft import/export; only the final asset write is mocked.
+
+Deployment verification:
+2026-10-16: authenticated HTTPS smoke at slimteam.planner-rm.ru successfully
+opened the real editor, applied a change, received a 600x600 PNG export and
+captured the explicit save payload. The save itself was mocked to avoid adding
+test assets to the organization. No browser page errors. Desktop and 390px
+mobile containers fit the viewport. Optional font manifest returns 200.
+48 focused unit tests passed; root lint passed with zero errors/warnings;
+production TypeScript and standalone build passed. Browser regression coverage
+includes the existing studio, task board, shared controls and page menus.
+Final release: XMhQzPetLaKb4QNtfFBPO, published at /products/editor.
+Original pre-integration backup: .tools/public-demo/release-before-20261016-photocraft.
+Latest reversible UI backup: .tools/public-demo/release-before-20261016-photocraft-polish.
+The product picker is bounded to 420px, including its 25-row catalog page;
+this behavior is covered on desktop and mobile in photo-editor.spec.mjs.
+
+2026-10-16 usability correction:
+Opening an image now opens a Radix modal workspace covering the viewport, with
+focus isolation and background scroll locking. The app navigation, page tabs,
+introductory sections and permanent source column no longer consume the canvas.
+The compact toolbar has Back, Source, Result and browser-fullscreen controls.
+Source and Result panels overlay the editor and preserve its iframe/document;
+export automatically opens the Result panel. Escape dismisses the host panel.
+Back confirms document closure and returns to the same selected product.
+On narrow displays the native editor uses a 1000px workspace inside a clipped
+scroll container, with a host range control for reaching tools/canvas/layers;
+this avoids shrinking the native controls below a usable size.
+Validation: eight focused unit tests cover saving, ownership, role restrictions
+and cancelling/confirming return. Browser checks cover full viewport bounds,
+actual WASM edits/export, unchanged document on panel switches, and mobile
+horizontal navigation. Native export automation remains desktop-only.
+Workspace correction published: build 73nkl3oYm8lskKYffR7dx.
+Backup: .tools/public-demo/release-before-20261016-photocraft-workspace.
+Public HTTPS browser verification: seven passed, one explicitly skipped native
+mobile export scenario; real WASM editing/export passed on desktop, real editor
+loading, panel preservation and workspace navigation passed on mobile.
+Production build and TypeScript succeeded; repository lint: 0 errors/warnings.
+
+2026-10-16 source-photo page replacement:
+The initial view is now SourcePhotoPicker: a full-width product bar, separate
+CatalogChooser dialog with a 12-row paginated search, image upload/drop zone,
+library thumbnail grid, and a selected-photo preview with an explicit Open in
+PhotoCraft button. Uploading or selecting a library asset only previews it;
+WASM editing begins after explicit opening. Library asset ownership is still
+checked before reading the original image. Product changes clear the selection.
+The old narrow catalog picker, empty canvas placeholder and premature result
+form are removed from preparation. The editor's Source panel now shows only
+its product/original preview and a return action, with no disabled catalog.
+Mobile selection scrolls to the preview and open action.
+Validation: 13 unit tests passed across source preparation and editor; lint
+passed with zero errors/warnings; production build/TypeScript passed. Desktop
+and mobile browser checks include catalog selection, image preview, explicit
+opening, live editor preservation and native desktop editing/export.
+Published build 9h7wGKngzdjKHTXpewoFm.
+Backup: .tools/public-demo/release-before-20261016-source-photo.
+
+2026-10-16 simplified prompt studio:
+/products/editor now opens PromptImageStudio (navigation: Фото и ИИ). Create
+accepts a text prompt without a reference; Edit accepts a library image or a
+local PNG/JPEG/WebP and a prompt. Both use the existing protected, SKU/version-
+bound generation endpoints and store a new project/asset. One vertical image
+is generated per action. The local reference is uploaded only when Edit is
+submitted with a rights statement. An unchanged reference upload is reused on
+retry; changed rights produce a fresh source asset.
+The interface automatically selects the configured provider or the enabled
+background generator. It polls jobs, restores running requests for the SKU,
+provides explicit retry for failures and shows the latest four images. Repeated
+submissions of an unchanged failed/ambiguous request retain its UUID. Native
+PhotoCraft and the earlier source picker remain available as manual tools.
+The background worker now creates temporary workspaces under a private app
+folder (PACKAGING_CODEX_TMPDIR can override it) and passes TMPDIR to its child;
+this avoids the host's shared /tmp quota. No API restart/migration was needed:
+the already-enabled runner loads this module in its worker process.
+Validation: 23 focused web tests, 20 packaging/worker API tests, clean lint and
+production build/TypeScript. Desktop/mobile browser scenarios: 15 passed with
+one native mobile-export scenario explicitly skipped. Real public API requests
+successfully generated an image from text and edited it using that reference;
+both results are saved in the demo product's history.
+Published build xIE7-1MY1Ymb10MBimLyO.
+Backup: .tools/public-demo/release-before-20261016-prompt-studio.
+Authenticated public UI smoke also passed: the saved real image renders at
+1200px width, generation is enabled, prompt refinement has the selected image,
+and the same real asset opens in the PhotoCraft canvas without page errors.

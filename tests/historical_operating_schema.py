@@ -9,6 +9,7 @@ POST_V60_TABLES = {
     'marketplace_accounts', 'marketplace_sync_streams', 'marketplace_sync_jobs',
     'marketplace_sync_pages', 'marketplace_offers', 'marketplace_facts',
     'marketplace_expense_imports',
+    'warehouse_stock_snapshots', 'warehouse_stock_rows', 'integration_keys',
 }
 
 

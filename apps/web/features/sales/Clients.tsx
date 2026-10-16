@@ -7,6 +7,7 @@ import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '.
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Step={id:string;kind:string;kind_name:string;text:string;at:string;who:string|null;task:{id:string;open:boolean;due:string|null}|null};
 type Deal={id:string;version:number;title:string;customer_id:string;customer:string;amount:string;stage:string;stage_name:string;next:string|null;next_name:string|null;expected_on:string;late:boolean;
  owner_role:string;owner_name:string;assignee_id:string|null;assignee:string|null;loss_reason:string;can:boolean;history:Step[];open_steps:number};
@@ -28,33 +29,33 @@ export function Clients({deal,step,customer}:{deal?:string;step?:string;customer
  const move=useMutation({mutationFn:(d:Deal)=>api('/crm/deals/'+d.id,'PATCH',{version:d.version,stage:d.next}),onSuccess:refresh});
  const d=query.data;
  const header=<EntityHeader title="Клиенты и сделки" description="Оптовые и корпоративные клиенты: сделки по этапам, суммы, сроки и следующий шаг" action={d?.can.write?<div className="fat-row"><Button variant="secondary" onClick={()=>setAsk({kind:'customer',customer:null})}>Новый клиент</Button>{d.customers.some(c=>c.active)&&<Button onClick={()=>setAsk({kind:'deal',deal:null})}>Новая сделка</Button>}</div>:undefined}/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!d)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!d)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const focus=target(d.deals,deal,step);
  const groups:[string,string,(x:Deal)=>boolean][]=[['open','В работе',x=>!['won','lost'].includes(x.stage)],['won','Выиграны',x=>x.stage==='won'],['lost','Проиграны',x=>x.stage==='lost'],['all','Все сделки',()=>true]];
  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
  const deals=d.deals.filter(x=>!focus||x.id===focus).filter(x=>!customer||x.customer_id===customer).filter(x=>view==='customers'||groups.find(g=>g[0]===view)![2](x)).filter(x=>words.every(w=>(x.title+' '+x.customer).toLowerCase().includes(w)));
  const customers=d.customers.filter(c=>!customer||c.id===customer).filter(c=>words.every(w=>(c.name+' '+c.company+' '+c.email+' '+c.phone).toLowerCase().includes(w)));
- return <>{header}
+ return <>{header}<SectionTabs/>
   <div className={own.tiles}><article><span>В работе · {d.summary.open}</span><strong>{rub(d.summary.open_amount)}</strong></article><article data-bad={d.summary.late>0}><span>Срок прошёл</span><strong>{d.summary.late}</strong></article><article><span>Выиграно</span><strong>{rub(d.summary.won_amount)}</strong></article></div>
-  <div className={own.tools}><div className="fat-chips" role="group" aria-label="Сделки">{groups.map(([k,label,f])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.deals.filter(f).length}</button>)}<button aria-pressed={view==='customers'} onClick={()=>setView('customers')}>Клиенты · {d.customers.length}</button></div>
+  <div className={own.tools}><div className="fat-chips" role="group" aria-label="Сделки">{groups.map(([k,label,f])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.deals.filter(f).length}</button>)}<button className="fat-control" aria-pressed={view==='customers'} onClick={()=>setView('customers')}>Клиенты · {d.customers.length}</button></div>
    <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder={view==='customers'?'Имя, компания, телефон':'Сделка или клиент'} aria-label="Поиск"/></div>
-  {(focus||customer)&&<p className="fat-muted">{focus?'Показана одна сделка':'Сделки одного клиента'} · <Link href="/sales/clients">все сделки</Link></p>}
+  {(focus||customer)&&<p className="fat-muted">{focus?'Показана одна сделка':'Сделки одного клиента'} · <Link className="fat-link" href="/sales/clients">все сделки</Link></p>}
   {move.error&&<ErrorState error={move.error}/>}
   {view==='customers'?(customers.length?<ul className={list.list}>{customers.map(c=><li key={c.id} className={list.item}><div className={list.body}>
     <div className={list.head}><strong>{c.name}</strong>{!c.active&&<Badge tone="neutral">В архиве</Badge>}</div>
-    <small className={list.meta}>{c.company&&<span>{c.company}</span>}{c.phone&&<a href={'tel:'+c.phone.replace(/[^\d+]/g,'')}>{c.phone}</a>}{c.email&&<a href={'mailto:'+c.email}>{c.email}</a>}{c.source&&c.source!=='manual'&&<span>откуда: {c.source}</span>}</small>
+    <small className={list.meta}>{c.company&&<span>{c.company}</span>}{c.phone&&<a className="fat-link" href={'tel:'+c.phone.replace(/[^\d+]/g,'')}>{c.phone}</a>}{c.email&&<a className="fat-link" href={'mailto:'+c.email}>{c.email}</a>}{c.source&&c.source!=='manual'&&<span>откуда: {c.source}</span>}</small>
     <small className={own.counts}><span>Сделок <b>{c.deals}</b></span>{Number(c.open_amount)>0&&<span>в работе <b>{rub(c.open_amount)}</b></span>}{Number(c.won_amount)>0&&<span>выиграно <b>{rub(c.won_amount)}</b></span>}</small>
     {c.note&&<p className={list.next}>{c.note}</p>}
    </div><div className={list.actions}>{c.deals>0&&<Link className="fat-button fat-button-secondary" href={'/sales/clients?customer='+c.id}>Сделки</Link>}{d.can.write&&<><Button variant="secondary" onClick={()=>setAsk({kind:'customer',customer:c})}>Изменить</Button>{c.active&&<Button onClick={()=>setAsk({kind:'deal',deal:null,customer:c.id})}>Новая сделка</Button>}</>}</div></li>)}</ul>
     :<EmptyState title="Клиентов пока нет" description="Добавьте оптового покупателя, магазин или дистрибьютора кнопкой «Новый клиент»."/>)
    :deals.length?<ul className={list.list}>{deals.map(x=>{const next=planned(x)[0],last=x.history[0];return <li key={x.id} className={list.item+(focus===x.id?' '+own.focus:'')}><div className={list.body}>
     <div className={list.head}><strong>{x.title}</strong><Badge tone={TONE[x.stage]??'neutral'}>{x.stage_name}</Badge>{x.late&&<Badge tone="error">Срок прошёл</Badge>}</div>
-    <small className={list.meta}><Link href={'/sales/clients?customer='+x.customer_id}>{x.customer}</Link><span>{rub(x.amount)}</span><span>{x.stage==='won'||x.stage==='lost'?'ожидалась':'ожидаем'} {day(x.expected_on)}</span><span>{x.assignee??x.owner_name}</span></small>
+    <small className={list.meta}><Link className="fat-link" href={'/sales/clients?customer='+x.customer_id}>{x.customer}</Link><span>{rub(x.amount)}</span><span>{x.stage==='won'||x.stage==='lost'?'ожидалась':'ожидаем'} {day(x.expected_on)}</span><span>{x.assignee??x.owner_name}</span></small>
     {x.stage==='lost'&&x.loss_reason&&<p className={list.next}>Причина: {x.loss_reason}</p>}
-    {next?<p className={list.next}>Дальше: {next.kind_name.toLowerCase()} {next.task?.due&&<>до {day(next.task.due)} </>}— {next.text} <Link href={'/tasks/'+next.task!.id}>задача</Link></p>
+    {next?<p className={list.next}>Дальше: {next.kind_name.toLowerCase()} {next.task?.due&&<>до {day(next.task.due)} </>}— {next.text} <Link className="fat-link" href={'/tasks/'+next.task!.id}>задача</Link></p>
      :last?<p className="fat-muted">Последнее: {last.kind_name.toLowerCase()} {day(last.at)} — {last.text}</p>:!['won','lost'].includes(x.stage)&&<p className={list.next}>Следующий шаг не запланирован</p>}
-    {x.history.length>0&&<details><summary>История · {x.history.length}</summary><ul className={styles.history}>{x.history.map(h=><li key={h.id}><b>{h.kind_name}</b> {day(h.at)}{h.who?' · '+h.who:''}: {h.text}{h.task&&<> · <Link href={'/tasks/'+h.task.id}>{h.task.open?'задача открыта':'задача закрыта'}</Link></>}</li>)}</ul></details>}
+    {x.history.length>0&&<details><summary>История · {x.history.length}</summary><ul className={styles.history}>{x.history.map(h=><li key={h.id}><b>{h.kind_name}</b> {day(h.at)}{h.who?' · '+h.who:''}: {h.text}{h.task&&<> · <Link className="fat-link" href={'/tasks/'+h.task.id}>{h.task.open?'задача открыта':'задача закрыта'}</Link></>}</li>)}</ul></details>}
    </div><div className={list.actions}>{x.can&&<>{x.next&&<Button disabled={move.isPending} onClick={()=>move.mutate(x)}>{x.next==='won'?'Выиграна':'→ '+x.next_name}</Button>}
     <Button variant="secondary" onClick={()=>setAsk({kind:'step',deal:x})}>Записать</Button>
     {!['won','lost'].includes(x.stage)&&<><Button variant="secondary" onClick={()=>setAsk({kind:'deal',deal:x})}>Изменить</Button><Button variant="secondary" onClick={()=>setAsk({kind:'lost',deal:x})}>Проиграна</Button></>}

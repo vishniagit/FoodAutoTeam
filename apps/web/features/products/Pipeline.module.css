@@ -10,7 +10,7 @@
 .checks{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:4px 16px;}
 .checks li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:0 6px;font-size:13px;}
 .checks li span{grid-row:span 2;color:var(--fat-muted);}
-.checks li[data-done=true] span{color:#1b6236;}
+.checks li[data-done=true] span{color:var(--ds-success);}
 .checks li a{color:var(--fat-primary);text-decoration:underline;}
 .checks li small{grid-column:2;color:var(--fat-muted);font-size:12px;}
 .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;}

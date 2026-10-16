@@ -7,6 +7,7 @@ import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '.
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from './SupplierPayments.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Period={key:string;provider:'wb'|'ozon';channel:string;since:string;until:string;amount:string;report_amount:string;complete:boolean;without:string[];received:string;difference:string;
  state:'waiting'|'matched'|'accepted'|'mismatch'|'partial';state_name:string;task:boolean;receipts:{on:string;amount:string;bank_account:string;document:string}[]};
 type Data={items:Period[];summary:{waiting:number;mismatch:number;expected_open:string};banks:string[];today:string;can:{write:boolean}};
@@ -21,14 +22,14 @@ export function waited(until:string,today:string){return Math.max(0,Math.round((
 export function PayoutRegister(){const client=useQueryClient();const [view,setView]=useState('open');const [ask,setAsk]=useState<Period|null>(null);
  const query=useQuery({queryKey:['payout-register'],queryFn:()=>api<Data>('/v2/finance/payouts/register')});
  const header=<EntityHeader title="Сверка выплат" description="Сколько площадки должны были перечислить за период и сколько пришло на счёт" action={<Link className="fat-button fat-button-secondary" href="/finance/payouts">Выплаты по отчётам</Link>}/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;
  const groups:[string,string,(p:Period)=>boolean][]=[['open','Ждём деньги',p=>p.state==='waiting'||p.state==='partial'],['mismatch','Расхождения',p=>p.state==='mismatch'],['done','Сверены',p=>p.state==='matched'||p.state==='accepted'],['all','Все',()=>true]];
  const shown=d.items.filter(groups.find(g=>g[0]===view)![2]);
- return <>{header}
+ return <>{header}<SectionTabs/>
   <div className={own.tiles}><article data-warn={s.waiting>0}><span>Периодов ждём</span><strong>{s.waiting}</strong></article><article><span>Ещё должно прийти</span><strong>{rub(s.expected_open)}</strong></article><article data-bad={s.mismatch>0}><span>Расхождений</span><strong>{s.mismatch}</strong></article></div>
-  <div className="fat-chips" role="group" aria-label="Периоды">{groups.map(([k,label,f])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
+  <div className="fat-chips" role="group" aria-label="Периоды">{groups.map(([k,label,f])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
   <p className="fat-muted">Ozon платит дважды в месяц, WB — раз в неделю. Ожидаемая сумма взята из отчётов площадок; у WB в ней нет логистики, хранения и штрафов, поэтому на счёт обычно приходит меньше. Когда деньги пришли, внесите их по выписке банка и решите, что делать с разницей.</p>
   {shown.length?<ul className={list.list}>{shown.map(p=><li key={p.key} className={list.item}><div className={list.body}>
    <div className={list.head}><Badge tone={p.provider==='wb'?'wb':'ozon'}>{p.channel}</Badge><strong>{day(p.since)} — {day(p.until)}</strong><Badge tone={TONE[p.state]}>{p.state_name}</Badge></div>
@@ -36,7 +37,7 @@ export function PayoutRegister(){const client=useQueryClient();const [view,setVi
     {p.state==='waiting'&&<span>Период закончился {waited(p.until,d.today)} дн. назад</span>}</small>
    {p.receipts.length>0&&<><small className={own.counts}>Пришло <b>{rub(p.received)}</b>{Number(p.difference)!==0&&<> · разница <b className={Number(p.difference)<0?own.bad:undefined}>{rub(p.difference)}</b></>}</small>
     <ul className={styles.history}>{p.receipts.map((r,i)=><li key={i}>{day(r.on)} · {rub(r.amount)} · {r.bank_account} · {r.document}</li>)}</ul></>}
-   {p.state==='mismatch'&&<p className={list.next}>Дальше: разобраться с площадкой — <Link href="/tasks">задача финансисту</Link></p>}
+   {p.state==='mismatch'&&<p className={list.next}>Дальше: разобраться с площадкой — <Link className="fat-link" href="/tasks">задача финансисту</Link></p>}
   </div><div className={list.actions}>{d.can.write&&(p.state==='waiting'||p.state==='partial')&&<Button onClick={()=>setAsk(p)}>Пришли деньги</Button>}</div></li>)}</ul>
    :<EmptyState title={d.items.length?'Здесь пусто':'Закрытых периодов нет'} description="Периоды появляются, когда загружены отчёты площадок и период выплаты закончился."/>}
   <Dialog open={!!ask} onOpenChange={o=>{if(!o)setAsk(null);}} title="Пришли деньги">{ask&&<Received p={ask} banks={d.banks} today={d.today} done={()=>{setAsk(null);void client.invalidateQueries({queryKey:['payout-register']});}}/>}</Dialog>

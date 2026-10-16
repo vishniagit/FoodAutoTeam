@@ -7,6 +7,7 @@ import {useSession} from '../workspace/AppShell';
 import {Badge,Button,Dialog,EntityHeader,ErrorState,Skeleton} from '../../ui';
 import styles from './System.module.css';
 import {Cleanup,Speed} from './SystemExtras';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Settings={version:number;batch_size:number;max_attempts:number;max_requeues:number;retry_seconds:number;retry_cap_seconds:number;heartbeat_stale_seconds:number};
 type Cycle={id:string;started_at:string;finished_at:string|null;status:string;error_code:string;summary:Record<string,number>};
 type Dead={id:string;event_id:string;event_type:string;attempts:number;total_attempts:number;error_code:string|null;requeues:number;version:number};
@@ -30,12 +31,12 @@ const time=(x:string)=>new Date(x.endsWith('Z')||x.includes('+')?x:x+'Z').toLoca
 export function System(){const user=useSession();const client=useQueryClient();const write=user.permissions.includes('automation.write');const [retry,setRetry]=useState<Dead|null>(null);const [saved,setSaved]=useState(false);
  const query=useQuery({queryKey:['queue-health'],queryFn:()=>api<Health>('/queue-health'),refetchInterval:30000});
  const header=<EntityHeader title="Система" description="Работает ли фоновая обработка: напоминания, задачи по событиям, пересчёты"/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const h=query.data,v=verdict(h),o=h.outbox;
- return <>{header}
+ return <>{header}<SectionTabs/>
   <section className={styles.verdict} data-tone={v.tone} aria-live="polite"><Badge tone={v.tone}>{v.tone==='success'?'В порядке':v.tone==='warning'?'Внимание':'Нужно действие'}</Badge><h2>{v.title}</h2><p>{v.text}</p>
-   <small>Проверено {time(h.as_of)} · обновляется каждые 30 секунд · <button className={styles.link} onClick={()=>void query.refetch()}>обновить сейчас</button></small></section>
+   <small>Проверено {time(h.as_of)} · обновляется каждые 30 секунд · <button className={"fat-link-button "+(styles.link)} onClick={()=>void query.refetch()}>обновить сейчас</button></small></section>
   <dl className={styles.numbers}><div><dt>В очереди</dt><dd>{o.pending}</dd></div><div><dt>Самому старому</dt><dd>{o.oldest_age_seconds===null?'—':ago(o.oldest_age_seconds).replace(' назад','')}</dd></div><div><dt>Повторяются</dt><dd>{o.retry}</dd></div><div><dt>Не обработаны</dt><dd>{o.dead}</dd></div></dl>
   {o.dead_letters.length>0&&<section className={styles.panel}><h2>Не обработанные события</h2><p className="fat-muted">Событие остановлено после {h.settings.max_attempts} попыток. Сначала исправьте причину (данные, настройки), потом отправьте на повтор — иначе оно снова упадёт.</p>
    <ul className={styles.dead}>{o.dead_letters.map(d=><li key={d.id}><div><b>{d.event_type}</b><small>{ERRORS[d.error_code??'']??d.error_code??'причина не записана'} · попыток {d.total_attempts}{d.requeues?` · повторов вручную ${d.requeues}`:''}</small></div>
@@ -46,7 +47,7 @@ export function System(){const user=useSession();const client=useQueryClient();c
    {Object.keys(o.by_type).length>0&&<details><summary>В очереди по типам</summary><ul className={styles.types}>{Object.entries(o.by_type).map(([k,n])=><li key={k}><code>{k}</code> · {n}</li>)}</ul></details>}</section>
   <Speed/>
   <Cleanup write={write}/>
-  <p className="fat-muted">Загрузка данных с площадок — в <Link href="/settings/integrations">Подключениях</Link>.</p>
+  <p className="fat-muted">Загрузка данных с площадок — в <Link className="fat-link" href="/settings/integrations">Подключениях</Link>.</p>
   {write&&<details className={styles.panel}><summary>Настройки обработки</summary><SettingsForm key={h.settings.version} value={h.settings} edit={()=>setSaved(false)} done={async()=>{await client.invalidateQueries({queryKey:['queue-health']});setSaved(true);}}/>{saved&&<p role="status" className={styles.saved}>Настройки сохранены</p>}</details>}
   <Dialog open={!!retry} onOpenChange={x=>{if(!x)setRetry(null);}} title="Повторить событие">{retry&&<RetryForm dead={retry} done={()=>{setRetry(null);void client.invalidateQueries({queryKey:['queue-health']});}}/>}</Dialog>
  </>;}

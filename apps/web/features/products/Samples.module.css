@@ -1,6 +1,6 @@
 .scope{margin:0 0 4px;font-size:14px;}
 .scope a{color:var(--fat-primary);text-decoration:underline;}
-.late{color:#a12a2a;font-weight:600;}
+.late{color:var(--ds-danger);font-weight:600;}
 .line{margin:0;font-size:13px;}
 .scores summary{cursor:pointer;font-size:13px;color:var(--fat-primary);}
 .scores ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;max-width:560px;}

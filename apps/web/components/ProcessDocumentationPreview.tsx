@@ -33,12 +33,12 @@ function PreviewSession({user,identity,number}:{user:User;identity:string;number
  const rows=document?.traceability.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE)||[];
  return <section aria-label="Описание и RACI процесса" className="panel">
   <h4>Черновик описания и RACI</h4><p className="panel-note">Снимок выбранной версии {number}. Не принят компанией и не запускает процесс. R — только явная роль дорожки; A/C/I не назначены.</p>
-  <button className="secondary" type="button" disabled={busy} onClick={open}>{busy?'Загрузка описания…':document?'Обновить описание версии':'Показать описание версии'}</button>
+  <button className="fat-button fat-button-secondary secondary" type="button" disabled={busy} onClick={open}>{busy?'Загрузка описания…':document?'Обновить описание версии':'Показать описание версии'}</button>
   {error&&<p className="error" role="alert">{error}</p>}
   {document&&<>
    <p>Версия источника: {document.number} · создана {document.created_at} · статус: черновик.</p>
    <details><summary>Версия и контрольные суммы источника</summary><p>ID версии: {document.version_id}</p><p>SHA-256 XML: {document.source_sha256}</p><p>SHA-256 описания: {document.document_hash}</p></details>
-   <p><a className="secondary" href={`/api${endpoint}/markdown`} download="process-draft.md">Скачать черновик Markdown</a></p>
+   <p><a className="fat-button fat-button-secondary secondary" href={`/api${endpoint}/markdown`} download="process-draft.md">Скачать черновик Markdown</a></p>
    <p className="panel-note">Семейство промпта и его сохранённая версия не являются ID неизменяемой версии промпта. Условия шлюзов и эскалации не интерпретируются.</p>
    <div className="table-scroll"><AdaptiveTable mobileLayout="table"><caption>Связи шагов и черновик RACI</caption><thead><tr><th>Шаг</th><th>Тип</th><th>Дорожка</th><th>R</th><th>A / C / I</th><th>Тип задачи</th><th>Семейство промпта</th></tr></thead><tbody>{rows.map(row=><tr key={row.node_id}>
     <td>{row.name||row.node_id}<details><summary>ID шага</summary>{row.node_id}</details></td><td>{row.kind}</td><td>{row.lanes.map(lane=>lane.name||lane.id).join('; ')||'Нет дорожки'}</td>
@@ -46,7 +46,7 @@ function PreviewSession({user,identity,number}:{user:User;identity:string;number
     <td>{row.prompt_family_id?`${row.prompt_family_id} · версия семейства ${row.prompt_family_version}`:'Нет связи'}</td>
    </tr>)}</tbody></AdaptiveTable></div>
    {document.traceability.length===0&&<p>В сохранённой версии нет шагов.</p>}
-   <div className="toolbar"><button className="secondary" type="button" disabled={page===0} onClick={()=>setPage(value=>value-1)}>Предыдущие шаги</button><span>Шаги {document.traceability.length?`${page*PAGE_SIZE+1}–${Math.min((page+1)*PAGE_SIZE,document.traceability.length)}`:'0'} из {document.traceability.length}</span><button className="secondary" type="button" disabled={(page+1)*PAGE_SIZE>=document.traceability.length} onClick={()=>setPage(value=>value+1)}>Следующие шаги</button></div>
+   <div className="toolbar"><button className="fat-button fat-button-secondary secondary" type="button" disabled={page===0} onClick={()=>setPage(value=>value-1)}>Предыдущие шаги</button><span>Шаги {document.traceability.length?`${page*PAGE_SIZE+1}–${Math.min((page+1)*PAGE_SIZE,document.traceability.length)}`:'0'} из {document.traceability.length}</span><button className="fat-button fat-button-secondary secondary" type="button" disabled={(page+1)*PAGE_SIZE>=document.traceability.length} onClick={()=>setPage(value=>value+1)}>Следующие шаги</button></div>
    <details><summary>Замечания сохранённого снимка ({document.issues.length})</summary>{document.issues.length?<ul>{document.issues.slice(0,25).map((issue,index)=><li key={index}>{issue.code}: {issue.id||issue.kind||'без ID'}</li>)}</ul>:<p>Замечания parser отсутствуют; это не подтверждает полноту процесса.</p>}{document.issues.length>25&&<p>Первые 25 замечаний; полный список в Markdown.</p>}</details>
    <details><summary>Сохранённые потоки ({document.flows.length})</summary><ul>{document.flows.slice(0,25).map(flow=><li key={flow.id}>{flow.name||flow.id}: {flow.source} → {flow.target}</li>)}</ul>{document.flows.length>25&&<p>Первые 25 потоков; полный список в Markdown.</p>}</details>
   </>}

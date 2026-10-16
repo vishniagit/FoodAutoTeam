@@ -1,0 +1,16 @@
+[Unit]
+Description=Slim Team public API (shared local data)
+After=network.target
+
+[Service]
+WorkingDirectory=/home/vishnia/Foodautoteam
+EnvironmentFile=-/home/vishnia/Foodautoteam/.env.marketplaces
+EnvironmentFile=-/home/vishnia/Foodautoteam/.env.design
+EnvironmentFile=/home/vishnia/Foodautoteam/.tools/public-demo/demo.env
+ExecStart=/home/vishnia/Foodautoteam/.venv/bin/python -m uvicorn apps.api.main:app --host 127.0.0.1 --port 8766 --no-proxy-headers --no-access-log
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=default.target

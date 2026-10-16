@@ -1,0 +1,40 @@
+"""Own warehouse stock snapshots from 1C: one snapshot per load, rows per warehouse and article."""
+from datetime import date, datetime
+from decimal import Decimal
+from sqlalchemy import JSON, Date, DateTime, Index, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column
+from .models import Base, Entity
+
+
+class WarehouseStockSnapshot(Entity, Base):
+    __tablename__ = 'warehouse_stock_snapshots'
+    __table_args__ = (Index('ix_warehouse_stock_snapshots_tenant_as_of', 'tenant_id', 'as_of'),)
+    as_of: Mapped[date] = mapped_column(Date)
+    source: Mapped[str] = mapped_column(String(20))
+    filename: Mapped[str] = mapped_column(String(255), default='')
+    payload_hash: Mapped[str] = mapped_column(String(64))
+    row_count: Mapped[int] = mapped_column(Integer)
+    total: Mapped[Decimal] = mapped_column(Numeric(18, 3))
+    author: Mapped[str] = mapped_column(String(200))
+    summary: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class WarehouseStockRow(Entity, Base):
+    __tablename__ = 'warehouse_stock_rows'
+    snapshot_id: Mapped[str] = mapped_column(String, index=True)
+    warehouse: Mapped[str] = mapped_column(String(200))
+    code: Mapped[str] = mapped_column(String(64))
+    name: Mapped[str] = mapped_column(String(500), default='')
+    quantity: Mapped[Decimal] = mapped_column(Numeric(18, 3))
+
+
+class IntegrationKey(Entity, Base):
+    """A key an outside system (1C) sends in X-Integration-Key. Only its SHA-256 is kept; one active key per system."""
+    __tablename__ = 'integration_keys'
+    __table_args__ = (UniqueConstraint('key_hash'),)
+    system: Mapped[str] = mapped_column(String(40))
+    key_hash: Mapped[str] = mapped_column(String(64))
+    prefix: Mapped[str] = mapped_column(String(12))
+    created_by: Mapped[str] = mapped_column(String(200))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

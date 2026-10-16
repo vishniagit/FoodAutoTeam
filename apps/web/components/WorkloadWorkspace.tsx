@@ -29,9 +29,9 @@ function WorkloadSession({user,latestUser}:{user:User;latestUser:MutableRefObjec
  useLayoutEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  const current=()=>alive.current&&latestUser.current===user&&scopeOf(user)===scope&&canRead(user);
  return <div className="workload-workspace">
-  <div className="workload-toolbar"><label>Период завершений<select value={days} onChange={e=>{if(current())setDays(Number(e.target.value));}}><option value={7}>7 дней</option><option value={30}>30 дней</option><option value={90}>90 дней</option></select></label><button className="secondary" onClick={()=>{if(current())setRevision(value=>value+1);}}>Обновить нагрузку</button></div>
+  <div className="workload-toolbar"><label>Период завершений<select value={days} onChange={e=>{if(current())setDays(Number(e.target.value));}}><option value={7}>7 дней</option><option value={30}>30 дней</option><option value={90}>90 дней</option></select></label><button className="fat-button fat-button-secondary secondary" onClick={()=>{if(current())setRevision(value=>value+1);}}>Обновить нагрузку</button></div>
   <SummaryView key={'summary:'+days+':'+revision} path={'/workload/summary?days='+days} current={current}/>
-  <section className="panel"><div className="panel-heading"><h2>Распределение нагрузки</h2></div><div className="tabs" role="group" aria-label="Группировка нагрузки">{[['person','По исполнителям'],['role','По ролям'],['type','По типам']].map(([value,label])=><button key={value} aria-pressed={group===value} className={group===value?'active':''} onClick={()=>{if(current())setGroup(value);}}>{label}</button>)}</div>
+  <section className="panel"><div className="panel-heading"><h2>Распределение нагрузки</h2></div><div className="tabs" role="group" aria-label="Группировка нагрузки">{[['person','По исполнителям'],['role','По ролям'],['type','По типам']].map(([value,label])=><button key={value} aria-pressed={group===value} className={`fat-control ${group===value?'active':''}`} onClick={()=>{if(current())setGroup(value);}}>{label}</button>)}</div>
    <GroupsView key={'groups:'+group+':'+days+':'+revision} group={group} days={days} current={current}/>
   </section>
   <section className="panel"><div className="panel-heading"><h2>Просроченные задачи</h2></div><OverdueView key={'overdue:'+days+':'+revision} days={days} current={current}/></section>
@@ -46,7 +46,7 @@ function useRead<T>(path:string,current:()=>boolean){
  useLayoutEffect(()=>{let active=true;api<T>(path).then(value=>{if(active&&latest.current())setState({path,retry,value,error:'',loading:false});}).catch(error=>{if(active&&latest.current())setState({path,retry,value:null,error:message(error),loading:false});});return()=>{active=false;};},[path,retry]);
  return {...state,retry:()=>{if(latest.current())setRetry(value=>value+1);}};
 }
-function ReadState({loading,error,retry}:{loading:boolean;error:string;retry:()=>void}){return <>{loading&&<p role="status">Загрузка нагрузки…</p>}{error&&<div role="alert" className="error">{error}<button className="secondary" onClick={retry}>Повторить загрузку</button></div>}</>;}
+function ReadState({loading,error,retry}:{loading:boolean;error:string;retry:()=>void}){return <>{loading&&<p role="status">Загрузка нагрузки…</p>}{error&&<div role="alert" className="error">{error}<button className="fat-button fat-button-secondary secondary" onClick={retry}>Повторить загрузку</button></div>}</>;}
 function SummaryView({path,current}:{path:string;current:()=>boolean}){
  const read=useRead<Summary>(path,current),report=read.value;
  return <><ReadState {...read}/>{report&&!read.loading&&<>
@@ -61,7 +61,7 @@ function usePage<T>(base:string,current:()=>boolean){
  useEffect(()=>{if(!read.loading)navigating.current=false;},[read.loading,read.value,read.error]);
  return {...read,next:()=>{if(current()&&!navigating.current&&!read.loading&&read.value?.next_cursor){navigating.current=true;setHistory(values=>[...values,cursor].slice(-20));setCursor(read.value.next_cursor);}},previous:()=>{if(current()&&!navigating.current&&!read.loading&&history.length){navigating.current=true;setCursor(history.at(-1)??null);setHistory(values=>values.slice(0,-1));}},canPrevious:history.length>0};
 }
-function Pager({read,label}:{read:ReturnType<typeof usePage>;label:string}){return <><p>Показано {read.value?.items.length??0} записей на странице · до25. Это не общий размер списка. Срез: {read.value?date(read.value.as_of):'неизвестен'}.</p><div className="workload-toolbar"><button className="secondary" disabled={read.loading||!read.canPrevious} onClick={read.previous}>Предыдущая страница {label}</button><button className="secondary" disabled={read.loading||!read.value?.has_more} onClick={read.next}>Следующая страница {label}</button></div></>;}
+function Pager({read,label}:{read:ReturnType<typeof usePage>;label:string}){return <><p>Показано {read.value?.items.length??0} записей на странице · до25. Это не общий размер списка. Срез: {read.value?date(read.value.as_of):'неизвестен'}.</p><div className="workload-toolbar"><button className="fat-button fat-button-secondary secondary" disabled={read.loading||!read.canPrevious} onClick={read.previous}>Предыдущая страница {label}</button><button className="fat-button fat-button-secondary secondary" disabled={read.loading||!read.value?.has_more} onClick={read.next}>Следующая страница {label}</button></div></>;}
 function GroupsView({group,days,current}:{group:string;days:number;current:()=>boolean}){
  const read=usePage<Group>('/workload/groups-page?limit=25&group='+group+'&days='+days,current);
  const label=(row:Group)=>group==='role'?roleNames[row.label]||row.label:group==='type'?sources[row.label]||row.label:row.label+(row.active_employee===false?' · неактивен':'');

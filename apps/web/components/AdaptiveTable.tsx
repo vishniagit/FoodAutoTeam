@@ -15,7 +15,7 @@ export function AdaptiveTable({children,className,mobileLayout='cards',...props}
   setSimple(valid);
  },[children]);
  return <div className="adaptive-records" data-layout={simple?layout:'table'}>
-  {simple&&<div className="adaptive-records-switch" role="group" aria-label="Вид списка"><button type="button" aria-pressed={layout==='cards'} aria-controls={id} onClick={()=>setLayout('cards')}>Карточки</button><button type="button" aria-pressed={layout==='table'} aria-controls={id} onClick={()=>setLayout('table')}>Таблица</button></div>}
+  {simple&&<div className="adaptive-records-switch" role="group" aria-label="Вид списка"><button className="fat-control" type="button" aria-pressed={layout==='cards'} aria-controls={id} onClick={()=>setLayout('cards')}>Карточки</button><button className="fat-control" type="button" aria-pressed={layout==='table'} aria-controls={id} onClick={()=>setLayout('table')}>Таблица</button></div>}
   <div className="adaptive-records-scroll" tabIndex={simple&&layout==='cards'?undefined:0} role="region" aria-label="Данные списка"><table {...props} ref={ref} id={id} className={['adaptive-record-table',className].filter(Boolean).join(' ')}>{children}</table></div>
  </div>;
 }

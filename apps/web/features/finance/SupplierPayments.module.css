@@ -3,22 +3,22 @@
 .tiles span{font-size:12px;color:var(--fat-muted);}
 .tiles strong{font-size:20px;}
 .tiles article[data-bad=true]{border-color:#e7b4ad;background:#fdf3f1;}
-.tiles article[data-bad=true] strong{color:#a3261c;}
-.tiles article[data-warn=true] strong{color:#7a4a00;}
+.tiles article[data-bad=true] strong{color:var(--ds-danger);}
+.tiles article[data-warn=true] strong{color:var(--ds-warning);}
 .bar{height:8px;border-radius:999px;background:var(--fat-border);overflow:hidden;max-width:420px;}
-.bar span{display:block;height:100%;background:#2f8a52;border-radius:999px;}
+.bar span{display:block;height:100%;background:var(--ds-success);border-radius:999px;}
 .stages{margin:2px 0 0;padding-left:20px;display:grid;gap:4px;font-size:13px;}
 .stages small{display:block;color:var(--fat-muted);font-size:12px;}
-.stages li[data-state=paid] small{color:#1b6236;}
-.stages li[data-late=true] small{color:#a3261c;font-weight:600;}
-.warn{margin:0;padding:8px 12px;border-radius:10px;background:#fdf1dc;color:#7a4a00;font-size:13px;}
+.stages li[data-state=paid] small{color:var(--ds-success);}
+.stages li[data-late=true] small{color:var(--ds-danger);font-weight:600;}
+.warn{margin:0;padding:8px 12px;border-radius:10px;background:var(--ds-warning-soft);color:var(--ds-warning);font-size:13px;}
 .edit{margin:0;padding:0;list-style:none;display:grid;gap:8px;}
 .edit li{display:grid;grid-template-columns:minmax(0,1fr) 150px 130px 32px;gap:6px;align-items:center;}
 .remove{width:32px;height:32px;border-radius:50%;border:1px solid var(--fat-border);background:var(--fat-panel);cursor:pointer;font-size:16px;color:var(--fat-muted);}
 .remove:disabled{opacity:.4;cursor:default;}
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;}
-.ok{color:#1b6236;font-size:13px;}
-.bad{color:#a3261c;font-size:13px;font-weight:600;}
+.ok{color:var(--ds-success);font-size:13px;}
+.bad{color:var(--ds-danger);font-size:13px;font-weight:600;}
 @media(max-width:600px){.edit li{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px;}.edit li input:first-child{grid-column:1/-1;}}
 .counts{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--fat-muted);font-size:13px;}
 .counts b{color:var(--fat-text);font-weight:600;}

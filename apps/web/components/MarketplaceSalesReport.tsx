@@ -105,7 +105,7 @@ export function MarketplaceSalesReport({user,initialPeriod,onPeriod}:{user:User;
     <div className={styles.platforms} role="tablist" aria-label="Площадки отчёта">
       {providers.map((item,index)=>{
         const saved=data?.sources.find(value=>value.provider===item)?.report;
-        return <button key={item} type="button" role="tab" id={'report-tab-'+item} aria-selected={provider===item} aria-controls={'report-panel-'+item} tabIndex={provider===item?0:-1} className={styles.platformTab} onClick={()=>setProvider(item)} onKeyDown={event=>{
+        return <button key={item} type="button" role="tab" id={'report-tab-'+item} aria-selected={provider===item} aria-controls={'report-panel-'+item} tabIndex={provider===item?0:-1} className={"fat-control "+(styles.platformTab)} onClick={()=>setProvider(item)} onKeyDown={event=>{
           if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
           event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?1:(index+1)%2;
           setProvider(providers[next]);document.getElementById('report-tab-'+providers[next])?.focus();
@@ -117,7 +117,7 @@ export function MarketplaceSalesReport({user,initialPeriod,onPeriod}:{user:User;
     </div>
 
     <PeriodForm key={since+'|'+until} since={since} until={until} today={today} disabled={running} onApply={applyPeriod}/>
-    {error&&<div className={styles.error} role="alert"><Info size={18}/>{error}<button type="button" onClick={()=>setRevision(n=>n+1)}>Повторить</button></div>}
+    {error&&<div className={styles.error} role="alert"><Info size={18}/>{error}<button className="fat-button fat-button-secondary" type="button" onClick={()=>setRevision(n=>n+1)}>Повторить</button></div>}
     {running&&<div className={styles.notice} role="status">{waiting?<Clock size={17}/>:<RefreshCw size={17} className={styles.spinning}/>}<span><strong>{waiting?'Ожидаем следующего запроса':'Обновляем отчёт'}</strong>{waiting&&job?.next_attempt_at?`Продолжим автоматически после ${new Date(job.next_attempt_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})} мск, ${shortDay(todayAt(Date.parse(job.next_attempt_at)))}. Осталось ${Math.max(1,Math.ceil((Date.parse(job.next_attempt_at)-clock)/60000))} мин. Сохранено страниц: ${job.pages??0}.`:`${job?.progress||'Запускаем загрузку'} · Загрузка продолжается в фоне; приложение можно закрыть.`}</span></div>}
     {job&&!running&&<div className={styles.notice} role="status"><Info size={17}/><span>{job.status==='done'?'Данные обновлены.':job.status==='partial'?'Обновлена часть данных.':'Обновление не завершено.'}</span></div>}
 
@@ -126,8 +126,8 @@ export function MarketplaceSalesReport({user,initialPeriod,onPeriod}:{user:User;
         <div className={styles.sourceNote}><span className={styles.realBadge}><i/>Реальные данные {names[item]}</span><span>{report?'Сохранённый отчёт · '+periodText(report.since,report.until):'Данные за период ещё не загружены'}</span></div><div className={styles.sheetHeading}>
           <div className={styles.sheetTitle}><Brand provider={item} small/><div><h2>{names[item]}</h2><p>{item==='wb'?'По дате продажи и возврата':'По дате товарного начисления'} · До комиссий и удержаний</p></div></div>
           <div className={styles.actions}>
-            {canSync&&<button type="button" className={styles.outlineButton} disabled={running||loading||!valid||!source?.configured||cooldown} onClick={()=>void sync(item)}><RefreshCw size={15}/>Обновить {names[item]}</button>}
-            {report&&<a className={styles.solidButton} href={'/api/marketplace-reports/csv?'+new URLSearchParams({since,until,provider:item})}><Download size={16}/>Скачать CSV</a>}
+            {canSync&&<button type="button" className={`fat-button fat-button-secondary ${styles.outlineButton}`} disabled={running||loading||!valid||!source?.configured||cooldown} onClick={()=>void sync(item)}><RefreshCw size={15}/>Обновить {names[item]}</button>}
+            {report&&<a className={`fat-button fat-button-primary ${styles.solidButton}`} href={'/api/marketplace-reports/csv?'+new URLSearchParams({since,until,provider:item})}><Download size={16}/>Скачать CSV</a>}
           </div>
         </div>
         {!loading&&source&&!source.configured&&<div className={styles.error} role="alert"><Info size={18}/>Ключ API не заполнен на сервере.</div>}
@@ -145,11 +145,11 @@ function PeriodForm({since,until,today,disabled,onApply}:{since:string;until:str
   const valid=validPeriod(start,end,today);
   const presets=[{label:'Сегодня',start:today,end:today},{label:'Вчера',start:shiftDay(today,-1),end:shiftDay(today,-1)},{label:'7 дней',start:shiftDay(today,-6),end:today},{label:'30 дней',start:shiftDay(today,-29),end:today}];
   return <form className={styles.periodForm} onSubmit={event=>{event.preventDefault();if(valid)onApply(start,end);}} aria-label="Форма периода отчёта">
-    <div className={styles.periodTop}><span className={styles.formLabel}><CalendarDays size={16}/>Период отчёта</span><div className={styles.presets} aria-label="Быстрый выбор периода">{presets.map(preset=><button key={preset.label} type="button" disabled={disabled} aria-pressed={start===preset.start&&end===preset.end} onClick={()=>{setStart(preset.start);setEnd(preset.end);onApply(preset.start,preset.end);}}>{preset.label}</button>)}</div></div>
+    <div className={styles.periodTop}><span className={styles.formLabel}><CalendarDays size={16}/>Период отчёта</span><div className={styles.presets} aria-label="Быстрый выбор периода">{presets.map(preset=><button className="fat-control" key={preset.label} type="button" disabled={disabled} aria-pressed={start===preset.start&&end===preset.end} onClick={()=>{setStart(preset.start);setEnd(preset.end);onApply(preset.start,preset.end);}}>{preset.label}</button>)}</div></div>
     <fieldset className={styles.dateFields}><legend>Начало и конец периода</legend>
       <label>Дата начала<input type="date" aria-label="Начало периода продаж" value={start} max={today} disabled={disabled} onChange={event=>setStart(event.target.value)} required/></label>
       <label>Дата окончания<input type="date" aria-label="Конец периода продаж" value={end} min={start} max={today} disabled={disabled} onChange={event=>setEnd(event.target.value)} required/></label>
-      <button type="submit" className={styles.solidButton} disabled={disabled||!valid}>Показать отчёт<ArrowRight size={16}/></button>
+      <button type="submit" className={`fat-button fat-button-primary ${styles.solidButton}`} disabled={disabled||!valid}>Показать отчёт<ArrowRight size={16}/></button>
       <span className={styles.periodHint}>Период до 31 дня.<br/>Выбор периода не запускает новую загрузку.</span>
     </fieldset>
     {!valid&&<p className={styles.validation} role="alert">Выберите период от 1 до 31 дня, без будущих дат.</p>}
@@ -204,7 +204,7 @@ function DailyChart({report}:{report:Report}) {
   const tickEvery=Math.max(1,Math.ceil(days.length/(width<440?4:7)));
   const chartValue=(value:number)=>metric==='money'?rub(value):number(value)+' шт.';
   return <article className={styles.chartCard}>
-    <div className={styles.cardHeading}><div><h3>Динамика продаж</h3><p>{periodText(report.since,report.until)} · По дням</p></div><div className={styles.metricSwitch} aria-label="Показатель графика"><button type="button" aria-pressed={metric==='money'} onClick={()=>setMetric('money')} aria-label="Суммы на графике">₽</button><button type="button" aria-pressed={metric==='quantity'} onClick={()=>setMetric('quantity')} aria-label="Количество на графике">шт.</button></div></div>
+    <div className={styles.cardHeading}><div><h3>Динамика продаж</h3><p>{periodText(report.since,report.until)} · По дням</p></div><div className={styles.metricSwitch} aria-label="Показатель графика"><button className="fat-control" type="button" aria-pressed={metric==='money'} onClick={()=>setMetric('money')} aria-label="Суммы на графике">₽</button><button className="fat-control" type="button" aria-pressed={metric==='quantity'} onClick={()=>setMetric('quantity')} aria-label="Количество на графике">шт.</button></div></div>
     <div className={styles.legend}><span><i/>Продажи</span><span><i/>Возвраты</span><small>{metric==='money'?'Рубли':'Товары, шт.'}</small></div>
     {report.daily.length?<>
       <div className={styles.chartCanvas} ref={container}>
@@ -252,7 +252,7 @@ function DetailsTable({report}:{report:Report}) {
   const rows=view==='days'?report.daily:products;
   const selected=rows.slice(page*20,(page+1)*20);
   return <section className={styles.tableCard} aria-label="Расшифровка отчёта">
-    <div className={styles.tableHeading}><div><h3>Расшифровка</h3><p>{view==='products'?`${number(rows.length)} товаров`:`${number(rows.length)} дней с операциями`} · {periodText(report.since,report.until)}</p></div><div className={styles.tableTabs}><button type="button" aria-pressed={view==='products'} onClick={()=>{setView('products');setPage(0);}}>По товарам</button><button type="button" aria-pressed={view==='days'} onClick={()=>{setView('days');setPage(0);}}>По дням</button></div></div>
+    <div className={styles.tableHeading}><div><h3>Расшифровка</h3><p>{view==='products'?`${number(rows.length)} товаров`:`${number(rows.length)} дней с операциями`} · {periodText(report.since,report.until)}</p></div><div className={styles.tableTabs}><button className="fat-control" type="button" aria-pressed={view==='products'} onClick={()=>{setView('products');setPage(0);}}>По товарам</button><button className="fat-control" type="button" aria-pressed={view==='days'} onClick={()=>{setView('days');setPage(0);}}>По дням</button></div></div>
     {view==='products'&&<form className={styles.tableFilters} onSubmit={event=>event.preventDefault()} aria-label="Фильтры товаров">
       <label className={styles.search} htmlFor={searchId}><Search size={17}/><input id={searchId} type="search" aria-label="Поиск товара в отчёте" placeholder="Артикул, название или SKU" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/></label>
       <label className={styles.sort}>Сортировка<select aria-label="Сортировка товаров отчёта" value={sort} onChange={event=>{setSort(event.target.value);setPage(0);}}><option value="net">По выручке после возвратов</option><option value="sales">По сумме продаж</option><option value="quantity">По количеству продаж</option></select></label>
@@ -262,6 +262,6 @@ function DetailsTable({report}:{report:Report}) {
       <td>{number(row.sales_quantity)}</td><td>{rub(row.sales_amount)}</td><td>{number(row.returns_quantity)}</td><td>{rub(row.returns_amount)}</td><td className={styles.netCell}>{rub(row.net_amount)}</td>
     </tr>)}</tbody></AdaptiveTable></div>
     {!rows.length&&<p className={styles.tableEmpty}>{query&&view==='products'?'Товары не найдены. Попробуйте другой артикул или название.':'За этот период операций нет.'}</p>}
-    <div className={styles.tableFooter}><span>{rows.length?`${page*20+1}–${Math.min((page+1)*20,rows.length)} из ${number(rows.length)}`:'0 записей'}</span><div><button type="button" aria-label="Предыдущая страница отчёта" disabled={page===0} onClick={()=>setPage(value=>value-1)}><ChevronLeft size={16}/></button><span>Страница {page+1} из {Math.max(1,Math.ceil(rows.length/20))}</span><button type="button" aria-label="Следующая страница отчёта" disabled={(page+1)*20>=rows.length} onClick={()=>setPage(value=>value+1)}><ChevronRight size={16}/></button></div></div>
+    <div className={styles.tableFooter}><span>{rows.length?`${page*20+1}–${Math.min((page+1)*20,rows.length)} из ${number(rows.length)}`:'0 записей'}</span><div><button className="fat-icon-button" type="button" aria-label="Предыдущая страница отчёта" disabled={page===0} onClick={()=>setPage(value=>value-1)}><ChevronLeft size={16}/></button><span>Страница {page+1} из {Math.max(1,Math.ceil(rows.length/20))}</span><button className="fat-icon-button" type="button" aria-label="Следующая страница отчёта" disabled={(page+1)*20>=rows.length} onClick={()=>setPage(value=>value+1)}><ChevronRight size={16}/></button></div></div>
   </section>;
 }

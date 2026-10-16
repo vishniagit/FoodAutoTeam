@@ -6,6 +6,7 @@ import {api} from '../../lib/api';
 import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import list from '../products/Pipeline.module.css';
 import styles from './Suppliers.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Quote={id:string;sku_id:string;sku_name:string;sku_code:string;quantity:number;unit_price:string;currency:string;unit_rub:string|null;total_rub:string;rate_date:string;source:string};
 type Supplier={id:string;name:string;country:string;language:string;lead_days:number;moq:number;pack_size:number;status:string;status_label:string;version:number;next:string;
  moves:{status:string;label:string}[];quality:string|null;received:number;quotes:Quote[];samples:{open:number;accepted:number;rejected:number};orders:{open:number;sum:string;all:number};contract:string|null};
@@ -23,22 +24,22 @@ export function Suppliers({focus}:{focus?:string}={}){const client=useQueryClien
  const refresh=()=>void client.invalidateQueries({queryKey:['suppliers']});
  const act=useMutation({mutationFn:(run:()=>Promise<unknown>)=>run(),onSettled:refresh});
  const header=<EntityHeader title="Поставщики" description="От первого контакта до постоянной работы: стадия, условия, предложения, образцы и заказы" action={query.data?.can.write&&!focus?<Button onClick={()=>setCreate(true)}>Новый поставщик</Button>:undefined}/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,shown=d.items.filter(i=>focus?i.id===focus:!status||i.status===status);
- return <>{header}
-  {focus?<Link className="fat-button fat-button-secondary" href="/supply/suppliers">← Все поставщики</Link>:<div className="fat-chips" role="group" aria-label="Стадия"><button aria-pressed={!status} onClick={()=>setStatus('')}>Все · {d.items.length}</button>
-   {d.statuses.filter(s=>s.count||s.key===status).map(s=><button key={s.key} aria-pressed={status===s.key} onClick={()=>setStatus(s.key)}>{s.label} · {s.count}</button>)}</div>}
+ return <>{header}<SectionTabs/>
+  {focus?<Link className="fat-button fat-button-secondary" href="/supply/suppliers">← Все поставщики</Link>:<div className="fat-chips" role="group" aria-label="Стадия"><button className="fat-control" aria-pressed={!status} onClick={()=>setStatus('')}>Все · {d.items.length}</button>
+   {d.statuses.filter(s=>s.count||s.key===status).map(s=><button className="fat-control" key={s.key} aria-pressed={status===s.key} onClick={()=>setStatus(s.key)}>{s.label} · {s.count}</button>)}</div>}
   {act.error&&<ErrorState error={act.error}/>}
   {shown.length?<ul className={list.list}>{shown.map(s=><li key={s.id} className={list.item}>
    <div className={list.body}>
-    <div className={list.head}>{focus?<strong>{s.name}</strong>:<Link href={'/supply/suppliers/'+s.id}><strong>{s.name}</strong></Link>}<Badge tone={TONE[s.status]??'neutral'}>{s.status_label}</Badge></div>
+    <div className={list.head}>{focus?<strong>{s.name}</strong>:<Link className="fat-link" href={'/supply/suppliers/'+s.id}><strong>{s.name}</strong></Link>}<Badge tone={TONE[s.status]??'neutral'}>{s.status_label}</Badge></div>
     <small className={list.meta}><span>{s.country}</span><span>Срок поставки {s.lead_days} дн.</span><span>Мин. партия {s.moq} шт.</span><span>Кратность {s.pack_size}</span>
-     <span>{s.quality?`Годных при приёмке ${s.quality} % из ${s.received} шт.`:'Приёмок ещё не было'}</span><Link href={'/supply/sourcing?supplier='+s.id}>Товары поставщика</Link><Link href={'/supply/contracts?supplier='+s.id}>{s.contract?'Договор: '+s.contract:'Договоры'}</Link></small>
+     <span>{s.quality?`Годных при приёмке ${s.quality} % из ${s.received} шт.`:'Приёмок ещё не было'}</span><Link className="fat-link" href={'/supply/sourcing?supplier='+s.id}>Товары поставщика</Link><Link className="fat-link" href={'/supply/contracts?supplier='+s.id}>{s.contract?'Договор: '+s.contract:'Договоры'}</Link></small>
     <small className={list.meta}>
      <span>Предложений: {s.quotes.length}</span>
-     {d.can.samples?<Link href="/products/samples">Образцы: в работе {s.samples.open}, принято {s.samples.accepted}</Link>:<span>Образцы: в работе {s.samples.open}, принято {s.samples.accepted}</span>}
-     <Link href={'/supply/orders?supplier='+s.id}>{s.orders.open?`Открытых заказов ${s.orders.open} на ${s.orders.sum} ₽`:`Заказов всего ${s.orders.all}`}</Link></small>
+     {d.can.samples?<Link className="fat-link" href="/products/samples">Образцы: в работе {s.samples.open}, принято {s.samples.accepted}</Link>:<span>Образцы: в работе {s.samples.open}, принято {s.samples.accepted}</span>}
+     <Link className="fat-link" href={'/supply/orders?supplier='+s.id}>{s.orders.open?`Открытых заказов ${s.orders.open} на ${s.orders.sum} ₽`:`Заказов всего ${s.orders.all}`}</Link></small>
     {s.quotes.length>0&&<details className={styles.quotes} open={!!focus}><summary>Предложения · за единицу с доставкой и пошлинами</summary>
      <div className="fat-table-wrap"><table><thead><tr><th>Товар</th><th>Партия</th><th>Цена</th><th>Полная за ед.</th><th>Источник</th></tr></thead>
       <tbody>{s.quotes.map(q=><tr key={q.id}><td>{q.sku_name}<small>{q.sku_code}</small></td><td>{q.quantity} шт.</td><td>{q.unit_price} {q.currency}</td><td><b>{q.unit_rub} ₽</b><small>всего {q.total_rub} ₽</small></td><td>{q.source}<small>курс на {new Date(q.rate_date).toLocaleDateString('ru-RU')}</small></td></tr>)}</tbody></table></div></details>}

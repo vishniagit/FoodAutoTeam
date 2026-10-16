@@ -14,7 +14,7 @@ export function ProductDuplicates({id}:{id:string}){const user=useSession(),clie
  if(!query.data?.items.length)return null;
  return <section className="fat-panel"><h2>Возможный дубль</h2>
   {query.data.items.map(p=>{const other=p.target.id===id?p.source:p.target,here=p.target.id===id;
-   return <div key={other.id}><p><Link href={'/products/'+other.id}>{other.name}</Link> <small className="fat-muted">{other.code}</small> {other.status==='archived'&&<Badge>архив</Badge>}<br/><small className="fat-muted">Похоже: {p.reasons.join(', ')}. Карточек площадок у копии: {p.source.offers.length} ({p.source.offers.map(o=>o.article||o.external_sku).join(', ')}).</small></p>
+   return <div key={other.id}><p><Link className="fat-link" href={'/products/'+other.id}>{other.name}</Link> <small className="fat-muted">{other.code}</small> {other.status==='archived'&&<Badge>архив</Badge>}<br/><small className="fat-muted">Похоже: {p.reasons.join(', ')}. Карточек площадок у копии: {p.source.offers.length} ({p.source.offers.map(o=>o.article||o.external_sku).join(', ')}).</small></p>
     {user.permissions.includes('catalog.write')&&<>{merge.error&&<ErrorState error={merge.error}/>}
      <Button variant="secondary" disabled={merge.isPending} onClick={()=>{if(window.confirm(`Перенести карточки площадок «${p.source.name}» (${p.source.code}) в «${p.target.name}» (${p.target.code})? Продажи копии будут считаться у рабочего товара, копия останется в архиве.`))merge.mutate(p);}}>{here?'Перенести её карточки сюда':'Перенести карточки в рабочий товар'}</Button></>}
    </div>;})}

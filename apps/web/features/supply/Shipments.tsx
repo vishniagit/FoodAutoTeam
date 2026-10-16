@@ -7,6 +7,7 @@ import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '.
 import list from '../products/Pipeline.module.css';
 import styles from './Suppliers.module.css';
 import own from './Shipments.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Step={action:string;label:string;at:string;units:number|null;observed_on:string|null;final:boolean;document:string;note:string};
 type Plan={id:string;version:number;status:string;stage:string;next:string;late:boolean;gap:boolean;task_id:string|null;sku_id:string;sku_name:string;sku_code:string;sku_version:number|null;source_current:boolean;
  channel:'WB'|'Ozon';account_label:string;origin_label:string;destination_label:string;declared_slot:string|null;planned_on:string;planned_units:number;sent_units:number;accepted_units:number;actions:Kind[];history:Step[]};
@@ -29,14 +30,14 @@ export function Shipments({sku,units}:{sku?:string;units?:number}={}){const clie
  const query=useQuery({queryKey:['shipments'],queryFn:()=>api<Data>('/v2/supply/shipments')});
  const refresh=()=>void client.invalidateQueries({queryKey:['shipments']});
  const header=<EntityHeader title="Поставки" description="Отгрузки на склады маркетплейсов: что запланировано, отправлено и принято" action={query.data?.can.write?<Button onClick={()=>setCreate(true)}>Новая поставка</Button>:undefined}/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,count=(k:string)=>d.statuses.find(s=>s.key===k)?.count??0;
  const shown=d.items.filter(p=>view==='all'||(view==='open'?OPEN.includes(p.status):p.status===view));
  const views=[['open','В работе',count('planned')+count('sent')],['final','Принятые',count('final')],['cancelled','Отменённые',count('cancelled')],['all','Все',d.items.length]] as const;
- return <>{header}
-  <div className="fat-chips" role="group" aria-label="Поставки">{views.map(([k,label,n])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {n}</button>)}</div>
-  <p className="fat-muted">Поставка создаётся и подтверждается в кабинете площадки, здесь команда ведёт её учёт: сколько собрали, отправили и сколько приняли. Остатки на складе от этих отметок не меняются. Сколько везти на склады Ozon, подсказывает <Link href="/supply/ozon">план поставок на Ozon</Link>.</p>
+ return <>{header}<SectionTabs/>
+  <div className="fat-chips" role="group" aria-label="Поставки">{views.map(([k,label,n])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {n}</button>)}</div>
+  <p className="fat-muted">Поставка создаётся и подтверждается в кабинете площадки, здесь команда ведёт её учёт: сколько собрали, отправили и сколько приняли. Остатки на складе от этих отметок не меняются. Сколько везти на склады Ozon, подсказывает <Link className="fat-link" href="/supply/ozon">план поставок на Ozon</Link>.</p>
   {shown.length?<ul className={list.list}>{shown.map(p=>{const bar=progress(p);return <li key={p.id} className={list.item}>
    <div className={list.body}>
     <div className={list.head}><strong>{p.sku_name}</strong><Badge tone={p.late||p.gap?'error':TONE[p.status]??'neutral'}>{p.late?'Срок прошёл':p.gap?'Принято с расхождением':p.stage}</Badge></div>
@@ -44,7 +45,7 @@ export function Shipments({sku,units}:{sku?:string;units?:number}={}){const clie
     <div className={own.bar} role="img" aria-label={`План ${p.planned_units} шт., отправлено ${p.sent_units}, принято ${p.accepted_units}`}><span className={own.sent} style={{width:bar.sent+'%'}}/><span className={own.accepted} style={{width:bar.accepted+'%'}}/></div>
     <small className={own.counts}><span>План <b>{p.planned_units}</b></span><span>Отправлено <b>{p.sent_units}</b></span><span>Принято <b>{p.accepted_units}</b></span></small>
     <details className={styles.quotes}><summary>История · {p.history.length}</summary><ul className={styles.history}>{p.history.map((h,i)=><li key={i}><b>{h.label}</b>{h.units!==null&&<> {h.units} шт.</>}{h.final&&<> · приёмка завершена</>} · {h.observed_on?day(h.observed_on):when(h.at)} · {h.document}: {h.note}</li>)}</ul></details>
-    {p.next&&<p className={list.next}>Дальше: {p.next}{p.task_id&&<> · <Link href="/tasks">задачи</Link></>}</p>}
+    {p.next&&<p className={list.next}>Дальше: {p.next}{p.task_id&&<> · <Link className="fat-link" href="/tasks">задачи</Link></>}</p>}
    </div>
    <div className={list.actions}>{p.actions.map(k=><Button key={k} variant="secondary" onClick={()=>setAsk({plan:p,kind:k})}>{LABELS[k]}</Button>)}</div>
   </li>;})}</ul>:<EmptyState title={d.items.length?'Здесь пусто':'Поставок пока нет'} description="Заведите поставку, когда решили, что и куда везти: товар, склад площадки, день отгрузки и количество."/>}
@@ -63,7 +64,7 @@ function PlanForm({data,plan,sku,units,done}:{data:Data;plan?:Plan;sku?:string;u
   const body={sku_id:v.sku_id,sku_version:plan?plan.sku_version:p?.version,channel:v.channel,account_label:v.account.trim(),origin_label:v.origin.trim(),destination_label:v.destination.trim(),declared_slot:v.slot.trim()||null,
    planned_on:v.day,planned_units:Number(v.units),source_ref:v.document.trim(),source_note:v.note.trim(),idempotency_key:key()};
   return plan?api('/shipment-plans/'+plan.id,'PUT',{...body,version:plan.version}):api('/shipment-plans','POST',body);},onSuccess:done});
- if(!plan&&!data.products.length)return <p>Нет товаров для поставки: <Link href="/products">Товары</Link>.</p>;
+ if(!plan&&!data.products.length)return <p>Нет товаров для поставки: <Link className="fat-link" href="/products">Товары</Link>.</p>;
  return <form onSubmit={e=>{e.preventDefault();save.mutate();}}>
   {plan?<p><b>{plan.sku_name}</b> · {plan.sku_code}</p>:<label>Товар<select value={v.sku_id} onChange={set('sku_id')} required>{data.products.map(p=><option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></label>}
   <div className={styles.pair}><label>Площадка<select value={v.channel} onChange={e=>setV({...v,channel:e.target.value as 'WB'|'Ozon',account:data.accounts.find(a=>a.channel===e.target.value)?.label??v.account})}><option>WB</option><option>Ozon</option></select></label>

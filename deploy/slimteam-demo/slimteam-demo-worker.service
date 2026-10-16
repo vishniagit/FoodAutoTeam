@@ -1,0 +1,15 @@
+[Unit]
+Description=Slim Team public demo worker
+After=slimteam-demo-api.service
+Requires=slimteam-demo-api.service
+
+[Service]
+WorkingDirectory=/home/vishnia/Foodautoteam/.tools/public-demo/release
+EnvironmentFile=/home/vishnia/Foodautoteam/.tools/public-demo/demo.env
+ExecStart=/home/vishnia/Foodautoteam/.venv/bin/python -m apps.worker.main
+Restart=on-failure
+RestartSec=10
+UMask=0077
+
+[Install]
+WantedBy=default.target

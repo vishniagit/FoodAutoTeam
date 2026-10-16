@@ -251,3 +251,19 @@ def test_task_queue_export(client):
     client.patch('/tasks/'+task['id'],json={'status':'cancelled','version':task['version']})
     closed=list(csv.reader(io.StringIO(client.get('/v2/tasks/export?closed=true&q=выгрузить').content.decode('utf-8-sig')),delimiter=';'))
     assert 'Как закрыта' in closed[0] and closed[1][closed[0].index('Как закрыта')]=='вручную'
+
+
+def test_queue_exposes_checklist_progress_and_next_unfinished_step(client):
+    with Session(app.state.engine) as db:
+        task = Task(tenant_id='demo', title='Проверить комплект поставки', role='buyer', source='manual',
+                    due_at=now()+timedelta(days=1), checklist=[
+                        {'key': 'a', 'label': 'Сверить количество', 'done': True},
+                        {'key': 'b', 'label': 'Проверить упаковку', 'done': False},
+                        {'label': 'Некорректный старый пункт'},
+                    ])
+        db.add(task);db.commit();task_id=task.id
+    login(client, 'buyer')
+    row=next(item for item in client.get('/v2/tasks').json()['items'] if item['id']==task_id)
+    assert row['progress']=={'total':2,'done':1,'next':'Проверить упаковку'}
+    login(client, 'designer')
+    assert task_id not in {item['id'] for item in client.get('/v2/tasks').json()['items']}

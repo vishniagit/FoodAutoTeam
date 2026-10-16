@@ -11,7 +11,7 @@
 .fields input{width:100%;}
 .fields small{font-size:12px;line-height:1.4;}
 .save{padding-top:21px;}
-.error{grid-column:1/-1;margin:0;color:#9d2929;font-size:13px;}
+.error{grid-column:1/-1;margin:0;color:var(--ds-danger);font-size:13px;}
 @media(max-width:800px){
  .item{grid-template-columns:minmax(0,1fr);padding:14px;}
  .save{padding-top:0;}

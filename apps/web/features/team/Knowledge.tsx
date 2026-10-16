@@ -4,6 +4,7 @@ import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import styles from './Knowledge.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Section={key:string;title:string;text:string};
 type Doc={id:string;code:string;version:number;revision:number;version_id:string;title:string;owner:string;source_ref:string;effective_from:string;review_on:string;review:'stale'|'soon'|'ok';
  archived:boolean;upcoming:boolean;access_roles:string[];readable:boolean;sections:Section[];updated_at:string;history:{id:string;revision:number;title:string;created_at:string;current:boolean}[]};
@@ -35,32 +36,32 @@ export function Knowledge({doc:link}:{doc?:string}={}){const client=useQueryClie
  const archive=useMutation({mutationFn:(d:Doc)=>api('/knowledge/'+d.id+'/archive','PATCH',{version:d.version,archived:!d.archived}),onSettled:refresh});
  const past=useMutation({mutationFn:({doc,id}:{doc:Doc;id:string})=>api<{content:Old}>('/knowledge/'+doc.id+'/versions/'+id),onSuccess:(r,v)=>setOld({id:v.doc.id,data:r.content})});
  const header=<EntityHeader title="База знаний" description="Регламенты и инструкции команды: как у нас принято делать" action={query.data?.can.write?<Button onClick={()=>setEdit('new')}>Новый документ</Button>:undefined}/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,live=d.items.filter(i=>!i.archived),check=live.filter(i=>i.review!=='ok');
  const pool=view==='check'?check:view==='archive'?d.items.filter(i=>i.archived):live;
  const found=find(pool,q),current=found.find(f=>f.doc.id===open)?.doc??(open===null&&link?found.find(f=>f.doc.code===link)?.doc:undefined)??found[0]?.doc;
  const views=[['all','Все',live.length],['check','На проверку',check.length],...(d.can.write?[['archive','Архив',d.items.length-live.length]]:[])] as [string,string,number][];
  const shown=old&&current&&old.id===current.id?old.data:current;
- return <>{header}
+ return <>{header}<SectionTabs/>
   {d.items.length?<div className={styles.layout}>
    <aside className={styles.side}>
     <input type="search" value={q} maxLength={120} aria-label="Поиск по базе знаний" placeholder="Поиск: приёмка, этикетка, возврат" onChange={e=>setQ(e.target.value)}/>
-    <div className="fat-chips" role="group" aria-label="Документы">{views.map(([k,label,n])=><button key={k} aria-pressed={view===k} onClick={()=>{setView(k);setOld(null);}}>{label} · {n}</button>)}</div>
-    {found.length?<ul className={styles.list}>{found.map(({doc,hit})=><li key={doc.id}><button aria-current={doc.id===current?.id} onClick={()=>{setOpen(doc.id);setOld(null);if(window.matchMedia('(max-width:800px)').matches)requestAnimationFrame(()=>window.document.getElementById('kb-doc')?.scrollIntoView({block:'start'}));}}>
+    <div className="fat-chips" role="group" aria-label="Документы">{views.map(([k,label,n])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>{setView(k);setOld(null);}}>{label} · {n}</button>)}</div>
+    {found.length?<ul className={styles.list}>{found.map(({doc,hit})=><li key={doc.id}><button className="fat-record-option" aria-current={doc.id===current?.id} onClick={()=>{setOpen(doc.id);setOld(null);if(window.matchMedia('(max-width:800px)').matches)requestAnimationFrame(()=>window.document.getElementById('kb-doc')?.scrollIntoView({block:'start'}));}}>
      <strong>{doc.title}</strong><small>{hit?<>Раздел «{hit}»</>:doc.owner}{doc.review!=='ok'&&!doc.archived&&<span className={styles.flag} data-review={doc.review}>{REVIEW[doc.review]}</span>}</small></button></li>)}</ul>
      :<p className="fat-muted">{q?'Ничего не нашлось. Попробуйте другое слово.':'Здесь пусто.'}</p>}
    </aside>
    {current&&shown&&<article id="kb-doc" className={styles.doc} aria-label={shown.title}>
-    {old&&old.id===current.id&&<p className={styles.banner}>Старая версия {old.data.revision}. <button onClick={()=>setOld(null)}>Вернуться к текущей</button></p>}
+    {old&&old.id===current.id&&<p className={styles.banner}>Старая версия {old.data.revision}. <button className="fat-link-button" onClick={()=>setOld(null)}>Вернуться к текущей</button></p>}
     <div className={styles.head}><h2>{shown.title}</h2>{!old&&current.archived?<Badge tone="neutral">В архиве</Badge>:!old&&current.review!=='ok'?<Badge tone={current.review==='stale'?'error':'warning'}>{REVIEW[current.review]}</Badge>:null}{!old&&current.upcoming&&<Badge tone="warning">Действует с {day(current.effective_from)}</Badge>}</div>
     <dl className={styles.meta}><div><dt>Отвечает</dt><dd>{shown.owner}</dd></div><div><dt>Действует с</dt><dd>{day(shown.effective_from)}</dd></div><div><dt>Перепроверить до</dt><dd>{day(shown.review_on)}</dd></div>
      <div><dt>Основание</dt><dd>{shown.source_ref}</dd></div><div><dt>Видят</dt><dd>{current.access_roles.map(r=>d.roles[r]??r).join(', ')}</dd></div></dl>
-    {shown.sections.length>1&&<nav className={styles.toc} aria-label="Разделы">{shown.sections.map(s=><a key={s.key} href={'#kb-'+s.key}>{s.title}</a>)}</nav>}
+    {shown.sections.length>1&&<nav className={styles.toc} aria-label="Разделы">{shown.sections.map(s=><a className="fat-link" key={s.key} href={'#kb-'+s.key}>{s.title}</a>)}</nav>}
     {shown.sections.map(s=><section key={s.key} id={'kb-'+s.key} className={styles.section}><h3>{s.title}</h3><p>{s.text}</p></section>)}
     {!current.readable&&<p className="fat-muted">Ваших ролей нет среди тех, кто видит документ: вы видите его как редактор.</p>}
     <div className={styles.foot}>
-     <details><summary>Версии · {current.history.length}</summary><ul>{current.history.map(h=><li key={h.id}>{h.current?<b>Версия {h.revision} · текущая</b>:<button disabled={past.isPending} onClick={()=>past.mutate({doc:current,id:h.id})}>Версия {h.revision}</button>} · {day(h.created_at)}{h.title!==current.title&&<> · «{h.title}»</>}</li>)}</ul></details>
+     <details><summary>Версии · {current.history.length}</summary><ul>{current.history.map(h=><li key={h.id}>{h.current?<b>Версия {h.revision} · текущая</b>:<button className="fat-link-button" disabled={past.isPending} onClick={()=>past.mutate({doc:current,id:h.id})}>Версия {h.revision}</button>} · {day(h.created_at)}{h.title!==current.title&&<> · «{h.title}»</>}</li>)}</ul></details>
      {d.can.write&&!old&&<div className={styles.actions}>{!current.archived&&<Button variant="secondary" onClick={()=>setEdit(current)}>Изменить</Button>}<Button variant="secondary" disabled={archive.isPending} onClick={()=>archive.mutate(current)}>{current.archived?'Вернуть из архива':'В архив'}</Button></div>}
     </div>
     {(archive.error||past.error)&&<ErrorState error={archive.error??past.error}/>}
@@ -78,7 +79,7 @@ function Editor({data,doc,done}:{data:Data;doc:Doc|null;done:(id:string)=>void})
  const save=useMutation({mutationFn:async()=>{const body={title:v.title.trim(),owner:v.owner.trim(),source_ref:v.source.trim(),effective_from:v.from,review_on:v.review,access_roles:roles,sections:sections.map(s=>({...s,title:s.title.trim(),text:s.text.trim()}))};
   const r=doc?await api<{document:{id:string}}>('/knowledge/'+doc.id+'/versions','POST',{...body,version:doc.version}):await api<{document:{id:string}}>('/knowledge','POST',{...body,code:slug(v.title,suffix)});return r.document.id;},onSuccess:done});
  return <form className={styles.editor} onSubmit={e=>{e.preventDefault();save.mutate();}}>
-  {!doc&&<div className="fat-chips" role="group" aria-label="Шаблон">{Object.entries(TEMPLATE_NAMES).map(([k,label])=><button type="button" key={k} onClick={()=>setSections(TEMPLATES[k].map(s=>({...s})))}>{label}</button>)}</div>}
+  {!doc&&<div className="fat-chips" role="group" aria-label="Шаблон">{Object.entries(TEMPLATE_NAMES).map(([k,label])=><button className="fat-control" type="button" key={k} onClick={()=>setSections(TEMPLATES[k].map(s=>({...s})))}>{label}</button>)}</div>}
   <label>Название<input value={v.title} onChange={set('title')} required minLength={3} maxLength={200} placeholder="Например: Приёмка партии на складе"/></label>
   <div className={styles.pair}><label>Кто отвечает<input value={v.owner} onChange={set('owner')} required minLength={2} maxLength={200} placeholder="Роль или имя"/></label><label>Основание<input value={v.source} onChange={set('source')} required minLength={3} maxLength={500} placeholder="Решение руководителя от 10.10"/></label></div>
   <div className={styles.pair}><label>Действует с<input type="date" value={v.from} onChange={set('from')} required/></label><label>Перепроверить до<input type="date" min={v.from} value={v.review} onChange={set('review')} required/></label></div>

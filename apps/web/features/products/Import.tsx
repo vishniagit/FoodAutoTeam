@@ -8,6 +8,8 @@ import {Badge,Button,EntityHeader,ErrorState} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import list from './Pipeline.module.css';
 import own from '../tasks/TaskTime.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
+import {Upload} from 'lucide-react';
 type Field='code'|'name'|'category'|'brand'|'ean'|'price'|'cost'|'stock';
 type Inspect={source_sha256:string;sheets:string[];headers:string[];sample_rows:{row:number;cells:Record<string,string>}[];maximum_rows:number};
 type Account={id:string;system:'onec'|'wb'|'ozon';name:string};
@@ -47,16 +49,16 @@ export function Import(){const user=useSession();const write=user.permissions.in
  const apply=useMutation({mutationFn:()=>api<Result>('/sku-matrix/apply','POST',{...body(),source_sha256:preview!.source_sha256,catalog_hash:preview!.catalog_hash,idempotency_key:key,
   selections:preview!.rows.map(r=>({row:r.row,mode:choice[r.row].mode,sku_id:choice[r.row].sku_id??null,sku_version:choice[r.row].sku_version??null,reason:reason.trim()}))})});
  const header=<EntityHeader title="Загрузка из Excel" description="Новые товары и связи из прайса или матрицы: сначала сверяем строки со справочником, потом вы решаете, что добавить" action={<Link className="fat-button fat-button-secondary" href="/products">Все товары</Link>}/>;
- if(!write)return <>{header}<p className="fat-muted">Загружать товары может только тот, кто ведёт справочник.</p></>;
+ if(!write)return <>{header}<SectionTabs/><p className="fat-muted">Загружать товары может только тот, кто ведёт справочник.</p></>;
  const d=inspect.data;
  const pick=async(f:File|undefined)=>{if(!f)return;setPreview(null);apply.reset();setSheet('');setHeaderRow(1);const data=await base64(f);setFile({name:f.name,data});inspect.mutate({data,row:1});};
  const counts=preview?{create:preview.rows.filter(r=>choice[r.row]?.mode==='create').length,existing:preview.rows.filter(r=>choice[r.row]?.mode==='existing').length}:null;
- if(apply.data)return <>{header}<section className="fat-panel"><h2>Готово</h2><p>Новых товаров: <b>{number(apply.data.created)}</b>, связано с существующими: <b>{number(apply.data.existing)}</b>, пропущено строк: {number(apply.data.skipped)}.{apply.data.suggested?` Предложено связей с площадками и 1С: ${number(apply.data.suggested)} — подтвердите их в «Качестве данных».`:''}</p>
+ if(apply.data)return <>{header}<SectionTabs/><section className="fat-panel"><h2>Готово</h2><p>Новых товаров: <b>{number(apply.data.created)}</b>, связано с существующими: <b>{number(apply.data.existing)}</b>, пропущено строк: {number(apply.data.skipped)}.{apply.data.suggested?` Предложено связей с площадками и 1С: ${number(apply.data.suggested)} — подтвердите их в «Качестве данных».`:''}</p>
   <div className="fat-row"><Link className="fat-button" href="/products/fill">Дозаполнить товары</Link>{apply.data.suggested>0&&<Link className="fat-button fat-button-secondary" href="/products/quality">Подтвердить связи</Link>}
    <Button variant="secondary" onClick={()=>{setFile(null);setPreview(null);inspect.reset();apply.reset();}}>Загрузить ещё файл</Button></div></section></>;
- return <>{header}
+ return <>{header}<SectionTabs/>
   <section className="fat-panel"><h2>1. Файл</h2>
-   <label>Файл Excel (.xlsx, до 5 МБ, до 500 строк)<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e=>void pick(e.target.files?.[0])}/></label>
+   <label className="fat-upload">Файл Excel (.xlsx, до 5 МБ, до 500 строк)<span className="fat-button fat-button-secondary"><Upload size={16} aria-hidden="true"/>Выбрать файл</span><input className="fat-sr" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e=>void pick(e.target.files?.[0])}/></label>
    {inspect.isPending&&<p className="fat-muted">Читаем файл…</p>}{inspect.error&&<ErrorState error={inspect.error}/>}
    {d&&file&&<div className={own.pair}>
     <label>Лист<select value={sheet} onChange={e=>{setSheet(e.target.value);inspect.mutate({data:file.data,sheet:e.target.value,row:headerRow});}}>{d.sheets.map(s=><option key={s}>{s}</option>)}</select></label>

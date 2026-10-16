@@ -16,7 +16,7 @@ export function TaskChecklist({task,writable}:{task:Checkable;writable:boolean})
  const done=steps.filter(s=>s.done).length;
  return <div className={styles.checklist}><h3>Шаги{steps.length>0&&<span> · {done} из {steps.length}</span>}</h3>
   {steps.length>0&&<ul>{steps.map((s,i)=><li key={s.key??i}><label><input type="checkbox" checked={s.done} disabled={!edit||save.isPending} onChange={()=>save.mutate(steps.map((x,j)=>j===i?{...x,done:!x.done}:x))}/><span data-done={s.done}>{s.label}</span></label>
-   {edit&&!task.checklist_fixed&&<button type="button" className={styles.remove} aria-label={'Удалить шаг «'+s.label+'»'} disabled={save.isPending} onClick={()=>save.mutate(steps.filter((_,j)=>j!==i))}>×</button>}</li>)}</ul>}
+   {edit&&!task.checklist_fixed&&<button type="button" className={`fat-icon-button fat-icon-button-danger ${styles.remove}`} aria-label={'Удалить шаг «'+s.label+'»'} disabled={save.isPending} onClick={()=>save.mutate(steps.filter((_,j)=>j!==i))}>×</button>}</li>)}</ul>}
   {edit&&!task.checklist_fixed&&steps.length<30&&<form className={styles.addStep} onSubmit={e=>{e.preventDefault();const label=draft.trim();if(label)save.mutate([...steps,{key:null,label,done:false}]);}}>
    <input aria-label="Новый шаг" placeholder={steps.length?'Ещё шаг':'Разбейте задачу на шаги: например, «Собрать коробки»'} value={draft} maxLength={200} onChange={e=>setDraft(e.target.value)}/>
    <Button type="submit" variant="secondary" disabled={!draft.trim()||save.isPending}>Добавить</Button></form>}

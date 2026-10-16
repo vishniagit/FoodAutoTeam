@@ -8,6 +8,7 @@ import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '.
 import list from './Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Value={value:number|boolean|string;version:number;source_kind:string;source:string;source_ref:string;effective_on:string;stale:boolean};
 type Key={key:string;label:string;type:'integer'|'boolean'|'text';owner_role:string;min:number|null;max:number|null;may_write:boolean};
 type Item={sku_id:string;sku_version:number;name:string;code:string;category:string;state:'empty'|'filled'|'stale';filled:number;stale:string[];values:Record<string,Value>};
@@ -28,21 +29,21 @@ const raw=(k:Key,v?:Value)=>!v?'':k.type==='boolean'?(v.value?'yes':'no'):String
 export function Attributes({sku}:{sku?:string}={}){const client=useQueryClient();const [view,setView]=useState(sku?'all':'stale');const [q,setQ]=useState('');const [edit,setEdit]=useState<Item|null>(null);
  const query=useQuery({queryKey:['attributes'],queryFn:()=>api<Data>('/v2/products/attributes')});
  const header=<EntityHeader title="Особенности товара" description="Срок подготовки к отправке, сколько штук в комплекте и на паллете, хрупкость и примечания для склада, дизайнера и продвижения"/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary,keys=Object.fromEntries(d.keys.map(k=>[k.key,k]));
  const groups:[string,string,(i:Item)=>boolean][]=[['stale','Проверить',i=>i.state==='stale'],['filled','Заполнено',i=>i.state!=='empty'],['empty','Нет данных',i=>i.state==='empty'],['all','Все',()=>true]];
  const current=groups.find(g=>g[0]===view)??groups[3];
  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
  const items=d.items.filter(i=>!sku||i.sku_id===sku).filter(current[2]).filter(i=>words.every(w=>(i.name+' '+i.code+' '+i.category).toLowerCase().includes(w)));
- return <>{header}
+ return <>{header}<SectionTabs/>
   <div className={own.tiles}><article data-warn={s.stale>0}><span>Товар изменился после записи</span><strong>{s.stale}</strong></article><article><span>Заполнено</span><strong>{s.filled}</strong></article><article><span>Нет данных</span><strong>{s.empty}</strong></article></div>
-  <div className={own.tools}><div className="fat-chips" role="group" aria-label="Товары">{groups.map(([k,label,f])=><button key={k} aria-pressed={current[0]===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
+  <div className={own.tools}><div className="fat-chips" role="group" aria-label="Товары">{groups.map(([k,label,f])=><button className="fat-control" key={k} aria-pressed={current[0]===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
    <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Товар или категория" aria-label="Поиск товара"/></div>
-  {sku&&<p className="fat-muted">Показан один товар · <Link href="/products/attributes">все товары</Link></p>}
+  {sku&&<p className="fat-muted">Показан один товар · <Link className="fat-link" href="/products/attributes">все товары</Link></p>}
   <p className="fat-muted">Каждое поле заполняет своя роль — закупщик, логист, дизайнер или менеджер; руководитель может всё. «Проверить» значит, что карточку товара меняли после записи и значение стоит сверить.</p>
   {items.length?<ul className={list.list}>{items.map(i=>{const [label,tone]=STATE[i.state];const can=d.keys.some(k=>k.may_write);return <li key={i.sku_id} className={list.item}><div className={list.body}>
-   <div className={list.head}><Link href={'/products/'+i.sku_id}><strong>{i.name}</strong></Link><Badge tone={tone}>{label}</Badge></div>
+   <div className={list.head}><Link className="fat-link" href={'/products/'+i.sku_id}><strong>{i.name}</strong></Link><Badge tone={tone}>{label}</Badge></div>
    <small className={list.meta}><span>{i.code}</span><span>{i.category}</span>{i.filled>0&&<span>заполнено {i.filled} из {d.keys.length}</span>}</small>
    {i.filled>0&&<small className={own.counts}>{d.keys.filter(k=>i.values[k.key]).map(k=><span key={k.key}>{k.label}: <b>{shown(k,i.values[k.key].value)}</b>{i.values[k.key].stale?' · сверить':''}</span>)}</small>}
    {i.stale.length>0&&<p className={list.next}>Сверить: {i.stale.map(k=>keys[k]?.label.toLowerCase()).join(', ')}</p>}

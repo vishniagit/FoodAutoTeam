@@ -1,0 +1,52 @@
+'use client';
+
+import {useState} from 'react';
+import Link from 'next/link';
+import {Bar,BarChart,CartesianGrid,Cell,ReferenceLine,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
+import {money,number} from '../../lib/format';
+import type {FinanceOverview} from './Finance';
+import {financeAnalytics,rankedProducts,type ProductMetric} from './analytics';
+import styles from './FinanceAnalytics.module.css';
+
+const compact=(v:number)=>new Intl.NumberFormat('ru-RU',{notation:'compact',maximumFractionDigits:1}).format(v);
+const colors={revenue:'var(--ds-brand)',payout:'var(--ds-success)',fee:'var(--ds-danger)',loss:'var(--ds-danger)'};
+const tooltipStyle={borderRadius:14,border:'1px solid var(--ds-border)',fontSize:12,boxShadow:'0 8px 24px #31214d12'};
+const short=(name:string)=>name.length>22?name.slice(0,21)+'…':name;
+
+export function FinanceAnalytics({data}:{data:FinanceOverview}){
+ const [metric,setMetric]=useState<ProductMetric>('profit');
+ const summary=financeAnalytics(data),ranked=rankedProducts(data,metric);
+ const incomplete=!data.total.complete;
+ const metricLabel=metric==='revenue'?'Выручка':metric==='loss'?'Убыток':'Прибыль';
+ return <section className={styles.analytics} aria-label="Финансовая аналитика">
+  <div className={styles.heading}><div><span className={styles.eyebrow}>Обзор периода</span><h2>Финансы в графиках</h2></div><span className={styles.status} data-warning={incomplete}>{incomplete?'Предварительный расчёт':'Данные полные'}</span></div>
+  <dl className={styles.indicators}>
+   <div><dt>Валовая маржа</dt><dd data-negative={summary.margin!==null&&summary.margin<0}>{summary.margin===null?'—':number(summary.margin)+' %'}</dd><small>Прибыль / выручка{incomplete?' · предварительно':''}</small></div>
+   <div><dt>Продано, за вычетом возвратов</dt><dd>{number(summary.units)} <span>шт.</span></dd><small>За выбранный период</small></div>
+   <div><dt>Прибыльные товары</dt><dd>{number(summary.profitable)}</dd><small>{summary.unknown?`${summary.unknown} товаров без расчёта прибыли`:'По товарам с рассчитанной прибылью'}</small></div>
+   <div><dt>Убыточные товары</dt><dd data-negative={summary.losses>0}>{number(summary.losses)}</dd><small>{summary.losses?'Посмотрите вкладку «Убытки» ниже':'По товарам с рассчитанной прибылью'}</small></div>
+  </dl>
+  <div className={styles.grid}>
+   <article data-ui="record-card" className={styles.card} aria-labelledby="finance-provider-title">
+    <div className={styles.cardHead}><h3 id="finance-provider-title">Выручка и выплаты</h3><p>Сколько заработали и сколько перечислят площадки</p></div>
+    <div className={styles.legend}><span><i style={{background:colors.revenue}}/>Выручка</span><span><i style={{background:colors.payout}}/>К выплате</span></div>
+    {summary.providers.some(p=>p.revenue!==0||p.payout!==0)?<div className={styles.chart}><ResponsiveContainer width="100%" height="100%"><BarChart data={summary.providers} margin={{top:12,right:12,left:0,bottom:8}}><CartesianGrid vertical={false} stroke="var(--ds-border)"/><XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={11} tickFormatter={short} interval={0}/><YAxis tickFormatter={compact} tickLine={false} axisLine={false} fontSize={11} width={58}/><Tooltip formatter={(v)=>money(Number(v))} contentStyle={tooltipStyle} cursor={{fill:'var(--ds-surface-soft)'}}/><ReferenceLine y={0} stroke="var(--ds-border-strong)"/><Bar dataKey="revenue" name="Выручка" fill={colors.revenue} radius={[5,5,0,0]} maxBarSize={48} isAnimationActive={false}/><Bar dataKey="payout" name="К выплате" fill={colors.payout} radius={[5,5,0,0]} maxBarSize={48} isAnimationActive={false}/></BarChart></ResponsiveContainer></div>:<p className={styles.empty}>За выбранный период нет выручки и выплат.</p>}
+    <details className={styles.details}><summary>Данные графика</summary><ul>{summary.providers.map((p,i)=><li key={i}><span>{p.name}</span><strong>{money(p.revenue)} / {money(p.payout)}</strong></li>)}</ul></details>
+   </article>
+   <article data-ui="record-card" className={styles.card} aria-labelledby="finance-fee-title">
+    <div className={styles.cardHead}><h3 id="finance-fee-title">Удержания по статьям</h3><p>Что влияет на сумму к выплате</p></div>
+    {summary.fees.length?<div className={styles.chart} style={{height:Math.max(260,summary.fees.length*38+32)}}><ResponsiveContainer width="100%" height="100%"><BarChart layout="vertical" data={summary.fees} margin={{top:12,right:16,left:0,bottom:8}}><CartesianGrid horizontal={false} stroke="var(--ds-border)"/><XAxis type="number" tickFormatter={compact} tickLine={false} axisLine={false} fontSize={11}/><YAxis type="category" dataKey="name" tickFormatter={short} tickLine={false} axisLine={false} fontSize={11} width={116}/><Tooltip formatter={(v)=>money(Number(v))} contentStyle={tooltipStyle} cursor={{fill:'var(--ds-surface-soft)'}}/><ReferenceLine x={0} stroke="var(--ds-border-strong)"/><Bar dataKey="amount" name="Удержания" radius={4} maxBarSize={20} isAnimationActive={false}>{summary.fees.map(p=><Cell key={p.name} fill={p.amount<0?colors.payout:colors.fee}/>)}</Bar></BarChart></ResponsiveContainer></div>:<p className={styles.empty}>Нет загруженных удержаний за этот период.</p>}
+    <p className={styles.note}>Отрицательные суммы — возврат удержаний.{data.providers.some(p=>p.unknown.length>0)&&' Незагруженные статьи не включены.'}</p>
+    {!!summary.fees.length&&<details className={styles.details}><summary>Данные графика</summary><ul>{summary.fees.map(p=><li key={p.name}><span>{p.name}</span><strong>{money(p.amount)}</strong></li>)}</ul></details>}
+   </article>
+   <article data-ui="record-card" className={`${styles.card} ${styles.wide}`} aria-labelledby="finance-products-title">
+    <div className={styles.rankingHead}><div className={styles.cardHead}><h3 id="finance-products-title">Товары, которые влияют на результат</h3><p>До 6 товаров · {metric==='loss'?'с наибольшим убытком':metric==='revenue'?'по наибольшей выручке':'по наибольшей прибыли'}</p></div><div className="fat-segmented" role="group" aria-label="Показатель рейтинга товаров">{([['profit','Прибыль'],['revenue','Выручка'],['loss','Убытки']] as const).map(([key,label])=><button className="fat-control" key={key} aria-pressed={metric===key} onClick={()=>setMetric(key)}>{label}</button>)}</div></div>
+    {ranked.length?<div className={styles.ranking}>
+     <div className={styles.chart} style={{height:Math.max(220,ranked.length*42+32)}}><ResponsiveContainer width="100%" height="100%"><BarChart layout="vertical" data={ranked} margin={{top:12,right:16,left:0,bottom:8}}><CartesianGrid horizontal={false} stroke="var(--ds-border)"/><XAxis type="number" tickFormatter={compact} tickLine={false} axisLine={false} fontSize={11}/><YAxis type="category" dataKey="name" tickFormatter={short} tickLine={false} axisLine={false} fontSize={11} width={116}/><Tooltip formatter={(v)=>money(Number(v))} contentStyle={tooltipStyle} cursor={{fill:'var(--ds-surface-soft)'}}/><ReferenceLine x={0} stroke="var(--ds-border-strong)"/><Bar dataKey="value" name={metricLabel} radius={4} maxBarSize={22} isAnimationActive={false}>{ranked.map((p,i)=><Cell key={i} fill={p.value<0?colors.loss:metric==='revenue'?colors.revenue:colors.payout}/>)}</Bar></BarChart></ResponsiveContainer></div>
+     <ol className={styles.productList}>{ranked.map((p,i)=><li key={p.id??p.code+i}><span className={styles.rank}>{i+1}</span><div>{p.id?<Link className="fat-link" href={'/products/'+p.id}>{p.name}</Link>:<strong>{p.name}</strong>}<small>{p.code||'Без артикула'}</small></div><strong data-negative={p.value<0}>{money(p.value)}</strong></li>)}</ol>
+    </div>:<p className={styles.empty}>{metric==='loss'?'Среди товаров с рассчитанной прибылью убытков нет.':metric==='profit'?'Нет товаров с рассчитанной ненулевой прибылью. Укажите себестоимость в таблице ниже.':'За выбранный период нет товаров с выручкой.'}</p>}
+    <p className={styles.note}>Общие расходы площадок не входят в рейтинг товаров.{metric!=='revenue'&&' Товары без себестоимости не включены.'}{incomplete&&' Прибыль предварительная: часть данных не загружена.'}</p>
+   </article>
+  </div>
+ </section>;
+}

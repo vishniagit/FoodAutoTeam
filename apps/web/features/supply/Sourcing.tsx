@@ -7,6 +7,7 @@ import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '.
 import list from '../products/Pipeline.module.css';
 import styles from './Suppliers.module.css';
 import own from './Lots.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Binding={id:string;version:number;supplier_id:string;supplier:string;supplier_blocked:boolean;assignment:'primary'|'reserve'|'unassigned';role:string;state:'active'|'suspended';
  lead_days:number|null;moq:number|null;pack_units:number|null;conditions:string;source_ref:string;effective_on:string;price:string|null};
 type Item={sku_id:string;sku_version:number;name:string;code:string;state:'none'|'single'|'covered';state_name:string;primary_id:string|null;bindings:Binding[]};
@@ -25,25 +26,25 @@ type Ask={item:Item;binding?:Binding};
 export function Sourcing({supplier,sku}:{supplier?:string;sku?:string}={}){const client=useQueryClient();const [view,setView]=useState(supplier||sku?'all':'attention');const [q,setQ]=useState('');const [ask,setAsk]=useState<Ask|null>(null);
  const query=useQuery({queryKey:['sourcing'],queryFn:()=>api<Data>('/v2/supply/sourcing')});
  const header=<EntityHeader title="Кто поставляет" description="Основной и резервные поставщики каждого товара и условия именно для него" action={<Link className="fat-button fat-button-secondary" href="/supply/suppliers">Поставщики</Link>}/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary,by=Object.fromEntries(d.suppliers.map(x=>[x.id,x]));
  const groups:[string,string,(i:Item)=>boolean][]=[['attention','Без резерва',i=>i.state!=='covered'],['none','Без основного',i=>i.state==='none'],['all','Все',()=>true]];
  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
  const shown=d.items.filter(i=>!supplier||i.bindings.some(b=>b.supplier_id===supplier)).filter(i=>!sku||i.sku_id===sku).filter(groups.find(g=>g[0]===view)![2]).filter(i=>words.every(w=>(i.name+' '+i.code+' '+i.bindings.map(b=>b.supplier).join(' ')).toLowerCase().includes(w)));
- return <>{header}
+ return <>{header}<SectionTabs/>
   <div className={own.tiles}><article data-bad={s.none>0}><span>Нет основного поставщика</span><strong>{s.none}</strong></article><article data-warn={s.single>0}><span>Только основной, без резерва</span><strong>{s.single}</strong></article><article><span>Есть резерв</span><strong>{s.covered}</strong></article></div>
-  {sku&&<p className="fat-muted">Показан один товар · <Link href="/supply/sourcing">все товары</Link></p>}
-  {supplier&&<p className="fat-muted">Только товары поставщика «{d.suppliers.find(x=>x.id===supplier)?.name??'—'}» · <Link href="/supply/sourcing">все товары</Link> · <Link href={'/supply/suppliers/'+supplier}>карточка поставщика</Link></p>}
-  <div className={own.tools}><div className="fat-chips" role="group" aria-label="Товары">{groups.map(([k,label,f])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
+  {sku&&<p className="fat-muted">Показан один товар · <Link className="fat-link" href="/supply/sourcing">все товары</Link></p>}
+  {supplier&&<p className="fat-muted">Только товары поставщика «{d.suppliers.find(x=>x.id===supplier)?.name??'—'}» · <Link className="fat-link" href="/supply/sourcing">все товары</Link> · <Link className="fat-link" href={'/supply/suppliers/'+supplier}>карточка поставщика</Link></p>}
+  <div className={own.tools}><div className="fat-chips" role="group" aria-label="Товары">{groups.map(([k,label,f])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
    <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Товар, артикул или поставщик" aria-label="Поиск товара"/></div>
   <p className="fat-muted">Заказы и рекомендации закупки опираются на основного поставщика. Резервный нужен, если основной сорвёт поставку. Условия для товара важнее общих условий поставщика: пустое поле берётся из карточки поставщика.</p>
   {shown.length?<ul className={list.list}>{shown.map(i=><li key={i.sku_id} className={list.item}><div className={list.body}>
-   <div className={list.head}><Link href={'/products/'+i.sku_id+'/supply'}><strong>{i.name}</strong></Link><Badge tone={TONE[i.state]}>{i.state_name}</Badge></div>
+   <div className={list.head}><Link className="fat-link" href={'/products/'+i.sku_id+'/supply'}><strong>{i.name}</strong></Link><Badge tone={TONE[i.state]}>{i.state_name}</Badge></div>
    <small className={list.meta}><span>{i.code}</span></small>
-   {i.bindings.length>0&&<ul className={styles.history}>{i.bindings.map(b=><li key={b.id} className={b.state!=='active'||b.supplier_blocked?own.off:undefined}><b>{b.role}{b.state!=='active'?' · приостановлен':''}{b.supplier_blocked?' · поставщик заблокирован':''}:</b> <Link href={'/supply/suppliers/'+b.supplier_id}>{b.supplier}</Link>
+   {i.bindings.length>0&&<ul className={styles.history}>{i.bindings.map(b=><li key={b.id} className={b.state!=='active'||b.supplier_blocked?own.off:undefined}><b>{b.role}{b.state!=='active'?' · приостановлен':''}{b.supplier_blocked?' · поставщик заблокирован':''}:</b> <Link className="fat-link" href={'/supply/suppliers/'+b.supplier_id}>{b.supplier}</Link>
     {terms(b,by[b.supplier_id])&&<> · {terms(b,by[b.supplier_id])}</>}{b.price&&<> · по КП {Number(b.price).toLocaleString('ru-RU')} ₽/шт.</>}{b.conditions&&<> · {b.conditions}</>}
-    {d.can.write&&<button type="button" className={own.link} onClick={()=>setAsk({item:i,binding:b})}>изменить</button>}</li>)}</ul>}
+    {d.can.write&&<button type="button" className={"fat-link-button "+(own.link)} onClick={()=>setAsk({item:i,binding:b})}>изменить</button>}</li>)}</ul>}
   </div><div className={list.actions}>{d.can.write&&<Button variant={i.state==='none'?'primary':'secondary'} onClick={()=>setAsk({item:i})}>{i.state==='none'?'Назначить поставщика':'Добавить поставщика'}</Button>}</div></li>)}</ul>
    :<EmptyState title={d.items.length?'Здесь пусто':'Товаров нет'} description="В этом фильтре товаров нет."/>}
   <Dialog open={!!ask} onOpenChange={o=>{if(!o)setAsk(null);}} title={ask?.binding?'Условия поставщика для товара':'Поставщик товара'}>{ask&&<Form {...ask} data={d} done={()=>{setAsk(null);void client.invalidateQueries({queryKey:['sourcing']});}}/>}</Dialog>
@@ -56,7 +57,7 @@ function Form({item,binding:b,data,done}:Ask&{data:Data;done:()=>void}){
  const save=useMutation({mutationFn:()=>api('/supplier-sku-conditions/pair/'+item.sku_id+'/'+v.supplier,'PUT',{version:b?.version??0,sku_version:item.sku_version,supplier_version:s?.version,assignment:v.role,state:v.active?'active':'suspended',
   lead_days:num(v.lead),moq:num(v.moq),pack_units:num(v.pack),conditions:v.conditions.trim(),source_ref:v.source.trim(),effective_on:v.on,idempotency_key:crypto.randomUUID(),...(old?{replace_primary:{binding_id:old.id,version:item.bindings.find(x=>x.id===old.id)!.version}}:{})}),onSuccess:done});
  const set=(k:keyof typeof v)=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});
- if(!free.length)return <p>Все поставщики уже связаны с этим товаром. Новых можно завести в разделе <Link href="/supply/suppliers">Поставщики</Link>.</p>;
+ if(!free.length)return <p>Все поставщики уже связаны с этим товаром. Новых можно завести в разделе <Link className="fat-link" href="/supply/suppliers">Поставщики</Link>.</p>;
  return <form className={own.form} onSubmit={e=>{e.preventDefault();save.mutate();}}>
   <p><b>{item.name}</b> · {item.code}</p>
   <div className={styles.pair}><label>Поставщик<select value={v.supplier} onChange={set('supplier')} disabled={!!b}>{free.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>

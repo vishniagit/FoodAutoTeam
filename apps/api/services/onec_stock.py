@@ -1,0 +1,323 @@
+"""Own warehouse stock from 1C: the report «Ведомость по товарам на складах».
+
+The report groups rows as warehouse → article (Номенклатура.Артикул) → name,
+each with its closing balance (Конечный остаток). It comes as a file saved
+from 1C (.xls, .xlsx or copied text) or as rows sent by 1C itself.
+
+A load is a full snapshot of all warehouses on one date. Its articles are
+matched to catalog SKUs by code (and by a confirmed 1C product link), and a
+matched SKU's stock becomes its total over all warehouses. A SKU that was in
+the previous snapshot but is missing from the new one has no stock left.
+Articles unknown to the catalog are kept in the snapshot and match as soon
+as a SKU with that code appears.
+"""
+import hashlib
+import io
+import json
+import re
+from datetime import date
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from pathlib import PurePosixPath
+from xml.etree import ElementTree as ET
+from zipfile import BadZipFile, ZipFile
+from sqlalchemy import select
+from ..models import SKU, now
+from ..warehouse_stock_models import WarehouseStockSnapshot as Snapshot, WarehouseStockRow as Row
+from ..workspace_models import ImportBatch, ProductLink
+from .audit import log
+
+STREAM = 'onec:stock'
+MAX_FILE = 5*1024*1024
+MAX_ROWS = 20000
+SML = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+REL = 'http://schemas.openxmlformats.org/package/2006/relationships'
+DOCREL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+OLE = b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'
+MONTHS = {'января': 1, 'февраля': 2, 'марта': 3, 'апреля': 4, 'мая': 5, 'июня': 6, 'июля': 7, 'августа': 8,
+          'сентября': 9, 'октября': 10, 'ноября': 11, 'декабря': 12}
+CODE = re.compile(r'[0-9A-Za-zА-Яа-яЁё._/\-]{1,64}')
+
+
+class StockError(ValueError):
+    pass
+
+
+class Stale(StockError):
+    """A snapshot older than the one already loaded."""
+
+
+def text(value):
+    """A cell as text; whole numbers lose the '.0' a spreadsheet adds to articles."""
+    if value is None: return ''
+    if isinstance(value, float) and value.is_integer(): return str(int(value))
+    return str(value).replace('\xa0', ' ').strip()
+
+
+def quantity(value):
+    if isinstance(value, (int, float, Decimal)) and not isinstance(value, bool): return Decimal(str(value))
+    raw = re.sub(r'[\s\xa0 ]', '', text(value)).replace(',', '.')
+    if not re.fullmatch(r'-?\d{1,12}(\.\d{1,6})?', raw): return None
+    try: return Decimal(raw)
+    except InvalidOperation: return None
+
+
+def code_like(value):
+    return bool(CODE.fullmatch(value)) and any(c.isdigit() for c in value)
+
+
+def report_date(value):
+    """The last date in «Период: 16 октября 2026 г.» or «Период: 01.10.2026 - 16.10.2026»."""
+    found = []
+    for d, m, y in re.findall(r'(\d{1,2})\.(\d{1,2})\.(\d{4})', value): found.append((int(y), int(m), int(d)))
+    for d, m, y in re.findall(r'(\d{1,2})\s+([а-яё]+)\s+(\d{4})', value.lower()):
+        if m in MONTHS: found.append((int(y), MONTHS[m], int(d)))
+    for y, m, d in reversed(found):
+        try: return date(y, m, d)
+        except ValueError: continue
+    return None
+
+
+# Files ----------------------------------------------------------------------
+
+def xml(data):
+    if re.search(br'<!\s*(DOCTYPE|ENTITY)\b', data, re.I): raise StockError('XML с DOCTYPE/ENTITY не поддерживается')
+    try: return ET.fromstring(data)
+    except ET.ParseError: raise StockError('Повреждённый XLSX') from None
+
+
+def xlsx_rows(data):
+    """Cell values of the first sheet. Values only: formulas give their saved result."""
+    try: archive = ZipFile(io.BytesIO(data))
+    except BadZipFile: raise StockError('Повреждённый XLSX') from None
+    with archive:
+        infos = archive.infolist(); total = 0
+        if len(infos) > 200: raise StockError('Слишком много частей в XLSX')
+        for info in infos:
+            path = PurePosixPath(info.filename)
+            if path.is_absolute() or '..' in path.parts or info.flag_bits & 1: raise StockError('Некорректный или зашифрованный XLSX')
+            total += info.file_size
+            if total > 60*1024*1024 or info.file_size > max(info.compress_size, 1)*200: raise StockError('XLSX слишком большой после распаковки')
+        names = {info.filename for info in infos}
+        def read(name): return xml(archive.read(name)) if name in names else None
+        try:
+            book, rels = read('xl/workbook.xml'), read('xl/_rels/workbook.xml.rels')
+            if book is None or rels is None: raise StockError('Не найден лист в XLSX')
+            targets = {r.get('Id'): r.get('Target', '') for r in rels.findall(f'{{{REL}}}Relationship')}
+            def resolve(target):
+                if '..' in PurePosixPath(target).parts or ':' in target: raise StockError('Некорректная ссылка внутри XLSX')
+                return target.lstrip('/') if target.startswith('/') else str(PurePosixPath('xl')/target)
+            sheet = book.find(f'{{{SML}}}sheets/{{{SML}}}sheet')
+            if sheet is None or sheet.get(f'{{{DOCREL}}}id') not in targets: raise StockError('Не найден лист в XLSX')
+            root = read(resolve(targets[sheet.get(f'{{{DOCREL}}}id')]))
+            strings = next((read(resolve(r.get('Target', ''))) for r in rels.findall(f'{{{REL}}}Relationship') if r.get('Type', '').endswith('/sharedStrings')), None)
+        except (BadZipFile, KeyError, RuntimeError): raise StockError('Повреждённый XLSX') from None
+    if root is None: raise StockError('Не найден лист в XLSX')
+    shared = [''.join(si.itertext()) for si in strings.findall(f'{{{SML}}}si')] if strings is not None else []
+    result = []
+    for row in root.iter(f'{{{SML}}}row'):
+        cells = []
+        for cell in row.findall(f'{{{SML}}}c'):
+            kind, value = cell.get('t', 'n'), cell.findtext(f'{{{SML}}}v')
+            if kind == 's':
+                try: value = shared[int(value)]
+                except (TypeError, ValueError, IndexError): value = None
+            elif kind == 'inlineStr': value = ''.join(cell.find(f'{{{SML}}}is').itertext()) if cell.find(f'{{{SML}}}is') is not None else None
+            elif kind not in ('n', 'str'): value = None
+            match = re.fullmatch(r'([A-Z]{1,3})\d+', cell.get('r', ''))
+            column = 0
+            for letter in (match[1] if match else ''): column = column*26+ord(letter)-64
+            cells.append((column or len(cells)+1, value))
+        result.append([v for _, v in sorted(cells, key=lambda c: c[0])])
+        if len(result) > MAX_ROWS: raise StockError(f'Максимум {MAX_ROWS} строк')
+    return result
+
+
+def xls_rows(data):
+    import xlrd
+    try:
+        book = xlrd.open_workbook(file_contents=data, on_demand=True)
+        sheet = book.sheet_by_index(0)
+    except Exception: raise StockError('Не удалось прочитать XLS: сохраните отчёт из 1С заново или в формате XLSX') from None
+    if sheet.nrows > MAX_ROWS: raise StockError(f'Максимум {MAX_ROWS} строк')
+    return [[sheet.cell_value(r, c) if sheet.cell_type(r, c) in (xlrd.XL_CELL_TEXT, xlrd.XL_CELL_NUMBER) else None for c in range(sheet.ncols)] for r in range(sheet.nrows)]
+
+
+def text_rows(data):
+    for encoding in ('utf-8-sig', 'cp1251'):
+        try: content = data.decode(encoding); break
+        except UnicodeDecodeError: continue
+    if '\x00' in content: raise StockError('Поддерживаются файлы XLS, XLSX или текст отчёта')
+    lines = content.splitlines()
+    if len(lines) > MAX_ROWS*2: raise StockError(f'Максимум {MAX_ROWS} строк')
+    if '\t' in content: return [line.split('\t') for line in lines]
+    if content.count(';') > len(lines): return [line.split(';') for line in lines]
+    # Copied report text: the balance is the number after the last wide gap.
+    result = []
+    for line in lines:
+        match = re.fullmatch(r'\s*(.*?)(?:\s{2,}(-?\d[\d \xa0\u202f]*(?:[.,]\d+)?))?\s*', line)
+        result.append([match[1], match[2]] if match[2] else [match[1]])
+    return result
+
+
+def file_rows(data, filename=''):
+    if not data: raise StockError('Файл пустой')
+    if len(data) > MAX_FILE: raise StockError('Файл больше 5 МБ')
+    if data[:4] == b'PK\x03\x04': return xlsx_rows(data)
+    if data[:8] == OLE: return xls_rows(data)
+    if filename.lower().endswith(('.xls', '.xlsx')) and b'<html' in data[:2000].lower(): raise StockError('Этот .xls — веб-страница: сохраните отчёт из 1С как «Лист Excel»')
+    return text_rows(data)
+
+
+# Report layout ---------------------------------------------------------------
+
+def parse(rows):
+    """Items {warehouse, code, name, quantity}, report date and warnings from report rows."""
+    items, warnings, totals = {}, [], {}
+    as_of = warehouse = pending = None
+    def add(item):
+        key = (item['warehouse'], item['code'])
+        if key in items: items[key]['quantity'] += item['quantity']
+        else: items[key] = item
+    for number, cells in enumerate(rows, 1):
+        values = [text(v) if not isinstance(v, (int, float)) or isinstance(v, bool) else v for v in cells]
+        values = [v for v in values if v != '' and v is not None]
+        if not values: continue
+        label = text(values[0])
+        rest = values[1:]
+        numbers = [q for q in (quantity(v) for v in rest) if q is not None]
+        words = [text(v) for v in rest if quantity(v) is None]
+        amount = numbers[-1] if numbers else None
+        if label.lower().startswith('период'):
+            as_of = report_date(' '.join([label, *words])) or as_of
+            continue
+        if pending:
+            if amount == pending['quantity'] and not code_like(label):
+                pending['name'] = label[:500]; add(pending); pending = None
+                continue
+            add(pending); pending = None
+        if amount is None: continue
+        if label.lower().startswith('итог'): break
+        if code_like(label):
+            item = {'warehouse': warehouse or 'Склад', 'code': label, 'name': '', 'quantity': amount}
+            if words: item['name'] = words[0][:500]; add(item)
+            else: pending = item
+        else:
+            warehouse = label[:200]; totals[warehouse] = amount
+    if pending: add(pending)
+    result = list(items.values())
+    for name, total in totals.items():
+        counted = sum((i['quantity'] for i in result if i['warehouse'] == name), Decimal(0))
+        if counted != total: warnings.append(f'{name}: сумма по товарам {fmt(counted)} не равна итогу склада {fmt(total)}')
+    return result, as_of, warnings
+
+
+def fmt(value):
+    value = Decimal(value)
+    return f'{value.normalize():f}' if value != value.to_integral_value() else str(int(value))
+
+
+def normalized(items):
+    """Validated items from rows sent by 1C."""
+    merged = {}
+    for number, raw in enumerate(items, 1):
+        code, warehouse = text(raw.get('code')), text(raw.get('warehouse')) or 'Склад'
+        amount = quantity(raw.get('quantity'))
+        if not code or len(code) > 64: raise StockError(f'Строка {number}: нужен артикул до 64 символов')
+        if amount is None: raise StockError(f'Строка {number}: количество должно быть числом')
+        key = (warehouse[:200], code)
+        if key in merged: merged[key]['quantity'] += amount
+        else: merged[key] = {'warehouse': key[0], 'code': code, 'name': text(raw.get('name'))[:500], 'quantity': amount}
+    return list(merged.values())
+
+
+# Snapshot ------------------------------------------------------------------
+
+def units(value):
+    return max(0, int(Decimal(value).to_integral_value(ROUND_HALF_UP)))
+
+
+def latest(db, tenant):
+    return db.scalar(select(Snapshot).where(Snapshot.tenant_id == tenant).order_by(Snapshot.as_of.desc(), Snapshot.created_at.desc()).limit(1))
+
+
+def catalog(db, tenant):
+    """SKU by code, then by a confirmed 1C link."""
+    skus = {s.code: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant))}
+    by_id = {s.id: s for s in skus.values()}
+    for link in db.scalars(select(ProductLink).where(ProductLink.tenant_id == tenant, ProductLink.system == 'onec', ProductLink.status == 'confirmed')):
+        if link.sku_id in by_id: skus.setdefault(link.external_id, by_id[link.sku_id])
+    return skus
+
+
+def load(db, user, items, as_of, *, source, filename='', warnings=(), dry_run=True):
+    tenant = user['tenant_id']
+    if not items: raise StockError('В отчёте не найдено ни одного артикула с остатком')
+    if as_of is None: raise StockError('Не найдена дата отчёта: укажите её')
+    if len(items) > MAX_ROWS: raise StockError(f'Максимум {MAX_ROWS} строк')
+    items = sorted(items, key=lambda i: (i['warehouse'], i['code']))
+    digest = hashlib.sha256(json.dumps({'as_of': as_of.isoformat(), 'items': [[i['warehouse'], i['code'], fmt(i['quantity'])] for i in items]},
+                                       ensure_ascii=False).encode()).hexdigest()
+    previous = latest(db, tenant)
+    skus = catalog(db, tenant)
+    totals, names = {}, {}
+    for i in items:
+        totals[i['code']] = totals.get(i['code'], Decimal(0))+i['quantity']
+        names.setdefault(i['code'], i['name'])
+    matched = {code: skus[code] for code in totals if code in skus}
+    before = {}
+    if previous:
+        for code in db.scalars(select(Row.code).where(Row.tenant_id == tenant, Row.snapshot_id == previous.id).distinct()):
+            if code in skus and code not in totals: before[code] = skus[code]
+    changes = [{'code': s.code, 'name': s.name, 'before': s.stock, 'after': units(totals[code])} for code, s in matched.items() if s.stock != units(totals[code])]
+    changes += [{'code': s.code, 'name': s.name, 'before': s.stock, 'after': 0} for s in before.values() if s.stock]
+    warnings = list(warnings)+[f'{code}: отрицательный остаток {fmt(q)}, в товар записан 0' for code, q in totals.items() if q < 0]
+    warehouses = {}
+    for i in items:
+        w = warehouses.setdefault(i['warehouse'], {'name': i['warehouse'], 'rows': 0, 'total': Decimal(0)})
+        w['rows'] += 1; w['total'] += i['quantity']
+    report = {'as_of': as_of.isoformat(), 'rows': len(items), 'articles': len(totals), 'total': fmt(sum(totals.values(), Decimal(0))),
+              'warehouses': [{**w, 'total': fmt(w['total'])} for w in warehouses.values()],
+              'matched': len(matched),
+              'unmatched': [{'code': c, 'name': names[c], 'quantity': fmt(q)} for c, q in sorted(totals.items()) if c not in matched],
+              'changes': changes, 'zeroed': len([c for c in changes if c['after'] == 0 and c['code'] in before]),
+              'warnings': warnings, 'dry_run': dry_run, 'unchanged': False}
+    if previous and previous.as_of > as_of:
+        raise Stale(f'Уже загружены остатки на {previous.as_of:%d.%m.%Y}; отчёт на {as_of:%d.%m.%Y} старше')
+    if previous and previous.payload_hash == digest and not changes:
+        return {**report, 'unchanged': True, 'snapshot_id': previous.id}
+    if dry_run: return report
+    snapshot = Snapshot(tenant_id=tenant, as_of=as_of, source=source, filename=filename[:255], payload_hash=digest, row_count=len(items),
+                        total=sum(totals.values(), Decimal(0)), author=str(user['id'])[:200],
+                        summary={'warehouses': report['warehouses'], 'matched': len(matched), 'unmatched': len(report['unmatched']), 'warnings': warnings[:50]})
+    db.add(snapshot); db.flush()
+    db.add_all(Row(tenant_id=tenant, snapshot_id=snapshot.id, warehouse=i['warehouse'], code=i['code'], name=i['name'], quantity=i['quantity']) for i in items)
+    for code, s in matched.items(): s.stock = units(totals[code])
+    for s in before.values(): s.stock = 0
+    batch = db.scalar(select(ImportBatch).where(ImportBatch.tenant_id == tenant, ImportBatch.stream == STREAM, ImportBatch.source_key == digest))
+    if batch: batch.revision += 1; batch.updated_at = now()
+    else: db.add(ImportBatch(tenant_id=tenant, stream=STREAM, source_key=digest, payload_hash=digest, payload={'snapshot_id': snapshot.id, 'as_of': as_of.isoformat(), 'source': source, 'filename': filename[:255]}, row_count=len(items)))
+    log(db, user, 'warehouse.stock_loaded', {'snapshot_id': snapshot.id, 'as_of': as_of.isoformat(), 'source': source, 'rows': len(items),
+                                              'matched': len(matched), 'unmatched': len(report['unmatched']), 'changes': changes[:500]})
+    return {**report, 'snapshot_id': snapshot.id}
+
+
+def overview(db, tenant):
+    snapshot = latest(db, tenant)
+    history = [{'id': s.id, 'as_of': s.as_of, 'source': s.source, 'filename': s.filename, 'rows': s.row_count, 'total': fmt(s.total), 'author': s.author, 'loaded_at': s.created_at}
+               for s in db.scalars(select(Snapshot).where(Snapshot.tenant_id == tenant).order_by(Snapshot.created_at.desc()).limit(10))]
+    if not snapshot: return {'snapshot': None, 'warehouses': [], 'products': [], 'history': history}
+    skus = catalog(db, tenant)
+    products, warehouses = {}, {}
+    for r in db.scalars(select(Row).where(Row.tenant_id == tenant, Row.snapshot_id == snapshot.id).order_by(Row.code)):
+        sku = skus.get(r.code)
+        p = products.setdefault(r.code, {'code': r.code, 'name_1c': r.name, 'sku': {'id': sku.id, 'name': sku.name, 'status': sku.status, 'stock': sku.stock} if sku else None,
+                                         'total': Decimal(0), 'warehouses': {}})
+        p['name_1c'] = p['name_1c'] or r.name
+        p['total'] += r.quantity
+        p['warehouses'][r.warehouse] = fmt(p['warehouses'].get(r.warehouse, 0)+r.quantity)
+        w = warehouses.setdefault(r.warehouse, {'name': r.warehouse, 'total': Decimal(0), 'articles': 0})
+        w['total'] += r.quantity; w['articles'] += 1
+    return {'snapshot': {'id': snapshot.id, 'as_of': snapshot.as_of, 'source': snapshot.source, 'filename': snapshot.filename, 'author': snapshot.author,
+                         'loaded_at': snapshot.created_at, 'total': fmt(snapshot.total), 'warnings': (snapshot.summary or {}).get('warnings', [])},
+            'warehouses': [{**w, 'total': fmt(w['total'])} for w in warehouses.values()],
+            'products': [{**p, 'total': fmt(p['total'])} for p in products.values()], 'history': history}

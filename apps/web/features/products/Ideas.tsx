@@ -7,6 +7,7 @@ import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '.
 import {ReasonForm,type Ask} from './Pipeline';
 import list from './Pipeline.module.css';
 import styles from './Ideas.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Factor={key:string;label:string;weight:number;value:string;points:string};
 type Idea={id:string;title:string;concept:string;status:string;status_label:string;reason:string;version:number;price:string;cost:string;fees_pct:string;min_margin_pct:string;
  margin:string;profit:string;margin_ok:boolean;score:string;factors:Factor[];launch:string|null;sku_id:string|null;rejected_before:number};
@@ -26,8 +27,8 @@ export function Ideas(){const client=useQueryClient();const [status,setStatus]=u
  const refresh=()=>{void client.invalidateQueries({queryKey:['ideas-registry']});void client.invalidateQueries({queryKey:['pipeline']});};
  const act=useMutation({mutationFn:(run:()=>Promise<unknown>)=>run(),onSettled:refresh});
  const header=<EntityHeader title="Идеи" description="Оценка каждой идеи по факторам, экономика и решение комитета" action={<Link className="fat-button fat-button-secondary" href="/products/new">Новинки по стадиям</Link>}/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,needle=q.trim().toLowerCase();
  const shown=d.items.filter(i=>(!status||i.status===status)&&(!needle||(i.title+' '+i.concept).toLowerCase().includes(needle)));
  const decide=(i:Idea,action:string,reason='')=>api('/ideas/'+i.id,'PATCH',{version:i.version,action,reason});
@@ -38,10 +39,10 @@ export function Ideas(){const client=useQueryClient();const [status,setStatus]=u
    <Button variant="secondary" onClick={()=>setAsk({title:'Отклонить идею',label:'Почему отклоняем',submit:'Отклонить',run:r=>decide(i,'reject',r)})}>Отклонить</Button></>;
   if(i.status==='approved')return i.sku_id?<Link className="fat-button fat-button-secondary" href={'/products/'+i.sku_id}>Карточка товара</Link>:<Link className="fat-button fat-button-secondary" href="/products/new">К запуску</Link>;
   return null;};
- return <>{header}
+ return <>{header}<SectionTabs/>
   <div className={styles.filters}>
-   <div className="fat-chips" role="group" aria-label="Статус идеи"><button aria-pressed={!status} onClick={()=>setStatus('')}>Все · {d.items.length}</button>
-    {STATUSES.map(([k,label])=><button key={k} aria-pressed={status===k} onClick={()=>setStatus(k)}>{label} · {d.items.filter(i=>i.status===k).length}</button>)}</div>
+   <div className="fat-chips" role="group" aria-label="Статус идеи"><button className="fat-control" aria-pressed={!status} onClick={()=>setStatus('')}>Все · {d.items.length}</button>
+    {STATUSES.map(([k,label])=><button className="fat-control" key={k} aria-pressed={status===k} onClick={()=>setStatus(k)}>{label} · {d.items.filter(i=>i.status===k).length}</button>)}</div>
    <label className={styles.search}><input type="search" aria-label="Поиск по идеям" value={q} maxLength={120} placeholder="Поиск по названию и концепции" onChange={e=>setQ(e.target.value)}/></label>
   </div>
   <p className="fat-muted">Оценка — сумма введённых командой баллов по факторам с весами, от −20 до 100. Рыночные данные в неё не входят.</p>

@@ -6,6 +6,7 @@ import {api} from '../../lib/api';
 import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import styles from './SalesReport.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Totals={sales_quantity:number;returns_quantity:number;sales_amount:string;returns_amount:string;net_quantity:number;net_amount:string};
 type Row=Totals&{sku:string;article:string;name:string;product_id?:string|null};
 type Report={provider:string;since:string;until:string;updated_at:string;notes:string;totals:Totals;operation_count:number;daily:(Totals&{day:string})[];products:Row[]};
@@ -43,17 +44,17 @@ export function SalesReport(){const user=useSession(),client=useQueryClient();co
  const sync=useMutation({mutationFn:()=>api<Job>('/marketplace-reports/sync','POST',{...active,provider:'both'}),onSuccess:setJob});
  useEffect(()=>{if(!job||job.status!=='running'&&job.status!=='queued')return;const t=setTimeout(async()=>{try{const next=await api<Job>('/marketplace-reports/jobs/'+job.id);setJob(next);if(next.status!=='running'&&next.status!=='queued')void client.invalidateQueries({queryKey:['sales-report']});}catch{setJob(null);}},3000);return()=>clearTimeout(t);},[job,client]);
  const header=<EntityHeader title="Отчёт о продажах" description="Продажи и возвраты по отчётам площадок за выбранный период: итоги, дни и товары" action={<Link className="fat-button fat-button-secondary" href="/sales">Сводка продаж</Link>}/>;
- if(latest.isPending&&!period||!active||query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error??latest.error} retry={()=>void query.refetch()}/></>;
+ if(latest.isPending&&!period||!active||query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error??latest.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,canSync=user.permissions.includes('marketplace_reports.sync'),dates=draft.since||draft.until?draft:{since:d.since,until:d.until},problem=invalid(dates.since,dates.until,now);
  const source=d.sources.find(s=>s.provider===channel)??d.sources[0],report=source?.report??null;
  const rows=report?arrange(report.products,q,sort):[];const peak=report?Math.max(1,...report.daily.map(x=>Math.abs(Number(x.net_amount)))):1;
  const running=job&&(job.status==='running'||job.status==='queued');
  const choose=(p:{since:string;until:string})=>{setPeriod(p);setDraft(p);setJob(null);};
- const head=(k:Sort,label:string,num=true)=><th className={num?'fat-num':undefined} aria-sort={sort===k?'descending':undefined}><button className={styles.sort} onClick={()=>setSort(k)}>{label}{sort===k?' ↓':''}</button></th>;
- return <>{header}
+ const head=(k:Sort,label:string,num=true)=><th className={num?'fat-num':undefined} aria-sort={sort===k?'descending':undefined}><button className={"fat-sort-button "+(styles.sort)} onClick={()=>setSort(k)}>{label}{sort===k?' ↓':''}</button></th>;
+ return <>{header}<SectionTabs/>
   <section className={styles.period} aria-label="Период">
-   <div className="fat-chips" role="group" aria-label="Готовые периоды">{ready.map(p=><button key={p.key} aria-pressed={p.since===d.since&&p.until===d.until} onClick={()=>choose(p)}>{p.label}</button>)}</div>
+   <div className="fat-chips" role="group" aria-label="Готовые периоды">{ready.map(p=><button className="fat-control" key={p.key} aria-pressed={p.since===d.since&&p.until===d.until} onClick={()=>choose(p)}>{p.label}</button>)}</div>
    <form className={styles.dates} onSubmit={e=>{e.preventDefault();if(!problem)choose(dates);}}>
     <label>С<input type="date" value={dates.since} max={now} onChange={e=>setDraft({...dates,since:e.target.value})}/></label>
     <label>По<input type="date" value={dates.until} max={now} onChange={e=>setDraft({...dates,until:e.target.value})}/></label>
@@ -61,7 +62,7 @@ export function SalesReport(){const user=useSession(),client=useQueryClient();co
    <p className={styles.current}>{day(d.since)} — {day(d.until)}</p>
   </section>
   <ul className={styles.channels}>{d.sources.map(s=>{const r=s.report;return <li key={s.provider} data-on={s.provider===channel}>
-   <button className={styles.pick} onClick={()=>setChannel(s.provider)} aria-pressed={s.provider===channel}><span className={styles.name}>{NAMES[s.provider]}</span>
+   <button className={"fat-record-option "+(styles.pick)} onClick={()=>setChannel(s.provider)} aria-pressed={s.provider===channel}><span className={styles.name}>{NAMES[s.provider]}</span>
     {r?<><strong>{rub(r.totals.net_amount)}</strong><small>Продано {r.totals.sales_quantity} шт. на {rub(r.totals.sales_amount)} · возвраты {r.totals.returns_quantity} шт. на {rub(r.totals.returns_amount)}</small><small>Обновлено {when(r.updated_at)}</small></>
      :<><strong className={styles.none}>Нет отчёта</strong><small>{s.configured?'За этот период отчёт ещё не загружали':'Ключ API площадки не подключён'}</small></>}</button></li>;})}</ul>
   {canSync&&<div className={styles.sync}><Button variant="secondary" onClick={()=>sync.mutate()} disabled={!!running||sync.isPending}>{running?'Загружаем…':'Загрузить отчёты за период'}</Button>
@@ -77,7 +78,7 @@ export function SalesReport(){const user=useSession(),client=useQueryClient();co
     <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Название, артикул или SKU" aria-label="Поиск товара"/>
     <a className="fat-button fat-button-secondary" href={'/api/marketplace-reports/csv?'+new URLSearchParams({since:d.since,until:d.until,provider:source.provider})}>Скачать CSV</a></div>
     {rows.length?<><div className="fat-table-wrap"><table className={"fat-table "+styles.table}><thead><tr>{head('name','Товар',false)}{head('sales_quantity','Продано, шт.')}{head('returns_quantity','Возвраты, шт.')}{head('returns_share','Доля возвратов')}{head('net_amount','Итог, ₽')}</tr></thead>
-     <tbody>{(more||q?rows:rows.slice(0,20)).map(r=>{const share=returnsShare(r);return <tr key={r.sku}><td>{r.product_id?<Link href={'/products/'+r.product_id+'/sales'}><strong>{r.name||r.article||r.sku}</strong></Link>:<strong>{r.name||r.article||r.sku}</strong>}<small className={styles.sub}>{r.article&&r.article!==r.name?r.article+' · ':''}SKU {r.sku}</small></td>
+     <tbody>{(more||q?rows:rows.slice(0,20)).map(r=>{const share=returnsShare(r);return <tr key={r.sku}><td>{r.product_id?<Link className="fat-link" href={'/products/'+r.product_id+'/sales'}><strong>{r.name||r.article||r.sku}</strong></Link>:<strong>{r.name||r.article||r.sku}</strong>}<small className={styles.sub}>{r.article&&r.article!==r.name?r.article+' · ':''}SKU {r.sku}</small></td>
       <td className="fat-num" data-label="Продано">{r.sales_quantity}</td><td className="fat-num" data-label="Возвраты">{r.returns_quantity}</td>
       <td className="fat-num" data-label="Доля возвратов">{share===null?'—':share>=15?<Badge tone="error">{share} %</Badge>:share+' %'}</td><td className="fat-num" data-label="Итог"><strong>{rub(r.net_amount)}</strong></td></tr>;})}</tbody></table></div>{!more&&!q&&rows.length>20&&<Button variant="secondary" onClick={()=>setMore(true)}>Показать все {rows.length}</Button>}</>
      :<p className="fat-muted">{q?'Ничего не нашли.':'Продаж за период нет.'}</p>}

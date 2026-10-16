@@ -5,6 +5,8 @@ import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import styles from './Pipeline.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
+import {CircleCheck,Circle} from 'lucide-react';
 type Fact={label:string;value:string};
 type Check={label:string;done:boolean;value:string;href:string};
 type Item={kind:'idea'|'request'|'draft'|'launch';id:string;title:string;stage:string;next:string;version:number;facts?:Fact[];concept?:string;price?:string;cost?:string;margin_ok?:boolean;
@@ -29,8 +31,8 @@ export function Pipeline(){const client=useQueryClient();const [stage,setStage]=
  const refresh=()=>{void client.invalidateQueries({queryKey:['pipeline']});void client.invalidateQueries({queryKey:['products']});};
  const act=useMutation({mutationFn:(run:()=>Promise<unknown>)=>run(),onSettled:refresh});
  const header=<EntityHeader title="Новинки" description="От идеи до первых недель продаж: на какой стадии каждая новинка и что сделать дальше" action={query.data?.can.ideas?<Button onClick={()=>setIdea(true)}>Новая идея</Button>:undefined}/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,can=d.can,shown=d.items.filter(i=>!stage||i.stage===stage);
  const idem=()=>crypto.randomUUID();
  const ideaAction=(i:Item,action:string,reason='')=>api('/ideas/'+i.id,'PATCH',{version:i.version,action,reason});
@@ -46,10 +48,10 @@ export function Pipeline(){const client=useQueryClient();const [stage,setStage]=
   if(i.kind==='launch')return <Link className="fat-button fat-button-secondary" href={'/products/'+i.id+'/sales'}>Продажи товара</Link>;
   if(i.kind==='draft')return <><Link className="fat-button fat-button-secondary" href={'/products/'+i.id}>Карточка товара</Link>{i.done===i.total&&!i.approval&&<Link className="fat-button fat-button-secondary" href="/tasks/approvals">Согласования</Link>}</>;
   return null;};
- return <>{header}
-  <div className="fat-chips" role="group" aria-label="Стадии"><button aria-pressed={!stage} onClick={()=>setStage('')}>Все · {d.items.length}</button>{d.stages.map(s=><button key={s.key} aria-pressed={stage===s.key} onClick={()=>setStage(s.key)}>{s.label} · {s.count}</button>)}</div>
+ return <>{header}<SectionTabs/>
+  <div className="fat-chips" role="group" aria-label="Стадии"><button className="fat-control" aria-pressed={!stage} onClick={()=>setStage('')}>Все · {d.items.length}</button>{d.stages.map(s=><button className="fat-control" key={s.key} aria-pressed={stage===s.key} onClick={()=>setStage(s.key)}>{s.label} · {s.count}</button>)}</div>
   {funnelNote(d)&&<p className="fat-notice">{funnelNote(d)}</p>}
-  <p className="fat-muted">Запущено из идей: {d.launched} · отклонено идей: {d.rejected} · <Link href="/products/ideas">реестр идей с оценками</Link> · <Link href="/products/samples">образцы от поставщиков</Link></p>
+  <p className="fat-muted">Запущено из идей: {d.launched} · отклонено идей: {d.rejected} · <Link className="fat-link" href="/products/ideas">реестр идей с оценками</Link> · <Link className="fat-link" href="/products/samples">образцы от поставщиков</Link></p>
   {act.error&&<ErrorState error={act.error}/>}
   {shown.length?<ul className={styles.list}>{shown.map(i=><li key={i.kind+i.id} className={styles.item}>
    <div className={styles.body}>
@@ -57,7 +59,7 @@ export function Pipeline(){const client=useQueryClient();const [stage,setStage]=
     {i.concept&&<p className={styles.concept}>{i.concept}</p>}
     {i.facts&&<small className={styles.meta}>{i.facts.map(f=><span key={f.label}>{f.label}: {f.value}</span>)}{i.idea_title&&i.idea_title!==i.title&&<span>идея «{i.idea_title}»</span>}</small>}
     {i.checks&&<><small className={styles.meta}><span>Готово {i.done} из {i.total}</span>{i.approval&&<span>согласование: {i.approval==='pending'?'идёт':i.approval==='approved'?'утверждено':'отклонено'}</span>}</small>
-     <ul className={styles.checks}>{i.checks.map(c=><li key={c.label} data-done={c.done}><span aria-hidden="true">{c.done?'✓':'○'}</span><Link href={c.href}>{c.label}</Link><small>{c.value}</small></li>)}</ul></>}
+     <ul className={styles.checks}>{i.checks.map(c=><li key={c.label} data-done={c.done}><span aria-hidden="true">{c.done?<CircleCheck size={15} strokeWidth={1.8}/>:<Circle size={15} strokeWidth={1.8}/>}</span><Link className="fat-link" href={c.href}>{c.label}</Link><small>{c.value}</small></li>)}</ul></>}
     <p className={styles.next}>Дальше: {i.next}</p>
    </div>
    <div className={styles.actions}>{buttons(i)}</div>

@@ -1,6 +1,7 @@
 'use client';
 import {useState} from 'react';
 import Link from 'next/link';
+import styles from '../../ui/OverviewTiles.module.css';
 import Image from 'next/image';
 import {usePathname} from 'next/navigation';
 import {useQuery,useMutation} from '@tanstack/react-query';
@@ -26,7 +27,7 @@ function Picker(){const [q,setQ]=useState('');const query=useQuery({queryKey:['s
  const needle=q.trim().toLowerCase();const rows=[...products.values()].filter(p=>!needle||p.name.toLowerCase().includes(needle)||p.code.toLowerCase().includes(needle)).sort((a,b)=>b.total-a.total);
  return <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Выберите товар</h2><input aria-label="Поиск товара" placeholder="Название или артикул" value={q} onChange={e=>setQ(e.target.value)}/></div>
   <div className="fat-table-wrap fat-borderless"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th>Площадки</th><th className="fat-num">Продано за неделю</th></tr></thead>
-  <tbody>{rows.map(p=><tr key={p.id}><td><div className="fat-product-cell">{p.photo_url?<Image src={p.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link href={'/sales/prices/preview?sku='+encodeURIComponent(p.id)}>{p.name}</Link><small>{p.code}</small></div></div></td><td data-label="Площадки">{p.channels.sort().reverse().map(c=><Badge key={c} tone={c}>{NAMES[c]??c}</Badge>)}</td><td className="fat-num" data-label="За неделю">{number(p.total)}</td></tr>)}</tbody></table></div></section>;}
+  <tbody>{rows.map(p=><tr key={p.id}><td><div className="fat-product-cell">{p.photo_url?<Image src={p.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/sales/prices/preview?sku='+encodeURIComponent(p.id)}>{p.name}</Link><small>{p.code}</small></div></div></td><td data-label="Площадки">{p.channels.sort().reverse().map(c=><Badge key={c} tone={c}>{NAMES[c]??c}</Badge>)}</td><td className="fat-num" data-label="За неделю">{number(p.total)}</td></tr>)}</tbody></table></div></section>;}
 function ChannelCard({c,price,setPrice,index}:{c:Channel;price:number;setPrice:(v:number)=>void;index:number|null}){
  const now=calc(c,Number(c.current_price)),after=calc(c,price||0);const units=c.units_week;
  const base=after.profit!==null&&now.profit!==null?'profit':'payout';const unitNow=base==='profit'?now.profit!:now.payout,unitAfter=base==='profit'?after.profit!:after.payout;
@@ -57,18 +58,18 @@ function Product({sku}:{sku:string}){const user=useSession();const [prices,setPr
   if(c.index.external_source==='own'&&wb)v=v*Number(wb.current_price)/Math.max(price(wb),1);return v;};
  const changed=d.channels.filter(c=>price(c)>0&&price(c)!==Number(c.current_price));const canWrite=user.permissions.includes('sales.write');
  return <>
-  <div className="fat-product-cell fat-preview-title">{d.photo_url?<Image src={d.photo_url} alt="" width={48} height={48} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link href={'/products/'+d.id+'/economics'}>{d.name}</Link><small>{d.code} · <Link href="/sales/prices/preview">другой товар</Link></small></div></div>
-  {!d.finance&&<p className="fat-notice">Себестоимость не указана — показываем, сколько площадка перечислит с продажи, а не прибыль. Указать — <Link href="/finance/unit">Финансы → Юнит-экономика</Link>.</p>}
+  <div className="fat-product-cell fat-preview-title">{d.photo_url?<Image src={d.photo_url} alt="" width={48} height={48} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+d.id+'/economics'}>{d.name}</Link><small>{d.code} · <Link className="fat-link" href="/sales/prices/preview">другой товар</Link></small></div></div>
+  {!d.finance&&<p className="fat-notice">Себестоимость не указана — показываем, сколько площадка перечислит с продажи, а не прибыль. Указать — <Link className="fat-link" href="/finance/unit">Финансы → Юнит-экономика</Link>.</p>}
   <div className="fat-price-cards">{d.channels.map(c=><ChannelCard key={c.provider} c={c} price={price(c)} setPrice={v=>setPrices({...prices,[c.provider]:v})} index={index(c)}/>)}</div>
   {changed.length>0&&canWrite&&<section className="fat-panel"><h2>Передать изменение</h2><p className="fat-muted">Сайт не меняет цены на площадках сам. Задача уйдёт менеджеру маркетплейсов: он поставит цену в кабинете, а сайт увидит её при следующей загрузке цен.</p>
    <label>Комментарий<input value={note} maxLength={300} onChange={e=>setNote(e.target.value)} placeholder="Например: выровнять индекс Ozon"/></label>
    <div className="fat-row">{changed.map(c=><Button key={c.provider} disabled={task.isPending} onClick={()=>task.mutate(c)}>Задача: {c.name} {money(c.current_price)} → {money(price(c))}</Button>)}</div>
-   {task.data&&<p className="fat-notice">Задача создана: <Link href={'/tasks/'+task.data.task_id}>{task.data.title}</Link></p>}{task.error&&<ErrorState error={task.error}/>}</section>}
+   {task.data&&<p className="fat-notice">Задача создана: <Link className="fat-link" href={'/tasks/'+task.data.task_id}>{task.data.title}</Link></p>}{task.error&&<ErrorState error={task.error}/>}</section>}
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Цена и продажи по неделям</h2></div><div className="fat-table-wrap fat-borderless"><table className="fat-table fat-sales"><thead><tr><th>Неделя</th>{d.channels.map(c=><th key={c.provider} className="fat-num">{c.name}: цена · шт.</th>)}</tr></thead>
    <tbody>{[...d.history].reverse().map(w=><tr key={w.since}><td data-label="Неделя">{day(w.since)} – {day(w.until)}</td>{d.channels.map(c=>{const x=w.channels[c.provider];return <td key={c.provider} className="fat-num" data-label={c.name}>{x?<>{money(x.price)} · <strong>{number(x.units)}</strong></>:<span className="fat-muted">—</span>}</td>;})}</tr>)}</tbody></table></div>
    <p className="fat-muted fat-footnote" style={{padding:'0 16px 12px'}}>Средняя цена продавца по фактическим продажам. По неделям, когда цена менялась, видно, как на это реагировали продажи.</p></section>
  </>;}
 export function PricePreview({sku}:{sku:string|null}){const user=useSession(),path=usePathname();
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
- return <><Link href="/sales/prices">← Цены</Link><EntityHeader title="Изменение цены" description="Что изменит новая цена: сколько получим с продажи, сколько нужно продавать и как Ozon оценит цену"/><Tabs active={path} items={tabs}/>
-  {sku?<Product key={sku} sku={sku}/>:<Picker/>}</>;}
+ return <div className={styles.workspace}><Link className="fat-button fat-button-secondary" href="/sales/prices">← Цены</Link><EntityHeader title="Изменение цены" description="Что изменит новая цена: сколько получим с продажи, сколько нужно продавать и как Ozon оценит цену"/><Tabs active={path} items={tabs}/>
+  {sku?<Product key={sku} sku={sku}/>:<Picker/>}</div>;}

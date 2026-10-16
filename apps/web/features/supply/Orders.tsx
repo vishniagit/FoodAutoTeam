@@ -8,6 +8,7 @@ import list from '../products/Pipeline.module.css';
 import styles from './Suppliers.module.css';
 import ship from './Shipments.module.css';
 import own from './Orders.module.css';
+import {SectionTabs} from '../workspace/SectionTabs';
 type Kind='approve'|'ship'|'receive'|'reschedule'|'cancel';
 type Order={id:string;version:number;status:string;stage:string;late:boolean;sku_id:string;sku_name:string;sku_code:string;supplier_id:string;supplier_name:string;quantity:number;accepted:number;defective:number;outstanding:number;
  expected_on:string;created_on:string;approved:boolean;note:string;next:string;actions:Kind[];unit_cost?:string;total?:string;
@@ -49,19 +50,19 @@ export function Orders({focus,supplier,sku}:{focus?:string;supplier?:string;sku?
  const query=useQuery({queryKey:['purchase-orders',supplier??'',sku??''],queryFn:()=>api<Data>('/v2/supply/orders'+(supplier||sku?'?'+new URLSearchParams({...supplier?{supplier}:{},...sku?{sku}:{}}):''))});
  const refresh=()=>void client.invalidateQueries({queryKey:['purchase-orders']});
  const header=<EntityHeader title="Заказы поставщикам" description="Что заказали, у кого, на какую сумму, когда ждём и сколько уже приняли" action={query.data?.can.create&&!focus?<Button onClick={()=>setCreate(true)}>Новый заказ</Button>:undefined}/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,count=(k:string)=>d.statuses.find(s=>s.key===k)?.count??0;
  const scoped=d.items.filter(o=>(!focus||o.id===focus)&&(!supplier||o.supplier_id===supplier)&&(!sku||o.sku_id===sku));
  const shown=focus?scoped:scoped.filter(o=>view==='all'||(view==='open'?OPEN.includes(o.status):o.status===view));
  const by=supplier?d.filter.supplier:sku?d.filter.sku:null;
  const views=[['open','В работе',count('draft')+count('approved')+count('in_transit')],['draft','Ждут согласования',count('draft')],['in_transit','В пути',count('in_transit')],['received','Принятые',count('received')],['cancelled','Отменённые',count('cancelled')],['all','Все',d.items.length]] as const;
- return <>{header}
+ return <>{header}<SectionTabs/>
   {focus?<Link className="fat-button fat-button-secondary" href="/supply/orders">← Все заказы</Link>:<>
    <p className={own.summary}><span>В работе <b>{views[0][2]}</b></span>{d.late>0&&<span className={own.late}>Срок прошёл <b>{d.late}</b></span>}{d.open_sum!==null&&<span>На сумму <b>{rub(d.open_sum)}</b></span>}</p>
-   {(supplier||sku)&&<p className="fat-muted">Только {supplier?'поставщик':'товар'} «{by??'—'}» · <Link href="/supply/orders">показать все</Link></p>}
-   <div className="fat-chips" role="group" aria-label="Заказы">{views.map(([k,label,n])=><button key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {n}</button>)}</div>
-   <p className="fat-muted">Заказ проходит путь: согласование руководителем → оплата (финансы получают задачу) → отгрузка поставщиком → приёмка на склад. При приёмке остаток товара растёт на годные единицы, брак и недостача превращаются в задачи закупщику и логисту. Что и сколько заказать, подсказывает <Link href="/supply">раздел «Закупки»</Link>.</p></>}
+   {(supplier||sku)&&<p className="fat-muted">Только {supplier?'поставщик':'товар'} «{by??'—'}» · <Link className="fat-link" href="/supply/orders">показать все</Link></p>}
+   <div className="fat-chips" role="group" aria-label="Заказы">{views.map(([k,label,n])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {n}</button>)}</div>
+   <p className="fat-muted">Заказ проходит путь: согласование руководителем → оплата (финансы получают задачу) → отгрузка поставщиком → приёмка на склад. При приёмке остаток товара растёт на годные единицы, брак и недостача превращаются в задачи закупщику и логисту. Что и сколько заказать, подсказывает <Link className="fat-link" href="/supply">раздел «Закупки»</Link>.</p></>}
   {made&&!focus&&<p className={ship.warn} role="status">Заказ создан и ждёт согласования руководителя.</p>}
   {shown.length?<ul className={list.list}>{shown.map(o=><Row key={o.id} o={o} open={!!focus||o.id===made} cost={d.can.cost} act={kind=>setAsk({order:o,kind})}/>)}</ul>
    :<EmptyState title={focus?'Заказ не найден':d.items.length?'Здесь пусто':'Заказов пока нет'} description={focus?'Возможно, у вас нет доступа к нему.':'Заказ создаётся из рекомендаций в разделе «Закупки» или вручную кнопкой «Новый заказ».'}/>}
@@ -71,17 +72,17 @@ export function Orders({focus,supplier,sku}:{focus?:string;supplier?:string;sku?
 function Row({o,open,cost,act}:{o:Order;open:boolean;cost:boolean;act:(k:Kind)=>void}){const bar=share(o),tasks=o.tasks.filter(t=>t.open);
  return <li className={list.item+(open?" "+own.focus:"")}>
   <div className={list.body}>
-   <div className={list.head}><Link href={'/supply/orders/'+o.id}><strong>{o.sku_name}</strong></Link><Badge tone={o.late?'error':TONE[o.status]??'neutral'}>{o.late?'Срок прошёл':o.stage}</Badge></div>
-   <small className={list.meta}><span>{o.sku_code}</span><Link href={'/supply/suppliers/'+o.supplier_id}>{o.supplier_name}</Link><span>{o.quantity} шт.{cost&&o.total&&<> · {rub(o.unit_cost!)} за шт. · {rub(o.total)}</>}</span><span>Ждём {day(o.expected_on)}</span><span>Создан {day(o.created_on)}</span></small>
+   <div className={list.head}><Link className="fat-link" href={'/supply/orders/'+o.id}><strong>{o.sku_name}</strong></Link><Badge tone={o.late?'error':TONE[o.status]??'neutral'}>{o.late?'Срок прошёл':o.stage}</Badge></div>
+   <small className={list.meta}><span>{o.sku_code}</span><Link className="fat-link" href={'/supply/suppliers/'+o.supplier_id}>{o.supplier_name}</Link><span>{o.quantity} шт.{cost&&o.total&&<> · {rub(o.unit_cost!)} за шт. · {rub(o.total)}</>}</span><span>Ждём {day(o.expected_on)}</span><span>Создан {day(o.created_on)}</span></small>
    {o.status!=='draft'&&o.status!=='cancelled'&&<><div className={ship.bar} role="img" aria-label={`Заказано ${o.quantity} шт., принято ${o.accepted}`}><span className={ship.accepted} style={{width:bar+'%'}}/></div>
     <small className={ship.counts}><span>Заказано <b>{o.quantity}</b></span><span>Принято <b>{o.accepted}</b></span>{o.defective>0&&<span>Брак <b>{o.defective}</b></span>}{o.outstanding>0&&o.status==='in_transit'&&<span>Осталось <b>{o.outstanding}</b></span>}</small></>}
    {o.note&&<p className={own.note}>{o.note}</p>}
-   {tasks.length>0&&<p className={own.tasks}>Задачи: {tasks.map((t,i)=><span key={t.id}>{i>0&&', '}<Link href={'/tasks/'+t.id}>{t.kind}</Link></span>)}</p>}
+   {tasks.length>0&&<p className={own.tasks}>Задачи: {tasks.map((t,i)=><span key={t.id}>{i>0&&', '}<Link className="fat-link" href={'/tasks/'+t.id}>{t.kind}</Link></span>)}</p>}
    {(o.receipts.length>0||o.tasks.length>tasks.length)&&<details className={styles.quotes} open={open}><summary>Приёмки · {o.receipts.length}</summary><ul className={styles.history}>
-    {o.receipts.map((r,i)=><li key={i}><b>{day(r.on)}</b> принято {r.received} шт.{r.defective>0&&<>, брак {r.defective}</>} · <Link href={'/supply/lots?lot='+r.id}>партия {r.lot}</Link> · годен до {day(r.expires_on)}{r.note&&<> · {r.note}</>}</li>)}
-    {o.tasks.filter(t=>!t.open).map(t=><li key={t.id}><Link href={'/tasks/'+t.id}>{t.kind}</Link> — закрыта</li>)}</ul></details>}
+    {o.receipts.map((r,i)=><li key={i}><b>{day(r.on)}</b> принято {r.received} шт.{r.defective>0&&<>, брак {r.defective}</>} · <Link className="fat-link" href={'/supply/lots?lot='+r.id}>партия {r.lot}</Link> · годен до {day(r.expires_on)}{r.note&&<> · {r.note}</>}</li>)}
+    {o.tasks.filter(t=>!t.open).map(t=><li key={t.id}><Link className="fat-link" href={'/tasks/'+t.id}>{t.kind}</Link> — закрыта</li>)}</ul></details>}
    {o.next&&<p className={list.next}>Дальше: {o.next}</p>}
-   {o.status==='received'&&o.accepted-o.defective>0&&<p className={list.next}>Дальше: отвезти на склад площадки — <Link href={'/supply/shipments?'+new URLSearchParams({sku:o.sku_id,units:String(o.accepted-o.defective)})}>запланировать поставку</Link></p>}
+   {o.status==='received'&&o.accepted-o.defective>0&&<p className={list.next}>Дальше: отвезти на склад площадки — <Link className="fat-link" href={'/supply/shipments?'+new URLSearchParams({sku:o.sku_id,units:String(o.accepted-o.defective)})}>запланировать поставку</Link></p>}
   </div>
   <div className={list.actions}>{o.actions.map(k=><Button key={k} variant={k==='approve'||k==='receive'?'primary':'secondary'} onClick={()=>act(k)}>{LABELS[k]}</Button>)}</div>
  </li>;}
@@ -97,16 +98,16 @@ function CreateForm({data,supplier,sku,done}:{data:Data;supplier?:string;sku?:st
  const primary=main(v.sku);
  const set=(k:'quantity'|'cost'|'expected'|'note')=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});
  const save=useMutation({mutationFn:()=>api<{id:string}>('/purchase-orders','POST',{supplier_id:v.supplier,sku_id:v.sku,quantity,unit_cost:v.cost,expected_on:v.expected,note:v.note.trim()}),onSuccess:r=>done(r.id)});
- if(!suppliers.length||!products.length)return <p>Сначала нужны {suppliers.length?'':<Link href="/supply/suppliers">поставщик</Link>}{!suppliers.length&&!products.length?' и ':''}{products.length?'':<Link href="/products">товар</Link>}.</p>;
+ if(!suppliers.length||!products.length)return <p>Сначала нужны {suppliers.length?'':<Link className="fat-link" href="/supply/suppliers">поставщик</Link>}{!suppliers.length&&!products.length?' и ':''}{products.length?'':<Link className="fat-link" href="/products">товар</Link>}.</p>;
  return <form onSubmit={e=>{e.preventDefault();if(!problem)save.mutate();}}>
   <label>Поставщик<select value={v.supplier} onChange={pick('supplier')} required>{suppliers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
   {s&&<p className="fat-muted">Минимальный заказ {s.moq} шт., упаковка по {s.pack_size} шт., срок поставки {s.lead_days} дн.</p>}
   <label>Товар<select value={v.sku} onChange={pick('sku')} required>{products.map(x=><option key={x.id} value={x.id}>{x.name} · {x.code}</option>)}</select></label>
-  {primary&&<p className="fat-muted">{primary.supplier.id===v.supplier?'Это основной поставщик товара':'Основной поставщик товара — '+primary.supplier.name} (раздел <Link href="/supply/sourcing">«Кто поставляет»</Link>).</p>}
+  {primary&&<p className="fat-muted">{primary.supplier.id===v.supplier?'Это основной поставщик товара':'Основной поставщик товара — '+primary.supplier.name} (раздел <Link className="fat-link" href="/supply/sourcing">«Кто поставляет»</Link>).</p>}
   <div className={styles.three}><label>Количество, шт.<input type="number" min={1} max={10000000} value={v.quantity} onChange={set('quantity')} required aria-invalid={!!problem&&!!v.quantity}/></label>
    <label>Цена за шт., ₽<input type="number" min={0.01} step={0.01} value={v.cost} onChange={set('cost')} required/></label>
    <label>Ждём к<input type="date" min={data.today} value={v.expected} onChange={set('expected')} required/></label></div>
-  {problem&&v.quantity&&s&&<p className={ship.warn}>{problem}. <button type="button" className={own.link} onClick={()=>setV({...v,quantity:String(roundUp(quantity,s))})}>Поставить {roundUp(quantity,s)} шт.</button></p>}
+  {problem&&v.quantity&&s&&<p className={ship.warn}>{problem}. <button type="button" className={"fat-link-button "+(own.link)} onClick={()=>setV({...v,quantity:String(roundUp(quantity,s))})}>Поставить {roundUp(quantity,s)} шт.</button></p>}
   {price(v.supplier,v.sku)&&<p className="fat-muted">Цена подставлена из последнего КП с доставкой и пошлинами: {rub(price(v.supplier,v.sku))} за шт.</p>}
   <label>Комментарий<textarea rows={2} value={v.note} onChange={set('note')} maxLength={2000} placeholder="Например: под акцию в ноябре"/></label>
   {total>0&&<p><b>Сумма заказа: {rub(total)}</b>. После создания руководитель получит задачу согласовать заказ.</p>}
@@ -120,7 +121,7 @@ function ActForm({order:o,kind,today,cost,done}:Ask&{today:string;cost:boolean;d
   :api('/purchase-orders/'+o.id,'PATCH',{version:o.version,action:kind,note:v.note.trim(),...(kind==='reschedule'?{expected_on:v.date}:{})}),onSuccess:done});
  return <form onSubmit={e=>{e.preventDefault();save.mutate();}}>
   <p><b>{o.sku_name}</b> · {o.supplier_name} · {o.quantity} шт.{cost&&o.total&&<> на {rub(o.total)}</>}{o.accepted>0&&<>, принято {o.accepted}</>}</p>
-  {kind==='approve'&&<p className="fat-muted">После согласования финансы получат задачу подготовить оплату. Если в правилах согласования для такой суммы нужен маршрут, сначала его пройдите в разделе <Link href="/tasks/approvals">Согласования</Link>.</p>}
+  {kind==='approve'&&<p className="fat-muted">После согласования финансы получат задачу подготовить оплату. Если в правилах согласования для такой суммы нужен маршрут, сначала его пройдите в разделе <Link className="fat-link" href="/tasks/approvals">Согласования</Link>.</p>}
   {kind==='ship'&&<p className="fat-muted">Отметьте, когда поставщик отгрузил товар. После этого станет доступна приёмка.</p>}
   {kind==='cancel'&&<p className="fat-muted">Связанные задачи на согласование, оплату и перенос закроются. Запись останется в истории.</p>}
   {kind==='reschedule'&&<><label>Новая дата<input type="date" value={v.date} onChange={set('date')} required/></label>

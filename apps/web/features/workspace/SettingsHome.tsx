@@ -1,38 +1,43 @@
 'use client';
 import Link from 'next/link';
+import {Database,Activity,Zap,TriangleAlert,Plug,ArrowUpRight,type LucideIcon} from 'lucide-react';
+import {MetricTiles,ActionTiles,type Metric} from '../../ui/OverviewTiles';
+import styles from '../../ui/OverviewTiles.module.css';
 import {usePathname} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {timestamp} from '../../lib/format';
-import {EntityHeader,Tabs,Badge,ErrorState,Skeleton} from '../../ui';
+import {timestamp,number} from '../../lib/format';
+import {EntityHeader,Tabs,Badge,ErrorState,Skeleton,EmptyState,CollapsiblePanel,DisplayOptions,useDisplayPreferences} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from './AppShell';
 type State='ok'|'warning'|'stale'|'error'|'off'|'unsupported';
 type Stream={provider:string;provider_name:string;kind:string;name:string;state:State;last_success_at:string|null;error:string|null;interval_minutes:number};
 type Overview={streams:Stream[];rules:{code:string;name:string;mode:string;last_run_at:string|null;signals:number|null}[]|null;worker:{status:string;age_seconds:number|null;pending:number;dead:number}|null;owner:{key:string;title:string;note:string;href:string}[]};
-const STATE:Record<State,[string,string]>={ok:['Работает','success'],warning:['Был сбой, повторит','warning'],stale:['Давно не обновлялось','warning'],error:['Ошибка','error'],off:['Выключено','neutral'],unsupported:['Недоступно','neutral']};
+const STATE:Record<State,[string,string]>={ok:['Работает','success'],warning:['Повторная загрузка после сбоя','warning'],stale:['Давно не обновлялось','warning'],error:['Ошибка','error'],off:['Выключено','neutral'],unsupported:['Недоступно','neutral']};
 const MODE:Record<string,[string,string]>={active:['Создаёт задачи','success'],observe:['Только наблюдает','warning'],disabled:['Выключено','neutral']};
 const every=(m:number)=>m>=1440?'раз в сутки':m>=60?`раз в ${Math.round(m/60)} ч`:`раз в ${m} мин`;
+const UNSUPPORTED:Record<string,string>={'ozon:reviews':'нужна подписка Ozon Premium Plus','ozon:questions':'нужна подписка Ozon Premium Plus','ozon:ads':'нужен ключ Ozon Performance','ozon:funnel':'есть только у WB'};
+const defaults={kpis:true,rules:true,notes:true};
+const displayOptions=[{key:'kpis',label:'Показатели системы'},{key:'rules',label:'Список автоматизаций'},{key:'notes',label:'Пояснения к сводке'}];
 export function SettingsHome(){const user=useSession(),path=usePathname();
+ const display=useDisplayPreferences('foodautoteam:display:settings',defaults);
  const query=useQuery({queryKey:['settings-overview'],queryFn:()=>api<Overview>('/v2/settings/overview'),refetchInterval:60000});
  const tabs=routes.filter(i=>(i.href==='/settings'||i.href.startsWith('/settings/'))&&allowed(i,user.permissions)).map(i=>i.href==='/settings'?{...i,label:'Состояние'}:i);
- const header=<EntityHeader title="Состояние системы" description="Откуда приходят данные, работает ли автоматизация и что ждёт решения"/>;
+ const header=<EntityHeader title="Состояние системы" description="Откуда приходят данные, работает ли автоматизация и что ждёт решения" action={<DisplayOptions options={displayOptions} values={display.values} onChange={display.setOption} onReset={display.reset}/>}/>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data;const problems=d.streams.filter(s=>s.state==='error'||s.state==='stale').length;
- return <>{header}<Tabs active={path} items={tabs}/>
- <div className="fat-kpis">
-  <article className={'fat-kpi'+(problems?' fat-kpi-alert':'')}><span>Загрузки с ошибкой или устарели</span><strong>{problems}</strong><small>из {d.streams.filter(s=>s.state!=='unsupported').length} загрузок данных</small></article>
-  {d.worker&&<article className={'fat-kpi'+(!['succeeded','running'].includes(d.worker.status)||d.worker.dead?' fat-kpi-alert':'')}><span>Фоновая обработка</span><strong>{({succeeded:'Работает',running:'Работает',stale:'Остановилась',unknown:'Нет данных',failed:'Сбой'} as Record<string,string>)[d.worker.status]??'Сбой'}</strong><small>в очереди {d.worker.pending}{d.worker.dead?` · не обработано после повторов: ${d.worker.dead}`:''}</small></article>}
-  {d.rules&&<article className="fat-kpi"><span>Правила автоматизации</span><strong>{d.rules.filter(r=>r.mode==='active').length} из {d.rules.length}</strong><small>создают задачи</small></article>}
-  <article className={'fat-kpi'+(d.owner.length?' fat-kpi-alert':'')}><span>Ждёт решения владельца</span><strong>{d.owner.length}</strong><small>{d.owner.length?'см. список ниже':'всё готово'}</small></article>
- </div>
- {d.owner.length>0&&<section className="fat-panel"><h2>Что нужно от владельца</h2><ul className="fat-checklist">{d.owner.map(o=><li key={o.key}><Link href={o.href}>{o.title} →</Link><small>{o.note}</small></li>)}</ul></section>}
- <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Загрузка данных с площадок</h2><Link href="/settings/integrations">Подключения →</Link></div>
-  <div className="fat-table-wrap fat-borderless"><table className="fat-table"><thead><tr><th>Площадка</th><th>Данные</th><th>Состояние</th><th>Обновлено</th><th>Как часто</th></tr></thead>
-  <tbody>{d.streams.map(s=><tr key={s.provider+s.kind}><td data-label="Площадка"><Badge tone={s.provider}>{s.provider_name}</Badge></td><td data-label="Данные">{s.name}</td><td data-label="Состояние"><Badge tone={STATE[s.state][1]}>{STATE[s.state][0]}</Badge>{s.error&&<small>{s.error}</small>}{s.state==='unsupported'&&<small>{s.provider==='ozon'&&s.kind==='reviews'?'нужна подписка Ozon Premium Plus':'метод площадки не подключён'}</small>}</td><td data-label="Обновлено">{s.last_success_at?timestamp(s.last_success_at):<span className="fat-muted">ни разу</span>}</td><td data-label="Как часто">{s.state==='unsupported'?'—':every(s.interval_minutes)}</td></tr>)}</tbody></table></div></section>
- {d.rules&&<section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Автоматизация</h2><Link href="/settings/automation">Настроить →</Link></div>
-  <div className="fat-table-wrap fat-borderless"><table className="fat-table"><thead><tr><th>Правило</th><th>Режим</th><th>Последний запуск</th><th className="fat-num">Сигналов</th></tr></thead>
-  <tbody>{d.rules.map(r=><tr key={r.code}><td data-label="Правило">{r.code} · {r.name}</td><td data-label="Режим"><Badge tone={(MODE[r.mode]??['',''])[1]}>{(MODE[r.mode]??[r.mode])[0]}</Badge></td><td data-label="Последний запуск">{r.last_run_at?timestamp(r.last_run_at):<span className="fat-muted">не запускалось</span>}</td><td className="fat-num" data-label="Сигналов">{r.signals??'—'}</td></tr>)}</tbody></table></div></section>}
- <p className="fat-muted fat-footnote">Сводка обновляется раз в минуту. Загрузка считается устаревшей, если пропущено три плановых обновления подряд. Технические подробности фоновой обработки — <Link href="/settings/system">Система</Link>.</p>
- </>;}
+ const metrics:Metric[]=[{label:'Загрузки с ошибкой или устарели',value:d.streams.length?problems:'Нет источников',icon:Database,tone:problems?'rose':'mint',note:d.streams.length?`из ${d.streams.filter(s=>s.state!=='unsupported').length} загрузок данных`:'Сначала настройте подключения'}];
+ if(d.worker)metrics.push({label:'Обработка данных',value:({succeeded:'Работает',running:'Работает',stale:'Остановилась',unknown:'Нет данных',failed:'Сбой'} as Record<string,string>)[d.worker.status]??'Сбой',icon:Activity,tone:!['succeeded','running'].includes(d.worker.status)||d.worker.dead?'amber':'blue',note:`Ожидают обработки: ${d.worker.pending}${d.worker.dead?` · не обработано после повторов: ${d.worker.dead}`:''}`});
+ if(d.rules)metrics.push({label:'Правила автоматизации',value:`${d.rules.filter(r=>r.mode==='active').length} из ${d.rules.length}`,icon:Zap,tone:'violet',note:'Создают задачи'});
+ metrics.push({label:'Ждёт решения владельца',value:d.owner.length,icon:TriangleAlert,tone:d.owner.length?'amber':'mint',note:d.owner.length?'См. список ниже':'Всё готово'});
+
+ return <div className={styles.workspace}>{header}<Tabs active={path} items={tabs}/>
+ {display.values.kpis&&<MetricTiles label="Показатели системы" items={metrics}/>}
+ {d.owner.length>0&&<><h2 className="fat-section-title">Что нужно от владельца</h2><ActionTiles label="Решения владельца" items={d.owner.map(o=>({href:o.href,label:o.title,note:o.note,icon:TriangleAlert as LucideIcon,tone:'amber' as const}))}/></>}
+ <CollapsiblePanel title="Загрузка данных с площадок" count={d.streams.length} storageKey="foodautoteam:panel:settings-streams" className="fat-flush" action={<Link className="fat-button fat-button-secondary" href="/settings/integrations">Подключения →</Link>}>
+  {d.streams.length?<div className={styles.statusGrid}>{[...d.streams].sort((a,b)=>Number(['error','stale'].includes(b.state))-Number(['error','stale'].includes(a.state))).map(s=><article data-ui="record-card" className={styles.card} data-tone={s.state==='error'?'rose':s.state==='stale'||s.state==='warning'?'amber':s.state==='ok'?'mint':'slate'} key={s.provider+s.kind}><div className={styles.cardHead}><span className={styles.icon}><Plug size={20} aria-hidden="true"/></span><Badge tone={s.provider}>{s.provider_name}</Badge></div><h3>{s.name}</h3><div><Badge tone={STATE[s.state][1]}>{STATE[s.state][0]}</Badge></div>{s.error&&<p>{s.error}</p>}{s.state==='unsupported'&&<p>{UNSUPPORTED[s.provider+':'+s.kind]??'метод площадки не подключён'}</p>}<dl className={styles.cardNumbers}><div><dt>Обновлено</dt><dd>{s.last_success_at?timestamp(s.last_success_at):'ни разу'}</dd></div><div><dt>Как часто</dt><dd>{s.state==='unsupported'?'—':every(s.interval_minutes)}</dd></div></dl><div className={styles.cardFooter}><Link className="fat-button fat-button-secondary" href="/settings/integrations">Подключения <ArrowUpRight size={15} aria-hidden="true"/></Link></div></article>)}</div>:<div className="fat-panel-content"><EmptyState title="Подключения ещё не настроены" description="Добавьте кабинет WB или Ozon и загрузите первые данные. Здесь появятся состояние загрузок и время обновления." href="/settings/integrations" label="Настроить подключения"/></div>}</CollapsiblePanel>
+ {display.values.rules&&d.rules&&<CollapsiblePanel title="Автоматизация" count={d.rules.length} storageKey="foodautoteam:panel:settings-rules" className="fat-flush" action={<Link className="fat-button fat-button-secondary" href="/settings/automation">Настроить →</Link>}>
+  <div className={styles.statusGrid}>{d.rules.map(r=><article data-ui="record-card" className={styles.card} data-tone={r.mode==='active'?'violet':r.mode==='observe'?'amber':'slate'} key={r.code}><div className={styles.cardHead}><span className={styles.icon}><Zap size={20} aria-hidden="true"/></span><Badge>{r.code}</Badge></div><h3>{r.name}</h3><div><Badge tone={(MODE[r.mode]??['',''])[1]}>{(MODE[r.mode]??[r.mode])[0]}</Badge></div><dl className={styles.cardNumbers}><div><dt>Последний запуск</dt><dd>{r.last_run_at?timestamp(r.last_run_at):'не запускалось'}</dd></div><div><dt>Сигналов</dt><dd>{number(r.signals)}</dd></div></dl>{user.permissions.includes('automation.write')&&<div className={styles.cardFooter}><Link className="fat-button fat-button-secondary" href="/settings/automation">Настроить правило <ArrowUpRight size={15} aria-hidden="true"/></Link></div>}</article>)}</div></CollapsiblePanel>}
+ {display.values.notes&&<p className="fat-muted fat-footnote">Сводка обновляется раз в минуту. Загрузка считается устаревшей, если пропущено три плановых обновления подряд. Технические подробности фоновой обработки — <Link className="fat-link" href="/settings/system">Система</Link>.</p>}
+ </div>;}

@@ -88,6 +88,9 @@ def item(db, user, task, at, skus, refs, staff):
     href, label = link(task, sku_id)
     due = utc(task.due_at)
     employee = staff.get(task.assignee_id)
+    steps = [step for step in (task.checklist or []) if isinstance(step, dict) and 'key' in step and 'label' in step]
+    progress = {'total': len(steps), 'done': sum(bool(step.get('done')) for step in steps),
+                'next': next((step['label'] for step in steps if not step.get('done')), None)}
     return {'id': task.id, 'title': task.title, 'status': task.status, 'status_name': STATUS.get(task.status, task.status),
             'priority': task.priority, 'role': task.role, 'role_name': ROLES.get(task.role, task.role),
             'source': task.source, 'source_name': 'Поставлена вручную' if task.source == 'manual' else source_name(task.source),
@@ -97,7 +100,7 @@ def item(db, user, task, at, skus, refs, staff):
             'product': {'id': sku_id, 'name': skus[sku_id].name, 'code': skus[sku_id].code} if sku_id in skus else None,
             'href': href, 'link_label': label, 'assignee_name': employee.name if employee else None,
             'version': task.version, 'can_update': can_work(db, task, user, employee=employee),
-            'next': NEXT.get(task.status)}
+            'next': NEXT.get(task.status), 'progress': progress}
 
 
 def tally(items, key):

@@ -1,24 +1,30 @@
 'use client';
+import {useState,type CSSProperties} from 'react';
+import {Users,ShieldCheck,UserRoundCheck,LayoutGrid,Table2} from 'lucide-react';
+import {MetricTiles} from '../../ui/OverviewTiles';
+import styles from '../../ui/OverviewTiles.module.css';
 import {usePathname} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {EntityHeader,Tabs,ErrorState,Skeleton} from '../../ui';
+import {EntityHeader,Tabs,ErrorState,Skeleton,Badge} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {LegacyModule} from '../workspace/LegacyModule';
 type Data={areas:{key:string;name:string}[];roles:{role:string;name:string;people:number;areas:Record<string,'read'|'write'|null>;approves:boolean}[]};
 const MARK={write:'меняет',read:'видит'} as const;
-export function Access(){const user=useSession(),path=usePathname();
+export function Access(){const user=useSession(),path=usePathname();const [layout,setLayout]=useState<'tiles'|'table'>('tiles');
  const query=useQuery({queryKey:['settings-roles'],queryFn:()=>api<Data>('/v2/settings/roles')});
  const tabs=routes.filter(i=>(i.href==='/settings'||i.href.startsWith('/settings/'))&&allowed(i,user.permissions));
  const header=<EntityHeader title="Доступы" description="Что видит и что может менять каждая роль"/>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data;
- return <>{header}<Tabs active={path} items={tabs}/>
+ return <div className={styles.workspace}>{header}<Tabs active={path} items={tabs}/>
  <p className="fat-notice">Права закреплены за ролями: сотрудник получает права всех своих ролей. Роли сотрудникам назначаются в разделе «Команда → Сотрудники».</p>
- <section className="fat-panel fat-flush"><div className="fat-table-wrap fat-borderless" style={{borderTop:0}} tabIndex={0} role="region" aria-label="Права ролей по разделам"><table className="fat-table fat-access"><thead><tr><th>Раздел</th>{d.roles.map(r=><th key={r.role} className="fat-num">{r.name}<small>{r.people?`сотрудников: ${r.people}`:'никого'}</small></th>)}</tr></thead>
+ <MetricTiles items={[{label:'Рабочих ролей',value:d.roles.length,icon:Users,featured:true},{label:'Назначены сотрудникам',value:d.roles.filter(r=>r.people>0).length,icon:UserRoundCheck,tone:'blue',note:'Роли с назначенными сотрудниками'},{label:'Могут согласовывать',value:d.roles.filter(r=>r.approves).length,icon:ShieldCheck,tone:'mint',note:'Согласование задач и заявок'}]}/>
+ <div className={styles.toolbar}><h2>Права по ролям</h2><div className={styles.view} role="group" aria-label="Вид прав доступа"><button className="fat-control" type="button" aria-pressed={layout==='tiles'} onClick={()=>setLayout('tiles')}><LayoutGrid size={16} aria-hidden="true"/>Карточки</button><button className="fat-control" type="button" aria-pressed={layout==='table'} onClick={()=>setLayout('table')}><Table2 size={16} aria-hidden="true"/>Матрица</button></div></div>
+ {layout==='tiles'?<section className={`${styles.grid} ${styles.compactGrid}`} aria-label="Права по ролям">{d.roles.map((r,index)=><article data-ui="record-card" className={styles.card} key={r.role} data-tone={r.approves?'violet':'blue'} style={{'--tile-delay':`${Math.min(index,8)*45}ms`} as CSSProperties}><div className={styles.cardHead}><span className={styles.icon}><ShieldCheck size={22} aria-hidden="true"/></span><Badge tone={r.people?'success':'neutral'}>{r.people?`Сотрудников: ${r.people}`:'Никому не назначена'}</Badge></div><h3>{r.name}</h3><div className={styles.facts}>{d.areas.map(area=><div key={area.key}><span>{area.name}</span><Badge tone={r.areas[area.key]==='write'?'success':'neutral'}>{r.areas[area.key]?MARK[r.areas[area.key]!]: 'Нет доступа'}</Badge></div>)}</div><div className={styles.cardFooter}><small>{r.approves?'Согласует задачи и заявки':'Не согласует задачи и заявки'}</small></div></article>)}</section>:<section className="fat-panel fat-flush"><div className="fat-table-wrap fat-borderless" style={{borderTop:0}} tabIndex={0} role="region" aria-label="Права ролей по разделам"><table className="fat-table fat-access"><thead><tr><th>Раздел</th>{d.roles.map(r=><th key={r.role} className="fat-num">{r.name}<small>{r.people?`сотрудников: ${r.people}`:'никого'}</small></th>)}</tr></thead>
   <tbody>{d.areas.map(a=><tr key={a.key}><td>{a.name}</td>{d.roles.map(r=>{const v=r.areas[a.key];return <td key={r.role} className={'fat-num fat-access-'+(v??'none')} data-label={r.name}>{v?MARK[v]:'—'}</td>;})}</tr>)}
-   <tr><td>Согласование задач и заявок</td>{d.roles.map(r=><td key={r.role} className={'fat-num fat-access-'+(r.approves?'write':'none')} data-label={r.name}>{r.approves?'согласует':'—'}</td>)}</tr></tbody></table></div></section>
+   <tr><td>Согласование задач и заявок</td>{d.roles.map(r=><td key={r.role} className={'fat-num fat-access-'+(r.approves?'write':'none')} data-label={r.name}>{r.approves?'согласует':'—'}</td>)}</tr></tbody></table></div></section>}
  <details className="fat-panel"><summary>Расширенные настройки: декларации доступа и ограничения по строкам</summary><LegacyModule module="access"/></details>
- </>;}
+ </div>;}
