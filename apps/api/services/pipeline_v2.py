@@ -7,7 +7,9 @@ days (known only once sales are loaded for 4 weeks before it), or one made
 from a launch request that has not sold yet. For each: the first and last
 sale, units on each marketplace, the last 2 weeks against the 2 before, stock
 on the marketplace warehouses (a product sold from the seller's own
-warehouse is not out of stock), and the next step — waiting for the first
+warehouse is not out of stock; stock lying on Ozon's warehouses that Ozon
+does not sell — blocked, waiting to be taken back, defective — is named, from
+stuck_v2, since it explains a stop better than «ran out»), and the next step — waiting for the first
 sale (why: no card, no stock), sales stopped (none for 2 weeks), falling
 (the last 2 weeks under 70 % of the 2 before), selling on
 one marketplace only, or the first weeks going. Units only: the pipeline is
@@ -135,6 +137,9 @@ def launches(db, tenant, waiting):
     stock = {}
     for p in stock_v2.overview(db, {'tenant_id': tenant, 'roles': [], 'id': 'system:pipeline'})['products']:
         if p['id'] in skus: stock.setdefault(p['id'], {})[p['provider']] = p
+    from . import stuck_v2
+    stuck = {p['id']: p['kinds'] for p in stuck_v2.report(db, {'tenant_id': tenant, 'roles': [], 'id': 'system:pipeline'})['items'] if p['id'] in skus}
+    kind_names = {k: n.lower() for k, _, n, _ in stuck_v2.KINDS}
     connected = sorted(set(accounts.values()), key=lambda p: list(NAMES).index(p) if p in NAMES else 9)
     items = []
     for sku_id, sku in skus.items():
@@ -145,13 +150,15 @@ def launches(db, tenant, waiting):
         stocked = any(on_hand.values()) or bool(own)
         stock_text = ' · '.join(f'{NAMES.get(p, p)} ' + ('со своего склада' if p in own else f'{on_hand[p]} шт.') for p in connected if p in on_hand) or 'нет'
         facts, tone = [], 'neutral'
+        held = {k: u for k, u in stuck.get(sku_id, {}).items() if u and k in ('blocked', 'return', 'defect', 'docs')}
+        held_text = ', '.join(f'{kind_names.get(k, k)} — {u} шт.' for k, u in held.items())
         if not s:
             status = 'waiting'
             missing = [NAMES.get(p, p) for p in connected if p not in have]
             if not have: next_step = 'Свяжите товар с карточками площадок — без них продаж не будет'
             elif not stocked: next_step = 'Отгрузите товар на склады площадок или продавайте со своего склада'
             else: next_step = 'Товар на складах есть, продаж нет — проверьте карточку, цену и рекламу'
-            facts = [('Продажи', 'ещё не было'), ('Карточки', ', '.join(NAMES.get(p, p) for p in connected if p in have) or 'нет'), ('Где запас', stock_text)]
+            facts = [('Продажи', 'ещё не было'), ('Карточки', ', '.join(NAMES.get(p, p) for p in connected if p in have) or 'нет'), ('Доступно к продаже', stock_text)]
             if missing and have: facts.append(('Нет карточки', ', '.join(missing)))
             tone, since = 'warning', None
         else:
@@ -159,13 +166,16 @@ def launches(db, tenant, waiting):
             units = sum(s['channels'].values())
             sold = ' · '.join(f'{NAMES.get(p, p)} {s["channels"][p]}' for p in connected if s['channels'].get(p))
             facts = [('Первая продажа', f'{s["first"]:%d.%m}, {days_word(days)} назад'), ('Продано', f'{units} шт. ({sold})' if len(s['channels']) > 1 else f'{units} шт.'),
-                     ('За 2 недели', f'{s["recent"]} шт.' + (f', до этого {s["before"]}' if days >= 2*QUIET_DAYS else '')), ('Где запас', stock_text)]
+                     ('За 2 недели', f'{s["recent"]} шт.' + (f', до этого {s["before"]}' if days >= 2*QUIET_DAYS else '')), ('Доступно к продаже', stock_text)]
             selling = {p for p, u in s['channels'].items() if u}
             others = [NAMES.get(p, p) for p in connected if p not in selling]
             if quiet >= QUIET_DAYS:
                 status, tone = 'stalled', 'error'
                 out = all(not on_hand.get(p) and p not in own for p in selling)
-                next_step = f'Продажи остановились {days_word(quiet)} назад — ' + ('товар закончился на складах площадок: пополните, если товар оставляем, или выводите его' if out else 'проверьте карточку, цену, отзывы и рекламу; если спроса нет — решите, оставлять ли товар')
+                next_step = f'Продажи остановились {days_word(quiet)} назад — ' + (
+                    f'на складах Ozon товар есть, но Ozon его не продаёт ({held_text}): причина в кабинете Ozon, в разделе остатков' if held else
+                    'товар закончился на складах площадок: пополните, если товар оставляем, или выводите его' if out else
+                    'проверьте карточку, цену, отзывы и рекламу; если спроса нет — решите, оставлять ли товар')
             elif others:
                 status = 'one_channel'
                 lacking = [NAMES.get(p, p) for p in connected if p not in have]
@@ -176,6 +186,7 @@ def launches(db, tenant, waiting):
             else:
                 status, tone = 'going', 'success'
                 next_step = 'Первые недели идут — следите за отзывами и запасом' + ('' if stocked else '; на складах площадок товара нет, пополните')
+            if held: facts.append(('Ozon не продаёт', held_text))
             since = s['first']
         items.append({'kind': 'launch', 'id': sku_id, 'title': sku.name, 'code': sku.code, 'stage': 'selling', 'status': status, 'tone': tone, 'next': next_step,
                       'version': sku.version, 'first_sale': str(s['first']) if s else None, 'days': (today-since).days if since else None, 'stale': False,

@@ -29,7 +29,7 @@ def test_first_weeks_of_a_new_product(client):
     sku=seed([('W1','Москва','POPULAR',10)],[(p,d,1,{}) for d in range(2,10) for p in ('wb','ozon')]);history()
     d,i=launch(client,sku)
     facts={f['label']:f['value'] for f in i['facts']}
-    assert i['status']=='going' and i['tone']=='success' and i['days']==9 and facts['Продано']=='16 шт. (WB 8 · Ozon 8)' and facts['Где запас']=='Ozon 10 шт.'
+    assert i['status']=='going' and i['tone']=='success' and i['days']==9 and facts['Продано']=='16 шт. (WB 8 · Ozon 8)' and facts['Доступно к продаже']=='Ozon 10 шт.'
     assert d['selling']['going']==1 and {s['key']:s['count'] for s in d['stages']}['selling']>=1
 
 
@@ -59,3 +59,13 @@ def test_idea_stuck_at_its_stage(client):
         db.execute(update(Idea).where(Idea.title=='Пастила яблочная').values(updated_at=now()-timedelta(days=20)));db.commit()
     d=client.get('/v2/products/pipeline').json();i=next(x for x in d['items'] if x['title']=='Пастила яблочная')
     assert i['stage']=='idea' and i['days']==20 and i['stale'] and d['stuck']>=1
+
+
+def test_stopped_launch_names_stock_ozon_does_not_sell(client):
+    sku=seed([('W1','Москва','POPULAR',0)],[('ozon',d,1,{}) for d in range(20,30)]);history()
+    with Session(app.state.engine) as db:
+        a=db.scalar(select(Account.id).where(Account.provider=='ozon'))
+        db.add(Fact(tenant_id='demo',account_id=a,kind='stocks',source_id='blocked',external_sku='456',day=moscow_today(),category='stock_not_being_sold',amount=None,quantity=40,warehouse='W1',raw={},payload_hash='0'*64,job_id='x'));db.commit()
+    _,i=launch(client,sku)
+    facts={f['label']:f['value'] for f in i['facts']}
+    assert i['status']=='stalled' and 'Ozon его не продаёт (недоступно к продаже — 40 шт.)' in i['next'] and facts['Ozon не продаёт']=='недоступно к продаже — 40 шт.'
