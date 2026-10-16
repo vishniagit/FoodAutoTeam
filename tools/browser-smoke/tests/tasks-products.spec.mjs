@@ -1286,3 +1286,14 @@ test('sales trends: opens from the sales tabs and reads well without data',async
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('WB and Ozon: opens from the sales tabs and reads well without data',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/sales/trends');
+ await page.getByRole('link',{name:'WB и Ozon'}).first().click();
+ await expect(page).toHaveURL(/\/sales\/channels$/);
+ await expect(page.getByRole('heading',{name:'WB и Ozon',level:1})).toBeVisible();
+ await expect(page.locator('main')).toContainText(/Продаж за 4 недели нет|Подключена одна площадка|Товары ·/);
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});

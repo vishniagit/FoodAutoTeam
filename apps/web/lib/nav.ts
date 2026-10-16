@@ -28,6 +28,7 @@ export const routes:NavItem[] = [
   {href:'/sales/focus',label:'Главное за неделю',permission:'sales.read'},
   {href:'/sales/month',label:'Прогноз месяца',permission:'marketplace_reports.read'},
   {href:'/sales/trends',label:'Динамика продаж',permission:'sales.read'},
+  {href:'/sales/channels',label:'WB и Ozon',permission:'sales.read'},
   {href:'/sales/abc',label:'ABC-анализ',permission:'marketplace_reports.read'},
   {href:'/sales/geo',label:'География продаж',permission:'marketplace_reports.read'},
   {href:'/sales/funnel',label:'Воронка WB',permission:'sales.read'},
