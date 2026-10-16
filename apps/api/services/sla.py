@@ -62,7 +62,8 @@ def deadline_for_task(db, tenant, started, work_minutes=480):
     started = utc(started)
     config = calendar_for(db, tenant)
     if config['version'] == 0:
-        return started + timedelta(days=1), {}
+        # No team calendar: a working day of 8 hours is a calendar day.
+        return started + timedelta(days=max(1, round(work_minutes/480))), {}
     due = calculate_deadline(config, started, work_minutes)['due_at']
     return due, {'basis': 'business_minutes', 'work_minutes': work_minutes,
                  'calendar': config, 'started_at': started.isoformat(), 'due_at': due.isoformat()}

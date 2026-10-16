@@ -915,6 +915,11 @@ def sales_channels(user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import channels_v2
     return channels_v2.report(db,user)
 
+@router.get('/team/rules')
+def team_rules(user=Depends(require('tasks.read')),db=Depends(db_session)):
+    from ..services import task_rules_v2
+    return task_rules_v2.report(db,user)
+
 @router.get('/supply/wb')
 def supply_wb(days:int=Query(28),user=Depends(require('catalog.read')),db=Depends(db_session)):
     from ..services import wb_stock_v2

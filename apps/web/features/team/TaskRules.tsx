@@ -1,0 +1,51 @@
+'use client';
+import Link from 'next/link';
+import {usePathname} from 'next/navigation';
+import {useQuery} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {number,timestamp} from '../../lib/format';
+import {Badge,EntityHeader,Tabs,ErrorState,Skeleton} from '../../ui';
+import {routes,allowed} from '../../lib/nav';
+import {useSession} from '../workspace/AppShell';
+export type Hint='off'|'jumpy'|'stuck';
+export type RuleRow={code:string;name:string;role:string;role_name:string;mode:'active'|'observe'|'disabled';priority:'high'|'normal';days:number;source:string;
+ last_run_at:string|null;signals:number|null;median_hours:number|null;hints:Hint[];open:number;overdue:number;high:number;unassigned:number;created:number;closed:number;by_rule:number;by_people:number;within_day:number;mass:number};
+export type TaskRules={days:number;min_closed:number;min_open:number;mass:number;off:number;total:{open:number;overdue:number;high:number;unassigned:number;created:number;closed:number;by_rule:number;by_people:number};items:RuleRow[]};
+export const HINT:Record<Hint,{name:string;tone:string}>={stuck:{name:'Задачи висят',tone:'error'},jumpy:{name:'Дёргается',tone:'warning'},off:{name:'Выключено',tone:'neutral'}};
+const MODE={active:'Ставит задачи',observe:'Только наблюдает',disabled:'Выключено'};
+const plural=(n:number,one:string,few:string,many:string)=>{const t=n%10,h=n%100;return t===1&&h!==11?one:t>=2&&t<=4&&(h<12||h>14)?few:many;};
+/** The rule's priority and deadline: «Высокий · 1 рабочий день». */
+export const dueText=(r:Pick<RuleRow,'priority'|'days'>)=>`${r.priority==='high'?'Высокий':'Обычный'} · ${number(r.days)} ${plural(r.days,'рабочий день','рабочих дня','рабочих дней')}`;
+/** Typical time from a task being set to it being closed. */
+export const hoursText=(h:number|null)=>h===null?'—':h<1?'меньше часа':h<48?`${number(Math.round(h))} ч`:`${number(Math.round(h/2.4)/10)} дн.`;
+/** What to do about a rule, in words. */
+export function hintText(r:RuleRow,h:Hint,nobody=false){
+ if(h==='stuck')return `${number(r.overdue)} из ${number(r.open)} открытых просрочены`+(nobody?'':`${r.unassigned?`, без исполнителя — ${number(r.unassigned)}`:''}. Назначьте ответственного или поменяйте срок под эту работу`);
+ if(h==='jumpy')return `${number(r.within_day)} из ${number(r.closed)} закрытых за 30 дней закрылись сами в первые сутки — задача появляется и исчезает раньше, чем её успевают взять. Порог правила, возможно, слишком чувствительный`;
+ return 'Задачи не ставятся. Правило добавлено позже остальных и ждёт, пока его включат в «Автоматизации»';}
+/** How each task rule works: its tasks now and over 30 days, and what to fix. */
+export function TaskRulesPage(){const user=useSession(),path=usePathname();
+ const query=useQuery({queryKey:['team-rules'],queryFn:()=>api<TaskRules>('/v2/team/rules')});
+ const tabs=routes.filter(i=>(i.href==='/team'||i.href.startsWith('/team/'))&&allowed(i,user.permissions)).map(i=>i.href==='/team'?{...i,label:'Сводка'}:i);
+ const header=<EntityHeader title="Правила задач" description="Какие задачи ставит система, успевают ли их делать и не дёргается ли правило"/>;
+ if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ const d=query.data,t=d.total,fix=d.items.filter(i=>i.hints.length),settings=user.permissions.includes('automation.write'),nobody=t.open>0&&t.unassigned===t.open;
+ return <>{header}<Tabs active={path} items={tabs}/>
+  <div className="fat-kpis">
+   <article className="fat-kpi"><span>Открыто задач от правил</span><strong>{number(t.open)}</strong><small>высокий приоритет — {number(t.high)}</small></article>
+   <article className="fat-kpi"><span>Просрочено</span><strong className={t.overdue?'fat-negative':undefined}>{number(t.overdue)}</strong><small>без исполнителя — {number(t.unassigned)} из {number(t.open)}</small></article>
+   <article className="fat-kpi"><span>Закрыто за {d.days} дней</span><strong>{number(t.closed)}</strong><small>закрылись сами — {number(t.by_rule)}, закрыли люди — {number(t.by_people)}</small></article>
+   <article className="fat-kpi"><span>Выключено правил</span><strong>{number(d.off)}</strong><small>из {number(d.items.length)}</small></article></div>
+  {nobody&&<p className="fat-notice">Ни у одной задачи от правил нет исполнителя: их видят все с нужной ролью, но никто за них не отвечает — отсюда и просрочки. Добавьте сотрудников и назначьте задачи. <Link className="fat-link" href="/team/people">Сотрудники →</Link></p>}
+  {fix.length>0&&<section className="fat-panel"><h2>Что поправить</h2>
+   <ul className="fat-list fat-compact">{fix.map(r=><li key={r.code}><span>{r.hints.map(h=><Badge key={h} tone={HINT[h].tone}>{HINT[h].name}</Badge>)} {r.code} · {r.name}</span><small>{r.hints.map(h=>hintText(r,h,nobody)).join('. ')}. {r.hints.includes('off')?(settings?<Link className="fat-link" href="/settings/automation">Автоматизация →</Link>:'Включает руководитель или администратор.'):<Link className="fat-link" href={'/tasks?source='+encodeURIComponent(r.source)}>Задачи правила →</Link>}</small></li>)}</ul></section>}
+  <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Правила · {d.items.length}</h2></div>
+   <div className="fat-table-wrap fat-borderless" tabIndex={0} role="region" aria-label="Правила задач"><table className="fat-table fat-sales"><thead><tr><th>Правило</th><th>Приоритет и срок</th><th className="fat-num">Открыто</th><th className="fat-num">За {d.days} дней</th><th className="fat-num">До закрытия</th></tr></thead>
+   <tbody>{d.items.map(r=><tr key={r.code}><td><strong>{r.code} · {r.name}</strong><br/><small className="fat-muted">{r.role_name} · {MODE[r.mode]}{r.last_run_at?` · проверено ${timestamp(r.last_run_at)}`:''}</small>{r.hints.length>0&&<><br/>{r.hints.map(h=><Badge key={h} tone={HINT[h].tone}>{HINT[h].name}</Badge>)}</>}</td>
+    <td data-label="Приоритет и срок">{dueText(r)}</td>
+    <td className="fat-num" data-label="Открыто">{number(r.open)}{r.overdue>0&&<><br/><small className="fat-negative">просрочено {number(r.overdue)}</small></>}</td>
+    <td className="fat-num" data-label={`За ${d.days} дней`}>поставлено {number(r.created)}<br/><small className="fat-muted">закрылись сами {number(r.by_rule)} · люди {number(r.by_people)}{r.mass?` · разом ${number(r.mass)}`:''}</small></td>
+    <td className="fat-num" data-label="До закрытия">{hoursText(r.median_hours)}</td></tr>)}</tbody></table></div></section>
+  <p className="fat-muted fat-footnote">Задачи, которые система ставит сама по правилам. Приоритет и срок — у каждого правила свои; правило поднимает приоритет у случая хуже обычного (большое падение продаж, отзыв о безопасности, товар продаётся каждый день). «Дёргается» — половина и больше закрытых за {d.days} дней закрылись сами в первые сутки, от {d.min_closed} закрытых; разовые массовые закрытия — {d.mass} и больше задач правила за час, например при первой загрузке, — считаются отдельно («разом»). «Задачи висят» — просрочена половина и больше открытых, от {d.min_open}. «До закрытия» — обычное (медианное) время от постановки до закрытия.</p>
+ </>;}

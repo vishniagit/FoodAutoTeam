@@ -63,7 +63,9 @@ def test_rule_s16_sets_a_task_per_product_on_fresh_stock(client):
     sku=seed_stuck()
     active,known=run_s16()
     assert sku in known and list(active)==[sku]
-    assert 'Истекает срок годности — 30 шт., ждёт вывоза — 3 шт. Продать быстрее' in active[sku]
+    title,priority=active[sku]
+    # Expiring stock is high priority; the rule itself is normal.
+    assert 'Истекает срок годности — 30 шт., ждёт вывоза — 3 шт. Продать быстрее' in title and priority=='high'
 
 
 def test_rule_s16_neither_sets_nor_closes_on_stale_stock(client):

@@ -32,16 +32,16 @@ def emit(db, tenant, event_type, payload):
     db.add(OutboxEvent(tenant_id=tenant, event_type=event_type, payload=payload))
 
 
-def exception_task(db, tenant, kind, ref, title, role):
+def exception_task(db, tenant, kind, ref, title, role, priority='high', days=1):
     existing = db.scalar(select(Task).where(Task.tenant_id == tenant, Task.source == kind, Task.object_ref == ref, Task.status.not_in(['done', 'cancelled'])))
     if existing:
         return existing
     from .sla import deadline_for_task
     try:
-        deadline, snapshot = deadline_for_task(db, tenant, now())
+        deadline, snapshot = deadline_for_task(db, tenant, now(), days*480)
     except ValueError as error:
         raise HTTPException(422, 'Проверьте рабочий календарь: ' + str(error))
-    task = Task(tenant_id=tenant, source=kind, object_ref=ref, title=title[:200], role=role, priority='high', due_at=deadline, sla_snapshot=snapshot)
+    task = Task(tenant_id=tenant, source=kind, object_ref=ref, title=title[:200], role=role, priority=priority, due_at=deadline, sla_snapshot=snapshot)
     db.add(task)
     record_created(db,task,mode="domain_condition",source_kind="condition."+kind)
     return task

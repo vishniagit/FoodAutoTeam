@@ -15,20 +15,36 @@ from .audit import log
 from .sla import utc
 
 CATALOG = {
-    'S1':{'name':'Товар заканчивается','role':'buyer','config':{'days':21,'lead_days':0}},
-    'S2':{'name':'Нет остатка на маркетплейсе','role':'logistician','config':{'min_sold':4}},
-    'S3':{'name':'Падение продаж','role':'marketplace_manager','config':{'drop_percent':30,'min_units':10}},
-    'S5':{'name':'Дорогая реклама','role':'marketplace_manager','config':{'drr':15,'min_spend':1000}},
-    'S6':{'name':'Низкая оценка в отзыве','role':'marketplace_manager','config':{'rating':3}},
-    'S7':{'name':'Падает оценка товара','role':'product_manager','config':{'min_reviews':5}},
-    'S8':{'name':'Предложение без товара','role':'product_manager','config':{}},
-    'S9':{'name':'Ошибка в карточке товара','role':'product_manager','config':{}},
-    'S13':{'name':'Ошибка подключения','role':'admin','config':{}},
-    'S15':{'name':'Вопрос покупателя без ответа','role':'marketplace_manager','config':{'hours':24}},
-    'S16':{'name':'Проблемный запас на Ozon','role':'logistician','config':{}},
-    'S17':{'name':'Подорожание ухудшило продажи','role':'marketplace_manager','config':{'drop_percent':15}},
-    'S18':{'name':'Запас на складах WB не продаётся','role':'logistician','config':{}},
+    'S1':{'name':'Товар заканчивается','role':'buyer','config':{'days':21,'lead_days':0},'priority':'high','days':1},
+    'S2':{'name':'Нет остатка на маркетплейсе','role':'logistician','config':{'min_sold':4},'priority':'normal','days':1},
+    'S3':{'name':'Падение продаж','role':'marketplace_manager','config':{'drop_percent':30,'min_units':10},'priority':'normal','days':2},
+    'S5':{'name':'Дорогая реклама','role':'marketplace_manager','config':{'drr':15,'min_spend':1000},'priority':'normal','days':2},
+    'S6':{'name':'Низкая оценка в отзыве','role':'marketplace_manager','config':{'rating':3},'priority':'normal','days':1},
+    'S7':{'name':'Падает оценка товара','role':'product_manager','config':{'min_reviews':5},'priority':'normal','days':3},
+    'S8':{'name':'Предложение без товара','role':'product_manager','config':{},'priority':'normal','days':3},
+    'S9':{'name':'Ошибка в карточке товара','role':'product_manager','config':{},'priority':'normal','days':5},
+    'S13':{'name':'Ошибка подключения','role':'admin','config':{},'priority':'high','days':1},
+    'S15':{'name':'Вопрос покупателя без ответа','role':'marketplace_manager','config':{'hours':24},'priority':'high','days':1},
+    'S16':{'name':'Проблемный запас на Ozon','role':'logistician','config':{},'priority':'normal','days':3},
+    'S17':{'name':'Подорожание ухудшило продажи','role':'marketplace_manager','config':{'drop_percent':15},'priority':'normal','days':2},
+    'S18':{'name':'Запас на складах WB не продаётся','role':'logistician','config':{},'priority':'normal','days':3},
 }
+
+# Each rule's task has its own priority and deadline in working days: a broken
+# load or an unanswered question cannot wait, a card's documents can take a
+# week. A rule raises the priority of a single case that is worse than usual
+# (see the high marks below); the open task follows when the case changes.
+# Rule S2: a product selling about one a day or more is high priority.
+S2_HIGH=30
+# Rule S3: a drop of half or more is high priority.
+S3_HIGH=50
+# Rule S7: an average under 4 stars is high priority.
+S7_HIGH=Decimal(4)
+
+# Rule S13: errors that pass by themselves — the marketplace's request limit,
+# a lost connection, a slow load. They need a person only once the load has
+# gone stale; a task for each of them closed again within minutes.
+TRANSIENT=('Площадка ограничила запросы','Нет связи с API площадки','Загрузка заняла более 15 минут')
 
 # Rule S16: kinds of Ozon stock that need the seller, most urgent first.
 STUCK_KINDS=('expiring','return','defect','docs','blocked')
@@ -81,7 +97,7 @@ def candidates(db,rule,instant):
                 ref=sku_id+':'+a;known.add(ref)
                 # Products sold a few times a month are not worth a task.
                 if stock==0 and sold>={**CATALOG['S2']['config'],**rule.config}['min_sold'] and not own.get((sku_id,a)):
-                    active[ref]=f'Нет в наличии на {accounts[a].provider.upper()}: {names[sku_id]}. Продано {sold} шт. за 30 дней'
+                    active[ref]=(f'Нет в наличии на {accounts[a].provider.upper()}: {names[sku_id]}. Продано {sold} шт. за 30 дней','high' if sold>=S2_HIGH else None)
         if code=='S1':
             # One buyer task for the whole list: the order is assembled on the
             # supply page, not product by product.
@@ -93,7 +109,7 @@ def candidates(db,rule,instant):
             known.add(r.id)
             if r.rating<=rule.config['rating'] and r.status not in ('answered','published','closed'):
                 product=names.get(r.sku_id,'товар не связан')
-                active[r.id]=('Безопасность продукта! ' if r.safety_flag else '')+f'Ответить на отзыв {r.rating}★ {r.channel} · {product}: {r.text[:90]}'
+                active[r.id]=(('Безопасность продукта! ' if r.safety_flag else '')+f'Ответить на отзыв {r.rating}★ {r.channel} · {product}: {r.text[:90]}','high' if r.safety_flag or r.rating<=2 else None)
     elif code=='S5':
         # A week of WB ads: spend above the floor and a high ДРР or no orders.
         from .ads_v2 import overview
@@ -128,7 +144,7 @@ def candidates(db,rule,instant):
             kinds={k:u for k,u in p['kinds'].items() if k in STUCK_KINDS}
             if not fresh or sum(kinds.values())<STUCK_MIN:continue
             parts=', '.join(f'{names[k].lower()} — {u} шт.' for k,u in sorted(kinds.items(),key=lambda x:STUCK_KINDS.index(x[0])))
-            active[p['id']]=f'Проблемный запас Ozon: {p["name"]}. {parts[0].upper()+parts[1:]} {advice[main_kind(kinds)]}'
+            active[p['id']]=(f'Проблемный запас Ozon: {p["name"]}. {parts[0].upper()+parts[1:]} {advice[main_kind(kinds)]}','high' if 'expiring' in kinds else None)
     elif code=='S17':
         # A price rise in the last six weeks that buyers saw (their price up 2 % or
         # more) after which the product's revenue fell behind its marketplace's by
@@ -168,7 +184,7 @@ def candidates(db,rule,instant):
             if not p['falling']:continue
             top=sorted(((n,c) for c,n in p['themes'].items() if c in titles),reverse=True)[:2]
             why=('Жалобы: '+', '.join(f'{titles[c].lower()} — {n}' for n,c in top)) if top else 'Явной жалобы нет — прочитайте отзывы'
-            active[p['id']]=f'Падает оценка: {p["name"]}. {p["average"].replace(".",",")} ★ за 30 дней, было {p["before"].replace(".",",")} ({p["reviews"]} отз.). {why}'
+            active[p['id']]=(f'Падает оценка: {p["name"]}. {p["average"].replace(".",",")} ★ за 30 дней, было {p["before"].replace(".",",")} ({p["reviews"]} отз.). {why}','high' if Decimal(p['average'])<S7_HIGH else None)
     elif code=='S9':
         # Compliance problems always; missing photos or description only on cards that sell.
         from .content_v2 import audit
@@ -198,7 +214,7 @@ def candidates(db,rule,instant):
             state=stream_state(s,(provider,s.kind) in CONTRACTS,instant)
             # An error needs a person when the load never worked, has stopped
             # for long, or ended for good; a single timeout or 429 retries itself.
-            if s.error and (state in ('error','stale') or latest.get(s.id)=='failed'):
+            if s.error and (state in ('error','stale') or latest.get(s.id)=='failed' and not s.error.startswith(TRANSIENT)):
                 active[s.id]=f'Исправить загрузку {name}: {s.error}'
             # A stream that loaded before and has gone quiet without an error:
             # the loader itself stopped (schema not upgraded, cron down).
@@ -241,14 +257,21 @@ def weekly_changes(db,tenant,skus,today):
 
 def drops(db,rule,skus,today):
     """Rule S3. Low-volume products are skipped as noise; a product out of
-    stock everywhere is known (rule S2 owns that cause) and never a drop."""
+    stock everywhere is known (rule S2 owns that cause) and never a drop.
+    An open task closes only when the drop is under half the threshold: a
+    week of sales swinging around the threshold must not set and close a
+    task day after day."""
     drop=rule.config['drop_percent'];minimum=rule.config.get('min_units',10)
     names={s.id:s.name for s in skus}
     active,known,found={},set(),{}
     for sku_id,change in weekly_changes(db,rule.tenant_id,skus,today).items():
-        known.add(sku_id)
         before,after=change['before'],change['after']
-        if change['all_empty'] or before<minimum or Decimal(after)*100>before*(100-drop):continue
+        # Between half the threshold and the threshold: not new, not over either.
+        held=not change['all_empty'] and before>=minimum and Decimal(after)*200<=before*(200-drop)
+        if change['all_empty'] or before<minimum or Decimal(after)*100>before*(100-drop):
+            if not held:known.add(sku_id)
+            continue
+        known.add(sku_id)
         percent=int((before-after)*100/before)
         parts=[f'{p.upper()} {a} вместо {round(b)}' for p,b,a in change['channels'] if b]
         found[sku_id]=(percent,after,before,parts,[{'provider':p,'before':b,'after':a} for p,b,a in change['channels']])
@@ -256,30 +279,59 @@ def drops(db,rule,skus,today):
     causes=drop_causes(db,{'tenant_id':rule.tenant_id,'roles':[],'id':'system:workspace-signals'},[{'id':k,'channels':v[4]} for k,v in found.items()])
     for sku_id,(percent,after,before,parts,_) in found.items():
         hint=('Возможно: '+'; '.join(causes.get(sku_id))) if causes.get(sku_id) else 'Явной причины в данных нет — проверьте рекламу и позиции в поиске'
-        active[sku_id]=f'Продажи упали на {percent} %: {names[sku_id]}. За неделю {after} шт., обычно {round(before)} ({", ".join(parts)}). {hint}'
+        active[sku_id]=(f'Продажи упали на {percent} %: {names[sku_id]}. За неделю {after} шт., обычно {round(before)} ({", ".join(parts)}). {hint}','high' if percent>=S3_HIGH else None)
     return active,known
+
+
+SOURCES={'S8':'marketplace_mapping','S13':'marketplace_sync'}
+
+
+def source_of(code):
+    return SOURCES.get(code,'v2.'+code.lower())
+
+
+def urgency(code,value):
+    """(title, priority) of a candidate: the rule's own priority unless the case is marked high."""
+    title,priority=value if isinstance(value,tuple) else (value,None)
+    return title[:200],priority or CATALOG[code].get('priority','high')
 
 
 def run(db,rule,instant=None):
     instant=instant or now();active,known=candidates(db,rule,instant)
-    created=closed=0;source={'S8':'marketplace_mapping','S13':'marketplace_sync'}.get(rule.code,'v2.'+rule.code.lower())
+    active={ref:urgency(rule.code,value) for ref,value in active.items()}
+    created=closed=raised=0;source=source_of(rule.code)
     if rule.mode=='active':
         tasks=list(db.scalars(select(Task).where(Task.tenant_id==rule.tenant_id,Task.source==source,Task.status.not_in(('done','cancelled')))))
         existing={t.object_ref for t in tasks}
-        for ref,title in active.items():
+        for ref,(title,priority) in active.items():
             if ref not in existing:
-                exception_task(db,rule.tenant_id,source,ref,title,CATALOG[rule.code]['role']);created+=1
+                exception_task(db,rule.tenant_id,source,ref,title,CATALOG[rule.code]['role'],priority,CATALOG[rule.code].get('days',1));created+=1
                 continue
             else:
-                # Keep counts in an open task's title current.
+                # Keep counts and the priority of an open task current.
                 for task in tasks:
-                    if task.object_ref==ref and task.title!=title[:200]:task.title=title[:200];task.version+=1
+                    if task.object_ref!=ref or (task.title,task.priority)==(title,priority):continue
+                    raised+=task.priority!='high' and priority=='high'
+                    task.title=title;task.priority=priority;task.version+=1
         for ref in existing-active.keys():
             if ref in known:resolve_task(db,rule.tenant_id,source,ref);closed+=1
-    result={'signals':len(active),'created':created,'closed':closed,'external_writes':0,'mode':rule.mode}
+    result={'signals':len(active),'created':created,'closed':closed,'raised':raised,'external_writes':0,'mode':rule.mode}
     rule.last_run_at=instant;rule.last_result=result
     log(db,{'id':'system:workspace-signals','tenant_id':rule.tenant_id},'workspace.signals_evaluated',{'code':rule.code,**result})
     return result
+
+
+def retune(db,tenant):
+    """Deadlines of open rule tasks by each rule's working days, counted from
+    when the task was set; the next run of each rule sets the priority."""
+    from .sla import deadline_for_task
+    days={source_of(code):d.get('days',1) for code,d in CATALOG.items()};changed=0
+    for task in db.scalars(select(Task).where(Task.tenant_id==tenant,Task.source.in_(days),Task.status.not_in(('done','cancelled')))):
+        due,snapshot=deadline_for_task(db,tenant,task.created_at,days[task.source]*480)
+        if task.due_at is not None and utc(task.due_at)==utc(due):continue
+        task.due_at=due;task.sla_snapshot=snapshot;task.version+=1;changed+=1
+    log(db,{'id':'system:workspace-signals','tenant_id':tenant},'workspace.tasks_retuned',{'changed':changed})
+    return changed
 
 
 def tick(engine,instant=None):

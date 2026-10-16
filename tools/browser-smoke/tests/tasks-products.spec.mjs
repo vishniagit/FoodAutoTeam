@@ -1297,3 +1297,14 @@ test('WB and Ozon: opens from the sales tabs and reads well without data',async(
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('task rules: opens from the team tabs and reads well',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/team/time');
+ await page.getByRole('link',{name:'Правила задач'}).first().click();
+ await expect(page).toHaveURL(/\/team\/rules$/);
+ await expect(page.getByRole('heading',{name:'Правила задач',level:1})).toBeVisible();
+ await expect(page.locator('main')).toContainText('Правила ·');
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});

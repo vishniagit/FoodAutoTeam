@@ -531,8 +531,10 @@ async def process_one(engine, lease):
                 if lease['provider'] != 'wb':
                     db.execute(update(Account).where(Account.id == job.account_id, Account.tenant_id == job.tenant_id).values(next_request_at=job.next_attempt_at))
             # A person is needed for a rejected key or a bad response, or after
-            # three failures in a row; a single timeout or 429 retries itself.
-            if terminal or job.attempts >= 3:
+            # three failures in a row; a timeout retries itself, and the
+            # marketplace's request limit never counts (rule S13 sets a task
+            # once such a load goes stale).
+            if terminal or (job.attempts >= 3 and not isinstance(error, RateLimitError)):
                 exception_task(db, job.tenant_id, 'marketplace_sync', stream.id, f'Восстановить загрузку {lease["provider"].upper()} · {job.kind}', 'admin')
             db.commit()
         return False
