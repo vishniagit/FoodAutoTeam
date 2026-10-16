@@ -3,7 +3,7 @@ import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {money,number} from '../../lib/format';
+import {money,number,percent} from '../../lib/format';
 import {EntityHeader,Tabs,Skeleton} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
@@ -14,11 +14,12 @@ import {type Month} from './Month';
 import {kindsNote,type Stuck} from '../supply/Stuck';
 import {type WbStock} from '../supply/WbStock';
 import {lasts,part,type Turnover} from '../supply/Turnover';
+import {dearer,schemeNote,type OzonFees} from '../finance/OzonFees';
 export type Line={id:string|null;name:string;note:string};
 export type Card={key:string;title:string;value:string;note:string;tone:'bad'|'ok'|'info';lines:Line[];href:string;link:string};
 const plural=(n:number,one:string,few:string,many:string)=>{const t=n%10,h=n%100;return t===1&&h!==11?one:t>=2&&t<=4&&(h<12||h>14)?few:many;};
 /** The week's main points from each report, as cards; a report that is not loaded or not allowed gives no card. */
-export function digest({month,abc,effect,funnel,wb,stuck,turnover}:{month?:Month;abc?:{items:Item[]};effect?:Effect;funnel?:Funnel;wb?:WbStock;stuck?:Stuck;turnover?:Turnover}):Card[]{const out:Card[]=[];
+export function digest({month,abc,effect,funnel,wb,stuck,turnover,fees}:{month?:Month;abc?:{items:Item[]};effect?:Effect;funnel?:Funnel;wb?:WbStock;stuck?:Stuck;turnover?:Turnover;fees?:OzonFees}):Card[]{const out:Card[]=[];
  if(month&&(Number(month.total.so_far)||Number(month.total.previous_month))){const t=month.total,low=(t.vs_previous_month??0)<0;
   out.push({key:'month',title:'Прогноз месяца',value:money(t.forecast),note:`${signed(t.vs_previous_month)} к прошлому месяцу · с начала месяца ${money(t.so_far)}`,tone:low?'bad':'ok',
    lines:month.down.slice(0,3).map(m=>({id:m.id,name:m.name,note:`${money(m.change).replace('-','−')} к тем же дням`})),href:'/sales/month',link:'Прогноз месяца'});}
@@ -40,6 +41,9 @@ export function digest({month,abc,effect,funnel,wb,stuck,turnover}:{month?:Month
  if(turnover&&turnover.items.length&&turnover.value!==null){const slow=turnover.bands.filter(b=>b.band==='slow'||b.band==='stuck'),value=slow.reduce((s,b)=>s+Number(b.value),0);
   out.push({key:'turnover',title:'Деньги в медленном запасе',value:money(String(value)),note:`${part(value,turnover.value)} запаса на складах площадок по цене продажи хватит больше чем на 60 дней или он не продаётся`,tone:value>Number(turnover.value)/3?'bad':'ok',
    lines:turnover.items.filter(i=>i.band==='slow'||i.band==='stuck').slice(0,3).map(i=>({id:i.id,name:i.name,note:`${i.provider==='wb'?'WB':'Ozon'}: ${number(i.available)} шт., ${lasts(i)}`})),href:'/supply/turnover',link:'Оборачиваемость запаса'});}
+ if(fees&&fees.connected&&Number(fees.total.revenue)&&fees.total.payout_pct!==null){const t=fees.total,up=(fees.trend?.change??0)>=0.5;
+  out.push({key:'ozon-fees',title:'Удержания Ozon',value:percent(Math.round((100-(t.payout_pct??100))*10)/10),note:`выручки за ${fees.days} дней: комиссия ${percent(t.commission_pct)}, логистика ${percent(t.logistics_pct)}${up&&fees.trend?` · комиссия выросла на ${number(fees.trend.change)}\u00a0п.\u00a0п.`:''}${Number(fees.fbs.extra)>0?` · со своего склада дороже на ${money(fees.fbs.extra)}`:''}`,tone:up?'bad':'info',
+   lines:dearer(fees.items).slice(0,3).map(i=>({id:i.id,name:i.name,note:`логистика ${schemeNote(i)} за шт.`})),href:'/finance/ozon-fees',link:'Удержания Ozon'});}
  return out;}
 /** One page with the main points of the week across sales and stock reports. */
 export function SalesFocus(){const user=useSession(),path=usePathname(),can=(p:string)=>user.permissions.includes(p);
@@ -50,9 +54,10 @@ export function SalesFocus(){const user=useSession(),path=usePathname(),can=(p:s
  const wb=useQuery({queryKey:['supply-wb',28],queryFn:()=>api<WbStock>('/v2/supply/wb?days=28'),enabled:can('catalog.read')});
  const stuck=useQuery({queryKey:['supply-stuck'],queryFn:()=>api<Stuck>('/v2/supply/stuck'),enabled:can('catalog.read')});
  const turnover=useQuery({queryKey:['supply-turnover'],queryFn:()=>api<Turnover>('/v2/supply/turnover'),enabled:can('catalog.read')});
+ const fees=useQuery({queryKey:['finance-ozon-fees'],queryFn:()=>api<OzonFees>('/v2/finance/ozon-fees'),enabled:can('finance.read')});
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
- const all=[month,abc,effect,funnel,wb,stuck,turnover],loading=all.some(q=>q.isPending&&q.fetchStatus!=='idle'),failed=all.filter(q=>q.error).length;
- const cards=digest({month:month.data,abc:abc.data,effect:effect.data,funnel:funnel.data,wb:wb.data,stuck:stuck.data,turnover:turnover.data});
+ const all=[month,abc,effect,funnel,wb,stuck,turnover,fees],loading=all.some(q=>q.isPending&&q.fetchStatus!=='idle'),failed=all.filter(q=>q.error).length;
+ const cards=digest({month:month.data,abc:abc.data,effect:effect.data,funnel:funnel.data,wb:wb.data,stuck:stuck.data,turnover:turnover.data,fees:fees.data});
  return <><EntityHeader title="Главное за неделю" description="Что требует внимания в продажах и запасе — коротко, со ссылками на подробные экраны"/><Tabs active={path} items={tabs}/>
   {failed>0&&<p className="fat-notice">Часть отчётов не загрузилась ({failed}). Остальное — ниже; обновите страницу позже.</p>}
   <div className="fat-grid">{cards.map(c=><section key={c.key} className="fat-panel"><h2>{c.title}</h2><p><strong className={c.tone==='bad'?'fat-negative':undefined} style={{fontSize:'24px'}}>{c.value}</strong></p><p className="fat-muted">{c.note}</p>
@@ -60,5 +65,5 @@ export function SalesFocus(){const user=useSession(),path=usePathname(),can=(p:s
    <p><Link className="fat-link" href={c.href}>{c.link} →</Link></p></section>)}</div>
   {loading&&<Skeleton/>}
   {!loading&&!cards.length&&<p className="fat-muted">Отчётов, доступных вашей роли, пока нет или данные ещё не загружены.</p>}
-  <p className="fat-muted fat-footnote">Собрано из экранов «Прогноз месяца», «ABC-анализ», «Цена и продажи», «Воронка WB», «Запас на складах WB», «Проблемный запас Ozon» и «Оборачиваемость запаса» — каждая карточка ведёт на свой экран. Показаны только отчёты, доступные вашей роли.</p>
+  <p className="fat-muted fat-footnote">Собрано из экранов «Прогноз месяца», «ABC-анализ», «Цена и продажи», «Воронка WB», «Запас на складах WB», «Проблемный запас Ozon», «Оборачиваемость запаса» и «Удержания Ozon» — каждая карточка ведёт на свой экран. Показаны только отчёты, доступные вашей роли.</p>
  </>;}

@@ -1264,3 +1264,14 @@ test('stock turnover: opens from the supply tabs and reads well without data',as
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('ozon fees: opens from the finance tabs and reads well without data',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/finance/payouts');
+ await page.getByRole('link',{name:'Удержания Ozon'}).first().click();
+ await expect(page).toHaveURL(/\/finance\/ozon-fees$/);
+ await expect(page.getByRole('heading',{name:'Удержания Ozon',level:1})).toBeVisible();
+ await expect(page.locator('main')).toContainText(/Начислений Ozon нет|Товары ·/);
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});

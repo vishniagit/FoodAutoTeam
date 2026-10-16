@@ -996,6 +996,11 @@ def finance_supplier_payments(user=Depends(require('tasks.read')),db=Depends(db_
 from ..services.payout_register_v2 import Received as PayoutReceived
 
 
+@router.get('/finance/ozon-fees')
+def finance_ozon_fees(user=Depends(require('finance.read')),db=Depends(db_session)):
+    from ..services import ozon_fees_v2
+    return ozon_fees_v2.report(db,user)
+
 @router.get('/finance/payouts/register')
 def finance_payout_register(user=Depends(require('finance.read')),db=Depends(db_session)):
     """Closed payout periods with what arrived in the bank and how it was reconciled."""

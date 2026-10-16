@@ -45,6 +45,7 @@ export const routes:NavItem[] = [
   {href:'/supply/contracts',label:'Договоры',permission:'suppliers.read'},
   {href:'/supply/lots',label:'Партии и сроки',permission:'procurement.read'},
   {href:'/finance/unit',label:'Юнит-экономика',permission:'finance.read'},
+  {href:'/finance/ozon-fees',label:'Удержания Ozon',permission:'finance.read'},
   {href:'/finance/payouts',label:'Выплаты',permission:'finance.read'},
   {href:'/finance/expenses',label:'Расходы',permission:'finance.read'},
   {href:'/finance/cashflow',label:'Платежи',permission:'procurement.read'},

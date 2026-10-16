@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {number} from '../../lib/format';
+import {money,number} from '../../lib/format';
 import {Badge,Skeleton} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import {DEMAND,stockNote,type Item} from '../sales/Abc';
@@ -11,9 +11,13 @@ import {type WbCard,type WbStock} from '../supply/WbStock';
 import {story,unseen,type Effect,type Move} from '../sales/PriceEffect';
 import {FLAG,type Funnel,type FunnelItem} from '../sales/Funnel';
 import {lasts,type TurnItem,type Turnover} from '../supply/Turnover';
+import {schemeNote,type FeeItem,type OzonFees} from '../finance/OzonFees';
+/** FBS logistics per unit above FBO by at least this many roubles is worth a look. */
+export const FBS_GAP=20;
+const FEE_DAYS=28;
 export type Point={key:string;tone:string;title:string;text:string;href:string};
 /** What matters about one product, most pressing first, from the reports it appears in. */
-export function focus(id:string,{abc,stuck,wb,moves,funnel,ozon}:{abc?:Item;stuck?:StuckItem;wb?:WbCard[];moves?:Move[];funnel?:FunnelItem;ozon?:TurnItem}):Point[]{const out:Point[]=[];
+export function focus(id:string,{abc,stuck,wb,moves,funnel,ozon,fees}:{abc?:Item;stuck?:StuckItem;wb?:WbCard[];moves?:Move[];funnel?:FunnelItem;ozon?:TurnItem;fees?:FeeItem}):Point[]{const out:Point[]=[];
  if(abc&&abc.grade==='A'&&abc.stock.length)out.push({key:'leader',tone:'error',title:'Лидер продаж с малым запасом',text:`${abc.share.replace('.',',')} % выручки за 90 дней · ${stockNote(abc.stock)}.`,href:`/products/${id}/stock`});
  // A few units are noise, as for rule S16.
  if(stuck&&stuck.units>=5)out.push({key:'stuck',tone:'warning',title:'Проблемный запас на Ozon',text:kindsNote(stuck.kinds).replace(/^./,c=>c.toUpperCase()),href:`/products/${id}/stock`});
@@ -28,6 +32,8 @@ export function focus(id:string,{abc,stuck,wb,moves,funnel,ozon}:{abc?:Item;stuc
  for(const f of funnel?.flags??[])out.push({key:'funnel'+f,tone:'warning',title:'WB: '+FLAG[f].name.toLowerCase(),text:FLAG[f].why,href:`/products/${id}/sales`});
  if(funnel&&funnel.causes.length)out.push({key:'funnel-week',tone:'warning',title:'WB: хуже прошлой недели',text:funnel.causes.join('; ')+'.',href:`/products/${id}/sales`});
  if(abc&&!out.length)out.push({key:'grade',tone:'success',title:`Группа ${abc.grade}${abc.xyz?abc.xyz:''}`,text:`${abc.share.replace('.',',')} % выручки за 90 дней${abc.xyz?`, спрос ${DEMAND[abc.xyz]}`:''}. Явных проблем в продажах и запасе нет.`,href:'/sales/abc'});
+ // A saving, not a problem: after the grade line, so a product with no problems still says so.
+ if(fees&&Number(fees.fbs_diff)>=FBS_GAP)out.push({key:'ozon-fbs',tone:'neutral',title:'Ozon: со своего склада дороже',text:`Логистика ${schemeNote(fees)} за шт. — за ${FEE_DAYS} дней ${money(fees.fbs_extra)} лишних удержаний Ozon при доставке со своего склада.`,href:'/finance/ozon-fees'});
  return out;}
 /** The product's pressing points on its overview tab. */
 export function ProductFocus({id}:{id:string}){const user=useSession(),can=(p:string)=>user.permissions.includes(p);
@@ -37,9 +43,10 @@ export function ProductFocus({id}:{id:string}){const user=useSession(),can=(p:st
  const moves=useQuery({queryKey:['price-effect',id],queryFn:()=>api<Effect>('/v2/sales/price-effect?sku='+encodeURIComponent(id)),enabled:can('sales.read')});
  const funnel=useQuery({queryKey:['sales-funnel'],queryFn:()=>api<Funnel>('/v2/sales/funnel'),enabled:can('sales.read')});
  const turnover=useQuery({queryKey:['supply-turnover'],queryFn:()=>api<Turnover>('/v2/supply/turnover'),enabled:can('catalog.read')});
- const queries=[abc,stuck,wb,moves,funnel,turnover].filter(q=>q.fetchStatus!=='idle'||q.data);
+ const fees=useQuery({queryKey:['finance-ozon-fees'],queryFn:()=>api<OzonFees>('/v2/finance/ozon-fees'),enabled:can('finance.read')});
+ const queries=[abc,stuck,wb,moves,funnel,turnover,fees].filter(q=>q.fetchStatus!=='idle'||q.data);
  if(!queries.length)return null;
- const points=focus(id,{abc:abc.data?.items.find(i=>i.id===id),stuck:stuck.data?.items.find(i=>i.id===id),wb:wb.data?.items.filter(i=>i.id===id),moves:moves.data?.items,funnel:funnel.data?.items.find(i=>i.id===id),ozon:turnover.data?.items.find(i=>i.id===id&&i.provider==='ozon')});
+ const points=focus(id,{abc:abc.data?.items.find(i=>i.id===id),stuck:stuck.data?.items.find(i=>i.id===id),wb:wb.data?.items.filter(i=>i.id===id),moves:moves.data?.items,funnel:funnel.data?.items.find(i=>i.id===id),ozon:turnover.data?.items.find(i=>i.id===id&&i.provider==='ozon'),fees:fees.data?.items.find(i=>i.id===id)});
  const loading=queries.some(q=>q.isPending);
  return <section className="fat-panel"><h2>Что важно по товару</h2>
   {points.length?<ul className="fat-list fat-compact">{points.map(p=><li key={p.key}><span><Badge tone={p.tone}>{p.title}</Badge></span><small>{p.text} <Link className="fat-link" href={p.href}>Подробнее</Link></small></li>)}</ul>
