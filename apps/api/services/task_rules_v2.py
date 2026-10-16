@@ -13,6 +13,9 @@ when the case went away, or a person. Hints:
   fixed connection, a changed rule) — are counted apart, not as jumps;
 - stuck — half or more of the open tasks are overdue (from 3): nobody works
   on them, or the deadline does not fit the work.
+Each rule also says how many employees with a login have its role (its tasks
+go to them) and, from its last run, how many cases it did not set again
+because a person had just closed their task.
 Read-only.
 """
 from datetime import timedelta
@@ -23,7 +26,7 @@ from ..security import ROLES
 from ..task_transition_models import TaskTransitionFact as Transition
 from ..workspace_v2_models import WorkspaceSignalRule as Rule
 from .sla import utc
-from .workspace_signals import CATALOG, source_of
+from .workspace_signals import CATALOG, source_of, owners
 
 DAYS = 30
 MIN_CLOSED = 10
@@ -37,6 +40,7 @@ def report(db, user):
     since = at-timedelta(days=DAYS)
     saved = {r.code: r for r in db.scalars(select(Rule).where(Rule.tenant_id == tenant))}
     sources = {source_of(code): code for code in CATALOG}
+    people, _ = owners(db, tenant)
     tasks = {t.id: t for t in db.scalars(select(Task).where(Task.tenant_id == tenant, Task.source.in_(sources),
                                                             (Task.status.not_in(CLOSED)) | (Task.updated_at >= since) | (Task.created_at >= since)))}
     closes, hours_of = {}, {}
@@ -80,8 +84,10 @@ def report(db, user):
                       'priority': d.get('priority', 'high'), 'days': d.get('days', 1), 'source': source_of(code),
                       'last_run_at': rule.last_run_at.isoformat() if rule and rule.last_run_at else None,
                       'signals': (rule.last_result or {}).get('signals') if rule else None,
+                      'held': (rule.last_result or {}).get('held', 0) if rule else 0,
+                      'owners': sum(d['role'] in (p.roles or []) for p in people),
                       'median_hours': round(median(hours), 1) if hours else None, 'hints': hints, **r})
     order = {'stuck': 0, 'jumpy': 1, 'off': 2}
     items.sort(key=lambda i: (min([order[h] for h in i['hints']] or [3]), -i['open'], -i['created'], i['code']))
     total = {k: sum(i[k] for i in items) for k in ('open', 'overdue', 'high', 'unassigned', 'created', 'closed', 'by_rule', 'by_people')}
-    return {'days': DAYS, 'min_closed': MIN_CLOSED, 'min_open': MIN_OPEN, 'mass': MASS, 'total': total, 'off': sum('off' in i['hints'] for i in items), 'items': items}
+    return {'people': len(people), 'days': DAYS, 'min_closed': MIN_CLOSED, 'min_open': MIN_OPEN, 'mass': MASS, 'total': total, 'off': sum('off' in i['hints'] for i in items), 'items': items}

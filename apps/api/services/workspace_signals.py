@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 from ..models import SKU, Task, now
 from ..workspace_v2_models import WorkspaceSignalRule as Rule
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceStream as Stream, MarketplaceJob as Job
-from ..workspace_models import Review
+from ..workspace_models import Review, Employee
+from ..task_transition_models import TaskTransitionFact as Transition
 from .marketplace_work import coverage
 from .workspace_v2 import metrics, period
 from .operations import exception_task, resolve_task
@@ -45,6 +46,11 @@ S7_HIGH=Decimal(4)
 # a lost connection, a slow load. They need a person only once the load has
 # gone stale; a task for each of them closed again within minutes.
 TRANSIENT=('Площадка ограничила запросы','Нет связи с API площадки','Загрузка заняла более 15 минут')
+
+# A task a person closed is not set again at once while the case lasts: after
+# «done» the marketplace data needs time to catch up (the rule's own working
+# days), after «cancelled» the person decided it is not worth doing (14 days).
+QUIET_CANCELLED=14
 
 # Rule S16: kinds of Ozon stock that need the seller, most urgent first.
 STUCK_KINDS=('expiring','return','defect','docs','blocked')
@@ -296,16 +302,50 @@ def urgency(code,value):
     return title[:200],priority or CATALOG[code].get('priority','high')
 
 
+def quiet(db,tenant,source,days,instant):
+    """References whose last task a person closed recently: {ref: until}."""
+    out={}
+    since=utc(instant)-timedelta(days=max(QUIET_CANCELLED,days))
+    for ref,status,at in db.execute(select(Task.object_ref,Transition.to_status,Transition.event_at).join(Transition,and_(Transition.task_id==Task.id,Transition.tenant_id==Task.tenant_id)).where(
+            Task.tenant_id==tenant,Task.source==source,Transition.to_status.in_(('done','cancelled')),Transition.mode.not_in(('domain_condition','rule')),Transition.event_at>=since)):
+        until=utc(at)+timedelta(days=QUIET_CANCELLED if status=='cancelled' else max(1,days))
+        if until>utc(instant) and until>out.get(ref,until-timedelta(seconds=1)):out[ref]=until
+    return out
+
+
+def owners(db,tenant):
+    """Who can take a rule task: active employees with a login, and their open tasks."""
+    people=list(db.scalars(select(Employee).where(Employee.tenant_id==tenant,Employee.active.is_(True),Employee.subject.is_not(None))))
+    load=dict(db.execute(select(Task.assignee_id,func.count(Task.id)).where(Task.tenant_id==tenant,Task.assignee_id.is_not(None),Task.status.not_in(('done','cancelled'))).group_by(Task.assignee_id)).all()) if people else {}
+    return people,load
+
+
+def pick(people,load,role):
+    """The employee with the task's role and the fewest open tasks; none when nobody has the role."""
+    fit=[p for p in people if role in (p.roles or [])]
+    if not fit:return None
+    person=min(fit,key=lambda p:(load.get(p.id,0),p.name,p.id));load[person.id]=load.get(person.id,0)+1
+    return person.id
+
+
 def run(db,rule,instant=None):
     instant=instant or now();active,known=candidates(db,rule,instant)
     active={ref:urgency(rule.code,value) for ref,value in active.items()}
-    created=closed=raised=0;source=source_of(rule.code)
+    created=closed=raised=held=assigned=0;source=source_of(rule.code)
     if rule.mode=='active':
         tasks=list(db.scalars(select(Task).where(Task.tenant_id==rule.tenant_id,Task.source==source,Task.status.not_in(('done','cancelled')))))
         existing={t.object_ref for t in tasks}
+        days=CATALOG[rule.code].get('days',1)
+        hold=quiet(db,rule.tenant_id,source,days,instant) if active.keys()-existing else {}
+        people,load=owners(db,rule.tenant_id)
+        # Open tasks nobody has taken go to an employee with the role, once there is one.
+        for task in tasks:
+            if task.assignee_id is None and people and (person:=pick(people,load,task.role)):task.assignee_id=person;task.version+=1;assigned+=1
         for ref,(title,priority) in active.items():
             if ref not in existing:
-                exception_task(db,rule.tenant_id,source,ref,title,CATALOG[rule.code]['role'],priority,CATALOG[rule.code].get('days',1));created+=1
+                if ref in hold:held+=1;continue
+                task=exception_task(db,rule.tenant_id,source,ref,title,CATALOG[rule.code]['role'],priority,days);created+=1
+                if people and (person:=pick(people,load,task.role)):task.assignee_id=person;assigned+=1
                 continue
             else:
                 # Keep counts and the priority of an open task current.
@@ -315,7 +355,7 @@ def run(db,rule,instant=None):
                     task.title=title;task.priority=priority;task.version+=1
         for ref in existing-active.keys():
             if ref in known:resolve_task(db,rule.tenant_id,source,ref);closed+=1
-    result={'signals':len(active),'created':created,'closed':closed,'raised':raised,'external_writes':0,'mode':rule.mode}
+    result={'signals':len(active),'created':created,'closed':closed,'raised':raised,'held':held,'assigned':assigned,'external_writes':0,'mode':rule.mode}
     rule.last_run_at=instant;rule.last_result=result
     log(db,{'id':'system:workspace-signals','tenant_id':rule.tenant_id},'workspace.signals_evaluated',{'code':rule.code,**result})
     return result

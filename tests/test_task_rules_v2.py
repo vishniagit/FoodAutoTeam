@@ -99,3 +99,46 @@ def test_rules_report_shows_stuck_jumpy_and_off_rules(client):
     assert rows['S13']['hints']==['jumpy'] and rows['S13']['by_rule']==12 and rows['S13']['within_day']==12 and rows['S13']['median_hours']==0
     assert rows['S8']['mass']==25 and rows['S8']['closed']==0 and 'jumpy' not in rows['S8']['hints']
     assert 'off' in rows['S16']['hints'] and d['items'][0]['code']=='S9' and d['total']['by_people']==0
+
+
+def review_task(db,source_id,rating=3):
+    sku=db.scalar(select(SKU).where(SKU.tenant_id=='demo').limit(1))
+    db.add(Review(tenant_id='demo',channel='WB',source_id=source_id,sku_id=sku.id,text='Так себе',rating=rating,status='new',safety_flag=False));db.flush()
+    return db.scalar(select(Review.id).where(Review.source_id==source_id))
+
+
+def test_rule_does_not_set_again_a_task_a_person_just_closed(client):
+    from apps.api.services.task_transitions import change_status
+    with Session(app.state.engine) as db:
+        ref=review_task(db,'r-quiet');r=rule(db,'S6',{'rating':3});run(db,r);db.flush()
+        task=db.scalar(select(Task).where(Task.source=='v2.s6',Task.object_ref==ref))
+        change_status(db,task,task.version,'cancelled',mode='manual',source_kind='task.manual_status',actor='u1');db.flush()
+        # Cancelled by a person while the review still waits: not set again.
+        result=run(db,r);assert result['held']>=1 and not db.scalar(select(Task).where(Task.source=='v2.s6',Task.object_ref==ref,Task.status=='open'))
+        # 15 days later the case still lasts: the task is set again.
+        run(db,r,now()+timedelta(days=15));db.flush()
+        again=db.scalar(select(Task).where(Task.source=='v2.s6',Task.object_ref==ref,Task.status=='open'))
+        assert again is not None
+        # «Done» by a person waits the rule's own deadline (1 day for S6).
+        change_status(db,again,again.version,'done',mode='manual',source_kind='task.manual_status',actor='u1');db.flush()
+        assert run(db,r)['held']>=1
+        db.rollback()
+
+
+def test_rule_tasks_go_to_the_least_busy_employee_with_the_role(client):
+    from apps.api.workspace_models import Employee
+    with Session(app.state.engine) as db:
+        anna=Employee(tenant_id='demo',name='Анна',subject='anna',roles=['marketplace_manager'],active=True)
+        boris=Employee(tenant_id='demo',name='Борис',subject='boris',roles=['marketplace_manager'],active=True)
+        # Without a login nobody could work the task: never assigned.
+        ghost=Employee(tenant_id='demo',name='Без входа',subject=None,roles=['marketplace_manager'],active=True)
+        db.add_all([anna,boris,ghost]);db.flush()
+        db.add(Task(tenant_id='demo',source='manual',object_ref='m',title='Своя',role='marketplace_manager',priority='normal',due_at=now(),assignee_id=anna.id))
+        waiting=exception_task(db,'demo','v2.s6','old-ref','Старая задача','marketplace_manager','normal',1);db.flush()
+        ref=review_task(db,'r-assign');r=rule(db,'S6',{'rating':3})
+        result=run(db,r);db.flush()
+        new=db.scalar(select(Task).where(Task.source=='v2.s6',Task.object_ref==ref))
+        # Anna already has a task: the open one goes to Boris, the new one to Anna.
+        assert result['assigned']>=2 and waiting.assignee_id==boris.id and new.assignee_id in (anna.id,boris.id)
+        assert {waiting.assignee_id,new.assignee_id}=={anna.id,boris.id} and ghost.id not in {waiting.assignee_id,new.assignee_id}
+        db.rollback()
