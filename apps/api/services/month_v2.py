@@ -59,8 +59,8 @@ def money_v2_key(p):
     return p['id'] or 'offer:'+p['code']
 
 
-def report(db, user):
-    until = moscow_today()-timedelta(days=1)
+def report(db, user, until=None):
+    until = until or moscow_today()-timedelta(days=1)
     start = until.replace(day=1)
     length = monthrange(start.year, start.month)[1]
     end = start.replace(day=length)
