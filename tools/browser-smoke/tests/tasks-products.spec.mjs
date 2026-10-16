@@ -1308,3 +1308,14 @@ test('task rules: opens from the team tabs and reads well',async({page})=>{
  await noScroll(page);
  expect(errors).toEqual([]);
 });
+
+test('new products: one funnel from the menu down to the start of sales',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page);
+ await page.goto('/products/ideas');
+ await page.getByRole('link',{name:'Новинки',exact:true}).first().click();
+ await expect(page).toHaveURL(/\/products\/new$/);
+ await expect(page.getByRole('heading',{name:'Новинки',level:1})).toBeVisible();
+ await expect(page.getByRole('group',{name:'Стадии'})).toContainText('Старт продаж');
+ await noScroll(page);
+ expect(errors).toEqual([]);
+});

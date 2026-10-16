@@ -7,17 +7,28 @@ import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '.
 import styles from './Pipeline.module.css';
 type Fact={label:string;value:string};
 type Check={label:string;done:boolean;value:string;href:string};
-type Item={kind:'idea'|'request'|'draft';id:string;title:string;stage:string;next:string;version:number;facts?:Fact[];concept?:string;price?:string;cost?:string;margin_ok?:boolean;
- status?:string;idea_title?:string;code?:string;checks?:Check[];done?:number;total?:number;approval?:string|null};
-type Data={stages:{key:string;label:string;count:number}[];items:Item[];rejected:number;launched:number;can:{ideas:boolean;decide:boolean;launch:boolean}};
-const ONE:Record<string,string>={idea:'Идея',committee:'На комитете',approved:'Утверждена',request:'Заявка на запуск',draft:'Готовим к запуску'};
+type Item={kind:'idea'|'request'|'draft'|'launch';id:string;title:string;stage:string;next:string;version:number;facts?:Fact[];concept?:string;price?:string;cost?:string;margin_ok?:boolean;
+ status?:string;idea_title?:string;code?:string;checks?:Check[];done?:number;total?:number;approval?:string|null;
+ tone?:string;days?:number|null;stale?:boolean;first_sale?:string|null};
+type Data={stages:{key:string;label:string;count:number}[];items:Item[];rejected:number;launched:number;stuck?:number;selling?:Record<Launch,number>;stale_days?:Record<string,number>;can:{ideas:boolean;decide:boolean;launch:boolean}};
+const ONE:Record<string,string>={idea:'Идея',committee:'На комитете',approved:'Утверждена',request:'Заявка на запуск',draft:'Готовим к запуску',selling:'Старт продаж'};
+export type Launch='going'|'one_channel'|'falling'|'waiting'|'stalled';
+/** A product at the start of sales, in a word. */
+export const LAUNCH:Record<Launch,string>={going:'Продажи идут',one_channel:'Одна площадка',falling:'Продажи падают',waiting:'Ждёт первой продажи',stalled:'Продажи остановились'};
+const dayWord=(n:number)=>{const t=n%10,h=n%100;return t===1&&h!==11?'день':t>=2&&t<=4&&(h<12||h>14)?'дня':'дней';};
+/** The start of sales and stuck stages in one line; empty when there is nothing to say. */
+export function funnelNote(d:Pick<Data,'selling'|'stuck'>){const s=d.selling;const parts:string[]=[];
+ if(s){const bad=(['stalled','waiting','falling','one_channel'] as Launch[]).filter(k=>s[k]).map(k=>`${LAUNCH[k].toLowerCase()} — ${s[k]}`);const all=Object.values(s).reduce((a,b)=>a+b,0);
+  if(all)parts.push(`Старт продаж: ${all}${bad.length?' ('+bad.join(', ')+')':''}`);}
+ if(d.stuck)parts.push(`застряли на стадии — ${d.stuck}`);
+ return parts.join(' · ');}
 export type Ask={title:string;label:string;submit:string;value?:string;run:(reason:string)=>Promise<unknown>};
 /** New products from idea to launch: each at its stage, with the next step. */
 export function Pipeline(){const client=useQueryClient();const [stage,setStage]=useState('');const [ask,setAsk]=useState<Ask|null>(null);const [idea,setIdea]=useState(false);const [launch,setLaunch]=useState<Item|null>(null);
  const query=useQuery({queryKey:['pipeline'],queryFn:()=>api<Data>('/v2/products/pipeline')});
  const refresh=()=>{void client.invalidateQueries({queryKey:['pipeline']});void client.invalidateQueries({queryKey:['products']});};
  const act=useMutation({mutationFn:(run:()=>Promise<unknown>)=>run(),onSettled:refresh});
- const header=<EntityHeader title="Новинки" description="От идеи до запуска: на какой стадии каждая новинка и что сделать дальше" action={query.data?.can.ideas?<Button onClick={()=>setIdea(true)}>Новая идея</Button>:undefined}/>;
+ const header=<EntityHeader title="Новинки" description="От идеи до первых недель продаж: на какой стадии каждая новинка и что сделать дальше" action={query.data?.can.ideas?<Button onClick={()=>setIdea(true)}>Новая идея</Button>:undefined}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,can=d.can,shown=d.items.filter(i=>!stage||i.stage===stage);
@@ -32,15 +43,17 @@ export function Pipeline(){const client=useQueryClient();const [stage,setStage]=
   if(i.kind==='request'&&i.status==='pending'&&can.launch)return <><Button variant="secondary" onClick={()=>setAsk({title:'Одобрить заявку на запуск',label:'Что проверено',submit:'Одобрить',value:'Данные заявки проверены',run:r=>requestAction(i,'approve',r)})}>Одобрить</Button>
    <Button variant="secondary" onClick={()=>setAsk({title:'Отклонить заявку',label:'Почему отклоняем',submit:'Отклонить',run:r=>requestAction(i,'reject',r)})}>Отклонить</Button></>;
   if(i.kind==='request'&&i.status==='approved'&&can.launch)return <Button variant="secondary" onClick={()=>setAsk({title:'Создать черновик товара',label:'Комментарий',submit:'Создать черновик',value:'Заводим черновик для подготовки к запуску',run:r=>requestAction(i,'create_draft',r)})}>Создать черновик товара</Button>;
+  if(i.kind==='launch')return <Link className="fat-button fat-button-secondary" href={'/products/'+i.id+'/sales'}>Продажи товара</Link>;
   if(i.kind==='draft')return <><Link className="fat-button fat-button-secondary" href={'/products/'+i.id}>Карточка товара</Link>{i.done===i.total&&!i.approval&&<Link className="fat-button fat-button-secondary" href="/tasks/approvals">Согласования</Link>}</>;
   return null;};
  return <>{header}
   <div className="fat-chips" role="group" aria-label="Стадии"><button aria-pressed={!stage} onClick={()=>setStage('')}>Все · {d.items.length}</button>{d.stages.map(s=><button key={s.key} aria-pressed={stage===s.key} onClick={()=>setStage(s.key)}>{s.label} · {s.count}</button>)}</div>
+  {funnelNote(d)&&<p className="fat-notice">{funnelNote(d)}</p>}
   <p className="fat-muted">Запущено из идей: {d.launched} · отклонено идей: {d.rejected} · <Link href="/products/ideas">реестр идей с оценками</Link> · <Link href="/products/samples">образцы от поставщиков</Link></p>
   {act.error&&<ErrorState error={act.error}/>}
   {shown.length?<ul className={styles.list}>{shown.map(i=><li key={i.kind+i.id} className={styles.item}>
    <div className={styles.body}>
-    <div className={styles.head}><strong>{i.title}</strong><Badge tone={i.stage==='draft'?'success':i.stage==='committee'||i.stage==='request'?'warning':'neutral'}>{ONE[i.stage]}</Badge></div>
+    <div className={styles.head}><strong>{i.title}</strong><Badge tone={i.kind==='launch'?i.tone??'neutral':i.stage==='draft'?'success':i.stage==='committee'||i.stage==='request'?'warning':'neutral'}>{i.kind==='launch'&&i.status?LAUNCH[i.status as Launch]:ONE[i.stage]}</Badge>{i.stale&&<Badge tone="warning">{`${i.days} ${dayWord(i.days??0)} на стадии`}</Badge>}</div>
     {i.concept&&<p className={styles.concept}>{i.concept}</p>}
     {i.facts&&<small className={styles.meta}>{i.facts.map(f=><span key={f.label}>{f.label}: {f.value}</span>)}{i.idea_title&&i.idea_title!==i.title&&<span>идея «{i.idea_title}»</span>}</small>}
     {i.checks&&<><small className={styles.meta}><span>Готово {i.done} из {i.total}</span>{i.approval&&<span>согласование: {i.approval==='pending'?'идёт':i.approval==='approved'?'утверждено':'отклонено'}</span>}</small>

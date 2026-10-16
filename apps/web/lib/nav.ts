@@ -9,7 +9,7 @@ export const sections:NavItem[] = [
 ];
 export const routes:NavItem[] = [
   {href:'/',label:'Мой день',permission:'tasks.read'},{href:'/tasks',label:'Задачи',permission:'tasks.read'},...sections,
-  {href:'/products/new',label:'Запуск новинки',permission:'ideas.read'},
+  {href:'/products/new',label:'Новинки',permission:'ideas.read'},
   {href:'/products/ideas',label:'Идеи',permission:'ideas.read'},
   {href:'/products/samples',label:'Образцы',permission:'samples.read'},
   {href:'/products/content',label:'Контент',permission:'content.read'},
