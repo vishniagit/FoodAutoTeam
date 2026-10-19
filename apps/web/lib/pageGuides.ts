@@ -1,5 +1,6 @@
 import {toolByPath} from './retainedTools';
-import {allowed,routeFor,sections,workspaceSections} from './nav';
+import {workspaceObject,workspaceRoute} from './workspaceNavigation';
+import {allowed,routeFor,routes,sections,workspaceSections} from './nav';
 
 type Guide={title:string;purpose:string;steps:[string,string,string];root?:string};
 type Definition=[path:string,title:string,purpose:string,steps:[string,string,string],root?:string];
@@ -17,7 +18,7 @@ const definitions:Definition[]=[
  ['/tasks/templates','Типовые задачи','Повторяющаяся работа с готовыми шагами и сроком.', ['Выберите роль','Посмотрите шаги и когда задача считается выполненной','Поставьте задачу по шаблону']],
  ['/products/editor','Фото и ИИ','Создавайте изображения по описанию и изменяйте фотографии с помощью ИИ.', ['Выберите товар и напишите промпт','Создайте изображение или добавьте фото для изменений','Проверьте результат и при необходимости откройте PhotoCraft']],
  ['/products','Товары','Найдите товар и оцените его состояние на площадках.', ['Найдите название или артикул','Проверьте продажи, запас и проблемы','Откройте карточку для следующего действия']],
- ['/products/quality','Качество данных','Проблемы, мешающие точным расчётам и работе с карточками.', ['Выберите тип проблемы','Посмотрите затронутые товары','Исправьте данные и проверьте результат']],
+ ['/products/quality','Качество данных','Сопоставление товаров каталога с предложениями WB и Ozon и исправление связей.', ['Выберите тип проблемы','Посмотрите затронутые товары','Исправьте данные и проверьте результат']],
  ['/products/readiness','Готовность товаров','Что мешает товару продаваться без риска.', ['Выберите проверку, которой не хватает','Откройте экран проверки по ссылке','Исправьте данные и вернитесь к списку']],
  ['/products/documents','Документы качества','Декларации и сертификаты товаров и их сроки.', ['Найдите товары без действующего документа','Проверьте срок и ссылку на файл','Добавьте новый документ до окончания старого']],
  ['/products/specs','Пищевая информация','Состав, аллергены, КБЖУ и сроки для упаковки и карточек.', ['Найдите товары с пробелами','Заполните данные по упаковке или ТУ','Сверьте и подтвердите информацию']],
@@ -37,7 +38,7 @@ const definitions:Definition[]=[
  ['/sales/prices','Цены','Фактические цены продаж и текущие условия площадок.', ['Найдите товар и площадку','Сравните текущую и фактическую цену','Проверьте результат в расчёте цены']],
  ['/sales/prices/index','Индекс цен Ozon','Предложения с невыгодным индексом цены.', ['Посмотрите предложения с отклонением','Проверьте условия товара','Оцените изменение в предпросмотре цены']],
  ["/sales/prices/preview", "Изменение цены", "Расчёт варианта при прежнем объёме продаж. Цены на площадках автоматически не меняются.", ["Выберите товар и целую цену от 1 до 1 000 000 ₽", "Сравните выплату и прибыль; без себестоимости прибыль неизвестна", "Передайте вариант задачей; при неизвестном ответе сначала проверьте очередь"]],
- ["/sales/prices/promos", "Акции Ozon", "Загруженный календарь Ozon и участие товаров; просмотр не включает товар в акцию.", ["Выберите текущую или будущую акцию", "Проверьте участников, даты и остаток", "Сверьте экономику; участие меняется отдельно в кабинете"]],
+ ["/sales/prices/promos", "Акции Ozon", "Загруженный календарь WB и участие товаров; просмотр не включает товар в акцию.", ["Выберите текущую или будущую акцию", "Проверьте участников, даты и остаток", "Сверьте экономику; участие меняется отдельно в кабинете"]],
  ['/sales/reviews','Отзывы','Оценки покупателей и вопросы, требующие ответа.', ['Выберите площадку и фильтр','Прочитайте отзыв и контекст товара','Подготовьте ответ или задачу']],
  ["/sales/clients", "Клиенты и сделки", "Внутренний реестр контактов, этапов сделки и следующих шагов. Сумма сделки не является оплатой.", ["Добавьте клиента и явно выберите его при создании сделки", "Запланируйте контакт; звонок или встреча создаёт задачу", "При конфликте сохраните правки и проверьте реестр; неизвестное создание не повторяйте"]],
  ['/sales/reviews/questions','Вопросы покупателей','Вопросы о товарах и подготовка ответов.', ['Найдите вопрос без ответа','Сверьте информацию с карточкой','Подготовьте корректный ответ']],
@@ -95,7 +96,8 @@ const definitions:Definition[]=[
  ['/settings/audit','Журнал действий','Кто, что и когда менял в системе.', ['Выберите раздел и период','Найдите человека или номер документа','Посмотрите подробности действия']],
  ['/settings/sessions','Сессии входа','Где открыт вход в систему и до какого времени.', ['Проверьте свои открытые входы','Завершите лишние или чужие сессии','Руководитель проверяет вход всей команды']],
 ];
-export const pageGuides:Record<string,Guide>=Object.fromEntries(definitions.map(([path,title,purpose,steps,root])=>[path,{title,purpose,steps,root}]));
+export const pageGuides:Record<string,Guide>=Object.fromEntries(definitions.map(([path,title,purpose,steps,root])=>[path,{title:routeFor(path)?.label??title,purpose,steps,root}]));
+for(const route of routes){if(route.href.startsWith('/tasks?'))pageGuides[route.href]={...pageGuides['/tasks'],title:route.label};}
 const productGuides:Record<string,Guide>={
  '':{title:'Карточка товара',purpose:'Вся информация о товаре и следующий шаг по работе с ним.',steps:['Проверьте основные показатели','Выберите нужную вкладку','Откройте данные или связанную задачу']},
  sales:{title:'Продажи товара',purpose:'Динамика продаж выбранного товара.',steps:['Проверьте период и площадки','Сравните текущие и предыдущие продажи','Посмотрите связанные отклонения']},
@@ -108,9 +110,12 @@ const productGuides:Record<string,Guide>={
  documents:{title:'Документы товара',purpose:'Материалы качества и приёмки.',steps:['Выберите документ','Проверьте источник и актуальность','Откройте подтверждающие материалы']},
  history:{title:'История товара',purpose:'Изменения карточки и связанные события.',steps:['Найдите нужное событие','Посмотрите автора и содержание','Сверьте изменение с текущей карточкой']},
 };
-export function getPageGuide(path:string):Guide{
- if(path.startsWith('/tools/')){const tool=toolByPath(path);return {title:tool?.label??'Инструмент приложения',purpose:'Дополнительные операции рабочего пространства. Область данных и доступные действия показаны внутри инструмента.',steps:['Выберите нужную запись или объект внутри инструмента','Проверьте источник, состояние и версию данных','Выполните доступное действие и проверьте результат'],root:tool?.root??'/'}}
+export function getPageGuide(href:string):Guide{
+ const path=href.split('?')[0];
+ if(path==='/tasks')return {...pageGuides['/tasks'],title:routeFor(href)?.label??pageGuides['/tasks'].title};
+ if(path.startsWith('/tools/')){const tool=toolByPath(path);return {title:(tool&&!tool.retained?routeFor(tool.href)?.label:tool?.label)??'Инструмент приложения',purpose:'Дополнительные операции рабочего пространства. Область данных и доступные действия показаны внутри инструмента.',steps:['Выберите нужную запись или объект внутри инструмента','Проверьте источник, состояние и версию данных','Выполните доступное действие и проверьте результат'],root:tool?.retained||tool?.id==='designer'?'/settings':tool?.root??'/'}}
 
+ if(path==='/products/designer')return {...pageGuides[path],root:'/settings'};
  if(pageGuides[path])return pageGuides[path];
  const product=path.match(/^\/products\/[^/]+(?:\/([^/]+))?$/);
  if(product&&productGuides[product[1]??''])return {...productGuides[product[1]??''],root:'/products'};
@@ -119,16 +124,15 @@ export function getPageGuide(path:string):Guide{
  if(/^\/supply\/suppliers\/[^/]+$/.test(path))return {title:'Карточка поставщика',purpose:'Контакты, условия и связанные закупки.',steps:['Проверьте контакты и условия','Посмотрите предложения и заказы','Откройте нужный документ или действие'],root:'/supply'};
  return {title:routeFor(path)?.label??'Рабочее пространство',purpose:'Информация и действия текущего раздела.',steps:['Проверьте текущие данные','Выберите нужный объект','Откройте доступное действие']};
 }
-export function pageBreadcrumbs(path:string,permissions:string[]){
- const guide=getPageGuide(path),root=guide.root??sections.filter(s=>path===s.href||path.startsWith(s.href+'/')).sort((a,b)=>b.href.length-a.href.length)[0]?.href;
+export function pageBreadcrumbs(href:string,permissions:string[]){
+ const path=href.split('?')[0],guide=getPageGuide(href),owner=workspaceRoute(href)?.space;
+ const ownerRoot=owner?(owner.id==='home'?'/':owner.id==='new-products'?'/products/new':owner.id==='tasks'?'/tasks':'/'+owner.id):undefined;
+ const root=ownerRoot??guide.root??sections.filter(s=>path===s.href||path.startsWith(s.href+'/')).sort((a,b)=>b.href.length-a.href.length)[0]?.href;
  const crumbs:{label:string;href?:string}[]=[];
  const home=routeFor('/');
  if(path!=='/')crumbs.push({label:'Главная',href:home&&allowed(home,permissions)?'/':undefined});
- const parents=Object.keys(pageGuides).filter(p=>{
-  if(p==='/'||p===path)return false;
-  if(p===root)return true;
-  return p!=='/products/design'&&path.startsWith(p+'/');
- }).sort((a,b)=>a.length-b.length);
+ const object=workspaceObject(path);
+ const parents=[root,guide.root,...Object.keys(pageGuides).filter(p=>p!=='/'&&!p.includes('?')&&path.startsWith(p+'/')&&(!root||p===root||p.startsWith(root+'/'))),object?.href].filter((p):p is string=>!!p&&p!=='/'&&p!==path);
  for(const parent of [...new Set(parents)]){const route=routeFor(parent);if(route&&allowed(route,permissions))crumbs.push({label:pageGuides[parent].title,href:parent});else if(parent===root&&!parents.some(other=>other!==parent&&!!routeFor(other)&&allowed(routeFor(other)!,permissions))){const entry=workspaceSections(permissions).find(item=>item.label===route?.label);if(entry&&entry.href!==path&&!parents.includes(entry.href))crumbs.push({label:route!.label,href:entry.href});}}
  const product=path.match(/^(\/products\/[^/]+)\/[^/]+$/);
  if(product&&!pageGuides[product[1]]){const route=routeFor(product[1]);if(route&&allowed(route,permissions))crumbs.push({label:'Карточка товара',href:product[1]});}

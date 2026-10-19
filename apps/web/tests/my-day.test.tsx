@@ -29,6 +29,6 @@ it('prioritizes personal work and does not count a rule task twice',async()=>{
 });
 it('retains the personal queue when the user hides signals',async()=>{
  localStorage.setItem('foodautoteam:display:my-day',JSON.stringify({...preferences,signals:false}));mount(day);
- await screen.findByRole('heading',{name:'Мой день'});
+ await screen.findByRole('heading',{name:'Главная'});
  expect(screen.queryByText(signal.title)).toBeNull();expect(screen.getByRole('button',{name:'Мои задачи 0'})).toBeTruthy();
 });

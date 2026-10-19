@@ -18,20 +18,20 @@ describe('workspace sidebar hierarchy',()=>{
  });
  it('lets users explore another catalog without navigating, and calls onNavigate only for a real link',()=>{
   const navigate=vi.fn();show('/sales/trends',permissions,navigate);fireEvent.click(screen.getByRole('button',{name:'Подменю: Товары'}));
-  expect(screen.getByRole('button',{name:'Каталог'}).getAttribute('aria-expanded')).toBe('true');expect(screen.getByRole('link',{name:'Реестр'}).getAttribute('href')).toBe('/products');expect(navigate).not.toHaveBeenCalled();
+  expect(screen.getByRole('button',{name:'Каталог'}).getAttribute('aria-expanded')).toBe('true');expect(within(screen.getByRole('list',{name:'Товары: Каталог'})).getByRole('link',{name:'Товары'}).getAttribute('href')).toBe('/products');expect(navigate).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button',{name:'Характеристики'}));fireEvent.click(screen.getByRole('link',{name:'Пищевая информация'}));expect(navigate).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('button',{name:'Подменю: Продажи'}).getAttribute('aria-expanded')).toBe('false');
  });
  it('returns to the active branch after a route change, including Back',()=>{
   const tree=(path:string)=><WorkspaceSidebar key={path} path={path} permissions={permissions} entries={entries()}/>;const view=render(tree('/products'));
-  fireEvent.click(screen.getByRole('button',{name:'Подменю: Товары'}));expect(screen.queryByRole('link',{name:'Реестр'})).toBeNull();view.rerender(tree('/sales/trends'));expect(screen.getByRole('link',{name:'Динамика продаж'}).getAttribute('aria-current')).toBe('page');view.rerender(tree('/products'));expect(screen.getByRole('link',{name:'Реестр'}).getAttribute('aria-current')).toBe('page');
+  fireEvent.click(screen.getByRole('button',{name:'Подменю: Товары'}));expect(screen.queryByRole('link',{name:'Товары',current:'page'})).toBeNull();view.rerender(tree('/sales/trends'));expect(screen.getByRole('link',{name:'Динамика продаж'}).getAttribute('aria-current')).toBe('page');view.rerender(tree('/products'));expect(screen.getByRole('link',{name:'Товары',current:'page'}).getAttribute('aria-current')).toBe('page');
  });
  it('derives product ownership from an entity URL and preserves the SKU and catalog filters',()=>{
   location.query='q=печенье&view=table';show('/products/sku-a/data');fireEvent.click(screen.getByRole('button',{name:'Характеристики'}));
   const link=new URL(screen.getByRole('link',{name:'Особенности товара'}).getAttribute('href')!,'https://test');expect(link.searchParams.get('sku')).toBe('sku-a');expect(new URLSearchParams(link.searchParams.get('catalog')!).get('q')).toBe('печенье');
  });
  it('uses the latest manually chosen product for every creative tool',()=>{
-  location.query='designSku=sku-b';show('/products/editor');const pages=within(screen.getByRole('list',{name:'Новые продукты: Дизайн и фото'}));expect(pages.getByRole('link',{name:'Упаковка с ИИ'}).getAttribute('href')).toContain('designSku=sku-b');expect(pages.getByRole('link',{name:'Редактор фото'}).getAttribute('aria-current')).toBe('page');
+  location.query='designSku=sku-b';show('/products/editor');const pages=within(screen.getByRole('list',{name:'Новые продукты: Контент и дизайн'}));expect(pages.getByRole('link',{name:'Упаковка'}).getAttribute('href')).toContain('designSku=sku-b');expect(pages.getByRole('link',{name:'Изображения'}).getAttribute('aria-current')).toBe('page');
  });
  it('filters groups and leaves by their own permissions, including fallback workspace roots',()=>{
   const p=['reviews.read'];show('/sales/reviews',p);expect(screen.getByRole('link',{name:'Продажи'}).getAttribute('href')).toBe('/sales/reviews');expect(screen.queryByRole('button',{name:'Аналитика'})).toBeNull();expect(screen.getByRole('link',{name:'Шаблоны ответов'})).toBeTruthy();expect(screen.queryByRole('button',{name:'Подменю: Финансы'})).toBeNull();

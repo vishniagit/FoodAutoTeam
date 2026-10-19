@@ -26,9 +26,9 @@ describe('page context and navigation',()=>{
   expect(crumbs.filter(p=>p.href).map(p=>p.href)).toEqual(['/sales/prices']);
   expect(crumbs[0].href).toBeUndefined();
  });
- it('keeps the new-products context in the designer studio',()=>{
-  expect(getPageGuide('/products/designer').root).toBe('/products/new');
-  expect(pageBreadcrumbs('/products/designer',['design.read']).filter(p=>p.href).map(p=>p.href)).toEqual(['/products/design']);
+ it('keeps the legacy designer in service tools',()=>{
+  expect(getPageGuide('/products/designer').root).toBe('/settings');
+  expect(pageBreadcrumbs('/products/designer',['design.read']).filter(p=>p.href).map(p=>p.href)).toEqual(['/tools/packaging']);
  });
  it('chooses the closest tab for nested pages without matching unrelated prefixes',()=>{
   const items=[{href:'/finance',label:'Прибыль'},{href:'/finance/payouts',label:'Выплаты'},{href:'/finance/unit',label:'Экономика'}];

@@ -17,3 +17,6 @@
 @media(max-width:800px){.trigger{font-size:12px}}
 
 .groups .additional{border:0;background:transparent;padding:3px 10px;color:var(--ds-brand);font-size:11px;min-height:30px;}
+
+/* Keep canonical breadcrumb names readable beside the tool actions on phones. */
+@media(max-width:650px){.trigger.trigger{min-width:40px;min-height:40px;padding:8px;gap:0}.triggerLabel{display:none}}

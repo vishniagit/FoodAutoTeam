@@ -1,4 +1,5 @@
 import {workspaceDefinitions} from './workspaces';
+import {retainedAllowed,toolByPath} from './retainedTools';
 export type NavItem = {href:string;label:string;permission?:string};
 export const sections:NavItem[] = [
   {href:'/products',label:'Товары',permission:'catalog.read'},
@@ -10,10 +11,10 @@ export const sections:NavItem[] = [
   {href:'/settings',label:'Настройки',permission:'integrations.read'},
 ];
 export const routes:NavItem[] = [
-  {href:'/',label:'Главная',permission:'tasks.read'},{href:'/tasks',label:'Задачи',permission:'tasks.read'},{href:'/tasks/calendar',label:'Календарь задач',permission:'tasks.read'},...sections,
-  {href:'/products/design',label:'Упаковка с ИИ',permission:'design.read'},
-  {href:'/products/cards',label:'ИИ-карточки товара',permission:'design.read'},
-  {href:'/products/editor',label:'Фото и ИИ',permission:'design.read'},
+  {href:'/',label:'Главная',permission:'tasks.read'},{href:'/tasks',label:'Задачи команды',permission:'tasks.read'},{href:'/tasks?scope=mine',label:'Мои задачи',permission:'tasks.read'},{href:'/tasks?scope=team',label:'Задачи команды',permission:'tasks.read'},{href:'/tasks/calendar',label:'Календарь',permission:'tasks.read'},...sections,
+  {href:'/products/design',label:'Упаковка',permission:'design.read'},
+  {href:'/products/cards',label:'Карточки',permission:'design.read'},
+  {href:'/products/editor',label:'Изображения',permission:'design.read'},
   {href:'/products/designer',label:'Студия дизайнера',permission:'design.read'},
   {href:'/products/ideas',label:'Идеи',permission:'ideas.read'},
   {href:'/products/discovery',label:'Исследования и поиск',permission:'ideas.read'},
@@ -22,8 +23,8 @@ export const routes:NavItem[] = [
   {href:'/sales/b2b',label:'Запуски B2B',permission:'crm.read'},
   {href:'/products/development',label:'Досье разработок',permission:'development.read'},
   {href:'/products/samples',label:'Образцы',permission:'samples.read'},
-  {href:'/products/content',label:'Контент',permission:'content.read'},
-  {href:'/products/quality',label:'Качество данных',permission:'catalog.read'},
+  {href:'/products/content',label:'Карточки',permission:'content.read'},
+  {href:'/products/quality',label:'Сопоставление с WB и Ozon',permission:'catalog.read'},
   {href:'/products/readiness',label:'Готовность товаров',permission:'catalog.read'},
   {href:'/products/documents',label:'Документы качества',permission:'compliance.read'},
   {href:'/products/specs',label:'Пищевая информация',permission:'catalog.read'},
@@ -33,7 +34,7 @@ export const routes:NavItem[] = [
   {href:'/products/costs',label:'Себестоимость товаров',permission:'finance.read'},
   {href:'/sales/signals',label:'Сигналы продаж',permission:'sales.read'},
   {href:'/sales/prices',label:'Цены',permission:'sales.read'},
-  {href:'/sales/prices/index',label:'Индекс цен Ozon',permission:'sales.read'},
+  {href:'/sales/prices/index',label:'Индекс Ozon',permission:'sales.read'},
   {href:'/sales/prices/preview',label:'Изменение цены',permission:'sales.read'},
   {href:'/sales/prices/promos',label:'Акции WB',permission:'sales.read'},
   {href:'/sales/reviews',label:'Отзывы',permission:'reviews.read'},
@@ -84,22 +85,39 @@ export const routes:NavItem[] = [
   {href:'/settings/access',label:'Доступы',permission:'team.write'},
   {href:'/settings/notifications',label:'Уведомления',permission:'notifications.read'},
   {href:'/settings/system',label:'Система',permission:'audit.read'},
-  {href:'/settings/calendar',label:'График команды',permission:'tasks.read'},
+  {href:'/settings/calendar',label:'Рабочий график',permission:'tasks.read'},
   {href:'/settings/launch',label:'Запуск системы',permission:'team.read'},
   {href:'/settings/audit',label:'Журнал действий',permission:'audit.read'},
   {href:'/settings/sessions',label:'Сессии входа',permission:'tasks.read'},
   {href:'/tasks/approvals',label:'Согласования',permission:'approvals.read'},
-  {href:'/tasks/recurring',label:'Повторяющиеся задачи',permission:'tasks.read'},
-  {href:'/tasks/templates',label:'Типовые задачи',permission:'tasks.read'},
+  {href:'/tasks/recurring',label:'Повторяющиеся',permission:'tasks.read'},
+  {href:'/tasks/templates',label:'Шаблоны',permission:'tasks.read'},
 ];
-export function routeFor(path:string) {return routes.filter(r=>path===r.href||r.href!=='/'&&path.startsWith(r.href+'/')).sort((a,b)=>b.href.length-a.href.length)[0];}
+/** Query variants are distinct pages; a bare /tasks opens the team queue. */
+export function routeFor(href:string) {
+ const [path,query='']=href.split('?'),params=new URLSearchParams(query);
+ return routes.filter(route=>{
+  const [target,search]=route.href.split('?');
+  if(search)return path===target&&[...new URLSearchParams(search)].every(([key,value])=>params.get(key)===value);
+  return path===target||target!=='/'&&path.startsWith(target+'/');
+ }).sort((a,b)=>b.href.length-a.href.length)[0];
+}
 export function allowed(item:NavItem,permissions:string[]) {return !item.permission||permissions.includes(item.permission);}
 export const legacyHref=(page:string)=>'/legacy/'+encodeURIComponent(page);
 
-export function workspaceSections(permissions:string[]){return sections.flatMap(item=>{
- if(allowed(item,permissions))return [item];
- const id=item.href==='/products/new'?'new-products':item.href.slice(1),space=workspaceDefinitions.find(space=>space.id===id);
- const paths=space?.groups.flatMap(group=>group.paths)??[];
- const fallback=item.href==='/products/new'&&permissions.includes('design.read')?routes.find(route=>route.href==='/products/design'):paths.map(path=>routes.find(route=>route.href===path)).find(route=>route&&allowed(route,permissions));
- return fallback?[{...fallback,label:item.label}]:[];
-});}
+export function workspaceSections(permissions:string[],roles:string[]=[]){
+ const entries=[{href:'/tasks?scope=team',label:'Задачи',permission:'tasks.read'},...sections];
+ return entries.flatMap(item=>{
+  if(allowed(item,permissions))return [item];
+  const id=item.href==='/products/new'?'new-products':item.href.split('?')[0].slice(1);
+  const space=workspaceDefinitions.find(space=>space.id===id);
+  const paths=space?.groups.flatMap(group=>group.paths)??[];
+  const fallback=item.href==='/products/new'&&permissions.includes('design.read')?routes.find(route=>route.href==='/products/design'):paths.map(path=>{
+   const route=routes.find(route=>route.href===path);
+   if(route&&allowed(route,permissions))return route;
+   const tool=toolByPath(path);
+   return tool&&retainedAllowed(tool,{roles,permissions})?{href:path,label:tool.label,permission:tool.permission??undefined}:undefined;
+  }).find(Boolean);
+  return fallback?[{...fallback,label:item.label}]:[];
+ });
+}

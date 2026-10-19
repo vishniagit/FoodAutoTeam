@@ -32,7 +32,7 @@ export function MyDay(){
  const personalTasks=day.tasks.filter(task=>!signalIds.has(task.id));
  const tasks=<DayTasks title="Мои задачи" items={personalTasks} canCreate={user.permissions.includes('tasks.write')} storageKey="foodautoteam:panel:day-tasks"/>;
  return <div className={styles.workspace}>
-  <header className={styles.header} data-ui="page-header"><div><h1>Мой день</h1><p>Задачи, решения и показатели вашей команды</p></div><div className={styles.actions}><Link className="fat-button fat-button-secondary" href="/operations">Центр команды</Link><DisplayOptions options={displayOptions} values={display.values} onChange={display.setOption} onReset={display.reset}/></div></header>
+  <header className={styles.header} data-ui="page-header"><div><h1>Главная</h1><p>Задачи, решения и показатели вашей команды</p></div><div className={styles.actions}><Link className="fat-button fat-button-secondary" href="/operations">Центр команды</Link><DisplayOptions options={displayOptions} values={display.values} onChange={display.setOption} onReset={display.reset}/></div></header>
   {display.values.kpis&&<div className="fat-kpis">{day.kpis.map(k=><KpiTile key={k.label} label={k.label} value={k.format==='money'?money(k.value):number(k.value)} href={k.href} icon={kpiIcon(k)} tone={k.format==='money'?'amber':/заканч|нет|просроч/i.test(k.label)?'rose':'violet'} note={k.complete===false?'Данные загружены не полностью':undefined}/>)}</div>}
   <div className="fat-grid fat-day-grid">
    <div className="fat-day-column">
