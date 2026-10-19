@@ -25,3 +25,15 @@
 .body{min-height:360px;min-width:0;}
 .updated{min-height:18px;}
 .hero{min-height:160px;}
+
+/* И2 phone card (19.10.2026): tabs right under the hero, KPIs as one swipeable strip, no back link or timestamp. */
+@media(max-width:800px) {
+ .hero {padding:12px;gap:10px;margin:8px 0;min-height:0;}
+ .hero .identity :global(.fat-heading) {margin:0 0 8px;}
+ .updated {display:none;}
+ .metrics.metrics {display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(150px,42%);gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none;}
+ .metrics.metrics::-webkit-scrollbar {display:none;}
+ .metrics.metrics>* {scroll-snap-align:start;}
+ .metrics.metrics>:last-child:nth-child(odd) {grid-column:auto;}
+ .metrics :global(.fat-kpi) {padding:12px;}
+}

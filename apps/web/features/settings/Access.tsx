@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import {useState,type CSSProperties} from 'react';
 import {Users,ShieldCheck,UserRoundCheck,LayoutGrid,Table2} from 'lucide-react';
 import {MetricTiles} from '../../ui/OverviewTiles';
@@ -9,7 +10,6 @@ import {api} from '../../lib/api';
 import {EntityHeader,Tabs,ErrorState,Skeleton,Badge} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
-import {LegacyModule} from '../workspace/LegacyModule';
 type Data={areas:{key:string;name:string}[];roles:{role:string;name:string;people:number;areas:Record<string,'read'|'write'|null>;approves:boolean}[]};
 const MARK={write:'меняет',read:'видит'} as const;
 export function Access(){const user=useSession(),path=usePathname();const [layout,setLayout]=useState<'tiles'|'table'>('tiles');
@@ -26,5 +26,5 @@ export function Access(){const user=useSession(),path=usePathname();const [layou
  {layout==='tiles'?<section className={`${styles.grid} ${styles.compactGrid}`} aria-label="Права по ролям">{d.roles.map((r,index)=><article data-ui="record-card" className={styles.card} key={r.role} data-tone={r.approves?'violet':'blue'} style={{'--tile-delay':`${Math.min(index,8)*45}ms`} as CSSProperties}><div className={styles.cardHead}><span className={styles.icon}><ShieldCheck size={22} aria-hidden="true"/></span><Badge tone={r.people?'success':'neutral'}>{r.people?`Сотрудников: ${r.people}`:'Никому не назначена'}</Badge></div><h3>{r.name}</h3><div className={styles.facts}>{d.areas.map(area=><div key={area.key}><span>{area.name}</span><Badge tone={r.areas[area.key]==='write'?'success':'neutral'}>{r.areas[area.key]?MARK[r.areas[area.key]!]: 'Нет доступа'}</Badge></div>)}</div><div className={styles.cardFooter}><small>{r.approves?'Согласует задачи и заявки':'Не согласует задачи и заявки'}</small></div></article>)}</section>:<section className="fat-panel fat-flush"><div className="fat-table-wrap fat-borderless" style={{borderTop:0}} tabIndex={0} role="region" aria-label="Права ролей по разделам"><table className="fat-table fat-access"><thead><tr><th>Раздел</th>{d.roles.map(r=><th key={r.role} className="fat-num">{r.name}<small>{r.people?`сотрудников: ${r.people}`:'никого'}</small></th>)}</tr></thead>
   <tbody>{d.areas.map(a=><tr key={a.key}><td>{a.name}</td>{d.roles.map(r=>{const v=r.areas[a.key];return <td key={r.role} className={'fat-num fat-access-'+(v??'none')} data-label={r.name}>{v?MARK[v]:'—'}</td>;})}</tr>)}
    <tr><td>Согласование задач и заявок</td>{d.roles.map(r=><td key={r.role} className={'fat-num fat-access-'+(r.approves?'write':'none')} data-label={r.name}>{r.approves?'согласует':'—'}</td>)}</tr></tbody></table></div></section>}
- <details className="fat-panel"><summary>Расширенные настройки: декларации доступа и ограничения по строкам</summary><LegacyModule module="access"/></details>
+ {user.permissions.includes('team.write')&&<p className="fat-muted">Декларации доступа и ограничения по строкам — в <Link className="fat-link" href="/tools/access-policies">декларациях доступа</Link>.</p>}
  </div>;}

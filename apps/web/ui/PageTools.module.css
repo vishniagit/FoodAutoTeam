@@ -25,3 +25,15 @@
 @media(max-width:650px) {.tools {align-items:start;flex-direction:column;gap:10px;margin-bottom:18px;}.actions {align-self:flex-end;}.dropdown summary {min-height:44px;padding:10px 14px;font-size:12px;}.popover {width:280px;}.dropdown:first-child .popover {right:-70px;}}
 
 .actions summary{white-space:nowrap;}
+
+/* И2 one-row tools on phones (19.10.2026): last two crumbs, icon-only buttons. */
+@media(max-width:650px) {
+ .tools.tools {flex-direction:row;align-items:center;gap:8px;margin-bottom:10px;}
+ .breadcrumbs ol {flex-wrap:nowrap;overflow:hidden;}
+ .breadcrumbs li:not(:nth-last-child(-n+2)) {display:none;}
+ .breadcrumbs li {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+ .actions {flex-wrap:nowrap;align-self:center;}
+ .dropdown summary {min-height:40px;min-width:40px;padding:8px;gap:0;}
+ .dropdown summary>span,.dropdown summary>:not(svg) {display:none;}
+ .dropdown summary svg {margin:0;}
+}
