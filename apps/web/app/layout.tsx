@@ -31,4 +31,5 @@ import "../ui/workspace.css";
 
 import "../ui/design-system.css";
 
+import "../ui/foundation.css";
 import "../ui/density.css";

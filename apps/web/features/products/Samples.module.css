@@ -7,8 +7,10 @@
 .scores li{display:grid;grid-template-columns:minmax(0,1fr) 24px;gap:0 10px;font-size:13px;}
 .scores li small{grid-column:1/-1;color:var(--fat-muted);}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-.criterion{border:1px solid var(--fat-border);border-radius:12px;padding:10px 12px;margin:0;display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px;}
+.criterion{border:1px solid var(--fat-border);border-radius:var(--ui-radius);padding:10px 12px;margin:0;display:grid;grid-template-columns:140px minmax(0,1fr);gap:10px;}
 .criterion legend{font-weight:600;padding:0 4px;}
 @media(max-width:600px){
  .pair,.criterion{grid-template-columns:1fr;}
 }
+
+.fields{border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}

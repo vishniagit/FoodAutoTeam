@@ -1,14 +1,16 @@
 'use client';
+import {textMatches} from '../../lib/textSearch';
 import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
+import {ListToolbar} from '../../ui/ListToolbar';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import list from '../products/Pipeline.module.css';
 import styles from './Suppliers.module.css';
 import ship from './Shipments.module.css';
 import own from './Orders.module.css';
-import {SectionTabs} from '../workspace/SectionTabs';
 type Kind='approve'|'ship'|'receive'|'reschedule'|'cancel';
 type Order={id:string;version:number;status:string;stage:string;late:boolean;sku_id:string;sku_name:string;sku_code:string;supplier_id:string;supplier_name:string;quantity:number;accepted:number;defective:number;outstanding:number;
  expected_on:string;created_on:string;approved:boolean;note:string;next:string;actions:Kind[];unit_cost?:string;total?:string;
@@ -46,26 +48,26 @@ function RiskNote({o,date,today}:{o:Order;date:string;today:string}){const q=use
  if(q.error||!q.data)return <p className="fat-muted">Оценить нехватку не получилось.</p>;
  const r=risk(q.data,today,o.expected_on<today?today:o.expected_on,date);return <p className={r.tone==='bad'?ship.warn:'fat-muted'} role="status">{r.text} <small>По продажам за 30 дней и остаткам на площадках, без времени на отгрузку на площадку.</small></p>;}
 /** Orders to suppliers: stage, dates, money and receipts; one order when `focus` is set. */
-export function Orders({focus,supplier,sku}:{focus?:string;supplier?:string;sku?:string}){const client=useQueryClient();const [view,setView]=useState('open');const [create,setCreate]=useState(false);const [ask,setAsk]=useState<Ask|null>(null);const [made,setMade]=useState<string|null>(null);
+export function Orders({focus,supplier,sku}:{focus?:string;supplier?:string;sku?:string}){const client=useQueryClient();const [view,setView]=useState('open'),[search,setSearch]=useState('');const [create,setCreate]=useState(false);const [ask,setAsk]=useState<Ask|null>(null);const [made,setMade]=useState<string|null>(null);
  const query=useQuery({queryKey:['purchase-orders',supplier??'',sku??''],queryFn:()=>api<Data>('/v2/supply/orders'+(supplier||sku?'?'+new URLSearchParams({...supplier?{supplier}:{},...sku?{sku}:{}}):''))});
- const refresh=()=>void client.invalidateQueries({queryKey:['purchase-orders']});
+ const refresh=()=>{for(const queryKey of ['purchase-orders','supply-recommendations','supply-warehouse','products','product-stock','product-supply','lots','tasks-v2','day'])void client.invalidateQueries({queryKey:[queryKey]});};
  const header=<EntityHeader title="Заказы поставщикам" description="Что заказали, у кого, на какую сумму, когда ждём и сколько уже приняли" action={query.data?.can.create&&!focus?<Button onClick={()=>setCreate(true)}>Новый заказ</Button>:undefined}/>;
- if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
- if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<Skeleton/></>;
+ if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,count=(k:string)=>d.statuses.find(s=>s.key===k)?.count??0;
  const scoped=d.items.filter(o=>(!focus||o.id===focus)&&(!supplier||o.supplier_id===supplier)&&(!sku||o.sku_id===sku));
- const shown=focus?scoped:scoped.filter(o=>view==='all'||(view==='open'?OPEN.includes(o.status):o.status===view));
+ const shown=focus?scoped:scoped.filter(o=>(view==='all'||(view==='open'?OPEN.includes(o.status):view==='late'?o.late:o.status===view))&&textMatches(search,o.sku_name,o.sku_code,o.supplier_name));
  const by=supplier?d.filter.supplier:sku?d.filter.sku:null;
- const views=[['open','В работе',count('draft')+count('approved')+count('in_transit')],['draft','Ждут согласования',count('draft')],['in_transit','В пути',count('in_transit')],['received','Принятые',count('received')],['cancelled','Отменённые',count('cancelled')],['all','Все',d.items.length]] as const;
- return <>{header}<SectionTabs/>
+ const views=[['open','В работе',count('draft')+count('approved')+count('in_transit')],['draft','Ждут согласования',count('draft')],['approved','Согласованы',count('approved')],['in_transit','В пути',count('in_transit')],['late','Просрочены',d.late],['received','Принятые',count('received')],['cancelled','Отменённые',count('cancelled')],['all','Все',d.items.length]] as const;
+ return <>{header}
+  {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>} 
   {focus?<Link className="fat-button fat-button-secondary" href="/supply/orders">← Все заказы</Link>:<>
    <p className={own.summary}><span>В работе <b>{views[0][2]}</b></span>{d.late>0&&<span className={own.late}>Срок прошёл <b>{d.late}</b></span>}{d.open_sum!==null&&<span>На сумму <b>{rub(d.open_sum)}</b></span>}</p>
    {(supplier||sku)&&<p className="fat-muted">Только {supplier?'поставщик':'товар'} «{by??'—'}» · <Link className="fat-link" href="/supply/orders">показать все</Link></p>}
-   <div className="fat-chips" role="group" aria-label="Заказы">{views.map(([k,label,n])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {n}</button>)}</div>
-   <p className="fat-muted">Заказ проходит путь: согласование руководителем → оплата (финансы получают задачу) → отгрузка поставщиком → приёмка на склад. При приёмке остаток товара растёт на годные единицы, брак и недостача превращаются в задачи закупщику и логисту. Что и сколько заказать, подсказывает <Link className="fat-link" href="/supply">раздел «Закупки»</Link>.</p></>}
+   <ListToolbar label="Поиск заказа" placeholder="Товар, артикул или поставщик" search={search} onSearch={setSearch} view={view} onView={setView} views={views} shown={shown.length} total={scoped.length} initialView="open" reset={()=>{setSearch('');setView('open')}}/><details className={own.flowHelp}><summary>Как проходит заказ и что меняет приёмка</summary><p className="fat-muted">Заказ проходит путь: согласование руководителем → оплата (финансы получают задачу) → отгрузка поставщиком → приёмка на склад. При приёмке остаток товара растёт на годные единицы, брак и недостача превращаются в задачи закупщику и логисту. Что и сколько заказать, подсказывает <Link className="fat-link" href="/supply">раздел «Закупки»</Link>.</p></details></>}
   {made&&!focus&&<p className={ship.warn} role="status">Заказ создан и ждёт согласования руководителя.</p>}
   {shown.length?<ul className={list.list}>{shown.map(o=><Row key={o.id} o={o} open={!!focus||o.id===made} cost={d.can.cost} act={kind=>setAsk({order:o,kind})}/>)}</ul>
-   :<EmptyState title={focus?'Заказ не найден':d.items.length?'Здесь пусто':'Заказов пока нет'} description={focus?'Возможно, у вас нет доступа к нему.':'Заказ создаётся из рекомендаций в разделе «Закупки» или вручную кнопкой «Новый заказ».'}/>}
+   :<EmptyState title={focus?'Заказ не найден':scoped.length?'Заказы не найдены':'Заказов пока нет'} description={focus?'Заказ отсутствует в доступном списке.':scoped.length?'Измените запрос или посмотрите все заказы в текущем контексте.':'Создайте заказ из рекомендаций закупок или вручную.'} action={!focus&&scoped.length?<Button variant="secondary" onClick={()=>{setSearch('');setView('all')}}>Показать все заказы</Button>:undefined}/>}
   <Dialog open={create} onOpenChange={setCreate} title="Новый заказ поставщику">{create&&<CreateForm data={d} supplier={supplier} sku={sku} done={id=>{setCreate(false);setView('open');setMade(id);refresh();}}/>}</Dialog>
   <Dialog open={!!ask} onOpenChange={open=>{if(!open)setAsk(null);}} title={ask?TITLES[ask.kind]:''}>{ask&&<ActForm {...ask} today={d.today} cost={d.can.cost} done={()=>{setAsk(null);refresh();}}/>}</Dialog>
  </>;}
@@ -94,12 +96,12 @@ function CreateForm({data,supplier,sku,done}:{data:Data;supplier?:string;sku?:st
   return {supplier:s?.id??'',sku:p?.id??'',quantity:s?String(roundUp(1,s)):'',cost:s&&p?price(s.id,p.id):'',expected:plus(data.today,m?.lead??s?.lead_days??14),note:''};});
  const s=suppliers.find(x=>x.id===v.supplier),quantity=Number(v.quantity),problem=s?fits(quantity,s):'',total=quantity*Number(v.cost||0);
  const pick=(k:'supplier'|'sku')=>(e:{target:{value:string}})=>{const next={...v,[k]:e.target.value};const m=k==='sku'?main(next.sku):null;if(m)next.supplier=m.supplier.id;const ns=suppliers.find(x=>x.id===next.supplier);
-  setV({...next,cost:price(next.supplier,next.sku)||v.cost,...((k==='supplier'||m)&&ns?{expected:plus(data.today,m?.lead??ns.lead_days),quantity:String(roundUp(Number(v.quantity),ns))}:{})});};
+  setV({...next,cost:price(next.supplier,next.sku),...((k==='supplier'||m)&&ns?{expected:plus(data.today,m?.lead??ns.lead_days),quantity:String(roundUp(Number(v.quantity),ns))}:{})});};
  const primary=main(v.sku);
  const set=(k:'quantity'|'cost'|'expected'|'note')=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});
  const save=useMutation({mutationFn:()=>api<{id:string}>('/purchase-orders','POST',{supplier_id:v.supplier,sku_id:v.sku,quantity,unit_cost:v.cost,expected_on:v.expected,note:v.note.trim()}),onSuccess:r=>done(r.id)});
  if(!suppliers.length||!products.length)return <p>Сначала нужны {suppliers.length?'':<Link className="fat-link" href="/supply/suppliers">поставщик</Link>}{!suppliers.length&&!products.length?' и ':''}{products.length?'':<Link className="fat-link" href="/products">товар</Link>}.</p>;
- return <form onSubmit={e=>{e.preventDefault();if(!problem)save.mutate();}}>
+ return <GuardedForm draft={v} busy={save.isPending} error={save.error} unsafeCreate reviewHref="/supply/orders" onSubmit={e=>{e.preventDefault();if(!problem)return save.mutateAsync();}}>
   <label>Поставщик<select value={v.supplier} onChange={pick('supplier')} required>{suppliers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
   {s&&<p className="fat-muted">Минимальный заказ {s.moq} шт., упаковка по {s.pack_size} шт., срок поставки {s.lead_days} дн.</p>}
   <label>Товар<select value={v.sku} onChange={pick('sku')} required>{products.map(x=><option key={x.id} value={x.id}>{x.name} · {x.code}</option>)}</select></label>
@@ -111,23 +113,23 @@ function CreateForm({data,supplier,sku,done}:{data:Data;supplier?:string;sku?:st
   {price(v.supplier,v.sku)&&<p className="fat-muted">Цена подставлена из последнего КП с доставкой и пошлинами: {rub(price(v.supplier,v.sku))} за шт.</p>}
   <label>Комментарий<textarea rows={2} value={v.note} onChange={set('note')} maxLength={2000} placeholder="Например: под акцию в ноябре"/></label>
   {total>0&&<p><b>Сумма заказа: {rub(total)}</b>. После создания руководитель получит задачу согласовать заказ.</p>}
-  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||!!problem}>Создать заказ</Button></form>;}
+  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||!!problem}>Создать заказ</Button></GuardedForm>;}
 function ActForm({order:o,kind,today,cost,done}:Ask&{today:string;cost:boolean;done:()=>void}){
- const [v,setV]=useState(()=>({date:o.expected_on<today?today:o.expected_on,note:'',received:String(o.outstanding),defective:'0',expires:'',lot:'',close:true}));
+ const [v,setV]=useState(()=>({date:o.expected_on<today?today:o.expected_on,note:'',received:String(o.outstanding),defective:'0',expires:'',lot:'',close:false}));
  const set=(k:'date'|'note'|'received'|'defective'|'expires'|'lot')=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});
  const received=Number(v.received),defective=Number(v.defective||0),close=received>=o.outstanding||v.close,short=kind==='receive'&&close&&received<o.outstanding;
  const save=useMutation({mutationFn:()=>kind==='receive'
   ?api('/purchase-orders/'+o.id+'/receipt','POST',{version:o.version,received,defective,expires_on:v.expires,lot:v.lot.trim(),note:v.note.trim(),close_order:close})
   :api('/purchase-orders/'+o.id,'PATCH',{version:o.version,action:kind,note:v.note.trim(),...(kind==='reschedule'?{expected_on:v.date}:{})}),onSuccess:done});
- return <form onSubmit={e=>{e.preventDefault();save.mutate();}}>
+ return <GuardedForm draft={v} busy={save.isPending} error={save.error} reviewHref="/supply/orders" onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
   <p><b>{o.sku_name}</b> · {o.supplier_name} · {o.quantity} шт.{cost&&o.total&&<> на {rub(o.total)}</>}{o.accepted>0&&<>, принято {o.accepted}</>}</p>
   {kind==='approve'&&<p className="fat-muted">После согласования финансы получат задачу подготовить оплату. Если в правилах согласования для такой суммы нужен маршрут, сначала его пройдите в разделе <Link className="fat-link" href="/tasks/approvals">Согласования</Link>.</p>}
   {kind==='ship'&&<p className="fat-muted">Отметьте, когда поставщик отгрузил товар. После этого станет доступна приёмка.</p>}
   {kind==='cancel'&&<p className="fat-muted">Связанные задачи на согласование, оплату и перенос закроются. Запись останется в истории.</p>}
   {kind==='reschedule'&&<><label>Новая дата<input type="date" value={v.date} onChange={set('date')} required/></label>
    {v.date>o.expected_on&&<><p className={ship.warn}>Поставка сдвигается позже — закупщику будет поставлена задача разобрать перенос, а прогноз запаса пересчитается.</p><RiskNote o={o} date={v.date} today={today}/></>}</>}
-  {kind==='receive'&&<><div className={styles.pair}><label>Принято, шт.<input type="number" min={1} max={o.outstanding} value={v.received} onChange={set('received')} required/></label>
-    <label>Из них брак, шт.<input type="number" min={0} max={received||0} value={v.defective} onChange={set('defective')}/></label></div>
+  {kind==='receive'&&<><div className={styles.pair}><label>Получено всего, включая брак, шт.<input type="number" step={1} min={1} max={o.outstanding} value={v.received} onChange={set('received')} required/></label>
+    <label>Из них брак, шт.<input type="number" step={1} min={0} max={received||0} value={v.defective} onChange={set('defective')}/></label></div>
    <div className={styles.pair}><label>Партия<input value={v.lot} onChange={set('lot')} required maxLength={120} placeholder="Номер партии с упаковки"/></label>
     <label>Годен до<input type="date" min={plus(today,1)} value={v.expires} onChange={set('expires')} required/></label></div>
    <label className={ship.check}><input type="checkbox" checked={close} onChange={e=>setV({...v,close:e.target.checked})} disabled={received>=o.outstanding}/>Заказ закрыт, больше по нему ничего не придёт</label>
@@ -135,4 +137,4 @@ function ActForm({order:o,kind,today,cost,done}:Ask&{today:string;cost:boolean;d
    {short&&<p className={ship.warn}>Принято меньше заказанного на {o.outstanding-received} шт. Логисту будет поставлена задача сверить недостачу.</p>}
    {defective>0&&<p className={ship.warn}>Закупщику будет поставлена задача подготовить претензию по браку.</p>}</>}
   <label>{kind==='reschedule'?'Причина переноса':'Комментарий'}<textarea rows={2} value={v.note} onChange={set('note')} maxLength={2000} required={kind==='reschedule'||kind==='cancel'} minLength={kind==='reschedule'||kind==='cancel'?3:undefined}/></label>
-  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>{kind==='cancel'?'Отменить заказ':kind==='receive'?'Принять на склад':LABELS[kind]}</Button></form>;}
+  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>{kind==='cancel'?'Отменить заказ':kind==='receive'?'Принять на склад':LABELS[kind]}</Button></GuardedForm>;}

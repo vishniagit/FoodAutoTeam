@@ -34,6 +34,7 @@ def append_only_proof(engine):
     names=(*names,order_payment_models.OrderPaymentEvidence.__tablename__,payout_reconciliation_models.PayoutReconciliationEvent.__tablename__,sku_launch_models.SKULaunchEvidence.__tablename__)
     names=(*names,'supplier_sku_condition_history','manual_finance_mapping_configurations','manual_finance_mapping_decisions','buyer_messages','buyer_thread_events','shipment_evidence')
     names=(*names,'personal_delivery_events','automatic_capture_configurations','automatic_capture_evidence','access_policy_evidence')
+    names=(*names,'autopilot_evidence','autopilot_finance_entries')
     for name in names:
         table=Base.metadata.tables[name];values={}
         for column in table.columns:

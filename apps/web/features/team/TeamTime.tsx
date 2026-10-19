@@ -17,7 +17,7 @@ const short=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-R
 /** Share of the total, in whole percent; «меньше 1 %» rather than a misleading zero. */
 export function share(part:number,total:number){if(!total||!part)return '—';const p=part*100/total;return p<1?'меньше 1 %':Math.round(p)+' %';}
 function Rows({rows,total,first}:{rows:{name:string;minutes:number;tasks:number}[];total:number;first:string}){
- return <section className="fat-panel fat-flush"><div className="fat-table-wrap fat-borderless" style={{borderTop:0}}><table className="fat-table fat-sales"><thead><tr><th>{first}</th><th className="fat-num">Время</th><th className="fat-num">Доля</th><th className="fat-num">Задач</th><th className="fat-num">В среднем на задачу</th></tr></thead>
+ return <section className="fat-panel fat-flush"><div className="fat-table-wrap fat-borderless" style={{borderTop:0}} tabIndex={0} role="region" aria-label="Учёт времени команды"><table className="fat-table fat-sales"><thead><tr><th>{first}</th><th className="fat-num">Время</th><th className="fat-num">Доля</th><th className="fat-num">Задач</th><th className="fat-num">В среднем на задачу</th></tr></thead>
  <tbody>{rows.map(r=><tr key={r.name}><td>{r.name}</td><td className="fat-num" data-label="Время">{hm(r.minutes)}</td><td className="fat-num" data-label="Доля">{share(r.minutes,total)}</td>
   <td className="fat-num" data-label="Задач">{number(r.tasks)}</td><td className="fat-num" data-label="В среднем на задачу">{hm(Math.round(r.minutes/r.tasks))}</td></tr>)}</tbody></table></div></section>;}
 /** Where the team's hours go: recorded time by person, by kind of work and the longest tasks. */

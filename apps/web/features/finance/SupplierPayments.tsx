@@ -1,18 +1,21 @@
 'use client';
+import {ListToolbar} from '../../ui/ListToolbar';
+import {textMatches} from '../../lib/textSearch';
+import {useRequestIdentity} from '../../lib/useRequestIdentity';
+import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from './SupplierPayments.module.css';
-import {SectionTabs} from '../workspace/SectionTabs';
 type Stage={stage_id:string;label:string;due_on:string;amount:string;paid:string;remaining:string;state:'planned'|'partial'|'paid';late:boolean};
 type Plan={id:string;version:number;status:string;source_ref:string;source_note:string;current:boolean;stages:Stage[]};
 type Item={order_id:string;order_version:number;order_status:string;supplier:string;supplier_id:string;sku_name:string;quantity:number;total:string;expected_on:string;task_id:string|null;
  plan:Plan|null;state:'none'|'draft'|'ready'|'paid'|'cancelled'|'broken';paid:string;remaining:string;next_due:string|null;late:boolean;problem?:string};
-type Data={items:Item[];summary:{overdue:string;week:string;no_plan:number;unconfirmed:number};statuses:Record<string,string>;today:string;can:{terms:boolean;pay:boolean}};
+type Data={pagination?:{offset:number;limit:number;total:number;has_more:boolean};items:Item[];summary:{overdue:string;week:string;no_plan:number;unconfirmed:number};statuses:Record<string,string>;today:string;can:{terms:boolean;pay:boolean}};
 type Kind='terms'|'refresh'|'confirm'|'payment'|'cancel';
 type Draft={id?:string;label:string;due_on:string;amount:string};
 const TONE:Record<string,'neutral'|'warning'|'success'|'error'>={none:'warning',draft:'warning',paid:'success',cancelled:'neutral',broken:'error'};
@@ -29,27 +32,27 @@ export function templates(total:string,today:string,expected:string){const befor
   {key:'third',label:'30 / 70',stages:split(total,[30,70]).map((amount,i)=>({label:i?'После приёмки':'Предоплата',due_on:i?plus(before,7):today,amount}))}];}
 /** Difference between the stages and the order total in kopecks: 0 when the schedule adds up. */
 export function gap(total:string,stages:{amount:string}[]){return Math.round(Number(total)*100)-stages.reduce((s,x)=>s+Math.round(Number(x.amount||0)*100),0);}
-const key=()=>crypto.randomUUID();
 /** Stage ids for saving: kept ones stay, new ones get the next free «sN». */
 export function ids(stages:{id?:string}[]){const used=new Set(stages.map(s=>s.id).filter(Boolean));let n=1;
  return stages.map(s=>{if(s.id)return s.id;while(used.has('s'+n))n++;used.add('s'+n);return 's'+n;});}
 type Ask={item:Item;kind:Kind};
 /** Payments to suppliers: schedule per approved order, what is paid, due and late. */
-export function SupplierPayments(){const client=useQueryClient();const [view,setView]=useState('open');const [ask,setAsk]=useState<Ask|null>(null);
- const query=useQuery({queryKey:['supplier-payments'],queryFn:()=>api<Data>('/v2/finance/supplier-payments')});
+export function SupplierPayments({order}:{order?:string}={}){const client=useQueryClient();const [offset,setOffset]=useState(0);const [view,setView]=useState(order?'all':'open'),[search,setSearch]=useState('');const [ask,setAsk]=useState<Ask|null>(null);
+ const query=useQuery({queryKey:['supplier-payments',order,offset],queryFn:()=>api<Data>('/v2/finance/supplier-payments?'+new URLSearchParams({limit:'25',offset:String(offset),...(order?{order_id:order}:{})}))});
  const header=<EntityHeader title="Платежи поставщикам" description="Графики оплат по согласованным заказам: что оплачено, что к оплате и что просрочено" action={<Link className="fat-button fat-button-secondary" href="/supply/orders">Заказы поставщикам</Link>}/>;
- if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
- if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<Skeleton/></>;
+ if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;
  const groups:[string,string,(i:Item)=>boolean][]=[['open','К оплате',i=>i.state==='ready'],['setup','Нужен график',i=>i.state==='none'||i.state==='draft'||i.state==='broken'||!!i.plan&&!i.plan.current&&i.state!=='paid'&&i.state!=='cancelled'],['paid','Оплаченные',i=>i.state==='paid'],['all','Все',()=>true]];
- const shown=d.items.filter(groups.find(g=>g[0]===view)![2]);
- return <>{header}<SectionTabs/>
-  <div className={own.tiles}><article data-bad={Number(s.overdue)>0}><span>Просрочено</span><strong>{rub(s.overdue)}</strong></article><article><span>На этой неделе</span><strong>{rub(s.week)}</strong></article>
-   <article data-warn={s.no_plan>0}><span>Без графика</span><strong>{s.no_plan}</strong></article><article><span>Ждут подтверждения</span><strong>{s.unconfirmed}</strong></article></div>
-  <div className="fat-chips" role="group" aria-label="Платежи">{groups.map(([k,label,f])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
+ const shown=d.items.filter(groups.find(g=>g[0]===view)![2]).filter(i=>textMatches(search,i.sku_name,i.supplier,i.plan?.source_ref,...(i.plan?.stages.map(s=>s.label)??[])));
+ return <>{header}{d.pagination&&<p className="fat-muted">Показатели и фильтры относятся к текущей странице заказов · всего заказов {d.pagination.total}.{order&&<Link className="fat-link" href="/finance/cashflow"> Все платежи →</Link>}</p>}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
+  <div data-ui="metrics" className={own.tiles}><article data-bad={Number(s.overdue)>0}><span>Просрочено</span><strong data-ui="metric-value">{rub(s.overdue)}</strong></article><article><span>На этой неделе</span><strong data-ui="metric-value">{rub(s.week)}</strong></article>
+   <article data-warn={s.no_plan>0}><span>Без графика</span><strong data-ui="metric-value">{s.no_plan}</strong></article><article><span>Ждут подтверждения</span><strong data-ui="metric-value">{s.unconfirmed}</strong></article></div>
+  <ListToolbar label="Поиск платежа" placeholder="Товар, поставщик или документ" search={search} onSearch={setSearch} view={view} onView={setView} views={groups.map(([key,title,match])=>[key,title,d.items.filter(match).length])} shown={shown.length} total={d.items.length} initialView="open" reset={()=>{setSearch('');setView('open')}}/>
   <p className="fat-muted">После согласования заказа закупщик или финансист задаёт график оплат, финансист его подтверждает и отмечает оплаты по платёжкам. Отсюда ничего не платится и в банк не уходит.</p>
   {shown.length?<ul className={list.list}>{shown.map(i=><Row key={i.order_id} i={i} d={d} act={kind=>setAsk({item:i,kind})}/>)}</ul>
-   :<EmptyState title={d.items.length?'Здесь пусто':'Согласованных заказов нет'} description="Графики оплат появляются у заказов после согласования руководителем."/>}
+   :<EmptyState title={d.items.length?'Платежей по этому фильтру нет':'Согласованных заказов нет'} action={d.items.length?<Button variant="secondary" onClick={()=>{setSearch('');setView('all')}}>Показать все заказы</Button>:<Link className="fat-button fat-button-secondary" href="/supply/orders">Открыть заказы поставщикам</Link>} description="Графики оплат появляются у заказов после согласования руководителем."/>}
+  {d.pagination&&<div className="fat-block-actions"><Button variant="secondary" disabled={!offset} onClick={()=>setOffset(n=>Math.max(0,n-25))}>Предыдущие заказы</Button><span>Страница {offset/25+1}</span><Button variant="secondary" disabled={!d.pagination.has_more} onClick={()=>setOffset(n=>n+25)}>Следующие заказы</Button></div>}
   <Dialog open={!!ask} onOpenChange={o=>{if(!o)setAsk(null);}} title={ask?{terms:'График оплат',refresh:'Обновить график по заказу',confirm:'Подтвердить график',payment:'Отметить оплату',cancel:'Отменить график'}[ask.kind]:''}>
    {ask&&<Form {...ask} today={d.today} done={()=>{setAsk(null);void client.invalidateQueries({queryKey:['supplier-payments']});}}/>}</Dialog>
  </>;}
@@ -76,14 +79,14 @@ function Form({item:i,kind,today,done}:Ask&{today:string;done:()=>void}){
  const [stages,setStages]=useState<Draft[]>(()=>p&&p.status!=='cancelled'?p.stages.map(s=>({id:s.stage_id,label:s.label,due_on:s.due_on,amount:s.amount})):ready[1].stages);
  const open=p?.stages.filter(s=>Number(s.remaining)>0)??[];
  const [v,setV]=useState(()=>({ref:kind==='terms'||kind==='refresh'?p?.source_ref??'':'',note:kind==='refresh'?'Заказ изменился, график тот же':'',stage:open[0]?.stage_id??'',amount:open[0]?.remaining??'',paid_on:today}));
- const off=gap(i.total,stages);
+ const off=gap(i.total,stages),identity=useRequestIdentity();
  const set=(n:number,k:keyof Draft)=>(e:{target:{value:string}})=>setStages(stages.map((s,j)=>j===n?{...s,[k]:e.target.value}:s));
- const save=useMutation({mutationFn:()=>{const base={idempotency_key:key(),order_version:i.order_version,version:p?.version??0,source_ref:v.ref.trim(),source_note:v.note.trim()};const path='/order-payments/orders/'+i.order_id+'/';
-  if(kind==='terms'||kind==='refresh'){const body=kind==='refresh'?p!.stages.map(s=>({stage_id:s.stage_id,label:s.label,due_on:s.due_on,amount:s.amount})):ids(stages).map((id,n)=>({stage_id:id,label:stages[n].label.trim(),due_on:stages[n].due_on,amount:Number(stages[n].amount).toFixed(2)}));return api(path+'terms','PUT',{...base,stages:body});}
-  if(kind==='payment')return api(path+'payments','POST',{...base,stage_id:v.stage,amount:Number(v.amount).toFixed(2),paid_on:v.paid_on});
-  return api(path+kind,'POST',base);},onSuccess:done});
+ const save=useMutation({mutationFn:()=>{const base={order_version:i.order_version,version:p?.version??0,source_ref:v.ref.trim(),source_note:v.note.trim()};const path='/order-payments/orders/'+i.order_id+'/';
+  if(kind==='terms'||kind==='refresh'){const body=kind==='refresh'?p!.stages.map(s=>({stage_id:s.stage_id,label:s.label,due_on:s.due_on,amount:s.amount})):ids(stages).map((id,n)=>({stage_id:id,label:stages[n].label.trim(),due_on:stages[n].due_on,amount:Number(stages[n].amount).toFixed(2)}));return api(path+'terms','PUT',identity({...base,stages:body}));}
+  if(kind==='payment')return api(path+'payments','POST',identity({...base,stage_id:v.stage,amount:Number(v.amount).toFixed(2),paid_on:v.paid_on}));
+  return api(path+kind,'POST',identity(base));},onSuccess:done});
  const stage=open.find(s=>s.stage_id===v.stage);
- return <form onSubmit={e=>{e.preventDefault();if(kind!=='terms'||off===0)save.mutate();}}>
+ return <GuardedForm draft={{v,stages}} busy={save.isPending} error={save.error} reviewHref={"/finance/cashflow"} onSubmit={e=>{e.preventDefault();if(kind!=='terms'||off===0)return save.mutateAsync();}}>
   <p><b>{i.supplier}</b> · {i.sku_name} · {rub(i.total)}{Number(i.paid)>0&&<>, оплачено {rub(i.paid)}</>}</p>
   {kind==='terms'&&<>{!p||p.status==='cancelled'?<div className="fat-chips" role="group" aria-label="Готовые графики">{ready.map(t=><button className="fat-control" type="button" key={t.key} onClick={()=>setStages(t.stages)}>{t.label}</button>)}</div>:null}
    <ol className={own.edit}>{stages.map((s,n)=>{const fixed=Number(p?.stages.find(x=>x.stage_id===s.id)?.paid??0)>0;return <li key={n}><input aria-label={`Этап ${n+1}`} value={s.label} onChange={set(n,'label')} required minLength={3} maxLength={200}/>
@@ -103,4 +106,4 @@ function Form({item:i,kind,today,done}:Ask&{today:string;done:()=>void}){
   <label>Комментарий<textarea rows={2} value={v.note} onChange={e=>setV({...v,note:e.target.value})} required minLength={3} maxLength={500}/></label>
   <p className="fat-muted">Без ссылок и символов «?» и «@»: в историю попадает номер документа.</p>
   {save.error&&<ErrorState error={save.error}/>}
-  <Button type="submit" disabled={save.isPending||kind==='terms'&&off!==0}>{{terms:'Сохранить график',refresh:'Обновить график',confirm:'Подтвердить график',payment:'Отметить оплату',cancel:'Отменить график'}[kind]}</Button></form>;}
+  <Button type="submit" disabled={save.isPending||kind==='terms'&&off!==0}>{{terms:'Сохранить график',refresh:'Обновить график',confirm:'Подтвердить график',payment:'Отметить оплату',cancel:'Отменить график'}[kind]}</Button></GuardedForm>;}

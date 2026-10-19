@@ -1,11 +1,15 @@
 'use client';
+import {useRequestIdentity} from '../../lib/useRequestIdentity';
+import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
+import {ProductGuide} from './ProductGuide';
+import {scopedHref} from '../../lib/productContext';
+import {useSession} from '../workspace/AppShell';
 import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import styles from './Pipeline.module.css';
-import {SectionTabs} from '../workspace/SectionTabs';
 import {CircleCheck,Circle} from 'lucide-react';
 type Fact={label:string;value:string};
 type Check={label:string;done:boolean;value:string;href:string};
@@ -26,17 +30,18 @@ export function funnelNote(d:Pick<Data,'selling'|'stuck'>){const s=d.selling;con
  return parts.join(' · ');}
 export type Ask={title:string;label:string;submit:string;value?:string;run:(reason:string)=>Promise<unknown>};
 /** New products from idea to launch: each at its stage, with the next step. */
-export function Pipeline(){const client=useQueryClient();const [stage,setStage]=useState('');const [ask,setAsk]=useState<Ask|null>(null);const [idea,setIdea]=useState(false);const [launch,setLaunch]=useState<Item|null>(null);
+export function Pipeline(){const user=useSession();const client=useQueryClient();const [stage,setStage]=useState('');const [ask,setAsk]=useState<Ask|null>(null);const [idea,setIdea]=useState(false);const [launch,setLaunch]=useState<Item|null>(null);
+ const actionIdentity=useRequestIdentity();
  const query=useQuery({queryKey:['pipeline'],queryFn:()=>api<Data>('/v2/products/pipeline')});
  const refresh=()=>{void client.invalidateQueries({queryKey:['pipeline']});void client.invalidateQueries({queryKey:['products']});};
  const act=useMutation({mutationFn:(run:()=>Promise<unknown>)=>run(),onSettled:refresh});
  const header=<EntityHeader title="Новинки" description="От идеи до первых недель продаж: на какой стадии каждая новинка и что сделать дальше" action={query.data?.can.ideas?<Button onClick={()=>setIdea(true)}>Новая идея</Button>:undefined}/>;
- if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
- if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<ProductGuide section="new"/><Skeleton/></>;
+ if(!query.data)return <>{header}<ProductGuide section="new"/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,can=d.can,shown=d.items.filter(i=>!stage||i.stage===stage);
- const idem=()=>crypto.randomUUID();
+ const checkHref=(item:Item,href:string)=>{const path=href.split('?')[0];if(item.kind!=='draft'&&item.kind!=='launch')return href;if(path==='/products/fill')return '/products/'+item.id+'/data';if(path==='/products/costs')return '/products/'+item.id+'/economics';return scopedHref(path,item.id);};
  const ideaAction=(i:Item,action:string,reason='')=>api('/ideas/'+i.id,'PATCH',{version:i.version,action,reason});
- const requestAction=(i:Item,action:string,reason:string)=>api('/sku-launch/requests/'+i.id+'/actions','POST',{version:i.version,action,reason,idempotency_key:idem()});
+ const requestAction=(i:Item,action:string,reason:string)=>{const {request_id:requestId,...payload}=actionIdentity({request_id:i.id,version:i.version,action,reason});return api('/sku-launch/requests/'+requestId+'/actions','POST',payload)};
  const buttons=(i:Item)=>{
   if(i.kind==='idea'&&i.stage==='idea'&&can.ideas)return <Button variant="secondary" disabled={act.isPending||!i.margin_ok} onClick={()=>act.mutate(()=>ideaAction(i,'submit'))}>На комитет</Button>;
   if(i.kind==='idea'&&i.stage==='committee'&&can.decide)return <><Button variant="secondary" onClick={()=>setAsk({title:'Утвердить идею',label:'Комментарий',submit:'Утвердить',value:'Берём в работу',run:r=>ideaAction(i,'approve',r)})}>Утвердить</Button>
@@ -48,7 +53,7 @@ export function Pipeline(){const client=useQueryClient();const [stage,setStage]=
   if(i.kind==='launch')return <Link className="fat-button fat-button-secondary" href={'/products/'+i.id+'/sales'}>Продажи товара</Link>;
   if(i.kind==='draft')return <><Link className="fat-button fat-button-secondary" href={'/products/'+i.id}>Карточка товара</Link>{i.done===i.total&&!i.approval&&<Link className="fat-button fat-button-secondary" href="/tasks/approvals">Согласования</Link>}</>;
   return null;};
- return <>{header}<SectionTabs/>
+ return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}<ProductGuide section="new"/>
   <div className="fat-chips" role="group" aria-label="Стадии"><button className="fat-control" aria-pressed={!stage} onClick={()=>setStage('')}>Все · {d.items.length}</button>{d.stages.map(s=><button className="fat-control" key={s.key} aria-pressed={stage===s.key} onClick={()=>setStage(s.key)}>{s.label} · {s.count}</button>)}</div>
   {funnelNote(d)&&<p className="fat-notice">{funnelNote(d)}</p>}
   <p className="fat-muted">Запущено из идей: {d.launched} · отклонено идей: {d.rejected} · <Link className="fat-link" href="/products/ideas">реестр идей с оценками</Link> · <Link className="fat-link" href="/products/samples">образцы от поставщиков</Link></p>
@@ -59,7 +64,7 @@ export function Pipeline(){const client=useQueryClient();const [stage,setStage]=
     {i.concept&&<p className={styles.concept}>{i.concept}</p>}
     {i.facts&&<small className={styles.meta}>{i.facts.map(f=><span key={f.label}>{f.label}: {f.value}</span>)}{i.idea_title&&i.idea_title!==i.title&&<span>идея «{i.idea_title}»</span>}</small>}
     {i.checks&&<><small className={styles.meta}><span>Готово {i.done} из {i.total}</span>{i.approval&&<span>согласование: {i.approval==='pending'?'идёт':i.approval==='approved'?'утверждено':'отклонено'}</span>}</small>
-     <ul className={styles.checks}>{i.checks.map(c=><li key={c.label} data-done={c.done}><span aria-hidden="true">{c.done?<CircleCheck size={15} strokeWidth={1.8}/>:<Circle size={15} strokeWidth={1.8}/>}</span><Link className="fat-link" href={c.href}>{c.label}</Link><small>{c.value}</small></li>)}</ul></>}
+     <ul className={styles.checks}>{i.checks.map(c=><li key={c.label} data-done={c.done}><span aria-hidden="true">{c.done?<CircleCheck size={15} strokeWidth={1.8}/>:<Circle size={15} strokeWidth={1.8}/>}</span>{c.href==='/products/costs'&&!user.permissions.includes('finance.read')?<span title="Заполняет финансист или руководитель">{c.label} · финансисту</span>:<Link className="fat-link" href={checkHref(i,c.href)}>{c.label}</Link>}<small>{c.value}</small></li>)}</ul></>}
     <p className={styles.next}>Дальше: {i.next}</p>
    </div>
    <div className={styles.actions}>{buttons(i)}</div>
@@ -69,25 +74,26 @@ export function Pipeline(){const client=useQueryClient();const [stage,setStage]=
   <Dialog open={!!launch} onOpenChange={open=>{if(!open)setLaunch(null);}} title="Заявка на запуск">{launch&&<LaunchForm idea={launch} done={()=>{setLaunch(null);refresh();}}/>}</Dialog>
  </>;}
 export function ReasonForm({ask,done}:{ask:Ask;done:()=>void}){const [reason,setReason]=useState(ask.value??'');const save=useMutation({mutationFn:()=>ask.run(reason.trim()),onSuccess:done});
- return <form onSubmit={e=>{e.preventDefault();save.mutate();}}><label>{ask.label}<textarea rows={3} value={reason} maxLength={2000} onChange={e=>setReason(e.target.value)}/></label>
-  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||reason.trim().length<3}>{ask.submit}</Button></form>;}
-function IdeaForm({done}:{done:()=>void}){const [v,setV]=useState({title:'',concept:'',price:'',cost:''});const set=(k:keyof typeof v)=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});
+ return <GuardedForm draft={reason} busy={save.isPending} error={save.error} reviewHref={"/products/new"} onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}><label>{ask.label}<textarea rows={3} value={reason} maxLength={2000} onChange={e=>setReason(e.target.value)}/></label>
+  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||reason.trim().length<3}>{ask.submit}</Button></GuardedForm>;}
+export function IdeaForm({done}:{done:()=>void}){const identity=useRequestIdentity();const [v,setV]=useState({title:'',concept:'',price:'',cost:''});const set=(k:keyof typeof v)=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});
  const money=(x:string)=>x.replace(/\s/g,'').replace(',','.');
- const save=useMutation({mutationFn:()=>api('/ideas','POST',{title:v.title.trim(),concept:v.concept.trim(),price:money(v.price),cost:money(v.cost)}),onSuccess:done});
- return <form onSubmit={e=>{e.preventDefault();save.mutate();}}>
+ const save=useMutation({mutationFn:()=>api('/ideas','POST',identity({title:v.title.trim(),concept:v.concept.trim(),price:money(v.price),cost:money(v.cost)},'request_id')),onSuccess:done});
+ return <GuardedForm draft={v} busy={save.isPending} error={save.error} reviewHref={"/products/ideas"} onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
   <label>Название<input value={v.title} onChange={set('title')} required minLength={3} maxLength={200} placeholder="Например: пастила яблочная без сахара"/></label>
   <label>Концепция<textarea rows={3} value={v.concept} onChange={set('concept')} required minLength={3} maxLength={4000} placeholder="Для кого, чем отличается, формат и упаковка"/></label>
   <label>Ожидаемая цена продажи, ₽<input inputMode="decimal" value={v.price} onChange={set('price')} required/></label>
   <label>Ожидаемая себестоимость, ₽<input inputMode="decimal" value={v.cost} onChange={set('cost')} required/></label>
   <p className="fat-muted">Маржа считается с комиссией площадки 30 %; на комитет идея уходит при марже от 20 %. Подробная оценка — в реестре идей.</p>
-  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>Создать идею</Button></form>;}
+  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>Создать идею</Button></GuardedForm>;}
 const CHANNELS=['WB','Ozon','Яндекс Маркет'];
-function LaunchForm({idea,done}:{idea:Item;done:()=>void}){
+export function LaunchForm({idea,done}:{idea:Pick<Item,'id'|'title'|'version'|'price'|'cost'>;done:()=>void}){
+ const identity=useRequestIdentity();
  const [v,setV]=useState({code:'',name:idea.title,category:'',brand:'',price:idea.price??'',cost:idea.cost??'',channels:['WB','Ozon'],note:`Идея «${idea.title}» утверждена комитетом`,price_ref:'Расчёт комитета идей',cost_ref:'Расчёт комитета идей'});
  const set=(k:keyof typeof v)=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});
- const save=useMutation({mutationFn:()=>api('/sku-launch/requests','POST',{idea_id:idea.id,idea_version:idea.version,idempotency_key:crypto.randomUUID(),source_note:v.note.trim(),price_source_ref:v.price_ref.trim(),cost_source_ref:v.cost_ref.trim(),
-  product:{code:v.code.trim().toUpperCase(),name:v.name.trim(),category:v.category.trim(),brand:v.brand.trim(),price:v.price.replace(',','.'),cost:v.cost.replace(',','.'),channels:v.channels,stock:0}}),onSuccess:done});
- return <form onSubmit={e=>{e.preventDefault();save.mutate();}}>
+ const save=useMutation({mutationFn:()=>api('/sku-launch/requests','POST',identity({idea_id:idea.id,idea_version:idea.version,source_note:v.note.trim(),price_source_ref:v.price_ref.trim(),cost_source_ref:v.cost_ref.trim(),
+  product:{code:v.code.trim().toUpperCase(),name:v.name.trim(),category:v.category.trim(),brand:v.brand.trim(),price:v.price.replace(',','.'),cost:v.cost.replace(',','.'),channels:v.channels,stock:0}})),onSuccess:done});
+ return <GuardedForm draft={v} busy={save.isPending} error={save.error} reviewHref={"/products/new"} onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
   <p className="fat-muted">Заявка резервирует внутренний код товара. После одобрения из неё создаётся черновик товара; в работу его переводят через согласование.</p>
   <label>Внутренний код (артикул)<input value={v.code} onChange={set('code')} required minLength={2} maxLength={64} pattern="[\w.\-]+" placeholder="Например: 1201010301"/></label>
   <label>Название товара<input value={v.name} onChange={set('name')} required minLength={3} maxLength={200}/></label>
@@ -99,4 +105,4 @@ function LaunchForm({idea,done}:{idea:Item;done:()=>void}){
   <label>Основание<textarea rows={2} value={v.note} onChange={set('note')} required minLength={3} maxLength={2000}/></label>
   <label>Откуда цена<input value={v.price_ref} onChange={set('price_ref')} required minLength={3} maxLength={500}/></label>
   <label>Откуда себестоимость<input value={v.cost_ref} onChange={set('cost_ref')} required minLength={3} maxLength={500}/></label>
-  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>Отправить заявку</Button></form>;}
+  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>Отправить заявку</Button></GuardedForm>;}

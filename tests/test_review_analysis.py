@@ -96,6 +96,8 @@ def test_create_draft_idea_with_manual_economics_and_source_link_idempotently(an
     assert result.status_code==201,result.text
     response=c.post(f"/review-analysis/runs/{row['id']}/ideas",json=body)
     assert response.json()['idea_id']==result.json()['idea_id'] and response.json()['unchanged']
+    response=c.post(f"/review-analysis/runs/{row['id']}/ideas",json={**body,'request_id':'review-transport-request'})
+    assert response.json()['idea_id']==result.json()['idea_id'] and response.json()['unchanged']
     assert c.post(f"/review-analysis/runs/{row['id']}/ideas",json={**body,'price':'120'}).status_code==409
     with Session(engine) as db:
         idea=db.get(Idea,result.json()['idea_id'])

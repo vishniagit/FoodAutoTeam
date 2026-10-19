@@ -4,13 +4,18 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadEnvFile} from 'node:process';
 import {pythonRuntime} from './python-runtime.mjs';
+import {loadDatabaseEnv} from './database-env.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+loadDatabaseEnv(root);
 const credentials=path.join(root, '.env.marketplaces');
 if(existsSync(credentials))loadEnvFile(credentials);
 const {python,pythonPath}=pythonRuntime(root);
 // No demo seeding or API server is started by this cron entry point.
-const database=process.env.DATABASE_URL || process.env.DEMO_DATABASE_URL || `sqlite:///${path.join(root,'slimteam.db')}`;
+// No SQLite fallback: since the PostgreSQL cutover (19.10.2026) a missing .env.database must fail loudly,
+// not quietly read the stale slimteam.db copy.
+const database=process.env.DATABASE_URL || process.env.DEMO_DATABASE_URL;
+if(!database)throw new Error('DATABASE_URL не задан: нет .env.database (см. docs/postgresql-production.txt)');
 const env={...process.env,PYTHONPATH:pythonPath,DATABASE_URL:database};
 const tenantIndex=process.argv.indexOf('--tenant');
 if(tenantIndex>=0){

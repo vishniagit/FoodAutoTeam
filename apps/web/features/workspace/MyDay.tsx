@@ -4,12 +4,13 @@ import dynamic from 'next/dynamic';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {number,money,timestamp} from '../../lib/format';
-import {EntityHeader,KpiTile,Badge,EmptyState,ErrorState,Skeleton,CollapsiblePanel,DisplayOptions,ExpandableList,useDisplayPreferences} from '../../ui';
+import {KpiTile,Badge,EmptyState,ErrorState,Skeleton,CollapsiblePanel,DisplayOptions,ExpandableList,useDisplayPreferences} from '../../ui';
 import {useSession} from './AppShell';
 import {MorningBrief} from './Brief';
 import {MainMenu} from './MainMenu';
 import {DayTasks} from './DayTasks';
 import dayStyles from './DayTasks.module.css';
+import styles from './MyDay.module.css';
 import {Wallet,Boxes,ListTodo,Star,Package} from 'lucide-react';
 
 /** An icon for each home KPI by what it counts. */
@@ -29,16 +30,15 @@ export function MyDay(){
  const day=query.data!;
  const signalIds=new Set(day.signals.map(task=>task.id));
  const personalTasks=day.tasks.filter(task=>!signalIds.has(task.id));
- return <>
-  <EntityHeader title="Главное меню" description="Разделы, текущие показатели и задачи вашей команды" action={<DisplayOptions options={displayOptions} values={display.values} onChange={display.setOption} onReset={display.reset}/>}/>
-  {display.values.menu&&<MainMenu day={day} refresh={()=>query.refetch()} updating={query.isFetching} refreshError={!!query.error}/>}
-  <div className="fat-day-title"><h2>Мой день</h2><span>{user.roles.map(r=>user.role_names[r]).join(' · ')}</span></div>
-  {display.values.brief&&<MorningBrief/>}
+ const tasks=<DayTasks title="Мои задачи" items={personalTasks} canCreate={user.permissions.includes('tasks.write')} storageKey="foodautoteam:panel:day-tasks"/>;
+ return <div className={styles.workspace}>
+  <header className={styles.header} data-ui="page-header"><div><h1>Мой день</h1><p>Задачи, решения и показатели вашей команды</p></div><div className={styles.actions}><Link className="fat-button fat-button-secondary" href="/operations">Центр команды</Link><DisplayOptions options={displayOptions} values={display.values} onChange={display.setOption} onReset={display.reset}/></div></header>
   {display.values.kpis&&<div className="fat-kpis">{day.kpis.map(k=><KpiTile key={k.label} label={k.label} value={k.format==='money'?money(k.value):number(k.value)} href={k.href} icon={kpiIcon(k)} tone={k.format==='money'?'amber':/заканч|нет|просроч/i.test(k.label)?'rose':'violet'} note={k.complete===false?'Данные загружены не полностью':undefined}/>)}</div>}
   <div className="fat-grid fat-day-grid">
    <div className="fat-day-column">
-    <DayTasks title="Мои задачи" items={personalTasks} canCreate={user.permissions.includes('tasks.write')} storageKey="foodautoteam:panel:day-tasks"/>
+    {personalTasks.length>0&&tasks}
     {display.values.signals&&<DayTasks signals title="Автоматические сигналы" items={day.signals} storageKey="foodautoteam:panel:day-signals"/>}
+    {personalTasks.length===0&&tasks}
    </div>
    <div className="fat-day-column">
     <CollapsiblePanel title="Требует решения" count={day.approvals.length+day.decisions.length} storageKey="foodautoteam:panel:day-decisions">
@@ -55,6 +55,8 @@ export function MyDay(){
     </CollapsiblePanel>}
    </div>
   </div>
+  {display.values.brief&&<MorningBrief/>}
+  {display.values.menu&&<MainMenu day={day} refresh={()=>query.refetch()} updating={query.isFetching} refreshError={!!query.error}/>}
   {display.values.digests&&<details className="fat-panel fat-disclosure"><summary>Утренние и недельные сводки</summary><div className="fat-legacy-module"><Digests user={user}/></div></details>}
- </>;
+ </div>;
 }

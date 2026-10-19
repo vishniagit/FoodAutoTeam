@@ -28,14 +28,14 @@ def presentation(row):
 
 
 @router.get('/{attachment_id}/download')
-def download(attachment_id: str, user=Depends(actor), db=Depends(db_session)):
+def download(attachment_id: str, inline: bool = False, user=Depends(actor), db=Depends(db_session)):
     row = db.scalar(select(Attachment).where(Attachment.id == attachment_id, Attachment.tenant_id == user['tenant_id']))
     if not row: raise HTTPException(404)
     parent(db, user, row.object_type, row.object_id)
     if len(row.data) != row.size or hashlib.sha256(row.data).hexdigest() != row.sha256:
         raise HTTPException(409, 'Контрольная сумма вложения не совпадает; обратитесь к администратору')
     return Response(content=row.data, media_type=row.mime_type, headers={
-        'Content-Disposition': "attachment; filename=\"attachment\"; filename*=UTF-8''" + quote(row.file_name, safe=''),
+        'Content-Disposition': ("inline" if inline and row.mime_type in {"application/pdf", "image/png", "image/jpeg"} else "attachment") + "; filename*=UTF-8''" + quote(row.file_name, safe=''),
         'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store',
         'Content-Security-Policy': "default-src 'none'; sandbox", 'Content-Length': str(row.size)})
 
@@ -58,8 +58,12 @@ def upload(object_type: str, object_id: str, body: Upload, response: Response, u
         Attachment.object_type == object_type, Attachment.object_id == object_id, Attachment.sha256 == digest))
     if duplicate:
         response.status_code = 200
-        return {'attachment': presentation(duplicate), 'parent_version': row.version, 'duplicate': True}
+        return {'attachment': presentation(duplicate), 'parent_version': row.version, 'parent_status':getattr(row,'status',None), 'duplicate': True}
     claim(db, row, body.object_version)
+    if object_type == 'content_card':
+        row.status, row.approved_by = 'draft', None
+        from ..services.operations import resolve_task
+        resolve_task(db, user['tenant_id'], 'content_review', row.id)
     item = Attachment(tenant_id=user['tenant_id'], object_type=object_type, object_id=object_id,
         object_version=row.version, file_name=body.file_name, mime_type=body.mime_type,
         note=body.note.strip(), data=data, size=len(data), sha256=digest, creator=user['id'])
@@ -72,4 +76,4 @@ def upload(object_type: str, object_id: str, body: Upload, response: Response, u
     except IntegrityError:
         db.rollback(); raise HTTPException(409, 'Вложение уже загружено; обновите карточку')
     response.headers['Cache-Control'] = 'no-store'
-    return {'attachment': presentation(item), 'parent_version': row.version, 'duplicate': False}
+    return {'attachment': presentation(item), 'parent_version': row.version, 'parent_status':getattr(row,'status',None), 'duplicate': False}

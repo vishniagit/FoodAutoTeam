@@ -1,7 +1,8 @@
+import {workspaceDefinitions} from './workspaces';
 export type NavItem = {href:string;label:string;permission?:string};
 export const sections:NavItem[] = [
   {href:'/products',label:'Товары',permission:'catalog.read'},
-  {href:'/products/design',label:'Новые продукты',permission:'design.read'},
+  {href:'/products/new',label:'Новые продукты',permission:'ideas.read'},
   {href:'/sales',label:'Продажи',permission:'marketplace_reports.read'},
   {href:'/supply',label:'Закупки и склад',permission:'procurement.read'},
   {href:'/finance',label:'Финансы',permission:'finance.read'},
@@ -9,12 +10,17 @@ export const sections:NavItem[] = [
   {href:'/settings',label:'Настройки',permission:'integrations.read'},
 ];
 export const routes:NavItem[] = [
-  {href:'/',label:'Главная',permission:'tasks.read'},{href:'/tasks',label:'Задачи',permission:'tasks.read'},...sections,
-  {href:'/products/new',label:'Новинки',permission:'ideas.read'},
+  {href:'/',label:'Главная',permission:'tasks.read'},{href:'/tasks',label:'Задачи',permission:'tasks.read'},{href:'/tasks/calendar',label:'Календарь задач',permission:'tasks.read'},...sections,
+  {href:'/products/design',label:'Упаковка с ИИ',permission:'design.read'},
   {href:'/products/cards',label:'ИИ-карточки товара',permission:'design.read'},
   {href:'/products/editor',label:'Фото и ИИ',permission:'design.read'},
   {href:'/products/designer',label:'Студия дизайнера',permission:'design.read'},
   {href:'/products/ideas',label:'Идеи',permission:'ideas.read'},
+  {href:'/products/discovery',label:'Исследования и поиск',permission:'ideas.read'},
+  {href:'/operations',label:'Центр команды',permission:'tasks.read'},
+  {href:'/operations/autopilot',label:'Автопилот',permission:'autopilot.read'},
+  {href:'/sales/b2b',label:'Запуски B2B',permission:'crm.read'},
+  {href:'/products/development',label:'Досье разработок',permission:'development.read'},
   {href:'/products/samples',label:'Образцы',permission:'samples.read'},
   {href:'/products/content',label:'Контент',permission:'content.read'},
   {href:'/products/quality',label:'Качество данных',permission:'catalog.read'},
@@ -23,10 +29,18 @@ export const routes:NavItem[] = [
   {href:'/products/specs',label:'Пищевая информация',permission:'catalog.read'},
   {href:'/products/attributes',label:'Особенности товара',permission:'catalog.read'},
   {href:'/products/import',label:'Загрузка из Excel',permission:'catalog.write'},
+  {href:'/products/fill',label:'Заполнение данных',permission:'catalog.read'},
+  {href:'/products/costs',label:'Себестоимость товаров',permission:'finance.read'},
   {href:'/sales/signals',label:'Сигналы продаж',permission:'sales.read'},
   {href:'/sales/prices',label:'Цены',permission:'sales.read'},
   {href:'/sales/prices/index',label:'Индекс цен Ozon',permission:'sales.read'},
+  {href:'/sales/prices/preview',label:'Изменение цены',permission:'sales.read'},
+  {href:'/sales/prices/promos',label:'Акции WB',permission:'sales.read'},
   {href:'/sales/reviews',label:'Отзывы',permission:'reviews.read'},
+  {href:'/sales/reviews/drafts',label:'Черновики ответов',permission:'reviews.read'},
+  {href:'/sales/reviews/questions',label:'Вопросы покупателей',permission:'reviews.read'},
+  {href:'/sales/reviews/templates',label:'Шаблоны ответов',permission:'reviews.read'},
+  {href:'/sales/reviews/insights',label:'Аналитика отзывов',permission:'reviews.read'},
   {href:'/sales/ads',label:'Реклама',permission:'sales.read'},
   {href:'/sales/report',label:'Детальный отчёт',permission:'marketplace_reports.read'},
   {href:'/sales/focus',label:'Главное за неделю',permission:'sales.read'},
@@ -54,6 +68,7 @@ export const routes:NavItem[] = [
   {href:'/finance/unit',label:'Юнит-экономика',permission:'finance.read'},
   {href:'/finance/ozon-fees',label:'Удержания Ozon',permission:'finance.read'},
   {href:'/finance/payouts',label:'Выплаты',permission:'finance.read'},
+  {href:'/finance/payouts/register',label:'Сверка выплат',permission:'finance.read'},
   {href:'/finance/expenses',label:'Расходы',permission:'finance.read'},
   {href:'/finance/cashflow',label:'Платежи',permission:'procurement.read'},
   {href:'/finance/lot-costs',label:'Себестоимость партий',permission:'finance.read'},
@@ -69,11 +84,22 @@ export const routes:NavItem[] = [
   {href:'/settings/access',label:'Доступы',permission:'team.write'},
   {href:'/settings/notifications',label:'Уведомления',permission:'notifications.read'},
   {href:'/settings/system',label:'Система',permission:'audit.read'},
-  {href:'/settings/calendar',label:'Рабочий календарь',permission:'tasks.read'},
+  {href:'/settings/calendar',label:'График команды',permission:'tasks.read'},
   {href:'/settings/launch',label:'Запуск системы',permission:'team.read'},
   {href:'/settings/audit',label:'Журнал действий',permission:'audit.read'},
   {href:'/settings/sessions',label:'Сессии входа',permission:'tasks.read'},
+  {href:'/tasks/approvals',label:'Согласования',permission:'approvals.read'},
+  {href:'/tasks/recurring',label:'Повторяющиеся задачи',permission:'tasks.read'},
+  {href:'/tasks/templates',label:'Типовые задачи',permission:'tasks.read'},
 ];
 export function routeFor(path:string) {return routes.filter(r=>path===r.href||r.href!=='/'&&path.startsWith(r.href+'/')).sort((a,b)=>b.href.length-a.href.length)[0];}
 export function allowed(item:NavItem,permissions:string[]) {return !item.permission||permissions.includes(item.permission);}
 export const legacyHref=(page:string)=>'/legacy/'+encodeURIComponent(page);
+
+export function workspaceSections(permissions:string[]){return sections.flatMap(item=>{
+ if(allowed(item,permissions))return [item];
+ const id=item.href==='/products/new'?'new-products':item.href.slice(1),space=workspaceDefinitions.find(space=>space.id===id);
+ const paths=space?.groups.flatMap(group=>group.paths)??[];
+ const fallback=item.href==='/products/new'&&permissions.includes('design.read')?routes.find(route=>route.href==='/products/design'):paths.map(path=>routes.find(route=>route.href===path)).find(route=>route&&allowed(route,permissions));
+ return fallback?[{...fallback,label:item.label}]:[];
+});}

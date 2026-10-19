@@ -1,2 +1,2 @@
-import {Section} from '../../../../features/workspace/Section';
-export default function Page(){return <Section title="Расходы" root="/finance" module="expenses"/>;}
+import {Expenses} from '../../../../features/finance/Expenses';
+export default function Page(){return <Expenses/>;}

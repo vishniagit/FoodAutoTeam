@@ -8,19 +8,21 @@ from sqlalchemy import select
 from ..models import Task
 from ..sample_models import SupplierSample
 from ..contract_models import SupplierContract
-from ..workspace_models import PurchaseOrder
+from ..workspace_models import PurchaseOrder, QualityDocument, ContentCard
 from ..security import permissions
 from .task_access import can_work
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_ENCODED = 4 * ((MAX_BYTES + 2) // 3)
 SPECS = {'sample': (SupplierSample, 'samples'), 'contract': (SupplierContract, 'suppliers'),
-         'quality_claim': (Task, 'procurement')}
+         'quality_claim': (Task, 'procurement'), 'quality_document': (QualityDocument, 'compliance'), 'content_card': (ContentCard, 'content')}
 EXTENSIONS = {'application/pdf': ('.pdf',), 'image/png': ('.png',),
               'image/jpeg': ('.jpg', '.jpeg'), 'text/plain': ('.txt',)}
 
 
 def can_upload(db, user, kind, row):
+    if kind == 'quality_document': return False
+    if kind == 'content_card': return 'content.write' in permissions(user)
     if SPECS[kind][1] + '.write' not in permissions(user): return False
     if kind == 'contract': return row.status not in {'approved', 'signed'}
     if kind == 'sample':
@@ -82,18 +84,18 @@ def validate_jpeg(data):
     raise ValueError()
 
 
-def decode_file(name, mime, encoded):
+def decode_file(name, mime, encoded, *, max_bytes=MAX_BYTES):
     if name != name.strip() or not name or any(c in name for c in '/\\:') or any(ord(c) < 32 or c in '\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069' for c in name):
         raise HTTPException(422, 'Нужно имя файла без пути и управляющих символов')
     if mime not in EXTENSIONS or not name.lower().endswith(EXTENSIONS[mime]): raise HTTPException(422, 'Тип и расширение файла должны совпадать: PDF, PNG, JPEG или TXT')
-    if len(encoded) > MAX_ENCODED: raise HTTPException(413, 'Файл превышает 5 МБ')
+    if len(encoded) > 4*((max_bytes+2)//3): raise HTTPException(413, f'Файл превышает {max_bytes//1024//1024} МБ')
     try: data = base64.b64decode(encoded, validate=True)
     except (binascii.Error, ValueError): raise HTTPException(422, 'Некорректный base64')
-    if not data or len(data) > MAX_BYTES: raise HTTPException(413 if data else 422, 'Нужен непустой файл до 5 МБ')
+    if not data or len(data) > max_bytes: raise HTTPException(413 if data else 422, f'Нужен непустой файл до {max_bytes//1024//1024} МБ')
     try:
         if mime == 'image/png':
             from ..domains.design import png_info
-            png_info(data)
+            png_info(data, max_bytes=max_bytes)
         elif mime == 'image/jpeg': validate_jpeg(data)
         elif mime == 'application/pdf':
             if not re.match(rb'%PDF-(?:1\.[0-7]|2\.0)[\r\n]', data) or not data.rstrip().endswith(b'%%EOF') or not re.search(rb'/Type\s*/Catalog\b', data): raise ValueError()

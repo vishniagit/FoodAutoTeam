@@ -3,7 +3,7 @@
 .search input{width:100%;}
 .score{margin-left:auto;font-weight:600;font-size:14px;white-space:nowrap;}
 .reason{margin:0;font-size:13px;}
-.warn{margin:0;font-size:13px;color:#8a4b00;}
+.warn{margin:0;font-size:13px;color:var(--ds-warning);}
 .low{color:var(--ds-danger);}
 .ok{color:var(--ds-success);}
 .factors summary{cursor:pointer;font-size:13px;color:var(--fat-primary);}
@@ -23,3 +23,5 @@
  .factors li{grid-template-columns:minmax(0,1fr) auto;}
  .factors meter{display:none;}
 }
+
+.editFields{display:grid;gap:14px;padding:0;margin:0;border:0;min-width:0}.editFields>label{display:grid;gap:6px}.form{display:grid;gap:14px}.factors{margin-top:10px}

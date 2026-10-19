@@ -4,7 +4,7 @@ import base64
 import json
 from datetime import date, datetime, time, timedelta, timezone
 from .http import LocalLimiter, Method, ResponseError, SafeHTTPClient
-from .marketplace_sales import WB_SALES, OZON_ACCRUALS, WB_CARDS, OZON_PRODUCTS, configured, metadata
+from .marketplace_sales import WB_SALES, OZON_ACCRUALS, WB_CARDS, OZON_PRODUCTS, configured, metadata, wb_token
 
 # Stock by product on WB warehouses. The per-warehouse report
 # (/api/analytics/v1/stocks-report/wb-warehouses) is closed to a basic token;
@@ -118,10 +118,10 @@ def wb_stock_row(item):
 
 
 def client_for(provider, kind):
-    if not configured(provider): raise ResponseError('credentials_missing')
+    if not (wb_token(kind) if provider == 'wb' else configured(provider)): raise ResponseError('credentials_missing')
     if (provider, kind) not in CONTRACTS: raise ResponseError('contract_not_verified')
     base, _, _ = CONTRACTS[provider, kind]
-    headers = {'Authorization': os.environ['WB_API_TOKEN']} if provider == 'wb' else {
+    headers = {'Authorization': wb_token(kind)} if provider == 'wb' else {
         'Client-Id': os.environ['OZON_CLIENT_ID'], 'Api-Key': os.environ['OZON_API_KEY']}
     # Persistent reservations enforce the actual interval; transport never sleeps.
     return SafeHTTPClient(account_key=provider, base_url=base, headers=headers,

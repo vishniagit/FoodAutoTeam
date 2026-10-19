@@ -2,6 +2,8 @@
 each part: food information, quality documents, suppliers and lots. Each
 check links to where it is fixed; checks the user may not see are left out."""
 from fastapi import HTTPException
+from sqlalchemy import select
+from ..workspace_models import ContentCard
 from ..security import permissions
 from . import specs_v2, quality_docs_v2, sourcing_v2, lots_v2
 
@@ -19,6 +21,10 @@ def listing(db, user):
     checks = [('specs', 'Пищевая информация', True), ('documents', 'Документ качества', docs is not None),
               ('primary', 'Основной поставщик', sourcing is not None), ('reserve', 'Резервный поставщик', sourcing is not None),
               ('lots', 'Партии без проблем', 'procurement.read' in perms)]
+    content = {}
+    if 'content.read' in perms:
+        for card in db.scalars(select(ContentCard).where(ContentCard.tenant_id == user['tenant_id'])):
+            content.setdefault(card.sku_id, []).append(card)
     items = []
     for sku_id, s in specs.items():
         out = [{'key': 'specs', 'ok': s['state'] == 'complete', 'note': 'заполнена' if s['state'] == 'complete' else ('не хватает: '+', '.join(s['missing_names'])) if s['state'] != 'empty' else 'не заполнена', 'href': f'/products/specs?sku={sku_id}'}]
@@ -34,8 +40,8 @@ def listing(db, user):
             bad = [l for l in lots.get(sku_id, []) if l['state'] in ('expired', 'quarantine', 'soon')]
             out.append({'key': 'lots', 'ok': not bad, 'note': 'проблемных партий нет' if not bad else ', '.join(f"{l['lot']}: {'истёк' if l['state'] == 'expired' else 'карантин' if l['state'] == 'quarantine' else 'скоро истекает'}" for l in bad[:3]),
                         'href': f'/supply/lots?lot={bad[0]["id"]}' if len(bad) == 1 else f'/supply/lots?sku={sku_id}'})
-        items.append({'sku_id': sku_id, 'name': s['name'], 'code': s['code'], 'checks': out, 'done': sum(c['ok'] for c in out), 'total': len(out)})
+        items.append({'sku_id': sku_id, 'name': s['name'], 'code': s['code'], 'checks': out, 'done': sum(c['ok'] for c in out), 'total': len(out), 'content_ready': any(c.status == 'approved' for c in content.get(sku_id, [])) if 'content.read' in perms else None})
     items.sort(key=lambda i: (i['done']/i['total'] if i['total'] else 1, i['name'].casefold()))
     shown = [(k, n) for k, n, on in checks if on]
     return {'items': items, 'checks': [{'key': k, 'label': n, 'missing': sum(1 for i in items for c in i['checks'] if c['key'] == k and not c['ok'])} for k, n in shown],
-            'ready': sum(i['done'] == i['total'] for i in items)}
+            'limited_checks': [n for k, n, on in checks if not on], 'ready': sum(i['done'] == i['total'] for i in items)}

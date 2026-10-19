@@ -10,6 +10,7 @@ from .access_scope_guard import sku_predicates, context_for_actor
 from .task_visibility import query_visible_tasks
 from .task_presenter import task_dict
 from .marketplace_work import coverage
+from .marketplace_data_policy import STOCK_FRESH_MINUTES
 
 
 def period(since=None, until=None):
@@ -52,7 +53,7 @@ def metrics(db, tenant, ids, since, until):
         if not channel: continue
         if kind == 'stocks':
             from .sla import utc
-            if utc(updated) >= now()-timedelta(hours=25): m['_stock_accounts'].add(account); channel['_fresh'] = True
+            if utc(updated) >= now()-timedelta(minutes=STOCK_FRESH_MINUTES): m['_stock_accounts'].add(account); channel['_fresh'] = True
             m['stock'] = (m['stock'] or 0)+(units or 0)
             channel['stock'] = (channel['stock'] or 0)+(units or 0)
         else:

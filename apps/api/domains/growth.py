@@ -159,6 +159,7 @@ def changes(user=Depends(require('sales.read')), db=Depends(db_session)):
 
 
 class IdeaInput(BaseModel):
+    request_id: str | None = Field(default=None, min_length=8, max_length=100)
     title: str = Field(min_length=3, max_length=200)
     concept: str = Field(min_length=3, max_length=4000)
     price: Decimal = Field(gt=0, max_digits=18, decimal_places=2)
@@ -182,8 +183,20 @@ def idea_dict(i):
 
 @router.post('/ideas', status_code=201)
 def idea_create(body: IdeaInput, user=Depends(require('ideas.write')), db=Depends(db_session)):
-    i = Idea(tenant_id=user['tenant_id'], **body.model_dump(exclude={'components'}), components={k: str(v) for k, v in body.components.items()})
+    from ..workspace_models import ImportBatch
+    from ..services.sku_matrix import digest
+    from ..services.catalog_code_reservation import writer_lease
+    writer_lease(db)
+    fingerprint = digest(body.model_dump(mode='json'))
+    if body.request_id:
+        old = db.scalar(select(ImportBatch).where(ImportBatch.tenant_id == user['tenant_id'], ImportBatch.stream == 'ideas:creation', ImportBatch.source_key == body.request_id))
+        if old:
+            if old.payload_hash != fingerprint: raise HTTPException(409, 'Ключ уже использован для другой идеи')
+            return idea_dict(owned(db, Idea, old.payload['id'], user['tenant_id']))
+    i = Idea(tenant_id=user['tenant_id'], **body.model_dump(exclude={'components','request_id'}), components={k: str(v) for k, v in body.components.items()})
     db.add(i)
+    db.flush()
+    if body.request_id: db.add(ImportBatch(tenant_id=user['tenant_id'], stream='ideas:creation', source_key=body.request_id, payload_hash=fingerprint, payload={'id':i.id}, row_count=1))
     log(db, user, 'idea.created', {'title': body.title})
     db.commit()
     return idea_dict(i)
@@ -244,7 +257,8 @@ class CardInput(BaseModel):
 
 @router.post('/content-cards', status_code=201)
 def card_create(body: CardInput, user=Depends(require('content.write')), db=Depends(db_session)):
-    owned(db, SKU, body.sku_id, user['tenant_id'])
+    sku = owned(db, SKU, body.sku_id, user['tenant_id'])
+    if sku.status == 'archived': raise HTTPException(409, 'Архивный товар нельзя изменять')
     c = ContentCard(tenant_id=user['tenant_id'], **body.model_dump())
     db.add(c)
     log(db, user, 'content.created', {'sku_id': c.sku_id, 'channel': c.channel})
@@ -268,6 +282,8 @@ def card_update(card_id: str, body: CardUpdate, user=Depends(require('content.wr
     claim(db, c, body.version)
     for key, value in body.model_dump(exclude={'version'}).items(): setattr(c, key, value)
     c.status, c.approved_by = 'draft', None
+    from ..services.operations import resolve_task
+    resolve_task(db, user['tenant_id'], 'content_review', c.id)
     log(db, user, 'content.updated', {'id': c.id, 'version': c.version})
     db.commit()
     return {'version': c.version, 'status': c.status}
@@ -281,14 +297,18 @@ class CardApprove(BaseModel):
 def card_approve(card_id: str, body: CardApprove, user=Depends(require('content.write')), db=Depends(db_session)):
     if not set(user['roles']) & {'product_manager', 'head', 'admin'}: raise HTTPException(403, 'Карточку утверждает продакт-менеджер')
     c = owned(db, ContentCard, card_id, user['tenant_id'])
-    if c.status != 'draft': raise HTTPException(422, 'Карточка уже утверждена')
-    valid_doc = db.scalar(select(QualityDocument).where(QualityDocument.tenant_id == user['tenant_id'], QualityDocument.sku_id == c.sku_id, QualityDocument.kind.in_(['declaration', 'certificate']), QualityDocument.valid_from <= now().date(), QualityDocument.valid_until >= now().date()))
+    if c.status not in ('draft','in_review'): raise HTTPException(422, 'Карточка уже утверждена или возвращена на доработку')
+    from ..services.recurring_v2 import today
+    day = today()
+    valid_doc = db.scalar(select(QualityDocument).where(QualityDocument.tenant_id == user['tenant_id'], QualityDocument.sku_id == c.sku_id, QualityDocument.kind.in_(['declaration', 'certificate']), QualityDocument.valid_from <= day, QualityDocument.valid_until >= day))
     if not valid_doc: raise HTTPException(422, 'Нет действующей декларации или сертификата; требуется проверка документов')
     from ..services.content_quality import require_ready
     require_ready(db, user['tenant_id'], c)
     consume_gate(db, user, 'content_card', c, 'approve')
     claim(db, c, body.version)
     c.status, c.approved_by = 'approved', user['id']
+    from ..services.operations import resolve_task
+    resolve_task(db, user['tenant_id'], 'content_review', c.id)
     log(db, user, 'content.approved', {'id': c.id, 'version': c.version, 'published': False})
     db.commit()
     return {'version': c.version, 'status': c.status, 'published': False, 'validation': 'Внутреннее согласование; атрибуты и требования площадки ещё не проверены API'}

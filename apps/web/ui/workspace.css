@@ -39,3 +39,6 @@
 @media(max-width:540px) {.fat-shell[data-density=compact] [data-ui=metrics] {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}.fat-shell[data-density=compact] [data-ui=metrics]>:is(article,a)>strong {font-size:20px;}}
 @media(max-width:800px) {.fat-shell[data-density=compact] [data-ui=record-card] {padding:12px;}}
 @media(max-width:650px) {.fat-search-form {display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:10px;}.fat-search-form>label {min-width:0;}.fat-search-form>.fat-button {width:100%;}}
+
+.fat-side-panel.fat-side-panel{position:fixed;inset:0 0 0 auto;transform:none;width:min(760px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;padding:24px;overflow:auto;}
+.fat-side-panel>.fat-close{position:fixed;top:12px;right:12px;z-index:4;background:var(--ds-surface);}

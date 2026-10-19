@@ -150,7 +150,9 @@ def create_idea(identity: str, body: IdeaCreate, user=Depends(require('reviews.r
     row = owned(db, ReviewAnalysis, identity, user['tenant_id'])
     cluster = next((item for item in row.result_snapshot['clusters'] if item['id'] == body.cluster_id), None)
     if not cluster: raise HTTPException(404, 'Кластер не найден')
-    request_key = fingerprint(body.model_dump(mode='json'))
+    # A transport key must not change the business identity of a cluster idea
+    # or invalidate links saved before IdeaInput acquired request_id.
+    request_key = fingerprint(body.model_dump(mode='json', exclude={'request_id'}))
     existing = db.scalar(select(ReviewIdeaLink).where(ReviewIdeaLink.tenant_id == user['tenant_id'],
         ReviewIdeaLink.analysis_id == row.id, ReviewIdeaLink.cluster_id == body.cluster_id))
     if existing:
@@ -163,7 +165,7 @@ def create_idea(identity: str, body: IdeaCreate, user=Depends(require('reviews.r
         brief += f"\nОтзыв {evidence['review_id']} v{evidence['version']}: «{evidence['quote']}»"
     concept = body.concept + brief
     if len(concept)>4000: raise HTTPException(422, 'Сократите концепцию: с источниками она превышает 4000 символов')
-    idea = Idea(tenant_id=user['tenant_id'], **body.model_dump(exclude={'cluster_id','concept','components'}),
+    idea = Idea(tenant_id=user['tenant_id'], **body.model_dump(exclude={'cluster_id','concept','components','request_id'}),
         concept=concept, components={key: str(value) for key, value in body.components.items()})
     db.add(idea); db.flush()
     db.add(ReviewIdeaLink(tenant_id=user['tenant_id'], analysis_id=row.id, cluster_id=body.cluster_id,

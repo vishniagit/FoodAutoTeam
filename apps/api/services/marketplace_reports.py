@@ -3,13 +3,15 @@ import asyncio
 import hashlib
 import json
 import os
-import sqlite3
 import uuid
 from threading import Lock
 from zoneinfo import ZoneInfo
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-from pathlib import Path
+
+from sqlalchemy import select, func, and_, or_
+from .marketplace_report_store import connection, upsert
+from ..marketplace_report_models import reports as report_table, limits as limit_table, names as name_table
 
 from ..connectors.http import ConnectorError, RateLimitError, ResponseError
 from ..connectors.marketplace_sales import configured, sales_pages, product_names
@@ -40,72 +42,38 @@ def account_id(provider):
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-def connection():
-    path = Path(os.getenv('MARKETPLACE_REPORTS_DB', 'marketplace-reports.sqlite3'))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if not path.exists():
-        path.touch(mode=0o600)
-    db = sqlite3.connect(path, timeout=10)
-    db.execute('''CREATE TABLE IF NOT EXISTS marketplace_reports (
-        tenant TEXT NOT NULL, account TEXT NOT NULL, provider TEXT NOT NULL,
-        since TEXT NOT NULL, until TEXT NOT NULL, payload TEXT NOT NULL,
-        PRIMARY KEY (tenant, account, provider, since, until))''')
-    db.execute('''CREATE TABLE IF NOT EXISTS marketplace_report_limits (
-        tenant TEXT NOT NULL, account TEXT NOT NULL, provider TEXT NOT NULL,
-        next_retry_at TEXT NOT NULL, PRIMARY KEY (tenant, account, provider))''')
-    db.execute('''CREATE TABLE IF NOT EXISTS marketplace_product_names (
-        tenant TEXT NOT NULL, account TEXT NOT NULL, provider TEXT NOT NULL,
-        sku TEXT NOT NULL, name TEXT NOT NULL, article TEXT NOT NULL,
-        PRIMARY KEY (tenant, account, provider, sku))''')
-    return db
+def scope(table, tenant, provider):
+    return and_(table.c.tenant == tenant, table.c.account == account_id(provider), table.c.provider == provider)
 
 
 def set_cooldown(tenant, provider, seconds):
     until = datetime.now(timezone.utc) + timedelta(seconds=seconds)
-    db = connection()
-    try:
-        with db:
-            db.execute('INSERT OR REPLACE INTO marketplace_report_limits VALUES (?, ?, ?, ?)',
-                       (tenant, account_id(provider), provider, until.isoformat()))
-    finally:
-        db.close()
+    with connection() as db, db.begin():
+        upsert(db, limit_table, {'tenant': tenant, 'account': account_id(provider), 'provider': provider, 'next_retry_at': until.isoformat()})
 
 
 def cooldown(db, tenant, provider):
-    row = db.execute('SELECT next_retry_at FROM marketplace_report_limits WHERE tenant=? AND account=? AND provider=?',
-                     (tenant, account_id(provider), provider)).fetchone()
-    if row and datetime.fromisoformat(row[0]) > datetime.now(timezone.utc):
-        return row[0]
-    return None
+    value = db.scalar(select(limit_table.c.next_retry_at).where(scope(limit_table, tenant, provider)))
+    return value if value and datetime.fromisoformat(value) > datetime.now(timezone.utc) else None
 
 
 def save_report(tenant, provider, since, until, report):
-    db = connection()
-    try:
-        with db:
-            db.execute('INSERT OR REPLACE INTO marketplace_reports VALUES (?, ?, ?, ?, ?, ?)',
-                       (tenant, account_id(provider), provider, str(since), str(until), json.dumps(report, ensure_ascii=False)))
-    finally:
-        db.close()
+    with connection() as db, db.begin():
+        upsert(db, report_table, {'tenant': tenant, 'account': account_id(provider), 'provider': provider,
+                                'since': str(since), 'until': str(until), 'payload': json.dumps(report, ensure_ascii=False)})
 
 
 def save_product_names(tenant, provider, names):
-    db = connection()
-    try:
-        with db:
-            db.executemany('INSERT OR REPLACE INTO marketplace_product_names VALUES (?, ?, ?, ?, ?, ?)',
-                           [(tenant, account_id(provider), provider, sku, item['name'], item['article'])
-                            for sku, item in names.items()])
-    finally:
-        db.close()
+    with connection() as db, db.begin():
+        upsert(db, name_table, [{'tenant': tenant, 'account': account_id(provider), 'provider': provider,
+                                'sku': sku, 'name': item['name'], 'article': item['article']} for sku, item in names.items()])
 
 
 def apply_product_names(db, tenant, provider, report):
     if report is None:
         return None
     names = {sku: (name, article) for sku, name, article in db.execute(
-        'SELECT sku, name, article FROM marketplace_product_names WHERE tenant=? AND account=? AND provider=?',
-        (tenant, account_id(provider), provider))}
+        select(name_table.c.sku, name_table.c.name, name_table.c.article).where(scope(name_table, tenant, provider)))}
     for product in report['products']:
         if product['sku'] in names:
             product['name'], product['article'] = names[product['sku']]
@@ -114,32 +82,26 @@ def apply_product_names(db, tenant, provider, report):
 
 
 def read_reports(tenant, since, until):
-    db = connection()
-    try:
+    with connection() as db:
         result = []
         for provider in PROVIDERS:
-            row = db.execute('SELECT payload FROM marketplace_reports WHERE tenant=? AND account=? AND provider=? AND since=? AND until=?',
-                             (tenant, account_id(provider), provider, str(since), str(until))).fetchone()
-            result.append({'provider': provider, 'configured': configured(provider), 'report': apply_product_names(db, tenant, provider, json.loads(row[0]) if row else None),
+            payload = db.scalar(select(report_table.c.payload).where(scope(report_table, tenant, provider),
+                                report_table.c.since == str(since), report_table.c.until == str(until)))
+            result.append({'provider': provider, 'configured': configured(provider),
+                           'report': apply_product_names(db, tenant, provider, json.loads(payload) if payload else None),
                            'next_retry_at': cooldown(db, tenant, provider)})
         return {'since': str(since), 'until': str(until), 'sources': result}
-    finally:
-        db.close()
 
 
 def latest_report_period(tenant):
-    db = connection()
-    try:
-        row = db.execute(
-            '''SELECT since, until FROM marketplace_reports
-               WHERE tenant=? AND until<=? AND
-               ((provider='wb' AND account=?) OR (provider='ozon' AND account=?))
-               GROUP BY since, until
-               ORDER BY until DESC, COUNT(DISTINCT provider) DESC, since DESC LIMIT 1''',
-            (tenant, str(today()), account_id('wb'), account_id('ozon'))).fetchone()
+    with connection() as db:
+        row = db.execute(select(report_table.c.since, report_table.c.until).where(
+            report_table.c.tenant == tenant, report_table.c.until <= str(today()),
+            or_(and_(report_table.c.provider == 'wb', report_table.c.account == account_id('wb')),
+                and_(report_table.c.provider == 'ozon', report_table.c.account == account_id('ozon'))),
+        ).group_by(report_table.c.since, report_table.c.until).order_by(
+            report_table.c.until.desc(), func.count(func.distinct(report_table.c.provider)).desc(), report_table.c.since.desc()).limit(1)).first()
         return {'since': row[0], 'until': row[1]} if row else None
-    finally:
-        db.close()
 
 
 def money(value, *, round_value=True):

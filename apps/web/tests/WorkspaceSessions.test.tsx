@@ -40,7 +40,7 @@ describe('workspace sessions',()=>{
   const page=(items:unknown[])=>({items,has_more:false,next_cursor:null,as_of:'2026-10-06T02:00:00Z'});
   vi.mocked(api).mockImplementation(url=>Promise.resolve(url.startsWith('/design/assets-page')?page([asset]):url.startsWith('/design/presets-page')?page([preset]):url==='/design-read/assets/photo'?asset:url==='/design-read/presets/preset'?preset:page([])) as ReturnType<typeof api>);
   try{
-   render(<DesignerWorkspace user={user} notify={()=>{}} onChange={async()=>{}}/>);
+   render(<DesignerWorkspace initialView="editor" user={user} notify={()=>{}} onChange={async()=>{}}/>);
    fireEvent.click(screen.getByRole('button',{name:'Выбрать a'}));await screen.findByRole('option',{name:'Фото'});fireEvent.change(screen.getByLabelText('Исходное фото'),{target:{value:'photo'}});await screen.findByRole('option',{name:'Brand · v1'});fireEvent.change(screen.getByLabelText('Бренд-пресет'),{target:{value:'preset'}});await screen.findByText(/Выбран пресет Brand/);await waitFor(()=>expect(images.length).toBe(1));const save=screen.getByRole('button',{name:/Сохранить макет/});expect((save as HTMLButtonElement).disabled).toBe(true);
    act(()=>images[0].onload?.());expect((save as HTMLButtonElement).disabled).toBe(false);
    fireEvent.change(screen.getByLabelText('Заголовок изображения'),{target:{value:'Новый заголовок'}});

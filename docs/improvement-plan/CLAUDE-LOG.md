@@ -1,0 +1,22 @@
+# Журнал работ Claude (отдельно от EXECUTION-LOG Codex)
+
+План: `~/.claude/plans/compiled-pondering-lemon.md` (у владельца). Правило: правки точечные, перед правкой `find <file> -mmin -10`; файлы Codex не правятся без согласования через владельца.
+
+## 19.10.2026 — фаза С (стабильность)
+
+- С2. Остановлены 7 зависших pytest-процессов (PID 2928794, 2931240, 3172816, 3725401, 3777178, 4030140, 4034035; с 16.10, `futex_do_wait`, без потомков). `.tools/lan.pid` удалён. `.tools/start-lan.sh` заменён заглушкой (exit 1): рестарт только `scripts/preflight.sh && systemctl --user restart slimteam-local`.
+- С1 (подготовка). Резервная копия PostgreSQL: `artifacts/backups/postgresql/20261019T123912Z-f14da485.dump` (190 МБ, sha256 в `.dump.json`). Миграция `b2f8e0d6c5a4` ещё не применена — ждёт подтверждения Codex, что файл финален.
+- С3. Новый `scripts/preflight.sh`: схема БД = head, импорт `apps.api.main`/`apps.worker.*`, нет `next build` в `apps/web`, есть BUILD_ID релиза, автозапуск юнитов. Сейчас выходит 1 (схема).
+- С5. `scripts/marketplace-cron.mjs`, `scripts/telegram-report.mjs`: без `DATABASE_URL` (нет `.env.database`) падают с понятной ошибкой вместо тихого SQLite. `chmod 600 .env.design`.
+- С6. Правило выпуска web+API из одного снимка записано в `deploy/slimteam-demo/README.md` (раздел «При обновлении»), там же восстановлен журнал выпусков 17–19.10 по BUILD_ID резервов. Новый `scripts/release-drift.sh` (на 12:50: 14 файлов web отличаются от релиза `9bxjRwsSHuJ_YIW9zk_3d`).
+- Ранее сегодня: `apps/worker/telegram_report.py` — проверка схемы только предупреждает (коммит `5b7182c`); отчёт за 12–18.10 отправлен вручную 09:42 UTC.
+
+Ожидает: С1 (миграция владельцем БД), С4 (перезапуск `slimteam-local`, затем `slimteam-demo-api`+`slimteam-worker` в согласованный момент), С7 (контрольный git-снимок).
+
+## 19.10.2026 — фаза И, шаги И1 и И8 (часть)
+
+- И1a. Удалён `features/workspace/SectionTabs.tsx` (возвращал `null` в оболочке) и его вызовы в 40 экранах `features/**` + `Section.tsx`; 19 моков в `tests/`. Визуально без изменений.
+- И1b. `ui/Tabs.tsx` больше не подменяет вкладки на `/supply*`; удалены `ui/SupplyNavigation.tsx/.module.css`, тест в `tests/supply-workflows.test.tsx`; в `lib/supplyGuide.ts` остался только `supplyGroups`.
+- И1c. Убраны ряды ссылок, дублирующие `WorkspaceTabs`: `/sales` (`ActionTiles`; «Прибыль» — кнопкой в заголовке при `finance.read`), `/supply` (`shortcuts` + стили), `/sales/reviews` (оставлена только внешняя «Кабинет WB»).
+- И8 (своя зона). Удалены без импортов: `features/workspace/ObjectDetail.tsx`, `ui/Chart.tsx`, `lib/sessionRequests.ts` + `tests/sessionRequests.test.ts`; в `LegacyModule.tsx` убрана недостижимая ветка `packaging-ai`. Кандидаты в `components/*` (`EffortWorkspace`, `TeamWorkspace`, `WorkspaceShortcuts`) — на подтверждение Codex.
+- Проверки: typecheck 0, lint 0/0, vitest 1712/1712 (после И8 — см. ниже). Скриншоты — после подъёма `:3000` (С4).

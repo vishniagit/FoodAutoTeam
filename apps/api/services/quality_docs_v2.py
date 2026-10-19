@@ -3,6 +3,7 @@ certificate, how long it is valid and what is missing. A card is approved for a
 marketplace only with a valid declaration or certificate. Writes go through
 /documents."""
 from sqlalchemy import select
+from ..domains.product_documents import revision
 from ..models import SKU
 from ..workspace_models import QualityDocument as Doc
 from ..security import permissions
@@ -31,7 +32,7 @@ def listing(db, user):
         else: state, until = 'missing', None
         items.append({'sku_id': s.id, 'name': s.name, 'code': s.code, 'state': state, 'state_name': STATE[state],
                       'until': until.isoformat() if until else None, 'days_left': (until-day).days if until else None,
-                      'documents': [{'id': d.id, 'kind': d.kind, 'kind_name': KINDS.get(d.kind, d.kind), 'number': d.number, 'valid_from': d.valid_from.isoformat(),
+                      'documents': [{'id': d.id, 'revision': revision(d), 'kind': d.kind, 'kind_name': KINDS.get(d.kind, d.kind), 'number': d.number, 'valid_from': d.valid_from.isoformat(),
                                      'valid_until': d.valid_until.isoformat(), 'file_ref': d.file_ref, 'current': d.valid_from <= day <= d.valid_until} for d in own]})
     rank = {'expired': 0, 'missing': 1, 'soon': 2, 'future': 3, 'valid': 4}
     items.sort(key=lambda i: (rank[i['state']], i['days_left'] if i['days_left'] is not None else 0, i['name'].casefold()))

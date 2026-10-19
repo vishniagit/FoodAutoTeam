@@ -3,9 +3,9 @@ import {useState} from 'react';
 import styles from '../../ui/OverviewTiles.module.css';
 import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
+import {GuardedForm} from '../../ui/FormGuard';
 import {EntityHeader,Badge,Button,ErrorState,Skeleton,InlineDisclosure} from '../../ui';
 import {useSession} from './AppShell';
-import {SectionTabs} from './SectionTabs';
 type Rule={code:string;name:string;role:string;mode:string;version:number;config:Record<string,number>;last_result:{signals:number;created:number;closed:number}|null};
 const modeHelp:Record<string,string>={
  disabled:'Правило выключено: проверка по этому правилу не выполняется.',
@@ -17,21 +17,22 @@ export function Automation(){
  const [savedCode,setSavedCode]=useState('');
  const query=useQuery({queryKey:['signal-rules'],queryFn:()=>api<{items:Rule[]}>('/v2/automation/rules')}),client=useQueryClient();
  const run=useMutation({mutationFn:()=>api('/v2/automation/run','POST'),onSuccess:()=>{void client.invalidateQueries({queryKey:['signal-rules']});void client.invalidateQueries({queryKey:['day']});}});
- return <div className={styles.workspace}><EntityHeader title="Автоматизация" description="Выберите, какие проблемы отслеживать и когда создавать задачи" action={<Button disabled={run.isPending} aria-busy={run.isPending} onClick={()=>run.mutate()}>{run.isPending?'Проверяем правила…':'Проверить сейчас'}</Button>}/><SectionTabs/>
-  {run.error&&<ErrorState error={run.error}/>}{run.isSuccess&&!run.isPending&&<p className="fat-success-state" role="status">Проверка выполнена. Результаты обновлены в карточках правил.</p>}
+ return <div className={styles.workspace}><EntityHeader title="Автоматизация" description="Выберите, какие проблемы отслеживать и когда создавать задачи" action={<Button disabled={run.isPending} aria-busy={run.isPending} onClick={()=>run.mutate()}>{run.isPending?'Проверяем правила…':'Проверить сейчас'}</Button>}/>
+  {run.error&&<ErrorState error={run.error}/>} {query.error&&query.data&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}{run.isSuccess&&!run.isPending&&<p className="fat-success-state" role="status">Проверка выполнена. Результаты обновлены в карточках правил.</p>}
   <details className="fat-panel fat-disclosure"><summary>Как работают режимы</summary><p>Сначала выберите режим и настройте пороги в карточке, затем нажмите «Сохранить». Кнопка «Проверить сейчас» запускает проверку по сохранённым настройкам. Недоступные данные не считаются исправленной проблемой.</p></details>
-  {query.isPending?<Skeleton/>:query.error?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:<div className="fat-grid">{query.data.items.map(r=><RuleCard key={r.code+':'+r.version} rule={r} saved={savedCode===r.code} onSaved={()=>setSavedCode(r.code)}/>)}</div>}
+  {query.isPending?<Skeleton/>:query.error&&!query.data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:<div className="fat-grid">{query.data.items.map(r=><RuleCard key={r.code} rule={r} saved={savedCode===r.code} onSaved={()=>setSavedCode(r.code)}/>)}</div>}
  </div>;
 }
 function RuleCard({rule,saved,onSaved}:{rule:Rule;saved:boolean;onSaved:()=>void}){
  const user=useSession(),[mode,setMode]=useState(rule.mode),[config,setConfig]=useState(rule.config),client=useQueryClient();
- const changed=mode!==rule.mode||JSON.stringify(config)!==JSON.stringify(rule.config);
- const save=useMutation({mutationFn:()=>api('/v2/automation/rules','PATCH',{code:rule.code,version:rule.version,mode,config}),onSuccess:()=>{onSaved();void client.invalidateQueries({queryKey:['signal-rules']});}});
- return <section className="fat-panel fat-form-card">
+ const [basis,setBasis]=useState({version:rule.version,mode:rule.mode,config:rule.config});
+ const changed=mode!==basis.mode||JSON.stringify(config)!==JSON.stringify(basis.config);
+ const save=useMutation({mutationFn:()=>api<{version:number}>('/v2/automation/rules','PATCH',{code:rule.code,version:basis.version,mode,config}),onSuccess:result=>{setBasis({version:result.version,mode,config});onSaved();void client.invalidateQueries({queryKey:['signal-rules']});}});
+ return <section className="fat-panel fat-form-card"><GuardedForm draft={{mode,config}} clean={!changed} busy={save.isPending} error={save.error} reviewHref="/settings/automation" onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
   <div className="fat-record-line"><Badge>{rule.code}</Badge><small className="fat-muted">Ответственный: {user.role_names[rule.role]??rule.role}</small></div><h2>{rule.name}</h2>
   <label>Режим<select value={mode} onChange={e=>setMode(e.target.value)}><option value="disabled">Выключено</option><option value="observe">Наблюдать</option><option value="active">Создавать задачи</option></select><small className="fat-field-help">{modeHelp[mode]}</small></label>
-  {Object.keys(config).length>0&&<InlineDisclosure title="Пороги и условия" count={Object.keys(config).length} storageKey={'foodautoteam:inner:rule:'+rule.code} defaultOpen><div className="fat-field-grid">{Object.entries(config).map(([key,value])=><label key={key}>{labels[key]??key}<input type="number" value={value} min={key==='lead_days'?0:1} max={key==='rating'?5:key==='drop_percent'?100:key==='min_units'||key==='min_sold'?10000:key==='min_reviews'?1000:key==='hours'?720:key==='drr'?100:key==='min_spend'?1000000:365} onChange={e=>setConfig({...config,[key]:Number(e.target.value)})}/></label>)}</div></InlineDisclosure>}
-  {save.error&&<ErrorState error={save.error}/>}<div className="fat-block-actions"><Button variant="secondary" disabled={save.isPending} aria-busy={save.isPending} onClick={()=>save.mutate()}>{save.isPending?'Сохраняем…':'Сохранить'}</Button>{changed?<small role="status">Изменения не сохранены</small>:saved&&<small className="fat-saved-note" role="status">Настройки сохранены</small>}</div>
+  {Object.keys(config).length>0&&<InlineDisclosure title="Пороги и условия" count={Object.keys(config).length} storageKey={'foodautoteam:inner:rule:'+rule.code} defaultOpen><div className="fat-field-grid">{Object.entries(config).map(([key,value])=><label key={key}>{labels[key]??key}<input type="number" value={value} min={key==='lead_days'?0:key==='min_reviews'?2:key==='min_spend'?100:1} max={key==='rating'?5:key==='drop_percent'?100:key==='min_units'||key==='min_sold'?10000:key==='min_reviews'?1000:key==='hours'?720:key==='drr'?100:key==='min_spend'?1000000:365} onChange={e=>setConfig({...config,[key]:Number(e.target.value)})}/></label>)}</div></InlineDisclosure>}
+  {save.error&&<ErrorState error={save.error}/>}<div className="fat-block-actions"><Button type="submit" variant="secondary" disabled={save.isPending||!changed} aria-busy={save.isPending}>{save.isPending?'Сохраняем…':'Сохранить'}</Button>{changed?<small role="status">Изменения не сохранены</small>:saved&&<small className="fat-saved-note" role="status">Настройки сохранены</small>}</div>
   {rule.last_result?<InlineDisclosure title="Последняя проверка" storageKey={'foodautoteam:inner:rule-result:'+rule.code}><dl className="fat-info-grid"><div><dt>Сигналов</dt><dd>{rule.last_result.signals}</dd></div><div><dt>Создано задач</dt><dd>{rule.last_result.created}</dd></div><div><dt>Закрыто задач</dt><dd>{rule.last_result.closed}</dd></div></dl></InlineDisclosure>:<p className="fat-muted fat-footnote">Результатов пока нет. Сохраните настройки и запустите проверку.</p>}
- </section>;
+ </GuardedForm></section>;
 }

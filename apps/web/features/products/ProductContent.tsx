@@ -3,9 +3,11 @@ import {useState} from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
+import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {api} from '../../lib/api';
 import {number} from '../../lib/format';
-import {Badge,Button,Dialog,EmptyState,ErrorState,Skeleton} from '../../ui';
+import {QualityDocs} from './QualityDocs';
+import {Badge,Button,EmptyState,ErrorState,Skeleton} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 type Issue={code:string;level:'error'|'warning'|'info';title:string;detail:string};
 type Group={key:string;name:string;rating:number;weight:number;improve:string[];gain:number};
@@ -24,10 +26,10 @@ export function suggestedRole(c:Pick<ContentCard,'issues'>):'designer'|'product_
 export function ContentTaskForm({card,done}:{card:ContentCard;done?:()=>void}){const client=useQueryClient();const [role,setRole]=useState(suggestedRole(card)),[note,setNote]=useState('');
  const task=useMutation({mutationFn:()=>api<{task_id:string;title:string}>('/v2/products/content/task','POST',{ref:card.task_ref,role,note}),onSuccess:()=>{void client.invalidateQueries({queryKey:['product-content']});void client.invalidateQueries({queryKey:['tasks-v2']});done?.();}});
  if(task.data)return <p className="fat-notice">Задача создана: <Link className="fat-link" href={'/tasks/'+task.data.task_id}>{task.data.title}</Link></p>;
- return <div className="fat-template-form"><p className="fat-muted">Сайт не правит карточки на площадках. В задачу попадёт всё, что нашла проверка{card.content_rating?' и подсказки Ozon':''}; комментарий заменит этот список.</p>
+ return <GuardedForm draft={{role,note}} busy={task.isPending} error={task.error} unsafeCreate reviewHref="/tasks?view=open" className="fat-template-form" onSubmit={e=>{e.preventDefault();return task.mutateAsync()}}><p className="fat-muted">Сайт не правит карточки на площадках. В задачу попадёт всё, что нашла проверка{card.content_rating?' и подсказки Ozon':''}; комментарий заменит этот список.</p>
   <label>Кому<select value={role} onChange={e=>setRole(e.target.value as typeof role)}>{Object.entries(ROLES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
   <label>Комментарий<input value={note} maxLength={300} onChange={e=>setNote(e.target.value)} placeholder="Например: снять 3 фото состава и упаковки"/></label>
-  <div className="fat-row"><Button disabled={task.isPending} onClick={()=>task.mutate()}>Поставить задачу</Button></div>{task.error&&<ErrorState error={task.error}/>}</div>;}
+  <div className="fat-row"><Button type="submit" disabled={task.isPending}>Поставить задачу</Button></div>{task.error&&<ErrorState error={task.error}/>}</GuardedForm>;}
 export function ContentTaskButton({card}:{card:ContentCard}){const [open,setOpen]=useState(false);
  return <><Button variant="secondary" onClick={()=>setOpen(true)}>Задача</Button><Dialog open={open} onOpenChange={setOpen} title={'Задача по карточке '+NAME[card.provider]+' '+card.external_id}><ContentTaskForm card={card}/></Dialog></>;}
 function Card({c}:{c:ContentCard}){const user=useSession();const canWrite=user.permissions.includes('content.write');const real=c.issues.filter(i=>i.level!=='info');const r=c.content_rating;
@@ -45,20 +47,22 @@ function Card({c}:{c:ContentCard}){const user=useSession();const canWrite=user.p
 export function ProductContent({id}:{id:string}){const user=useSession();const allowed=user.permissions.includes('content.read');
  const query=useQuery({queryKey:['product-content',id],queryFn:()=>api<{cards:ContentCard[];limitation:string}>('/v2/products/'+encodeURIComponent(id)+'/content'),enabled:allowed});
  if(!allowed)return <EmptyState title="Нет доступа к контенту" description="Контент карточек виден дизайнеру, продакт-менеджеру и руководителю."/>;
- if(query.isPending)return <Skeleton/>;if(query.error)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
+ if(query.isPending)return <Skeleton/>;if(query.error&&!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
  const cards=query.data.cards;
  if(!cards.length)return <EmptyState title="Карточек площадок нет" description="Товар не связан с карточками WB и Ozon из последней загрузки каталога." href={'/products/'+id+'/channels'} label="Маркетплейсы товара"/>;
- return <><p className="fat-notice">{query.data.limitation} Все карточки — <Link className="fat-link" href="/products/content">Товары → Контент</Link>.</p><div className="fat-grid">{cards.map(c=><Card key={c.task_ref} c={c}/>)}</div></>;}
+ return <>{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}<Link className="fat-button fat-button-primary" href={'/products/content?sku='+id}>Подготовить и согласовать материалы</Link><p className="fat-notice">{query.data.limitation} Все карточки — <Link className="fat-link" href="/products/content">Товары → Контент</Link>.</p><div className="fat-grid">{cards.map(c=><Card key={c.task_ref} c={c}/>)}</div></>;}
 type Documents={declarations:(Declaration&{cards:{provider:string;external_id:string;name:string;url:string;verdict:string|null}[]})[];missing:{external_id:string;name:string;url:string;verdict:string|null}[];wb_cards:number;ozon_cards:number};
-export function ProductDocuments({id}:{id:string}){const query=useQuery({queryKey:['product-documents',id],queryFn:()=>api<Documents>('/v2/products/'+encodeURIComponent(id)+'/documents')});
- if(query.isPending)return <Skeleton/>;if(query.error)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
+export function ProductDocuments({id}:{id:string}){const user=useSession();const query=useQuery({queryKey:['product-documents',id],queryFn:()=>api<Documents>('/v2/products/'+encodeURIComponent(id)+'/documents')});
+ if(query.isPending)return <Skeleton/>;if(query.error&&!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
  const d=query.data;
  return <>
+ {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
+ {user.permissions.includes('compliance.read')&&<section className="fat-panel"><QualityDocs sku={id} embedded/></section>}
  {d.declarations.length>0?<section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Декларации соответствия</h2></div><div className="fat-table-wrap fat-borderless"><table className="fat-table"><thead><tr><th>Номер</th><th>Зарегистрирована</th><th>Действует до</th><th>Проверка WB</th><th>Карточки</th></tr></thead>
   <tbody>{d.declarations.map(x=><tr key={x.number}><td>{x.number}</td><td data-label="Зарегистрирована">{day(x.registered)}</td><td data-label="Действует до">{x.expired?<Badge tone="error">истекла {day(x.until)}</Badge>:x.expiring?<Badge tone="warning">до {day(x.until)}</Badge>:day(x.until)}</td>
    <td data-label="Проверка WB">{x.cards.map(c=><div key={c.external_id}><Badge tone={c.verdict==='документы приняты'?'success':c.verdict==='WB не проверял документы'?'neutral':'error'}>{c.verdict??'—'}</Badge></div>)}</td>
    <td data-label="Карточки">{x.cards.map(c=><div key={c.external_id}><a className="fat-button fat-button-secondary" href={c.url} target="_blank" rel="noreferrer">WB {c.external_id} ↗</a></div>)}</td></tr>)}</tbody></table></div></section>
-  :!d.wb_cards&&<EmptyState title="Деклараций нет" description="Товар не связан с карточками WB — декларации берутся из них."/>}
+  :!d.wb_cards&&<EmptyState title="Декларации из WB не загружены" description="Товар не связан с карточками WB. Загруженные командой документы показаны отдельно выше."/>}
  {d.missing.length>0&&<section className="fat-panel"><h2>Карточки WB без номера декларации</h2><p className="fat-muted">Без декларации WB может скрыть карточку. Загрузите документ в кабинете WB: «Товары → Карточки → Документы».</p><ul className="fat-list">{d.missing.map(m=><li key={m.external_id}><a className="fat-button fat-button-secondary" href={m.url} target="_blank" rel="noreferrer">WB {m.external_id} ↗</a><span>{m.name}</span> <Badge tone={m.verdict==='документы приняты'?'success':m.verdict==='WB не проверял документы'?'neutral':'error'}>{m.verdict??'—'}</Badge></li>)}</ul></section>}
  <p className="fat-muted fat-footnote">Декларации берутся из характеристик карточек WB (обновляются раз в сутки). В карточках Ozon документов нет — они загружаются в кабинете Ozon отдельно. Протоколы испытаний и документы приёмки — <Link className="fat-link" href={'/products/documents?sku='+id}>Документы качества</Link>, <Link className="fat-link" href={'/supply/lots?sku='+id}>Документы приёмки</Link>.</p>
  </>;}

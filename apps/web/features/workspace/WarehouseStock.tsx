@@ -1,4 +1,6 @@
 'use client';
+import {ListCount} from '../../ui/ListToolbar';
+import {textMatches} from '../../lib/textSearch';
 import {useMemo,useState} from 'react';
 import {Warehouse,Package,TriangleAlert,Upload} from 'lucide-react';
 import Link from 'next/link';
@@ -29,7 +31,7 @@ export function WarehouseStock(){const user=useSession(),path=usePathname(),clie
   onSuccess:()=>{setFile(null);check.reset();void client.invalidateQueries({queryKey:['supply-warehouse']});}});
  const tabs=routes.filter(i=>(i.href==='/supply'||i.href.startsWith('/supply/'))&&allowed(i,user.permissions)).map(i=>i.href==='/supply'?{...i,label:'Что заказать'}:i);
  const data=query.data;
- const rows=useMemo(()=>{const text=q.trim().toLowerCase();return (data?.products??[]).filter(p=>(filter==='all'||(filter==='linked')===Boolean(p.sku))&&(!text||p.code.toLowerCase().includes(text)||p.name_1c.toLowerCase().includes(text)||(p.sku?.name.toLowerCase().includes(text)??false)));},[data,filter,q]);
+ const rows=useMemo(()=>{return (data?.products??[]).filter(p=>(filter==='all'||(filter==='linked')===Boolean(p.sku))&&textMatches(q,p.code,p.name_1c,p.sku?.name));},[data,filter,q]);
  const header=<EntityHeader title="Свой склад (1С)" description="Остатки из 1С по складам, сопоставленные с товарами по артикулу"/>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><SupplySkeleton/></>;
  if(query.error||!data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
@@ -55,11 +57,12 @@ export function WarehouseStock(){const user=useSession(),path=usePathname(),clie
   {upload}
   <div className={styles.toolbar}><div><h2 id="warehouse-title">Товары <span>{number(rows.length)}</span></h2><span className={styles.caption}>Остаток товара в справочнике — сумма по всем складам</span></div><SearchInput className={styles.search} label="Поиск товара" placeholder="Артикул или название" value={q} onValueChange={setQ}/></div>
   <div className={styles.filters} role="group" aria-label="Сопоставление">{([['all','Все',data.products.length],['linked','В справочнике',linked],['unknown','Нет в справочнике',data.products.length-linked]] as const).map(([value,label,count])=><button className="fat-control" key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label}<span>{number(count)}</span></button>)}</div>
+  <ListCount shown={rows.length} total={data.products.length}/>
   {rows.length?<section className="fat-panel fat-flush" aria-labelledby="warehouse-title"><div className="fat-table-wrap fat-borderless" tabIndex={0} role="region" aria-label="Остатки по складам"><table className="fat-table">
    <thead><tr><th>Артикул</th><th>Номенклатура 1С</th><th>Товар в справочнике</th>{data.warehouses.map(w=><th className="fat-num" key={w.name}>{w.name}</th>)}<th className="fat-num">Итого</th></tr></thead>
    <tbody>{rows.map(p=><tr key={p.code}><td>{p.code}</td><td>{p.name_1c}</td><td data-label="Товар в справочнике">{p.sku?<><Link className="fat-link" href={'/products/'+p.sku.id+'/stock'}>{p.sku.name}</Link>{p.sku.status==='archived'&&<> <Badge>В архиве</Badge></>}</>:<Badge tone="warning">Нет в справочнике</Badge>}</td>
     {data.warehouses.map(w=><td className="fat-num" data-label={w.name} key={w.name}>{p.warehouses[w.name]?number(p.warehouses[w.name]):'—'}</td>)}<td className="fat-num" data-label="Итого"><strong>{number(p.total)}</strong></td></tr>)}</tbody></table></div></section>
-  :<EmptyState title="Нет товаров" description="По выбранному фильтру ничего не найдено."/>}
+  :<EmptyState title="Нет товаров по фильтру" description="Попробуйте другое название или вернитесь ко всем товарам." action={<Button variant="secondary" onClick={()=>{setQ('');setFilter('all');}}>Сбросить поиск и фильтр</Button>}/>}
   <p className={styles.footnote}>Загружено {timestamp(s.loaded_at)} · {SOURCE[s.source]??s.source}{s.filename?` «${s.filename}»`:''}. Сопоставление — по артикулу 1С и коду товара. Артикулы, которых нет в справочнике, хранятся и сопоставятся сами, когда товар с таким кодом появится. {user.permissions.includes('integrations.read')&&<>1С может отправлять остатки сама — ключ и инструкция в <Link className="fat-link" href="/settings/onec">Настройках</Link>.</>}{data.history.length>1&&<> Предыдущие загрузки: {data.history.slice(1,4).map(h=>`${date(h.as_of)} (${number(h.total)} шт.)`).join(', ')}.</>}</p>
   {s.warnings.map(w=><p className={styles.notice} key={w}><TriangleAlert size={17} aria-hidden="true"/>{w}</p>)}
  </div></>;

@@ -7,7 +7,6 @@ import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {number,timestamp} from '../../lib/format';
 import {EntityHeader,Badge,ErrorState,EmptyState,Skeleton} from '../../ui';
-import {SectionTabs} from '../workspace/SectionTabs';
 type Promo={id:string;name:string;description:string;advantages:string[];start:string|null;end:string|null;status:'now'|'soon';auto:boolean;in_total:number;in_stock:number;out_total:number;out_stock:number;participation:number|null;excluded:number;ranging:{condition:string|null;rate:number|null;boost:number|null}[]};
 type Data={items:Promo[];enabled:boolean;updated_at:string|null;error:string|null;next_request_at:string|null;summary:{now:number;soon:number;in_now:number;thin:number};limitation:string};
 const day=(v:string|null)=>v?new Date(v).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'—';
@@ -26,11 +25,11 @@ function Card({p}:{p:Promo}){
  </li>;}
 export function Promos(){const query=useQuery({queryKey:['sales-promos'],queryFn:()=>api<Data>('/v2/sales/promos')});
  const header=<><Link className="fat-button fat-button-secondary" href="/sales/prices">← Цены</Link><EntityHeader title="Акции WB" description="Какие акции идут и скоро начнутся, сколько наших товаров участвует и сколько может" action={<a className="fat-button fat-button-secondary" href={CABINET} target="_blank" rel="noreferrer">Календарь акций WB</a>}/></>;
- if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
- if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;
- if(!d.items.length)return <>{header}<SectionTabs/>{d.error&&<p className="fat-notice">{d.error.includes('ограничила запросы')?`WB ограничил запросы календаря акций. Следующая попытка — ${timestamp(d.next_request_at)}.`:d.error}</p>}<EmptyState title={d.updated_at?'Акций на 60 дней нет':'Календарь акций ещё не загружен'} description={d.enabled?'Поток «Акции» загружает календарь раз в сутки; WB отдаёт его не чаще раза в час, первая загрузка — до двух часов.':'Включите поток «Акции» в подключениях.'} href="/settings/integrations" label="Подключения"/></>;
- return <div className={styles.workspace}>{header}<SectionTabs/>
+ if(!d.items.length)return <>{header}{d.error&&<p className="fat-notice">{d.error.includes('ограничила запросы')?`WB ограничил запросы календаря акций. Следующая попытка — ${timestamp(d.next_request_at)}.`:d.error}</p>}<EmptyState title={d.updated_at?'Акций на 60 дней нет':'Календарь акций ещё не загружен'} description={d.enabled?'Поток «Акции» загружает календарь раз в сутки; WB отдаёт его не чаще раза в час, первая загрузка — до двух часов.':'Включите поток «Акции» в подключениях.'} href="/settings/integrations" label="Подключения"/></>;
+ return <div className={styles.workspace}>{header}
  <p className="fat-notice">Календарь на 60 дней, обновлено {timestamp(d.updated_at)}. {d.limitation}</p>
  <MetricTiles items={[{label:'Идут сейчас',value:number(s.now),icon:CalendarDays,featured:true,note:'Скоро начнутся — '+number(s.soon)},{label:'Участий наших товаров',value:number(s.in_now),icon:Package,tone:'blue',note:'В текущих акциях; товар может быть в нескольких'},{label:'Акций почти без наших товаров',value:number(s.thin),icon:TriangleAlert,tone:s.thin?'amber':'mint',note:'Участвует меньше 10 %, а товары с остатком есть'}]}/>
  <ul className="fat-reviews">{d.items.map(p=><Card key={p.id} p={p}/>)}</ul>

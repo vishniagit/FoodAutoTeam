@@ -1,10 +1,11 @@
 'use client';
+import {SearchInput} from '../../ui/SearchInput';
+import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {useState} from 'react';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import styles from './Knowledge.module.css';
-import {SectionTabs} from '../workspace/SectionTabs';
 type Section={key:string;title:string;text:string};
 type Doc={id:string;code:string;version:number;revision:number;version_id:string;title:string;owner:string;source_ref:string;effective_from:string;review_on:string;review:'stale'|'soon'|'ok';
  archived:boolean;upcoming:boolean;access_roles:string[];readable:boolean;sections:Section[];updated_at:string;history:{id:string;revision:number;title:string;created_at:string;current:boolean}[]};
@@ -36,21 +37,22 @@ export function Knowledge({doc:link}:{doc?:string}={}){const client=useQueryClie
  const archive=useMutation({mutationFn:(d:Doc)=>api('/knowledge/'+d.id+'/archive','PATCH',{version:d.version,archived:!d.archived}),onSettled:refresh});
  const past=useMutation({mutationFn:({doc,id}:{doc:Doc;id:string})=>api<{content:Old}>('/knowledge/'+doc.id+'/versions/'+id),onSuccess:(r,v)=>setOld({id:v.doc.id,data:r.content})});
  const header=<EntityHeader title="База знаний" description="Регламенты и инструкции команды: как у нас принято делать" action={query.data?.can.write?<Button onClick={()=>setEdit('new')}>Новый документ</Button>:undefined}/>;
- if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
- if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<Skeleton/></>;
+ if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,live=d.items.filter(i=>!i.archived),check=live.filter(i=>i.review!=='ok');
  const pool=view==='check'?check:view==='archive'?d.items.filter(i=>i.archived):live;
  const found=find(pool,q),current=found.find(f=>f.doc.id===open)?.doc??(open===null&&link?found.find(f=>f.doc.code===link)?.doc:undefined)??found[0]?.doc;
  const views=[['all','Все',live.length],['check','На проверку',check.length],...(d.can.write?[['archive','Архив',d.items.length-live.length]]:[])] as [string,string,number][];
  const shown=old&&current&&old.id===current.id?old.data:current;
- return <>{header}<SectionTabs/>
+ return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   {d.items.length?<div className={styles.layout}>
    <aside className={styles.side}>
-    <input type="search" value={q} maxLength={120} aria-label="Поиск по базе знаний" placeholder="Поиск: приёмка, этикетка, возврат" onChange={e=>setQ(e.target.value)}/>
+    <SearchInput type="search" value={q} maxLength={160} label="Поиск по базе знаний" placeholder="Приёмка, этикетка, возврат" onValueChange={setQ}/>
     <div className="fat-chips" role="group" aria-label="Документы">{views.map(([k,label,n])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>{setView(k);setOld(null);}}>{label} · {n}</button>)}</div>
+    <p className="fat-muted" role="status">Показано: {found.length} из {pool.length}</p>
     {found.length?<ul className={styles.list}>{found.map(({doc,hit})=><li key={doc.id}><button className="fat-record-option" aria-current={doc.id===current?.id} onClick={()=>{setOpen(doc.id);setOld(null);if(window.matchMedia('(max-width:800px)').matches)requestAnimationFrame(()=>window.document.getElementById('kb-doc')?.scrollIntoView({block:'start'}));}}>
      <strong>{doc.title}</strong><small>{hit?<>Раздел «{hit}»</>:doc.owner}{doc.review!=='ok'&&!doc.archived&&<span className={styles.flag} data-review={doc.review}>{REVIEW[doc.review]}</span>}</small></button></li>)}</ul>
-     :<p className="fat-muted">{q?'Ничего не нашлось. Попробуйте другое слово.':'Здесь пусто.'}</p>}
+     :<p className="fat-muted">{q?'Документы не найдены. Измените запрос.':'Документов с таким состоянием нет.'}</p>}
    </aside>
    {current&&shown&&<article id="kb-doc" className={styles.doc} aria-label={shown.title}>
     {old&&old.id===current.id&&<p className={styles.banner}>Старая версия {old.data.revision}. <button className="fat-link-button" onClick={()=>setOld(null)}>Вернуться к текущей</button></p>}
@@ -66,7 +68,8 @@ export function Knowledge({doc:link}:{doc?:string}={}){const client=useQueryClie
     </div>
     {(archive.error||past.error)&&<ErrorState error={archive.error??past.error}/>}
    </article>}
-  </div>:<EmptyState title="Документов пока нет" description={d.can.write?'Начните с того, что чаще всего спрашивают новички: приёмка партии, подготовка поставки, ответы на отзывы.':'Руководитель ещё не добавил документы.'}/>}
+   {!current&&<EmptyState title="Документов по этому фильтру нет" description="Сбросьте поиск и фильтр, чтобы вернуться к документам команды." action={<Button variant="secondary" onClick={()=>{setQ('');setView(live.length?'all':'archive');}}>Показать документы</Button>}/>}
+  </div>:<EmptyState title="Документов пока нет" action={d.can.write?<Button onClick={()=>setEdit('new')}>Добавить первый документ</Button>:undefined} description={d.can.write?'Начните с того, что чаще всего спрашивают новички: приёмка партии, подготовка поставки, ответы на отзывы.':'Руководитель ещё не добавил документы.'}/>}
   <Dialog open={!!edit} onOpenChange={o=>{if(!o)setEdit(null);}} title={edit==='new'?'Новый документ':'Изменить документ'}>{edit&&<Editor data={d} doc={edit==='new'?null:edit} done={id=>{setEdit(null);setOpen(id);setView('all');setQ('');refresh();}}/>}</Dialog>
  </>;}
 function Editor({data,doc,done}:{data:Data;doc:Doc|null;done:(id:string)=>void}){
@@ -78,7 +81,7 @@ function Editor({data,doc,done}:{data:Data;doc:Doc|null;done:(id:string)=>void})
  const change=(i:number,k:'title'|'text',value:string)=>setSections(sections.map((s,j)=>j===i?{...s,[k]:value}:s));
  const save=useMutation({mutationFn:async()=>{const body={title:v.title.trim(),owner:v.owner.trim(),source_ref:v.source.trim(),effective_from:v.from,review_on:v.review,access_roles:roles,sections:sections.map(s=>({...s,title:s.title.trim(),text:s.text.trim()}))};
   const r=doc?await api<{document:{id:string}}>('/knowledge/'+doc.id+'/versions','POST',{...body,version:doc.version}):await api<{document:{id:string}}>('/knowledge','POST',{...body,code:slug(v.title,suffix)});return r.document.id;},onSuccess:done});
- return <form className={styles.editor} onSubmit={e=>{e.preventDefault();save.mutate();}}>
+ return <GuardedForm draft={{v,roles,sections}} busy={save.isPending} error={save.error} reviewHref={"/team/knowledge"} unsafeCreate={!doc} className={styles.editor} onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
   {!doc&&<div className="fat-chips" role="group" aria-label="Шаблон">{Object.entries(TEMPLATE_NAMES).map(([k,label])=><button className="fat-control" type="button" key={k} onClick={()=>setSections(TEMPLATES[k].map(s=>({...s})))}>{label}</button>)}</div>}
   <label>Название<input value={v.title} onChange={set('title')} required minLength={3} maxLength={200} placeholder="Например: Приёмка партии на складе"/></label>
   <div className={styles.pair}><label>Кто отвечает<input value={v.owner} onChange={set('owner')} required minLength={2} maxLength={200} placeholder="Роль или имя"/></label><label>Основание<input value={v.source} onChange={set('source')} required minLength={3} maxLength={500} placeholder="Решение руководителя от 10.10"/></label></div>
@@ -90,4 +93,4 @@ function Editor({data,doc,done}:{data:Data;doc:Doc|null;done:(id:string)=>void})
    {sections.length>1&&<Button type="button" variant="secondary" onClick={()=>setSections(sections.filter((_,j)=>j!==i))}>Убрать раздел</Button>}</fieldset>)}
   {sections.length<20&&<Button type="button" variant="secondary" onClick={()=>setSections([...sections,{key:sectionKey(sections),title:'',text:''}])}>Добавить раздел</Button>}
   {doc&&<p className="fat-muted">Сохранится новая версия {doc.revision+1}; прежние останутся в истории.</p>}
-  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||!roles.length}>{doc?'Сохранить версию':'Создать документ'}</Button></form>;}
+  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||!roles.length}>{doc?'Сохранить версию':'Создать документ'}</Button></GuardedForm>;}

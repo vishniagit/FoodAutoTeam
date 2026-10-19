@@ -1,12 +1,15 @@
 [Unit]
 Description=Slim Team public API (shared local data)
-After=network.target
+After=network.target foodautoteam-postgresql.service
+Requires=foodautoteam-postgresql.service
 
 [Service]
 WorkingDirectory=/home/vishnia/Foodautoteam
 EnvironmentFile=-/home/vishnia/Foodautoteam/.env.marketplaces
 EnvironmentFile=-/home/vishnia/Foodautoteam/.env.design
+EnvironmentFile=-/home/vishnia/Foodautoteam/.env.discovery
 EnvironmentFile=/home/vishnia/Foodautoteam/.tools/public-demo/demo.env
+EnvironmentFile=/home/vishnia/Foodautoteam/.env.database
 ExecStart=/home/vishnia/Foodautoteam/.venv/bin/python -m uvicorn apps.api.main:app --host 127.0.0.1 --port 8766 --no-proxy-headers --no-access-log
 Restart=on-failure
 RestartSec=5

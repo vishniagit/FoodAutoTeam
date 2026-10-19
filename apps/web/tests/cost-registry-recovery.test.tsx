@@ -1,0 +1,15 @@
+import {act,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import {beforeEach,expect,it,vi} from 'vitest';
+import {Costs,parse} from '../features/products/Costs';
+import {api} from '../lib/api';
+vi.mock('../lib/api',()=>({api:vi.fn()}));
+const request=vi.mocked(api),row={id:'p1',code:'SKU1',name:'Гранола',ean:null,version:3,cost:null,units:10,revenue:'1000',price:'100'};const data={items:[row],missing:1,since:'2026-10-01',until:'2026-10-18',can_edit:true};
+function mount(){const client=new QueryClient({defaultOptions:{queries:{retry:false,staleTime:Infinity}}});render(<QueryClientProvider client={client}><Costs/></QueryClientProvider>);return client;}
+beforeEach(()=>{request.mockReset()});
+it('retains a drafted row and its version when a newer registry removes it',async()=>{let latest=data;request.mockImplementation(async(path,method)=>method==='POST'?{saved:0,failed:[{id:'p1',message:'Версия изменилась'}]}:latest);const client=mount();fireEvent.change(await screen.findByLabelText('Себестоимость за штуку, ₽'),{target:{value:'85,50'}});latest={...data,items:[]};await act(()=>client.invalidateQueries({queryKey:['products-costs']}));expect(screen.getByLabelText('Себестоимость за штуку, ₽')).toHaveProperty('value','85,50');fireEvent.click(screen.getByRole('button',{name:'Сохранить изменённые · 1'}));await screen.findByText(/Не сохранено: 1/);expect(request.mock.calls.find(([,m])=>m==='POST')?.[2]).toEqual({items:[{id:'p1',version:3,cost:'85.50'}]});});
+it('does not overwrite a background revision or repeat a pending bulk request',async()=>{let latest=data;let finish!:(v:unknown)=>void;request.mockImplementation(async(path,method)=>method==='POST'?new Promise(r=>{finish=r}):latest);const client=mount();fireEvent.change(await screen.findByLabelText('Себестоимость за штуку, ₽'),{target:{value:'90'}});latest={...data,items:[{...row,version:99}]};await act(()=>client.invalidateQueries({queryKey:['products-costs']}));const button=screen.getByRole('button',{name:'Сохранить изменённые · 1'});fireEvent.click(button);fireEvent.click(button);await waitFor(()=>expect(request.mock.calls.filter(([,m])=>m==='POST')).toHaveLength(1));expect(request.mock.calls.find(([,m])=>m==='POST')?.[2]).toMatchObject({items:[{version:3}]});await act(async()=>finish({saved:1,failed:[]}));});
+
+it('does not assign pasted costs to an ambiguous EAN',()=>{expect(parse('123;85,50',[{id:'a',code:'A',ean:'123'},{id:'b',code:'B',ean:'123'}])).toEqual({found:{},unknown:[],bad:['Неоднозначный артикул: 123']});});
+
+it('keeps rows in place when the first cost is edited',async()=>{request.mockResolvedValue({...data,items:[row,{...row,id:'p2',code:'SKU2',name:'Вторая гранола'}]});mount();const inputs=await screen.findAllByLabelText('Себестоимость за штуку, ₽');fireEvent.change(inputs[0],{target:{value:'85,50'}});expect(screen.getAllByLabelText('Себестоимость за штуку, ₽').map(input=>(input as HTMLInputElement).value)).toEqual(['85,50','']);});

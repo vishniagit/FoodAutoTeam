@@ -1,0 +1,172 @@
+/* Shared visual contract. Heading sizes intentionally win over older page modules. */
+:root{
+ --ui-font:var(--font-workspace),Arial,sans-serif;
+ --ui-text:13px;--ui-caption:11px;--ui-title:24px;--ui-section:16px;--ui-card:13px;--ui-dialog:18px;--ui-metric:24px;
+ --ui-line:1.6;--ui-radius:10px;--ui-control-radius:8px;--ui-gap:16px;--ui-panel-padding:16px;
+}
+/* The workspace uses the screen; navigation and utilities keep a predictable footprint. */
+@media(min-width:801px){
+ .fat-shell[data-ui=app-shell]{grid-template-columns:224px minmax(0,1fr);}
+ .fat-shell[data-ui=app-shell] .fat-content{width:100%;max-width:none;margin:0;padding:16px 24px 32px;}
+ .fat-shell[data-ui=app-shell] .fat-sidebar{padding:20px 12px 12px;gap:16px;overflow:hidden;}
+ .fat-shell[data-ui=app-shell] .fat-brand{font-size:19px;padding:0 8px;gap:8px;}
+ .fat-shell[data-ui=app-shell] .fat-workspace-label{padding:10px;gap:8px;border-radius:var(--ui-radius);}
+ .fat-shell[data-ui=app-shell] .fat-workspace-label strong{font-size:11px;}
+ .fat-shell[data-ui=app-shell] .fat-workspace-label small{font-size:10px;}
+ .fat-shell[data-ui=app-shell] .fat-sidebar-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;gap:20px;}
+ .fat-shell[data-ui=app-shell] .fat-sidebar nav{gap:3px;}
+ .fat-shell[data-ui=app-shell] .fat-sidebar nav a{min-height:38px;padding:8px 12px;gap:10px;font-size:12px;border-radius:var(--ui-control-radius);}
+ .fat-shell[data-ui=app-shell] .fat-sidebar footer{flex:none;margin-top:0;padding:10px 0 0;gap:6px;}
+ .fat-shell[data-ui=app-shell] .fat-sidebar footer>.fat-button{justify-content:flex-start;padding-left:12px;min-height:32px;font-size:11px;}
+ .fat-shell[data-ui=app-shell] .fat-topbar{min-height:56px;padding:9px 24px;}
+ .fat-shell[data-ui=app-shell] .fat-banner{padding:5px 24px;font-size:11px;}
+ .fat-shell[data-ui=app-shell] .fat-tabs-shell{margin-bottom:16px;}
+}
+.fat-shell[data-ui=app-shell],.fat-dialog,.adaptive-dialog{font-family:var(--ui-font);font-size:var(--ui-text);line-height:var(--ui-line);}
+.fat-shell[data-ui=app-shell] :is(button,input,select,textarea),.fat-dialog :is(button,input,select,textarea){font-family:var(--ui-font);}
+.fat-shell[data-ui=app-shell] .fat-content{font-size:var(--ui-text);}
+.fat-shell[data-ui=app-shell] .fat-content :is(h1,h2,h3,h4){font-family:var(--ui-font)!important;color:var(--ds-text);text-wrap:pretty;overflow-wrap:anywhere;}
+.fat-shell[data-ui=app-shell] .fat-content h1{font-size:var(--ui-title)!important;font-weight:650!important;line-height:1.3!important;letter-spacing:-.5px!important;}
+.fat-shell[data-ui=app-shell] .fat-content h2{font-size:var(--ui-section)!important;font-weight:600!important;line-height:1.45!important;letter-spacing:-.15px!important;}
+.fat-shell[data-ui=app-shell] .fat-content :is(h3,h4){font-size:var(--ui-card)!important;font-weight:600!important;line-height:1.5!important;letter-spacing:0!important;}
+.fat-shell[data-ui=app-shell] .fat-content [data-ui=record-card] :is(h2,h3){font-size:var(--ui-card)!important;}
+.fat-shell[data-ui=app-shell] [data-ui=page-header]{margin-bottom:16px;gap:12px;align-items:center;}
+.fat-shell[data-ui=app-shell] [data-ui=page-header] h1{margin:0 0 5px;}
+.fat-shell[data-ui=app-shell] [data-ui=page-header] p{font-size:12px;line-height:1.65;margin:0;max-width:80ch;color:var(--ds-muted);}
+.fat-shell[data-ui=app-shell] [data-ui=section-title]{font-size:var(--ui-section)!important;font-weight:600;line-height:1.45;}
+.fat-shell[data-ui=app-shell] :is(.fat-kpi>strong,[data-ui=metric-value]){font-size:var(--ui-metric)!important;line-height:1.25;letter-spacing:-.5px;font-weight:650;font-variant-numeric:tabular-nums;}
+.fat-shell[data-ui=app-shell] [data-ui=metric-value][data-text=true]{font-size:16px!important;line-height:1.45;letter-spacing:0;}
+.fat-shell[data-ui=app-shell] [data-ui=metrics]{gap:10px;margin-bottom:16px;}
+.fat-shell[data-ui=app-shell] [data-ui=metrics]>:is(article,a){padding:14px 16px;gap:10px;border-radius:var(--ui-radius);background:var(--ds-surface);border:1px solid var(--ds-border);box-shadow:none;}
+.fat-shell[data-ui=app-shell] [data-ui=actions]{gap:10px;margin-bottom:16px;}
+.fat-shell[data-ui=app-shell] [data-ui=actions]>a{padding:12px 14px;border-radius:var(--ui-radius);box-shadow:none;background:var(--ds-surface);}
+.fat-shell[data-ui=app-shell] [data-ui=actions] strong{font-size:var(--ui-card);font-weight:600;}
+.fat-shell[data-ui=app-shell] [data-ui=record-card]{border-radius:var(--ui-radius);box-shadow:none;}
+.fat-shell[data-ui=app-shell] [data-ui=record-card] .fat-entity-link{font-size:var(--ui-card);font-weight:600;line-height:1.5;}
+.fat-shell[data-ui=app-shell] .fat-kpi{padding:14px 16px;gap:6px;border-radius:var(--ui-radius);box-shadow:none;}
+.fat-shell[data-ui=app-shell] .fat-panel:not(.fat-flush){padding:var(--ui-panel-padding);border-radius:var(--ui-radius);}
+.fat-shell[data-ui=app-shell] .fat-panel>h2{margin:0 0 12px;}
+.fat-shell[data-ui=app-shell] :is(.fat-table,.fat-legacy-module table){font-family:var(--ui-font);font-size:12px;}
+.fat-shell[data-ui=app-shell] :is(.fat-table,.fat-legacy-module table) th{font-size:var(--ui-caption);font-weight:600;background:var(--ds-surface-soft);color:var(--ds-muted);}
+.fat-shell[data-ui=app-shell] :is(.fat-table,.fat-legacy-module table) :is(th,td){padding:10px 12px;border-bottom-color:var(--ds-border);}
+.fat-shell[data-ui=app-shell] :is(input[type=checkbox],input[type=radio]),.fat-dialog :is(input[type=checkbox],input[type=radio]){min-height:0!important;padding:0;accent-color:var(--ds-brand);}
+.fat-shell[data-ui=app-shell] .fat-button.fat-button,:is(.fat-dialog,.adaptive-dialog) .fat-button.fat-button{min-height:36px;font-size:12px;line-height:1.45;padding:7px 12px;border-radius:var(--ui-control-radius);font-weight:600;letter-spacing:0;box-shadow:none;}
+.fat-shell[data-ui=app-shell] .fat-button-small.fat-button-small,:is(.fat-dialog,.adaptive-dialog) .fat-button-small.fat-button-small{min-height:30px;font-size:11px;padding:4px 8px;}
+.fat-shell[data-ui=app-shell] .fat-icon-button{border-radius:var(--ui-control-radius);}
+.fat-shell[data-ui=app-shell] .fat-chips button{font-size:11px;min-height:32px;border-radius:var(--ui-control-radius);padding:5px 9px;}
+.fat-shell[data-ui=app-shell] .fat-tabs a{font-size:12px;min-height:34px;border-radius:var(--ui-control-radius);}
+.fat-shell[data-ui=app-shell] .fat-link,.fat-dialog .fat-link{color:var(--ds-brand);text-decoration:none;text-underline-offset:3px;}
+.fat-shell[data-ui=app-shell] .fat-link:hover,.fat-dialog .fat-link:hover{text-decoration:underline;}
+.fat-shell[data-ui=app-shell] .fat-entity-link{color:var(--ds-text);}
+.fat-shell[data-ui=app-shell] .fat-entity-link:hover{color:var(--ds-brand);}
+.fat-shell[data-ui=app-shell] .fat-empty{display:flex;align-items:flex-start;gap:14px;text-align:left;min-width:0;padding:20px;border:1px solid var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface);box-shadow:none;}
+.fat-shell[data-ui=app-shell] .fat-empty-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:9px;background:var(--ds-surface-soft);color:var(--ds-muted);margin:0;}
+.fat-shell[data-ui=app-shell] .fat-empty-body{display:grid;gap:8px;min-width:0;}
+.fat-shell[data-ui=app-shell] .fat-empty h2{margin:0;}
+.fat-shell[data-ui=app-shell] .fat-empty p{font-size:12px;line-height:1.75;margin:0;max-width:72ch;color:var(--ds-muted);}
+.fat-shell[data-ui=app-shell] .fat-empty-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px;}
+.fat-shell[data-ui=app-shell] .fat-empty .fat-button{margin:0;}
+.fat-shell[data-ui=app-shell] .fat-error-state{border-radius:var(--ui-radius);padding:16px;}
+.fat-shell[data-ui=app-shell] .fat-error-state h2{margin:0 0 6px;}
+.fat-shell[data-ui=app-shell] .fat-error-state p{font-size:12px;}
+.fat-dialog{border-radius:12px;padding:20px;}
+.fat-dialog [data-ui=dialog-title]{font-family:var(--ui-font);font-size:var(--ui-dialog)!important;line-height:1.4;font-weight:600;letter-spacing:-.2px;margin:0 34px 16px 0;}
+.fat-dialog :is(h2,h3):not([data-ui=dialog-title]){font-family:var(--ui-font);font-size:var(--ui-section);font-weight:600;}
+.fat-shell[data-ui=app-shell] .fat-legacy-module :is(.panel,.operation-card,.calendar-form fieldset){border-radius:var(--ui-radius);box-shadow:none;background:var(--ds-surface);}
+.fat-shell[data-ui=app-shell] .fat-legacy-module .operation-card{padding:14px;gap:10px;}
+.fat-shell[data-ui=app-shell] .fat-legacy-module .operation-card>strong{font-size:var(--ui-card);font-weight:600;}
+.fat-shell[data-ui=app-shell] .fat-legacy-module .panel{padding:var(--ui-panel-padding);}
+.fat-shell[data-ui=app-shell] .fat-legacy-module :is(.toolbar,.calendar-form fieldset){padding:14px;gap:12px;}
+@media(max-width:800px){
+ :root{--ui-title:20px;--ui-panel-padding:14px;--ui-metric:22px;}
+ .fat-shell[data-ui=app-shell] [data-ui=page-header]{align-items:flex-start;margin-bottom:14px;}
+ .fat-shell[data-ui=app-shell] .fat-content{padding:18px 16px 100px;}
+ .fat-shell[data-ui=app-shell] .fat-button.fat-button,:is(.fat-dialog,.adaptive-dialog) .fat-button.fat-button{min-height:44px;font-size:12px;padding:9px 12px;}
+ .fat-shell[data-ui=app-shell] .fat-button-small.fat-button-small,:is(.fat-dialog,.adaptive-dialog) .fat-button-small.fat-button-small{min-height:36px;font-size:11px;padding:6px 8px;}
+ .fat-shell[data-ui=app-shell] :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea),.fat-dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){font-size:16px;}
+ .fat-shell[data-ui=app-shell] [data-ui=metrics]>:is(article,a){padding:12px;}
+ .fat-shell[data-ui=app-shell] .fat-empty{padding:16px;gap:10px;}
+ .fat-shell[data-ui=app-shell] .fat-empty-icon{width:30px;height:30px;}
+ .fat-dialog{padding:18px;}
+}
+@media(prefers-reduced-motion:reduce){.fat-shell[data-ui=app-shell] [data-ui=record-card]{transition:none;animation:none;}}
+
+.fat-shell[data-ui=app-shell] .fat-content [data-ui=column-title]{font-size:var(--ui-card)!important;}
+.adaptive-dialog [data-ui=dialog-title]{font-family:var(--ui-font);font-size:var(--ui-dialog)!important;font-weight:600;line-height:1.4;}
+
+/* Internal blocks share the same contract as the page header. */
+.fat-shell[data-ui=app-shell] [data-ui=panel]{min-width:0;padding:var(--ui-panel-padding);border:1px solid var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface);box-shadow:none;}
+.fat-shell[data-ui=app-shell] [data-ui=panel]>:is(h2,h3):first-child{margin:0 0 10px;}
+.fat-shell[data-ui=app-shell] :is(details[data-ui=panel],details.fat-panel)>summary{font-size:var(--ui-card);font-weight:600;line-height:1.6;cursor:pointer;color:var(--ds-text);}
+.fat-shell[data-ui=app-shell] :is(details[data-ui=panel],details.fat-panel)[open]>summary{margin-bottom:12px;}
+.fat-shell[data-ui=app-shell] [data-ui=record-title]{font-size:var(--ui-card);font-weight:600;line-height:1.5;overflow-wrap:anywhere;}
+.fat-shell[data-ui=app-shell] [data-ui=filters]{display:flex;flex-wrap:wrap;align-items:end;gap:10px 12px;margin:0 0 16px;padding:12px 14px;border:1px solid var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface);}
+.fat-shell[data-ui=app-shell] [data-ui=filters]>label{font-size:12px;min-width:0;}
+.fat-shell[data-ui=app-shell] [data-ui=filters]>.fat-search-field{flex:1 1 220px;min-width:min(220px,100%);max-width:640px;}
+.fat-shell[data-ui=app-shell] [data-ui=notice]{padding:14px 16px;border:1px solid var(--ds-border);border-radius:var(--ui-radius);box-shadow:none;}
+.fat-shell[data-ui=app-shell] [data-ui=notice][data-tone=success]{background:var(--ds-success-soft);border-color:var(--ds-border-strong);}
+.fat-shell[data-ui=app-shell] [data-ui=notice][data-tone=warning]{background:var(--ds-warning-soft);border-color:var(--ds-border);}
+.fat-shell[data-ui=app-shell] [data-ui=notice][data-tone=error]{background:var(--ds-danger-soft);border-color:var(--ds-border);}
+:is(.fat-shell[data-ui=app-shell],.fat-dialog,.adaptive-dialog) .fat-code-block{max-width:100%;margin:0;padding:12px 14px;border:1px solid var(--ds-border);border-radius:var(--ui-control-radius);background:var(--ds-surface-soft);overflow:auto;font-size:12px;line-height:1.6;}
+@media(max-width:800px){.fat-shell[data-ui=app-shell] [data-ui=filters]{padding:12px;}.fat-shell[data-ui=app-shell] [data-ui=filters]>.fat-search-field{max-width:none;}.fat-shell[data-ui=app-shell] [data-ui=filters]>label:has(input:not([type=checkbox]):not([type=radio])),.fat-shell[data-ui=app-shell] [data-ui=filters]>label:has(select){flex:1 1 140px;}}
+
+.fat-shell[data-ui=app-shell] :is(.fat-review,.fat-form-card,.fat-stack-card){border-radius:var(--ui-radius);padding:var(--ui-panel-padding);box-shadow:none;}
+.fat-shell[data-ui=app-shell] .fat-review{background:var(--ds-surface);}
+.fat-shell[data-ui=app-shell] .fat-review>p{font-size:var(--ui-text);line-height:1.7;}
+
+/* Native controls use the same height as the adjacent shared buttons. */
+.fat-shell[data-ui=app-shell] .fat-content :is(input,select):not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden],[type=submit],[type=button],[data-ui=compact-control],.fat-search-field *),
+:is(.fat-dialog.fat,.adaptive-dialog.modal)[role=dialog] :is(input,select):not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden],[type=submit],[type=button],.fat-search-field *){height:36px;min-height:36px;max-width:100%;padding:7px 10px;border:1px solid var(--ds-border-strong);border-radius:var(--ui-control-radius);background:var(--ds-surface);color:var(--ds-text);font-family:var(--ui-font);font-size:13px;line-height:1.5;}
+.fat-shell[data-ui=app-shell] .fat-content textarea:not([data-ui=compact-control]),:is(.fat-dialog.fat,.adaptive-dialog.modal)[role=dialog] textarea:not([data-ui=compact-control]){max-width:100%;border-color:var(--ds-border-strong);border-radius:var(--ui-control-radius);font-family:var(--ui-font);font-size:13px;line-height:1.65;}
+.fat-shell[data-ui=app-shell] .fat-content :is(input,select,textarea):focus-visible,:is(.fat-dialog.fat,.adaptive-dialog.modal)[role=dialog] :is(input,select,textarea):focus-visible{outline:2px solid var(--ds-brand);outline-offset:2px;}
+.fat-shell[data-ui=app-shell] .fat-content :is(input,textarea)[readonly],.fat-dialog :is(input,textarea)[readonly]{background:var(--ds-surface-soft);color:var(--ds-muted);}
+@media(max-width:800px){
+ .fat-shell[data-ui=app-shell] .fat-content :is(input,select):not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden],[type=submit],[type=button],[data-ui=compact-control],.fat-search-field *),:is(.fat-dialog.fat,.adaptive-dialog.modal)[role=dialog] :is(input,select):not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden],[type=submit],[type=button],.fat-search-field *){height:44px;min-height:44px;font-size:16px;}
+ .fat-shell[data-ui=app-shell] .fat-content textarea:not([data-ui=compact-control]),:is(.fat-dialog.fat,.adaptive-dialog.modal)[role=dialog] textarea:not([data-ui=compact-control]){font-size:16px;}
+}
+
+.fat-shell[data-ui=app-shell] .fat-search-field{min-height:36px;border-radius:var(--ui-control-radius);}
+.fat-shell[data-ui=app-shell] .fat-search-field input{min-height:34px;padding:6px 0;}
+.fat-shell[data-ui=app-shell] [data-ui=metrics]>article:is([data-bad=true],[data-warn=true]){background:var(--ds-surface);border-color:var(--ds-border);}
+@media(max-width:800px){.fat-shell[data-ui=app-shell] .fat-search-field{min-height:44px;}.fat-shell[data-ui=app-shell] .fat-search-field input{min-height:42px;}}
+
+.fat-shell[data-ui=app-shell] .fat-control{min-height:36px;border-radius:var(--ui-control-radius);font-size:12px;}
+.fat-shell[data-ui=app-shell] .team-messenger{gap:16px;}
+.fat-shell[data-ui=app-shell] .messenger-layout{border-color:var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface);min-height:480px;}
+.fat-shell[data-ui=app-shell] .messenger-inbox{padding:16px;background:var(--ds-surface-soft);border-color:var(--ds-border);gap:10px;}
+.fat-shell[data-ui=app-shell] .messenger-inbox>.fat-search-field{width:100%;}
+.fat-shell[data-ui=app-shell] .messenger-detail{padding:16px;gap:16px;}
+.fat-shell[data-ui=app-shell] .messenger-toolbar>[role=group]{border-color:var(--ds-border);border-radius:var(--ui-control-radius);}
+.fat-shell[data-ui=app-shell] .messenger-toolbar>[role=group] button{min-height:36px;padding:7px 12px;border-radius:0;font-size:12px;}
+.fat-shell[data-ui=app-shell] .messenger-toolbar>[role=group] button[aria-pressed=true]{background:var(--ds-brand-soft);color:var(--ds-brand);}
+.fat-shell[data-ui=app-shell] .messenger-card{padding:12px;gap:6px;border-color:var(--ds-border);background:var(--ds-surface);}
+.fat-shell[data-ui=app-shell] .messenger-card[aria-pressed=true]{background:var(--ds-brand-soft);border-color:var(--ds-brand);}
+.fat-shell[data-ui=app-shell] .messenger-card strong{font-size:var(--ui-card);line-height:1.5;}
+.fat-shell[data-ui=app-shell] .messenger-card :is(small,.messenger-card-kind){font-size:11px;}
+.fat-shell[data-ui=app-shell] .messenger-archive{font-size:12px;}
+.fat-shell[data-ui=app-shell] .messenger-empty{padding:24px 16px;font-size:13px;}
+.fat-shell[data-ui=app-shell] .messenger-admin{padding:var(--ui-panel-padding);border-color:var(--ds-border);border-radius:var(--ui-radius);}
+.fat-shell[data-ui=app-shell] .fat-legacy-module .table-scroll{border-radius:var(--ui-radius);border-color:var(--ds-border);}
+@media(max-width:800px){.fat-shell[data-ui=app-shell] .fat-control{min-height:44px;}.fat-shell[data-ui=app-shell] .messenger-layout{min-height:0;}.fat-shell[data-ui=app-shell] .messenger-toolbar>[role=group] button{min-height:44px;}.fat-shell[data-ui=app-shell] .fat-chips .fat-control{min-height:36px;}}
+
+.fat-shell[data-ui=app-shell] .fat-panel,.fat-shell[data-ui=app-shell] .fat-table-wrap:not(.fat-borderless){border-radius:var(--ui-radius);}
+.fat-shell[data-ui=app-shell] [data-ui=notice] :is(h2,p){margin:0;}
+
+.fat-shell[data-ui=app-shell] .fat-table-wrap.fat-borderless{border-radius:0;}
+.fat-shell[data-ui=app-shell] .operating-streams>article{padding:14px;border-radius:var(--ui-radius);border-color:var(--ds-border);background:var(--ds-surface);}
+.fat-shell[data-ui=app-shell] .operating-streams h4{font-size:var(--ui-card);font-weight:600;line-height:1.5;margin:0;}
+.fat-shell[data-ui=app-shell] .fat-legacy-module fieldset{min-width:0;border-radius:var(--ui-radius);border-color:var(--ds-border);padding:12px;}
+.fat-shell[data-ui=app-shell] [data-ui=creative-workspace] :is(section,article,header){border-radius:var(--ui-radius);}
+
+.fat-shell[data-ui=app-shell] .fat-content :is(input,select,textarea):disabled,:is(.fat-dialog.fat,.adaptive-dialog.modal)[role=dialog] :is(input,select,textarea):disabled{background:var(--ds-surface-soft);color:var(--ds-muted);cursor:not-allowed;}
+:is(.fat-dialog.fat,.adaptive-dialog.modal)[role=dialog] :is(input,textarea)[readonly]{background:var(--ds-surface-soft);color:var(--ds-muted);}
+/* Both dialog implementations cover the mobile navigation. */
+.fat-overlay,.modal-backdrop:has(>.adaptive-dialog){z-index:200;background:rgb(15 23 42 / 40%);backdrop-filter:blur(3px);}
+
+:is(.fat-dialog,.adaptive-dialog) .fat-icon-button.fat-icon-button{border-radius:var(--ui-control-radius);}
+
+/* Retained tools inherit the same body type as modern modules. SVG/canvas labels remain local. */
+.fat-shell[data-ui=app-shell] [data-ui=retained-tool] p{font-size:var(--ui-text);line-height:var(--ui-line);}
+
+.fat-shell[data-ui=app-shell] [data-ui=tools-directory-trigger]{white-space:nowrap;flex-shrink:0;font-size:11px;padding-inline:10px;gap:6px;}
+@media(max-width:800px){.fat-shell[data-ui=app-shell] [data-ui=tools-directory-trigger]{font-size:12px;}}

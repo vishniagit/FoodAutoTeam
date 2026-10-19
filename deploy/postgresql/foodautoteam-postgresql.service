@@ -1,0 +1,18 @@
+[Unit]
+Description=Foodautoteam PostgreSQL 18
+After=network.target
+
+[Service]
+Type=simple
+Environment=LD_LIBRARY_PATH=/home/vishnia/Foodautoteam/.tools/postgresql/runtime/usr/lib/x86_64-linux-gnu
+ExecStart=/home/vishnia/Foodautoteam/.tools/postgresql/runtime/usr/lib/postgresql/18/bin/postgres -D /home/vishnia/Foodautoteam/.tools/postgresql/production/data
+KillSignal=SIGINT
+TimeoutStopSec=120
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

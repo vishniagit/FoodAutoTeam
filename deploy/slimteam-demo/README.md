@@ -12,12 +12,17 @@ API слушает только `127.0.0.1:8766` и доступен через 
 
 Снимок веб-приложения: `.tools/public-demo/release/`.
 API использует исходный код и рабочий каталог локального проекта.
-Общая база локального и публичного сайта: `slimteam.db` в корне проекта.
+С 19.10.2026 общая база локального и публичного сайта — PostgreSQL 18.6,
+`127.0.0.1:5432/slimteam`; подключение в закрытом `.env.database`.
+Перенос, сервисы, резервные копии и откат описаны в
+[инструкции PostgreSQL](../../docs/postgresql-production.txt).
+Ниже сохранена история предыдущих публикаций на SQLite.
 Окружение: `.tools/public-demo/demo.env`, шаблон — `demo.env.example`.
 API читает серверные настройки из `.env.marketplaces` и, при наличии,
 `.env.design`. Ключи остаются на сервере. Изменения в публичном сайте и локально
-сохраняются в одной базе. Отдельный публичный worker отключён: планировщик
-локального запуска уже обслуживает эту базу.
+сохраняются в одной базе. Старый `slimteam-demo-worker` отключён; с 19.10
+работает отдельный `slimteam-worker`, а сервис `slimteam-local` запускает
+локальный интерфейс без второго worker (`WORKER_EXTERNAL=true`).
 Перед переключением сохранена SQLite backup-копия:
 `.tools/public-demo/data/before-shared-20261014.db`, quick_check=ok.
 Первоначальная отдельная демо-база сохранена в `.tools/public-demo/data/demo.db`.
@@ -33,9 +38,20 @@ journalctl --user -u slimteam-demo-web -n 50 --no-pager
 Блок `Caddyfile` добавлен в `/etc/caddy/Caddyfile` на VPS; исходная конфигурация
 сохранена как `/etc/caddy/Caddyfile.before-slimteam-20261014`.
 
-При обновлении сначала собрать новый снимок с `API_URL=http://127.0.0.1:8766`.
-Не собирать в каталоге работающего релиза. Переключать приложение после
-успешной сборки; перед миграциями сохранять общую базу через SQLite backup.
+При обновлении (правило с 19.10.2026, решение владельца): web и API выпускаются
+из одного снимка дерева, не чаще одного раза в день.
+1. Снимок дерева в git (`git add -A && git commit`), без `.env*`, `*.db`, `*.dump`.
+2. Кандидат собирается из этого снимка в `.tools/public-demo/candidate-<дата>-<имя>`
+   с `API_URL=http://127.0.0.1:8766`; никогда не собирать в `apps/web` при работающем
+   `slimteam-local` и не в каталоге работающего релиза.
+3. Если в снимке менялись `apps/api`, `apps/worker` или миграции: резервная копия
+   `systemctl --user start slimteam-postgres-backup.service`, миграция владельцем БД
+   через Unix-сокет (`docs/postgresql-production.txt`), `scripts/preflight.sh` = 0,
+   затем `systemctl --user restart slimteam-demo-api slimteam-worker` в тот же выпуск.
+4. Публикация `.tools/publish-dense-release.py` (переименование кандидата в `release`,
+   прежний релиз — в `release-before-<дата>-<имя>`, перезапуск `slimteam-demo-web`).
+5. Строка в журнале ниже: дата, BUILD_ID, коммит, каталог резерва, перезапускался ли API.
+`scripts/release-drift.sh` показывает расхождение дерева с релизом и API.
 
 Для отключения сайта остановить API и web сервисы и удалить только блок этого
 домена из Caddy с проверкой `caddy validate` перед перезагрузкой.
@@ -237,3 +253,46 @@ API перезапущен: маршруты `/v2/supply/warehouse*`, `/settings
 настройки и каталог на 1440/390 px — без ошибок JS и переполнения.
 Ключ интеграции не выпущен — адрес для 1С выключен до выпуска.
 Предыдущая сборка: `.tools/public-demo/release-before-20261016-onec-stock/`.
+
+## Журнал выпусков 17–19.10.2026 (восстановлен 19.10 по BUILD_ID резервов)
+
+Время — сборка замещённого релиза (mtime `BUILD_ID`); имя каталога — выпуск, который его заменил.
+Подробности каждого выпуска — `docs/improvement-plan/EXECUTION-LOG.md`, `.tools/dense-release-publication.json`.
+API в этих выпусках не перезапускался (работает из рабочей копии с 19.10 05:59).
+
+| Собран | BUILD_ID | Заменён выпуском |
+|---|---|---|
+| 16.10 21:24 | `USCkLDxYMz4s7gl_PwKIp` | 20261017-tasks-list |
+| 17.10 06:25 | `aHX0S1fc9LlNy196e92tb` | 20261017-kanban |
+| 17.10 06:40 | `qJ1cmUSwm9Nc8EbFKVQ0s` | 20261017-supply |
+| 17.10 07:25 | `QisHKNxyZ9QgvPsaxMKVi` | 20261017-unified-ui |
+| 17.10 07:42 | `fdascUy9lETgqwKIj4Hd5` | 20261017-blocks |
+| 17.10 08:32 | `lTV5yOz8WFb3u_jxxXr91` | 20261017-workspace |
+| 17.10 08:55 | `DgS-j395lhIolORQULqtZ` | 20261017-product-context |
+| 17.10 09:31 | `qnCY1GbGbikRO1szZ6RiF` | 20261017-workspace-tabs |
+| 17.10 09:58 | `VE2zDV6ncscNcqPT0OVjX` | 20261017-finance-design |
+| 17.10 10:27 | `wOKDbQ9utD0UwpfSiN5jh` | 20261017-sidebar-submenus |
+| 17.10 10:40 | `Pv953vdBKDT6VpcwS_0jC` | 20261017-packaging-studio |
+| 17.10 11:10 | `qb9wLOLNbzyihGdrAoPP9` | 20261017-packaging-refinements |
+| 17.10 19:08 | `zuH1UtLTImu9ExNyIsffk` | 20261017-packaging-drafts |
+| 17.10 19:28 | `--nTX1ZJMDhCB3Y6Vs1yR` | 20261018-design-studio |
+| 18.10 06:06 | `Nd0sSSrIW8-4AE8Ioee4H` | 20261018-product-cards |
+| 18.10 06:53 | `g9b7tJPpX-GJrnrgbCN7q` | 20261018-product-operations |
+| 18.10 07:34 | `JEWx-uc1GH_7ytCKnVBak` | 20261018-supply-operations |
+| 18.10 08:06 | `LHwRa5S7gpgyki8pwfrqr` | 20261018-session-boundary |
+| 18.10 08:41 | `3KaCLnn8aPgtHtrrJpnIe` | 20261018-session-mutations |
+| 18.10 08:52 | `pVGfOsEaczETqS0X_-uEQ` | 20261018-forms-lists-shell |
+| 18.10 10:14 | `gdueajI20xMKsez2rxiVP` | 20261018-catalog-fields |
+| 18.10 10:43 | `27syGB1PGdlKLK7yoWJrq` | 20261018-retained-tools |
+| 18.10 11:13 | `gpg-FCjKnL8fq_Fw7jtGv` | 20261018-product-editors |
+| 18.10 11:29 | `4CcyUVIddJkI1PL5iKQ0C` | 20261018-product-facts |
+| 18.10 12:07 | `wip_2yRTQyhjWUVYs7DHO` | 20261018-task-calendar |
+| 18.10 12:25 | `PYk1AKW7QYHwzY1znhIwL` | 20261018-new-product-flow |
+| 18.10 12:41 | `K2K4GLMPJwpL-615qN6Tt` | 20261018-content-workflow |
+| 18.10 13:30 | `tJtl7GLqTyeaKLnR16nE8` | 20261018-sales-workflows |
+| 18.10 13:42 | `9JQLVa4TXows2BG0Vgr05` | 20261018-supply-finance |
+| 18.10 13:51 | `DDepHA1VMkbc6yul-fuoa` | 20261018-team-system |
+| 18.10 14:00 | `PD10c1DLbFarR4W8RSmoR` | 20261018-final-interface |
+| 18.10 14:08 | `HKywZh41CTBACtvqxF9e-` | 20261019-dense |
+| 19.10 10:38 | `C7fVk3P7QFnAhCzb28nQT` | 20261019-visible |
+| 19.10 11:59 | `9bxjRwsSHuJ_YIW9zk_3d` | — текущий релиз |

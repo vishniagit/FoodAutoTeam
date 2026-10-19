@@ -19,8 +19,8 @@ from ..services.design_revisions import capture_observed_current,capture_transit
 router=APIRouter(prefix='/design',tags=['design'])
 
 
-def png_info(data):
-    if len(data)>8*1024*1024 or data[:8]!=b'\x89PNG\r\n\x1a\n': raise HTTPException(422,'Нужен PNG до 8 МБ')
+def png_info(data, *, max_bytes=8*1024*1024):
+    if len(data)>max_bytes or data[:8]!=b'\x89PNG\r\n\x1a\n': raise HTTPException(422,f'Нужен PNG до {max_bytes//1024//1024} МБ')
     pos=8; pixels=[]; width=height=bpp=None; ended=False
     try:
         while pos<len(data):

@@ -23,6 +23,8 @@ class RequestBodyLimitMiddleware:
             await self.app(scope,receive,send);return
         application=scope.get('app')
         limit:object=getattr(getattr(application,'state',None),'request_body_limit',DEFAULT_LIMIT)
+        if scope.get('path','').startswith('/product-documents') and scope.get('method') in {'POST','PUT'}:
+            limit=getattr(getattr(application,'state',None),'document_upload_body_limit',limit)
         if not isinstance(limit,int) or isinstance(limit,bool) or not 1024<=limit<=32*1024*1024:
             await self.reject(scope,receive,send,503,'Контроль размера запроса недоступен');return
         lengths=[value for name,value in scope.get('headers',[]) if name.lower()==b'content-length']

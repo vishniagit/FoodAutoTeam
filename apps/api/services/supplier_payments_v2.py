@@ -5,7 +5,7 @@ hand after the bank; nothing is paid from here. Writes go through the
 from datetime import timedelta
 from decimal import Decimal
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, func
 from ..models import SKU, Task
 from ..order_payment_models import OrderPaymentPlan as Plan
 from ..workspace_models import PurchaseOrder as Order, Supplier
@@ -18,14 +18,17 @@ STATUS = {'none': 'Нет графика', 'draft': 'График не подт�
 ORDER = {'approved': 'Согласован', 'in_transit': 'В пути', 'received': 'Принят'}
 
 
-def listing(db, user):
+def listing(db, user, order_id=None, offset=0, limit=100):
     service.authorize(user)
     tenant, perms, day = user['tenant_id'], permissions(user), today()
-    orders = list(db.scalars(select(Order).where(Order.tenant_id == tenant, Order.status.in_(service.STATES)).order_by(Order.expected_on.desc()).limit(300)))
+    query = select(Order).where(Order.tenant_id == tenant, Order.status.in_(service.STATES))
+    if order_id: query = query.where(Order.id == order_id)
+    total_count = db.scalar(select(func.count()).select_from(query.subquery()))
+    orders = list(db.scalars(query.order_by(Order.expected_on.desc(), Order.id).offset(offset).limit(limit)))
     plans = {p.order_id: p for p in db.scalars(select(Plan).where(Plan.tenant_id == tenant, Plan.order_id.in_([o.id for o in orders])))} if orders else {}
-    suppliers = {s.id: s.name for s in db.scalars(select(Supplier).where(Supplier.tenant_id == tenant))}
-    skus = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant))}
-    tasks = {t.object_ref: t.id for t in db.scalars(select(Task).where(Task.tenant_id == tenant, Task.source == 'purchase_payment', Task.status.in_(ACTIVE)))}
+    suppliers = {s.id: s.name for s in db.scalars(select(Supplier).where(Supplier.tenant_id == tenant, Supplier.id.in_({o.supplier_id for o in orders})))}
+    skus = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.id.in_({o.sku_id for o in orders})))}
+    tasks = {t.object_ref: t.id for t in db.scalars(select(Task).where(Task.tenant_id == tenant, Task.source == 'purchase_payment', Task.status.in_(ACTIVE), Task.object_ref.in_({o.id for o in orders})))}
     week = day+timedelta(days=7)
     items, overdue, soon = [], Decimal(0), Decimal(0)
     for o in orders:
@@ -59,6 +62,6 @@ def listing(db, user):
         items.append(item)
     rank = {'ready': 0, 'draft': 1, 'none': 2, 'broken': 3, 'paid': 4, 'cancelled': 5}
     items.sort(key=lambda i: (rank[i['state']], not i['late'], i['next_due'] or '9999', i['expected_on']))
-    return {'items': items, 'summary': {'overdue': str(overdue), 'week': str(soon), 'no_plan': sum(i['state'] == 'none' for i in items),
+    return {'items': items, 'pagination': {'offset': offset, 'limit': limit, 'total': total_count, 'has_more': offset+limit < total_count}, 'summary_scope': 'current_page', 'summary': {'overdue': str(overdue), 'week': str(soon), 'no_plan': sum(i['state'] == 'none' for i in items),
             'unconfirmed': sum(i['state'] == 'draft' for i in items)}, 'statuses': STATUS, 'today': day.isoformat(),
             'can': {'terms': bool(perms & {'procurement.order.write', 'finance.write'}), 'pay': 'finance.write' in perms}}

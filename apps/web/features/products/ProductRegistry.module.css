@@ -43,11 +43,11 @@
 .cardMenu>summary:hover,.cardMenu[open]>summary {background:var(--ds-surface-soft);color:var(--ds-text);}
 .cardMenu>nav {width:180px;}
 .context {display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-height:24px;}
-.issue {min-width:0;}
+.issue {min-width:0;position:relative;}
 .issue>summary {display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ds-muted);cursor:pointer;list-style:none;}
 .issue>summary[data-tone=error] {color:var(--ds-danger);}
 .issue>summary[data-tone=warning] {color:var(--ds-warning);}
-.issue>div {margin-top:8px;display:grid;gap:8px;font-size:12px;color:var(--ds-muted);}
+.issue>div {position:absolute;top:calc(100% + 8px);right:0;z-index:30;width:250px;max-width:calc(100vw - 64px);padding:12px;border:1px solid var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface);box-shadow:var(--ds-shadow-popover);display:grid;gap:8px;font-size:12px;color:var(--ds-muted);}
 .issue p {margin:0;font-size:12px;line-height:1.5;}
 .productCard :global(dl) dt {font-size:12px;}
 .productCard :global(dl) dd {font-size:21px;font-weight:600;}
@@ -56,6 +56,11 @@
 .footer>div strong {font-size:13px;font-weight:600;color:var(--ds-text);}
 .detailLink {display:inline-flex;align-items:center;gap:5px;min-height:32px;color:var(--ds-brand);font-size:12px;font-weight:500;text-decoration:none;}
 .detailLink:hover {text-decoration:underline;}
+.loadingStatus{min-height:24px;padding:4px 0;font-size:11px;color:var(--ds-muted);}
+.loadingGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr));gap:16px;}
+.loadingGrid :global(.fat-skeleton){min-height:250px;gap:12px;padding:16px;border:1px solid var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface);}
+.loadingGrid :global(.fat-skeleton span){height:56px;}
+.productCard.productCard{overflow:visible;}
 @media(max-width:1000px) {.searchRow {grid-template-columns:minmax(180px,1fr) 120px 110px;gap:8px;}}
 @media(max-width:800px) {
  .searchRow {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
@@ -91,3 +96,15 @@
 @media(max-width:800px) {.searchRow {grid-template-columns:1fr;gap:8px;}.filterContext {font-size:11px;}.search {grid-column:auto;}}
 @media(max-width:600px) {.viewLabel {display:none;}.registryBar {flex-wrap:nowrap;}.registryTitle {gap:10px;}.registryTitle h2 {font-size:15px;}}
 @media(max-width:390px) {.registryTitle :global(label)>span {display:none;}}
+
+/* Workspace density controls spacing without changing actions. */
+.controls{padding:var(--ui-panel-padding,12px);gap:var(--ui-stack-gap,8px);}.summary{padding:8px 0;gap:8px 20px;}.registryBar{margin-bottom:8px;}.productCard.productCard{padding:var(--ui-panel-padding,16px);gap:var(--ui-gap,12px);}
+@media(min-width:801px){.productCard .identity{grid-template-columns:48px minmax(0,1fr) 32px;gap:8px;}.media{width:48px;height:48px;}.productCard .title{font-size:13px;}.loadingStatus{min-height:20px;padding:2px 0;}}
+@media(min-width:1100px){
+ :global(.fat-shell[data-density=compact]) .controls{display:flex;flex-wrap:wrap;align-items:center;padding:4px 0 8px;gap:8px 16px;}
+ :global(.fat-shell[data-density=compact]) .searchRow{flex:1 1 400px;}
+ :global(.fat-shell[data-density=compact]) .problemTabs{flex:none;}
+ :global(.fat-shell[data-density=compact]) .filterTrigger{min-height:32px;padding:5px 10px;border-radius:var(--ui-control-radius);}
+}
+.page :global(.fat-table) .cardMenu>summary{height:24px;width:24px;}
+@media(max-width:800px){.page :global(.fat-table) .cardMenu>summary{height:44px;width:44px;}}

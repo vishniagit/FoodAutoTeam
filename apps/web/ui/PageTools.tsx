@@ -1,11 +1,13 @@
 'use client';
+import type {User} from '../lib/types';
+import {ToolDirectory} from '../features/workspace/ToolDirectory';
 import Link from 'next/link';
 import {useEffect,useRef,type KeyboardEvent} from 'react';
 import {ChevronRight,CircleHelp,SlidersHorizontal,Check} from 'lucide-react';
 import {getPageGuide,pageBreadcrumbs} from '../lib/pageGuides';
 import styles from './PageTools.module.css';
 
-export function PageTools({path,permissions,compact,onCompact}:{path:string;permissions:string[];compact:boolean;onCompact:(value:boolean)=>void}){
+export function PageTools({path,permissions,compact,onCompact,user}:{path:string;permissions:string[];compact:boolean;onCompact:(value:boolean)=>void;user?:User}){
  const guide=getPageGuide(path),crumbs=pageBreadcrumbs(path,permissions);
  const tools=useRef<HTMLDivElement>(null);
  useEffect(()=>{
@@ -26,6 +28,7 @@ export function PageTools({path,permissions,compact,onCompact}:{path:string;perm
  return <div className={styles.tools} ref={tools}>
   <nav className={styles.breadcrumbs} aria-label="Путь к странице"><ol>{crumbs.map((crumb,index)=><li key={index}>{index>0&&<ChevronRight size={13} aria-hidden="true"/>}{crumb.href?<Link className="fat-link" href={crumb.href}>{crumb.label}</Link>:<span aria-current={index===crumbs.length-1?'page':undefined}>{crumb.label}</span>}</li>)}</ol></nav>
   <div className={styles.actions}>
+   {user&&<ToolDirectory user={user}/>}
    <details className={styles.dropdown} name="workspace-page-tools" onKeyDown={escape}><summary><CircleHelp size={16} aria-hidden="true"/>Как работать</summary><div className={styles.popover} data-page-popover><strong>{guide.title}</strong><p>{guide.purpose}</p><ol className={styles.steps}>{guide.steps.map((step,index)=><li key={step}><span>{index+1}</span><div>{step}</div></li>)}</ol></div></details>
    <details className={styles.dropdown} name="workspace-page-tools" onKeyDown={escape}><summary><SlidersHorizontal size={16} aria-hidden="true"/>Вид</summary><div className={styles.popover} data-page-popover><strong>Плотность интерфейса</strong><p>Выберите удобный размер карточек и таблиц.</p><div className={styles.options} role="group" aria-label="Плотность интерфейса">{[{value:false,label:'Просторный',note:'Больше воздуха между данными'},{value:true,label:'Компактный',note:'Больше данных на одном экране'}].map(option=><button type="button" className="fat-control" key={option.label} aria-pressed={compact===option.value} onClick={()=>onCompact(option.value)}><span><strong>{option.label}</strong><small>{option.note}</small></span>{compact===option.value&&<Check size={16} aria-hidden="true"/>}</button>)}</div><small className={styles.note}>Выбор сохраняется в этом браузере.</small></div></details>
   </div>

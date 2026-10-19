@@ -20,11 +20,11 @@ export function FinanceAnalytics({data}:{data:FinanceOverview}){
  const metricLabel=metric==='revenue'?'Выручка':metric==='loss'?'Убыток':'Прибыль';
  return <section className={styles.analytics} aria-label="Финансовая аналитика">
   <div className={styles.heading}><div><span className={styles.eyebrow}>Обзор периода</span><h2>Финансы в графиках</h2></div><span className={styles.status} data-warning={incomplete}>{incomplete?'Предварительный расчёт':'Данные полные'}</span></div>
-  <dl className={styles.indicators}>
-   <div><dt>Валовая маржа</dt><dd data-negative={summary.margin!==null&&summary.margin<0}>{summary.margin===null?'—':number(summary.margin)+' %'}</dd><small>Прибыль / выручка{incomplete?' · предварительно':''}</small></div>
-   <div><dt>Продано, за вычетом возвратов</dt><dd>{number(summary.units)} <span>шт.</span></dd><small>За выбранный период</small></div>
-   <div><dt>Прибыльные товары</dt><dd>{number(summary.profitable)}</dd><small>{summary.unknown?`${summary.unknown} товаров без расчёта прибыли`:'По товарам с рассчитанной прибылью'}</small></div>
-   <div><dt>Убыточные товары</dt><dd data-negative={summary.losses>0}>{number(summary.losses)}</dd><small>{summary.losses?'Посмотрите вкладку «Убытки» ниже':'По товарам с рассчитанной прибылью'}</small></div>
+  <dl data-ui="panel" className={styles.indicators}>
+   <div><dt>Валовая маржа</dt><dd data-ui="metric-value" data-negative={summary.margin!==null&&summary.margin<0}>{summary.margin===null?'—':number(summary.margin)+' %'}</dd><small>Прибыль / выручка{incomplete?' · предварительно':''}</small></div>
+   <div><dt>Продано, за вычетом возвратов</dt><dd data-ui="metric-value">{number(summary.units)} <span>шт.</span></dd><small>За выбранный период</small></div>
+   <div><dt>Прибыльные товары</dt><dd data-ui="metric-value">{number(summary.profitable)}</dd><small>{summary.unknown?`${summary.unknown} товаров без расчёта прибыли`:'По товарам с рассчитанной прибылью'}</small></div>
+   <div><dt>Убыточные товары</dt><dd data-ui="metric-value" data-negative={summary.losses>0}>{number(summary.losses)}</dd><small>{summary.losses?'Посмотрите вкладку «Убытки» ниже':'По товарам с рассчитанной прибылью'}</small></div>
   </dl>
   <div className={styles.grid}>
    <article data-ui="record-card" className={styles.card} aria-labelledby="finance-provider-title">

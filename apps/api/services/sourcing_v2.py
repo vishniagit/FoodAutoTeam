@@ -32,11 +32,11 @@ def listing(db, user):
         rows = [{'id': b.id, 'version': b.version, 'supplier_id': b.supplier_id, 'supplier': suppliers[b.supplier_id].name if b.supplier_id in suppliers else 'Поставщик удалён',
                  'supplier_blocked': b.supplier_id in suppliers and suppliers[b.supplier_id].status == 'blocked', 'assignment': b.assignment, 'role': ROLE[b.assignment],
                  'state': b.state, 'lead_days': b.lead_days, 'moq': b.moq, 'pack_units': b.pack_units, 'conditions': b.conditions, 'source_ref': b.source_ref,
-                 'effective_on': b.effective_on.isoformat(), 'price': prices.get((b.supplier_id, s.id))} for b in own]
+                 'outdated': b.sku_version != s.version or b.supplier_id not in suppliers or b.supplier_version != suppliers[b.supplier_id].version, 'effective_on': b.effective_on.isoformat(), 'price': prices.get((b.supplier_id, s.id))} for b in own]
         active = [r for r in rows if r['state'] == 'active' and not r['supplier_blocked']]
         primary = next((r for r in active if r['assignment'] == 'primary'), None)
-        state = 'none' if not primary else 'covered' if any(r['assignment'] == 'reserve' for r in active) else 'single'
-        items.append({'sku_id': s.id, 'sku_version': s.version, 'name': s.name, 'code': s.code, 'state': state, 'state_name': STATE[state],
+        state = 'none' if not primary or primary['outdated'] else 'covered' if any(r['assignment'] == 'reserve' and not r['outdated'] for r in active) else 'single'
+        items.append({'sku_id': s.id, 'sku_version': s.version, 'name': s.name, 'code': s.code, 'state': state, 'state_name': 'Обновите условия основного' if primary and primary['outdated'] else STATE[state],
                       'primary_id': primary['id'] if primary else None, 'bindings': sorted(rows, key=lambda r: (r['state'] != 'active', ['primary', 'reserve', 'unassigned'].index(r['assignment'])))})
     rank = {'none': 0, 'single': 1, 'covered': 2}
     items.sort(key=lambda i: (rank[i['state']], i['name'].casefold()))

@@ -10,6 +10,9 @@ from apps.api.services.automatic_capture import tick as automatic_capture_tick
 from apps.api.services.marketplace_work import tick as marketplace_tick
 from apps.api.services.workspace_signals import tick as workspace_signals_tick
 from apps.api.services.recurring_v2 import tick as recurring_tick
+from apps.api.services.discovery import tick as discovery_tick
+from apps.api.services.lifecycle import tick as lifecycle_tick
+from apps.api.services.autopilot_worker import tick as autopilot_tick
 
 
 def run_cycle(engine):
@@ -23,11 +26,14 @@ def run_cycle(engine):
     personal_delivery = {}
     automatic_capture = {}
     marketplace = {}
+    discovery = {}
+    lifecycle = {}
     try:
         cycles = begin_cycle(engine)
     except Exception as error:
         errors['heartbeat_start'] = error_code(error)
-    for stage, handler in (('scheduler', scheduler_tick), ('delivery', operations_delivery_tick), ('scan', operations_scan_tick), ('digests', digest_tick), ('sales_signals', sales_signal_tick), ('forecast_quality', forecast_quality_tick), ('personal_delivery', personal_delivery_tick), ('automatic_capture', automatic_capture_tick), ('marketplace', marketplace_tick), ('workspace_signals', workspace_signals_tick), ('recurring', recurring_tick)):
+    autopilot = {}
+    for stage, handler in (('scheduler', scheduler_tick), ('delivery', operations_delivery_tick), ('scan', operations_scan_tick), ('digests', digest_tick), ('sales_signals', sales_signal_tick), ('forecast_quality', forecast_quality_tick), ('personal_delivery', personal_delivery_tick), ('automatic_capture', automatic_capture_tick), ('marketplace', marketplace_tick), ('workspace_signals', workspace_signals_tick), ('recurring', recurring_tick), ('discovery', discovery_tick), ('lifecycle', lifecycle_tick), ('autopilot', autopilot_tick)):
         try:
             result = handler(engine)
             if stage == 'delivery':
@@ -50,10 +56,19 @@ def run_cycle(engine):
             elif stage == 'automatic_capture':
                 automatic_capture = result
                 if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
+            elif stage == 'discovery':
+                discovery = result
+                if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
+            elif stage == 'lifecycle':
+                lifecycle = result
+                if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
+            elif stage == 'autopilot':
+                autopilot = result
+                if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
         except Exception as error:
             errors[stage] = error_code(error)
     try:
         finish_cycle(engine, cycles, not errors, error=next(iter(errors.values()), None), tenant_summaries=delivery.get('tenants', {}))
     except Exception as error:
         errors['heartbeat_finish'] = error_code(error)
-    return {'scheduler': scheduler, 'delivery': delivery, 'digests': digests, 'sales_signals': sales_signals, 'forecast_quality': forecast_quality, 'personal_delivery': personal_delivery, 'automatic_capture': automatic_capture, 'marketplace': marketplace, 'errors': errors}
+    return {'scheduler': scheduler, 'delivery': delivery, 'digests': digests, 'sales_signals': sales_signals, 'forecast_quality': forecast_quality, 'personal_delivery': personal_delivery, 'automatic_capture': automatic_capture, 'marketplace': marketplace, 'discovery': discovery, 'lifecycle': lifecycle, 'autopilot': autopilot, 'errors': errors}

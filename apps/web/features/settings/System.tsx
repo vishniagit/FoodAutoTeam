@@ -3,11 +3,11 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
+import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {useSession} from '../workspace/AppShell';
-import {Badge,Button,Dialog,EntityHeader,ErrorState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,Skeleton} from '../../ui';
 import styles from './System.module.css';
 import {Cleanup,Speed} from './SystemExtras';
-import {SectionTabs} from '../workspace/SectionTabs';
 type Settings={version:number;batch_size:number;max_attempts:number;max_requeues:number;retry_seconds:number;retry_cap_seconds:number;heartbeat_stale_seconds:number};
 type Cycle={id:string;started_at:string;finished_at:string|null;status:string;error_code:string;summary:Record<string,number>};
 type Dead={id:string;event_id:string;event_type:string;attempts:number;total_attempts:number;error_code:string|null;requeues:number;version:number};
@@ -31,37 +31,37 @@ const time=(x:string)=>new Date(x.endsWith('Z')||x.includes('+')?x:x+'Z').toLoca
 export function System(){const user=useSession();const client=useQueryClient();const write=user.permissions.includes('automation.write');const [retry,setRetry]=useState<Dead|null>(null);const [saved,setSaved]=useState(false);
  const query=useQuery({queryKey:['queue-health'],queryFn:()=>api<Health>('/queue-health'),refetchInterval:30000});
  const header=<EntityHeader title="Система" description="Работает ли фоновая обработка: напоминания, задачи по событиям, пересчёты"/>;
- if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
- if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<Skeleton/></>;
+ if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const h=query.data,v=verdict(h),o=h.outbox;
- return <>{header}<SectionTabs/>
-  <section className={styles.verdict} data-tone={v.tone} aria-live="polite"><Badge tone={v.tone}>{v.tone==='success'?'В порядке':v.tone==='warning'?'Внимание':'Нужно действие'}</Badge><h2>{v.title}</h2><p>{v.text}</p>
+ return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
+  <section data-ui="notice" className={styles.verdict} data-tone={v.tone} aria-live="polite"><Badge tone={v.tone}>{v.tone==='success'?'В порядке':v.tone==='warning'?'Внимание':'Нужно действие'}</Badge><h2>{v.title}</h2><p>{v.text}</p>
    <small>Проверено {time(h.as_of)} · обновляется каждые 30 секунд · <button className={"fat-link-button "+(styles.link)} onClick={()=>void query.refetch()}>обновить сейчас</button></small></section>
-  <dl className={styles.numbers}><div><dt>В очереди</dt><dd>{o.pending}</dd></div><div><dt>Самому старому</dt><dd>{o.oldest_age_seconds===null?'—':ago(o.oldest_age_seconds).replace(' назад','')}</dd></div><div><dt>Повторяются</dt><dd>{o.retry}</dd></div><div><dt>Не обработаны</dt><dd>{o.dead}</dd></div></dl>
-  {o.dead_letters.length>0&&<section className={styles.panel}><h2>Не обработанные события</h2><p className="fat-muted">Событие остановлено после {h.settings.max_attempts} попыток. Сначала исправьте причину (данные, настройки), потом отправьте на повтор — иначе оно снова упадёт.</p>
+  <dl className={styles.numbers}><div><dt>В очереди</dt><dd data-ui="metric-value">{o.pending}</dd></div><div><dt>Самому старому</dt><dd data-ui="metric-value">{o.oldest_age_seconds===null?'—':ago(o.oldest_age_seconds).replace(' назад','')}</dd></div><div><dt>Повторяются</dt><dd data-ui="metric-value">{o.retry}</dd></div><div><dt>Не обработаны</dt><dd data-ui="metric-value">{o.dead}</dd></div></dl>
+  {o.dead_letters.length>0&&<section data-ui="panel" className={styles.panel}><h2>Не обработанные события</h2><p className="fat-muted">Событие остановлено после {h.settings.max_attempts} попыток. Сначала исправьте причину (данные, настройки), потом отправьте на повтор — иначе оно снова упадёт.</p>
    <ul className={styles.dead}>{o.dead_letters.map(d=><li key={d.id}><div><b>{d.event_type}</b><small>{ERRORS[d.error_code??'']??d.error_code??'причина не записана'} · попыток {d.total_attempts}{d.requeues?` · повторов вручную ${d.requeues}`:''}</small></div>
     {write&&(d.requeues<h.settings.max_requeues?<Button variant="secondary" onClick={()=>setRetry(d)}>Повторить</Button>:<small>Лимит повторов исчерпан</small>)}</li>)}</ul>
    {o.dead_letters_truncated&&<p className="fat-muted">Показаны первые 100.</p>}</section>}
-  <section className={styles.panel}><h2>Последние циклы</h2>{h.worker.cycles.length?<ul className={styles.cycles}>{h.worker.cycles.map(c=><li key={c.id}><span>{time(c.started_at)}</span><Badge tone={c.status==='failed'?'error':c.status==='running'?'warning':'success'}>{STATUS[c.status]??c.status}</Badge>
+  <section data-ui="panel" className={styles.panel}><h2>Последние циклы</h2>{h.worker.cycles.length?<ul className={styles.cycles}>{h.worker.cycles.map(c=><li key={c.id}><span>{time(c.started_at)}</span><Badge tone={c.status==='failed'?'error':c.status==='running'?'warning':'success'}>{STATUS[c.status]??c.status}</Badge>
    {c.error_code&&<small>{ERRORS[c.error_code]??c.error_code}</small>}{c.summary?.processed?<small>обработано {c.summary.processed}</small>:null}</li>)}</ul>:<p className="fat-muted">Циклов ещё не было.</p>}
    {Object.keys(o.by_type).length>0&&<details><summary>В очереди по типам</summary><ul className={styles.types}>{Object.entries(o.by_type).map(([k,n])=><li key={k}><code>{k}</code> · {n}</li>)}</ul></details>}</section>
   <Speed/>
   <Cleanup write={write}/>
   <p className="fat-muted">Загрузка данных с площадок — в <Link className="fat-link" href="/settings/integrations">Подключениях</Link>.</p>
-  {write&&<details className={styles.panel}><summary>Настройки обработки</summary><SettingsForm key={h.settings.version} value={h.settings} edit={()=>setSaved(false)} done={async()=>{await client.invalidateQueries({queryKey:['queue-health']});setSaved(true);}}/>{saved&&<p role="status" className={styles.saved}>Настройки сохранены</p>}</details>}
+  {write&&<details data-ui="panel" className={styles.panel}><summary>Настройки обработки</summary><SettingsForm value={h.settings} edit={()=>setSaved(false)} done={async()=>{await client.invalidateQueries({queryKey:['queue-health']});setSaved(true);}}/>{saved&&<p role="status" className={styles.saved}>Настройки сохранены</p>}</details>}
   <Dialog open={!!retry} onOpenChange={x=>{if(!x)setRetry(null);}} title="Повторить событие">{retry&&<RetryForm dead={retry} done={()=>{setRetry(null);void client.invalidateQueries({queryKey:['queue-health']});}}/>}</Dialog>
  </>;}
 function RetryForm({dead,done}:{dead:Dead;done:()=>void}){const [reason,setReason]=useState('');const [key]=useState(()=>'requeue-'+crypto.randomUUID());
  const save=useMutation({mutationFn:()=>api('/queue-health/deliveries/'+dead.id+'/requeue','POST',{version:dead.version,idempotency_key:key,reason:reason.trim()}),onSuccess:done});
- return <form onSubmit={e=>{e.preventDefault();save.mutate();}}><p><b>{dead.event_type}</b> · {ERRORS[dead.error_code??'']??dead.error_code}</p>
+ return <GuardedForm draft={reason} busy={save.isPending} error={save.error} reviewHref="/settings/system" onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}><p><b>{dead.event_type}</b> · {ERRORS[dead.error_code??'']??dead.error_code}</p>
   <label>Что исправили<textarea rows={3} value={reason} onChange={e=>setReason(e.target.value)} required minLength={3} maxLength={1000} placeholder="Например: заполнили поставщика у товара"/></label>
   <p className="fat-muted">Событие встанет в очередь заново и будет обработано в ближайшем цикле. Запись о повторе попадёт в журнал.</p>
-  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||reason.trim().length<3}>Отправить на повтор</Button></form>;}
+  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||reason.trim().length<3}>Отправить на повтор</Button></GuardedForm>;}
 const FIELDS:[keyof Settings,string,number,number][]=[['max_attempts','Попыток до остановки события',1,10],['retry_seconds','Пауза перед первым повтором, с',1,600],['retry_cap_seconds','Наибольшая пауза между повторами, с',1,3600],
  ['max_requeues','Сколько раз можно повторить вручную',0,10],['batch_size','Событий за один цикл',1,100],['heartbeat_stale_seconds','Считать обработку остановленной через, с',30,3600]];
 function SettingsForm({value,edit,done}:{value:Settings;edit:()=>void;done:()=>Promise<void>}){const [v,setV]=useState(value);
- const save=useMutation({mutationFn:()=>api('/queue-health/settings','PUT',v),onSuccess:done});
- return <form className={styles.settings} onSubmit={e=>{e.preventDefault();save.mutate();}}>
-  <div className={styles.grid}>{FIELDS.map(([k,label,min,max])=><label key={k}>{label}<input type="number" min={min} max={max} value={v[k]} onChange={e=>{edit();setV({...v,[k]:Number(e.target.value)});}} required/></label>)}</div>
+ const save=useMutation({mutationFn:()=>api<Settings>('/queue-health/settings','PUT',v),onSuccess:row=>{setV(row);void done()}});
+ return <GuardedForm draft={v} clean={save.isSuccess} busy={save.isPending} error={save.error} reviewHref="/settings/system" className={styles.settings} onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
+  <div className={styles.grid}>{FIELDS.map(([k,label,min,max])=><label key={k}>{label}<input type="number" min={min} max={max} value={v[k]} onChange={e=>{edit();save.reset();setV({...v,[k]:Number(e.target.value)});}} required/></label>)}</div>
   <p className="fat-muted">Менять стоит, только если события часто останавливаются из-за временных сбоев. Обычно подходят значения по умолчанию: 5 попыток, паузы от 30 до 300 секунд.</p>
-  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>Сохранить настройки</Button></form>;}
+  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>Сохранить настройки</Button></GuardedForm>;}

@@ -15,6 +15,19 @@ async def metadata(_event):
     pass
 
 
+def wb_token(kind=None):
+    """A same-seller Finance key can be rotated without changing other streams.
+
+    An explicitly configured finance key is authoritative: never fall back to a
+    different token after WB rejects it. Secrets are consumed only server-side.
+    """
+    if kind == 'finance':
+        finance = os.getenv('WB_FINANCE_API_TOKEN', '').strip()
+        if finance:
+            return finance
+    return os.getenv('WB_API_TOKEN', '').strip()
+
+
 def configured(provider):
     names = ('WB_API_TOKEN',) if provider == 'wb' else ('OZON_CLIENT_ID', 'OZON_API_KEY')
     return all(os.getenv(name, '').strip() for name in names)

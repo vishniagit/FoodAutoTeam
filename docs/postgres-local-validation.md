@@ -1,5 +1,7 @@
 # PostgreSQL: локальная серверная проверка
 
+Дополнение для Linux, 18 октября 2026: [отдельный PostgreSQL 18.6 и runner Python](wb-postgres-follow-up.md) — 109 проверок без пропусков, финансовые сценарии/RACI и миграционный roundtrip. Описанный ниже portable PowerShell-контур относится к прежней проверке Windows.
+
 Portable PostgreSQL запускается только для тестов на `127.0.0.1:55432`, без
 системной установки и службы Windows. SQLite рабочей демонстрации не изменяется.
 Каждый запуск получает отдельный каталог `.tools/postgresql/runs/<uuid>/data`,

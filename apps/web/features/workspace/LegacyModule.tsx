@@ -46,7 +46,6 @@ const Content=dynamic(()=>import('../../components/GrowthBoundedWorkspaces').the
 const Ideas=dynamic(()=>import('../../components/GrowthBoundedWorkspaces').then(m=>m.IdeasBoundedWorkspace),{loading});
 const Reviews=dynamic(()=>import('../../components/GrowthBoundedWorkspaces').then(m=>m.ReviewsBoundedWorkspace),{loading});
 const Finance=dynamic(()=>import('../../components/FinanceWorkspace').then(m=>m.FinanceWorkspace),{loading});
-const PackagingAI=dynamic(()=>import('../../components/PackagingAIWorkspace').then(m=>m.PackagingAIWorkspace),{loading});
 const Designer=dynamic(()=>import('../../components/DesignerWorkspace').then(m=>m.DesignerWorkspace),{loading});
 const modulePermission:Record<string,string>={sales:'marketplace_reports.read',signals:'sales.read',changes:'sales.read',prices:'finance.read',planning:'procurement.read',orders:'procurement.read',suppliers:'suppliers.read',shipments:'procurement.read',rfq:'suppliers.read',unit:'finance.read',payouts:'finance.read',expenses:'finance.read',cash:'procurement.read',team:'team.read',workload:'tasks.read',processes:'tasks.read',knowledge:'tasks.read',access:'team.write',notifications:'notifications.read',queue:'audit.read',launch:'ideas.read',content:'content.read',ideas:'ideas.read',reviews:'reviews.read',sources:'integrations.read',stocks:'catalog.read',profit:'finance.read',finance:'finance.read'};
 export function LegacyModule({module}:{module:string}){
@@ -60,10 +59,9 @@ export function LegacyModule({module}:{module:string}){
  },[search,router,pathname]);
  const catalog=useQuery({queryKey:['legacy-catalog'],queryFn:()=>api<SKU[]>('/catalog'),enabled:module==='finance'});
  async function changed(){setRevision(v=>v+1);await client.invalidateQueries({queryKey:['products']});await client.invalidateQueries({queryKey:['day']});}
- const permission=module==='packaging-ai'||module==='designer'?'design.read':modulePermission[module];if(permission&&!user.permissions.includes(permission))return <ErrorState error={new Error('Нет права открывать этот блок')}/>;
+ const permission=module==='designer'?'design.read':modulePermission[module];if(permission&&!user.permissions.includes(permission))return <ErrorState error={new Error('Нет права открывать этот блок')}/>;
  const common={user,notify:setToast};let content:React.ReactNode;
  switch(module){
- case 'packaging-ai':content=<PackagingAI {...common}/>;break;
  case 'designer':content=<Designer {...common} onChange={changed}/>;break;
  case 'sales':content=<Sales user={user} initialPeriod={context} onPeriod={onSalesPeriod}/>;break;
  case 'sources':case 'stocks':case 'profit':content=<Marketplace {...common} mode={module} context={context} onContext={setContext} onNavigate={page=>router.push('/legacy/'+page)}/>;break;

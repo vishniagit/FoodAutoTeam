@@ -1,53 +1,61 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {useFormGuard} from '../../ui/FormGuard';
 import {useSession} from '../workspace/AppShell';
 import styles from './Fill.module.css';
-import {SectionTabs} from '../workspace/SectionTabs';
 type Field='ean'|'category'|'brand';
 type Item={id:string;code:string;name:string;version:number;ean:string;category:string;brand:string;missing:Field[];suggest:Partial<Record<Field,{value:string;why:string}>>};
 type Data={items:Item[];categories:string[];brands:string[]};
 type Draft=Partial<Record<Field,string>>;
+type Edit={item:Item;values:Draft};
 const LABEL:Record<Field,string>={ean:'Штрихкод EAN-13',category:'Категория',brand:'Бренд'};
 const start=(i:Item):Draft=>Object.fromEntries(i.missing.map(f=>[f,i.suggest[f]?.value??'']));
 const filled=(d:Draft)=>Object.values(d).some(v=>v?.trim());
-/** Products missing a barcode, category or brand: suggestions to check and save. */
-export function Fill(){const user=useSession(),client=useQueryClient();const writable=user.permissions.includes('catalog.write');
- const query=useQuery({queryKey:['products-fill'],queryFn:()=>api<Data>('/v2/products/fill')});
- const [drafts,setDrafts]=useState<Record<string,Draft>>({});const [errors,setErrors]=useState<Record<string,string>>({});
- const [busy,setBusy]=useState<string[]>([]);const [result,setResult]=useState('');
- const header=<><EntityHeader title="Заполнить данные товаров" description="Штрихкод, категория и бренд, которых не хватает. Подсказки — из карточки площадки и товара с похожим названием: проверьте и сохраните."/><Link className="fat-button fat-button-secondary" href="/products?problem=data">← Товары с недостающими данными</Link></>;
- if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
- if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
- const d=query.data;
- if(!d.items.length)return <>{header}<SectionTabs/><EmptyState title="Все данные заполнены" description="У рабочих товаров есть штрихкод, категория и бренд."/></>;
- const draft=(i:Item)=>drafts[i.id]??start(i);
- const save=async(i:Item)=>{setBusy(b=>[...b,i.id]);
-  try{await api('/v2/products/'+i.id+'/fill','PATCH',{version:i.version,...draft(i)});setErrors(e=>({...e,[i.id]:''}));return true;}
-  catch(error){setErrors(e=>({...e,[i.id]:(error as Error).message}));return false;}
-  finally{setBusy(b=>b.filter(x=>x!==i.id));}};
- const done=()=>{void client.invalidateQueries({queryKey:['products-fill']});void client.invalidateQueries({queryKey:['products']});void client.invalidateQueries({queryKey:['products-attention']});void client.invalidateQueries({queryKey:['product']});};
- const one=async(i:Item)=>{if(await save(i)){setResult('');done();}};
- const ready=d.items.filter(i=>filled(draft(i)));
- const all=async()=>{let ok=0;for(const i of ready)if(await save(i))ok++;setResult(`Сохранено товаров: ${ok}${ok<ready.length?`, не удалось: ${ready.length-ok} — причина у товара`:''}`);done();};
- return <>{header}<SectionTabs/>
-  <datalist id="fill-categories">{d.categories.map(c=><option key={c} value={c}/>)}</datalist>
-  <datalist id="fill-brands">{d.brands.map(b=><option key={b} value={b}/>)}</datalist>
-  <div className={styles.bar}><span>Товаров: {d.items.length}</span>{writable&&<Button disabled={!ready.length||busy.length>0} onClick={()=>void all()}>Сохранить заполненное · {ready.length}</Button>}</div>
-  <p className="fat-muted">Сколько штук товара в карточке площадки, подтверждают в карточке товара, вкладка «Площадки» — поэтому здесь товаров может быть меньше, чем в «Не хватает данных».</p>
+const valid=(d:Draft)=>(!d.ean?.trim()||/^\d{13}$/.test(d.ean.trim()))&&(!d.category?.trim()||d.category.trim().length>=2);
+export function Fill(){
+ const user=useSession(),client=useQueryClient(),writable=user.permissions.includes('catalog.write');
+ const query=useQuery({queryKey:['products-fill'],queryFn:({signal})=>api<Data>('/v2/products/fill','GET',undefined,{signal})});
+ const [drafts,setDrafts]=useState<Record<string,Edit>>({}),[errors,setErrors]=useState<Record<string,Error>>({}),[busy,setBusy]=useState<string[]>([]),[bulk,setBulk]=useState(false),[result,setResult]=useState('');
+ const alive=useRef(true),requests=useRef(new Map<string,AbortController>()),batch=useRef(false);
+ useEffect(()=>{alive.current=true;const pending=requests.current;return()=>{alive.current=false;for(const controller of pending.values())controller.abort();pending.clear()}},[]);
+ useFormGuard(drafts,busy.length>0||bulk);
+ const header=<><EntityHeader title="Заполнить данные товаров" description="Штрихкод, категория и бренд. Подсказки из карточек и похожих товаров нужно проверить перед сохранением."/><Link className="fat-button fat-button-secondary" href="/products?problem=data">← Товары с недостающими данными</Link></>;
+ if(query.isPending)return <>{header}<Skeleton/></>;
+ if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ const d=query.data,ids=new Set(d.items.map(i=>i.id));
+ // A refreshed list must not remove an editor or silently replace its observed version.
+ const items=[...d.items.map(i=>drafts[i.id]?.item??i),...Object.values(drafts).filter(e=>!ids.has(e.item.id)).map(e=>e.item)];
+ const draft=(i:Item)=>drafts[i.id]?.values??start(i),locked=busy.length>0||bulk,writeLocked=locked||query.isFetching||!!query.error;
+ const refresh=()=>Promise.all(['products-fill','products','products-attention','product','product-tab','readiness'].map(key=>client.invalidateQueries({queryKey:[key]})));
+ const forget=(id:string)=>setDrafts(old=>{const next={...old};delete next[id];return next});
+ async function save(edit:Edit){
+  const i=edit.item;if(!alive.current||requests.current.has(i.id))return false;
+  const controller=new AbortController();requests.current.set(i.id,controller);setBusy(b=>[...b,i.id]);
+  try{await api('/v2/products/'+i.id+'/fill','PATCH',{version:i.version,...edit.values},{signal:controller.signal});if(!alive.current)return false;setErrors(old=>{const next={...old};delete next[i.id];return next});forget(i.id);return true}
+  catch(error){if(alive.current)setErrors(old=>({...old,[i.id]:error instanceof Error?error:new Error('Не удалось сохранить данные')}));return false}
+  finally{requests.current.delete(i.id);if(alive.current)setBusy(b=>b.filter(id=>id!==i.id))}
+ }
+ async function one(i:Item){if(batch.current||requests.current.size||!writable)return;const edit={item:i,values:{...draft(i)}};if(!filled(edit.values)||!valid(edit.values))return;if(await save(edit)){setResult('Данные товара «'+i.name+'» сохранены');await refresh()}}
+ const ready=items.filter(i=>filled(draft(i))&&valid(draft(i)));
+ async function all(){if(batch.current||requests.current.size||!writable)return;batch.current=true;setBulk(true);const work=ready.map(i=>({item:i,values:{...draft(i)}}));let ok=0,attempted=0;
+  try{for(const edit of work){if(!alive.current)break;attempted++;if(await save(edit))ok++}if(alive.current){setResult(`Сохранено: ${ok} из ${attempted}${ok<attempted?'. Ошибки показаны у товаров; их правки сохранены.':''}`);await refresh()}}
+  finally{batch.current=false;if(alive.current)setBulk(false)}
+ }
+ return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
+  <datalist id="fill-categories">{d.categories.map(c=><option key={c} value={c}/>)}</datalist><datalist id="fill-brands">{d.brands.map(b=><option key={b} value={b}/>)}</datalist>
+  {items.length?<><div className={styles.bar}><span>Товаров: {items.length}{query.isFetching?' · обновляем данные':''}</span><div className="fat-row"><Button variant="secondary" disabled={locked} onClick={()=>void query.refetch()}>Обновить список</Button>{writable&&<Button disabled={!ready.length||writeLocked} onClick={()=>void all()}>Сохранить заполненное · {ready.length}</Button>}</div></div>
+  <p className="fat-muted">Сохранение применит все заполненные поля. Проверьте подсказки и их источники. Единицы предложения площадки подтверждаются отдельно, на вкладке «Маркетплейсы» товара.</p>
+  {!writable&&<p className="fat-muted">Менять данные может сотрудник с правом редактирования каталога.</p>}
+  <ul className={styles.list}>{items.map(i=>{const v=draft(i),current=d.items.find(row=>row.id===i.id),changed=!!drafts[i.id]&&(!current||current.version!==i.version);return <li key={i.id} className={styles.item}>
+   <div className={styles.head}><Link className="fat-link" href={'/products/'+i.id}>{i.name}</Link><small>{i.code} · версия {i.version}</small>{changed&&<small>Данные на сервере изменились. Правки остаются на исходной версии.</small>}</div>
+   <div className={styles.fields}>{i.missing.map(f=><label key={f}>{LABEL[f]}<input aria-label={LABEL[f]} value={v[f]??''} disabled={!writable||locked} maxLength={f==='ean'?13:f==='category'?100:120} pattern={f==='ean'?'[0-9]{13}':undefined} inputMode={f==='ean'?'numeric':undefined} list={f==='category'?'fill-categories':f==='brand'?'fill-brands':undefined} placeholder={f==='ean'?'13 цифр с упаковки':'Не указано'} onChange={e=>{const value=e.target.value;setDrafts(old=>({...old,[i.id]:{item:old[i.id]?.item??i,values:{...v,[f]:value}}}))}}/>{i.suggest[f]&&<small>Источник подсказки: {i.suggest[f]!.why}</small>}{f==='ean'&&v.ean?.trim()&&!/^\d{13}$/.test(v.ean.trim())&&<small>Введите 13 цифр. Контрольная цифра и уникальность проверяются при сохранении.</small>}</label>)}</div>
+   {writable&&<div className={styles.save}><Button variant="secondary" disabled={!filled(v)||!valid(v)||writeLocked} onClick={()=>void one(i)}>Сохранить</Button>{drafts[i.id]&&<Button variant="ghost" disabled={locked} onClick={()=>{if(window.confirm('Отменить правки товара «'+i.name+'»?'))forget(i.id)}}>Отменить правки</Button>}</div>}
+   {errors[i.id]&&<div className={styles.error} role="alert"><p>{errors[i.id].message}</p>{(errors[i.id] as {status?:number}).status===409&&<Link className="fat-link" href={'/products/'+i.id+'/data'} target="_blank">Просмотреть актуальные данные</Link>}</div>}
+  </li>})}</ul></>:<EmptyState title="Все данные заполнены" description="У рабочих товаров есть штрихкод, категория и бренд." href="/products" label="Открыть каталог"/>}
   {result&&<p role="status">{result}</p>}
-  {!writable&&<p className="fat-muted">Менять данные товара может менеджер каталога.</p>}
-  <ul className={styles.list}>{d.items.map(i=>{const v=draft(i);return <li key={i.id} className={styles.item}>
-   <div className={styles.head}><Link className="fat-link" href={'/products/'+i.id}>{i.name}</Link><small>{i.code}{i.category&&' · '+i.category}{i.brand&&' · '+i.brand}</small></div>
-   <div className={styles.fields}>{i.missing.map(f=><label key={f}>{LABEL[f]}
-     <input value={v[f]??''} disabled={!writable||busy.includes(i.id)} maxLength={f==='ean'?13:f==='category'?100:120} inputMode={f==='ean'?'numeric':undefined}
-      list={f==='category'?'fill-categories':f==='brand'?'fill-brands':undefined} placeholder={f==='ean'?'13 цифр с упаковки':'не указан'}
-      onChange={e=>setDrafts(s=>({...s,[i.id]:{...v,[f]:e.target.value}}))}/>
-     {i.suggest[f]&&<small>{v[f]===i.suggest[f]!.value?'подсказка: ':'было предложено «'+i.suggest[f]!.value+'»: '}{i.suggest[f]!.why}</small>}</label>)}</div>
-   {writable&&<div className={styles.save}><Button variant="secondary" disabled={!filled(v)||busy.includes(i.id)} onClick={()=>void one(i)}>Сохранить</Button></div>}
-   {errors[i.id]&&<p className={styles.error} role="alert">{errors[i.id]}</p>}
-  </li>;})}</ul>
- </>;}
+ </>;
+}

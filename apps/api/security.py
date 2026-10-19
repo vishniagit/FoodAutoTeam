@@ -53,6 +53,10 @@ for role in ('head', 'admin', 'buyer'):
 
 for role in ('head', 'admin', 'finance', 'analyst', 'marketplace_manager', 'product_manager'):
     PERMISSIONS[role].add('marketplace_reports.read')
+for role in ('head', 'admin', 'finance', 'analyst', 'marketplace_manager', 'product_manager', 'buyer', 'logistician'):
+    PERMISSIONS[role].add('autopilot.read')
+for role in ROLES.keys() - {'viewer'}:
+    PERMISSIONS[role].add('development.read')
 for role in ('head', 'admin', 'finance', 'marketplace_manager'):
     PERMISSIONS[role].add('marketplace_reports.sync')
 

@@ -139,6 +139,7 @@ def save(db,user,sku_id,key,body):
     if result.rowcount!=1:
         owned_sku(db,user,sku_id);raise HTTPException(409,'Версия товара изменилась')
     sku=owned_sku(db,user,sku_id,True)
+    if sku.status == 'archived': raise HTTPException(409,'Архивный товар нельзя изменять')
     original=history_row(db,select(History).where(History.tenant_id==user['tenant_id'],History.idempotency_key==body.idempotency_key))
     if original:
         if original.request_hash!=request_hash:raise HTTPException(409,'Ключ запроса уже использован с другими параметрами')

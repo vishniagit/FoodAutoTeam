@@ -18,6 +18,9 @@ SOURCES = {'manual': 'Поставлены вручную', 'marketplace_mapping
 
 
 def source_name(source):
+    if source.startswith('lifecycle_'): return 'Контроль работы команды'
+    if source.startswith('development_review_'): return 'Оценка результатов запуска'
+    if source.startswith('development_'): return 'Разработка нового продукта'
     if source.startswith('v2.s') and source[4:].isdigit():
         from .workspace_signals import CATALOG
         code = 'S'+source[4:]

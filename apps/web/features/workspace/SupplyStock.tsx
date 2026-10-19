@@ -1,4 +1,6 @@
 'use client';
+import {ListCount} from '../../ui/ListToolbar';
+import {textMatches} from '../../lib/textSearch';
 import {useMemo,useState,type CSSProperties} from 'react';
 import {Warehouse,Package,TriangleAlert,MapPin,Truck,ArrowUpRight} from 'lucide-react';
 import Link from 'next/link';
@@ -7,7 +9,7 @@ import {usePathname} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {number,timestamp} from '../../lib/format';
-import {EntityHeader,Tabs,Badge,ErrorState,EmptyState,CollapsiblePanel,ExpandableList} from '../../ui';
+import {EntityHeader,Tabs,Badge,Button,ErrorState,EmptyState,CollapsiblePanel,ExpandableList} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {PROVIDER_COLORS} from '../sales/Sales';
@@ -24,7 +26,7 @@ export function SupplyStock(){const user=useSession(),path=usePathname();const [
  const query=useQuery({queryKey:['supply-stock'],queryFn:()=>api<Overview>('/v2/supply/stock')});
  const tabs=routes.filter(i=>(i.href==='/supply'||i.href.startsWith('/supply/'))&&allowed(i,user.permissions)).map(i=>i.href==='/supply'?{...i,label:'Что заказать'}:i);
  const data=query.data;
- const rows=useMemo(()=>{const text=q.trim().toLowerCase();return (data?.products??[]).filter(p=>(filter==='all'||p.status===filter)&&(!text||p.name.toLowerCase().includes(text)||p.code.toLowerCase().includes(text)));},[data,filter,q]);
+ const rows=useMemo(()=>{return (data?.products??[]).filter(p=>(filter==='all'||p.status===filter)&&textMatches(q,p.name,p.code));},[data,filter,q]);
  const header=<EntityHeader title="Остатки на складах площадок" description="Где лежит товар и в каких регионах его не хватает"/>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><SupplySkeleton/></>;
  if(query.error||!data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
@@ -40,6 +42,7 @@ export function SupplyStock(){const user=useSession(),path=usePathname();const [
   {data.clusters.length>0&&<CollapsiblePanel className={styles.regionPanel} title={`Где лежит товар · ${number(total)} шт.`} storageKey="foodautoteam:panel:stock-regions" count={data.clusters.length}><ExpandableList className={styles.regions} limit={6}>{data.clusters.map(c=><li className={styles.region} key={c.provider+c.name}><div className={styles.regionHeader}><strong>{c.name}</strong><Badge tone={c.provider}>{NAMES[c.provider]??c.provider}</Badge></div><strong>{number(c.available)}<span>шт.</span></strong><div className={styles.regionTrack}><i style={{width:Math.max(c.available?2:0,c.available*100/max)+'%',background:PROVIDER_COLORS[c.provider]}}/></div><small>{c.products?`${c.products} тов. с остатком`:'Нет остатка'}{c.deficit?` · дефицит по ${c.deficit}`:''}</small></li>)}</ExpandableList><p className="fat-muted fat-footnote">Регионы — кластеры складов Ozon. Дефицит — оценка самой площадки: товар заканчивался или закончился в регионе, где его покупают.</p></CollapsiblePanel>}
   <div className={styles.toolbar}><div><h2 id="stock-products-title">Товары на складах <span>{number(rows.length)}</span></h2><span className={styles.caption}>{lost>0?`≈ ${number(Math.round(lost))} шт. продаж в день под угрозой из-за отсутствия товара`:'Запас, скорость продаж и регионы доставки'}</span></div><SearchInput className={styles.search} label="Поиск товара" placeholder="Название или артикул" value={q} onValueChange={setQ}/></div>
   <div className={styles.filters} role="group" aria-label="Статус">{filters.map(([value,label])=><button className="fat-control" key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label}<span>{number(value==='all'?data.products.length:count(value))}</span></button>)}</div>
+  <ListCount shown={rows.length} total={data.products.length}/>
   {rows.length?<section className={styles.grid} aria-labelledby="stock-products-title">{rows.map((p,index)=>{
    const tone=p.status==='out'?'rose':p.status==='ok'?'mint':p.status==='idle'?'slate':'amber';
    return <article data-ui="record-card" key={p.id+p.provider} className={styles.tile} data-tone={tone} style={{'--tile-delay':`${Math.min(index,8)*45}ms`} as CSSProperties}>
@@ -50,7 +53,7 @@ export function SupplyStock(){const user=useSession(),path=usePathname();const [
     <div className={styles.location}><div><MapPin size={16} aria-hidden="true"/><div><span>Где лежит</span><strong>{p.top_region??'Нет на складах площадки'}</strong>{p.top_region&&p.top_share!==null&&p.regions_with_stock>1&&<span>{p.top_share} % остатка · всего регионов: {p.regions_with_stock}</span>}</div></div><div><TriangleAlert size={16} aria-hidden="true"/><div><span>Где не хватает</span><strong>{p.deficit_regions.length?p.deficit_regions.join(', '):'Дефицит по регионам не отмечен'}</strong></div></div>{p.status==='own'&&<div><Truck size={16} aria-hidden="true"/><div><span>Продажи со своего склада</span><strong>{number(p.own_week)} шт. за неделю</strong></div></div>}</div>
     <div className={styles.stockFooter}><Link href={'/products/'+p.id+'/stock'} className={`fat-button fat-button-secondary ${styles.tileLink}`} aria-label={`Открыть остатки: ${p.name} · ${NAMES[p.provider]??p.provider}`}>Открыть остатки<ArrowUpRight size={17} aria-hidden="true"/></Link>{p.provider==='ozon'&&user.permissions.includes('catalog.read')&&<Link href="/supply/ozon" className={`fat-button fat-button-secondary ${styles.tileLink}`} aria-label={`План поставок: ${p.name}`}>План поставок<Truck size={16} aria-hidden="true"/></Link>}</div>
    </article>;
-  })}</section>:<EmptyState title="Нет товаров" description="По выбранному фильтру ничего не найдено."/>}
+  })}</section>:<EmptyState title="Нет товаров по фильтру" description="Попробуйте другое название или вернитесь ко всем товарам." action={<Button variant="secondary" onClick={()=>{setQ('');setFilter('all');}}>Сбросить поиск и фильтр</Button>}/>}
   <p className={styles.footnote}>Продаж в день — среднее по загруженным продажам площадки за 28 полных дней, включая продажи Ozon со своего склада (FBS). «Нет в наличии» — товара нет на складах площадки и со своего склада за неделю его не продавали. «Один регион» — почти весь остаток сосредоточен в одном регионе, покупатели в других регионах ждут дольше. Без остатка и почти без продаж: {number(count('idle'))}. Обновлено: {data.sources.filter(s=>s.rows).map(s=>`${s.name} ${timestamp(s.updated_at)}`).join(', ')||'нет данных'}. Сколько отправить в каждый регион — <Link className="fat-link" href="/supply/ozon">Поставки на Ozon</Link>.</p>
  </div></>;
 }

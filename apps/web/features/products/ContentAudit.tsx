@@ -6,12 +6,14 @@ import styles from '../../ui/OverviewTiles.module.css';
 import Link from 'next/link';
 import Image from 'next/image';
 import {usePathname} from 'next/navigation';
+import {ProductScope} from './ProductScope';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {number,timestamp} from '../../lib/format';
 import {EntityHeader,Tabs,Badge,ErrorState,EmptyState,Skeleton} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
+import {productWorkspaceScope} from './productWorkspace';
 import {ContentTaskButton,type ContentCard} from './ProductContent';
 type Score={rating:number|null;groups:{key:string;name:string;rating:number;weight:number;improve:string[];gain:number}[]};
 type Card=ContentCard&{ref:string;sku_id:string|null;content_rating?:Score|null};
@@ -22,14 +24,18 @@ const LOW=60;
 // What to add first: the group that would add the most points.
 function ScoreCell({s}:{s:Score}){const next=s.groups.find(g=>g.gain>0&&g.improve.length);
  return <><span className={s.rating!==null&&s.rating<LOW?'fat-negative':''}>{s.rating===null?'—':number(s.rating)}</span>{next&&<small title={next.name}>+{number(next.gain)}: {next.improve.slice(0,3).join(', ').toLowerCase()}</small>}</>;}
-export function ContentAudit(){const user=useSession(),path=usePathname();const canWrite=user.permissions.includes('content.write');const [filter,setFilter]=useState('problems'),[provider,setProvider]=useState<'all'|'wb'|'ozon'>('all'),[layout,setLayout]=useState<'tiles'|'table'>('tiles');
- const query=useQuery({queryKey:['content-audit'],queryFn:()=>api<Data>('/v2/products/content-audit')});
+export function MarketplaceContentAudit(props:{sku?:string}={}){return <ContentAuditWorkspace key={props.sku??'all'} {...props}/>;}
+function ContentAuditWorkspace({sku}:{sku?:string}={}){const user=useSession(),path=usePathname();const canWrite=user.permissions.includes('content.write');const [filter,setFilter]=useState(sku?'all':'problems'),[provider,setProvider]=useState<'all'|'wb'|'ozon'>('all'),[layout,setLayout]=useState<'tiles'|'table'>('tiles');
+ const query=useQuery({queryKey:['content-audit',productWorkspaceScope(user)],queryFn:()=>api<Data>('/v2/products/content-audit')});
  const tabs=routes.filter(i=>(i.href==='/products'||i.href.startsWith('/products/'))&&allowed(i,user.permissions)).map(i=>i.href==='/products'?{...i,label:'Реестр'}:i);
  const header=<EntityHeader title="Контент карточек" description="Что поправить в карточках WB и Ozon: фото, описание, характеристики для продуктов питания, документы, модерация и габариты"/>;
- if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
- if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
- const d=query.data;
- if(!d.cards)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Карточки ещё не загружены" description="Карточки приходят с потоком «Каталог» WB и Ozon." href="/settings/integrations" label="Подключения"/></>;
+ if(query.isPending)return <>{header}{sku?<ProductScope sku={sku}/>:<Tabs active={path} items={tabs}/>}<Skeleton/></>;
+ if(!query.data)return <>{header}{sku?<ProductScope sku={sku}/>:<Tabs active={path} items={tabs}/>}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ const all=query.data,scoped=all.items.filter(item=>!sku||item.sku_id===sku);
+ const cardsFor=(key:'wb'|'ozon')=>scoped.filter(item=>item.provider===key);
+ const ratedCards=cardsFor('ozon').filter(item=>item.content_rating?.rating!=null),average=ratedCards.length?ratedCards.reduce((sum,item)=>sum+item.content_rating!.rating!,0)/ratedCards.length:null;
+ const d=sku?{...all,items:scoped,cards:scoped.length,providers:{wb:{...all.providers.wb,cards:cardsFor('wb').length,clean:cardsFor('wb').filter(item=>!item.errors&&!item.warnings).length},ozon:{...all.providers.ozon,cards:cardsFor('ozon').length,clean:cardsFor('ozon').filter(item=>!item.errors&&!item.warnings).length,content_rating:average,low_rating:ratedCards.filter(item=>item.content_rating!.rating!<LOW).length}}}:all;
+ if(!d.cards)return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}{sku?<ProductScope sku={sku}/>:<Tabs active={path} items={tabs}/>}<EmptyState title={sku?'У товара нет карточек площадок':'Карточки ещё не загружены'} description={sku?'Свяжите этот товар с предложениями WB и Ozon, чтобы проверить его контент.':'Карточки приходят с потоком «Каталог» WB и Ozon.'} href={sku?'/products/'+sku+'/channels':'/settings/integrations'} label={sku?'Маркетплейсы товара':'Подключения'}/></>;
  const items=d.items.filter(i=>provider==='all'||i.provider===provider);
  const low=(i:Card)=>i.content_rating?.rating!=null&&i.content_rating.rating<LOW;
  const rows=items.filter(i=>filter==='all'?true:filter==='problems'?i.errors+i.warnings>0:filter==='low_rating'?low(i):i.issues.some(x=>x.code===filter));
@@ -40,7 +46,7 @@ export function ContentAudit(){const user=useSession(),path=usePathname();const 
  const metrics:Metric[]=[{label:'Карточек',value:items.length,icon:Package,featured:true,note:`Без замечаний — ${clean}`},{label:'С ошибками',value:withErrors,icon:TriangleAlert,tone:withErrors?'rose':'mint',note:'Фото, описание, документы, модерация и габариты'},{label:'Не прошли проверку площадки',value:count('documents')+count('moderation'),icon:ShieldCheck,tone:count('documents')+count('moderation')?'amber':'mint',note:'Документы WB и модерация Ozon'},{label:'Не заполнены характеристики',value:count('missing_fields'),icon:FileText,tone:'blue',note:'Состав, срок, КБЖУ, вес, декларация'}];
  if(rated)metrics.push({label:'Рейтинг контента Ozon',value:number(d.providers.ozon.content_rating),icon:Star,tone:'violet',note:`В среднем из 100; ниже ${LOW} — у ${d.providers.ozon.low_rating}`});
 
- return <div className={styles.workspace}>{header}<Tabs active={path} items={tabs}/>
+ return <div className={styles.workspace}>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}{sku?<ProductScope sku={sku}/>:<Tabs active={path} items={tabs}/>}
  <p className="fat-notice">{d.limitation} Данные на: {loaded}; карточки обновляются раз в сутки.</p>
  <div className="fat-chips" role="group" aria-label="Площадка">{(['all','wb','ozon'] as const).filter(p=>p==='all'||d.providers[p].cards).map(p=><button className="fat-control" key={p} aria-pressed={provider===p} onClick={()=>setProvider(p)}>{p==='all'?'Все площадки':NAME[p]} · {p==='all'?d.cards:d.providers[p].cards}</button>)}</div>
  <MetricTiles label="Сводка контента" items={metrics}/>

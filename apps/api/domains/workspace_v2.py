@@ -525,10 +525,10 @@ def integrations(user=Depends(require('integrations.read')),db=Depends(db_sessio
     return {'items':read.source_status(db,user['tenant_id'])}
 
 @router.get('/tasks')
-def task_queue(closed:bool=False,user=Depends(require('tasks.read')),db=Depends(db_session)):
+def task_queue(closed:bool=False,scope:Literal['mine','team']='team',limit:int=Query(300,ge=1,le=10000),q:str=Query('',max_length=120),role:str=Query('',max_length=40),source:str=Query('',max_length=60),status:str=Query('',max_length=20),view:str=Query('',max_length=20),sort:Literal['due','priority','newest']='due',user=Depends(require('tasks.read')),db=Depends(db_session)):
     """Open tasks by due date, or those closed in the last 30 days."""
     from ..services import tasks_v2
-    return tasks_v2.queue(db,user,closed=closed)
+    return tasks_v2.queue(db,user,closed=closed,scope=scope,limit=limit,q=q,role=role,source=source,status=status,view=view,sort=sort)
 
 class StepInput(BaseModel):
     key:str|None=Field(None,max_length=40)
@@ -585,14 +585,14 @@ def task_schedule_edit(schedule_id:str,body:ScheduleEdit,user=Depends(require('t
     return {'id':row.id,'version':row.version,'next_on':row.next_on.isoformat() if row.active else None,'described':recurring_v2.described(row)}
 
 @router.get('/tasks/export')
-def task_export(closed:bool=False,view:str=Query('',max_length=20),role:str=Query('',max_length=40),source:str=Query('',max_length=60),
+def task_export(scope:Literal['mine','team']='team',closed:bool=False,view:str=Query('',max_length=20),role:str=Query('',max_length=40),source:str=Query('',max_length=60),
                 status:str=Query('',max_length=20),q:str=Query('',max_length=120),user=Depends(require('tasks.read')),db=Depends(db_session)):
     """The task queue as filtered on screen, for Excel."""
     import csv,io
     from datetime import datetime
     from fastapi import Response
     from ..services import tasks_v2
-    data=tasks_v2.queue(db,user,closed=closed)
+    data=tasks_v2.queue(db,user,closed=closed,scope=scope,limit=10000)
     words=q.lower().split()
     items=[t for t in data['items'] if (closed or view in ('','open') or t['bucket']==view) and (not role or t['role']==role) and (not source or t['source']==source)
            and (not status or t['status']==status) and all(w in (t['title']+' '+(t['product']['name'] if t['product'] else '')+' '+(t['assignee_name'] or '')).lower() for w in words)]
@@ -726,7 +726,7 @@ def supply_line(p,basis):
     conditions,suppliers,target,default_lead=basis
     condition=conditions.get(p['id']);supplier=suppliers.get(condition.supplier_id) if condition else None
     current=bool(supplier and condition.sku_version==p['version'] and condition.supplier_version==supplier.version)
-    lead=(condition.lead_days or supplier.lead_days) if current else default_lead
+    lead=(condition.lead_days if condition.lead_days is not None else supplier.lead_days) if current else default_lead
     moq=max(supplier.moq,condition.moq or 1) if current else 1
     pack=supplier.pack_size if current else 1
     threshold=target+lead
@@ -736,7 +736,7 @@ def supply_line(p,basis):
     missing=sorted(k.upper() for k in p['channels'] if k not in usable)
     units=sum(c['units'] for c in usable.values());stock=sum(c['stock'] for c in usable.values()) if usable else None
     days=(Decimal(stock)*30/Decimal(units)).quantize(Decimal('.1')) if usable and units else None
-    enough=days is not None and days>=threshold and not missing
+    enough=bool(usable) and bool(units) and not missing and all(Decimal(c['stock'])*30>=Decimal(c['units'])*threshold for c in usable.values())
     reason=None
     # Loaded sales show none and the stock reports list no rows: the marketplaces
     # list only products with stock, so this is a product that stopped, not a gap.
@@ -757,7 +757,7 @@ def supply_line(p,basis):
 def recommendations(user=Depends(require('procurement.read')),db=Depends(db_session)):
     start,end=read.period();catalog=read.products(db,user,start,end,limit=1000)
     basis=supply_basis(db,user)
-    items=[x for x in (supply_line(p,basis) for p in catalog['items']) if not x['enough']]
+    items=[supply_line(p,basis) for p in catalog['items']]
     return {'items':items,'suppliers':[{'id':s.id,'name':s.name,'version':s.version,'moq':s.moq,'pack_size':s.pack_size,'lead_days':s.lead_days} for s in basis[1].values()]}
 
 class OrderLine(BaseModel):
@@ -1008,10 +1008,10 @@ def morning_brief(user=Depends(require('tasks.read')),db=Depends(db_session)):
 
 
 @router.get('/finance/supplier-payments')
-def finance_supplier_payments(user=Depends(require('tasks.read')),db=Depends(db_session)):
+def finance_supplier_payments(order_id:str|None=Query(None,max_length=100),offset:int=Query(0,ge=0,le=100000),limit:int=Query(100,ge=1,le=100),user=Depends(require('tasks.read')),db=Depends(db_session)):
     """Payment schedules of approved supplier orders: paid, due and late."""
     from ..services import supplier_payments_v2
-    return supplier_payments_v2.listing(db,user)
+    return supplier_payments_v2.listing(db,user,order_id,offset,limit)
 
 from ..services.payout_register_v2 import Received as PayoutReceived
 

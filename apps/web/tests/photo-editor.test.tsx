@@ -4,7 +4,7 @@ import {PhotoEditor} from '../features/photo-editor/PhotoEditor';
 import {api} from '../lib/api';
 import {normalizePhoto,PHOTOCRAFT_CHANNEL,isEditorMessage} from '../features/photo-editor/image';
 const session=vi.hoisted(()=>({roles:['head'],permissions:['catalog.read','design.read','design.write'],role_names:{head:'Руководитель'},demo:true}));
-vi.mock('next/navigation',()=>({usePathname:()=>'/products/editor'}));
+vi.mock('next/navigation',()=>({usePathname:()=>'/products/editor',useSearchParams:()=>new URLSearchParams()}));
 vi.mock('../features/workspace/AppShell',()=>({useSession:()=>session}));
 vi.mock('../lib/api',()=>({api:vi.fn()}));
 vi.mock('../features/photo-editor/CatalogChooser',()=>({CatalogChooser:({onChoose}:{onChoose:(v:unknown)=>void})=><button onClick={()=>onChoose({id:'sku-1',code:'SKU-1',name:'Товар',version:1,status:'active'})}>Выбрать тестовый товар</button>}));
@@ -23,3 +23,5 @@ it('keeps the editing document when returning to the product is cancelled',async
 it('returns to the selected product after closing the editing workspace',async()=>{await open();vi.spyOn(window,'confirm').mockReturnValue(true);fireEvent.click(screen.getByRole('button',{name:'Вернуться к товару'}));expect(screen.queryByTitle('PhotoCraft — редактор изображения')).toBeNull();expect(screen.getByRole('button',{name:'Сменить'})).toHaveProperty('disabled',false);expect(screen.getByRole('textbox',{name:'Промпт для изображения'})).not.toBeNull();});
 
 it('previews the uploaded source without starting PhotoCraft until requested',async()=>{render(<PhotoEditor/>);fireEvent.click(screen.getByRole('button',{name:'Выбрать фото и открыть PhotoCraft вручную'}));fireEvent.click(screen.getByRole('button',{name:'Выбрать товар'}));fireEvent.click(screen.getByRole('button',{name:'Выбрать тестовый товар'}));fireEvent.change(screen.getByLabelText('Загрузить исходное фото'),{target:{files:[new File(['png'],'source.png',{type:'image/png'})]}});await screen.findByAltText('Выбранное исходное фото');expect(screen.queryByTitle('PhotoCraft — редактор изображения')).toBeNull();expect(screen.getByRole('button',{name:'Открыть в PhotoCraft'})).toHaveProperty('disabled',false);});
+
+it('links the saved result to its exact asset in the product library',async()=>{await open();await result();fireEvent.change(screen.getByLabelText('Права на изображение'),{target:{value:'Собственное фото'}});vi.mocked(api).mockResolvedValueOnce({id:'saved-image'});fireEvent.click(screen.getByRole('button',{name:'Сохранить новую версию'}));const link=await screen.findByRole('link',{name:'Открыть в библиотеке товара'});const href=new URL(link.getAttribute('href')!,location.origin);expect(href.pathname).toBe('/products/designer');expect(href.searchParams.get('designSku')).toBe('sku-1');expect(href.searchParams.get('studio')).toBe('sources');expect(href.searchParams.get('asset')).toBe('saved-image');});

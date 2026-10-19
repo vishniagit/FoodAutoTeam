@@ -11,7 +11,7 @@ const day:Day={tasks:[],signals:[],decisions:[],approvals:[],integrations:[],gen
 function mount(data:Day=day){const client=new QueryClient({defaultOptions:{queries:{retry:false}}});return render(<QueryClientProvider client={client}><MainMenu day={data} refresh={vi.fn()} updating={false} refreshError={false}/></QueryClientProvider>);}
 beforeEach(()=>{session.permissions=['tasks.read','catalog.read'];vi.mocked(api).mockReset();});
 it('only shows sections allowed to the current role and avoids restricted data requests',()=>{
- mount();expect(screen.getAllByRole('link')).toHaveLength(2);
+ mount();expect(screen.getAllByRole('link').map(link=>link.getAttribute('href'))).toEqual(['/tasks','/products','/products/readiness','/supply/ozon','/team/workload','/settings/calendar']);
  expect(screen.getByRole('link',{name:'Открыть раздел: Товары'})).toBeTruthy();
  expect(screen.queryByRole('link',{name:'Открыть раздел: Финансы'})).toBeNull();
  expect(vi.mocked(api)).not.toHaveBeenCalled();
@@ -26,4 +26,13 @@ it('marks incomplete sales rather than presenting them as a complete result',()=
  session.permissions.push('marketplace_reports.read');
  mount({...day,kpis:[...day.kpis,{href:'/sales',label:'Выручка за 30 дней',value:'0',format:'money',complete:false}]});
  expect(screen.getByRole('link',{name:'Открыть раздел: Продажи'}).textContent).toContain('Данные неполные');
+});
+it('opens the new-product pipeline when ideas are available',()=>{
+ session.permissions.push('ideas.read','design.read');mount();
+ expect(screen.getByRole('link',{name:'Открыть раздел: Новые продукты'}).getAttribute('href')).toBe('/products/new');
+});
+it('keeps designers on their permitted product workspace',()=>{
+ session.permissions=['design.read'];mount();
+ expect(screen.getByRole('link',{name:'Открыть раздел: Новые продукты'}).getAttribute('href')).toBe('/products/design');
+ expect(vi.mocked(api)).not.toHaveBeenCalled();
 });

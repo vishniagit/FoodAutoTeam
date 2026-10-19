@@ -27,7 +27,7 @@ describe('page context and navigation',()=>{
   expect(crumbs[0].href).toBeUndefined();
  });
  it('keeps the new-products context in the designer studio',()=>{
-  expect(getPageGuide('/products/designer').root).toBe('/products/design');
+  expect(getPageGuide('/products/designer').root).toBe('/products/new');
   expect(pageBreadcrumbs('/products/designer',['design.read']).filter(p=>p.href).map(p=>p.href)).toEqual(['/products/design']);
  });
  it('chooses the closest tab for nested pages without matching unrelated prefixes',()=>{
@@ -47,7 +47,7 @@ describe('page context and navigation',()=>{
  });
  it('shows instructions for the current page and permits changing only presentation',()=>{
   const change=vi.fn();render(<PageTools path="/finance/expenses" permissions={['finance.read']} compact={false} onCompact={change}/>);
-  expect(screen.getByText('Выберите область и источники',{exact:true})).toBeTruthy();
+  expect(screen.getByText('После явного отказа исправьте данные; при неизвестном результате повторяется тот же документ',{exact:true})).toBeTruthy();
   const options=screen.getByRole('group',{name:'Плотность интерфейса',hidden:true});
   fireEvent.click(within(options).getByRole('button',{name:/Компактный/,hidden:true}));expect(change).toHaveBeenCalledWith(true);
  });

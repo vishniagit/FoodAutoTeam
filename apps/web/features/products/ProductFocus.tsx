@@ -24,24 +24,24 @@ export function focus(id:string,{abc,stuck,wb,moves,funnel,ozon,fees,trend,chann
  // A few units are noise, as for rule S16.
  if(stuck&&stuck.units>=5)out.push({key:'stuck',tone:'warning',title:'Проблемный запас на Ozon',text:kindsNote(stuck.kinds).replace(/^./,c=>c.toUpperCase()),href:`/products/${id}/stock`});
  for(const c of wb??[]){
-  if(c.status==='stuck')out.push({key:'wb'+c.nm_id,tone:'warning',title:'Запас на складах WB не продаётся',text:`${number(c.stock)} шт. на складах WB, за 28 дней оттуда продано ${number(c.sold_wb)}, со своего склада — ${number(c.sold_own)}.`,href:'/supply/wb'});
-  else if(c.status==='ship')out.push({key:'wb'+c.nm_id,tone:'neutral',title:'Можно довезти на WB',text:`${number(c.ship)} шт. — продаётся со своего склада, на складах WB почти нет.`,href:'/supply/wb'});
+  if(c.status==='stuck')out.push({key:'wb'+c.nm_id,tone:'warning',title:'Запас на складах WB не продаётся',text:`${number(c.stock)} шт. на складах WB, за 28 дней оттуда продано ${number(c.sold_wb)}, со своего склада — ${number(c.sold_own)}.`,href:`/products/${id}/stock`});
+  else if(c.status==='ship')out.push({key:'wb'+c.nm_id,tone:'neutral',title:'Можно довезти на WB',text:`${number(c.ship)} шт. — продаётся со своего склада, на складах WB почти нет.`,href:`/products/${id}/stock`});
  }
  // WB stock that does not move is above; Ozon's slow stock is here.
- if(ozon&&(ozon.band==='slow'||ozon.band==='stuck'))out.push({key:'ozon-slow',tone:'warning',title:'Медленный запас на Ozon',text:`${number(ozon.available)} шт. на складах Ozon, ${lasts(ozon)} при нынешних продажах — подумайте об акции и не довозите.`,href:'/supply/turnover'});
- if(trend?.status==='stopped')out.push({key:'trend',tone:'error',title:'Перестал продаваться',text:`За ${HALF} недели до — ${number(trend.before)} шт., последние 2 недели продаж нет. ${trendNote(trend)}.`,href:'/sales/trends'});
- else if(trend?.status==='down')out.push({key:'trend',tone:'warning',title:'Продажи падают',text:`${trendSigned(trend.change)} за ${HALF} недели к ${HALF} предыдущим: ${number(trend.before)} → ${number(trend.after)} шт.${trendNote(trend)?' '+trendNote(trend)+'.':''}`,href:'/sales/trends'});
+ if(ozon&&(ozon.band==='slow'||ozon.band==='stuck'))out.push({key:'ozon-slow',tone:'warning',title:'Медленный запас на Ozon',text:`${number(ozon.available)} шт. на складах Ozon, ${lasts(ozon)} при нынешних продажах — подумайте об акции и не довозите.`,href:`/products/${id}/stock`});
+ if(trend?.status==='stopped')out.push({key:'trend',tone:'error',title:'Перестал продаваться',text:`За ${HALF} недели до — ${number(trend.before)} шт., последние 2 недели продаж нет. ${trendNote(trend)}.`,href:`/products/${id}/sales`});
+ else if(trend?.status==='down')out.push({key:'trend',tone:'warning',title:'Продажи падают',text:`${trendSigned(trend.change)} за ${HALF} недели к ${HALF} предыдущим: ${number(trend.before)} → ${number(trend.after)} шт.${trendNote(trend)?' '+trendNote(trend)+'.':''}`,href:`/products/${id}/sales`});
  else if(trend?.short)out.push({key:'trend',tone:'warning',title:'Растёт быстрее запаса',text:`${trendSigned(trend.change)} за ${HALF} недели к ${HALF} предыдущим. ${trendNote(trend)}.`,href:`/products/${id}/stock`});
  const hurt=(moves??[]).find(m=>m.verdict==='worse'&&m.price_change>0&&!unseen(m));
  if(hurt)out.push({key:'price',tone:'warning',title:`Подорожание на ${hurt.channel} не окупилось`,text:story(hurt),href:`/products/${id}/sales`});
  for(const f of funnel?.flags??[])out.push({key:'funnel'+f,tone:'warning',title:'WB: '+FLAG[f].name.toLowerCase(),text:FLAG[f].why,href:`/products/${id}/sales`});
  if(funnel&&funnel.causes.length)out.push({key:'funnel-week',tone:'warning',title:'WB: хуже прошлой недели',text:funnel.causes.join('; ')+'.',href:`/products/${id}/sales`});
  const lag=channel?.channels.find(c=>c.provider===channel.lag)?.name;
- if(channel&&lag&&(channel.status==='no_card'||channel.status==='no_stock'||channel.status==='weaker'))out.push({key:'channels',tone:channel.status==='weaker'?'info':'warning',title:channel.status==='no_card'?`Нет карточки на ${lag}`:channel.status==='no_stock'?`Нет запаса на складах ${lag}`:`На ${lag} продаётся хуже`,text:channelNote(channel)+'.',href:'/sales/channels'});
- if(abc&&!out.length)out.push({key:'grade',tone:'success',title:`Группа ${abc.grade}${abc.xyz?abc.xyz:''}`,text:`${abc.share.replace('.',',')} % выручки за 90 дней${abc.xyz?`, спрос ${DEMAND[abc.xyz]}`:''}. Явных проблем в продажах и запасе нет.`,href:'/sales/abc'});
- if(trend?.status==='up'&&!trend.short)out.push({key:'trend',tone:'success',title:'Продажи растут',text:`${trendSigned(trend.change)} за ${HALF} недели к ${HALF} предыдущим: ${number(trend.before)} → ${number(trend.after)} шт.`,href:'/sales/trends'});
+ if(channel&&lag&&(channel.status==='no_card'||channel.status==='no_stock'||channel.status==='weaker'))out.push({key:'channels',tone:channel.status==='weaker'?'info':'warning',title:channel.status==='no_card'?`Нет карточки на ${lag}`:channel.status==='no_stock'?`Нет запаса на складах ${lag}`:`На ${lag} продаётся хуже`,text:channelNote(channel)+'.',href:`/products/${id}/channels`});
+ if(abc&&!out.length)out.push({key:'grade',tone:'success',title:`Группа ${abc.grade}${abc.xyz?abc.xyz:''}`,text:`${abc.share.replace('.',',')} % выручки за 90 дней${abc.xyz?`, спрос ${DEMAND[abc.xyz]}`:''}. Явных проблем в продажах и запасе нет.`,href:`/products/${id}/sales`});
+ if(trend?.status==='up'&&!trend.short)out.push({key:'trend',tone:'success',title:'Продажи растут',text:`${trendSigned(trend.change)} за ${HALF} недели к ${HALF} предыдущим: ${number(trend.before)} → ${number(trend.after)} шт.`,href:`/products/${id}/sales`});
  // A saving, not a problem: after the grade line, so a product with no problems still says so.
- if(fees&&Number(fees.fbs_diff)>=FBS_GAP)out.push({key:'ozon-fbs',tone:'neutral',title:'Ozon: со своего склада дороже',text:`Логистика ${schemeNote(fees)} за шт. — за ${FEE_DAYS} дней ${money(fees.fbs_extra)} лишних удержаний Ozon при доставке со своего склада.`,href:'/finance/ozon-fees'});
+ if(fees&&Number(fees.fbs_diff)>=FBS_GAP)out.push({key:'ozon-fbs',tone:'neutral',title:'Ozon: со своего склада дороже',text:`Логистика ${schemeNote(fees)} за шт. — за ${FEE_DAYS} дней ${money(fees.fbs_extra)} лишних удержаний Ozon при доставке со своего склада.`,href:`/products/${id}/economics`});
  return out;}
 /** The product's pressing points on its overview tab. */
 export function ProductFocus({id}:{id:string}){const user=useSession(),can=(p:string)=>user.permissions.includes(p);
@@ -54,11 +54,11 @@ export function ProductFocus({id}:{id:string}){const user=useSession(),can=(p:st
  const fees=useQuery({queryKey:['finance-ozon-fees'],queryFn:()=>api<OzonFees>('/v2/finance/ozon-fees'),enabled:can('finance.read')});
  const trends=useQuery({queryKey:['sales-trends'],queryFn:()=>api<Trends>('/v2/sales/trends'),enabled:can('sales.read')});
  const channels=useQuery({queryKey:['sales-channels'],queryFn:()=>api<Channels>('/v2/sales/channels'),enabled:can('sales.read')});
- const queries=[abc,stuck,wb,moves,funnel,turnover,fees,trends,channels].filter(q=>q.fetchStatus!=='idle'||q.data);
+ const queries=[abc,stuck,wb,moves,funnel,turnover,fees,trends,channels].filter(q=>q.fetchStatus!=='idle'||q.data||q.isError);
  if(!queries.length)return null;
- const points=focus(id,{abc:abc.data?.items.find(i=>i.id===id),stuck:stuck.data?.items.find(i=>i.id===id),wb:wb.data?.items.filter(i=>i.id===id),moves:moves.data?.items,funnel:funnel.data?.items.find(i=>i.id===id),ozon:turnover.data?.items.find(i=>i.id===id&&i.provider==='ozon'),fees:fees.data?.items.find(i=>i.id===id),trend:trends.data?.items.find(i=>i.id===id),channel:channels.data?.items.find(i=>i.id===id)});
- const loading=queries.some(q=>q.isPending);
+ const points=focus(id,{abc:abc.data?.items.find(i=>i.id===id),stuck:stuck.data?.items.find(i=>i.id===id),wb:wb.data?.items.filter(i=>i.id===id),moves:moves.data?.items.filter(item=>item.id===id),funnel:funnel.data?.items.find(i=>i.id===id),ozon:turnover.data?.items.find(i=>i.id===id&&i.provider==='ozon'),fees:fees.data?.items.find(i=>i.id===id),trend:trends.data?.items.find(i=>i.id===id),channel:channels.data?.items.find(i=>i.id===id)});
+ const loading=queries.some(q=>q.isPending),failed=queries.some(q=>q.isError);
  return <section className="fat-panel"><h2>Что важно по товару</h2>
-  {points.length?<ul className="fat-list fat-compact">{points.map(p=><li key={p.key}><span><Badge tone={p.tone}>{p.title}</Badge></span><small>{p.text} <Link className="fat-link" href={p.href}>Подробнее</Link></small></li>)}</ul>
-   :loading?null:<p className="fat-muted">Явных проблем в продажах и запасе нет.</p>}
-  {loading&&<Skeleton/>}</section>;}
+  {loading?<Skeleton/>:points.length?<ul className="fat-list fat-compact">{points.map(p=><li key={p.key}><span><Badge tone={p.tone}>{p.title}</Badge></span><small>{p.text} <Link className="fat-link" href={p.href}>Подробнее</Link></small></li>)}</ul>
+   :<p className="fat-muted">{failed?'Часть проверок не загрузилась. Обновите страницу, чтобы проверить товар.':'Явных проблем в продажах и запасе нет.'}</p>}
+</section>;}

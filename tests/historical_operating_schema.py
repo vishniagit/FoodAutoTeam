@@ -10,6 +10,9 @@ POST_V60_TABLES = {
     'marketplace_sync_pages', 'marketplace_offers', 'marketplace_facts',
     'marketplace_expense_imports',
     'warehouse_stock_snapshots', 'warehouse_stock_rows', 'integration_keys',
+    'discovery_policies', 'discovery_searches', 'discovery_candidates',
+    'saved_discoveries', 'manufacturer_profiles', 'development_dossiers',
+    'lifecycle_policies', 'lifecycle_cases', 'b2b_product_tracks', 'b2b_product_evidence',
 }
 
 

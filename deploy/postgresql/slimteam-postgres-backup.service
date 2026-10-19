@@ -1,0 +1,14 @@
+[Unit]
+Description=Foodautoteam PostgreSQL verified archive
+After=foodautoteam-postgresql.service
+Requires=foodautoteam-postgresql.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/vishnia/Foodautoteam
+EnvironmentFile=/home/vishnia/Foodautoteam/.env.database
+ExecStart=/home/vishnia/Foodautoteam/.venv/bin/python -m scripts.backup_postgres
+TimeoutStartSec=660
+UMask=0077
+Nice=10
+

@@ -5,14 +5,14 @@ import {Tasks} from '../features/tasks/Tasks';
 import {api} from '../lib/api';
 const nav=vi.hoisted(()=>({query:'view=open',push:vi.fn()}));
 const session=vi.hoisted(()=>({roles:['head'],permissions:['tasks.read','tasks.write']}));
-vi.mock('next/navigation',()=>({useRouter:()=>({push:nav.push}),useSearchParams:()=>new URLSearchParams(nav.query)}));
+vi.mock('next/navigation',()=>({useRouter:()=>({push:nav.push,replace:nav.push}),useSearchParams:()=>new URLSearchParams(nav.query)}));
 vi.mock('../features/workspace/AppShell',()=>({useSession:()=>session}));
 vi.mock('../lib/api',()=>({api:vi.fn()}));
 const first={id:'t1',title:'Проверить остатки',status:'open',status_name:'Открыта',priority:'normal',role:'buyer',role_name:'Закупщик',source:'manual',source_name:'Вручную',automatic:false,due_at:'2026-10-13T12:00:00Z',created_at:'2026-10-10T09:00:00Z',bucket:'overdue',overdue_days:1,product:null,href:null,link_label:null,assignee_name:'Анна',version:7,can_update:true,next:'in_progress'};
 const second={...first,id:'t2',title:'Ответить поставщику',due_at:'2026-10-20T12:00:00Z',bucket:'later',priority:'high',version:4};
 const queue={items:[first,second],closed:false,more:false,closed_days:30,buckets:{overdue:1,today:0,week:0,later:1},roles:[],sources:[]};
 function mount(){const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});const tree=()=> <QueryClientProvider client={client}><Tasks/></QueryClientProvider>;const result=render(tree());return {...result,refresh:()=>result.rerender(tree())};}
-beforeEach(()=>{nav.query='view=open';nav.push.mockReset().mockImplementation((url:string)=>{nav.query=url.split('?')[1]??'';});session.permissions=['tasks.read','tasks.write'];vi.mocked(api).mockReset().mockImplementation(async(path)=>{if(path==='/v2/tasks')return queue;if(path==='/v2/tasks/t1')return {...first,context:{facts:[{label:'Остаток',value:'3 шт.'}],quote:null,title:null,lines:[]}};return {};});});
+beforeEach(()=>{nav.query='view=open&layout=list';nav.push.mockReset().mockImplementation((url:string)=>{nav.query=url.split('?')[1]??'';});session.permissions=['tasks.read','tasks.write'];vi.mocked(api).mockReset().mockImplementation(async(path)=>{if(String(path).split('?')[0]==='/v2/tasks')return queue;if(path==='/v2/tasks/t1')return {...first,context:{facts:[{label:'Остаток',value:'3 шт.'}],quote:null,title:null,lines:[]}};return {};});});
 it('loads context only when expanded and preserves selection between cards and list',async()=>{
  mount();const region=await screen.findByRole('region',{name:'Очередь задач'});
  expect(vi.mocked(api)).not.toHaveBeenCalledWith('/v2/tasks/t1');
@@ -33,7 +33,7 @@ it('filters status, searches assignees and sorts priority through URL state',asy
  expect(screen.getByText('Задач с такими условиями нет')).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Сбросить фильтры'}));view.refresh();
  fireEvent.change(screen.getByLabelText('Поиск'),{target:{value:'Анна'}});fireEvent.keyDown(screen.getByLabelText('Поиск'),{key:'Enter'});view.refresh();
- expect(screen.getByText('Найдено: 2')).toBeTruthy();
+ expect(await screen.findByText(/^Найдено: 2/)).toBeTruthy();
 });
 it('locks bulk changes, submits versions and reports partial failure',async()=>{
  let release!:()=>void;const pending=new Promise<void>(resolve=>{release=resolve;});
@@ -54,11 +54,11 @@ it('provides a useful exit from an empty closed queue and clears closed-only sta
  await screen.findByText('Задач с такими условиями нет');fireEvent.click(screen.getByRole('button',{name:'Все открытые задачи'}));
  expect(nav.push).toHaveBeenLastCalledWith('/tasks?view=open');view.refresh();expect(((await screen.findByLabelText('Статус')) as HTMLSelectElement).value).toBe('');
 });
-it('opens the full board and searches immediately across statuses and assignees',async()=>{
+it('defaults to kanban, switches to list and back and searches immediately across statuses and assignees',async()=>{
  nav.query='';const progress={...second,id:'t3',title:'Согласовать дизайн',status:'in_progress',status_name:'В работе',assignee_name:'Мария',next:'waiting'};
  vi.mocked(api).mockResolvedValue({...queue,items:[first,second,progress]});mount();
  const region=await screen.findByRole('region',{name:'Очередь задач'});
- expect(region.getAttribute('data-layout')).toBe('board');expect(within(region).getAllByRole('listitem')).toHaveLength(3);
+ expect(region.getAttribute('data-layout')).toBe('board');fireEvent.click(screen.getByRole('button',{name:'Список'}));expect(region.getAttribute('data-layout')).toBe('list');fireEvent.click(screen.getByRole('button',{name:'Доска'}));expect(region.getAttribute('data-layout')).toBe('board');expect(within(region).getAllByRole('listitem')).toHaveLength(3);
  expect(within(within(region).getByRole('region',{name:'В работе'})).getByText('Согласовать дизайн')).toBeTruthy();
  fireEvent.change(screen.getByLabelText('Поиск'),{target:{value:'Мария'}});expect(within(region).getAllByRole('listitem')).toHaveLength(1);expect(within(region).queryByText('Проверить остатки')).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Очистить поиск: Поиск'}));expect(within(region).getAllByRole('listitem')).toHaveLength(3);
@@ -80,8 +80,53 @@ it('shows exact dates, ownership and checklist progress without loading each tas
 });
 it('keeps later workflow columns visible when the first fifty tasks are open',async()=>{
  const items=[...Array.from({length:55},(_,i)=>({...first,id:'open-'+i,title:'Проверка '+i})),{...second,id:'progress',status:'in_progress',title:'Задача в работе',status_name:'В работе'}];
- vi.mocked(api).mockResolvedValue({...queue,items});mount();const region=await screen.findByRole('region',{name:'Очередь задач'});
+ vi.mocked(api).mockResolvedValue({...queue,items});mount();const region=await screen.findByRole('region',{name:'Очередь задач'});fireEvent.click(screen.getByRole('button',{name:'Доска'}));
  expect(within(within(region).getByRole('region',{name:'В работе'})).getByText('Задача в работе')).toBeTruthy();
  expect(within(region).getAllByRole('listitem')).toHaveLength(51);
  fireEvent.click(screen.getByRole('button',{name:'Показать ещё задачи · осталось 5'}));expect(within(region).getAllByRole('listitem')).toHaveLength(56);
+});
+
+it('drags an editable card only to an allowed column and saves its current version',async()=>{
+ nav.query='';let items=[first,second];vi.mocked(api).mockImplementation(async(path,method)=>{if(method==='PATCH'){items=items.map(t=>t.id==='t1'?{...t,status:'in_progress',status_name:'В работе',version:8}:t);return {};}return {...queue,items};});
+ mount();const board=await screen.findByRole('region',{name:'Доска по статусам'});const card=within(board).getByText(first.title).closest('li')!;
+ expect(card.getAttribute('draggable')).toBe('true');
+ const dataTransfer={setData:vi.fn(),getData:()=>first.id,effectAllowed:'',dropEffect:''};fireEvent.dragStart(card,{dataTransfer});
+ const target=within(board).getByRole('region',{name:'В работе'});expect(target.getAttribute('data-drop-allowed')).toBe('true');
+ const waiting=within(board).getByRole('region',{name:'На согласовании'});expect(waiting.getAttribute('data-drop-allowed')).toBe('false');fireEvent.drop(waiting,{dataTransfer});expect(vi.mocked(api).mock.calls.filter(c=>c[1]==='PATCH')).toHaveLength(0);
+ fireEvent.dragStart(card,{dataTransfer});fireEvent.dragOver(target,{dataTransfer});fireEvent.drop(target,{dataTransfer});
+ await waitFor(()=>expect(vi.mocked(api)).toHaveBeenCalledWith('/tasks/t1','PATCH',{version:7,status:'in_progress'}));
+ await waitFor(()=>expect(within(target).getByText(first.title)).toBeTruthy());expect(within(board).getByRole('region',{name:'К выполнению'}).textContent).not.toContain(first.title);
+});
+it('supports keyboard and mobile status selection and protects approval permission',async()=>{
+ nav.query='';const waiting={...first,status:'waiting',status_name:'На согласовании',next:null};vi.mocked(api).mockResolvedValue({...queue,items:[waiting]});mount();
+ const select=await screen.findByRole('combobox',{name:'Переместить: '+first.title});expect(within(select).queryByRole('option',{name:'Завершена'})).toBeNull();
+ expect(within(select).getByRole('option',{name:'В работе'})).toBeTruthy();fireEvent.change(select,{target:{value:'in_progress'}});
+ await waitFor(()=>expect(vi.mocked(api)).toHaveBeenCalledWith('/tasks/t1','PATCH',{version:7,status:'in_progress'}));
+});
+it('does not enable dragging or status selection for read-only users',async()=>{
+ nav.query='';session.permissions=['tasks.read'];mount();const board=await screen.findByRole('region',{name:'Доска по статусам'});expect(within(board).getByText(first.title).closest('li')?.getAttribute('draggable')).toBe('false');expect(within(board).queryByRole('combobox')).toBeNull();
+});
+it('keeps the card in place and shows the server error after a rejected move',async()=>{
+ nav.query='';vi.mocked(api).mockImplementation(async(path,method)=>{if(method==='PATCH')throw new Error('Задача изменилась. Обновите страницу');return queue;});mount();
+ const select=await screen.findByRole('combobox',{name:'Переместить: '+first.title});fireEvent.change(select,{target:{value:'in_progress'}});
+ await screen.findByText('Задача изменилась. Обновите страницу');expect(within(screen.getByRole('region',{name:'К выполнению'})).getByText(first.title)).toBeTruthy();
+});
+it('loads completed cards into the final kanban column',async()=>{
+ nav.query='';const done={...second,id:'done',title:'Готовая задача',status:'done',status_name:'Завершена',can_update:false,next:null};
+ vi.mocked(api).mockImplementation(async(path)=>String(path).includes('closed=true')?{...queue,items:[done],closed:true}:queue);mount();
+ await screen.findByText('Готовая задача');expect(within(screen.getByRole('region',{name:'Завершена'})).getByText('Готовая задача')).toBeTruthy();
+});
+it('waits for refreshed columns before allowing another move',async()=>{
+ nav.query='';let patched=false;let release!:()=>void;const refreshed=new Promise<void>(resolve=>{release=resolve;});
+ vi.mocked(api).mockImplementation(async(path,method)=>{if(method==='PATCH'){patched=true;return {};}if(String(path).includes('closed=true'))return {...queue,items:[]};if(patched){await refreshed;return {...queue,items:[{...first,status:'in_progress',status_name:'В работе',version:8}]};}return {...queue,items:[first]};});
+ mount();const select=await screen.findByRole('combobox',{name:'Переместить: '+first.title});fireEvent.change(select,{target:{value:'in_progress'}});
+ await waitFor(()=>expect(patched).toBe(true));expect((select as HTMLSelectElement).disabled).toBe(true);release();
+ await waitFor(()=>expect((screen.getByRole('combobox',{name:'Переместить: '+first.title}) as HTMLSelectElement).disabled).toBe(false));
+ expect(within(screen.getByRole('region',{name:'В работе'})).getByText(first.title)).toBeTruthy();
+});
+
+it('synchronizes live search to the address before another workspace tab is clicked',async()=>{
+ nav.query='scope=team&layout=list&view=open';mount();await screen.findByRole('region',{name:'Очередь задач'});
+ fireEvent.change(screen.getByLabelText('Поиск'),{target:{value:'проверить остатки'}});
+ const url=new URL(window.location.href);expect(url.pathname).toBe('/tasks');expect(url.searchParams.get('q')).toBe('проверить остатки');expect(url.searchParams.get('scope')).toBe('team');expect(url.searchParams.get('layout')).toBe('list');
 });

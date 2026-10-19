@@ -1,5 +1,5 @@
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:4px 0 12px;}
-.tiles article{background:var(--fat-panel);border:1px solid var(--fat-border);border-radius:14px;padding:12px 16px;display:grid;gap:2px;}
+.tiles article{background:var(--fat-panel);border:1px solid var(--fat-border);border-radius:var(--ui-radius);padding:12px 16px;display:grid;gap:2px;}
 .tiles span{font-size:12px;color:var(--fat-muted);}
 .tiles strong{font-size:20px;}
 .tiles article[data-bad=true]{border-color:#e7b4ad;background:#fdf3f1;}

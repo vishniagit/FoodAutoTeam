@@ -1,0 +1,15 @@
+import {act,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import {beforeEach,expect,it,vi} from 'vitest';
+import {Samples} from '../features/products/Samples';
+import {api} from '../lib/api';
+const nav=vi.hoisted(()=>({sku:'sku-a'}));
+vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams({sku:nav.sku}),usePathname:()=>'/products/samples',useRouter:()=>({push:vi.fn()})}));
+vi.mock('../features/workspace/AppShell',()=>({useSession:()=>({roles:['head'],permissions:['samples.read','samples.write'],role_names:{head:'Руководитель'}})}));
+vi.mock('../features/products/ProductScope',()=>({ProductScope:({sku}:{sku:string})=><p>Товар {sku}</p>}));
+
+vi.mock('../lib/api',()=>({api:vi.fn()}));
+function data(sku:string){return {items:[],products:[{id:sku,name:'Продукт '+sku,code:sku}],suppliers:[{id:'supplier-a',name:'Поставщик'}],product:{id:sku,name:'Продукт '+sku,code:sku},can:{request:true,decide:true}}}
+beforeEach(()=>{nav.sku='sku-a';vi.mocked(api).mockReset();vi.mocked(api).mockImplementation(async path=>data(new URL('https://test.invalid'+path).searchParams.get('sku_id')??'sku-a'))});
+it('remounts the open sample request when the selected SKU changes',async()=>{const client=new QueryClient({defaultOptions:{queries:{retry:false}}});const tree=render(<QueryClientProvider client={client}><Samples/></QueryClientProvider>);fireEvent.click(await screen.findByRole('button',{name:'Запросить образец'}));const d=screen.getByRole('dialog');fireEvent.change(within(d).getByLabelText('Комментарий для закупщика'),{target:{value:'Условия только для A'}});nav.sku='sku-b';tree.rerender(<QueryClientProvider client={client}><Samples/></QueryClientProvider>);await screen.findByText('Товар sku-b');expect(screen.queryByRole('dialog')).toBeNull();await waitFor(()=>expect((screen.getByRole('button',{name:'Запросить образец'}) as HTMLButtonElement).disabled).toBe(false));fireEvent.click(screen.getByRole('button',{name:'Запросить образец'}));const next=screen.getByRole('dialog');expect(within(next).getByText('Товар: Продукт sku-b')).toBeTruthy();expect((within(next).getByLabelText('Комментарий для закупщика') as HTMLTextAreaElement).value).toBe('');expect(vi.mocked(api).mock.calls.every(c=>!c[1]||c[1]==='GET')).toBe(true)});
+it('does not reopen the old sample form after a late response',async()=>{let release!:(value:unknown)=>void;vi.mocked(api).mockImplementation(async path=>path.includes('sku_id=sku-a')?new Promise(resolve=>{release=resolve}):data('sku-b'));const client=new QueryClient({defaultOptions:{queries:{retry:false}}});const tree=render(<QueryClientProvider client={client}><Samples/></QueryClientProvider>);nav.sku='sku-b';tree.rerender(<QueryClientProvider client={client}><Samples/></QueryClientProvider>);await screen.findByText('Товар sku-b');await act(async()=>release(data('sku-a')));await screen.findByRole('button',{name:'Запросить образец'});expect(screen.queryByRole('dialog')).toBeNull();expect(screen.queryByText('Товар sku-a')).toBeNull()});

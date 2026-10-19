@@ -101,12 +101,12 @@ function ProductSchedules({id}:{id:string}){const query=useQuery({queryKey:['pro
  const items=query.data?.items??[];if(!items.length)return null;
  return <p className="fat-muted" style={{margin:'8px 0 0'}}>Повторяется: {items.map((s,i)=><span key={s.id}>{i>0&&'; '}{s.title} — {s.active?s.described:'остановлено'}, {s.role_name.toLowerCase()}</span>)} · <Link className="fat-link" href="/tasks/recurring">Все повторяющиеся</Link></p>;}
 // Data a person still has to fill in, and the tab where it is filled.
-function ProductGaps({p}:{p:Product}){const gaps=(p.attention??[]).filter(a=>a.key==='data'||a.key==='cost');if(!gaps.length)return null;
+function ProductGaps({p}:{p:Product}){const user=useSession();const gaps=(p.attention??[]).filter(a=>a.key==='data'||a.key==='cost');if(!gaps.length)return null;
  const data=gaps.find(a=>a.key==='data'),cost=gaps.some(a=>a.key==='cost'),base='/products/'+p.id;
  return <section className="fat-panel"><h2>Что заполнить</h2><ul className="fat-list">
-  {['штрихкод','категория','бренд'].some(f=>data?.detail?.includes(f))&&<li><Link className="fat-link" href="/products/fill">{[data?.detail?.includes('штрихкод')&&'Штрихкод (EAN)',data?.detail?.includes('категория')&&'категория',data?.detail?.includes('бренд')&&'бренд'].filter(Boolean).join(', ').replace(/^./,c=>c.toUpperCase())}</Link><small>заполнить с подсказками — вместе с другими товарами</small></li>}
+  {['штрихкод','категория','бренд'].some(f=>data?.detail?.includes(f))&&<li><Link className="fat-link" href={base+'/data'}>{[data?.detail?.includes('штрихкод')&&'Штрихкод (EAN)',data?.detail?.includes('категория')&&'категория',data?.detail?.includes('бренд')&&'бренд'].filter(Boolean).join(', ').replace(/^./,c=>c.toUpperCase())}</Link><small>заполнить данные этого товара</small></li>}
   {data?.detail?.includes('упаковка')&&<li><Link className="fat-link" href={base+'/channels'}>Сколько штук в карточке площадки</Link><small>без этого закупка не пересчитает продажи в штуки товара</small></li>}
-  {cost&&<li><Link className="fat-link" href="/products/costs">Себестоимость единицы</Link><small>без неё нет прибыли по товару</small></li>}
+  {cost&&user.permissions.includes('finance.read')&&<li><Link className="fat-link" href={base+'/economics'}>Себестоимость единицы</Link><small>без неё нет прибыли по товару</small></li>}
  </ul></section>;}
 export function ProductOverview({p}:{p:Product}){const user=useSession();const reviews=user.permissions.includes('reviews.read');
  const sales=useQuery({queryKey:['product-tab',p.id,'sales-weeks'],queryFn:()=>api<{weeks:Week[]}>('/v2/products/'+p.id+'/sales')});

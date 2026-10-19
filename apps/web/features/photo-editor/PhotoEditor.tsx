@@ -2,12 +2,13 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import {usePathname} from 'next/navigation';
+import {useSearchParams} from 'next/navigation';
+import {selectedProduct,scopedHref} from '../../lib/productContext';
+import {ProductScope} from '../products/ProductScope';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {ImagePlus,Maximize2,Download,Check,ArrowUpRight,SlidersHorizontal,ArrowLeft,FolderOpen,X,PanelRight} from 'lucide-react';
 import {useSession} from '../workspace/AppShell';
-import {EntityHeader,Tabs,Button} from '../../ui';
-import {routes,allowed} from '../../lib/nav';
+import {EntityHeader,Button} from '../../ui';
 import {api} from '../../lib/api';
 import type {CatalogOption} from '../../components/PagedCatalogPicker';
 import type {PhotoSelection} from './SourcePhotoPicker';
@@ -17,17 +18,17 @@ import styles from './PhotoEditor.module.css';
 type Asset={id:string;sku_id:string;name:string;image_url:string;rights?:string;width:number;height:number};
 type AssetPage={items:Asset[];has_more:boolean;next_cursor:string|null};
 type Photo=Awaited<ReturnType<typeof normalizePhoto>>&{name:string};
-export function PhotoEditor(){const user=useSession();return <EditorSession key={JSON.stringify(user)}/>;}
+export function PhotoEditor(){const user=useSession(),params=useSearchParams();return <EditorSession key={JSON.stringify(user)+'|'+(selectedProduct(params)??'choose')}/>;}
 function EditorSession(){
- const user=useSession(),path=usePathname(),writable=user.permissions.includes('design.write');
+ const user=useSession(),params=useSearchParams(),selectedId=selectedProduct(params),writable=user.permissions.includes('design.write');
  const [sku,setSku]=useState<CatalogOption|null>(null),[page,setPage]=useState<AssetPage|null>(null),[cursor,setCursor]=useState<string|null>(null),[previous,setPrevious]=useState<(string|null)[]>([]),[revision,setRevision]=useState(0);
  const [source,setSource]=useState<Photo|null>(null),[result,setResult]=useState<Photo|null>(null),[documentId,setDocumentId]=useState(''),[ready,setReady]=useState(false),[delivered,setDelivered]=useState(false),[slow,setSlow]=useState(false);
- const [busy,setBusy]=useState(false),[error,setError]=useState(''),[libraryError,setLibraryError]=useState(''),[notice,setNotice]=useState(''),[name,setName]=useState(''),[rights,setRights]=useState(''),[saved,setSaved]=useState(false);
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[libraryError,setLibraryError]=useState(''),[notice,setNotice]=useState(''),[name,setName]=useState(''),[rights,setRights]=useState(''),[saved,setSaved]=useState(false),[savedAsset,setSavedAsset]=useState<string|null>(null);
  const [selection,setSelection]=useState<PhotoSelection|null>(null);
  const [panel,setPanel]=useState<'none'|'files'|'result'>('none');
  const frame=useRef<HTMLIFrameElement>(null),stage=useRef<HTMLDivElement>(null),viewport=useRef<HTMLDivElement>(null),drawer=useRef<HTMLDivElement>(null),epoch=useRef(0),active=useRef(true),pending=useRef(false),exportVersion=useRef(0);
  useEffect(()=>{if(source&&panel!=='none')drawer.current?.focus();},[source,panel]);
- const reset=useCallback(()=>{epoch.current++;exportVersion.current++;setSource(null);setResult(null);setReady(false);setDelivered(false);setSlow(false);setDocumentId('');setSaved(false);setError('');setNotice('');setName('');setRights('');setPanel('none');setSelection(null);},[]);
+ const reset=useCallback(()=>{epoch.current++;exportVersion.current++;setSource(null);setResult(null);setReady(false);setDelivered(false);setSlow(false);setDocumentId('');setSaved(false);setSavedAsset(null);setError('');setNotice('');setName('');setRights('');setPanel('none');setSelection(null);},[]);
  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
  useEffect(()=>{
   if(!source)return;
@@ -37,11 +38,11 @@ function EditorSession(){
   return()=>{window.removeEventListener('beforeunload',warn);document.removeEventListener('click',navigate,true);};
  },[source]);
  function close(){if(window.confirm('Закрыть редактор? Несохранённые изменения будут потеряны.'))reset();}
- function choose(value:CatalogOption|null){if(pending.current||source)return;reset();setSku(value);setPage(null);setCursor(null);setPrevious([]);setLibraryError('');const url=new URL(window.location.href);if(value)url.searchParams.set('designSku',value.id);else url.searchParams.delete('designSku');url.searchParams.delete('asset');window.history.replaceState(window.history.state,'',url.pathname+url.search);}
+ function choose(value:CatalogOption|null){if(pending.current||source)return;reset();setSku(value);setPage(null);setCursor(null);setPrevious([]);setLibraryError('');const url=new URL(window.location.href);if(value)url.searchParams.set('designSku',value.id);else url.searchParams.delete('designSku');url.searchParams.delete('asset');window.history.replaceState(null,'',url.pathname+url.search);}
  const openPhoto=useCallback(async(blob:Blob|Extract<PhotoSelection,{kind:'file'}>['photo'],title:string,basis='')=>{
   if(pending.current)return;
   pending.current=true;setBusy(true);setError('');const token=++epoch.current;
-  try{const photo='png' in blob?blob:await normalizePhoto(blob);if(!active.current||epoch.current!==token)return;setSource({...photo,name:title});setResult(null);setDocumentId(crypto.randomUUID());setReady(false);setDelivered(false);setSlow(false);setSaved(false);setPanel('none');setName((title.replace(/\.[^.]+$/,'')+' — редакция').slice(0,190));setRights(basis);setNotice('');}
+  try{const photo='png' in blob?blob:await normalizePhoto(blob);if(!active.current||epoch.current!==token)return;setSource({...photo,name:title});setResult(null);setDocumentId(crypto.randomUUID());setReady(false);setDelivered(false);setSlow(false);setSaved(false);setSavedAsset(null);setPanel('none');setName((title.replace(/\.[^.]+$/,'')+' — редакция').slice(0,190));setRights(basis);setNotice('');}
   catch(e){if(active.current&&epoch.current===token)setError(e instanceof Error?e.message:'Не удалось открыть изображение.');}
   finally{pending.current=false;if(active.current)setBusy(false);}
  },[]);
@@ -51,7 +52,7 @@ function EditorSession(){
   catch(e){if(active.current&&epoch.current===token)setError(e instanceof Error?e.message:'Не удалось загрузить фото.');}
   finally{pending.current=false;if(active.current)setBusy(false);}
  },[openPhoto]);
- useEffect(()=>{const params=new URLSearchParams(location.search),id=params.get('designSku'),assetId=params.get('asset');if(!id)return;let live=true;const token=epoch.current;const controller=new AbortController();
+ useEffect(()=>{const params=new URLSearchParams(location.search),id=selectedProduct(params),assetId=params.get('asset');if(!id)return;let live=true;const token=epoch.current;const controller=new AbortController();
   api<CatalogOption>('/catalog-options/'+encodeURIComponent(id),'GET',undefined,{signal:controller.signal,timeoutMs:15000}).then(async value=>{if(!live||epoch.current!==token)return;setSku(value);if(assetId){const asset=await api<Asset>('/design-read/assets/'+encodeURIComponent(assetId),'GET',undefined,{signal:controller.signal,timeoutMs:15000});if(!live||epoch.current!==token)return;if(asset.sku_id!==id)throw Error('Изображение относится к другому товару.');await openAsset(asset);}}).catch(e=>{if(live&&epoch.current===token)setError(e instanceof Error?e.message:'Товар недоступен.');});return()=>{live=false;controller.abort();};
  },[openAsset]);
  useEffect(()=>{if(!sku)return;let live=true;const params=new URLSearchParams({sku_id:sku.id,limit:'8'});if(cursor)params.set('cursor',cursor);api<AssetPage>('/design/assets-page?'+params,'GET',undefined,{timeoutMs:15000}).then(value=>{if(live){setPage(value);setLibraryError('');}}).catch(e=>{if(live)setLibraryError(e.message);});return()=>{live=false;};},[sku,cursor,revision]);
@@ -66,12 +67,12 @@ function EditorSession(){
    if(data.type==='export-error')setError(typeof data.message==='string'?data.message:'Не удалось получить экспорт.');
    if(data.type==='export'&&data.bytes instanceof ArrayBuffer&&data.bytes.byteLength<=32*1024*1024&&['image/png','image/jpeg','image/webp'].includes(data.mime)){
     const token=epoch.current,version=++exportVersion.current;
-    try{const photo=await normalizePhoto(new Blob([data.bytes],{type:data.mime}));if(!active.current||epoch.current!==token||exportVersion.current!==version)return;setResult({...photo,name:'Результат PhotoCraft'});setPanel('result');setSaved(false);setNotice('Экспорт получен. Проверьте результат и сохраните его в товар.');setError('');}catch(e){if(active.current&&epoch.current===token)setError(e instanceof Error?e.message:'Не удалось обработать экспорт.');}
+    try{const photo=await normalizePhoto(new Blob([data.bytes],{type:data.mime}));if(!active.current||epoch.current!==token||exportVersion.current!==version)return;setResult({...photo,name:'Результат PhotoCraft'});setPanel('result');setSaved(false);setSavedAsset(null);setNotice('Экспорт получен. Проверьте результат и сохраните его в товар.');setError('');}catch(e){if(active.current&&epoch.current===token)setError(e instanceof Error?e.message:'Не удалось обработать экспорт.');}
    }
   };window.addEventListener('message',receive);return()=>window.removeEventListener('message',receive);
  },[source,documentId]);
- async function uploadResult(file:File|null){if(!file||!source||pending.current)return;pending.current=true;setBusy(true);setError('');const token=epoch.current;const version=++exportVersion.current;try{const photo=await normalizePhoto(file);if(active.current&&epoch.current===token&&version===exportVersion.current){setResult({...photo,name:file.name});setSaved(false);setNotice('Результат загружен. Сохраните его в товар.');}}catch(e){if(active.current&&epoch.current===token)setError(e instanceof Error?e.message:'Не удалось загрузить результат.');}finally{pending.current=false;if(active.current)setBusy(false);}}
- async function save(){if(!sku||!result||!writable||pending.current||saved)return;pending.current=true;setBusy(true);setError('');const token=epoch.current,version=exportVersion.current;try{await api('/design/assets','POST',{sku_id:sku.id,name:name.trim(),rights:rights.trim(),png:result.png},{timeoutMs:60000});if(active.current&&epoch.current===token){if(version===exportVersion.current)setSaved(true);setRevision(v=>v+1);setCursor(null);setPrevious([]);setNotice('Новый вариант сохранён в библиотеке товара.');}}catch(e){if(active.current&&epoch.current===token)setError(e instanceof Error?e.message:'Не удалось сохранить.');}finally{pending.current=false;if(active.current)setBusy(false);}}
+ async function uploadResult(file:File|null){if(!file||!source||pending.current)return;pending.current=true;setBusy(true);setError('');const token=epoch.current;const version=++exportVersion.current;try{const photo=await normalizePhoto(file);if(active.current&&epoch.current===token&&version===exportVersion.current){setResult({...photo,name:file.name});setSaved(false);setSavedAsset(null);setNotice('Результат загружен. Сохраните его в товар.');}}catch(e){if(active.current&&epoch.current===token)setError(e instanceof Error?e.message:'Не удалось загрузить результат.');}finally{pending.current=false;if(active.current)setBusy(false);}}
+ async function save(){if(!sku||!result||!writable||pending.current||saved)return;pending.current=true;setBusy(true);setError('');const token=epoch.current,version=exportVersion.current;try{const asset=await api<{id:string}>('/design/assets','POST',{sku_id:sku.id,name:name.trim(),rights:rights.trim(),png:result.png},{timeoutMs:60000});if(active.current&&epoch.current===token){if(version===exportVersion.current){setSaved(true);setSavedAsset(asset.id??null);}setRevision(v=>v+1);setCursor(null);setPrevious([]);setNotice('Новый вариант сохранён в библиотеке товара.');}}catch(e){if(active.current&&epoch.current===token)setError(e instanceof Error?e.message:'Не удалось сохранить.');}finally{pending.current=false;if(active.current)setBusy(false);}}
  async function selectFile(file:File){
   if(!sku||pending.current||source)return false;pending.current=true;setBusy(true);setError('');const token=++epoch.current;
   try{const photo=await normalizePhoto(file);if(active.current&&epoch.current===token){setSelection({kind:'file',photo:{...photo,name:file.name}});return true;}return false;}
@@ -80,14 +81,14 @@ function EditorSession(){
  }
  function openSelection(){if(!selection||!sku||pending.current)return;if(selection.kind==='asset')void openAsset(selection.asset);else void openPhoto(selection.photo,selection.photo.name);}
  const workspace=<div ref={stage} className={styles.workspace} data-editing={!!source} data-panel={panel}>
-   <div className={styles.intro}><div><span className={styles.eyebrow}>Фото → правки → новая версия</span><h2>Доведите изображение до готовности</h2><p>Кадрирование, цвет, слои и текст — в одном рабочем пространстве.</p></div><Link className="fat-button fat-button-secondary" href={sku?'/products/cards?designSku='+encodeURIComponent(sku.id):'/products/cards'}>Создать с ИИ <ArrowUpRight size={15}/></Link></div>
+   <div className={styles.intro}><div><span className={styles.eyebrow}>Фото → правки → новая версия</span><h2>Доведите изображение до готовности</h2><p>Кадрирование, цвет, слои и текст — в одном рабочем пространстве.</p></div><Link className="fat-button fat-button-secondary" href={sku?scopedHref('/products/cards',sku.id,params):'/products/cards'}>Создать с ИИ <ArrowUpRight size={15}/></Link></div>
    {error&&<p className="fat-error" role="alert">{error}</p>}{notice&&<p className="fat-notice" role="status">{notice}</p>}
    <div className={styles.layout}>
     <aside className={styles.sidebar} aria-label={source?(panel==='files'?'Исходное изображение':'Результат и сохранение'):'Подготовка изображения'}>{source&&<div className={styles.drawerHeader} ref={drawer} tabIndex={-1}><strong>{panel==='files'?'Исходное изображение':'Результат и сохранение'}</strong><Button size="small" variant="ghost" aria-label="Закрыть боковую панель" onClick={()=>setPanel('none')}><X size={18}/></Button></div>}
      <section className={styles.panel}><h3>{sku?.name}</h3><p className={styles.muted}>{sku?.code}</p>{source&&<div className={styles.sourcePreview}><Image unoptimized src={source.png} alt="Исходное фото" width={280} height={220}/><strong>{source.name}</strong><span>{source.width} × {source.height} · исходник</span></div>}<p className={styles.muted}>Чтобы выбрать другое фото, вернитесь к товару. Текущие правки нужно сначала сохранить.</p><Button variant="secondary" disabled={busy} onClick={close}>Выбрать другое фото</Button></section>
      <section className={styles.panel}><span className={styles.step}>03 · Результат</span><h3>Сохранить в товар</h3>{result?<><Image className={styles.result} unoptimized src={result.png} alt="Результат редактирования" width={240} height={180}/><p className={styles.muted}>{result.width} × {result.height} · PNG</p></>:<p className={styles.muted}>В PhotoCraft выберите File → Export → Quick Export as PNG. Результат появится здесь.</p>}
       {source&&<label className={styles.fileButton}>Загрузить результат<input aria-label="Загрузить результат" type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{void uploadResult(e.target.files?.[0]??null);e.target.value='';}}/></label>}
-      {result&&<><label className={styles.field}>Название<input value={name} maxLength={200} disabled={busy} onChange={e=>setName(e.target.value)}/></label><label className={styles.field}>Права на изображение<textarea value={rights} maxLength={2000} disabled={busy} placeholder="Например: собственная фотография товара" onChange={e=>setRights(e.target.value)}/></label><Button disabled={!writable||busy||saved||name.trim().length<2||rights.trim().length<3} onClick={()=>void save()}>{saved?<Check size={16}/>:<Download size={16}/>} {saved?'Сохранено':busy?'Сохраняем…':'Сохранить новую версию'}</Button></>}
+      {result&&<><label className={styles.field}>Название<input value={name} maxLength={200} disabled={busy} onChange={e=>setName(e.target.value)}/></label><label className={styles.field}>Права на изображение<textarea value={rights} maxLength={2000} disabled={busy} placeholder="Например: собственная фотография товара" onChange={e=>setRights(e.target.value)}/></label><Button disabled={!writable||busy||saved||name.trim().length<2||rights.trim().length<3} onClick={()=>void save()}>{saved?<Check size={16}/>:<Download size={16}/>} {saved?'Сохранено':busy?'Сохраняем…':'Сохранить новую версию'}</Button>{saved&&savedAsset&&sku&&<Link className="fat-button fat-button-secondary" href={scopedHref('/products/designer',sku.id,params)+'&studio=sources&asset='+encodeURIComponent(savedAsset)}>Открыть в библиотеке товара</Link>}</>}
       <p className={styles.footnote}>{writable?'Исходник остаётся в библиотеке. Сохраняется отдельный PNG до 2000 × 2000.':'Для сохранения требуется право на изменение дизайна.'}</p>
      </section>
     </aside>
@@ -99,7 +100,7 @@ function EditorSession(){
   </div>;
  return <>
   <EntityHeader title="Изображения с ИИ" description="Создавайте картинки по описанию и изменяйте фотографии с помощью ИИ."/>
-  <Tabs active={path} items={routes.filter(item=>(item.href==='/products'||item.href.startsWith('/products/'))&&allowed(item,user.permissions))}/>
+  {selectedId&&<ProductScope sku={selectedId}/>}
   {source?<DialogPrimitive.Root open onOpenChange={value=>{if(!value)close();}}><DialogPrimitive.Portal><DialogPrimitive.Overlay className={styles.focusOverlay}/><DialogPrimitive.Content className={'fat '+styles.focusMode} aria-describedby={undefined} onEscapeKeyDown={event=>{event.preventDefault();setPanel('none');}}><DialogPrimitive.Title className="fat-sr">Редактор изображения · PhotoCraft</DialogPrimitive.Title>{workspace}</DialogPrimitive.Content></DialogPrimitive.Portal></DialogPrimitive.Root>:<>{error&&<p className="fat-error" role="alert">{error}</p>}{notice&&<p className="fat-notice" role="status">{notice}</p>}<PromptImageStudio writable={writable} onGenerated={asset=>{setSelection({kind:'asset',asset});setRevision(value=>value+1);setPage(null);setCursor(null);setPrevious([]);}} onOpenAsset={asset=>void openAsset(asset)} sku={sku} busy={busy} canChoose={user.permissions.includes('catalog.read')} page={page} libraryError={libraryError} selection={selection} onChoose={choose} onUpload={selectFile} onSelect={asset=>{if(!pending.current){setSelection({kind:'asset',asset});setError('');}}} onOpen={openSelection} onRefresh={()=>setRevision(value=>value+1)} canBack={previous.length>0} onBack={()=>{setPage(null);setCursor(previous.at(-1)??null);setPrevious(value=>value.slice(0,-1));}} onNext={()=>{if(page?.next_cursor){setPage(null);setPrevious(value=>[...value,cursor]);setCursor(page.next_cursor);}}}/></>}
  </>;
 }

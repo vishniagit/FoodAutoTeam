@@ -1,0 +1,16 @@
+import {salesHref} from './salesContext';
+import {routes} from './nav';
+import {catalogHref,scopedHref,selectedProduct} from './productContext';
+type Params={get:(key:string)=>string|null};
+/** The sidebar and page tabs carry exactly the same product and task context. */
+export function workspaceHref(target:string,path:string,params:Params){
+ const sales=salesHref(target,path,params);if(sales!==target)return sales;
+ if(target.startsWith('/tools/'))return target;
+ if(target.startsWith('/tasks?')){
+  const query=new URLSearchParams(target.split('?')[1]);
+  if(path==='/tasks')for(const key of ['view','q','role','source','status','sort','layout']){const value=params.get(key);if(value)query.set(key,value)}
+  return '/tasks?'+query;
+ }
+ const sku=selectedProduct(params)??(!routes.some(route=>route.href===path)?path.match(/^\/products\/([^/]+)/)?.[1]:undefined);
+ return sku?target==='/products'?catalogHref(params):scopedHref(target,sku,params):target;
+}

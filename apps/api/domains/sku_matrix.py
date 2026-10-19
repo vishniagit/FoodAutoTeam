@@ -7,7 +7,7 @@ from sqlalchemy.orm import load_only
 from sqlalchemy.exc import IntegrityError
 from ..models import SKU
 from ..workspace_models import ImportBatch, IntegrationAccount, ProductLink
-from ..security import db_session, require
+from ..security import db_session, require, permissions
 from ..services.audit import log
 from ..services.operations import emit
 from ..services.sku_matrix import digest, workbook, normalized_name
@@ -30,7 +30,7 @@ class Preview(BaseModel):
     xlsx_base64: str = Field(min_length=1, max_length=6990508)
     sheet_name: str = Field(min_length=1, max_length=200)
     header_row: StrictInt = Field(default=1, ge=1, le=1000)
-    mapping: dict[Literal['code', 'name', 'category', 'brand', 'ean', 'price', 'cost', 'stock'], str] = Field(max_length=8)
+    mapping: dict[str, str] = Field(max_length=40)
     links: list[LinkColumn] = Field(default_factory=list, max_length=10)
 
 
@@ -44,7 +44,7 @@ class Inspect(BaseModel):
 class Selection(BaseModel):
     model_config = ConfigDict(extra='forbid')
     row: StrictInt = Field(ge=1, le=100000)
-    mode: Literal['existing', 'create', 'skip']
+    mode: Literal['existing', 'create', 'skip', 'update']
     sku_id: str | None = Field(default=None, max_length=100)
     sku_version: StrictInt | None = Field(default=None, ge=1)
     reason: str = Field(min_length=3, max_length=2000)
@@ -59,8 +59,9 @@ class Apply(Preview):
 
 def read_sources(db, user, body, lock=False):
     def bounded(model, size):
-        columns = {SKU: (SKU.id, SKU.code, SKU.name, SKU.ean, SKU.brand, SKU.version),
+        columns = {SKU: (SKU.id, SKU.tenant_id, SKU.code, SKU.name, SKU.ean, SKU.brand, SKU.version, SKU.category, SKU.stock, SKU.channels, SKU.status),
                    ProductLink: (ProductLink.id, ProductLink.sku_id, ProductLink.system, ProductLink.account, ProductLink.external_id, ProductLink.status)}
+        if 'finance.read' in permissions(user): columns[SKU] += (SKU.price, SKU.cost)
         query = select(model).options(load_only(*columns[model], raiseload=True)).where(model.tenant_id == user['tenant_id']).order_by(model.id).limit(size + 1)
         if lock: query = query.with_for_update().execution_options(populate_existing=True)
         records = db.scalars(query).all()
@@ -88,12 +89,17 @@ def preview_data(db, user, body, lock=False):
     headers = {name: col for col, name in parsed['headers'].items()}
     if not {'code', 'ean', 'name'} & body.mapping.keys() or not set(body.mapping.values()) <= headers.keys():
         raise HTTPException(422, 'Укажите явные колонки сопоставления из заголовков листа')
+    from ..services.matrix_extended import EXTRA_FIELDS
+    if set(body.mapping) - ({'code','name','category','brand','ean','price','cost','stock'} | EXTRA_FIELDS):
+        raise HTTPException(422, 'Неизвестная колонка товара')
     if any(link.column not in headers for link in body.links) or len({(link.system, link.account_id) for link in body.links}) != len(body.links):
         raise HTTPException(422, 'Колонки связей должны существовать; один кабинет указывается один раз')
     skus, existing_links, accounts, catalog_hash = read_sources(db, user, body, lock)
     catalog_hash = digest({'sources': catalog_hash, 'source_sha256': parsed['source_sha256'],
         'sheet_name': body.sheet_name, 'header_row': body.header_row, 'mapping': body.mapping,
         'links': [column.model_dump() for column in body.links]})
+    from ..services.matrix_extended import source_hash
+    catalog_hash = source_hash(db, user, body, catalog_hash)
     codes = {sku.code: sku for sku in skus}; eans = {sku.ean: sku for sku in skus if sku.ean}
     names = {}
     for sku in skus: names.setdefault(normalized_name(sku.name), []).append(sku)
@@ -128,12 +134,16 @@ def preview_data(db, user, body, lock=False):
                                 'existing_sku_id': conflict.sku_id if conflict else None, 'status_on_create': 'suggested'})
         product = None; creation_errors = []
         try:
-            fields = {**facts, 'ean': facts.get('ean') or None, 'stock': facts.get('stock') or '0'}
+            fields = {**{k:v for k,v in facts.items() if k not in EXTRA_FIELDS}, 'ean': facts.get('ean') or None, 'stock': facts.get('stock') or '0'}
             for field in ('price', 'cost'):
                 if field in fields: fields[field] = fields[field].replace(',', '.')
             product = ProductInput.model_validate(fields)
         except ValidationError as error:
             creation_errors = [{'field': '.'.join(map(str, item['loc'])), 'message': item['msg']} for item in error.errors()]
+        from ..services.matrix_extended import validate_extras, changes
+        defects.extend(validate_extras(facts, user))
+        for candidate in candidates.values():
+            candidate['changes'] = changes(db, user, next(s for s in skus if s.id == candidate['sku_id']), facts)
         records.append({'row': number, 'facts': facts, 'candidates': list(candidates.values()), 'links': suggestions, 'defects': defects,
                         'new_product_errors': creation_errors, 'requires_manual_selection': True, 'product': product})
     return parsed, records, skus, existing_links, catalog_hash
@@ -172,6 +182,9 @@ def preview(body: Preview, response: Response, user=Depends(require('catalog.wri
 
 @router.post('/apply')
 def apply(body: Apply, user=Depends(require('catalog.write')), db=Depends(db_session)):
+    from ..services.matrix_extended import EXTRA_FIELDS, apply_rows
+    if set(body.mapping) & EXTRA_FIELDS or any(s.mode == 'update' for s in body.selections):
+        return apply_rows(body, user, db)
     from ..services.catalog_code_reservation import guard_codes,writer_lease
     writer_lease(db)
     request_hash = digest(body.model_dump())
@@ -235,3 +248,9 @@ def apply(body: Apply, user=Depends(require('catalog.write')), db=Depends(db_ses
     except (IntegrityError, ValidationError):
         db.rollback(); raise HTTPException(409, 'Связи/артикул/EAN изменились или невалидны; повторите предпросмотр') from None
     return {**result, 'unchanged': False}
+
+
+@router.get('/template')
+def template(user=Depends(require('catalog.write'))):
+    from ..services.product_template import workbook_bytes
+    return Response(workbook_bytes(), media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', headers={'Content-Disposition':'attachment; filename="products-template.xlsx"', 'Cache-Control':'no-store'})

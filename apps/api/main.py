@@ -21,6 +21,12 @@ from .services.audit import log
 from .services.task_transitions import record_created, change_status
 from .services.automation import run_rule
 from .database import migrate, require_current_schema
+from .domains.discovery import router as discovery_router
+from .domains.development import router as development_router
+from .domains.development import options_router as development_options_router
+from .domains.lifecycle import router as lifecycle_router
+from .domains.autopilot import router as autopilot_router
+from .domains.b2b import router as b2b_router
 from .domains.process_uat_workspace import router as process_uat_router
 from .domains.employee_options import router as employee_options_router
 from .domains.supplier_options import router as supplier_options_router
@@ -59,6 +65,7 @@ from .domains.payout_reconciliation import router as payout_reconciliation_route
 from .domains.sku_launch import router as sku_launch_router
 from .domains.supplier_sku_conditions import router as supplier_sku_conditions_router
 from .domains.finance_mapping import router as finance_mapping_router
+from .domains.finance_expenses import router as finance_expenses_router
 from .domains.buyer_conversations import router as buyer_conversations_router
 from .domains.shipment_plans import router as shipment_plans_router
 from .domains.personal_delivery import router as personal_delivery_router
@@ -150,6 +157,7 @@ def seed(db):
 @asynccontextmanager
 async def lifespan(app):
     app.state.request_body_limit = body_limit_from_env(os.environ)
+    app.state.document_upload_body_limit = body_limit_from_env({'API_MAX_REQUEST_BYTES':os.getenv('API_MAX_DOCUMENT_REQUEST_BYTES',str(28*1024*1024))})
     app.state.request_limiter = RequestLimiter(config_from_env(os.environ))
     app.state.request_metrics = RequestMetrics()
     app.state.request_metrics.register_routes(context.path for context in iter_route_contexts(app.routes))
@@ -189,6 +197,7 @@ app.include_router(payout_reconciliation_router)
 app.include_router(sku_launch_router)
 app.include_router(supplier_sku_conditions_router)
 app.include_router(finance_mapping_router)
+app.include_router(finance_expenses_router)
 app.include_router(buyer_conversations_router)
 app.include_router(shipment_plans_router)
 app.include_router(personal_delivery_router)
@@ -234,6 +243,9 @@ app.include_router(employees_page_router)
 app.include_router(marketplace_reports_router)
 app.include_router(marketplace_work_router)
 app.include_router(catalog_router)
+app.include_router(discovery_router)
+app.include_router(development_router)
+app.include_router(development_options_router)
 app.include_router(approvals_router)
 app.include_router(notifications_router)
 app.include_router(discussions_router)
@@ -501,3 +513,15 @@ def team(user=Depends(require('team.read')), db=Depends(db_session)):
     loads = dict(db.execute(select(Task.role, func.count(Task.id)).where(*task_predicates(user),
         Task.status.not_in(('done', 'cancelled'))).group_by(Task.role)).all())
     return [{'role': r, 'name': name, 'open_tasks': loads.get(r, 0)} for r, name in ROLES.items() if r not in ('admin', 'viewer')]
+
+from .domains.product_documents import router as product_documents_router
+app.include_router(product_documents_router)
+app.include_router(lifecycle_router)
+app.include_router(autopilot_router)
+app.include_router(b2b_router)
+
+from .domains.content_workspace import router as content_workspace_router
+app.include_router(content_workspace_router)
+
+from .domains.task_details import router as task_details_router
+app.include_router(task_details_router)

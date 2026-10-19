@@ -123,8 +123,7 @@ body {background:var(--ds-canvas);color:var(--ds-text);font-family:var(--font-wo
  .fat [data-ui=metrics]>:is(article,a) {border-radius:16px;}
 }
 /* Compact mode remains an explicit user preference. */
-.fat-shell[data-density=compact] .fat-panel:not(.fat-flush) {padding:18px;}
-@media(max-width:800px){.fat-shell[data-density=compact] .fat-panel:not(.fat-flush){padding:16px;}}
+
 @media(prefers-reduced-motion:reduce) {*,*::before,*::after {scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}}
 /* The retained workspace uses the same navigation and status vocabulary. */
 .shell .sidebar {background:var(--ds-nav);border-right:1px solid #ffffff08;color:var(--ds-nav-text);}
@@ -187,20 +186,21 @@ body {background:var(--ds-canvas);color:var(--ds-text);font-family:var(--font-wo
 .shell .sidebar .workspace-nav .workspace-nav-work {border-color:#ffffff10;}
 .shell .sidebar .brand-icon {color:#b8afff;}
 
-/* Stage 1 (2026-10): one KPI look, centred empty states, icon stars, upload buttons. */
-.fat .fat-kpi {--accent:var(--ds-brand);--tint:var(--ds-brand-soft);gap:12px;padding:22px;border-radius:var(--ds-radius-card);background:linear-gradient(145deg,var(--tint),var(--ds-surface) 62%);}
+/* Shared compact KPI, status icons and upload controls. */
+.fat .fat-kpi {--accent:var(--ds-brand);--tint:var(--ds-brand-soft);gap:8px;padding:14px;border-radius:var(--ui-radius,10px);background:var(--ds-surface);}
 .fat .fat-kpi[data-tone=blue] {--accent:var(--ds-info);--tint:var(--ds-info-soft);}
 .fat .fat-kpi[data-tone=mint] {--accent:var(--ds-success);--tint:var(--ds-success-soft);}
 .fat .fat-kpi[data-tone=amber] {--accent:var(--ds-warning);--tint:var(--ds-warning-soft);}
 .fat .fat-kpi[data-tone=rose] {--accent:var(--ds-danger);--tint:var(--ds-danger-soft);}
 .fat .fat-kpi[data-tone=slate] {--accent:var(--ds-muted);--tint:var(--ds-surface-soft);}
 .fat .fat-kpi>.fat-kpi-head {display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:1.4;color:var(--ds-muted);}
-.fat .fat-kpi-icon {display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;border:1px solid #ffffffa6;border-radius:12px;background:var(--tint);color:var(--accent);}
-.fat .fat-kpi>strong {font-size:27px;font-weight:650;letter-spacing:-.8px;}
-.fat .fat-kpi.fat-kpi-main {background:linear-gradient(135deg,var(--ds-brand-active),var(--ds-brand));color:#fff;}
+.fat .fat-kpi-icon {display:grid;place-items:center;flex-shrink:0;width:28px;height:28px;border:1px solid var(--ds-border);border-radius:8px;background:var(--tint);color:var(--accent);}
+.fat .fat-kpi>strong {font-size:24px;font-weight:650;letter-spacing:-.4px;}
+.fat .fat-kpi.fat-kpi-main {background:var(--ds-brand);color:#fff;}
 .fat .fat-kpi.fat-kpi-main>.fat-kpi-head,.fat .fat-kpi.fat-kpi-main small {color:#ffffffd9;}
 .fat .fat-kpi.fat-kpi-main .fat-kpi-icon {background:#ffffff22;border-color:#ffffff33;color:#fff;}
-@media(max-width:800px) {.fat .fat-kpi {padding:18px;gap:10px;}.fat .fat-kpi>strong {font-size:24px;}.fat .fat-kpi-icon {width:32px;height:32px;border-radius:10px;}}
+@media(max-width:800px) {.fat .fat-kpi {padding:12px;gap:8px;}.fat .fat-kpi>strong {font-size:22px;}.fat .fat-kpi-icon {width:28px;height:28px;}}
+.fat .fat-kpi>strong[data-text=true] {font-size:16px;}
 .fat .fat-empty {display:grid;justify-items:center;text-align:center;}
 .fat .fat-empty>p {max-width:540px;margin:8px auto 0;text-align:center;}
 .fat .fat-todo li>div {min-width:0;}

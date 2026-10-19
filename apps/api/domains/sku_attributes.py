@@ -1,4 +1,5 @@
 """Future manual annotation routes, unmounted and no shared metadata registration."""
+from pydantic import BaseModel, Field
 from fastapi import APIRouter,Depends,HTTPException,Query,Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -60,6 +61,31 @@ def history(sku_id:str,key:str,response:Response,limit:int=Query(25,ge=1,le=100)
 def attribute(sku_id:str,key:str,response:Response,user=Depends(require('catalog.read')),db=Depends(db_session)):
     service.definition(key);sku=service.owned_sku(db,user,sku_id);response.headers['Cache-Control']='no-store'
     return current(service.row(db,user,sku_id,key),sku,user,key)
+
+class BatchEntry(service.Input):
+    key: str
+
+
+class BatchInput(BaseModel):
+    items: list[BatchEntry] = Field(min_length=1, max_length=7)
+
+
+@router.put('/{sku_id}/attributes')
+def save_batch(sku_id: str, body: BatchInput, response: Response, user=Depends(require('catalog.read')), db=Depends(db_session)):
+    if len({item.key for item in body.items}) != len(body.items):
+        raise HTTPException(422, 'Поле повторяется в запросе')
+    try:
+        result = [service.save(db, user, sku_id, item.key, service.Input(**item.model_dump(exclude={'key'}))) for item in body.items]
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, 'Данные изменились; обновите особенности товара') from None
+    except Exception:
+        db.rollback()
+        raise
+    response.headers['Cache-Control'] = 'no-store'
+    return {'items': result}
+
 
 @router.put('/{sku_id}/attributes/{key}')
 def save(sku_id:str,key:str,body:service.Input,response:Response,user=Depends(require('catalog.read')),db=Depends(db_session)):

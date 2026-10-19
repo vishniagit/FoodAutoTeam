@@ -1,12 +1,14 @@
 'use client';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
+import {useRouter,useSearchParams} from 'next/navigation';
+import {salesHref,salesRange} from '../../lib/salesContext';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
+import {SearchInput} from '../../ui/SearchInput';
 import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import styles from './SalesReport.module.css';
-import {SectionTabs} from '../workspace/SectionTabs';
 type Totals={sales_quantity:number;returns_quantity:number;sales_amount:string;returns_amount:string;net_quantity:number;net_amount:string};
 type Row=Totals&{sku:string;article:string;name:string;product_id?:string|null};
 type Report={provider:string;since:string;until:string;updated_at:string;notes:string;totals:Totals;operation_count:number;daily:(Totals&{day:string})[];products:Row[]};
@@ -36,24 +38,28 @@ export function arrange(rows:Row[],q:string,sort:Sort){const words=q.toLowerCase
  return sort==='name'?[...found].sort((a,b)=>(a.name||a.article).localeCompare(b.name||b.article,'ru')):[...found].sort((a,b)=>value(b)-value(a));}
 const today=()=>iso(new Date());
 /** Sales from the marketplace reports: totals, days and products for a period, with CSV. */
-export function SalesReport(){const user=useSession(),client=useQueryClient();const now=today();const ready=presets(now);
- const [period,setPeriod]=useState<{since:string;until:string}|null>(null);const [draft,setDraft]=useState({since:'',until:''});const [channel,setChannel]=useState<'wb'|'ozon'>('wb');const [q,setQ]=useState('');const [sort,setSort]=useState<Sort>('net_amount');const [job,setJob]=useState<Job|null>(null);const [more,setMore]=useState(false);
+export function SalesReport(){const params=useSearchParams();return <ReportWorkspace key={[params.get('from'),params.get('to'),params.get('provider')].join(':')}/>;}
+function ReportWorkspace(){const user=useSession(),client=useQueryClient();const now=today();const ready=presets(now),params=useSearchParams(),router=useRouter(),asked=salesRange(params);const requestedProblem=asked?invalid(asked.since,asked.until,now):'';
+ const [period,setPeriod]=useState<{since:string;until:string}|null>(()=>asked&&!requestedProblem?asked:null);const [draft,setDraft]=useState({since:'',until:''});const [channel,setChannel]=useState<'wb'|'ozon'>(()=>params.get('provider')==='ozon'?'ozon':'wb');const [q,setQ]=useState('');const [sort,setSort]=useState<Sort>('net_amount');const [job,setJob]=useState<Job|null>(null);const [more,setMore]=useState(false);
  const latest=useQuery({queryKey:['sales-report-latest'],queryFn:()=>api<Data|null>('/marketplace-reports/latest'),enabled:period===null});
  const active=period??(latest.data?{since:latest.data.since,until:latest.data.until}:latest.isSuccess?{since:ready[1].since,until:ready[1].until}:null);
  const query=useQuery({queryKey:['sales-report',active?.since,active?.until],queryFn:()=>api<Data>('/marketplace-reports?'+new URLSearchParams(active!)),enabled:!!active});
  const sync=useMutation({mutationFn:()=>api<Job>('/marketplace-reports/sync','POST',{...active,provider:'both'}),onSuccess:setJob});
  useEffect(()=>{if(!job||job.status!=='running'&&job.status!=='queued')return;const t=setTimeout(async()=>{try{const next=await api<Job>('/marketplace-reports/jobs/'+job.id);setJob(next);if(next.status!=='running'&&next.status!=='queued')void client.invalidateQueries({queryKey:['sales-report']});}catch{setJob(null);}},3000);return()=>clearTimeout(t);},[job,client]);
- const header=<EntityHeader title="Отчёт о продажах" description="Продажи и возвраты по отчётам площадок за выбранный период: итоги, дни и товары" action={<Link className="fat-button fat-button-secondary" href="/sales">Сводка продаж</Link>}/>;
- if(latest.isPending&&!period||!active||query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
- if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error??latest.error} retry={()=>void query.refetch()}/></>;
+ const header=<EntityHeader title="Отчёт о продажах" description="Продажи и возвраты по отчётам площадок за выбранный период: итоги, дни и товары" action={<Link className="fat-button fat-button-secondary" href={salesHref('/sales','/sales/report',params)}>Сводка продаж</Link>}/>;
+ if(latest.error&&!period)return <>{header}<ErrorState error={latest.error} retry={()=>void latest.refetch()}/></>;
+ if(latest.isPending&&!period||!active||query.isPending)return <>{header}<Skeleton/></>;
+ if(!query.data)return <>{header}<ErrorState error={query.error??latest.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,canSync=user.permissions.includes('marketplace_reports.sync'),dates=draft.since||draft.until?draft:{since:d.since,until:d.until},problem=invalid(dates.since,dates.until,now);
  const source=d.sources.find(s=>s.provider===channel)??d.sources[0],report=source?.report??null;
  const rows=report?arrange(report.products,q,sort):[];const peak=report?Math.max(1,...report.daily.map(x=>Math.abs(Number(x.net_amount)))):1;
  const running=job&&(job.status==='running'||job.status==='queued');
- const choose=(p:{since:string;until:string})=>{setPeriod(p);setDraft(p);setJob(null);};
+ const choose=(p:{since:string;until:string})=>{setPeriod(p);setDraft(p);setJob(null);router.replace('/sales/report?'+new URLSearchParams({from:p.since,to:p.until,provider:channel}),{scroll:false});};
  const head=(k:Sort,label:string,num=true)=><th className={num?'fat-num':undefined} aria-sort={sort===k?'descending':undefined}><button className={"fat-sort-button "+(styles.sort)} onClick={()=>setSort(k)}>{label}{sort===k?' ↓':''}</button></th>;
- return <>{header}<SectionTabs/>
-  <section className={styles.period} aria-label="Период">
+ return <>{header}
+  {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
+  {requestedProblem&&<p className="fat-notice">Запрошенный период не применён: {requestedProblem}. Ниже явно указан период загруженного отчёта; выберите даты до 31 дня.</p>}
+  <section data-ui="filters" className={styles.period} aria-label="Период">
    <div className="fat-chips" role="group" aria-label="Готовые периоды">{ready.map(p=><button className="fat-control" key={p.key} aria-pressed={p.since===d.since&&p.until===d.until} onClick={()=>choose(p)}>{p.label}</button>)}</div>
    <form className={styles.dates} onSubmit={e=>{e.preventDefault();if(!problem)choose(dates);}}>
     <label>С<input type="date" value={dates.since} max={now} onChange={e=>setDraft({...dates,since:e.target.value})}/></label>
@@ -62,7 +68,7 @@ export function SalesReport(){const user=useSession(),client=useQueryClient();co
    <p className={styles.current}>{day(d.since)} — {day(d.until)}</p>
   </section>
   <ul className={styles.channels}>{d.sources.map(s=>{const r=s.report;return <li key={s.provider} data-on={s.provider===channel}>
-   <button className={"fat-record-option "+(styles.pick)} onClick={()=>setChannel(s.provider)} aria-pressed={s.provider===channel}><span className={styles.name}>{NAMES[s.provider]}</span>
+   <button className={"fat-record-option "+(styles.pick)} onClick={()=>{setChannel(s.provider);router.replace('/sales/report?'+new URLSearchParams({from:d.since,to:d.until,provider:s.provider}),{scroll:false})}} aria-pressed={s.provider===channel}><span className={styles.name}>{NAMES[s.provider]}</span>
     {r?<><strong>{rub(r.totals.net_amount)}</strong><small>Продано {r.totals.sales_quantity} шт. на {rub(r.totals.sales_amount)} · возвраты {r.totals.returns_quantity} шт. на {rub(r.totals.returns_amount)}</small><small>Обновлено {when(r.updated_at)}</small></>
      :<><strong className={styles.none}>Нет отчёта</strong><small>{s.configured?'За этот период отчёт ещё не загружали':'Ключ API площадки не подключён'}</small></>}</button></li>;})}</ul>
   {canSync&&<div className={styles.sync}><Button variant="secondary" onClick={()=>sync.mutate()} disabled={!!running||sync.isPending}>{running?'Загружаем…':'Загрузить отчёты за период'}</Button>
@@ -71,17 +77,17 @@ export function SalesReport(){const user=useSession(),client=useQueryClient();co
    {sync.error&&<ErrorState error={sync.error}/>}</div>}
   {source?.next_retry_at&&<p className="fat-muted">{NAMES[source.provider]} просит подождать до {when(source.next_retry_at)} — после этого загрузку можно повторить.</p>}
   {report?<>
-   {report.daily.length>1&&<section className={styles.days} aria-label="По дням"><h2>По дням · {NAMES[source.provider]}</h2><ol>{report.daily.map(x=>{const v=Number(x.net_amount);return <li key={x.day} title={`${day(x.day)}: ${rub(v)}`}>
+   {report.daily.length>1&&<section data-ui="panel" className={styles.days} aria-label="По дням"><h2>По дням · {NAMES[source.provider]}</h2><ol>{report.daily.map(x=>{const v=Number(x.net_amount);return <li key={x.day} title={`${day(x.day)}: ${rub(v)}`}>
     <span className={styles.barBox}><span className={v<0?styles.neg:styles.pos} style={{height:Math.max(2,Math.round(Math.abs(v)*100/peak))+'%'}}/></span><small>{new Date(x.day+'T12:00:00').getDate()}</small></li>;})}</ol>
     <p className="fat-muted">Высота — продажи за вычетом возвратов за день. Наведите на столбик, чтобы увидеть сумму.</p></section>}
    <section className={styles.products}><div className={styles.tableHead}><h2>Товары · {NAMES[source.provider]} · {report.products.length}</h2>
-    <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Название, артикул или SKU" aria-label="Поиск товара"/>
+    <SearchInput type="search" value={q} onValueChange={setQ} placeholder="Название, артикул или SKU" label="Поиск товара"/>
     <a className="fat-button fat-button-secondary" href={'/api/marketplace-reports/csv?'+new URLSearchParams({since:d.since,until:d.until,provider:source.provider})}>Скачать CSV</a></div>
-    {rows.length?<><div className="fat-table-wrap"><table className={"fat-table "+styles.table}><thead><tr>{head('name','Товар',false)}{head('sales_quantity','Продано, шт.')}{head('returns_quantity','Возвраты, шт.')}{head('returns_share','Доля возвратов')}{head('net_amount','Итог, ₽')}</tr></thead>
+    {rows.length?<><div className="fat-table-wrap" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Детальный отчёт продаж"><table className={"fat-table "+styles.table}><thead><tr>{head('name','Товар',false)}{head('sales_quantity','Продано, шт.')}{head('returns_quantity','Возвраты, шт.')}{head('returns_share','Доля возвратов')}{head('net_amount','Итог, ₽')}</tr></thead>
      <tbody>{(more||q?rows:rows.slice(0,20)).map(r=>{const share=returnsShare(r);return <tr key={r.sku}><td>{r.product_id?<Link className="fat-link" href={'/products/'+r.product_id+'/sales'}><strong>{r.name||r.article||r.sku}</strong></Link>:<strong>{r.name||r.article||r.sku}</strong>}<small className={styles.sub}>{r.article&&r.article!==r.name?r.article+' · ':''}SKU {r.sku}</small></td>
       <td className="fat-num" data-label="Продано">{r.sales_quantity}</td><td className="fat-num" data-label="Возвраты">{r.returns_quantity}</td>
       <td className="fat-num" data-label="Доля возвратов">{share===null?'—':share>=15?<Badge tone="error">{share} %</Badge>:share+' %'}</td><td className="fat-num" data-label="Итог"><strong>{rub(r.net_amount)}</strong></td></tr>;})}</tbody></table></div>{!more&&!q&&rows.length>20&&<Button variant="secondary" onClick={()=>setMore(true)}>Показать все {rows.length}</Button>}</>
-     :<p className="fat-muted">{q?'Ничего не нашли.':'Продаж за период нет.'}</p>}
+     :<EmptyState title={q?'Товаров по запросу нет':'Продаж за период нет'} description={q?'Попробуйте другое название, артикул или SKU.':'Выберите другой период или загрузите отчёт площадки.'} action={q?<Button variant="secondary" onClick={()=>setQ('')}>Показать все товары</Button>:undefined}/>}
     <p className="fat-muted">{report.notes}</p></section></>
    :<EmptyState title={`Отчёта ${NAMES[source?.provider??'wb']} за этот период нет`} description={canSync?'Нажмите «Загрузить отчёты за период» — данные придут из кабинета площадки.':'Попросите руководителя или финансиста загрузить отчёты за этот период.'}/>}
  </>;}

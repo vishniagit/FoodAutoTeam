@@ -1,4 +1,4 @@
-export type User = {roles: string[];permissions: string[];role_names: Record<string,string>;demo: boolean};
+export type User = {id?:string;tenant_id?:string;roles: string[];permissions: string[];role_names: Record<string,string>;demo: boolean};
 export type Employee = {id:string;name:string;roles:string[];active:boolean;version:number;subject?:string|null;linked:boolean;is_self:boolean;open_tasks:number};
 export type SKU = {id:string;code:string;name:string;category:string;brand:string;ean:string|null;stock:number;price:string;cost?:string;channels:string[];status:string;version:number};
 export type Rule = {id:string;enabled:boolean;threshold:number;kind:string;schedule_minutes:number;next_run_at:string|null;last_run_at:string|null;last_result:{created:number;closed:number}|null};

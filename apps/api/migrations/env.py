@@ -17,6 +17,10 @@ from apps.api import supplier_sku_models,finance_mapping_models,buyer_conversati
 from apps.api import personal_delivery_models
 from apps.api import automatic_capture_models
 from apps.api import access_policy_models
+from apps.api import discovery_models
+from apps.api import lifecycle_models
+from apps.api import marketplace_report_models
+from apps.api import autopilot_models
 
 config = context.config
 target_metadata = Base.metadata

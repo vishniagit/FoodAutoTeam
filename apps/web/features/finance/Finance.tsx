@@ -1,4 +1,6 @@
 'use client';
+import {ListCount} from '../../ui/ListToolbar';
+import {textMatches} from '../../lib/textSearch';
 import {useMemo,useState} from 'react';
 import {TrendingUp,Receipt,Wallet,Package,ChartNoAxesCombined} from 'lucide-react';
 import {MetricTiles} from '../../ui/OverviewTiles';
@@ -9,7 +11,7 @@ import {usePathname} from 'next/navigation';
 import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
-import {EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,Badge} from '../../ui';
+import {EntityHeader,Tabs,Button,ErrorState,EmptyState,Skeleton,Badge} from '../../ui';
 import {PeriodPicker,usePeriod} from '../../ui/PeriodPicker';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
@@ -28,7 +30,7 @@ export function Finance(){const user=useSession(),path=usePathname(),period=useP
  const query=useQuery({queryKey:['finance-overview',period],queryFn:()=>api<FinanceOverview>('/v2/finance/overview?'+period.slice(1))});
  const tabs=routes.filter(i=>(i.href==='/finance'||i.href.startsWith('/finance/'))&&allowed(i,user.permissions)).map(i=>i.href==='/finance'?{...i,label:'Прибыль'}:i);
  const data=query.data;
- const rows=useMemo(()=>{if(!data)return [];const text=q.trim().toLowerCase();return data.products.filter(p=>(!missing||(!p.cost&&!p.shared&&p.id))&&(!text||p.name.toLowerCase().includes(text)||p.code.toLowerCase().includes(text)));},[data,q,missing]);
+ const rows=useMemo(()=>{if(!data)return [];return data.products.filter(p=>(!missing||(!p.cost&&!p.shared&&p.id))&&textMatches(q,p.name,p.code));},[data,q,missing]);
  const header=<EntityHeader title="Финансы" description={data?`Сколько заработали на площадках · ${day(data.since)} — ${day(data.until)}`:'Сколько заработали на площадках'} action={<PeriodPicker/>}/>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
@@ -45,18 +47,19 @@ export function Finance(){const user=useSession(),path=usePathname(),period=useP
  <FinanceAnalytics data={data}/>
 
  {data.gaps.length>0&&<section className="fat-panel fat-todo"><h2>Чтобы прибыль была точной</h2><ol>{data.gaps.map(g=><li key={g.key}><div><strong>{g.title}</strong><small>{g.description}</small></div>{g.key==='cost'?(canEdit?<button className="fat-button fat-button-secondary" onClick={()=>{setMissing(true);document.getElementById('fat-unit')?.scrollIntoView({behavior:'smooth'});}}>Заполнить</button>:<small>Заполняет финансист</small>):g.href?<Link className="fat-button fat-button-secondary" href={g.href}>Открыть</Link>:null}</li>)}</ol></section>}
- <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Удержания по статьям</h2></div><div className="fat-table-wrap fat-borderless"><table className="fat-table fat-pnl"><thead><tr><th>Статья</th>{data.providers.map(p=><th key={p.provider} className="fat-num"><i className="fat-dot" style={{background:PROVIDER_COLORS[p.provider]}}/>{p.name}</th>)}<th className="fat-num">Всего</th><th className="fat-num">% выручки</th></tr></thead><tbody>
+ <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Удержания по статьям</h2></div><div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true"><table className="fat-table fat-pnl"><thead><tr><th>Статья</th>{data.providers.map(p=><th key={p.provider} className="fat-num"><i className="fat-dot" style={{background:PROVIDER_COLORS[p.provider]}}/>{p.name}</th>)}<th className="fat-num">Всего</th><th className="fat-num">% выручки</th></tr></thead><tbody>
   <tr className="fat-strong"><td>Выручка после возвратов</td>{data.providers.map(p=><td key={p.provider} className="fat-num" data-label={p.name}>{money(p.revenue)}</td>)}<td className="fat-num" data-label="Всего">{money(t.revenue)}</td><td className="fat-num" data-label="% выручки">100 %</td></tr>
   {keys.map(g=>{const values=data.providers.map(p=>p.lines.find(l=>l.key===g.key));const sum=values.reduce((s,l)=>s+Number(l?.amount??0),0);return <tr key={g.key}><td>{g.label}</td>{data.providers.map((p,i)=><td key={p.provider} className="fat-num" data-label={p.name}>{values[i]?money(values[i]!.amount):p.unknown.some(u=>u.key===g.key)?<Badge tone="warning">нет данных</Badge>:<span className="fat-muted">—</span>}</td>)}<td className="fat-num" data-label="Всего">{money(sum)}</td><td className="fat-num" data-label="% выручки"><span className="fat-bar"><i style={{width:Math.min(100,Math.abs(sum)*100/Math.max(1,Number(t.revenue)))+'%'}}/></span>{share(sum,t.revenue)}</td></tr>;})}
   <tr className="fat-strong"><td>К выплате</td>{data.providers.map(p=><td key={p.provider} className="fat-num" data-label={p.name}>{money(p.payout)}</td>)}<td className="fat-num" data-label="Всего">{money(t.payout)}</td><td className="fat-num" data-label="% выручки">{share(t.payout,t.revenue)}</td></tr>
  </tbody></table></div><p className="fat-muted fat-footnote">Источники: {data.providers.map(p=>`${p.name} — ${p.source}${p.complete?'':' (период загружен не полностью)'}`).join('; ')}.</p></section>
  <section className="fat-panel fat-flush" id="fat-unit"><div className="fat-panel-head"><h2>Прибыль по товарам</h2><div className="fat-row"><SearchInput label="Поиск товара" placeholder="Название или артикул" value={q} onValueChange={setQ}/><div className="fat-segmented" role="group" aria-label="Фильтр"><button className="fat-control" aria-pressed={!missing} onClick={()=>setMissing(false)}>Все</button><button className="fat-control" aria-pressed={missing} onClick={()=>setMissing(true)}>Без себестоимости · {missingCost}</button></div></div></div>
-  {rows.length?<div className="fat-table-wrap fat-borderless"><table className="fat-table fat-unit"><thead><tr><th>Товар</th><th className="fat-num">Продано</th><th className="fat-num">Выручка</th><th className="fat-num">Удержания</th><th className="fat-num">К выплате</th><th className="fat-num">Себестоимость, ₽/шт.</th><th className="fat-num">Прибыль</th><th className="fat-num">Маржа</th></tr></thead>
+  <ListCount shown={rows.length} total={data.products.length}/>
+  {rows.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true"><table className="fat-table fat-unit"><thead><tr><th>Товар</th><th className="fat-num">Продано</th><th className="fat-num">Выручка</th><th className="fat-num">Удержания</th><th className="fat-num">К выплате</th><th className="fat-num">Себестоимость, ₽/шт.</th><th className="fat-num">Прибыль</th><th className="fat-num">Маржа</th></tr></thead>
   <tbody>{rows.map(p=><tr key={p.id??p.name+p.code} className={p.shared?'fat-shared':''}><td><div className="fat-product-cell">{p.photo_url?<Image src={p.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div>{p.id?<Link className="fat-link" href={'/products/'+p.id}>{p.name}</Link>:<strong>{p.name}</strong>}<small>{p.shared?'Подписки, реклама и услуги без привязки к товару':<>{p.code}{p.providers.map(x=><Badge key={x} tone={x}>{x==='wb'?'WB':'Ozon'}</Badge>)}</>}</small></div></div></td>
    <td className="fat-num" data-label="Продано">{p.shared?'':number(p.units)+' шт.'}</td><td className="fat-num" data-label="Выручка">{p.shared?'':money(p.revenue)}</td><td className="fat-num" data-label="Удержания">{money(p.fees)}{!p.fees_complete&&<small className="fat-nowrap" title="Логистика и хранение WB не загружены">без логистики WB</small>}</td><td className="fat-num" data-label="К выплате">{money(p.payout)}</td>
    <td className="fat-num" data-label="Себестоимость">{p.shared||!p.id?'':canEdit&&p.version?<CostInput id={p.id} version={p.version} value={p.cost}/>:p.cost?money(p.cost):<span className="fat-muted">не указана</span>}</td>
    <td className="fat-num" data-label="Прибыль">{p.profit!==null?<strong className={Number(p.profit)<0?'fat-negative':''}>{money(p.profit)}</strong>:<span className="fat-muted">—</span>}</td><td className="fat-num" data-label="Маржа">{p.margin!==null?<Badge tone={Number(p.margin)<10?'error':Number(p.margin)<25?'warning':'success'}>{number(p.margin)} %</Badge>:''}</td></tr>)}</tbody></table></div>
-  :<EmptyState title={missing?'Себестоимость указана у всех товаров':'Нет операций'} description={missing?'Прибыль считается по всем товарам с продажами.':'За выбранный период площадки не прислали операций.'}/>}
+  :<EmptyState title={q?'Товары не найдены':missing?'Товаров без себестоимости нет':'Операций за период нет'} description={q?'Измените запрос или снимите фильтр.':missing?'Проверьте все товары в выбранном периоде.':'За выбранный период площадки не прислали операций.'} action={q||missing?<Button variant="secondary" onClick={()=>{setQ('');setMissing(false)}}>Сбросить фильтры</Button>:undefined}/>}
  </section>
  <p className="fat-muted fat-footnote">Прибыль = к выплате − себестоимость. Общие расходы компании и налоги здесь не учтены — их ведут в разделе <Link className="fat-link" href="/finance/expenses">Расходы</Link>.</p>
  </div>;}

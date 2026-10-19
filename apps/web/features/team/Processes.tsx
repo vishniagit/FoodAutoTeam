@@ -3,9 +3,9 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,Dialog,EntityHeader,ErrorState,Skeleton,EmptyState} from '../../ui';
+import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
+import {Badge,Button,EntityHeader,ErrorState,Skeleton,EmptyState} from '../../ui';
 import styles from './Processes.module.css';
-import {SectionTabs} from '../workspace/SectionTabs';
 type Step={key:string;title:string;role:string;days:number;note:string;checklist:string[];doc?:string};
 type RunStep={key:string;title:string;role:string;role_name:string;due_on:string;task_id:string|null;status:string;status_name:string;late:boolean};
 type Run={id:string;version:number;title:string;started_on:string;state:'running'|'done'|'cancelled';done:number;total:number;current:number|null;late:boolean;steps:RunStep[]};
@@ -39,11 +39,11 @@ export function Processes(){const client=useQueryClient();const [edit,setEdit]=u
  const stop=useMutation({mutationFn:(r:Run)=>api('/v2/team/process-runs/'+r.id+'/cancel','POST',{version:r.version}),onSettled:refresh});
  const blank:Draft={title:'',purpose:'',trigger:'',owner_role:'head',active:true,steps:[step(0,'','head',1)]};
  const header=<EntityHeader title="Процессы" description="Как команда делает повторяющуюся работу: шаги, кто отвечает и сколько дней" action={query.data?.can.write?<Button onClick={()=>setEdit({process:null,draft:blank})}>Новый процесс</Button>:undefined}/>;
- if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
- if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<Skeleton/></>;
+ if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,running=d.items.flatMap(p=>p.running.map(r=>({run:r,process:p})));
  const ask=(r:Run)=>{if(window.confirm(`Остановить «${r.title}»? Невыполненные задачи этого запуска будут отменены.`))stop.mutate(r);};
- return <>{header}<SectionTabs/>
+ return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   {running.length>0&&<section className={styles.block} aria-labelledby="runs-title"><h2 id="runs-title">Идут сейчас · {running.length}</h2>
    <ul className={styles.runs}>{running.map(({run,process})=><RunRow key={run.id} run={run} process={process.title} stop={process.can_launch?()=>ask(run):undefined}/>)}</ul>
    {stop.error&&<ErrorState error={stop.error}/>}</section>}
@@ -57,7 +57,7 @@ export function Processes(){const client=useQueryClient();const [edit,setEdit]=u
     {p.finished.length>0&&<details className={styles.finished}><summary>Прошлые запуски · {p.finished.length}</summary><ul>{p.finished.map(r=><li key={r.id}>{r.title} · с {day(r.started_on)} · {r.state==='done'?'выполнен':`остановлен, сделано ${r.done-r.steps.filter(s=>s.status==='cancelled').length} из ${r.total}`}</li>)}</ul></details>}
     <div className={styles.actions}>{p.can_launch&&<Button onClick={()=>setLaunch(p)}>Запустить</Button>}{d.can.write&&<Button variant="secondary" onClick={()=>setEdit({process:p,draft:{title:p.title,purpose:p.purpose,trigger:p.trigger,owner_role:p.owner_role,active:p.active,steps:p.steps.map(s=>({key:s.key,title:s.title,role:s.role,days:s.days,note:s.note,checklist:s.checklist,doc:s.doc_title?s.doc:''}))}})}>Изменить</Button>}</div>
    </li>)}</ul></section>
-  :<section className={styles.block}><EmptyState title="Процессов пока нет" description={d.can.write?'Начните с готового шаблона и поправьте под себя: шаги, ответственных и сроки.':'Руководитель ещё не описал процессы команды.'}/>
+  :<section className={styles.block}><EmptyState title="Процессов пока нет" action={d.can.write?<Button onClick={()=>setEdit({process:null,draft:blank})}>Создать процесс с нуля</Button>:undefined} description={d.can.write?'Начните с готового шаблона и поправьте под себя: шаги, ответственных и сроки.':'Руководитель ещё не описал процессы команды.'}/>
    {d.can.write&&<ul className={styles.templates}>{TEMPLATES.map(t=><li key={t.title}><button className="fat-control" onClick={()=>setEdit({process:null,draft:structuredClone(t)})}><b>{t.title}</b><small>{t.steps.length} шагов · {days(t.steps.reduce((a,s)=>a+s.days,0))}</small><span>{t.purpose}</span></button></li>)}</ul>}</section>}
   <Dialog open={!!edit} onOpenChange={o=>{if(!o)setEdit(null);}} title={edit?.process?'Изменить процесс':'Новый процесс'}>{edit&&<Editor data={d} process={edit.process} initial={edit.draft} done={()=>{setEdit(null);refresh();}}/>}</Dialog>
   <Dialog open={!!launch} onOpenChange={o=>{if(!o)setLaunch(null);}} title={launch?'Запустить: '+launch.title:''}>{launch&&<Launch process={launch} today={d.today} done={()=>{setLaunch(null);refresh();}}/>}</Dialog>
@@ -74,12 +74,12 @@ function RunRow({run,process,stop}:{run:Run;process:string;stop?:()=>void}){cons
 function Launch({process,today,done}:{process:Process;today:string;done:()=>void}){const [v,setV]=useState({title:'',start:today});
  const plan=schedule(process.steps,v.start||today);
  const save=useMutation({mutationFn:()=>api('/v2/team/processes/'+process.id+'/runs','POST',{version:process.version,title:v.title.trim(),start_on:v.start}),onSuccess:done});
- return <form className={styles.form} onSubmit={e=>{e.preventDefault();save.mutate();}}>
+ return <GuardedForm draft={v} busy={save.isPending} error={save.error} unsafeCreate reviewHref="/team/processes" className={styles.form} onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
   <label>Что запускаем<input value={v.title} onChange={e=>setV({...v,title:e.target.value})} required minLength={3} maxLength={120} placeholder="Например: Мюсли ягодные, поставка 12"/></label>
   <label>Начало<input type="date" value={v.start} onChange={e=>setV({...v,start:e.target.value})} required/></label>
   <p className="fat-muted">Каждому ответственному придёт задача со своим сроком:</p>
   <ol className={styles.preview}>{process.steps.map((s,i)=><li key={s.key}><span>{s.title}</span><small>{s.role_name} · до {day(plan[i])}</small></li>)}</ol>
-  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||v.title.trim().length<3}>Запустить и поставить задачи</Button></form>;}
+  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||v.title.trim().length<3}>Запустить и поставить задачи</Button></GuardedForm>;}
 function Editor({data,process,initial,done}:{data:Data;process:Process|null;initial:Draft;done:()=>void}){const [v,setV]=useState<Draft>(initial);
  const [notes,setNotes]=useState(()=>initial.steps.map(s=>s.checklist.join('\n')));
  const setStep=(i:number,patch:Partial<Step>)=>setV({...v,steps:v.steps.map((s,j)=>j===i?{...s,...patch}:s)});
@@ -88,7 +88,7 @@ function Editor({data,process,initial,done}:{data:Data;process:Process|null;init
  const save=useMutation({mutationFn:()=>{const body={...v,title:v.title.trim(),steps:v.steps.map((s,i)=>({...s,checklist:lines(notes[i]??'')}))};
   return process?api('/v2/team/processes/'+process.id,'PUT',{...body,version:process.version}):api('/v2/team/processes','POST',body);},onSuccess:done});
  const roles=Object.entries(data.roles);
- return <form className={styles.form} onSubmit={e=>{e.preventDefault();save.mutate();}}>
+ return <GuardedForm draft={{v,notes}} busy={save.isPending} error={save.error} unsafeCreate={!process} reviewHref="/team/processes" className={styles.form} onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
   {!process&&<div className="fat-chips" role="group" aria-label="Шаблон">{TEMPLATES.map(t=><button className="fat-control" type="button" key={t.title} onClick={()=>{const c=structuredClone(t);setV(c);setNotes(c.steps.map(x=>x.checklist.join('\n')));}}>{t.title}</button>)}</div>}
   <label>Название<input value={v.title} onChange={e=>setV({...v,title:e.target.value})} required minLength={3} maxLength={200}/></label>
   <label>Зачем<input value={v.purpose} onChange={e=>setV({...v,purpose:e.target.value})} maxLength={2000} placeholder="Какой результат даёт процесс"/></label>
@@ -106,4 +106,4 @@ function Editor({data,process,initial,done}:{data:Data;process:Process|null;init
   {v.steps.length<30&&<Button type="button" variant="secondary" onClick={()=>{setV({...v,steps:[...v.steps,{key:nextKey(),title:'',role:v.steps[v.steps.length-1]?.role??'head',days:1,note:'',checklist:[]}]});setNotes([...notes,'']);}}>Добавить шаг</Button>}
   {process&&<label className={styles.toggle}><input type="checkbox" checked={v.active} onChange={e=>setV({...v,active:e.target.checked})}/>Процесс используется (выключенный нельзя запустить)</label>}
   <p className="fat-muted">Всего {days(v.steps.reduce((a,s)=>a+(s.days||0),0))}.{process&&' Уже идущие запуски продолжатся по прежним шагам.'}</p>
-  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>{process?'Сохранить':'Создать процесс'}</Button></form>;}
+  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>{process?'Сохранить':'Создать процесс'}</Button></GuardedForm>;}

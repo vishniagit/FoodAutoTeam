@@ -14,6 +14,7 @@ from .workspace_v2 import metrics, period
 from .operations import exception_task, resolve_task
 from .audit import log
 from .sla import utc
+from .marketplace_data_policy import STOCK_FRESH_MINUTES
 
 CATALOG = {
     'S1':{'name':'Товар заканчивается','role':'buyer','config':{'days':21,'lead_days':0},'priority':'high','days':1},
@@ -81,7 +82,7 @@ def candidates(db,rule,instant):
             sales={(a,s):q for a,s,q in db.execute(select(Fact.account_id,Fact.external_sku,func.sum(Fact.quantity)).where(Fact.tenant_id==tenant,Fact.kind=='sales',Fact.category=='sale',Fact.day>=start,Fact.day<=end).group_by(Fact.account_id,Fact.external_sku))}
             offers={(o.account_id,o.external_sku):o.sku_id for o in db.scalars(select(Offer).where(Offer.tenant_id==tenant,Offer.sku_id.is_not(None)))}
             names={sku.id:sku.name for sku in skus};totals={}
-            for a,s,w,q in db.execute(select(Fact.account_id,Fact.external_sku,Fact.warehouse,func.sum(Fact.quantity)).where(Fact.tenant_id==tenant,Fact.kind=='stocks',Fact.updated_at>=instant-timedelta(hours=25),Fact.category.in_(('quantity','available_stock_count'))).group_by(Fact.account_id,Fact.external_sku,Fact.warehouse)):
+            for a,s,w,q in db.execute(select(Fact.account_id,Fact.external_sku,Fact.warehouse,func.sum(Fact.quantity)).where(Fact.tenant_id==tenant,Fact.kind=='stocks',Fact.updated_at>=instant-timedelta(minutes=STOCK_FRESH_MINUTES),Fact.category.in_(('quantity','available_stock_count'))).group_by(Fact.account_id,Fact.external_sku,Fact.warehouse)):
                 if a not in accounts or not coverage([j for j in jobs if j.account_id==a],start,end):continue
                 # Earlier versions raised one task per warehouse; mark those
                 # references known so the next active run closes them.
@@ -144,7 +145,7 @@ def candidates(db,rule,instant):
         from .stuck_v2 import report, KINDS, main_kind
         data=report(db,{'tenant_id':tenant,'roles':[],'id':'system:workspace-signals'})
         names={k:n for k,_,n,_ in KINDS};advice={k:a for k,_,_,a in KINDS}
-        fresh=data['updated_at'] is not None and utc(data['updated_at'])>=utc(instant)-timedelta(hours=25)
+        fresh=data['updated_at'] is not None and utc(data['updated_at'])>=utc(instant)-timedelta(minutes=STOCK_FRESH_MINUTES)
         if fresh:known.update(db.scalars(select(Offer.sku_id).join(Account,Account.id==Offer.account_id).where(Offer.tenant_id==tenant,Offer.sku_id.is_not(None),Account.provider=='ozon')))
         for p in data['items']:
             kinds={k:u for k,u in p['kinds'].items() if k in STUCK_KINDS}
@@ -177,7 +178,7 @@ def candidates(db,rule,instant):
         # It is set and closed only on fresh WB stock data.
         from .wb_stock_v2 import report
         data=report(db,{'tenant_id':tenant,'roles':[],'id':'system:workspace-signals'})
-        if data['updated_at'] is not None and utc(data['updated_at'])>=utc(instant)-timedelta(hours=25):
+        if data['updated_at'] is not None and utc(data['updated_at'])>=utc(instant)-timedelta(minutes=STOCK_FRESH_MINUTES):
             known.add('wb-stock');t=data['totals']
             if t['stuck']:active['wb-stock']=f'Разобрать запас на складах WB: {t["stuck"]} карт., {t["stuck_units"]} шт. лежат, а продажи идут со своего склада. Проверьте в кабинете WB, где лежит товар и доступен ли он к продаже'
     elif code=='S7':
@@ -244,12 +245,15 @@ def weekly_changes(db,tenant,skus,today):
     names={s.id:s.name for s in skus}
     linked=and_(Offer.tenant_id==Fact.tenant_id,Offer.account_id==Fact.account_id,Offer.external_sku==Fact.external_sku)
     units={}
-    for sku_id,account,recent,quantity in db.execute(select(Offer.sku_id,Fact.account_id,Fact.day>=split,func.sum(Fact.quantity*func.coalesce(Offer.unit_factor,1))).join(Offer,linked).where(
-            Fact.tenant_id==tenant,Fact.kind=='sales',Fact.category=='sale',Fact.day>=start,Fact.day<=end,Offer.sku_id.in_(names)).group_by(Offer.sku_id,Fact.account_id,Fact.day>=split)):
+    # Reuse the same bound expression: PostgreSQL requires the SELECT and
+    # GROUP BY expressions to share the same parameter identity.
+    recent_period=Fact.day>=split
+    for sku_id,account,recent,quantity in db.execute(select(Offer.sku_id,Fact.account_id,recent_period,func.sum(Fact.quantity*func.coalesce(Offer.unit_factor,1))).join(Offer,linked).where(
+            Fact.tenant_id==tenant,Fact.kind=='sales',Fact.category=='sale',Fact.day>=start,Fact.day<=end,Offer.sku_id.in_(names)).group_by(Offer.sku_id,Fact.account_id,recent_period)):
         units.setdefault((sku_id,account),[0,0])[1 if recent else 0]+=quantity or 0
     empty=set()
     for sku_id,account,quantity in db.execute(select(Offer.sku_id,Fact.account_id,func.sum(Fact.quantity)).join(Offer,linked).where(
-            Fact.tenant_id==tenant,Fact.kind=='stocks',Fact.category.in_(('quantity','available_stock_count')),Fact.updated_at>=now()-timedelta(hours=25),Offer.sku_id.in_(names)).group_by(Offer.sku_id,Fact.account_id)):
+            Fact.tenant_id==tenant,Fact.kind=='stocks',Fact.category.in_(('quantity','available_stock_count')),Fact.updated_at>=now()-timedelta(minutes=STOCK_FRESH_MINUTES),Offer.sku_id.in_(names)).group_by(Offer.sku_id,Fact.account_id)):
         if not quantity:empty.add((sku_id,account))
     result={}
     for sku_id in names:

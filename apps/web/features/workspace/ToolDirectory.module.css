@@ -1,0 +1,19 @@
+.trigger{white-space:nowrap;font-size:11px;gap:6px;padding-inline:10px}
+.trigger svg{flex:none}
+.filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,220px);gap:12px;align-items:end}
+.filters label{display:grid;gap:5px;color:var(--ds-muted);font-size:12px}
+.groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.groups section{min-width:0}
+.groups h3{font-size:12px;color:var(--ds-muted);margin:0 0 8px}
+.groups ul{list-style:none;display:grid;gap:5px;padding:0;margin:0}
+.groups a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid var(--ds-border);border-radius:8px;color:var(--ds-text);background:var(--ds-surface)}
+.groups a:hover{background:var(--ds-brand-soft);border-color:var(--ds-brand)}
+.groups a>span{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.groups strong{font-size:13px;font-weight:600}
+.groups small{font-size:11px;color:var(--ds-muted)}
+.groups svg{flex:none;color:var(--ds-muted)}
+@media(max-width:600px){.filters,.groups{grid-template-columns:minmax(0,1fr)}}
+
+@media(max-width:800px){.trigger{font-size:12px}}
+
+.groups .additional{border:0;background:transparent;padding:3px 10px;color:var(--ds-brand);font-size:11px;min-height:30px;}

@@ -2,7 +2,7 @@
 and the screen each task is about, and the task's own history."""
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, func
 from ..models import SKU, Task, Audit, now
 from ..security import ROLES, permissions
 from ..marketplace_work_models import MarketplaceOffer as Offer
@@ -31,7 +31,11 @@ STATUS = {'open': 'К выполнению', 'in_progress': 'В работе', '
 
 
 def bucket(task, at):
-    due = utc(task.due_at)
+    return due_bucket(task.due_at, at)
+
+
+def due_bucket(value, at):
+    due = utc(value)
     if due < at: return 'overdue'
     local = at.astimezone(ZONE)
     end = local.replace(hour=0, minute=0, second=0, microsecond=0)+timedelta(days=1)
@@ -51,9 +55,13 @@ def sku_of(task, skus, refs):
 
 def link(task, sku_id):
     ref, source = task.object_ref or '', task.source
+    if source.startswith('development_') and ref: return f'/products/development?dossier={ref}', 'Досье разработки'
+    if source.startswith('lifecycle_') and ref: return '/operations?rule=' + source.removeprefix('lifecycle_'), 'Центр команды'
     if source in ('v2.s2', 'v2.s16') and sku_id: return f'/products/{sku_id}/stock', 'Запас товара'
     if source in ('v2.s3', 'v2.s17') and sku_id: return f'/products/{sku_id}/sales', 'Продажи товара'
     if source == 'v2.s9' and sku_id: return f'/products/{sku_id}/content', 'Контент товара'
+    if source == 'content_review': return '/products/content', 'Согласовать материалы'
+    if source in ('idea_committee_review', 'idea_sku_request', 'idea_supplier_search'): return '/products/ideas', 'Идеи и запуск'
     if source == 'v2.content': return (f'/products/{sku_id}/content', 'Контент товара') if sku_id else ('/products/content', 'Контент карточек')
     if source == 'v2.price' and sku_id: return f'/sales/prices/preview?sku={sku_id}', 'Изменение цены'
     if source == 'v2.s6' and ref: return f'/sales/reviews/drafts?review={ref}', 'Ответить на отзыв'
@@ -98,7 +106,7 @@ def item(db, user, task, at, skus, refs, staff):
             'bucket': bucket(task, at) if task.status in ACTIVE else None,
             'overdue_days': (at-due).days if task.status in ACTIVE and due < at else 0,
             'product': {'id': sku_id, 'name': skus[sku_id].name, 'code': skus[sku_id].code} if sku_id in skus else None,
-            'href': href, 'link_label': label, 'assignee_name': employee.name if employee else None,
+            'href': href, 'link_label': label, 'assignee_id': task.assignee_id, 'assignee_name': employee.name if employee else None,
             'version': task.version, 'can_update': can_work(db, task, user, employee=employee),
             'next': NEXT.get(task.status), 'progress': progress}
 
@@ -130,22 +138,44 @@ def closing(db, tenant, tasks, items):
         i['closed_how'] = None if not f else 'вручную' if f.mode == 'manual' else 'товар убран в архив' if f.source_kind == 'condition.product_archived' else 'сама: причины больше нет' if f.to_status == 'done' else 'правилом'
 
 
-def queue(db, user, *, closed=False):
+def queue(db, user, *, closed=False, scope='team', limit=LIMIT, q='', role='', source='', status='', view='', sort='due'):
     at = utc(now())
     query = query_visible_tasks(user)
     if closed:
         query = query.where(Task.status.in_(CLOSED), Task.updated_at >= at-timedelta(days=CLOSED_DAYS)).order_by(Task.updated_at.desc())
     else:
         query = query.where(Task.status.in_(ACTIVE)).order_by(Task.due_at, Task.id)
-    tasks = list(db.scalars(query.limit(LIMIT+1)))
-    more = len(tasks) > LIMIT
-    tasks = tasks[:LIMIT]
+    if scope == 'mine':
+        own = select(Employee.id).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id'], Employee.active.is_(True))
+        query = query.where(Task.assignee_id.in_(own))
+    from .search import contains_text
+    if role: query = query.where(Task.role == role)
+    if source: query = query.where(Task.source == source)
+    if status: query = query.where(Task.status == status)
+    for word in q.split():
+        product_refs = select(SKU.id).where(SKU.tenant_id == user['tenant_id'], contains_text(db, (SKU.name, SKU.code), word))
+        employees = select(Employee.id).where(Employee.tenant_id == user['tenant_id'], contains_text(db, (Employee.name,), word))
+        query = query.where(or_(contains_text(db, (Task.title,), word), Task.assignee_id.in_(employees), Task.object_ref.in_(product_refs), select(SKU.id).where(SKU.tenant_id == user['tenant_id'], contains_text(db, (SKU.name, SKU.code), word), Task.object_ref.startswith(SKU.id)).exists(), Task.object_ref.in_(select(Offer.external_sku).where(Offer.tenant_id == user['tenant_id'], Offer.sku_id.in_(product_refs)))))
+    if not closed and view in BUCKETS:
+        end = (at.astimezone(ZONE).replace(hour=0,minute=0,second=0,microsecond=0)+timedelta(days=1)).astimezone(timezone.utc)
+        windows = {'overdue': Task.due_at < at, 'today': (Task.due_at >= at) & (Task.due_at < end),
+            'week': (Task.due_at >= end) & (Task.due_at < end+timedelta(days=6)), 'later': Task.due_at >= end+timedelta(days=6)}
+        query = query.where(windows[view])
+    if sort == 'priority': query = query.order_by(None).order_by((Task.priority == 'high').desc(), Task.due_at, Task.id)
+    elif sort == 'newest': query = query.order_by(None).order_by(Task.created_at.desc(), Task.id)
+    total = db.scalar(select(func.count()).select_from(query.order_by(None).subquery()))
+    tasks = list(db.scalars(query.limit(limit)))
+    more = total > limit
     skus, refs, staff = lookups(db, user['tenant_id'], tasks)
     items = [item(db, user, t, at, skus, refs, staff) for t in tasks]
     if closed: closing(db, user['tenant_id'], tasks, items)
+    deadlines = [] if closed else list(db.scalars(query.with_only_columns(Task.due_at).order_by(None)))
+    buckets = dict.fromkeys(BUCKETS, 0)
+    for due in deadlines: buckets[due_bucket(due, at)] += 1
     return {'items': items, 'closed': closed, 'more': more, 'closed_days': CLOSED_DAYS,
-            'buckets': {b: sum(1 for i in items if i['bucket'] == b) for b in BUCKETS},
-            'roles': tally(items, 'role'), 'sources': tally(items, 'source')}
+            'total': total, 'scope': scope,
+            'buckets': buckets,
+            'roles': [{'key':key,'name':ROLES.get(key,key),'count':count} for key,count in db.execute(query.order_by(None).with_only_columns(Task.role,func.count()).group_by(Task.role))], 'sources': [{'key':key,'name':'Поставлена вручную' if key=='manual' else source_name(key),'count':count} for key,count in db.execute(query.order_by(None).with_only_columns(Task.source,func.count()).group_by(Task.source))]}
 
 
 def detail(db, user, task):
@@ -171,7 +201,7 @@ def detail(db, user, task):
     return result
 
 
-EDITS = ('task.due_changed', 'task.assigned')
+EDITS = ('task.due_changed', 'task.assigned', 'task.details_changed')
 
 
 def edits(db, user, task, staff):
@@ -182,6 +212,8 @@ def edits(db, user, task, staff):
         d, who = a.detail, people.get(a.actor)
         if a.action == 'task.due_changed':
             text = 'Срок перенесён на '+f"{date.fromisoformat(d['after']):%d.%m.%Y}"
+        elif a.action == 'task.details_changed':
+            text = 'Изменены название или приоритет'
         else:
             text = 'Исполнитель: '+staff[d['after']].name if d.get('after') in staff else 'Исполнитель снят'
         result.append({'at': utc(a.created_at).isoformat(), 'from': None, 'to': text, 'how': 'вручную'+(' · '+who if who else '')})

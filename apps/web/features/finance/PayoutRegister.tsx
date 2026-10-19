@@ -1,13 +1,16 @@
 'use client';
+import {ListToolbar} from '../../ui/ListToolbar';
+import {textMatches} from '../../lib/textSearch';
+import {useRequestIdentity} from '../../lib/useRequestIdentity';
+import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,Dialog,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from './SupplierPayments.module.css';
-import {SectionTabs} from '../workspace/SectionTabs';
 type Period={key:string;provider:'wb'|'ozon';channel:string;since:string;until:string;amount:string;report_amount:string;complete:boolean;without:string[];received:string;difference:string;
  state:'waiting'|'matched'|'accepted'|'mismatch'|'partial';state_name:string;task:boolean;receipts:{on:string;amount:string;bank_account:string;document:string}[]};
 type Data={items:Period[];summary:{waiting:number;mismatch:number;expected_open:string};banks:string[];today:string;can:{write:boolean}};
@@ -19,17 +22,17 @@ export function compare(expected:string,received:string){const diff=Math.round(N
 /** Days a payout has been waited for after its period ended. */
 export function waited(until:string,today:string){return Math.max(0,Math.round((new Date(today+'T12:00:00').getTime()-new Date(until+'T12:00:00').getTime())/864e5));}
 /** Marketplace payouts by settlement period against bank receipts. */
-export function PayoutRegister(){const client=useQueryClient();const [view,setView]=useState('open');const [ask,setAsk]=useState<Period|null>(null);
+export function PayoutRegister(){const client=useQueryClient();const [view,setView]=useState('open'),[search,setSearch]=useState('');const [ask,setAsk]=useState<Period|null>(null);
  const query=useQuery({queryKey:['payout-register'],queryFn:()=>api<Data>('/v2/finance/payouts/register')});
  const header=<EntityHeader title="Сверка выплат" description="Сколько площадки должны были перечислить за период и сколько пришло на счёт" action={<Link className="fat-button fat-button-secondary" href="/finance/payouts">Выплаты по отчётам</Link>}/>;
- if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
- if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;
  const groups:[string,string,(p:Period)=>boolean][]=[['open','Ждём деньги',p=>p.state==='waiting'||p.state==='partial'],['mismatch','Расхождения',p=>p.state==='mismatch'],['done','Сверены',p=>p.state==='matched'||p.state==='accepted'],['all','Все',()=>true]];
- const shown=d.items.filter(groups.find(g=>g[0]===view)![2]);
- return <>{header}<SectionTabs/>
-  <div className={own.tiles}><article data-warn={s.waiting>0}><span>Периодов ждём</span><strong>{s.waiting}</strong></article><article><span>Ещё должно прийти</span><strong>{rub(s.expected_open)}</strong></article><article data-bad={s.mismatch>0}><span>Расхождений</span><strong>{s.mismatch}</strong></article></div>
-  <div className="fat-chips" role="group" aria-label="Периоды">{groups.map(([k,label,f])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>setView(k)}>{label} · {d.items.filter(f).length}</button>)}</div>
+ const shown=d.items.filter(groups.find(g=>g[0]===view)![2]).filter(p=>textMatches(search,p.channel,p.since,p.until,...p.receipts.flatMap(r=>[r.bank_account,r.document])));
+ return <>{header}
+  <div data-ui="metrics" className={own.tiles}><article data-warn={s.waiting>0}><span>Периодов ждём</span><strong data-ui="metric-value">{s.waiting}</strong></article><article><span>Ещё должно прийти</span><strong data-ui="metric-value">{rub(s.expected_open)}</strong></article><article data-bad={s.mismatch>0}><span>Расхождений</span><strong data-ui="metric-value">{s.mismatch}</strong></article></div>
+  <ListToolbar label="Поиск выплаты" placeholder="Площадка, период, счёт или платёжка" search={search} onSearch={setSearch} view={view} onView={setView} views={groups.map(([key,title,match])=>[key,title,d.items.filter(match).length])} shown={shown.length} total={d.items.length} initialView="open" reset={()=>{setSearch('');setView('open')}}/>
   <p className="fat-muted">Ozon платит дважды в месяц, WB — раз в неделю. Ожидаемая сумма взята из отчётов площадок; у WB в ней нет логистики, хранения и штрафов, поэтому на счёт обычно приходит меньше. Когда деньги пришли, внесите их по выписке банка и решите, что делать с разницей.</p>
   {shown.length?<ul className={list.list}>{shown.map(p=><li key={p.key} className={list.item}><div className={list.body}>
    <div className={list.head}><Badge tone={p.provider==='wb'?'wb':'ozon'}>{p.channel}</Badge><strong>{day(p.since)} — {day(p.until)}</strong><Badge tone={TONE[p.state]}>{p.state_name}</Badge></div>
@@ -39,17 +42,17 @@ export function PayoutRegister(){const client=useQueryClient();const [view,setVi
     <ul className={styles.history}>{p.receipts.map((r,i)=><li key={i}>{day(r.on)} · {rub(r.amount)} · {r.bank_account} · {r.document}</li>)}</ul></>}
    {p.state==='mismatch'&&<p className={list.next}>Дальше: разобраться с площадкой — <Link className="fat-link" href="/tasks">задача финансисту</Link></p>}
   </div><div className={list.actions}>{d.can.write&&(p.state==='waiting'||p.state==='partial')&&<Button onClick={()=>setAsk(p)}>Пришли деньги</Button>}</div></li>)}</ul>
-   :<EmptyState title={d.items.length?'Здесь пусто':'Закрытых периодов нет'} description="Периоды появляются, когда загружены отчёты площадок и период выплаты закончился."/>}
+   :<EmptyState action={d.items.length?<Button variant="secondary" onClick={()=>{setSearch('');setView('all')}}>Показать все периоды</Button>:undefined} href={d.items.length?undefined:'/settings/integrations'} label="Подключения" title={d.items.length?'Выплаты по фильтру не найдены':'Закрытых периодов нет'} description="Периоды появляются, когда загружены отчёты площадок и период выплаты закончился."/>}
   <Dialog open={!!ask} onOpenChange={o=>{if(!o)setAsk(null);}} title="Пришли деньги">{ask&&<Received p={ask} banks={d.banks} today={d.today} done={()=>{setAsk(null);void client.invalidateQueries({queryKey:['payout-register']});}}/>}</Dialog>
  </>;}
 function Received({p,banks,today,done}:{p:Period;banks:string[];today:string;done:()=>void}){
  const left=(Number(p.amount)-Number(p.received)).toFixed(2);
  const [v,setV]=useState({amount:left,on:today,bank:banks[0]??'',document:'',note:''});
- const c=compare(left,v.amount);
- const save=useMutation({mutationFn:(decision:'accept'|'mismatch')=>api<{state:string}>(`/v2/finance/payouts/${p.provider}/${p.since}/received`,'POST',{amount:Number(v.amount).toFixed(2),received_on:v.on,bank_account:v.bank.trim(),document:v.document.trim(),note:v.note.trim(),decision,idempotency_key:crypto.randomUUID()}),onSuccess:done});
+ const c=compare(left,v.amount),identity=useRequestIdentity();
+ const save=useMutation({mutationFn:(decision:'accept'|'mismatch')=>api<{state:string}>(`/v2/finance/payouts/${p.provider}/${p.since}/received`,'POST',identity({amount:Number(v.amount).toFixed(2),received_on:v.on,bank_account:v.bank.trim(),document:v.document.trim(),note:v.note.trim(),decision})),onSuccess:done});
  const set=(k:keyof typeof v)=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});
  const last=new Date(p.until+'T12:00:00');last.setDate(last.getDate()+30);const max=last.toISOString().slice(0,10)<today?last.toISOString().slice(0,10):today;
- return <form onSubmit={e=>{e.preventDefault();save.mutate('accept');}}>
+ return <GuardedForm draft={v} busy={save.isPending} error={save.error} reviewHref={"/finance/payouts/register"} onSubmit={e=>{e.preventDefault();return save.mutateAsync((e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='mismatch'?'mismatch':'accept');}}>
   <p><b>{p.channel}</b> за {day(p.since)} — {day(p.until)} · ожидали {rub(left)}</p>
   <div className={styles.pair}><label>Сумма на счёт, ₽<input type="number" min={0.01} step={0.01} value={v.amount} onChange={set('amount')} required/></label>
    <label>Дата по выписке<input type="date" min={p.until} max={max} value={v.on} onChange={set('on')} required/></label></div>
@@ -58,4 +61,4 @@ function Received({p,banks,today,done}:{p:Period;banks:string[];today:string;don
   {c.kind!=='equal'&&<p className={own.warn}>{c.kind==='short'?`Пришло меньше на ${rub(-c.diff/100)}.`:`Пришло больше на ${rub(c.diff/100)}.`}{c.kind==='short'&&p.provider==='wb'&&' Для WB это обычно логистика, хранение и штрафы — их нет в ожидаемой сумме.'} Примите разницу или отметьте расхождение — тогда финансисту поставится задача разобраться.</p>}
   <label>Комментарий<textarea rows={2} value={v.note} onChange={set('note')} maxLength={2000} placeholder={c.kind==='short'?'Например: удержали логистику по отчёту':'Необязательно'}/></label>
   {save.error&&<ErrorState error={save.error}/>}
-  <div className={own.row}>{c.kind==='equal'?<Button type="submit" disabled={save.isPending}>Сохранить</Button>:<><Button type="submit" disabled={save.isPending}>Принять разницу</Button><Button type="button" variant="secondary" disabled={save.isPending} onClick={e=>{const f=(e.currentTarget as HTMLButtonElement).form;if(f?.reportValidity())save.mutate('mismatch');}}>Расхождение — разобраться</Button></>}</div></form>;}
+  <div className={own.row}>{c.kind==='equal'?<Button type="submit" disabled={save.isPending}>Сохранить</Button>:<><Button type="submit" disabled={save.isPending}>Принять разницу</Button><Button type="submit" name="decision" value="mismatch" variant="secondary" disabled={save.isPending}>Расхождение — разобраться</Button></>}</div></GuardedForm>;}

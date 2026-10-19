@@ -1,16 +1,19 @@
 'use client';
+import {ListCount} from '../../ui/ListToolbar';
+import {textMatches} from '../../lib/textSearch';
 import {useMemo,useState} from 'react';
-import {TrendingUp,ShoppingBag,Tag,RotateCcw,MessageSquare,ChartNoAxesCombined,Wallet,type LucideIcon} from 'lucide-react';
-import {MetricTiles,ActionTiles} from '../../ui/OverviewTiles';
+import {TrendingUp,ShoppingBag,Tag,RotateCcw,Wallet} from 'lucide-react';
+import {MetricTiles} from '../../ui/OverviewTiles';
 import styles from '../../ui/OverviewTiles.module.css';
 import Link from 'next/link';
 import Image from 'next/image';
-import {usePathname} from 'next/navigation';
+import {usePathname,useSearchParams} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {ResponsiveContainer,BarChart,Bar,XAxis,YAxis,Tooltip,CartesianGrid,ReferenceLine} from 'recharts';
 import {api} from '../../lib/api';
+import {salesHref} from '../../lib/salesContext';
 import {compact,money,number,timestamp} from '../../lib/format';
-import {EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {EntityHeader,Tabs,Button,ErrorState,EmptyState,Skeleton} from '../../ui';
 import {PeriodPicker,usePeriod} from '../../ui/PeriodPicker';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
@@ -25,12 +28,12 @@ const day=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-RU'
 export function change(current:number|string,previous:number|string){const now=Number(current),before=Number(previous);if(!before)return null;return Math.round((now-before)*1000/Math.abs(before))/10;}
 export function Delta({value,inverse=false}:{value:number|null;inverse?:boolean}){if(value===null)return <span className="fat-delta">нет сравнения</span>;const good=inverse?value<0:value>0;return <span className={'fat-delta '+(Math.abs(value)<1?'':good?'fat-up':'fat-down')}>{value>0?'▲':value<0?'▼':''} {number(Math.abs(value))} %</span>;}
 type Sort='revenue'|'change'|'units';type Filter='all'|'up'|'down'|'unlinked';
-export function Sales(){const user=useSession(),path=usePathname(),period=usePeriod();const [q,setQ]=useState(''),[sort,setSort]=useState<Sort>('revenue'),[filter,setFilter]=useState<Filter>('all');
+export function Sales(){const user=useSession(),path=usePathname(),params=useSearchParams(),period=usePeriod();const [q,setQ]=useState(''),[sort,setSort]=useState<Sort>('revenue'),[filter,setFilter]=useState<Filter>('all');
  const query=useQuery({queryKey:['sales-overview',period],queryFn:()=>api<Overview>('/v2/sales/overview?'+period.slice(1))});
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
  const data=query.data;
- const rows=useMemo(()=>{if(!data)return [];const text=q.trim().toLowerCase();return data.products.filter(p=>{const c=change(p.revenue,p.previous_revenue);if(filter==='up'&&!(c!==null&&c>0))return false;if(filter==='down'&&!(c!==null&&c<0)&&!(Number(p.previous_revenue)>0&&Number(p.revenue)<=0))return false;if(filter==='unlinked'&&p.linked)return false;return !text||p.name.toLowerCase().includes(text)||p.code.toLowerCase().includes(text);}).sort((a,b)=>sort==='units'?b.units-a.units:sort==='change'?(change(a.revenue,a.previous_revenue)??Infinity)-(change(b.revenue,b.previous_revenue)??Infinity):Number(b.revenue)-Number(a.revenue));},[data,q,sort,filter]);
- const header=<EntityHeader title="Продажи" description={data?`Wildberries и Ozon вместе · ${day(data.since)} — ${day(data.until)} · сравнение с ${day(data.previous.since)} — ${day(data.previous.until)}`:'Wildberries и Ozon вместе'} action={<PeriodPicker/>}/>;
+ const rows=useMemo(()=>{if(!data)return [];return data.products.filter(p=>{const c=change(p.revenue,p.previous_revenue);if(filter==='up'&&!(c!==null&&c>0))return false;if(filter==='down'&&!(c!==null&&c<0)&&!(Number(p.previous_revenue)>0&&Number(p.revenue)<=0))return false;if(filter==='unlinked'&&p.linked)return false;return textMatches(q,p.name,p.code);}).sort((a,b)=>sort==='units'?b.units-a.units:sort==='change'?(change(a.revenue,a.previous_revenue)??Infinity)-(change(b.revenue,b.previous_revenue)??Infinity):Number(b.revenue)-Number(a.revenue));},[data,q,sort,filter]);
+ const header=<EntityHeader title="Продажи" description={data?`Wildberries и Ozon вместе · ${day(data.since)} — ${day(data.until)} · сравнение с ${day(data.previous.since)} — ${day(data.previous.until)}`:'Wildberries и Ozon вместе'} action={<div className="fat-row">{user.permissions.includes('finance.read')&&<Link className="fat-button fat-button-secondary" href="/finance"><Wallet size={16} aria-hidden="true"/>Прибыль</Link>}<PeriodPicker/></div>}/>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const {current,previous}=data.total;const total=Number(current.net)||0;
@@ -45,7 +48,6 @@ export function Sales(){const user=useSession(),path=usePathname(),period=usePer
   {label:'Средняя цена',value:money(current.average),icon:Tag,tone:'mint',note:<Delta value={previous.average?change(current.average??0,previous.average):null}/>},
   {label:'Возвраты',value:number(current.returns)+' шт.',icon:RotateCcw,tone:'rose',note:<>{money(current.returns_amount)} · {current.units?number(Math.round(current.returns*1000/current.units)/10):0} % от продаж</>},
  ]}/>
- <ActionTiles items={([{href:'/sales/reviews',label:'Отзывы покупателей',note:'Ответы и оценки товаров',icon:MessageSquare,tone:'amber'},{href:'/sales/ads',label:'Реклама',note:'Расходы и эффективность',icon:ChartNoAxesCombined,tone:'blue'},{href:'/finance',label:'Прибыль',note:'Удержания и себестоимость',icon:Wallet,tone:'mint'}] as {href:string;label:string;note:string;icon:LucideIcon;tone:'amber'|'blue'|'mint'}[]).filter(item=>{const route=routes.find(route=>route.href===item.href);return route&&allowed(route,user.permissions);})}/>
  <div className="fat-sales-grid">
   <section className="fat-panel"><h2>Площадки</h2><div className="fat-split" aria-hidden="true">{data.providers.map(p=><span key={p.provider} style={{flexGrow:Math.max(Number(p.current.net),0),background:PROVIDER_COLORS[p.provider]}}/>)}</div>
    <div className={styles.providerGrid}>{data.providers.map(p=><article className={styles.provider} key={p.provider}><div className={styles.providerName}><i style={{background:PROVIDER_COLORS[p.provider]}}/>{p.name}</div><strong>{money(p.current.net)}</strong><small>{number(p.current.units)} шт. · средняя {money(p.current.average)}{!p.complete&&' · период загружен не полностью'}</small><div className={styles.meta}><span>{total?number(Math.round(Number(p.current.net)*1000/total)/10):0} % выручки</span><Delta value={change(p.current.net,p.previous.net)}/></div></article>)}</div>
@@ -58,9 +60,10 @@ export function Sales(){const user=useSession(),path=usePathname(),period=usePer
  </div>
  <SalesAnalytics products={data.products} since={data.since} until={data.until} net={current.net} complete={data.complete} previousComplete={data.previous_complete}/>
  <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Товары · {rows.length}</h2><div className="fat-row"><SearchInput label="Поиск товара" placeholder="Название или артикул" value={q} onValueChange={setQ}/><div className="fat-segmented" role="group" aria-label="Фильтр">{([['all','Все'],['up','Растут'],['down','Падают'],['unlinked','Не связаны']] as [Filter,string][]).filter(([k])=>k!=='unlinked'||data.products.some(p=>!p.linked)).map(([k,l])=><button className="fat-control" key={k} aria-pressed={filter===k} onClick={()=>setFilter(k)}>{l}</button>)}</div></div></div>
-  {rows.length?<div className="fat-table-wrap fat-borderless"><table className="fat-table fat-sales"><thead><tr><th>Товар</th>{data.providers.map(p=><th key={p.provider} className="fat-num">{p.name}</th>)}<th className="fat-num"><button className="fat-sort-button" onClick={()=>setSort('revenue')} aria-pressed={sort==='revenue'}>Выручка{sort==='revenue'&&' ↓'}</button></th><th className="fat-num"><button className="fat-sort-button" onClick={()=>setSort('units')} aria-pressed={sort==='units'}>Шт.{sort==='units'&&' ↓'}</button></th><th className="fat-num"><button className="fat-sort-button" onClick={()=>setSort('change')} aria-pressed={sort==='change'}>К прошлому{sort==='change'&&' ↑'}</button></th></tr></thead>
+  <ListCount shown={rows.length} total={data.products.length}/>
+  {rows.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true"><table className="fat-table fat-sales"><thead><tr><th>Товар</th>{data.providers.map(p=><th key={p.provider} className="fat-num">{p.name}</th>)}<th className="fat-num"><button className="fat-sort-button" onClick={()=>setSort('revenue')} aria-pressed={sort==='revenue'}>Выручка{sort==='revenue'&&' ↓'}</button></th><th className="fat-num"><button className="fat-sort-button" onClick={()=>setSort('units')} aria-pressed={sort==='units'}>Шт.{sort==='units'&&' ↓'}</button></th><th className="fat-num"><button className="fat-sort-button" onClick={()=>setSort('change')} aria-pressed={sort==='change'}>К прошлому{sort==='change'&&' ↑'}</button></th></tr></thead>
    <tbody>{rows.map(p=><tr key={p.id??p.code+p.provider}><td><div className="fat-product-cell">{p.photo_url?<Image src={p.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div>{p.id?<Link className="fat-link" href={'/products/'+p.id}>{p.name}</Link>:<strong>{p.name}</strong>}<small>{p.code}{!p.linked&&<> · <Link className="fat-link" href="/products/quality">не связан с товаром</Link></>}{p.returns>0&&<> · возвратов {p.returns}</>}</small></div></div></td>{data.providers.map(c=><td key={c.provider} className="fat-num" data-label={c.name}>{p.channels[c.provider]?money(p.channels[c.provider].revenue):<span className="fat-muted">—</span>}</td>)}<td className="fat-num" data-label="Выручка"><strong>{money(p.revenue)}</strong></td><td className="fat-num" data-label="Шт.">{number(p.units)}</td><td className="fat-num" data-label="К прошлому">{Number(p.previous_revenue)?<Delta value={change(p.revenue,p.previous_revenue)}/>:<span className="fat-delta">новые продажи</span>}</td></tr>)}</tbody></table></div>
-  :<EmptyState title="Нет продаж" description={q||filter!=='all'?'По этому фильтру ничего не найдено.':'За выбранный период площадки не прислали продаж.'}/>}
+  :<EmptyState title={q||filter!=='all'?'Товары не найдены':'Продаж за период нет'} description={q||filter!=='all'?'Измените запрос или снимите фильтры.':'За выбранный период площадки не прислали продаж.'} action={q||filter!=='all'?<Button variant="secondary" onClick={()=>{setQ('');setFilter('all')}}>Сбросить фильтры</Button>:undefined}/>}
  </section>
- <p className="fat-muted fat-footnote">Выручка — по ценам продавца, по дате продажи или возврата, без комиссий и удержаний (они в разделе <Link className="fat-link" href="/finance">Финансы</Link>). Обновлено: {timestamp(data.updated_at)}. Поштучный отчёт с выгрузкой CSV — <Link className="fat-link" href="/sales/report">детальный отчёт</Link>.</p>
+ <p className="fat-muted fat-footnote">Выручка — по ценам продавца, по дате продажи или возврата, без комиссий и удержаний (они в разделе <Link className="fat-link" href="/finance">Финансы</Link>). Обновлено: {timestamp(data.updated_at)}. Поштучный отчёт с выгрузкой CSV — <Link className="fat-link" href={salesHref('/sales/report',path,params)}>детальный отчёт</Link>.</p>
  </div>;}

@@ -2,14 +2,14 @@
 import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
+import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {api} from '../../lib/api';
 import {roleNames} from '../../lib/types';
-import {Badge,Button,Dialog,EntityHeader,ErrorState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,Skeleton} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
-import {SectionTabs} from '../workspace/SectionTabs';
 type Setting={key:string;title:string;description:string;state:'ready'|'missing'|'incomplete';counts:Record<string,number|string[]>};
 type Check={key:string;title:string;description:string;status:'pending'|'confirmed'|'rejected'|'expired';version:number;observed_on:string|null;expires_on:string|null;source_note?:string;evidence_note?:string};
 type Report={demo_session:boolean;configuration:Setting[];confirmations:Check[];summary:{configuration_ready:number;configuration_total:number;human_confirmed:number;human_total:number;remaining:number}};
@@ -38,13 +38,13 @@ export function Launch(){const user=useSession(),client=useQueryClient();const [
  const query=useQuery({queryKey:['onboarding'],queryFn:()=>api<Report>('/onboarding')});
  const write=user.permissions.includes('team.write');
  const header=<EntityHeader title="Запуск системы" description="Что настроить и проверить, прежде чем команда каждый день работает в системе"/>;
- if(query.isPending)return <>{header}<SectionTabs/><Skeleton/></>;
- if(query.error||!query.data)return <>{header}<SectionTabs/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<Skeleton/></>;
+ if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;const link=(key:string)=>WHERE[key]&&<Link className="fat-button fat-button-secondary" href={WHERE[key][0]}>{WHERE[key][1]}</Link>;
- return <>{header}<SectionTabs/>
+ return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   {d.demo_session&&<p className="fat-notice">Вы в демо-режиме: сотрудники с демо-входом не считаются настоящими.</p>}
-  <div className={own.tiles}><article data-warn={s.configuration_ready<s.configuration_total}><span>Настроено</span><strong>{s.configuration_ready} из {s.configuration_total}</strong></article>
-   <article data-warn={s.human_confirmed<s.human_total}><span>Проверено командой</span><strong>{s.human_confirmed} из {s.human_total}</strong></article><article data-bad={s.remaining>0}><span>Осталось</span><strong>{s.remaining}</strong></article></div>
+  <div data-ui="metrics" className={own.tiles}><article data-warn={s.configuration_ready<s.configuration_total}><span>Настроено</span><strong data-ui="metric-value">{s.configuration_ready} из {s.configuration_total}</strong></article>
+   <article data-warn={s.human_confirmed<s.human_total}><span>Проверено командой</span><strong data-ui="metric-value">{s.human_confirmed} из {s.human_total}</strong></article><article data-bad={s.remaining>0}><span>Осталось</span><strong data-ui="metric-value">{s.remaining}</strong></article></div>
   <section className="fat-panel"><h2>Настройки</h2><p className="fat-muted">Система проверяет это сама по сохранённым данным.</p>
    <ul className={list.list}>{[...d.configuration].sort((a,b)=>Number(a.state==='ready')-Number(b.state==='ready')).map(x=>{const [label,tone]=STATE[x.state];return <li key={x.key} className={list.item}><div className={list.body}>
     <div className={list.head}><strong>{x.title}</strong><Badge tone={tone}>{label}</Badge></div><small className={list.meta}><span>{facts(x)}</span></small></div>
@@ -58,13 +58,13 @@ export function Launch(){const user=useSession(),client=useQueryClient();const [
   <Dialog open={!!ask} onOpenChange={o=>{if(!o)setAsk(null);}} title={ask?.title??''}>{ask&&<CheckForm x={ask} done={()=>{setAsk(null);void client.invalidateQueries({queryKey:['onboarding']});}}/>}</Dialog>
  </>;}
 function CheckForm({x,done}:{x:Check;done:()=>void}){const today=new Date().toISOString().slice(0,10);
- const [v,setV]=useState({status:x.status==='expired'||x.status==='pending'?'confirmed':x.status,who:x.source_note??'',result:x.evidence_note??'',on:today,until:''});
+ const [v,setV]=useState({status:x.status==='expired'?'pending':x.status,who:x.source_note??'',result:x.evidence_note??'',on:x.observed_on??today,until:x.expires_on??''});
  const set=(k:'status'|'who'|'result'|'on'|'until')=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});
  const save=useMutation({mutationFn:()=>api('/onboarding/confirmations/'+x.key,'PUT',{version:x.version,status:v.status,source_note:v.who.trim(),evidence_note:v.result.trim(),observed_on:v.on,expires_on:v.until||null}),onSuccess:done});
- return <form className={own.form} onSubmit={e=>{e.preventDefault();save.mutate();}}>
+ return <GuardedForm draft={v} busy={save.isPending} error={save.error} reviewHref="/settings/launch" className={own.form} onSubmit={e=>{e.preventDefault();if(v.on&&v.on<=today&&(!v.until||v.until>=v.on))return save.mutateAsync();}}>
   <p className="fat-muted">{x.description}</p>
   <label>Итог<select value={v.status} onChange={set('status')}><option value="confirmed">Подтверждаю</option><option value="rejected">Не принято — нужно доработать</option><option value="pending">Ещё не проверено</option></select></label>
   <label>Кто и как проверял<input value={v.who} onChange={set('who')} required minLength={3} maxLength={2000} placeholder="Например: руководитель и закупщик на встрече 14.10"/></label>
   <label>Что получилось<textarea rows={3} value={v.result} onChange={set('result')} required minLength={3} maxLength={4000} placeholder="Что именно проверили и к чему пришли"/></label>
   <div className={styles.pair}><label>Дата проверки<input type="date" max={today} value={v.on} onChange={set('on')} required/></label><label>Действует до<input type="date" min={v.on} value={v.until} onChange={set('until')}/></label></div>
-  {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>Сохранить</Button></form>;}
+  {!!v.until&&v.until<v.on&&<p role="alert">Дата окончания не может быть раньше даты проверки.</p>}{save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||!v.on||v.on>today||!!v.until&&v.until<v.on}>Сохранить</Button></GuardedForm>;}

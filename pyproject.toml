@@ -15,3 +15,9 @@ files = ["apps/api/services/ai_policy.py", "apps/api/services/ai_prompt_runtime.
 [[tool.mypy.overrides]]
 module = ["pydantic", "pydantic.*", "sqlalchemy", "sqlalchemy.*"]
 follow_imports = "normal"
+
+[tool.pytest.ini_options]
+# /tmp is tmpfs on the server: temp dirs of 3848 tests grew to 4 GB and filled the swap.
+# Drop each test's temp dir right away; run from scripts/run-pytest.sh to keep basetemp on disk.
+tmp_path_retention_policy = "none"
+addopts = "-p no:cacheprovider"

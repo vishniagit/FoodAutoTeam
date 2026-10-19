@@ -33,6 +33,8 @@ ST.zip
 .aws/
 .env.design
 !.env.design.example
+!.env.discovery.example
+!.env.database.example
 output/codex-design/
 # Pasted bot token; the real setting is .env.telegram
 tgapi.txt

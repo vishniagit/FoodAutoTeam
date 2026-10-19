@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import select
 from ..contract_models import SupplierContract
+from ..services.recurring_v2 import today as business_today
 from ..workspace_models import Supplier
 from ..models import Task, now
 from ..security import db_session, require
@@ -136,7 +137,7 @@ def decide(identity:str,body:Decision,user=Depends(require('suppliers.write')),d
     if body.action!='sign' and body.activate_supplier: raise HTTPException(422,'Активация возможна только при фиксации подписания')
     if body.action=='approve': consume_gate(db,user,'contract',row,'approve')
     if body.action=='sign':
-        if len(body.signed_reference.strip())<3 or not body.signed_on or body.signed_on>now().date():
+        if len(body.signed_reference.strip())<3 or not body.signed_on or body.signed_on>business_today():
             raise HTTPException(422,'Нужны реквизиты и фактическая дата подписания')
         if body.activate_supplier:
             if supplier.status!='contract' or body.supplier_version is None:

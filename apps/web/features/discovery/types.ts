@@ -1,0 +1,9 @@
+export type Brief={mode:'manufacturers'|'opportunities';query:string;category:string;geography:string;requirements:string[]};
+export type Candidate={id:string;search_id:string;name:string;source_url:string;summary:string;facts:{field:string;value:string;source_url:string;excerpt:string}[];unknowns:string[];notes:string;status:string;supplier_id:string|null;version:number};
+export type Search={id:string;brief:Brief;status:string;progress:string;version:number;created_at:string;error:string|null;reserved_cost:string;estimated_cost:string|null;sources:{url:string;title:string;excerpt:string;kind:string;retrieved_at:string}[];candidates:Candidate[]};
+export type Settings={configured:boolean;enabled:boolean;version:number;monthly_runs:number;monthly_budget:string;run_reserve:string;can_configure:boolean;usage:{runs:number;reserved:string;month:string}};
+export type Saved={id:string;title:string;brief:Brief;weekly:boolean;next_run_at:string|null;last_search_id:string|null;last_error?:string;version:number};
+export type Overview={settings:Settings;items:Search[];has_more:boolean;saved:Saved[];can_write:boolean;can_promote:boolean};
+export type SupplierOption={id:string;name:string;status:string;lead_days:number;moq:number;pack_size:number};
+export const labels:Record<string,string>={queued:'В очереди',running:'Ищем и проверяем',completed:'Готово к оценке',partial:'Нужна проверка',failed:'Поиск остановлен',canceled:'Отменён',new:'Новый',shortlist:'В подборке',rejected:'Исключён',country:'Страна',stm:'СТМ',technology:'Технология',packaging:'Упаковка',moq:'Минимальная партия',lead_days:'Срок',price:'Цена',documents:'Документы',product:'Продукт',contact:'Контакт',legal_id:'Реквизиты'};
+export const initialBrief:Brief={mode:'manufacturers',query:'',category:'',geography:'Россия и ЕАЭС',requirements:[]};

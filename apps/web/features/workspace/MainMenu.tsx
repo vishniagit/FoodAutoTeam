@@ -5,7 +5,8 @@ import {useQuery} from '@tanstack/react-query';
 import {ArrowUpRight,ListTodo,Package,Palette,TrendingUp,Truck,Wallet,Users,Settings,RefreshCw,Sparkles,type LucideIcon} from 'lucide-react';
 import {api} from '../../lib/api';
 import {money,number,timestamp} from '../../lib/format';
-import {sections,allowed} from '../../lib/nav';
+import {workspaceSections,routeFor} from '../../lib/nav';
+import {workspaceNavigation} from '../../lib/workspaceNavigation';
 import {Button} from '../../ui';
 import {useSession} from './AppShell';
 import type {Day} from './MyDay';
@@ -19,14 +20,15 @@ export function MainMenu({day,refresh,updating,refreshError}:{day:Day;refresh:()
  const decisions=day.approvals.length+day.decisions.length;
  const tileData:Record<string,Tile>={
   '/products':{href:'/products',label:'Товары',icon:Package,tone:'violet',value:product?number(product.value):'—',caption:'товаров в работе',note:'Ассортимент, карточки и качество данных'},
-  '/products/design':{href:'/products/design',label:'Новые продукты',icon:Palette,tone:'blue',value:'ИИ-упаковка',caption:'от идеи до концепции',note:'Выберите товар и создайте новый дизайн',badge:'ИИ'},
+  '/products/new':{href:'/products/new',label:'Новые продукты',icon:Palette,tone:'blue',value:'От идеи до запуска',caption:'подготовка новых товаров',note:'Идеи, готовность товара, документы и дизайн'},
+  '/products/design':{href:'/products/design',label:'Новые продукты',icon:Palette,tone:'blue',value:'Дизайн и изображения',caption:'упаковка и материалы товара',note:'Выберите товар и создайте новый дизайн',badge:'ИИ'},
   '/sales':{href:'/sales',label:'Продажи',icon:TrendingUp,tone:'mint',value:sales?money(sales.value):'WB / Ozon',caption:sales?'выручка за 30 дней':'продажи и покупатели',note:'Динамика продаж, реклама и отзывы',badge:sales?.complete===false?'Данные неполные':undefined,feature:true},
   '/supply':{href:'/supply',label:'Закупки и склад',icon:Truck,tone:'amber',value:stock?number(stock.value):'Расчёт заказа',caption:stock?'товаров с запасом меньше 21 дня':'планирование закупок',note:'Что заказать и куда отправить товар',badge:stock&&Number(stock.value)>0?'Проверьте запас':undefined},
   '/finance':{href:'/finance',label:'Финансы',icon:Wallet,tone:'rose',value:'Прибыль и расходы',caption:'управленческий учёт',note:'Себестоимость, удержания и выплаты'},
   '/team':{href:'/team',label:'Команда',icon:Users,tone:'violet',value:team.data?number(team.data.people):'—',caption:'сотрудников',note:team.data?`Ролей с задачами: ${team.data.roles.filter(r=>r.open>0).length}`:team.error?'Сводка недоступна · откройте раздел':'Загружаем сводку команды'},
   '/settings':{href:'/settings',label:'Настройки',icon:Settings,tone:'slate',value:day.integrations.length?`${ready} / ${day.integrations.length}`:'Нет подключений',caption:day.integrations.length?'потоков данных обновлено':'источники ещё не настроены',note:errors?`Нужна проверка загрузок: ${errors}`:day.integrations.length?'Подключения и правила автоматизации':'Настройте источники WB и Ozon',badge:errors?'Есть ошибки':undefined},
  };
- const tiles:Tile[]=[...(user.permissions.includes('tasks.read')?[{href:'/tasks',label:'Мои задачи',icon:ListTodo,tone:'primary',value:number(day.tasks.length),caption:'открытых задач',note:day.tasks[0]?.title??'Откройте список или создайте новую задачу',badge:decisions?`Требует решения: ${decisions}`:undefined,feature:true}]:[]),...sections.filter(item=>allowed(item,user.permissions)).map(item=>tileData[item.href]).filter((item):item is Tile=>!!item)];
+ const tiles:Tile[]=[...(user.permissions.includes('tasks.read')?[{href:'/tasks',label:'Мои задачи',icon:ListTodo,tone:'primary',value:number(day.tasks.length),caption:'открытых задач',note:day.tasks[0]?.title??'Откройте список или создайте новую задачу',badge:decisions?`Требует решения: ${decisions}`:undefined,feature:true}]:[]),...workspaceSections(user.permissions).map(item=>{const space=workspaceNavigation(item.href,user.permissions),root=space?.id==='new-products'?'/products/new':space?'/'+space.id:item.href;const tile=tileData[item.href]??tileData[root];return tile?{...tile,...(tile.href!==item.href?{value:routeFor(item.href)?.label??tile.label,caption:'доступный раздел',note:'Откройте инструменты, доступные вашей роли',badge:undefined}:{}),href:item.href}:undefined;}).filter((item):item is Tile=>!!item)];
  return <section className="fat-main-menu" aria-label="Главное меню разделов">
   <div className="fat-menu-bar"><div><span className="fat-menu-eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</span><h2>Всё для работы команды</h2></div><div className="fat-menu-live"><span aria-live="polite"><i aria-hidden="true"/>{refreshError?'Показана последняя сводка':updating||team.isFetching?'Обновляем данные…':`Обновлено ${timestamp(day.generated_at)}`}</span><Button variant="secondary" disabled={updating||team.isFetching} aria-label="Обновить главное меню" onClick={()=>void Promise.allSettled([refresh(),...(user.permissions.includes('team.read')?[team.refetch()]:[])])}><RefreshCw size={16} className={updating||team.isFetching?'fat-menu-spin':undefined} aria-hidden="true"/>Обновить</Button></div></div>
   <nav className="fat-menu-grid" aria-label="Разделы рабочего пространства">{tiles.map((tile,index)=>{

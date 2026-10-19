@@ -1,0 +1,60 @@
+"""Regressions behind the supply screens: split stock, source freshness and zero lead time."""
+from datetime import datetime,timedelta,timezone
+from types import SimpleNamespace
+from uuid import uuid4
+from sqlalchemy.orm import Session
+from test_api import client,login
+from test_workspace import sku
+from apps.api.main import app
+from apps.api.models import SKU
+from apps.api.workspace_models import Supplier
+from apps.api.domains.workspace_v2 import supply_line
+
+
+def product(channels):
+    return {'id':'p','code':'P','name':'Товар','version':1,'unit_factor_confirmed':True,'channels':channels}
+
+
+def channel(stock,units=30):return {'stock':stock,'units':units,'sales_complete':True}
+
+
+def test_surplus_on_one_marketplace_does_not_hide_shortage_on_another():
+    row=supply_line(product({'wb':channel(1000),'ozon':channel(0)}),({},{},21,0))
+    assert not row['enough'] and row['quantity']==21
+    row=supply_line(product({'wb':channel(1000),'ozon':channel(30)}),({},{},21,0))
+    assert row['enough'] and row['quantity']==0
+
+
+def test_explicit_zero_supplier_lead_time_is_preserved():
+    supplier=SimpleNamespace(id='s',name='Поставщик',version=1,lead_days=10,moq=1,pack_size=1)
+    condition=SimpleNamespace(supplier_id='s',sku_version=1,supplier_version=1,lead_days=0,moq=1)
+    row=supply_line(product({'wb':channel(0)}),({'p':condition},{'s':supplier},21,0))
+    assert row['lead_days']==0 and row['quantity']==21
+
+
+def test_changed_product_marks_primary_terms_outdated_without_losing_replacement_identity(client):
+    login(client);p=sku(client)
+    sid=client.post('/suppliers',json={'name':'Свежесть условий '+uuid4().hex[:6],'country':'Россия'}).json()['id']
+    data=client.get('/v2/supply/sourcing').json();item=next(i for i in data['items'] if i['sku_id']==p['id']);supplier=next(s for s in data['suppliers'] if s['id']==sid)
+    response=client.put(f"/supplier-sku-conditions/pair/{p['id']}/{sid}",json={'version':0,'sku_version':item['sku_version'],'supplier_version':supplier['version'],'assignment':'primary','state':'active','source_ref':'Письмо поставщика','effective_on':data['today'],'idempotency_key':str(uuid4())})
+    assert response.status_code==200,response.text
+    before=next(i for i in client.get('/v2/supply/sourcing').json()['items'] if i['sku_id']==p['id'])
+    assert before['state']=='single' and not before['bindings'][0]['outdated']
+    with Session(app.state.engine) as db:
+        current=db.get(SKU,p['id']);current.version+=1;db.commit()
+    after=next(i for i in client.get('/v2/supply/sourcing').json()['items'] if i['sku_id']==p['id'])
+    assert after['state']=='none' and after['bindings'][0]['outdated'] and after['primary_id']==before['primary_id']
+
+
+def test_sent_rfq_explains_changed_sources_without_offering_draft_refresh(client):
+    login(client);p=sku(client)
+    sid=client.post('/suppliers',json={'name':'КП источник '+uuid4().hex[:6],'country':'Россия'}).json()['id']
+    data=client.get('/v2/supply/rfq').json();supplier=next(s for s in data['suppliers'] if s['id']==sid);item=next(x for x in data['products'] if x['id']==p['id'])
+    body={'supplier_id':sid,'sku_id':p['id'],'supplier_version':supplier['version'],'sku_version':item['version'],'quantity':10,'deadline_at':(datetime.now(timezone.utc)+timedelta(days=7)).isoformat(),'conditions':'Условия упаковки','conditions_source':'Спецификация','idempotency_key':str(uuid4())}
+    created=client.post('/rfqs',json=body);assert created.status_code==201,created.text
+    row=next(r for r in client.get('/v2/supply/rfq').json()['items'] if r['supplier_id']==sid)
+    outgoing=client.post(f"/rfqs/{row['id']}/events",json={'version':row['version'],'kind':'outgoing','occurred_at':datetime.now(timezone.utc).isoformat(),'source':'Почта','note':'Отправлено поставщику','idempotency_key':str(uuid4())});assert outgoing.status_code==200,outgoing.text
+    with Session(app.state.engine) as db:
+        current=db.get(Supplier,sid);current.version+=1;db.commit()
+    row=next(r for r in client.get('/v2/supply/rfq').json()['items'] if r['supplier_id']==sid)
+    assert row['status']=='waiting' and row['stale'] and 'новый запрос' in row['next']

@@ -29,7 +29,7 @@ def listing(db, user):
     for r in rows:
         supplier, sku = suppliers.get(r.supplier_id), skus.get(r.sku_id)
         snap = r.source_snapshot or {}
-        stale = r.status == 'draft' and (not supplier or not sku or supplier.version != snap.get('supplier', {}).get('version') or sku.version != snap.get('sku', {}).get('version'))
+        stale = r.status in ('draft', 'waiting', 'responded') and (not supplier or not sku or supplier.version != snap.get('supplier', {}).get('version') or sku.version != snap.get('sku', {}).get('version'))
         offers = []
         for q in quotes:
             if q.supplier_id == r.supplier_id and q.sku_id == r.sku_id:
@@ -37,7 +37,7 @@ def listing(db, user):
                 offers.append({'id': q.id, 'label': f'{q.quantity} шт. · {num(q.unit_price)} {q.currency} · за ед. {num(unit)} ₽ · {q.source}'})
         history = [{'kind': e.kind, 'label': EVENTS.get(e.kind, e.kind), 'at': utc(e.occurred_at).isoformat(), 'source': e.source, 'note': e.note,
                     'unit_rub': (e.data or {}).get('quote', {}).get('unit_tco')} for e in events.get(r.id, [])]
-        items.append({'id': r.id, 'version': r.version, 'status': r.status, 'stage': STATUS.get(r.status, r.status), 'next': 'Поставщик или товар изменились — обновить черновик' if stale else NEXT.get(r.status, ''),
+        items.append({'id': r.id, 'version': r.version, 'status': r.status, 'stage': STATUS.get(r.status, r.status), 'next': ('Поставщик или товар изменились — обновить черновик' if r.status == 'draft' else 'Источники изменились — для новой отправки создайте новый запрос') if stale else NEXT.get(r.status, ''),
                       'supplier_id': r.supplier_id, 'supplier_name': supplier.name if supplier else snap.get('supplier', {}).get('name', ''), 'blocked': bool(supplier and supplier.status == 'blocked'),
                       'sku_id': r.sku_id, 'sku_name': sku.name if sku else snap.get('sku', {}).get('name', ''), 'sku_code': sku.code if sku else '',
                       'quantity': r.quantity, 'deadline_at': utc(r.deadline_at).isoformat(), 'late': r.status == 'waiting' and utc(r.deadline_at) < moment,

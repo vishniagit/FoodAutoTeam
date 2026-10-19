@@ -82,6 +82,10 @@ def get_spec(sku_id: str, response: Response, user=Depends(require('catalog.read
 
 @router.put('/{sku_id}')
 def save_spec(sku_id: str, body: SpecInput, user=Depends(require('catalog.write')), db=Depends(db_session)):
+    return write_spec(sku_id, body, user, db)
+
+
+def write_spec(sku_id, body, user, db, *, commit=True):
     sku = owned_sku(db, sku_id, user['tenant_id'], lock=True)
     if sku.status == 'archived':
         raise HTTPException(409, 'Архивный товар нельзя изменять')
@@ -89,6 +93,10 @@ def save_spec(sku_id: str, body: SpecInput, user=Depends(require('catalog.write'
     if body.version != (row.version if row else 0):
         raise HTTPException(409, 'Спецификация изменилась. Обновите данные')
     values = body.model_dump(exclude={'version'})
+    if body.facts_confirmed:
+        missing = [key for key in REQUIRED if key != 'facts_confirmed' and values[key] is None]
+        if missing or not body.source_note:
+            raise HTTPException(422, 'Перед подтверждением заполните обязательные данные и источник; неполные сведения сохраните черновиком')
     changed = [key for key, value in values.items() if row is None or getattr(row, key) != value]
     try:
         if row is None:
@@ -103,8 +111,8 @@ def save_spec(sku_id: str, body: SpecInput, user=Depends(require('catalog.write'
                 raise HTTPException(409, 'Спецификация изменилась. Обновите данные')
             db.refresh(row)
         log(db, user, 'food_spec.updated', {'sku_id': sku_id, 'version': row.version, 'changed_fields': changed})
-        db.commit()
+        if commit: db.commit()
     except IntegrityError:
-        db.rollback()
+        if commit: db.rollback()
         raise HTTPException(409, 'Спецификация уже создана. Обновите данные')
     return presentation(row, sku)

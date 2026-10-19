@@ -19,6 +19,7 @@ from sqlalchemy import select, func
 from ..models import SKU, now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceStream as Stream
 from .money_v2 import catalog, PROVIDERS, per_session
+from .marketplace_data_policy import STOCK_FRESH_MINUTES
 
 DEFICIT = {'DEFICIT', 'WAS_DEFICIT'}
 GRADES = {'DEFICIT': 'дефицит', 'WAS_DEFICIT': 'закончился', 'POPULAR': 'хорошо продаётся', 'ACTUAL': 'в норме',
@@ -47,7 +48,7 @@ def overview(db, user):
     tenant = user['tenant_id']
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
     offers, skus, photos = catalog(db, tenant)
-    fresh = now()-timedelta(hours=25)
+    fresh = now()-timedelta(minutes=STOCK_FRESH_MINUTES)
     rows = db.execute(select(Fact.account_id, Fact.external_sku, Fact.warehouse, Fact.quantity, Fact.raw, Fact.updated_at).where(
         Fact.tenant_id == tenant, Fact.kind == 'stocks', Fact.category.in_(('available_stock_count', 'quantity')))).all()
     streams = {s.account_id: s for s in db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.kind == 'stocks'))}
