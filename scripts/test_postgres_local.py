@@ -88,6 +88,7 @@ def main():
         env['MARKETPLACE_REPORTS_DB'] = str(run / 'reports.db')
         print(f"Owned PostgreSQL started: {report['version']}; reports: {run}", flush=True)
         report['pytest_exit'] = command([sys.executable, '-m', 'pytest', '-q', '-rs',
+            '--basetemp=' + str(run / 'pytest-tmp'),
             '--junitxml=' + str(run / 'pytest.xml'), *args.tests], 'pytest.log', check=False)
         report['roundtrip_exit'] = command([sys.executable, '-m', 'scripts.check_postgres_roundtrip'],
                                           'roundtrip.log', check=False)

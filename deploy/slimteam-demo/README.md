@@ -16,11 +16,14 @@ API использует исходный код и рабочий катало�
 `127.0.0.1:5432/slimteam`; подключение в закрытом `.env.database`.
 Перенос, сервисы, резервные копии и откат описаны в
 [инструкции PostgreSQL](../../docs/postgresql-production.txt).
+Локальный `scripts/dev.mjs` использует `.next-dev`, production — `.next`;
+каталог можно задать через `NEXT_DIST_DIR`. Флаг `--webpack` оставлен: причина
+зависания Turbopack на `/login` пока не подтверждена.
 Ниже сохранена история предыдущих публикаций на SQLite.
 Окружение: `.tools/public-demo/demo.env`, шаблон — `demo.env.example`.
 API читает серверные настройки из `.env.marketplaces` и, при наличии,
 `.env.design`. Ключи остаются на сервере. Изменения в публичном сайте и локально
-сохраняются в одной базе. Старый `slimteam-demo-worker` отключён; с 19.10
+сохраняются в одной базе. Старый `slimteam-demo-worker` удалён; с 19.10
 работает отдельный `slimteam-worker`, а сервис `slimteam-local` запускает
 локальный интерфейс без второго worker (`WORKER_EXTERNAL=true`).
 Перед переключением сохранена SQLite backup-копия:
@@ -48,9 +51,13 @@ journalctl --user -u slimteam-demo-web -n 50 --no-pager
    `systemctl --user start slimteam-postgres-backup.service`, миграция владельцем БД
    через Unix-сокет (`docs/postgresql-production.txt`), `scripts/preflight.sh` = 0,
    затем `systemctl --user restart slimteam-demo-api slimteam-worker` в тот же выпуск.
-4. Публикация `.tools/publish-dense-release.py` (переименование кандидата в `release`,
-   прежний релиз — в `release-before-<дата>-<имя>`, перезапуск `slimteam-demo-web`).
-5. Строка в журнале ниже: дата, BUILD_ID, коммит, каталог резерва, перезапускался ли API.
+4. Публикация `.venv/bin/python scripts/publish_web.py <кандидат> [--restart-api]`
+   после записи проверок в `release-verification.json` кандидата. Скрипт проверяет
+   BUILD_ID, неизменность Python-кода относительно коммита и здоровье web/API,
+   сохраняет прежний web в `release-before-<дата>-<имя>` и откатывает web при сбое.
+   Миграции и резервное копирование выполняются до запуска скрипта по пункту 3.
+5. Скрипт автоматически добавляет строку в журнал: дата, BUILD_ID, коммит,
+   каталог резерва, перезапуск API/worker, результат публикации или отката.
 `scripts/release-drift.sh` показывает расхождение дерева с релизом и API.
 
 Для отключения сайта остановить API и web сервисы и удалить только блок этого

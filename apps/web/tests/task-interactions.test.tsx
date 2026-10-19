@@ -99,8 +99,8 @@ it('drags an editable card only to an allowed column and saves its current versi
 });
 it('supports keyboard and mobile status selection and protects approval permission',async()=>{
  nav.query='';const waiting={...first,status:'waiting',status_name:'На согласовании',next:null};vi.mocked(api).mockResolvedValue({...queue,items:[waiting]});mount();
- const select=await screen.findByRole('combobox',{name:'Переместить: '+first.title});expect(within(select).queryByRole('option',{name:'Завершена'})).toBeNull();
- expect(within(select).getByRole('option',{name:'В работе'})).toBeTruthy();fireEvent.change(select,{target:{value:'in_progress'}});
+ const menu=await screen.findByRole('button',{name:'Переместить: '+first.title});fireEvent.click(menu);expect(screen.queryByRole('menuitem',{name:'Завершена'})).toBeNull();
+ expect(screen.getByRole('menuitem',{name:'В работе'})).toBeTruthy();fireEvent.click(within(menu.closest('details')!).getByRole('menuitem',{name:'В работе'}));
  await waitFor(()=>expect(vi.mocked(api)).toHaveBeenCalledWith('/tasks/t1','PATCH',{version:7,status:'in_progress'}));
 });
 it('does not enable dragging or status selection for read-only users',async()=>{
@@ -108,7 +108,7 @@ it('does not enable dragging or status selection for read-only users',async()=>{
 });
 it('keeps the card in place and shows the server error after a rejected move',async()=>{
  nav.query='';vi.mocked(api).mockImplementation(async(path,method)=>{if(method==='PATCH')throw new Error('Задача изменилась. Обновите страницу');return queue;});mount();
- const select=await screen.findByRole('combobox',{name:'Переместить: '+first.title});fireEvent.change(select,{target:{value:'in_progress'}});
+ const menu=await screen.findByRole('button',{name:'Переместить: '+first.title});fireEvent.click(menu);fireEvent.click(within(menu.closest('details')!).getByRole('menuitem',{name:'В работе'}));
  await screen.findByText('Задача изменилась. Обновите страницу');expect(within(screen.getByRole('region',{name:'К выполнению'})).getByText(first.title)).toBeTruthy();
 });
 it('loads completed cards into the final kanban column',async()=>{
@@ -119,9 +119,9 @@ it('loads completed cards into the final kanban column',async()=>{
 it('waits for refreshed columns before allowing another move',async()=>{
  nav.query='';let patched=false;let release!:()=>void;const refreshed=new Promise<void>(resolve=>{release=resolve;});
  vi.mocked(api).mockImplementation(async(path,method)=>{if(method==='PATCH'){patched=true;return {};}if(String(path).includes('closed=true'))return {...queue,items:[]};if(patched){await refreshed;return {...queue,items:[{...first,status:'in_progress',status_name:'В работе',version:8}]};}return {...queue,items:[first]};});
- mount();const select=await screen.findByRole('combobox',{name:'Переместить: '+first.title});fireEvent.change(select,{target:{value:'in_progress'}});
- await waitFor(()=>expect(patched).toBe(true));expect((select as HTMLSelectElement).disabled).toBe(true);release();
- await waitFor(()=>expect((screen.getByRole('combobox',{name:'Переместить: '+first.title}) as HTMLSelectElement).disabled).toBe(false));
+ mount();const menu=await screen.findByRole('button',{name:'Переместить: '+first.title});fireEvent.click(menu);fireEvent.click(within(menu.closest('details')!).getByRole('menuitem',{name:'В работе'}));
+ await waitFor(()=>expect(patched).toBe(true));expect(menu.getAttribute('aria-disabled')).toBe('true');release();
+ await waitFor(()=>expect(screen.getByRole('button',{name:'Переместить: '+first.title}).getAttribute('aria-disabled')).toBeNull());
  expect(within(screen.getByRole('region',{name:'В работе'})).getByText(first.title)).toBeTruthy();
 });
 

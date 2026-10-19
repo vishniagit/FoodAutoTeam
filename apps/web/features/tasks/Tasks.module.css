@@ -276,3 +276,6 @@
 /* Workspace density controls spacing without changing actions. */
 .item.item{padding:var(--ui-panel-padding,14px);gap:var(--ui-stack-gap,10px);border-radius:var(--ui-radius,10px);}.board{gap:var(--ui-gap,16px);}.column{padding:var(--ui-stack-gap,10px);border-radius:var(--ui-radius,10px);}.taskRow{padding:var(--ui-row-padding,11px) 12px;min-height:var(--ui-row-height,48px);}.columnHead{padding-bottom:var(--ui-stack-gap,12px);}
 @media(max-width:800px){.workspace .cardControls :global(.fat-button),.workspace .statusSelect select{min-height:44px;font-size:12px;}.workspace .statusSelect select{font-size:16px;}}
+
+.workspace .statusSelect summary{max-width:100%;color:var(--fat-muted);}
+.workspace .statusSelect summary[aria-disabled=true]{opacity:.5;cursor:wait;}

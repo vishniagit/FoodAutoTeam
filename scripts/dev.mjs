@@ -32,7 +32,7 @@ const api = spawn(python, ['-m', 'uvicorn', 'apps.api.main:app', '--host', '127.
 const webEnv = {...env};
 for (const key of ['DATABASE_URL', 'DEMO_DATABASE_URL', 'MARKETPLACE_REPORTS_DATABASE_URL', 'WB_API_TOKEN', 'OZON_CLIENT_ID', 'OZON_API_KEY', 'OPENAI_API_KEY', 'YANDEX_DISCOVERY_API_KEY', 'YANDEX_DISCOVERY_FOLDER_ID']) delete webEnv[key];
 // --webpack: Turbopack (Next 16 default) stalls on 'Compiling /login' with this tree (19.10.2026); webpack compiles it in ~30 s.
-const web = spawn(process.execPath, [path.resolve('apps/web/node_modules/next/dist/bin/next'), 'dev', '--webpack', '--hostname', webHost], {cwd:path.resolve('apps/web'), stdio:'inherit', env: {...webEnv, WEB_ORIGIN: env.WEB_ORIGIN}});
+const web = spawn(process.execPath, [path.resolve('apps/web/node_modules/next/dist/bin/next'), 'dev', '--webpack', '--hostname', webHost], {cwd:path.resolve('apps/web'), stdio:'inherit', env: {...webEnv, WEB_ORIGIN: env.WEB_ORIGIN, NEXT_DIST_DIR: process.env.NEXT_DIST_DIR || '.next-dev'}});
 process.stdout.write(`Открыть сайт: ${[...origins].join(', ')}\n`);
 let stopping = false;
 let worker;

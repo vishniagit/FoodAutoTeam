@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import create_engine, select, text, func
 from sqlalchemy.orm import Session
+from sqlalchemy.engine import make_url
 from apps.api.models import Base, SKU, Task
 from apps.api.signal_models import SalesSignalPolicy,SalesSignalEvaluation
 from apps.api.workspace_models import ProductPolicy,SalesDay
@@ -19,7 +20,13 @@ AT=datetime(2026,6,20,12,tzinfo=timezone.utc)
 def pg_signals():
     raw=os.getenv('TEST_DATABASE_URL')
     if not raw:pytest.skip('TEST_DATABASE_URL is not configured')
-    url=validated_url(raw);schema='signal_transactions_'+uuid4().hex
+    requested=make_url(raw)
+    if requested.database not in {'postgres','foodautoteam_test'}:
+        raise ValueError('An isolated PostgreSQL test database is required')
+    # Keep the restore tool strict about its control DB; validate host, port,
+    # credentials and query there, then use the runner-owned test database.
+    url=validated_url(requested.set(database='postgres').render_as_string(hide_password=False)).set(database=requested.database)
+    schema='signal_transactions_'+uuid4().hex
     admin=create_engine(url)
     with admin.begin() as connection:connection.execute(text(f'CREATE SCHEMA {schema}'))
     engine=create_engine(url,connect_args={'options':f'-csearch_path={schema}'})

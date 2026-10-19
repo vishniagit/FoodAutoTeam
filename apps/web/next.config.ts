@@ -2,6 +2,7 @@ import type { NextConfig } from 'next';
 import path from 'node:path';
 const config: NextConfig = {
   output: 'standalone',
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   experimental: {proxyTimeout: 240000},
   // The dev-tools badge sits over the header user menu on the LAN dev server.
   devIndicators: false,

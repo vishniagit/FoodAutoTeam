@@ -5,7 +5,6 @@ import {Expenses,expensePayload} from '../features/finance/Expenses';
 import {api} from '../lib/api';
 const session=vi.hoisted(()=>({permissions:['finance.read','finance.write']}));
 vi.mock('../features/workspace/AppShell',()=>({useSession:()=>session}));
-vi.mock('../features/workspace/LegacyModule',()=>({LegacyModule:()=> <div>Настройки правил</div>}));
 vi.mock('../features/finance/FinancialChart',()=>({FinancialChart:()=> <div>График расходов</div>}));
 vi.mock('../ui/PeriodPicker',()=>({usePeriod:()=>'',PeriodPicker:()=>null}));
 vi.mock('../lib/api',()=>({api:vi.fn()}));
@@ -13,6 +12,11 @@ const data={since:'2026-01-01',until:'2099-01-01',total:'-45',summary:{debits:'1
 function show(){return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})}><Expenses/></QueryClientProvider>)}
 beforeEach(()=>{session.permissions=['finance.read','finance.write'];vi.mocked(api).mockReset();vi.mocked(api).mockResolvedValue(data)});
 describe('expense workspace',()=>{
+ it('opens finance mapping separately without loading or changing legacy rules',async()=>{
+  show();await screen.findByText('График расходов');fireEvent.click(screen.getByRole('button',{name:'Правила разнесения'}));
+  expect(screen.getByRole('link',{name:'Открыть правила разнесения'}).getAttribute('href')).toBe('/tools/finance-mapping');
+  expect(vi.mocked(api).mock.calls.every(([,method])=>!method||method==='GET')).toBe(true);
+ });
  it('shows a kopeck adjustment without rounding it away',async()=>{
   vi.mocked(api).mockResolvedValue({...data,summary:{...data.summary,debits:'100.01',credits:'100',net_expense:'0.01'}});show();await screen.findByText('График расходов');const values=Array.from(document.querySelectorAll('[data-ui=metric-value]')).map(el=>el.textContent?.replace(/\s/g,''));expect(values[0]).toBe('100,01₽');expect(values[2]).toBe('0,01₽');
  });

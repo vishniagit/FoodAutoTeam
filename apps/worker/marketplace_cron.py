@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import sys
 from datetime import timedelta
 from sqlalchemy import create_engine, select, update
 from sqlalchemy.orm import Session
@@ -73,7 +74,11 @@ def main():
     args = parser.parse_args()
     engine = create_engine(os.environ['DATABASE_URL'], pool_pre_ping=True)
     try:
-        require_current_schema(engine)
+        # Unrelated pending migrations must not stop existing capture streams.
+        # Missing capture tables or columns still fail in the operation itself.
+        try: require_current_schema(engine)
+        except RuntimeError as error:
+            print(json.dumps({'warning': str(error)}, ensure_ascii=False), file=sys.stderr)
         if args.operation == 'enable':
             enable_schedules(engine)
             result = status(engine)

@@ -25,4 +25,4 @@
 /* These sections already have complete sidebar submenus. Tasks and Settings retain their page map. */
 @media(min-width:801px){.navigation:is([data-workspace=products],[data-workspace=new-products],[data-workspace=sales],[data-workspace=supply],[data-workspace=finance],[data-workspace=team]){display:none;}}
 @media(max-width:1100px) and (min-width:801px){.name{display:none;}.top{gap:8px;}}
-@media(max-width:800px){.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:6px;}.name{display:block;padding:0 8px 4px;}.top>.row{grid-column:1/-1;grid-row:2;}.expand{grid-column:2;grid-row:1;min-height:36px;}.link{min-height:40px;padding:8px 10px;}.arrow{min-width:32px;height:40px;}.row[data-groups=true] .link{font-size:11px;}.map{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 8px;padding:12px;}.map a{min-height:40px;}}
+@media(max-width:800px){.top,.map{display:none;}.link{min-height:44px;padding:8px 10px;}.arrow{min-width:32px;height:44px;}}

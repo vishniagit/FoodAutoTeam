@@ -9,7 +9,7 @@ Environment=WORKER_EXTERNAL=true
 ExecStart=/home/vishnia/Foodautoteam/.tools/node/bin/node scripts/dev.mjs --lan
 KillMode=control-group
 TimeoutStopSec=45
-Restart=on-failure
+Restart=always
 RestartSec=5
 UMask=0077
 

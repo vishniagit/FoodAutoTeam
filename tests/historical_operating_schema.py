@@ -4,6 +4,9 @@ Current-head drift is checked separately without this filter. Older tests keep
 checking every table, column and index belonging to their frozen revision.
 """
 POST_V60_TABLES = {
+    'autopilot_controls', 'autopilot_policies', 'autopilot_economics',
+    'autopilot_actions', 'autopilot_evidence', 'autopilot_finance_entries',
+    'marketplace_reports', 'marketplace_report_limits', 'marketplace_product_names',
     'discussion_messages', 'discussion_reads',
     'workspace_signal_rules', 'workspace_order_batches', 'workspace_product_details', 'workspace_reply_templates', 'workspace_task_schedules', 'workspace_processes', 'workspace_process_runs',
     'marketplace_accounts', 'marketplace_sync_streams', 'marketplace_sync_jobs',

@@ -11,7 +11,7 @@ if [ -z "$cur" ] || [ "$cur" != "$head" ]; then echo "СХЕМА: БД '$cur', �
 if ! .venv/bin/python -c 'import apps.api.main, apps.worker.main, apps.worker.marketplace_cron' >/dev/null 2>&1; then echo "ИМПОРТ: дерево не загружается (python -c 'import apps.api.main')"; fail=1; fi
 for p in $(pgrep -f 'next(/dist/bin/next)? build' 2>/dev/null); do
   cwd=$(readlink /proc/"$p"/cwd 2>/dev/null)
-  case "$cwd" in */apps/web) echo "СБОРКА: next build PID $p в $cwd — сборки только в .tools/public-demo/candidate-*"; fail=1;; esac
+  case "$cwd" in "$PWD/apps/web") echo "СБОРКА: next build PID $p в $cwd — сборки только в .tools/public-demo/candidate-*"; fail=1;; esac
 done
 [ -s .tools/public-demo/release/apps/web/.next/BUILD_ID ] || { echo "РЕЛИЗ: нет BUILD_ID в .tools/public-demo/release"; fail=1; }
 n=$(pgrep -fc 'python -m pytest' 2>/dev/null); [ "${n:-0}" = 0 ] || echo "ВНИМАНИЕ: $n процессов pytest (чужие прогоны или зависшие)"
