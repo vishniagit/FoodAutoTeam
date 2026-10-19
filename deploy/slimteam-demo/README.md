@@ -309,3 +309,4 @@ API в этих выпусках не перезапускался (работа
 | Время | BUILD_ID | Коммит | Резерв | API / worker | Результат |
 | --- | --- | --- | --- | --- | --- |
 | 2026-10-19 19:41 UTC | `VbVLGHTBXuTSWxbuDAH-C` | `d310d89aae04f7d6f0cf61aaa8bd9c1abc9ed09f` | `release-before-20261019-stability` | перезапущены | опубликован |
+| 2026-10-19 19:49 UTC | `yA49jv09v1O8gCtm8oCmp` | `205438fab1273ee56cd2dbb41e993a4818ab700d` | `release-before-20261019-controls` | без перезапуска | опубликован |

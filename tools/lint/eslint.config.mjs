@@ -7,5 +7,5 @@ export default defineConfig([
  ...nextVitals,
  ...nextTypeScript,
  {settings:{next:{rootDir:fileURLToPath(new URL('../../apps/web/',import.meta.url))}}},
- globalIgnores(['.next/**','out/**','build/**','next-env.d.ts','node_modules/**','public/vendor/photocraft/photocraft-web-*.js']),
+ globalIgnores(['.next/**','.next-dev/**','out/**','build/**','next-env.d.ts','node_modules/**','public/vendor/photocraft/photocraft-web-*.js']),
 ]);
