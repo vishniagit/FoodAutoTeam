@@ -6,7 +6,7 @@ import {salesHref,salesRange} from '../../lib/salesContext';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {SearchInput} from '../../ui/SearchInput';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,DateInput} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import styles from './SalesReport.module.css';
 type Totals={sales_quantity:number;returns_quantity:number;sales_amount:string;returns_amount:string;net_quantity:number;net_amount:string};
@@ -62,8 +62,8 @@ function ReportWorkspace(){const user=useSession(),client=useQueryClient();const
   <section data-ui="filters" className={styles.period} aria-label="Период">
    <div className="fat-chips" role="group" aria-label="Готовые периоды">{ready.map(p=><button className="fat-control" key={p.key} aria-pressed={p.since===d.since&&p.until===d.until} onClick={()=>choose(p)}>{p.label}</button>)}</div>
    <form className={styles.dates} onSubmit={e=>{e.preventDefault();if(!problem)choose(dates);}}>
-    <label>С<input type="date" value={dates.since} max={now} onChange={e=>setDraft({...dates,since:e.target.value})}/></label>
-    <label>По<input type="date" value={dates.until} max={now} onChange={e=>setDraft({...dates,until:e.target.value})}/></label>
+    <DateInput label="С" value={dates.since} max={now} onChange={e=>setDraft({...dates,since:e.target.value})}/>
+    <DateInput label="По" value={dates.until} max={now} onChange={e=>setDraft({...dates,until:e.target.value})}/>
     <Button type="submit" variant="secondary" disabled={!!problem}>Показать</Button>{problem&&<small className={styles.bad}>{problem}</small>}</form>
    <p className={styles.current}>{day(d.since)} — {day(d.until)}</p>
   </section>

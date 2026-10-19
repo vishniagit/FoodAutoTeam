@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {useSupplyRequest} from './useSupplyRequest';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
 import list from './SupplyOperations.module.css';
 import {SupplyDialog as Dialog,SupplySummary,SupplyToolbar,useSupplyGuard,useSupplyScope,supplyMatches} from './SupplyWorkspace';
 import styles from './Suppliers.module.css';
@@ -72,9 +72,9 @@ function CreateForm({data,existing,done}:{data:Data;existing?:Request;done:()=>v
  if(!data.products.length)return <p>Сначала добавьте товар в <Link className="fat-link" href="/products">реестр товаров</Link>.</p>;
  if(!data.suppliers.length)return <p>Сначала заведите поставщика: <Link className="fat-link" href="/supply/suppliers">Поставщики</Link>.</p>;
  return <form onSubmit={e=>{e.preventDefault();if(!save.isPending)save.mutate();}}><fieldset className={list.fields} disabled={save.isPending}>
-  <label>Поставщик<select value={v.supplier_id} onChange={set('supplier_id')} required>{data.suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-  <label>Товар<select value={v.sku_id} onChange={set('sku_id')} required>{data.products.map(p=><option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></label>
-  <div className={styles.pair}><label>Количество, шт.<input type="number" min={1} value={v.quantity} onChange={set('quantity')} required/></label><label>Ответ ждём до<input type="date" min={today} value={v.day} onChange={set('day')} required/></label></div>
+  <Select label="Поставщик" value={v.supplier_id} onChange={set('supplier_id')} required>{data.suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</Select>
+  <Select label="Товар" value={v.sku_id} onChange={set('sku_id')} required>{data.products.map(p=><option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</Select>
+  <div className={styles.pair}><label>Количество, шт.<input type="number" min={1} value={v.quantity} onChange={set('quantity')} required/></label><DateInput label="Ответ ждём до" min={today} value={v.day} onChange={set('day')} required/></div>
   <label>Технические условия<textarea rows={4} value={v.conditions} onChange={set('conditions')} required minLength={3} maxLength={12000} placeholder="Фасовка, упаковка, срок годности, требования к составу и документам"/></label>
   <label>Откуда условия<input value={v.source} onChange={set('source')} required minLength={3} maxLength={2000} placeholder="Например: спецификация продакта от 10.10"/></label>
   <p className="fat-muted">В текст запроса добавятся название и код товара, спецификация (состав, аллергены, масса, срок годности, хранение), если она заполнена, и список того, что попросить указать в КП.</p>
@@ -89,7 +89,7 @@ function EventForm({request,kind,done}:Pending&{done:()=>void}){
  return <form onSubmit={e=>{e.preventDefault();if(!save.isPending)save.mutate();}}><fieldset className={list.fields} disabled={save.isPending}>
   {(kind==='outgoing'||kind==='incoming')&&<label>{kind==='outgoing'?'Как отправили':'Откуда ответ'}<input value={v.source} onChange={set('source')} required minLength={3} maxLength={2000}/></label>}
   <label>{kind==='outgoing'?'Комментарий':kind==='incoming'?'Что ответили':'Почему'}<textarea rows={3} value={v.note} onChange={set('note')} required minLength={3} maxLength={12000}/></label>
-  {kind==='outgoing'&&<label>Новый срок ответа, если меняется<input type="date" min={today} value={v.day} onChange={set('day')}/></label>}
-  {kind==='incoming'&&(request.quotes.length?<label>Связать с КП<select value={v.quote} onChange={set('quote')}><option value="">Без КП</option>{request.quotes.map(q=><option key={q.id} value={q.id}>{q.label}</option>)}</select></label>
+  {kind==='outgoing'&&<DateInput label="Новый срок ответа, если меняется" min={today} value={v.day} onChange={set('day')}/>}
+  {kind==='incoming'&&(request.quotes.length?<Select label="Связать с КП" value={v.quote} onChange={set('quote')}><option value="">Без КП</option>{request.quotes.map(q=><option key={q.id} value={q.id}>{q.label}</option>)}</Select>
    :<p className="fat-muted">Цены из ответа внесите как КП на экране <Link className="fat-link" href="/supply/suppliers">Поставщики</Link> — тогда его можно будет связать с этим запросом.</p>)}
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||v.note.trim().length<3}>Сохранить</Button></fieldset></form>;}

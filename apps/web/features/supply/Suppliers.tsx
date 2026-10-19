@@ -6,7 +6,7 @@ import {api} from '../../lib/api';
 import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {CatalogField,type CatalogValue} from '../../ui/CatalogField';
 import {SearchInput} from '../../ui/SearchInput';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
 import list from '../products/Pipeline.module.css';
 import styles from './Suppliers.module.css';
 import {ManufacturerProfile} from '../discovery/ManufacturerProfile';
@@ -85,8 +85,8 @@ function QuoteForm({supplier,done}:{supplier:Supplier;products:Data['products'];
  return <GuardedForm draft={v} busy={save.isPending} error={save.error} unsafeCreate reviewHref="/supply/suppliers" onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
   <CatalogField label="Товар" value={product} onChange={value=>{setProduct(value);setV({...v,sku_id:value?.id??''})}} onValidityChange={setProductValid}/>
   <div className={styles.three}><label>Партия, шт.<input type="number" min={1} value={v.quantity} onChange={set('quantity')} required/></label><label>Цена за ед.<input inputMode="decimal" value={v.unit_price} onChange={set('unit_price')} required/></label>
-   <label>Валюта<select value={v.currency} onChange={e=>setV({...v,currency:e.target.value,exchange_rate:e.target.value==='RUB'?'1':v.exchange_rate})}>{['RUB','USD','CNY','EUR'].map(c=><option key={c}>{c}</option>)}</select></label></div>
-  {v.currency!=='RUB'&&<div className={styles.pair}><label>Курс, ₽ за 1 {v.currency}<input inputMode="decimal" value={v.exchange_rate} onChange={set('exchange_rate')} required/></label><label>Курс на дату<input type="date" value={v.rate_date} onChange={set('rate_date')} required/></label></div>}
+   <Select label="Валюта" value={v.currency} onChange={e=>setV({...v,currency:e.target.value,exchange_rate:e.target.value==='RUB'?'1':v.exchange_rate})}>{['RUB','USD','CNY','EUR'].map(c=><option key={c}>{c}</option>)}</Select></div>
+  {v.currency!=='RUB'&&<div className={styles.pair}><label>Курс, ₽ за 1 {v.currency}<input inputMode="decimal" value={v.exchange_rate} onChange={set('exchange_rate')} required/></label><DateInput label="Курс на дату" value={v.rate_date} onChange={set('rate_date')} required/></div>}
   <div className={styles.pair}><label>Доставка за партию, ₽<input inputMode="decimal" value={v.shipping} onChange={set('shipping')} placeholder="0"/></label><label>Пошлины, ₽<input inputMode="decimal" value={v.duties} onChange={set('duties')} placeholder="0"/></label></div>
   <div className={styles.pair}><label>Налоги, ₽<input inputMode="decimal" value={v.tax} onChange={set('tax')} placeholder="0"/></label><label>Сертификация, ₽<input inputMode="decimal" value={v.certification} onChange={set('certification')} placeholder="0"/></label></div>
   <label>Откуда предложение<input value={v.source} onChange={set('source')} required minLength={3} maxLength={2000} placeholder="Например: письмо от 10.10, прайс-лист"/></label>

@@ -9,7 +9,7 @@ import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {roleNames} from '../../lib/types';
 import {timestamp} from '../../lib/format';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import styles from './Recurring.module.css';
 type Every='day'|'week'|'month';
@@ -53,12 +53,12 @@ function ScheduleForm({schedule,roles,done}:{schedule:Schedule|null;roles:[strin
  const set=(patch:Partial<Body>)=>setV({...v,...patch});
  return <GuardedForm draft={{v,steps}} busy={save.isPending} error={save.error} reviewHref={"/tasks/recurring"} unsafeCreate={!schedule} onSubmit={e=>{e.preventDefault();if(!stepsBad&&productValid)return save.mutateAsync();}}>
   <label>Что сделать<input value={v.title} required minLength={3} maxLength={200} onChange={e=>set({title:e.target.value})}/></label>
-  <label>Исполнитель по роли<select value={v.role} onChange={e=>set({role:e.target.value})}>{roles.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-  <label>Повторять<select value={v.every} onChange={e=>set({every:e.target.value as Every,weekday:v.weekday??0,monthday:v.monthday??1})}><option value="day">Каждый день</option><option value="week">Каждую неделю</option><option value="month">Каждый месяц</option></select></label>
-  {v.every==='week'&&<label>День недели<select value={v.weekday??0} onChange={e=>set({weekday:Number(e.target.value)})}>{WEEKDAYS.map((w,i)=><option key={w} value={i}>{w}</option>)}</select></label>}
-  {v.every==='month'&&<label>Число месяца<select value={v.monthday??1} onChange={e=>set({monthday:Number(e.target.value)})}>{Array.from({length:28},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}</select></label>}
-  <label>Срок<select value={v.due_days} onChange={e=>set({due_days:Number(e.target.value)})}>{[0,1,2,3,5,7,14].map(d=><option key={d} value={d}>{d===0?'В тот же день':d===1?'На следующий день':`Через ${d} дн.`}</option>)}</select></label>
-  <label>Приоритет<select value={v.priority} onChange={e=>set({priority:e.target.value as Body['priority']})}><option value="normal">Обычный</option><option value="high">Высокий</option></select></label>
+  <Select label="Исполнитель по роли" value={v.role} onChange={e=>set({role:e.target.value})}>{roles.map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select>
+  <Select label="Повторять" value={v.every} onChange={e=>set({every:e.target.value as Every,weekday:v.weekday??0,monthday:v.monthday??1})}><option value="day">Каждый день</option><option value="week">Каждую неделю</option><option value="month">Каждый месяц</option></Select>
+  {v.every==='week'&&<Select label="День недели" value={v.weekday??0} onChange={e=>set({weekday:Number(e.target.value)})}>{WEEKDAYS.map((w,i)=><option key={w} value={i}>{w}</option>)}</Select>}
+  {v.every==='month'&&<Select label="Число месяца" value={v.monthday??1} onChange={e=>set({monthday:Number(e.target.value)})}>{Array.from({length:28},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}</Select>}
+  <Select label="Срок" value={v.due_days} onChange={e=>set({due_days:Number(e.target.value)})}>{[0,1,2,3,5,7,14].map(d=><option key={d} value={d}>{d===0?'В тот же день':d===1?'На следующий день':`Через ${d} дн.`}</option>)}</Select>
+  <Select label="Приоритет" value={v.priority} onChange={e=>set({priority:e.target.value as Body['priority']})}><option value="normal">Обычный</option><option value="high">Высокий</option></Select>
   <CatalogField label="Товар, если задача о нём" value={product} onChange={p=>{setProduct(p);set({sku_id:p?.id??null})}} onValidityChange={setProductValid}/>
   <label>Шаги, по одному в строке<textarea rows={4} value={steps} placeholder={'Сверить остатки\nОтметить расхождения\nОтправить закупщику'} onChange={e=>setSteps(e.target.value)}/><small className="fat-muted">Каждая новая задача придёт с этими шагами — их отмечают на странице задачи.</small></label>
   {stepsBad&&<p role="alert">Не больше 30 шагов, каждый до 200 символов. Сократите текст — лишние шаги не обрезаются автоматически.</p>}{save.error&&<ErrorState error={save.error}/>}

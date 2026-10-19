@@ -7,7 +7,7 @@ import {productWorkspaceHref} from '../products/productWorkspace';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {useSupplyRequest} from './useSupplyRequest';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select} from '../../ui';
 import list from './SupplyOperations.module.css';
 import {SupplyDialog as Dialog,SupplySummary,SupplyToolbar,useSupplyGuard,useSupplyScope,supplyMatches} from './SupplyWorkspace';
 import styles from './Suppliers.module.css';
@@ -106,7 +106,7 @@ function Form({ask,today,done}:{ask:Ask;today:string;done:()=>void}){const l=ask
   <p><b>{l.sku_name}</b> · партия {l.lot} · остаток {l.remaining} шт. · годен до {day(l.expires_on)}</p>
   {ask.kind==='quarantine'&&<p className="fat-muted">Партию нельзя будет отгружать, закупщику придёт задача разобраться.</p>}
   {ask.kind==='dispose'&&<><div className={styles.pair}><label>Сколько списать, шт.<input type="number" min={1} max={max} value={v.quantity} onChange={e=>setV({...v,quantity:e.target.value})} required/></label>
-   <label>Как<select value={v.way} onChange={e=>setV({...v,way:e.target.value})}><option value="destruction">Уничтожение</option><option value="supplier_return">Возврат поставщику</option><option value="other">Другое</option></select></label></div>
+   <Select label="Как" value={v.way} onChange={e=>setV({...v,way:e.target.value})}><option value="destruction">Уничтожение</option><option value="supplier_return">Возврат поставщику</option><option value="other">Другое</option></Select></div>
    <p className="fat-muted">Руководитель получит задачу согласовать списание. Остаток уменьшится, когда списание проведут.</p></>}
   {'disposal' in ask&&<p>Заявка {ask.disposal.reference}: {ask.disposal.way.toLowerCase()} {ask.disposal.quantity} шт. — {ask.disposal.reason}</p>}
   {ask.kind==='execute'&&<label>Подтверждающий документ<input value={v.doc} onChange={e=>setV({...v,doc:e.target.value})} required minLength={3} maxLength={200} placeholder="Например: акт уничтожения 12"/></label>}

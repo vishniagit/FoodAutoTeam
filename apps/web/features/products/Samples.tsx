@@ -9,7 +9,7 @@ import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
 import {ReasonForm,type Ask} from './Pipeline';
 import list from './Pipeline.module.css';
 import styles from './Samples.module.css';
@@ -81,9 +81,9 @@ function RequestForm({data,sku,done}:{data:Data;sku:string;done:()=>void}){const
  if(!data.suppliers.length)return <p>Сначала заведите поставщика: <Link className="fat-link" href="/supply/suppliers">Поставщики</Link>.</p>;
  return <GuardedForm draft={v} busy={save.isPending} error={save.error} uncertainResult={uncertain} reviewHref={"/products/samples"} onSubmit={e=>{e.preventDefault();if(valid||uncertain)return save.mutateAsync();}}><fieldset disabled={uncertain} className={styles.fields}>
   <p className="fat-muted">Явно выберите товар и поставщика. Заявка сохраняется только после нажатия «Запросить».</p>{sku?<p>Товар: {data.products.find(p=>p.id===sku)?.name??'Товар недоступен — проверьте каталог'}</p>:<CatalogField label="Товар образца" value={product} onValidityChange={setProductValid} onChange={p=>{setProduct(p);setV({...v,sku_id:p?.id??''})}}/>}
-  <label>Поставщик<select value={v.supplier_id} onChange={set('supplier_id')} required><option value="">Выберите поставщика</option>{data.suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+  <Select label="Поставщик" value={v.supplier_id} onChange={set('supplier_id')} required><option value="">Выберите поставщика</option>{data.suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</Select>
   <div className={styles.pair}><label>Сколько штук<input type="number" min={1} max={10000} value={v.quantity} onChange={set('quantity')} required/></label>
-   <label>Ждём к<input type="date" min={today} value={v.due_on} onChange={set('due_on')} required/></label></div>
+   <DateInput label="Ждём к" min={today} value={v.due_on} onChange={set('due_on')} required/></div>
   <label>Что проверить при получении — по строке на критерий<textarea rows={4} value={v.criteria} onChange={set('criteria')} required/></label>
   <label>Комментарий для закупщика<textarea rows={2} value={v.note} maxLength={4000} onChange={set('note')}/></label>
   <p className="fat-muted">Закупщик получит задачу запросить образец. Критерии фиксируются: по ним же образец оценят после получения.</p>
@@ -97,7 +97,7 @@ function EvaluateForm({sample,done}:{sample:Sample;done:()=>void}){const [scores
  const ready=reason.trim().length>=3&&scores.length>0&&scores.every(s=>s.score!==''&&Number.isInteger(Number(s.score))&&Number(s.score)>=1&&Number(s.score)<=5&&s.comment.trim().length>=3);
  return <GuardedForm draft={{scores,reason}} busy={save.isPending} error={save.error} reviewHref={"/products/samples?sku="+sample.sku_id} onSubmit={e=>{e.preventDefault();if(ready)return save.mutateAsync();}}><p className="fat-muted">{sample.sku_name} · {sample.supplier_name}. Оценка от 1 до 5 и что заметили — по каждому критерию.</p>
   {scores.map((s,i)=><fieldset key={s.criterion} className={styles.criterion}><legend>{s.criterion}</legend>
-   <label>Оценка<select required value={s.score} onChange={e=>setScores(scores.map((x,j)=>j===i?{...x,score:e.target.value}:x))}><option value="">Выберите оценку</option>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+   <Select label="Оценка" required value={s.score} onChange={e=>setScores(scores.map((x,j)=>j===i?{...x,score:e.target.value}:x))}><option value="">Выберите оценку</option>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n}</option>)}</Select>
    <label>Что заметили<input value={s.comment} maxLength={2000} onChange={e=>setScores(scores.map((x,j)=>j===i?{...x,comment:e.target.value}:x))} required/></label></fieldset>)}
   <label>Итог для продакта<textarea rows={2} value={reason} maxLength={2000} onChange={e=>setReason(e.target.value)} required/></label>
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||!ready}>Сохранить оценку</Button></GuardedForm>;}

@@ -11,7 +11,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select} from '../../ui';
 import list from './Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
@@ -80,7 +80,7 @@ function Editor({item,data,done}:{item:Item;data:Data;done:()=>void}){
   storage:v.storage.trim()||null,manufacturer_name:v.manufacturer_name.trim()||null,manufacturer_address:v.manufacturer_address.trim()||null,source_note:v.source_note.trim()||null,facts_confirmed:v.facts_confirmed}),onSuccess:done});
  const extra=[...new Set([...data.allergens,...v.allergens])].filter(a=>!COMMON.includes(a));
  return <GuardedForm draft={{v,other}} busy={save.isPending} error={save.error} reviewHref={"/products/specs?sku="+item.sku_id} className={own.form} onSubmit={e=>{e.preventDefault();if(!badNumbers)return save.mutateAsync();}}>
-  {donors.length>0&&<div className={own.tools}><label>Скопировать с товара<select value={other} onChange={e=>setOther(e.target.value)}><option value="">Выберите похожий товар</option>{donors.map(i=><option key={i.sku_id} value={i.sku_id}>{i.name}</option>)}</select></label>
+  {donors.length>0&&<div className={own.tools}><Select label="Скопировать с товара" value={other} onChange={e=>setOther(e.target.value)}><option value="">Выберите похожий товар</option>{donors.map(i=><option key={i.sku_id} value={i.sku_id}>{i.name}</option>)}</Select>
    <Button type="button" variant="secondary" disabled={!other} onClick={()=>{const src=data.items.find(i=>i.sku_id===other);if(src)setV({...from(src),net_weight_g:v.net_weight_g||text(src.net_weight_g),facts_confirmed:false});}}>Скопировать</Button></div>}
   <h3>Состав и аллергены</h3><label>Состав<textarea rows={3} value={v.ingredients} onChange={set('ingredients')} maxLength={4000} placeholder="Как на упаковке, по убыванию доли"/></label>
   <fieldset className={own.part}><legend>Аллергены</legend><div className={own.chipsRow}>{[...COMMON,...extra].map(a=><label key={a} className={own.check}><input type="checkbox" checked={v.allergens.includes(a)} onChange={()=>toggle(a)}/>{a}</label>)}</div>

@@ -7,7 +7,7 @@ import {api} from '../../lib/api';
 import {useFormGuard} from '../../ui/FormGuard';
 import {invalidateProductFacts} from '../../lib/productQueries';
 import {number} from '../../lib/format';
-import {Badge,Button,EntityHeader,ErrorState} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,Select} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import list from './Pipeline.module.css';
 import own from '../tasks/TaskTime.module.css';
@@ -90,7 +90,7 @@ export function Import(){const user=useSession();const write=user.permissions.in
    <label className="fat-upload">Файл Excel (.xlsx, до 5 МБ, до 500 строк)<span className="fat-button fat-button-secondary"><Upload size={16} aria-hidden="true"/>Выбрать файл</span><input className="fat-sr" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={reading||inspect.isPending||check.isPending||apply.isPending} onChange={e=>{const selected=e.target.files?.[0];e.target.value='';void pick(selected)}}/></label>
    {fileError&&<p role="alert">{fileError}</p>}{reading&&<p role="status">Читаем файл…</p>}{inspect.isPending&&<p className="fat-muted">Читаем файл…</p>}{inspect.error&&<ErrorState error={inspect.error} retry={()=>file&&inspect.mutate({data:file.data,sheet,row:headerRow})}/>}
    {file&&<p>Файл: {file.name}</p>}{d&&file&&<div className={own.pair}>
-    <label>Лист<select disabled={inspect.isPending||check.isPending||apply.isPending} value={sheet} onChange={e=>{setSheet(e.target.value);inspect.mutate({data:file.data,sheet:e.target.value,row:headerRow});}}>{d.sheets.map(s=><option key={s}>{s}</option>)}</select></label>
+    <Select label="Лист" disabled={inspect.isPending||check.isPending||apply.isPending} value={sheet} onChange={e=>{setSheet(e.target.value);inspect.mutate({data:file.data,sheet:e.target.value,row:headerRow});}}>{d.sheets.map(s=><option key={s}>{s}</option>)}</Select>
     <label>Заголовки в строке<input type="number" min={1} max={1000} value={headerRow} onChange={e=>{const n=Number(e.target.value);setHeaderRow(n);setPreview(null);}}/></label><Button disabled={inspect.isPending||!Number.isInteger(headerRow)||headerRow<1||headerRow>1000} variant="secondary" onClick={()=>inspect.mutate({data:file.data,sheet,row:headerRow})}>Прочитать заголовки</Button></div>}
   </section>
   {d&&file&&sheet&&!inspect.isPending&&inspectedRow===headerRow&&<section className="fat-panel"><h2>2. Колонки</h2>
@@ -104,7 +104,7 @@ export function Import(){const user=useSession();const write=user.permissions.in
    :<p className="fat-muted">В этой строке нет заголовков — укажите другую строку или лист.</p>}</section>}
   {preview&&counts&&<section className="fat-panel"><h2>3. Что сделать со строками</h2>
    <p>Строк: {preview.rows.length} · добавим новых: <b>{counts.create}</b> · обновим: <b>{counts.update}</b> · свяжем с существующими: <b>{counts.existing}</b> · пропустим: {preview.rows.length-counts.create-counts.existing-counts.update}</p>
-   <div className="fat-row"><label>Показать строки<select value={rowFilter} onChange={e=>{setRowFilter(e.target.value);setVisibleRows(30);}}><option value="all">Все</option><option value="errors">С ошибками</option><option value="selected">Выбранные</option></select></label></div>
+   <div className="fat-row"><Select label="Показать строки" value={rowFilter} onChange={e=>{setRowFilter(e.target.value);setVisibleRows(30);}}><option value="all">Все</option><option value="errors">С ошибками</option><option value="selected">Выбранные</option></Select></div>
    <ul className={list.list}>{preview.rows.filter(r=>rowFilter==='errors'?problems(r).length>0:rowFilter==='selected'?choice[r.row].mode!=='skip':true).slice(0,visibleRows).map(r=>{const c=choice[r.row],bad=problems(r);return <li key={r.row} className={list.item}><div className={list.body}>
     <div className={list.head}><strong>{r.facts.name||r.facts.code||r.facts.ean||'Без названия'}</strong><small>строка {r.row}{r.facts.code?` · ${r.facts.code}`:''}{r.facts.ean?` · ${r.facts.ean}`:''}</small>
      {c.mode==='create'?<Badge tone="success">Новый товар</Badge>:c.mode==='update'?<Badge tone="warning">Обновить</Badge>:c.mode==='existing'?<Badge tone="neutral">Связать</Badge>:<Badge tone="warning">Пропустить</Badge>}</div>

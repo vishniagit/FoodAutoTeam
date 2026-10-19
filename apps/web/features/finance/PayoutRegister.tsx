@@ -7,7 +7,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,DateInput} from '../../ui';
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from './SupplierPayments.module.css';
@@ -55,7 +55,7 @@ function Received({p,banks,today,done}:{p:Period;banks:string[];today:string;don
  return <GuardedForm draft={v} busy={save.isPending} error={save.error} reviewHref={"/finance/payouts/register"} onSubmit={e=>{e.preventDefault();return save.mutateAsync((e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='mismatch'?'mismatch':'accept');}}>
   <p><b>{p.channel}</b> за {day(p.since)} — {day(p.until)} · ожидали {rub(left)}</p>
   <div className={styles.pair}><label>Сумма на счёт, ₽<input type="number" min={0.01} step={0.01} value={v.amount} onChange={set('amount')} required/></label>
-   <label>Дата по выписке<input type="date" min={p.until} max={max} value={v.on} onChange={set('on')} required/></label></div>
+   <DateInput label="Дата по выписке" min={p.until} max={max} value={v.on} onChange={set('on')} required/></div>
   <div className={styles.pair}><label>Счёт<input value={v.bank} onChange={set('bank')} required maxLength={100} list="payout-banks" placeholder="Например: расчётный счёт в Точке"/><datalist id="payout-banks">{banks.map(b=><option key={b} value={b}/>)}</datalist></label>
    <label>Номер платёжки<input value={v.document} onChange={set('document')} required maxLength={100}/></label></div>
   {c.kind!=='equal'&&<p className={own.warn}>{c.kind==='short'?`Пришло меньше на ${rub(-c.diff/100)}.`:`Пришло больше на ${rub(c.diff/100)}.`}{c.kind==='short'&&p.provider==='wb'&&' Для WB это обычно логистика, хранение и штрафы — их нет в ожидаемой сумме.'} Примите разницу или отметьте расхождение — тогда финансисту поставится задача разобраться.</p>}

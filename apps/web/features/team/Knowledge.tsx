@@ -4,7 +4,7 @@ import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {useState} from 'react';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,DateInput} from '../../ui';
 import styles from './Knowledge.module.css';
 type Section={key:string;title:string;text:string};
 type Doc={id:string;code:string;version:number;revision:number;version_id:string;title:string;owner:string;source_ref:string;effective_from:string;review_on:string;review:'stale'|'soon'|'ok';
@@ -85,7 +85,7 @@ function Editor({data,doc,done}:{data:Data;doc:Doc|null;done:(id:string)=>void})
   {!doc&&<div className="fat-chips" role="group" aria-label="Шаблон">{Object.entries(TEMPLATE_NAMES).map(([k,label])=><button className="fat-control" type="button" key={k} onClick={()=>setSections(TEMPLATES[k].map(s=>({...s})))}>{label}</button>)}</div>}
   <label>Название<input value={v.title} onChange={set('title')} required minLength={3} maxLength={200} placeholder="Например: Приёмка партии на складе"/></label>
   <div className={styles.pair}><label>Кто отвечает<input value={v.owner} onChange={set('owner')} required minLength={2} maxLength={200} placeholder="Роль или имя"/></label><label>Основание<input value={v.source} onChange={set('source')} required minLength={3} maxLength={500} placeholder="Решение руководителя от 10.10"/></label></div>
-  <div className={styles.pair}><label>Действует с<input type="date" value={v.from} onChange={set('from')} required/></label><label>Перепроверить до<input type="date" min={v.from} value={v.review} onChange={set('review')} required/></label></div>
+  <div className={styles.pair}><DateInput label="Действует с" value={v.from} onChange={set('from')} required/><DateInput label="Перепроверить до" min={v.from} value={v.review} onChange={set('review')} required/></div>
   <fieldset className={styles.roles}><legend>Кто видит</legend>{Object.entries(data.roles).map(([k,label])=><label key={k}><input type="checkbox" checked={roles.includes(k)} onChange={e=>setRoles(e.target.checked?[...roles,k]:roles.filter(r=>r!==k))}/>{label}</label>)}</fieldset>
   {sections.map((s,i)=><fieldset key={s.key} className={styles.part}><legend>Раздел {i+1}</legend>
    <label>Заголовок<input value={s.title} onChange={e=>change(i,'title',e.target.value)} required minLength={2} maxLength={200}/></label>

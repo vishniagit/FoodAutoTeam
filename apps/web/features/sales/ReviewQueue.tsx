@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {useFormGuard} from '../../ui/FormGuard';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Stars} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Stars,Select} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import styles from './ReviewQueue.module.css';
 type Review={id:string;channel:string;rating:number;text:string;status:string;safety_flag:boolean;day:string;sku_id:string|null;name:string;code:string;version:number;draft:string|null;suggestion:{template:string;title:string;text:string}|null};
@@ -65,7 +65,7 @@ function Answer({r,templates,write,position,total,answered,skip,saved,leaveRef}:
   <div className="fat-review-product">{r.sku_id?<Link className="fat-link" href={'/products/'+r.sku_id+'/sales'}>{r.name}</Link>:<span>{r.name}</span>}{r.code&&<small className={styles.code}>{r.code}</small>}</div>
   <p className={styles.text}>{r.text.trim()||'Покупатель поставил оценку без текста.'}</p>
   {r.safety_flag&&<p className={styles.warn}>Отзыв о безопасности: перед ответом сообщите руководителю и контролю качества — задачи им уже поставлены.</p>}
-  <div className={styles.pickers}><label>Шаблон<select value={code} onChange={e=>use(e.target.value)} disabled={!write||busy}><option value="">{r.draft?'Сохранённый черновик':'Свой текст'}</option>{templates.map(t=><option key={t.code} value={t.code}>{t.title}{t.code===r.suggestion?.template?' — подходит':''}</option>)}</select></label>
+  <div className={styles.pickers}><Select label="Шаблон" value={code} onChange={e=>use(e.target.value)} disabled={!write||busy}><option value="">{r.draft?'Сохранённый черновик':'Свой текст'}</option>{templates.map(t=><option key={t.code} value={t.code}>{t.title}{t.code===r.suggestion?.template?' — подходит':''}</option>)}</Select>
    {options.length>1&&<Button variant="secondary" onClick={()=>use(code,turn+1)} disabled={!write||busy}>Другой вариант ({turn%options.length+1} из {options.length})</Button>}</div>
   <label className={styles.editor}>Ответ<textarea rows={7} value={text} onChange={e=>setText(e.target.value)} readOnly={!write||busy} maxLength={4000}/></label>
   <small className={styles.count}>{text.trim().length} / 4000</small>

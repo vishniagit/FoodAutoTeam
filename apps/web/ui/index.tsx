@@ -7,6 +7,8 @@ import {Inbox,TriangleAlert} from 'lucide-react';
 import {useDensity} from './Density';
 export {Tabs} from './Tabs';
 export {Stars} from './Stars';
+export {Select,DateInput,ActionMenu} from './FormControls';
+export type {ActionMenuItem} from './FormControls';
 export {CollapsiblePanel,DisplayOptions,ExpandableList,InlineDisclosure,useDisplayPreferences} from './DisplayControls';
 export function Button({variant='primary',size='default',className='',...props}:ButtonHTMLAttributes<HTMLButtonElement>&{variant?:'primary'|'secondary'|'ghost'|'danger';size?:'default'|'small'}){return <button {...props} className={`fat-button fat-button-${variant}${size==='small'?' fat-button-small':''} ${className}`}/>;}
 export function Badge({children,tone='neutral'}:{children:ReactNode;tone?:string}){return <span className={`fat-badge fat-${tone}`}>{children}</span>;}

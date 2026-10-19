@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select} from '../../ui';
 import {ReasonForm,IdeaForm,LaunchForm,type Ask} from './Pipeline';
 import list from './Pipeline.module.css';
 import styles from './Ideas.module.css';
@@ -52,7 +52,7 @@ function IdeasWorkspace(){const user=useSession(),pending=useRef(false),[sort,se
   <div className={styles.filters}>
    <div className="fat-chips" role="group" aria-label="Статус идеи"><button className="fat-control" aria-pressed={!status} onClick={()=>setStatus('')}>Все · {d.items.length}</button>
     {STATUSES.map(([k,label])=><button className="fat-control" key={k} aria-pressed={status===k} onClick={()=>setStatus(k)}>{label} · {d.items.filter(i=>i.status===k).length}</button>)}</div>
-  </div><div className={ops.toolbar}><SearchInput type="search" label="Поиск по идеям" value={q} onValueChange={setQ} maxLength={120} placeholder="Название или концепция"/><label>Сортировка идей<select value={sort} onChange={e=>setSort(e.target.value)}><option value="score">По оценке</option><option value="margin">По марже</option><option value="title">По названию</option></select></label>{(q||status)&&<Button variant="secondary" onClick={()=>{setQ('');setStatus('')}}>Сбросить фильтры</Button>}</div><div className={ops.resultCount}><p>Показано {shown.length} из {d.items.length}</p></div>
+  </div><div className={ops.toolbar}><SearchInput type="search" label="Поиск по идеям" value={q} onValueChange={setQ} maxLength={120} placeholder="Название или концепция"/><Select label="Сортировка идей" value={sort} onChange={e=>setSort(e.target.value)}><option value="score">По оценке</option><option value="margin">По марже</option><option value="title">По названию</option></Select>{(q||status)&&<Button variant="secondary" onClick={()=>{setQ('');setStatus('')}}>Сбросить фильтры</Button>}</div><div className={ops.resultCount}><p>Показано {shown.length} из {d.items.length}</p></div>
   <p className="fat-muted">Оценка — сумма введённых командой баллов по факторам с весами, от −20 до 100. Рыночные данные в неё не входят.</p>
   {act.error&&<ErrorState error={act.error}/>}
   {shown.length?<ul className={ops.list+' '+ops.compact}>{shown.map(i=><li key={i.id} className={ops.item} data-ui="record-card">

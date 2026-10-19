@@ -6,7 +6,7 @@ import {productHref} from '../../lib/productContext';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {useSupplyRequest} from './useSupplyRequest';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
 import list from './SupplyOperations.module.css';
 import {SupplyDialog as Dialog,SupplySummary,SupplyToolbar,useSupplyGuard,useSupplyScope,supplyMatches} from './SupplyWorkspace';
 import styles from './Suppliers.module.css';
@@ -68,8 +68,8 @@ function Form({item,binding:b,data,done}:Ask&{data:Data;done:()=>void}){
  if(!free.length)return <p>{data.suppliers.length?'Все доступные поставщики уже связаны с этим товаром.':'Нет доступных поставщиков.'} Новых можно завести в разделе <Link className="fat-link" href="/supply/suppliers">Поставщики</Link>.</p>;
  return <form className={own.form} onSubmit={e=>{e.preventDefault();if(!save.isPending)save.mutate();}}><fieldset className={list.fields} disabled={save.isPending}>
   <p><b>{item.name}</b> · {item.code}</p>
-  <div className={styles.pair}><label>Поставщик<select value={v.supplier} onChange={set('supplier')} disabled={!!b}>{free.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-   <label>Роль<select value={v.role} onChange={set('role')}><option value="primary">Основной</option><option value="reserve">Резервный</option><option value="unassigned">Без роли</option></select></label></div>
+  <div className={styles.pair}><Select label="Поставщик" value={v.supplier} onChange={set('supplier')} disabled={!!b}>{free.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</Select>
+   <Select label="Роль" value={v.role} onChange={set('role')}><option value="primary">Основной</option><option value="reserve">Резервный</option><option value="unassigned">Без роли</option></Select></div>
   {old&&<p className={own.warn}>Сейчас основной — {old.supplier}. После сохранения он станет резервным.</p>}
   {s&&<p className="fat-muted">Общие условия поставщика: срок {s.lead_days} дн., от {s.moq} шт., кратно {s.pack_size}. Заполните, только если для этого товара иначе.</p>}
   <div className={styles.three}><label>Срок, дн.<input type="number" min={0} max={365} value={v.lead} onChange={set('lead')} placeholder={s?String(s.lead_days):''}/></label>
@@ -77,6 +77,6 @@ function Form({item,binding:b,data,done}:Ask&{data:Data;done:()=>void}){
    <label>Кратность, шт.<input type="number" min={1} value={v.pack} onChange={set('pack')} placeholder={s?String(s.pack_size):''}/></label></div>
   <label>Особые условия<textarea rows={2} value={v.conditions} onChange={set('conditions')} maxLength={2000} placeholder="Например: отгрузка только по вторникам"/></label>
   <div className={styles.pair}><label>Откуда условия<input value={v.source} onChange={set('source')} required minLength={3} maxLength={200} placeholder="Например: письмо от 10.10, договор 14/26"/></label>
-   <label>Действуют с<input type="date" max={data.today} value={v.on} onChange={set('on')} required/></label></div>
+   <DateInput label="Действуют с" max={data.today} value={v.on} onChange={set('on')} required/></div>
   {b&&<label className={own.check}><input type="checkbox" checked={v.active} onChange={e=>setV({...v,active:e.target.checked})}/>Работаем с поставщиком по этому товару</label>}
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||!s}>Сохранить</Button></fieldset></form>;}

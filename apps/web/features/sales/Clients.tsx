@@ -6,7 +6,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
@@ -84,15 +84,15 @@ function DealForm({x,customer,data,done}:{x:Deal|null;customer?:string;data:Data
  const save=useMutation({mutationFn:()=>{const body={customer_id:v.customer,title:v.title.trim(),amount:Number(v.amount.replace(',','.')).toFixed(2),owner_role:v.owner,assignee_id:v.owner===x?.owner_role?x.assignee_id:null,expected_on:v.on};
   return x?api('/crm/deals/'+x.id,'PUT',{...body,version:x.version}):api('/crm/deals','POST',body);},onSuccess:done});
  return <GuardedForm draft={v} busy={save.isPending} error={save.error} reviewHref={"/sales/clients"} unsafeCreate={!x} className={own.form} onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
-  <label>Клиент<select value={v.customer} onChange={set('customer')} required><option value="">Выберите клиента</option>{options.map(c=><option key={c.id} value={c.id}>{c.name}{c.company?' · '+c.company:''}</option>)}</select></label>
+  <Select label="Клиент" value={v.customer} onChange={set('customer')} required><option value="">Выберите клиента</option>{options.map(c=><option key={c.id} value={c.id}>{c.name}{c.company?' · '+c.company:''}</option>)}</Select>
   <label>Что продаём<input value={v.title} onChange={set('title')} required minLength={3} maxLength={200} placeholder="Например: поставка пастилы в сеть кофеен, 200 коробок"/></label>
-  <div className={styles.pair}><label>Сумма, ₽<input inputMode="decimal" value={v.amount} onChange={set('amount')} required pattern="[0-9]+([.,][0-9]{1,2})?"/></label><label>Когда ждём решения<input type="date" value={v.on} onChange={set('on')} required/></label></div>
-  <label>Ведёт<select value={v.owner} onChange={set('owner')}>{data.owners.map(o=><option key={o.key} value={o.key}>{o.name}</option>)}</select></label>
+  <div className={styles.pair}><label>Сумма, ₽<input inputMode="decimal" value={v.amount} onChange={set('amount')} required pattern="[0-9]+([.,][0-9]{1,2})?"/></label><DateInput label="Когда ждём решения" value={v.on} onChange={set('on')} required/></div>
+  <Select label="Ведёт" value={v.owner} onChange={set('owner')}>{data.owners.map(o=><option key={o.key} value={o.key}>{o.name}</option>)}</Select>
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||!v.customer}>{x?'Сохранить':'Создать сделку'}</Button></GuardedForm>;}
 function StepForm({x,done}:{x:Deal;done:()=>void}){const closed=['won','lost'].includes(x.stage);const [v,setV]=useState({kind:closed?'note':'call',text:'',days:'2'});
  const save=useMutation({mutationFn:()=>api('/crm/deals/'+x.id+'/activities','POST',{kind:v.kind,text:v.text.trim(),due_days:Number(v.days)}),onSuccess:done});
  return <GuardedForm draft={v} busy={save.isPending} error={save.error} reviewHref={"/sales/clients?deal="+x.id} unsafeCreate={true} className={own.form} onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
-  <label>Что записать<select value={v.kind} onChange={e=>setV({...v,kind:e.target.value})} disabled={closed}><option value="call">Запланировать звонок</option><option value="meeting">Запланировать встречу</option><option value="note">Заметка о том, что было</option></select></label>
+  <Select label="Что записать" value={v.kind} onChange={e=>setV({...v,kind:e.target.value})} disabled={closed}><option value="call">Запланировать звонок</option><option value="meeting">Запланировать встречу</option><option value="note">Заметка о том, что было</option></Select>
   <label>{v.kind==='note'?'Что произошло':'О чём'}<textarea rows={3} value={v.text} onChange={e=>setV({...v,text:e.target.value})} required minLength={3} maxLength={4000}/></label>
   {v.kind!=='note'&&<><label>Через сколько дней<input type="number" min={1} max={365} value={v.days} onChange={e=>setV({...v,days:e.target.value})} required/></label>
    <p className="fat-muted">Ведущему сделку ({x.assignee??x.owner_name.toLowerCase()}) придёт задача со сроком. Если сделку закроют, задача отменится.</p></>}

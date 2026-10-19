@@ -13,7 +13,7 @@ import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {roleNames} from '../../lib/types';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
 import list from './Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
@@ -87,8 +87,8 @@ function Editor({item,data,done}:{item:Item;data:Data;done:()=>void}){
    </div>;})}</div></fieldset>)}
   {data.keys.every(k=>!k.may_write)&&<p className="fat-muted">Изменять эти поля может только их владелец или руководитель.</p>}
   <fieldset className={own.part}><legend>Откуда данные</legend>
-   <div className={styles.pair}><label>Источник<select value={src.kind} onChange={e=>setSrc({...src,kind:e.target.value})}>{data.sources.map(x=><option key={x.code} value={x.code}>{x.label}</option>)}</select></label>
-    <label>Действует с<input type="date" max={today} value={src.on} onChange={e=>setSrc({...src,on:e.target.value})}/></label></div>
+   <div className={styles.pair}><Select label="Источник" value={src.kind} onChange={e=>setSrc({...src,kind:e.target.value})}>{data.sources.map(x=><option key={x.code} value={x.code}>{x.label}</option>)}</Select>
+    <DateInput label="Действует с" max={today} value={src.on} onChange={e=>setSrc({...src,on:e.target.value})}/></div>
    <label>Документ или основание<input value={src.ref} maxLength={200} onChange={e=>setSrc({...src,ref:e.target.value})} placeholder="Например: письмо поставщика от 10.10"/></label>
    {refError&&src.ref&&<p className={own.warn}>{refError}</p>}</fieldset>
   {save.error&&<ErrorState error={save.error}/>}

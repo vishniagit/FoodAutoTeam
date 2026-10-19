@@ -5,7 +5,7 @@ import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {api} from '../../lib/api';
 import {roleNames} from '../../lib/types';
-import {Badge,Button,EntityHeader,ErrorState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,Skeleton,Select,DateInput} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
@@ -63,8 +63,8 @@ function CheckForm({x,done}:{x:Check;done:()=>void}){const today=new Date().toIS
  const save=useMutation({mutationFn:()=>api('/onboarding/confirmations/'+x.key,'PUT',{version:x.version,status:v.status,source_note:v.who.trim(),evidence_note:v.result.trim(),observed_on:v.on,expires_on:v.until||null}),onSuccess:done});
  return <GuardedForm draft={v} busy={save.isPending} error={save.error} reviewHref="/settings/launch" className={own.form} onSubmit={e=>{e.preventDefault();if(v.on&&v.on<=today&&(!v.until||v.until>=v.on))return save.mutateAsync();}}>
   <p className="fat-muted">{x.description}</p>
-  <label>Итог<select value={v.status} onChange={set('status')}><option value="confirmed">Подтверждаю</option><option value="rejected">Не принято — нужно доработать</option><option value="pending">Ещё не проверено</option></select></label>
+  <Select label="Итог" value={v.status} onChange={set('status')}><option value="confirmed">Подтверждаю</option><option value="rejected">Не принято — нужно доработать</option><option value="pending">Ещё не проверено</option></Select>
   <label>Кто и как проверял<input value={v.who} onChange={set('who')} required minLength={3} maxLength={2000} placeholder="Например: руководитель и закупщик на встрече 14.10"/></label>
   <label>Что получилось<textarea rows={3} value={v.result} onChange={set('result')} required minLength={3} maxLength={4000} placeholder="Что именно проверили и к чему пришли"/></label>
-  <div className={styles.pair}><label>Дата проверки<input type="date" max={today} value={v.on} onChange={set('on')} required/></label><label>Действует до<input type="date" min={v.on} value={v.until} onChange={set('until')}/></label></div>
+  <div className={styles.pair}><DateInput label="Дата проверки" max={today} value={v.on} onChange={set('on')} required/><DateInput label="Действует до" min={v.on} value={v.until} onChange={set('until')}/></div>
   {!!v.until&&v.until<v.on&&<p role="alert">Дата окончания не может быть раньше даты проверки.</p>}{save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||!v.on||v.on>today||!!v.until&&v.until<v.on}>Сохранить</Button></GuardedForm>;}

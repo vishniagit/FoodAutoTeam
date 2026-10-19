@@ -3,7 +3,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import list from './SupplyOperations.module.css';
 import {SupplyDialog as Dialog,SupplySummary,SupplyToolbar,useSupplyGuard,useSupplyScope,supplyMatches} from './SupplyWorkspace';
@@ -72,13 +72,13 @@ function Editor({contract:c,suppliers,supplier,done}:{contract:Contract|null;sup
  useSupplyGuard(v,save.isPending);
  if(!c&&!suppliers.length)return <EmptyState title="Нет доступных поставщиков" description="Сначала добавьте поставщика или проверьте, что он не заблокирован." href="/supply/suppliers" label="Открыть поставщиков"/>;
  return <form className={own.form} onSubmit={e=>{e.preventDefault();if(!uncertain&&!bad.length&&!save.isPending)save.mutate();}}><fieldset className={list.fields} disabled={save.isPending||uncertain}>
-  {c?<p><b>{c.supplier_name}</b>{c.status!=='draft'&&' · после изменения договор вернётся в черновик'}</p>:<label>Поставщик<select value={v.supplier_id} onChange={e=>setV({...v,supplier_id:e.target.value})} required>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
+  {c?<p><b>{c.supplier_name}</b>{c.status!=='draft'&&' · после изменения договор вернётся в черновик'}</p>:<Select label="Поставщик" value={v.supplier_id} onChange={e=>setV({...v,supplier_id:e.target.value})} required>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</Select>}
   <div className={styles.pair}><label>Номер<input value={v.reference} onChange={e=>setV({...v,reference:e.target.value})} required minLength={3} maxLength={200} placeholder="Например: 14/26 от 01.10.2026"/></label>
    <label>Название<input value={v.title} onChange={e=>setV({...v,title:e.target.value})} required minLength={3} maxLength={200} placeholder="Договор поставки"/></label></div>
   <label>Текст договора<textarea rows={6} value={v.source_text} onChange={e=>setV({...v,source_text:e.target.value})} required minLength={10} maxLength={100000} placeholder="Вставьте текст из файла поставщика"/></label>
   <fieldset className={own.part}><legend>Ключевые условия своими словами</legend>{(Object.keys(CLAUSES) as Clause[]).map(k=><label key={k}>{CLAUSES[k]}<textarea rows={2} value={v.terms[k]} onChange={e=>setV({...v,terms:{...v.terms,[k]:e.target.value}})} required minLength={3} maxLength={4000}/></label>)}</fieldset>
   <fieldset className={own.part}><legend>Замечания к тексту · {v.deviations.length}</legend>
-   {v.deviations.map((d,i)=><div key={i} className={own.dev}><div className={styles.pair}><label>Пункт<select value={d.clause} onChange={e=>setDev(i,{clause:e.target.value as Clause})}>{(Object.keys(CLAUSES) as Clause[]).map(k=><option key={k} value={k}>{CLAUSES[k]}</option>)}</select></label>
+   {v.deviations.map((d,i)=><div key={i} className={own.dev}><div className={styles.pair}><Select label="Пункт" value={d.clause} onChange={e=>setDev(i,{clause:e.target.value as Clause})}>{(Object.keys(CLAUSES) as Clause[]).map(k=><option key={k} value={k}>{CLAUSES[k]}</option>)}</Select>
     <label className={own.check}><input type="checkbox" checked={d.severe} onChange={e=>setDev(i,{severe:e.target.checked})}/>Серьёзное</label></div>
     <label>Цитата из текста<input value={d.source_quote} onChange={e=>setDev(i,{source_quote:e.target.value})} required minLength={3} maxLength={2000} aria-invalid={bad.includes(i)}/></label>
     {bad.includes(i)&&<p className={own.warn}>Такой фразы нет в тексте договора — скопируйте её дословно.</p>}
@@ -96,7 +96,7 @@ function Decide({kind,contract:c,suppliers,done}:{kind:'submit'|'approve'|'rejec
   {kind==='submit'&&<p className="fat-muted">Руководитель получит задачу согласовать договор.</p>}
   {kind==='approve'&&c.deviations.some(d=>d.severe)&&<p className={own.warn}>В договоре есть серьёзные замечания — проверьте, что их сняли или приняли.</p>}
   {kind==='sign'&&<><div className={styles.pair}><label>Реквизиты подписанного<input value={v.ref} onChange={e=>setV({...v,ref:e.target.value})} required minLength={3} maxLength={200} placeholder="Например: скан в папке Договоры/14-26"/></label>
-   <label>Дата подписания<input type="date" max={today} value={v.on} onChange={e=>setV({...v,on:e.target.value})} required/></label></div>
+   <DateInput label="Дата подписания" max={today} value={v.on} onChange={e=>setV({...v,on:e.target.value})} required/></div>
    {c.supplier_status==='contract'&&<label className={own.check}><input type="checkbox" checked={v.activate} onChange={e=>setV({...v,activate:e.target.checked})}/>Перевести поставщика в работу</label>}</>}
   <label>{kind==='reject'?'Причина отклонения':'Комментарий'}<textarea rows={2} value={v.reason} onChange={e=>setV({...v,reason:e.target.value})} required={kind==='reject'} minLength={kind==='reject'?3:undefined} maxLength={2000}/></label>
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>{{submit:'Отправить',approve:'Согласовать',reject:'Отклонить',sign:'Зафиксировать подписание'}[kind]}</Button></fieldset></form>;}

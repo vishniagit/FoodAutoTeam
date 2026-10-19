@@ -3,7 +3,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,EmptyState,ErrorState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,EmptyState,ErrorState,Skeleton,Select} from '../../ui';
 import {GuardedDialog,GuardedForm} from '../../ui/FormGuard';
 import {CatalogField,type CatalogValue} from '../../ui/CatalogField';
 import {useSession} from '../workspace/AppShell';
@@ -29,7 +29,7 @@ function LinkForm({offer,done}:{offer:Offer;done:()=>void}){
   {offer.suggestions.length>0&&<details className="fat-disclosure"><summary>Похожие товары · {offer.suggestions.length}</summary><p className="fat-muted">Проверьте товар перед выбором. Совпадение названия не подтверждает упаковку.</p>{offer.suggestions.map(s=><p key={s.id}><Button type="button" variant="secondary" size="small" onClick={()=>setSku(s)}>{s.code} · {s.name}</Button></p>)}</details>}
   <CatalogField label="Внутренний товар" value={sku} onChange={setSku} onValidityChange={setValid}/>
   <label>Единиц товара в предложении<input aria-label="Единиц товара в предложении" required type="number" min={1} max={10000} step={1} value={factor} onChange={e=>setFactor(e.target.value)}/><small className="fat-muted">Например, набор из 3 упаковок соответствует 3 единицам внутреннего товара.</small></label>
-  <label>Упаковка<select value={packaging} onChange={e=>setPackaging(e.target.value)}><option value="single">Штука</option><option value="pack">Упаковка</option><option value="bundle">Комплект</option></select></label>
+  <Select label="Упаковка" value={packaging} onChange={e=>setPackaging(e.target.value)}><option value="single">Штука</option><option value="pack">Упаковка</option><option value="bundle">Комплект</option></Select>
   {mutation.error&&<ErrorState error={mutation.error}/>}
   <div className="fat-block-actions"><Button type="submit" disabled={!sku||!valid||!validCount||mutation.isPending}>Подтвердить связь</Button><Link className="fat-link" href="/products" target="_blank">Проверить каталог</Link></div>
  </GuardedForm>;

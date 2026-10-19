@@ -17,7 +17,7 @@ type Theme={code:string;title:string;hint:string;recent:number;before:number;pro
 type Product={id:string;name:string;code:string;photo_url:string|null;reviews:number;average:string|null;before:string|null;change:string|null;falling:boolean;negative:number;theme:{code:string;title:string;count:number}|null};
 type Data={since:string;until:string;recent_since:string;themes:Theme[];products:Product[];weeks:{week:string;count:number;average:string;negative:number}[];summary:{reviews:number;recent:number;complaints:number;falling:number}};
 const rate=(v:string|number)=>new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(v));
-const stars=(v:string|null)=>v?rate(v)+' ★':'—';
+const Rating=({v}:{v:string|null})=>v?<><Stars value={Number(v)} size={11}/> {rate(v)}</>:<>—</>;
 const day=(v:string)=>new Date(v+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 const tone=(v:string|null)=>!v?'neutral':Number(v)<4?'error':Number(v)<4.5?'warning':'success';
 function Trend({t}:{t:Theme}){const diff=t.recent-t.before;
@@ -34,8 +34,8 @@ export function ReviewInsights(){const user=useSession(),path=usePathname();cons
  if(!s.reviews)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Отзывов пока нет" description="Включите поток «Отзывы» в подключениях." href="/settings/integrations" label="Подключения"/></>;
  const max=Math.max(...d.weeks.map(w=>w.count),1);const rows=all?d.products:d.products.filter(p=>p.falling||(p.negative>0&&Number(p.average)<4.5));
  return <div className={styles.workspace}>{header}<Tabs active={path} items={tabs}/>
- <MetricTiles items={[{label:'Отзывов за 30 дней',value:number(s.recent),icon:MessageSquare,featured:true,note:'За 90 дней — '+number(s.reviews)},{label:'Жалоб за 30 дней',value:number(s.complaints),icon:TriangleAlert,tone:s.complaints?'amber':'mint',note:'Отзывы 1–4 ★ с понятной причиной'},{label:'Оценка падает',value:s.falling,icon:TrendingDown,tone:s.falling?'rose':'mint',note:'Товаров: минус 0,3 ★ и больше'}]}/>
- <section className="fat-panel"><h2>Жалобы по темам</h2><p className="fat-muted">Отзыв может попасть в несколько тем. Отзывы на 4 ★ учитываются только с жалобой на сборку, срок или упаковку.</p>
+ <MetricTiles items={[{label:'Отзывов за 30 дней',value:number(s.recent),icon:MessageSquare,featured:true,note:'За 90 дней — '+number(s.reviews)},{label:'Жалоб за 30 дней',value:number(s.complaints),icon:TriangleAlert,tone:s.complaints?'amber':'mint',note:'Отзывы на 1–4 звезды с понятной причиной'},{label:'Оценка падает',value:s.falling,icon:TrendingDown,tone:s.falling?'rose':'mint',note:'Товаров: минус 0,3 звезды и больше'}]}/>
+ <section className="fat-panel"><h2>Жалобы по темам</h2><p className="fat-muted">Отзыв может попасть в несколько тем. Отзывы на 4 звезды учитываются только с жалобой на сборку, срок или упаковку.</p>
   <div className="fat-themes">{d.themes.map(t=><article key={t.code} className={'fat-theme'+(t.code==='safety'&&t.recent?' fat-theme-alert':'')}>
    <div className="fat-theme-head"><h3>{t.title}</h3><strong>{t.recent}</strong></div>
    <div className="fat-theme-trend"><Trend t={t}/></div>
@@ -44,13 +44,13 @@ export function ReviewInsights(){const user=useSession(),path=usePathname();cons
    {t.quotes.slice(0,2).map(q=><blockquote key={q.id} className="fat-quote"><Stars value={q.rating}/> · {day(q.day)}<br/>{q.text}</blockquote>)}
   </article>)}</div></section>
  <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Оценки товаров</h2><div className="fat-segmented" role="group" aria-label="Показать"><button className="fat-control" aria-pressed={!all} onClick={()=>setAll(false)}>Требуют внимания</button><button className="fat-control" aria-pressed={all} onClick={()=>setAll(true)}>Все · {d.products.length}</button></div></div>
-  {rows.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th className="fat-num">Оценка за 30 дней</th><th className="fat-num">Раньше</th><th className="fat-num">Отзывов</th><th className="fat-num">1–3 ★</th><th>Главная жалоба</th></tr></thead>
+  {rows.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th className="fat-num">Оценка за 30 дней</th><th className="fat-num">Раньше</th><th className="fat-num">Отзывов</th><th className="fat-num">Оценка 1–3</th><th>Главная жалоба</th></tr></thead>
   <tbody>{rows.map(p=><tr key={p.id}><td><div className="fat-product-cell">{p.photo_url?<Image src={p.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+p.id+'/sales'}>{p.name}</Link><small>{p.code}</small></div></div></td>
-   <td className="fat-num" data-label="За 30 дней"><Badge tone={tone(p.average)}>{stars(p.average)}</Badge></td>
-   <td className="fat-num" data-label="Раньше">{stars(p.before)}{p.change&&Number(p.change)!==0&&<small className={p.falling?'fat-negative':''}>{Number(p.change)>0?'+':'−'}{rate(Math.abs(Number(p.change)))}</small>}</td>
-   <td className="fat-num" data-label="Отзывов">{number(p.reviews)}</td><td className="fat-num" data-label="1–3 ★">{p.negative||<span className="fat-muted">0</span>}</td>
+   <td className="fat-num" data-label="За 30 дней"><Badge tone={tone(p.average)}><Rating v={p.average}/></Badge></td>
+   <td className="fat-num" data-label="Раньше"><Rating v={p.before}/>{p.change&&Number(p.change)!==0&&<small className={p.falling?'fat-negative':''}>{Number(p.change)>0?'+':'−'}{rate(Math.abs(Number(p.change)))}</small>}</td>
+   <td className="fat-num" data-label="Отзывов">{number(p.reviews)}</td><td className="fat-num" data-label="Оценка 1–3">{p.negative||<span className="fat-muted">0</span>}</td>
    <td data-label="Главная жалоба">{p.theme?<>{p.theme.title}<small> · {p.theme.count}</small></>:<span className="fat-muted">—</span>}</td></tr>)}</tbody></table></div>
   :<EmptyState title="Все оценки в порядке" description="Нет товаров с падающей оценкой или низкими отзывами за 30 дней."/>}</section>
- <section className="fat-panel"><h2>Отзывы по неделям</h2><ul className="fat-week-bars">{d.weeks.map(w=><li key={w.week}><span>{day(w.week)}</span><i style={{width:w.count*100/max+'%'}}><b style={{width:(w.count?w.negative*100/w.count:0)+'%'}}/></i><small>{w.count} · {rate(w.average)} ★{w.negative?` · 1–3 ★: ${w.negative}`:''}</small></li>)}</ul>
-  <p className="fat-muted fat-footnote">Красная часть полосы — отзывы на 1–3 ★. Последняя неделя может быть неполной.</p></section>
+ <section className="fat-panel"><h2>Отзывы по неделям</h2><ul className="fat-week-bars">{d.weeks.map(w=><li key={w.week}><span>{day(w.week)}</span><i style={{width:w.count*100/max+'%'}}><b style={{width:(w.count?w.negative*100/w.count:0)+'%'}}/></i><small>{w.count} · {rate(w.average)} <Stars value={1} max={1} size={10}/>{w.negative?` · оценка 1–3: ${w.negative}`:''}</small></li>)}</ul>
+  <p className="fat-muted fat-footnote">Красная часть полосы — отзывы на 1–3 звезды. Последняя неделя может быть неполной.</p></section>
  </div>;}

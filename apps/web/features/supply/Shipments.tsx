@@ -3,7 +3,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
 import list from './SupplyOperations.module.css';
 import {SupplyDialog as Dialog,SupplySummary,SupplyToolbar,useSupplyGuard,useSupplyScope,supplyMatches} from './SupplyWorkspace';
 import styles from './Suppliers.module.css';
@@ -39,7 +39,7 @@ function ShipmentsWorkspace({sku,units}:{sku?:string;units?:number}={}){const sc
  return <>{header}
   {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>} 
   <SupplySummary items={[{label:'В работе',value:count('planned')+count('sent')},{label:'Требуют внимания',value:d.items.filter(attention).length,tone:'error'},{label:'Ожидают приёмки, шт.',value:d.items.filter(p=>p.status==='sent').reduce((sum,p)=>sum+Math.max(0,p.sent_units-p.accepted_units),0),tone:'warning'}]}/>
-  <SupplyToolbar label="Поиск поставки" placeholder="Товар, кабинет или склад" search={search} onSearch={setSearch} view={view} onView={setView} views={views} shown={shown.length} total={d.items.length} initialView="open" extraActive={channel!=='all'} reset={()=>{setSearch('');setView('open');setChannel('all')}}><label>Площадка<select value={channel} onChange={e=>setChannel(e.target.value)}><option value="all">Все площадки</option><option>WB</option><option>Ozon</option></select></label></SupplyToolbar>
+  <SupplyToolbar label="Поиск поставки" placeholder="Товар, кабинет или склад" search={search} onSearch={setSearch} view={view} onView={setView} views={views} shown={shown.length} total={d.items.length} initialView="open" extraActive={channel!=='all'} reset={()=>{setSearch('');setView('open');setChannel('all')}}><Select label="Площадка" value={channel} onChange={e=>setChannel(e.target.value)}><option value="all">Все площадки</option><option>WB</option><option>Ozon</option></Select></SupplyToolbar>
   <details className={own.flowHelp}><summary>Что меняют отметки отправки и приёмки</summary><p className="fat-muted">Поставка создаётся и подтверждается в кабинете площадки, здесь команда ведёт её учёт: сколько собрали, отправили и сколько приняли. Остатки на складе от этих отметок не меняются. Сколько везти на склады Ozon, подсказывает <Link className="fat-link" href="/supply/ozon">расчёт отправки на Ozon</Link>.</p></details>
   {shown.length?<ul className={list.list}>{shown.map(p=>{const bar=progress(p);return <li key={p.id} className={list.item}>
    <div className={list.body}>
@@ -71,11 +71,11 @@ function PlanForm({data,plan,sku,units,done}:{data:Data;plan?:Plan;sku?:string;u
  useSupplyGuard(v,save.isPending);
  if(!plan&&!data.products.length)return <p>Нет товаров для поставки: <Link className="fat-link" href="/products">Товары</Link>.</p>;
  return <form onSubmit={e=>{e.preventDefault();if(!save.isPending)save.mutate();}}><fieldset className={list.fields} disabled={save.isPending}>
-  {plan?<p><b>{plan.sku_name}</b> · {plan.sku_code}</p>:<label>Товар<select value={v.sku_id} onChange={set('sku_id')} required>{data.products.map(p=><option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></label>}
-  <div className={styles.pair}><label>Площадка<select value={v.channel} onChange={e=>{setRequestKey(key());setV({...v,channel:e.target.value as 'WB'|'Ozon',account:data.accounts.find(a=>a.channel===e.target.value)?.label??''});}}><option>WB</option><option>Ozon</option></select></label>
+  {plan?<p><b>{plan.sku_name}</b> · {plan.sku_code}</p>:<Select label="Товар" value={v.sku_id} onChange={set('sku_id')} required>{data.products.map(p=><option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</Select>}
+  <div className={styles.pair}><Select label="Площадка" value={v.channel} onChange={e=>{setRequestKey(key());setV({...v,channel:e.target.value as 'WB'|'Ozon',account:data.accounts.find(a=>a.channel===e.target.value)?.label??''});}}><option>WB</option><option>Ozon</option></Select>
    <label>Кабинет<input value={v.account} onChange={set('account')} required maxLength={120} list="shipment-accounts"/><datalist id="shipment-accounts">{data.accounts.filter(a=>a.channel===v.channel).map(a=><option key={a.label} value={a.label}/>)}</datalist></label></div>
   <div className={styles.pair}><label>Откуда<input value={v.origin} onChange={set('origin')} required maxLength={200} placeholder="Свой склад или фулфилмент"/></label><label>Склад площадки<input value={v.destination} onChange={set('destination')} required maxLength={200} placeholder="Например: Коледино"/></label></div>
-  <div className={styles.three}><label>День отгрузки<input type="date" value={v.day} onChange={set('day')} required/></label><label>Количество, шт.<input type="number" min={plan?.sent_units||1} max={10000000} value={v.units} onChange={set('units')} required/></label><label>Слот приёмки<input value={v.slot} onChange={set('slot')} maxLength={200} placeholder="Необязательно"/></label></div>
+  <div className={styles.three}><DateInput label="День отгрузки" value={v.day} onChange={set('day')} required/><label>Количество, шт.<input type="number" min={plan?.sent_units||1} max={10000000} value={v.units} onChange={set('units')} required/></label><label>Слот приёмки<input value={v.slot} onChange={set('slot')} maxLength={200} placeholder="Необязательно"/></label></div>
   <Grounds v={v} set={set}/>
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>{plan?'Сохранить':'Создать поставку'}</Button></fieldset></form>;}
 function FactForm({plan,kind,today,done}:Ask&{today:string;done:()=>void}){
@@ -90,7 +90,7 @@ function FactForm({plan,kind,today,done}:Ask&{today:string;done:()=>void}){
  return <form onSubmit={e=>{e.preventDefault();if(!save.isPending)save.mutate();}}><fieldset className={list.fields} disabled={save.isPending}>
   <p><b>{plan.sku_name}</b> · {plan.destination_label} · план {plan.planned_units} шт., отправлено {plan.sent_units}, принято {plan.accepted_units}</p>
   {fact&&<div className={styles.pair}><label>{kind==='sent'?'Отправили, шт.':'Приняли, шт.'}<input type="number" min={kind==='accepted'&&v.final?0:1} max={kind==='sent'?remaining(plan,'sent'):left} value={v.units} onChange={set('units')} required/></label>
-   <label>Когда<input type="date" max={today} value={v.day} onChange={set('day')} required/></label></div>}
+   <DateInput label="Когда" max={today} value={v.day} onChange={set('day')} required/></div>}
   {kind==='accepted'&&<><label className={own.check}><input type="checkbox" checked={v.final} onChange={e=>{setRequestKey(key());setV({...v,final:e.target.checked});}}/>Приёмка завершена, больше по этой поставке ничего не примут</label>
    {short&&<p className={own.warn}>Принято меньше отправленного на {left-units} шт. Логисту будет поставлена задача сверить расхождение с площадкой.</p>}
    {!plan.source_current&&<label className={own.check}><input type="checkbox" checked={v.old} onChange={e=>{setRequestKey(key());setV({...v,old:e.target.checked});}} required/>Карточка товара изменилась после отправки — подтверждаю, что приняли то, что отправляли</label>}</>}

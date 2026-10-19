@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import {useInfiniteQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select} from '../../ui';
 import own from './Audit.module.css';
 import {SearchInput} from '../../ui/SearchInput';
 type Item={id:string;at:string;who:string;person:boolean;action:string;text:string;area:string;area_name:string;facts:string[]};
@@ -22,7 +22,7 @@ export function AuditLog(){const [f,setF]=useState({people:true,area:'',days:30,
  return <>{header}
   <div className="fat-chips" role="group" aria-label="Раздел"><button className="fat-control" aria-pressed={!f.area} onClick={()=>setF({...f,area:''})}>Все разделы</button>{Object.entries(first.areas).map(([k,n])=><button className="fat-control" key={k} aria-pressed={f.area===k} onClick={()=>setF({...f,area:k})}>{n}</button>)}</div>
   <form data-ui="filters" className={own.tools} onSubmit={e=>{e.preventDefault();setF({...f,q});}}>
-   <label>Период<select value={f.days} onChange={e=>setF({...f,days:Number(e.target.value)})}><option value={1}>Сегодня и вчера</option><option value={7}>7 дней</option><option value={30}>30 дней</option><option value={90}>90 дней</option><option value={365}>Год</option></select></label>
+   <Select label="Период" value={f.days} onChange={e=>setF({...f,days:Number(e.target.value)})}><option value={1}>Сегодня и вчера</option><option value={7}>7 дней</option><option value={30}>30 дней</option><option value={90}>90 дней</option><option value={365}>Год</option></Select>
    <SearchInput type="search" value={q} onValueChange={setQ} onClear={()=>setF({...f,q:''})} placeholder="Кто, что или номер" label="Поиск в журнале"/><Button type="submit" variant="secondary">Найти</Button>
    <label className={own.check}><input type="checkbox" checked={!f.people} onChange={e=>setF({...f,people:!e.target.checked})}/>Показывать автоматические действия</label></form>
   {items.length?<>{byDay(items).map(g=><section key={g.day} className={own.day}><h2>{g.day}</h2><ol>{g.items.map(i=><li key={i.id}>

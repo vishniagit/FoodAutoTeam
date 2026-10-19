@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
-import {Badge,Button,EntityHeader,ErrorState,Skeleton,EmptyState} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,Skeleton,EmptyState,Select,DateInput} from '../../ui';
 import styles from './Processes.module.css';
 type Step={key:string;title:string;role:string;days:number;note:string;checklist:string[];doc?:string};
 type RunStep={key:string;title:string;role:string;role_name:string;due_on:string;task_id:string|null;status:string;status_name:string;late:boolean};
@@ -76,7 +76,7 @@ function Launch({process,today,done}:{process:Process;today:string;done:()=>void
  const save=useMutation({mutationFn:()=>api('/v2/team/processes/'+process.id+'/runs','POST',{version:process.version,title:v.title.trim(),start_on:v.start}),onSuccess:done});
  return <GuardedForm draft={v} busy={save.isPending} error={save.error} unsafeCreate reviewHref="/team/processes" className={styles.form} onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
   <label>Что запускаем<input value={v.title} onChange={e=>setV({...v,title:e.target.value})} required minLength={3} maxLength={120} placeholder="Например: Мюсли ягодные, поставка 12"/></label>
-  <label>Начало<input type="date" value={v.start} onChange={e=>setV({...v,start:e.target.value})} required/></label>
+  <DateInput label="Начало" value={v.start} onChange={e=>setV({...v,start:e.target.value})} required/>
   <p className="fat-muted">Каждому ответственному придёт задача со своим сроком:</p>
   <ol className={styles.preview}>{process.steps.map((s,i)=><li key={s.key}><span>{s.title}</span><small>{s.role_name} · до {day(plan[i])}</small></li>)}</ol>
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||v.title.trim().length<3}>Запустить и поставить задачи</Button></GuardedForm>;}
@@ -93,14 +93,14 @@ function Editor({data,process,initial,done}:{data:Data;process:Process|null;init
   <label>Название<input value={v.title} onChange={e=>setV({...v,title:e.target.value})} required minLength={3} maxLength={200}/></label>
   <label>Зачем<input value={v.purpose} onChange={e=>setV({...v,purpose:e.target.value})} maxLength={2000} placeholder="Какой результат даёт процесс"/></label>
   <div className={styles.pair}><label>Когда запускать<input value={v.trigger} onChange={e=>setV({...v,trigger:e.target.value})} maxLength={500} placeholder="Например: когда пришёл отзыв на 1–3 звезды"/></label>
-   <label>Кто отвечает за процесс<select value={v.owner_role} onChange={e=>setV({...v,owner_role:e.target.value})}>{roles.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label></div>
+   <Select label="Кто отвечает за процесс" value={v.owner_role} onChange={e=>setV({...v,owner_role:e.target.value})}>{roles.map(([k,n])=><option key={k} value={k}>{n}</option>)}</Select></div>
   {v.steps.map((s,i)=><fieldset key={s.key} className={styles.part}><legend>Шаг {i+1}</legend>
    <label>Что сделать<input value={s.title} onChange={e=>setStep(i,{title:e.target.value})} required minLength={2} maxLength={150}/></label>
-   <div className={styles.pair}><label>Кто делает<select value={s.role} onChange={e=>setStep(i,{role:e.target.value})}>{roles.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
+   <div className={styles.pair}><Select label="Кто делает" value={s.role} onChange={e=>setStep(i,{role:e.target.value})}>{roles.map(([k,n])=><option key={k} value={k}>{n}</option>)}</Select>
     <label>Дней на шаг<input type="number" min={0} max={60} value={s.days} onChange={e=>setStep(i,{days:Number(e.target.value)})} required/></label></div>
    <label>Подсказка исполнителю<textarea rows={2} value={s.note} onChange={e=>setStep(i,{note:e.target.value})} maxLength={2000}/></label>
    <label>Что проверить, по пункту в строке<textarea rows={2} value={notes[i]??''} onChange={e=>setNotes(notes.map((n,j)=>j===i?e.target.value:n))}/></label>
-   <label>Инструкция из базы знаний<select value={s.doc??''} onChange={e=>setStep(i,{doc:e.target.value})}><option value="">Без инструкции</option>{data.docs.map(d=><option key={d.code} value={d.code}>{d.title}</option>)}</select></label>
+   <Select label="Инструкция из базы знаний" value={s.doc??''} onChange={e=>setStep(i,{doc:e.target.value})}><option value="">Без инструкции</option>{data.docs.map(d=><option key={d.code} value={d.code}>{d.title}</option>)}</Select>
    <div className={styles.actions}>{i>0&&<Button type="button" variant="secondary" onClick={()=>move(i,i-1)}>Выше</Button>}{i<v.steps.length-1&&<Button type="button" variant="secondary" onClick={()=>move(i,i+1)}>Ниже</Button>}
     {v.steps.length>1&&<Button type="button" variant="secondary" onClick={()=>{setV({...v,steps:v.steps.filter((_,j)=>j!==i)});setNotes(notes.filter((_,j)=>j!==i));}}>Убрать шаг</Button>}</div></fieldset>)}
   {v.steps.length<30&&<Button type="button" variant="secondary" onClick={()=>{setV({...v,steps:[...v.steps,{key:nextKey(),title:'',role:v.steps[v.steps.length-1]?.role??'head',days:1,note:'',checklist:[]}]});setNotes([...notes,'']);}}>Добавить шаг</Button>}

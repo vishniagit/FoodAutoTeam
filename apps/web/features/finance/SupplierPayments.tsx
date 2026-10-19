@@ -7,7 +7,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from './SupplierPayments.module.css';
@@ -98,9 +98,9 @@ function Form({item:i,kind,today,done}:Ask&{today:string;done:()=>void}){
    <p className="fat-muted">После сохранения финансист подтверждает график, и только тогда можно отмечать оплаты.</p></>}
   {kind==='refresh'&&<p className="fat-muted">График сохранится тем же, но уже по текущей версии заказа. Затем его снова подтверждает финансист.</p>}
   {kind==='confirm'&&<ol className={own.stages}>{p!.stages.map(s=><li key={s.stage_id}><b>{s.label}</b> · {rub(s.amount)} до {day(s.due_on)}</li>)}</ol>}
-  {kind==='payment'&&<><label>Этап<select value={v.stage} onChange={e=>{const st=open.find(x=>x.stage_id===e.target.value);setV({...v,stage:e.target.value,amount:st?.remaining??v.amount});}}>{open.map(s=><option key={s.stage_id} value={s.stage_id}>{s.label} — осталось {rub(s.remaining)}</option>)}</select></label>
+  {kind==='payment'&&<><Select label="Этап" value={v.stage} onChange={e=>{const st=open.find(x=>x.stage_id===e.target.value);setV({...v,stage:e.target.value,amount:st?.remaining??v.amount});}}>{open.map(s=><option key={s.stage_id} value={s.stage_id}>{s.label} — осталось {rub(s.remaining)}</option>)}</Select>
    <div className={styles.pair}><label>Сумма, ₽<input type="number" min={0.01} max={stage?Number(stage.remaining):undefined} step={0.01} value={v.amount} onChange={e=>setV({...v,amount:e.target.value})} required/></label>
-    <label>Дата оплаты<input type="date" max={today} value={v.paid_on} onChange={e=>setV({...v,paid_on:e.target.value})} required/></label></div></>}
+    <DateInput label="Дата оплаты" max={today} value={v.paid_on} onChange={e=>setV({...v,paid_on:e.target.value})} required/></div></>}
   {kind==='cancel'&&<p className="fat-muted">График перестанет считаться обязательством. Уже отмеченные оплаты останутся в истории.</p>}
   <label>{kind==='payment'?'Платёжное поручение':kind==='terms'||kind==='refresh'?'Основание: счёт или договор':'Документ'}<input value={v.ref} onChange={e=>setV({...v,ref:e.target.value})} required minLength={3} maxLength={200} placeholder={kind==='payment'?'Например: п/п 418 от 15.10':'Например: счёт 15 от 10.10'}/></label>
   <label>Комментарий<textarea rows={2} value={v.note} onChange={e=>setV({...v,note:e.target.value})} required minLength={3} maxLength={500}/></label>

@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {useMutation,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {roleNames} from '../../lib/types';
-import {Button,Dialog,ErrorState} from '../../ui';
+import {Button,Dialog,ErrorState,Select} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 const WEEKDAYS=['понедельник','вторник','среду','четверг','пятницу','субботу','воскресенье'];
 const today=new Date(),weekday=(today.getDay()+6)%7,monthday=Math.min(today.getDate(),28);
@@ -20,9 +20,9 @@ export function ProductTaskDialog({ids,label,onDone}:{ids:string[];label:string;
  return <><Button variant="secondary" onClick={()=>setOpen(true)}>{label}</Button><Dialog open={open} onOpenChange={setOpen} title={ids.length===1?'Задача по товару':`Задача по ${ids.length} товарам`} description={ids.length>1?'Каждому товару — своя задача':undefined}>
   {ids.length>1&&<p className="fat-muted">Каждому из {ids.length} товаров — своя задача с этим названием: её видно в карточке товара и в очереди.</p>}
   <form onSubmit={e=>{e.preventDefault();save.mutate();}}><label>Что сделать<input value={title} onChange={e=>setTitle(e.target.value)} required minLength={3} maxLength={200} placeholder="Например: обновить фото упаковки"/></label>
-   <label>Кому<select value={role} onChange={e=>setRole(e.target.value)}>{roles.map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>
-   {ids.length===1&&<label>Повторять<select value={every} onChange={e=>setEvery(e.target.value)}><option value="">Не повторять</option><option value="day">Каждый день</option><option value="week">Каждую неделю — в {WEEKDAYS[weekday]}</option><option value="month">Каждый месяц — {monthday}-го числа</option></select></label>}
+   <Select label="Кому" value={role} onChange={e=>setRole(e.target.value)}>{roles.map(([key,name])=><option key={key} value={key}>{name}</option>)}</Select>
+   {ids.length===1&&<Select label="Повторять" value={every} onChange={e=>setEvery(e.target.value)}><option value="">Не повторять</option><option value="day">Каждый день</option><option value="week">Каждую неделю — в {WEEKDAYS[weekday]}</option><option value="month">Каждый месяц — {monthday}-го числа</option></Select>}
    <label>{every?'Дней на выполнение':'Срок, дней'}<input type="number" min={1} max={every?31:365} value={days} onChange={e=>setDays(Number(e.target.value))}/></label>
    {every&&<p className="fat-muted">Первая задача появится сегодня, следующие — по расписанию. Остановить можно в «Задачи → Повторяющиеся».</p>}
-   <label>Приоритет<select value={priority} onChange={e=>setPriority(e.target.value)}><option value="normal">Обычный</option><option value="high">Высокий</option></select></label>
+   <Select label="Приоритет" value={priority} onChange={e=>setPriority(e.target.value)}><option value="normal">Обычный</option><option value="high">Высокий</option></Select>
    {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||title.trim().length<3}>{ids.length===1?(every?'Поставить и повторять':'Поставить'):`Поставить ${ids.length} ${tasks(ids.length)}`}</Button></form></Dialog></>;}

@@ -3,7 +3,7 @@ import {GuardedDialog as Dialog,GuardedForm,useFormGuard} from '../../ui/FormGua
 import {useEffect,useRef,useState} from 'react';
 import {useMutation,useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Button,ErrorState,Skeleton} from '../../ui';
+import {Button,ErrorState,Skeleton,Select,DateInput} from '../../ui';
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
@@ -69,14 +69,14 @@ export function LotSplit({lots,done}:{lots:Basis[];done:()=>void}){const today=n
     {weight&&picked.includes(l.receipt_id)&&<label>Масса партии {l.lot}, кг<input inputMode="decimal" value={weights[l.receipt_id]??''} onChange={change((e:{target:{value:string}})=>setWeights({...weights,[l.receipt_id]:e.target.value}))}/></label>}</div>)}
    {weight&&<label>Откуда масса<input value={v.weightSource} onChange={change((e:{target:{value:string}})=>setV({...v,weightSource:e.target.value}))} maxLength={500} placeholder="Например: накладная ТК 5531"/></label>}</fieldset>
   <fieldset className={own.part}><legend>Расходы по счёту</legend>{v.charges.map((c,i)=><div key={c.charge_id} className={own.dev}><div className={styles.three}>
-   <label>Статья<select value={c.kind} onChange={e=>setCharge({i,c:{kind:e.target.value as Charge['kind']}})}>{Object.entries(KIND).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
+   <Select label="Статья" value={c.kind} onChange={e=>setCharge({i,c:{kind:e.target.value as Charge['kind']}})}>{Object.entries(KIND).map(([k,n])=><option key={k} value={k}>{n}</option>)}</Select>
    <label>Сумма, ₽<input inputMode="decimal" value={c.amount} onChange={e=>setCharge({i,c:{amount:e.target.value}})}/></label>
-   <label>Как делить<select value={c.method} onChange={e=>setCharge({i,c:{method:e.target.value as Method}})}>{Object.entries(METHOD).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label></div>
+   <Select label="Как делить" value={c.method} onChange={e=>setCharge({i,c:{method:e.target.value as Method}})}>{Object.entries(METHOD).map(([k,n])=><option key={k} value={k}>{n}</option>)}</Select></div>
    <label>Документ<input value={c.source_ref} onChange={e=>setCharge({i,c:{source_ref:e.target.value}})} maxLength={500} placeholder="Счёт ТК, ДТ"/></label>
    {v.charges.length>1&&<Button type="button" variant="secondary" onClick={change(()=>setV({...v,charges:v.charges.filter((_,j)=>j!==i)}))}>Убрать</Button>}</div>)}
    {v.charges.length<50&&<Button type="button" variant="secondary" onClick={change(()=>setV({...v,charges:[...v.charges,{charge_id:'c'+(Math.max(...v.charges.map(c=>Number(c.charge_id.slice(1))))+1),kind:'duty',method:'purchase_value',amount:'',source_ref:''}]}))}>Добавить расход</Button>}</fieldset>
   <div className={styles.pair}><label>Откуда закупочные цены<input value={v.source} onChange={change((e:{target:{value:string}})=>setV({...v,source:e.target.value}))} maxLength={500} placeholder="Например: счета поставщиков по заказам"/></label>
-   <label>Дата расчёта<input type="date" max={today} value={v.on} onChange={change((e:{target:{value:string}})=>setV({...v,on:e.target.value}))}/></label></div>
+   <DateInput label="Дата расчёта" max={today} value={v.on} onChange={change((e:{target:{value:string}})=>setV({...v,on:e.target.value}))}/></div>
   <p className="fat-muted">По количеству — поровну на каждую принятую штуку, включая брак; по закупочной стоимости — дороже партия, больше доля (так обычно делят пошлину); по массе — для доставки тяжёлых партий. Копейки, которые не делятся, достаются партиям с наибольшим остатком.</p>
   {preview&&<div className={own.part} aria-label="Доли партий"><ul className={list.list}>{preview.result.lots.map(r=><li key={r.receipt_id} className={list.item}><div className={list.body}>
     <div className={list.head}><strong>{name[r.receipt_id]?.sku_name} · партия {name[r.receipt_id]?.lot}</strong></div>

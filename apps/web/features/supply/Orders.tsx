@@ -6,7 +6,7 @@ import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {ListToolbar} from '../../ui/ListToolbar';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
 import list from '../products/Pipeline.module.css';
 import styles from './Suppliers.module.css';
 import ship from './Shipments.module.css';
@@ -102,13 +102,13 @@ function CreateForm({data,supplier,sku,done}:{data:Data;supplier?:string;sku?:st
  const save=useMutation({mutationFn:()=>api<{id:string}>('/purchase-orders','POST',{supplier_id:v.supplier,sku_id:v.sku,quantity,unit_cost:v.cost,expected_on:v.expected,note:v.note.trim()}),onSuccess:r=>done(r.id)});
  if(!suppliers.length||!products.length)return <p>Сначала нужны {suppliers.length?'':<Link className="fat-link" href="/supply/suppliers">поставщик</Link>}{!suppliers.length&&!products.length?' и ':''}{products.length?'':<Link className="fat-link" href="/products">товар</Link>}.</p>;
  return <GuardedForm draft={v} busy={save.isPending} error={save.error} unsafeCreate reviewHref="/supply/orders" onSubmit={e=>{e.preventDefault();if(!problem)return save.mutateAsync();}}>
-  <label>Поставщик<select value={v.supplier} onChange={pick('supplier')} required>{suppliers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+  <Select label="Поставщик" value={v.supplier} onChange={pick('supplier')} required>{suppliers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</Select>
   {s&&<p className="fat-muted">Минимальный заказ {s.moq} шт., упаковка по {s.pack_size} шт., срок поставки {s.lead_days} дн.</p>}
-  <label>Товар<select value={v.sku} onChange={pick('sku')} required>{products.map(x=><option key={x.id} value={x.id}>{x.name} · {x.code}</option>)}</select></label>
+  <Select label="Товар" value={v.sku} onChange={pick('sku')} required>{products.map(x=><option key={x.id} value={x.id}>{x.name} · {x.code}</option>)}</Select>
   {primary&&<p className="fat-muted">{primary.supplier.id===v.supplier?'Это основной поставщик товара':'Основной поставщик товара — '+primary.supplier.name} (раздел <Link className="fat-link" href="/supply/sourcing">«Кто поставляет»</Link>).</p>}
   <div className={styles.three}><label>Количество, шт.<input type="number" min={1} max={10000000} value={v.quantity} onChange={set('quantity')} required aria-invalid={!!problem&&!!v.quantity}/></label>
    <label>Цена за шт., ₽<input type="number" min={0.01} step={0.01} value={v.cost} onChange={set('cost')} required/></label>
-   <label>Ждём к<input type="date" min={data.today} value={v.expected} onChange={set('expected')} required/></label></div>
+   <DateInput label="Ждём к" min={data.today} value={v.expected} onChange={set('expected')} required/></div>
   {problem&&v.quantity&&s&&<p className={ship.warn}>{problem}. <button type="button" className={"fat-link-button "+(own.link)} onClick={()=>setV({...v,quantity:String(roundUp(quantity,s))})}>Поставить {roundUp(quantity,s)} шт.</button></p>}
   {price(v.supplier,v.sku)&&<p className="fat-muted">Цена подставлена из последнего КП с доставкой и пошлинами: {rub(price(v.supplier,v.sku))} за шт.</p>}
   <label>Комментарий<textarea rows={2} value={v.note} onChange={set('note')} maxLength={2000} placeholder="Например: под акцию в ноябре"/></label>
@@ -126,12 +126,12 @@ function ActForm({order:o,kind,today,cost,done}:Ask&{today:string;cost:boolean;d
   {kind==='approve'&&<p className="fat-muted">После согласования финансы получат задачу подготовить оплату. Если в правилах согласования для такой суммы нужен маршрут, сначала его пройдите в разделе <Link className="fat-link" href="/tasks/approvals">Согласования</Link>.</p>}
   {kind==='ship'&&<p className="fat-muted">Отметьте, когда поставщик отгрузил товар. После этого станет доступна приёмка.</p>}
   {kind==='cancel'&&<p className="fat-muted">Связанные задачи на согласование, оплату и перенос закроются. Запись останется в истории.</p>}
-  {kind==='reschedule'&&<><label>Новая дата<input type="date" value={v.date} onChange={set('date')} required/></label>
+  {kind==='reschedule'&&<><DateInput label="Новая дата" value={v.date} onChange={set('date')} required/>
    {v.date>o.expected_on&&<><p className={ship.warn}>Поставка сдвигается позже — закупщику будет поставлена задача разобрать перенос, а прогноз запаса пересчитается.</p><RiskNote o={o} date={v.date} today={today}/></>}</>}
   {kind==='receive'&&<><div className={styles.pair}><label>Получено всего, включая брак, шт.<input type="number" step={1} min={1} max={o.outstanding} value={v.received} onChange={set('received')} required/></label>
     <label>Из них брак, шт.<input type="number" step={1} min={0} max={received||0} value={v.defective} onChange={set('defective')}/></label></div>
    <div className={styles.pair}><label>Партия<input value={v.lot} onChange={set('lot')} required maxLength={120} placeholder="Номер партии с упаковки"/></label>
-    <label>Годен до<input type="date" min={plus(today,1)} value={v.expires} onChange={set('expires')} required/></label></div>
+    <DateInput label="Годен до" min={plus(today,1)} value={v.expires} onChange={set('expires')} required/></div>
    <label className={ship.check}><input type="checkbox" checked={close} onChange={e=>setV({...v,close:e.target.checked})} disabled={received>=o.outstanding}/>Заказ закрыт, больше по нему ничего не придёт</label>
    {received>0&&<p className="fat-muted">На склад добавится {Math.max(0,received-defective)} годных шт.</p>}
    {short&&<p className={ship.warn}>Принято меньше заказанного на {o.outstanding-received} шт. Логисту будет поставлена задача сверить недостачу.</p>}

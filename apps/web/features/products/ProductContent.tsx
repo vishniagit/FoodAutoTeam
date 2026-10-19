@@ -7,7 +7,7 @@ import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {api} from '../../lib/api';
 import {number} from '../../lib/format';
 import {QualityDocs} from './QualityDocs';
-import {Badge,Button,EmptyState,ErrorState,Skeleton} from '../../ui';
+import {Badge,Button,EmptyState,ErrorState,Skeleton,Select} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 type Issue={code:string;level:'error'|'warning'|'info';title:string;detail:string};
 type Group={key:string;name:string;rating:number;weight:number;improve:string[];gain:number};
@@ -27,7 +27,7 @@ export function ContentTaskForm({card,done}:{card:ContentCard;done?:()=>void}){c
  const task=useMutation({mutationFn:()=>api<{task_id:string;title:string}>('/v2/products/content/task','POST',{ref:card.task_ref,role,note}),onSuccess:()=>{void client.invalidateQueries({queryKey:['product-content']});void client.invalidateQueries({queryKey:['tasks-v2']});done?.();}});
  if(task.data)return <p className="fat-notice">Задача создана: <Link className="fat-link" href={'/tasks/'+task.data.task_id}>{task.data.title}</Link></p>;
  return <GuardedForm draft={{role,note}} busy={task.isPending} error={task.error} unsafeCreate reviewHref="/tasks?view=open" className="fat-template-form" onSubmit={e=>{e.preventDefault();return task.mutateAsync()}}><p className="fat-muted">Сайт не правит карточки на площадках. В задачу попадёт всё, что нашла проверка{card.content_rating?' и подсказки Ozon':''}; комментарий заменит этот список.</p>
-  <label>Кому<select value={role} onChange={e=>setRole(e.target.value as typeof role)}>{Object.entries(ROLES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+  <Select label="Кому" value={role} onChange={e=>setRole(e.target.value as typeof role)}>{Object.entries(ROLES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Select>
   <label>Комментарий<input value={note} maxLength={300} onChange={e=>setNote(e.target.value)} placeholder="Например: снять 3 фото состава и упаковки"/></label>
   <div className="fat-row"><Button type="submit" disabled={task.isPending}>Поставить задачу</Button></div>{task.error&&<ErrorState error={task.error}/>}</GuardedForm>;}
 export function ContentTaskButton({card}:{card:ContentCard}){const [open,setOpen]=useState(false);

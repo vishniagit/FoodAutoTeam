@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import {useIsFetching,useMutation,useQueryClient,type QueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,ErrorState} from '../../ui';
+import {Badge,Button,ErrorState,Select} from '../../ui';
 import {GuardedDialog,GuardedForm} from '../../ui/FormGuard';
 import {CatalogField,type CatalogValue} from '../../ui/CatalogField';
 import {useSession} from '../workspace/AppShell';
@@ -39,7 +39,7 @@ function PackagingForm({offer,sku,done}:{offer:Offer;sku:string;done:()=>void}){
  return <GuardedForm draft={{factor,packaging}} busy={save.isPending} error={save.error} reviewHref={'/products/'+sku+'/channels'} onSubmit={e=>{e.preventDefault();if(valid)return save.mutateAsync()}}>
   <p className="fat-muted">{offer.article||offer.external_sku} · версия связи {offer.version}</p>
   <label>Единиц товара в предложении<input required type="number" min={1} max={10000} step={1} value={factor} onChange={e=>setFactor(e.target.value)}/></label>
-  <label>Тип упаковки<select value={packaging} onChange={e=>setPackaging(e.target.value)}><option value="single">Штука</option><option value="pack">Упаковка</option><option value="bundle">Комплект</option></select></label>
+  <Select label="Тип упаковки" value={packaging} onChange={e=>setPackaging(e.target.value)}><option value="single">Штука</option><option value="pack">Упаковка</option><option value="bundle">Комплект</option></Select>
   <p className="fat-muted">Количество относится к одной карточке площадки. Для набора из трёх упаковок укажите 3.</p>
   {save.error&&<ErrorState error={save.error}/>}<Button disabled={save.isPending||!valid} type="submit">Подтвердить</Button>
  </GuardedForm>;

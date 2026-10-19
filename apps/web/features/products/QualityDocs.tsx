@@ -13,7 +13,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import list from './Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
@@ -99,9 +99,9 @@ function Form({data,sku,document,done}:{data:Data;sku:string|null;document:Doc|n
     if(touched&&!window.confirm('Сменить товар? Реквизиты и загруженный файл будут очищены.'))return;
     setChosen(next);setV({...initial,sku:next?.id??''});setFile(null);setFileError('');
    }}/>}
-  <div className={styles.pair}><label>Вид<select value={v.kind} onChange={set('kind')}>{Object.entries(data.kinds).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
+  <div className={styles.pair}><Select label="Вид" value={v.kind} onChange={set('kind')}>{Object.entries(data.kinds).map(([k,n])=><option key={k} value={k}>{n}</option>)}</Select>
    <label>Номер<input value={v.number} onChange={set('number')} required minLength={2} maxLength={120}/></label></div>
-  <div className={styles.pair}><label>Действует с<input type="date" value={v.from} onChange={set('from')} required/></label><label>по<input type="date" value={v.until} min={v.from} onChange={set('until')} required/></label></div>
+  <div className={styles.pair}><DateInput label="Действует с" value={v.from} onChange={set('from')} required/><DateInput label="по" value={v.until} min={v.from} onChange={set('until')} required/></div>
   {order&&<p role="alert">Дата окончания раньше начала.</p>}
   <label>Загрузить файл · PDF, PNG, JPEG до 20 МБ<input type="file" accept=".pdf,.png,.jpg,.jpeg" disabled={save.isPending||reading} onChange={e=>void pick(e.target.files?.[0])}/></label>
   {reading&&<p role="status">Читаем файл…</p>}{file&&<p><span>{file.file_name}</span> <Button type="button" variant="ghost" onClick={()=>setFile(null)}>Убрать файл</Button></p>}{fileError&&<p role="alert">{fileError}</p>}
