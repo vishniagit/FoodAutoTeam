@@ -302,4 +302,10 @@ API в этих выпусках не перезапускался (работа
 | 18.10 14:00 | `PD10c1DLbFarR4W8RSmoR` | 20261018-final-interface |
 | 18.10 14:08 | `HKywZh41CTBACtvqxF9e-` | 20261019-dense |
 | 19.10 10:38 | `C7fVk3P7QFnAhCzb28nQT` | 20261019-visible |
-| 19.10 11:59 | `9bxjRwsSHuJ_YIW9zk_3d` | — текущий релиз |
+| 19.10 11:59 | `9bxjRwsSHuJ_YIW9zk_3d` | `release-before-20261019-stability` |
+
+## Журнал публикаций
+
+| Время | BUILD_ID | Коммит | Резерв | API / worker | Результат |
+| --- | --- | --- | --- | --- | --- |
+| 2026-10-19 19:41 UTC | `VbVLGHTBXuTSWxbuDAH-C` | `d310d89aae04f7d6f0cf61aaa8bd9c1abc9ed09f` | `release-before-20261019-stability` | перезапущены | опубликован |
