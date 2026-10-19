@@ -147,3 +147,12 @@ def test_chats_lists_groups_and_topics(monkeypatch):
     monkeypatch.setattr(tg, 'call', lambda token, method, payload, base: updates)
     assert tg.chats('1:x') == [{'target': '-1001', 'type': 'supergroup', 'title': 'Продажи', 'bot_status': 'member'},
                                {'target': '-1001:7', 'type': 'topic', 'title': 'Продажи / Отчёты'}]
+
+
+def test_pending_migration_does_not_stop_the_report(client, monkeypatch, capsys):
+    seed()
+    bot = Bot()
+    def pending(engine): raise RuntimeError('Сначала выполните python -m alembic upgrade head')
+    monkeypatch.setattr(worker, 'require_current_schema', pending)
+    assert run(monkeypatch, bot, 'send') == 0 and len(bot.calls) == 2
+    assert 'alembic upgrade head' in capsys.readouterr().err

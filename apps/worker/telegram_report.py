@@ -52,7 +52,10 @@ def main():
         return 0
     tenant = os.environ.get('MARKETPLACE_TENANT_ID') or sys.exit('MARKETPLACE_TENANT_ID is required')
     engine = create_engine(os.environ['DATABASE_URL'], pool_pre_ping=True)
-    require_current_schema(engine)
+    # The report only reads sales, so a migration pending elsewhere (a feature
+    # being built) must not silence Monday's report; a missing table still fails loudly.
+    try: require_current_schema(engine)
+    except RuntimeError as error: print(json.dumps({'warning': str(error)}, ensure_ascii=False), file=sys.stderr)
     with Session(engine) as db:
         report = tg.report(db, tenant, args.until)
         if args.operation == 'preview':
