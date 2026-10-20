@@ -7,7 +7,7 @@ from ..marketplace_work_models import MarketplaceFact as Fact
 
 
 def capture(db, job, account, rows):
-    from .marketplace_work import save_fact, upsert_offer
+    from .marketplace_work import save_fact
     records = {}
     for raw in rows:
         if account.provider == 'wb':
@@ -45,7 +45,6 @@ def capture(db, job, account, rows):
     count = 0
     for identity, (sku, day, category, quantity, raw) in records.items():
         if not job.since <= day <= job.until: continue
-        upsert_offer(db, account, sku)
         save_fact(db, job, identity, sku, day, category, None, quantity, raw)
         count += 1
     job.result = {'order_lines': count, 'unit': 'marketplace_unit', 'cancelled_excluded_from_metrics': True}

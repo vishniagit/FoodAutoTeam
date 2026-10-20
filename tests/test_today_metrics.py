@@ -128,6 +128,9 @@ def test_order_capture_uses_the_durable_worker_and_shares_wb_statistics_cooldown
     with Session(app.state.engine) as db:
         fact=db.scalar(select(Fact).where(Fact.kind=='orders'));assert fact.quantity==1 and fact.category=='ordered'
         assert db.get(Job,identity).status=='done'
+        assert db.scalar(select(Offer).where(Offer.external_sku=='123')) is None
+        from apps.api.models import Task
+        assert not list(db.scalars(select(Task).where(Task.source=='marketplace_mapping')))
     identity=capture(client,accounts['wb'],'orders',DAY,DAY)
     due()
     with Session(app.state.engine) as db:

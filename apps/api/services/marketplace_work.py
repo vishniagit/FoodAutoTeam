@@ -305,9 +305,11 @@ def finish_capture(db, job, account):
         job.result = {'promos': len(rows)}
     elif job.kind == 'prices':
         capture_prices(db, job, account, rows)
-    for offer in db.scalars(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id, Offer.sku_id.is_(None))):
-        exception_task(db, job.tenant_id, 'marketplace_mapping', offer.id,
-            f'Связать товар {account.provider.upper()}: {offer.name or offer.article or offer.external_sku}', 'product_manager')
+    # Order history counts marketplace units without changing catalog workflows.
+    if job.kind != 'orders':
+        for offer in db.scalars(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id, Offer.sku_id.is_(None))):
+            exception_task(db, job.tenant_id, 'marketplace_mapping', offer.id,
+                f'Связать товар {account.provider.upper()}: {offer.name or offer.article or offer.external_sku}', 'product_manager')
     job.status, job.error, job.lease_token, job.lease_until = 'done', None, None, None
     db.flush()
     if job.kind in ('stocks', 'sales'):
