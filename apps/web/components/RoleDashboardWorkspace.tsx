@@ -16,7 +16,7 @@ const destinations:Record<string,{permission:string;page:string}>={
  revenue:{permission:'finance.read',page:'finance'},profit:{permission:'finance.read',page:'finance'},content_pending:{permission:'content.read',page:'content'},idea_drafts:{permission:'ideas.read',page:'ideas'},design_pending:{permission:'design.read',page:'designer'},orders_active:{permission:'procurement.read',page:'procurement'},suppliers_found:{permission:'suppliers.read',page:'suppliers'},catalog_current:{permission:'catalog.read',page:'catalog'},
 };
 const reasons:Record<string,string>={no_visible_tasks:'Нет доступных записей задач.',no_source_records:'В источнике пока нет записей.',row_limit_exceeded:'Объём превышает предел расчёта. Откройте подробный отчёт.',unresolved_ledger:'Операции ещё не полностью разнесены.',cost_missing:'Для расчёта не хватает себестоимости.'};
-const sources:Record<string,string>={'tasks.visible':'Доступные задачи','finance_lines:build_pnl':'Финансовый реестр · расчёт P&L',content_cards:'Карточки контента',ideas:'Идеи',design_projects:'Проекты дизайна',purchase_orders:'Заказы поставщикам',suppliers:'Поставщики',skus:'Каталог SKU'};
+const sources:Record<string,string>={'tasks.visible':'Доступные задачи','finance_lines:build_pnl':'Финансовый реестр · расчёт P&L',content_cards:'Карточки контента',ideas:'Идеи',design_projects:'Проекты дизайна',purchase_orders:'Заказы поставщикам',suppliers:'Поставщики',skus:'Каталог товаров'};
 const businessDate=(value:string)=>new Date(value.slice(0,10)+'T12:00:00Z').toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const statuses:Record<string,string>={open:'К выполнению',in_progress:'В работе',waiting:'В ожидании'};
 

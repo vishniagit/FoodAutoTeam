@@ -28,7 +28,7 @@ function PlanningSession({user}:Props){
  return <div className={'planning-workspace '+styles.workspace}>
   <section className="panel"><div className="panel-heading"><h2>Сценарий закупки</h2></div><p>Прогноз спроса и проверка объёма по сроку годности. Расчёт не создаёт заказ и не меняет остатки.</p>
    <PagedCatalogPicker user={user} value={selected} onChange={option=>{if(current()&&!pending.current){epoch.current++;setSelected(option);setDemandDraft(emptyForecastScope());setResult(null);setChanged(true);}}} label="Товар сценария" disabled={busy}/>
-   {selected&&<p className="field-hint">SKU v{selected.version}. При изменении источника обновите выбранный товар и пересчитайте сценарий.</p>}
+   {selected&&<p className="field-hint">версия товара {selected.version}. При изменении источника обновите выбранный товар и пересчитайте сценарий.</p>}
    <PagedSupplierPicker user={user} value={supplier} onChange={option=>{if(current()&&!pending.current){epoch.current++;setSupplier(option);setResult(null);setChanged(true);}}} label="Поставщик сценария" disabled={busy}/>
    {!supplier&&<p>Поставщик не выбран: задайте ручные параметры. Первый поставщик автоматически не выбирается.</p>}
    <ForecastScopeControls user={user} sku={selected} forecastMode={seasonProfile.mode} value={demandDraft} onChange={value=>{if(current()&&!pending.current){epoch.current++;setDemandDraft(value);setResult(null);setChanged(true);}}} disabled={busy}/>

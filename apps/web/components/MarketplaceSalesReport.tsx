@@ -236,7 +236,7 @@ function TopProducts({report}:{report:Report}) {
       <span className={styles.rank}>{String(index+1).padStart(2,'0')}</span><div className={styles.leaderBody}>
         <div className={styles.leaderName}><strong title={product.name||product.article||product.sku}>{product.name||product.article||'Название недоступно'}</strong><b>{rub(product.sales_amount)}</b></div>
         <div className={styles.leaderBar} aria-hidden="true"><span style={{width:`${Number(product.sales_amount)/peak*100}%`}}/></div>
-        <small>{number(product.sales_quantity)} шт. · {product.article?'Артикул '+product.article:'SKU '+product.sku}</small>
+        <small>{number(product.sales_quantity)} шт. · {product.article?'Артикул '+product.article:'Артикул '+product.sku}</small>
       </div>
     </li>)}</ol>
     {!products.length&&<div className={styles.chartEmpty}><Package size={30}/><p>В этом периоде нет проданных товаров.</p></div>}
@@ -254,11 +254,11 @@ function DetailsTable({report}:{report:Report}) {
   return <section className={styles.tableCard} aria-label="Расшифровка отчёта">
     <div className={styles.tableHeading}><div><h3>Расшифровка</h3><p>{view==='products'?`${number(rows.length)} товаров`:`${number(rows.length)} дней с операциями`} · {periodText(report.since,report.until)}</p></div><div className={styles.tableTabs}><button className="fat-control" type="button" aria-pressed={view==='products'} onClick={()=>{setView('products');setPage(0);}}>По товарам</button><button className="fat-control" type="button" aria-pressed={view==='days'} onClick={()=>{setView('days');setPage(0);}}>По дням</button></div></div>
     {view==='products'&&<form className={styles.tableFilters} onSubmit={event=>event.preventDefault()} aria-label="Фильтры товаров">
-      <label className={styles.search} htmlFor={searchId}><Search size={17}/><input id={searchId} type="search" aria-label="Поиск товара в отчёте" placeholder="Артикул, название или SKU" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/></label>
+      <label className={styles.search} htmlFor={searchId}><Search size={17}/><input id={searchId} type="search" aria-label="Поиск товара в отчёте" placeholder="Артикул или название" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/></label>
       <label className={styles.sort}>Сортировка<select aria-label="Сортировка товаров отчёта" value={sort} onChange={event=>{setSort(event.target.value);setPage(0);}}><option value="net">По выручке после возвратов</option><option value="sales">По сумме продаж</option><option value="quantity">По количеству продаж</option></select></label>
     </form>}
-    <div className={styles.tableScroll}><AdaptiveTable><thead><tr><th>{view==='days'?'Дата':'Товар / SKU'}</th><th>Продано, шт.</th><th>Продажи, ₽</th><th>Возвраты, шт.</th><th>Возвраты, ₽</th><th>После возвратов, ₽</th></tr></thead><tbody>{selected.map(row=><tr key={'day' in row?row.day:row.sku}>
-      <td>{'day' in row?<strong>{shortDay(row.day)}</strong>:<><strong>{row.name||row.article||'Название недоступно'}</strong><small>SKU {row.sku}{row.article&&row.name?' · Артикул '+row.article:''}</small></>}</td>
+    <div className={styles.tableScroll}><AdaptiveTable><thead><tr><th>{view==='days'?'Дата':'Товар / артикул'}</th><th>Продано, шт.</th><th>Продажи, ₽</th><th>Возвраты, шт.</th><th>Возвраты, ₽</th><th>После возвратов, ₽</th></tr></thead><tbody>{selected.map(row=><tr key={'day' in row?row.day:row.sku}>
+      <td>{'day' in row?<strong>{shortDay(row.day)}</strong>:<><strong>{row.name||row.article||'Название недоступно'}</strong><small>Артикул {row.sku}{row.article&&row.name?' · Артикул '+row.article:''}</small></>}</td>
       <td>{number(row.sales_quantity)}</td><td>{rub(row.sales_amount)}</td><td>{number(row.returns_quantity)}</td><td>{rub(row.returns_amount)}</td><td className={styles.netCell}>{rub(row.net_amount)}</td>
     </tr>)}</tbody></AdaptiveTable></div>
     {!rows.length&&<p className={styles.tableEmpty}>{query&&view==='products'?'Товары не найдены. Попробуйте другой артикул или название.':'За этот период операций нет.'}</p>}

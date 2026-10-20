@@ -55,3 +55,9 @@ it('does not load or link restricted financial and integration screens',async()=
  expect(screen.queryByRole('link',{name:'Подробнее'})).toBeNull();
  expect(screen.queryByText('Маржа за 30 дней')).toBeNull();
 });
+it('names stock signals and correctly declines the data counters',async()=>{
+ mount({...day,signals:[{...task,source:'v2.s16'}],integrations:[{id:'ready',provider:'ozon',kind:'sales',status:'ready',last_success_at:null},{id:'error',provider:'wb',kind:'sales',status:'error',last_success_at:null}]});
+ await screen.findByText('Запланировать поставку Ozon');
+ expect(screen.getByText('1 загрузка · 1 ошибка')).toBeTruthy();
+ expect(screen.getByRole('link',{name:'Открыть задачи'}).getAttribute('href')).toBe('/tasks?scope=team&source=v2.s16');
+});

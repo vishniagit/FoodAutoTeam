@@ -18,7 +18,7 @@ const fields={code:'Артикул',name:'Название',category:'Катег
 export function SkuMatrixWorkspace(props:Props){
  const [session,setSession]=useState({user:props.user,key:0});
  if(session.user!==props.user)setSession({user:props.user,key:session.key+1});
- return props.user.permissions.includes('catalog.write')?<MatrixSession key={session.key+':'+JSON.stringify([props.user.roles,props.user.permissions])} {...props}/>:<p>Для SKU-матрицы требуется право изменения каталога.</p>;
+ return props.user.permissions.includes('catalog.write')?<MatrixSession key={session.key+':'+JSON.stringify([props.user.roles,props.user.permissions])} {...props}/>:<p>Для матрицы товаров требуется право изменения каталога.</p>;
 }
 function MatrixSession({user,onChange,notify}:Props){
  const alive=useRef(true),epoch=useRef(0),reader=useRef<FileReader|null>(null),pending=useRef(false);
@@ -60,7 +60,7 @@ function MatrixSession({user,onChange,notify}:Props){
   if(pending.current||!preview)return;const selected=selections();if(!attempt&&!selected)return;
   const body=attempt||{...preview.config,source_sha256:preview.data.source_sha256,catalog_hash:preview.data.catalog_hash,selections:selected!,idempotency_key:'matrix-'+crypto.randomUUID()};
   setAttempt(body);pending.current=true;setBusy(true);setError('');const token=epoch.current;
-  try{const data=await api<Result>('/sku-matrix/apply','POST',body);if(!alive.current||epoch.current!==token)return;setResult(data);notify?.('SKU-матрица применена');await onChange?.();}
+  try{const data=await api<Result>('/sku-matrix/apply','POST',body);if(!alive.current||epoch.current!==token)return;setResult(data);notify?.('Матрица товаров применена');await onChange?.();}
   catch(e){if(alive.current&&epoch.current===token)setError(e instanceof Error?e.message:'Ошибка применения');}
   finally{if(alive.current&&epoch.current===token){pending.current=false;setBusy(false);}}
  }
@@ -74,7 +74,7 @@ function MatrixSession({user,onChange,notify}:Props){
   finally{if(alive.current&&epoch.current===token){pending.current=false;setBusy(false);}}
  }
  const headers=inspection?.headers||[];const selected=selections();
- return <section className="card"><h2>SKU-матрица XLSX</h2><p>Внутренний импорт до 500 строк. Подсказки требуют ручного решения; внешние связи сохраняются как предложенные. Поля существующих товаров не изменяются.</p>
+ return <section className="card"><h2>Матрица товаров XLSX</h2><p>Внутренний импорт до 500 строк. Подсказки требуют ручного решения; внешние связи сохраняются как предложенные. Поля существующих товаров не изменяются.</p>
  <label>Файл XLSX<input aria-label="Файл XLSX" type="file" accept=".xlsx" disabled={busy&&!!attempt} onChange={e=>load(e.target.files?.[0])}/></label>{fileName&&<p>{fileName}</p>}
  <label>Лист<select value={sheet} disabled={!inspection||!!attempt} onChange={e=>parameters(e.target.value,header)}><option value="">Выберите лист</option>{inspection?.sheets.map(name=><option key={name}>{name}</option>)}</select></label>
  <label>Строка заголовков<input type="number" min={1} max={1000} value={header} disabled={!file||!!attempt} onChange={e=>parameters(sheet,Number(e.target.value))}/></label>
@@ -87,8 +87,8 @@ function MatrixSession({user,onChange,notify}:Props){
  {busy&&<p role="status">Обработка…</p>}{error&&<p role="alert">{error}</p>}
  {preview&&<>{user.roles.some(role=>['head','admin','product_manager'].includes(role))&&<><p>Замечания можно сохранить отдельно до применения решений. Сервер проверяет хэши файла и справочника и параметры этого предпросмотра. Создаются задачи в очереди продуктового менеджера; товары, файл и внешние связи автоматически не исправляются.</p><button className="fat-button fat-button-secondary" disabled={busy||!!attempt||!!result} onClick={()=>void recordDefects()}>Сохранить замечания в очередь</button>{recordResult&&<p role="status">Замечания: создано {recordResult.created}, уже существовали {recordResult.existing}, проверено дефектов {recordResult.record_count}. Повтор не создаёт новые задачи для тех же замечаний.</p>}</>}<p>Предпросмотр: {preview.data.rows.length} строк. Источник: {preview.data.source_sha256}. Для каждой строки выберите действие и основание.</p>
  {preview.data.rows.slice(page*25,(page+1)*25).map(row=>{const decision=decisions[row.row]||{mode:'',sku_id:'',reason:''};const update=(patch:Partial<Decision>)=>setDecisions(old=>({...old,[row.row]:{...decision,...patch}}));return <fieldset key={row.row} disabled={!!attempt}><legend>Строка {row.row}</legend><p>{Object.entries(row.facts).map(([key,value])=>(fields[key as keyof typeof fields]||key)+': '+value).join(' · ')}</p>{row.defects.map((defect,i)=><p key={i}>{defect.message}</p>)}{row.new_product_errors.length>0&&<p>Создание недоступно: {row.new_product_errors.map(item=>item.field+': '+item.message).join('; ')}</p>}{row.links.map((link,i)=><p key={i}>{link.system} · {link.account_name} · {link.external_id} · предложенная связь</p>)}
- <label>Действие строки {row.row}<select value={decision.mode} onChange={e=>update({mode:e.target.value as Decision['mode'],sku_id:''})}><option value="">Выберите вручную</option><option value="existing" disabled={!row.candidates.length||!!row.defects.length}>Существующий SKU: подтвердить сопоставление</option><option value="create" disabled={!!row.defects.length||!!row.new_product_errors.length}>Создать SKU</option><option value="skip">Пропустить</option></select></label>
- {decision.mode==='existing'&&<label>SKU строки {row.row}<select value={decision.sku_id} onChange={e=>update({sku_id:e.target.value})}><option value="">Выберите кандидат</option>{row.candidates.map(candidate=><option key={candidate.sku_id} value={candidate.sku_id}>{candidate.code} · {candidate.name} · v{candidate.sku_version} · {candidate.reasons.join(', ')}</option>)}</select></label>}
+ <label>Действие строки {row.row}<select value={decision.mode} onChange={e=>update({mode:e.target.value as Decision['mode'],sku_id:''})}><option value="">Выберите вручную</option><option value="existing" disabled={!row.candidates.length||!!row.defects.length}>Существующий товар: подтвердить сопоставление</option><option value="create" disabled={!!row.defects.length||!!row.new_product_errors.length}>Создать товар</option><option value="skip">Пропустить</option></select></label>
+ {decision.mode==='existing'&&<label>Товар строки {row.row}<select value={decision.sku_id} onChange={e=>update({sku_id:e.target.value})}><option value="">Выберите кандидат</option>{row.candidates.map(candidate=><option key={candidate.sku_id} value={candidate.sku_id}>{candidate.code} · {candidate.name} · v{candidate.sku_version} · {candidate.reasons.join(', ')}</option>)}</select></label>}
  <label>Основание строки {row.row}<input maxLength={2000} value={decision.reason} onChange={e=>update({reason:e.target.value})}/></label></fieldset>;})}
  <p>Страница {page+1} из {Math.max(1,Math.ceil(preview.data.rows.length/25))}</p><button className="fat-button fat-button-secondary" disabled={!page} onClick={()=>setPage(old=>old-1)}>Предыдущие строки</button><button className="fat-button fat-button-secondary" disabled={(page+1)*25>=preview.data.rows.length} onClick={()=>setPage(old=>old+1)}>Следующие строки</button>
  {!result&&<button className="fat-button fat-button-secondary" disabled={busy||(!attempt&&!selected)} onClick={()=>void apply()}>{attempt?'Повторить тот же запрос':'Применить решения'}</button>}{attempt&&!result&&<p>Запрос зафиксирован. Повтор использует тот же ключ и решения. Для изменения данных выполните новый предпросмотр.</p>}

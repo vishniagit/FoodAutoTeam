@@ -12,6 +12,9 @@ import styles from './MyDay.module.css';
 export type Day={approvals:{id:string;title:string}[];tasks:DayTask[];signals:DayTask[];decisions:DayTask[];generated_at:string;kpis:{label:string;value:string;href:string;format?:string;complete?:boolean}[];integrations:{id:string;provider:string;kind:string;status:string;last_success_at:string|null}[]};
 type Attention={total:number;kinds:{key:string;count:number}[]};
 type Queue={items:DayTask[];total:number};
+function counted(value:number,forms:[string,string,string]){const n=Math.abs(value)%100,last=n%10;return number(value)+' '+forms[n>=11&&n<=19?2:last===1?0:last>=2&&last<=4?1:2]}
+const signalNames:Record<string,string>={'v2.s1':'Проверить закупку','v2.s2':'Пополнить остатки на площадке','v2.s3':'Проверить падение продаж','v2.s5':'Проверить расходы на рекламу','v2.s6':'Ответить на отзывы','v2.s7':'Проверить отзывы','v2.s8':'Сопоставить артикулы','v2.s9':'Исправить материалы товара','v2.s13':'Проверить подключения','v2.s15':'Ответить покупателям','v2.s16':'Запланировать поставку Ozon','v2.s17':'Проверить изменение цены','v2.s18':'Проверить запас WB','v2.content':'Исправить материалы товара','v2.price':'Проверить цены','marketplace_sync':'Проверить загрузку данных','marketplace_mapping':'Сопоставить артикулы','costs':'Проверить себестоимость','finance':'Проверить финансовые данные'};
+function signalTitle(source:string){return signalNames[source]??(source.startsWith('lifecycle_')?'Проверить работу команды':source.startsWith('development_review_')?'Оценить результаты запуска':source.startsWith('development_')?'Проверить разработку товара':'Проверить задачи по сигналам')}
 export function MyDay(){
  const user=useSession(),can=(permission:string)=>user.permissions.includes(permission);
  const query=useQuery({queryKey:['day'],queryFn:()=>api<Day>('/v2/me/day'),refetchInterval:30000});
@@ -25,14 +28,13 @@ export function MyDay(){
  const low=day.kpis.find(item=>item.label==='Заканчиваются'),cost=attention.data?.kinds.find(item=>item.key==='cost')?.count??0;
  const decisionIds=new Set(day.decisions.map(task=>task.id));
  const grouped=Object.values(day.signals.filter(task=>!decisionIds.has(task.id)).reduce<Record<string,DayTask[]>>((groups,task)=>{(groups[task.source]??=[]).push(task);return groups},{}));
- const signalNames:Record<string,string>={'v2.s6':'Ответить на отзывы','v2.s7':'Проверить отзывы','v2.s9':'Исправить материалы товара','v2.content':'Исправить материалы товара','v2.s3':'Проверить падение продаж','v2.s5':'Проверить расходы на рекламу','v2.s15':'Ответить покупателям','v2.price':'Проверить цены'};
  const cards=[
   ...(errors.length&&can('integrations.read')?[{key:'data',icon:PlugZap,title:'Проверить подключения '+providers.join(' и '),note:`Ошибок загрузки: ${number(errors.length)}`,action:'Проверить подключения',href:'/settings/integrations',tone:'danger'}]:[]),
   ...(Number(low?.value)>0&&can('procurement.read')?[{key:'stock',icon:Boxes,title:'Проверить запас товаров',note:`Меньше 21 дня: ${number(low!.value)}`,action:'Рассчитать заказ',href:'/supply',tone:'warning'}]:[]),
   ...(cost&&can('finance.read')?[{key:'cost',icon:Coins,title:'Указать себестоимость',note:`Товаров без себестоимости: ${number(cost)}`,action:'Указать себестоимость',href:'/products/costs',tone:'warning'}]:[]),
   ...(day.approvals.length?[{key:'approval',icon:ClipboardCheck,title:'Согласовать запросы',note:`Ожидают вашего решения: ${number(day.approvals.length)}`,action:'Открыть согласования',href:'/tasks/approvals',tone:'warning'}]:[]),
   ...(day.decisions.length?[{key:'decision',icon:AlertTriangle,title:'Решить вопросы по задачам',note:`Ожидают решения: ${number(day.decisions.length)}`,action:'Открыть задачи',href:'/tasks?scope=team&status=waiting',tone:'warning'}]:[]),
-  ...grouped.filter(group=>!(['marketplace_sync','v2.s13'].includes(group[0].source)&&errors.length)&&!(group[0].source==='v2.s2'&&Number(low?.value)>0)).map(group=>({key:'signal:'+group[0].source,icon:AlertTriangle,title:signalNames[group[0].source]??'Проверить автоматические задачи',note:`Открытых задач: ${number(group.length)}${day.tasks.length===100?'+':''}`,action:'Открыть задачи',href:'/tasks?scope=team&source='+encodeURIComponent(group[0].source),tone:'warning'})),
+  ...grouped.filter(group=>!(['marketplace_sync','v2.s13'].includes(group[0].source)&&errors.length)&&!(group[0].source==='v2.s2'&&Number(low?.value)>0)).map(group=>({key:'signal:'+group[0].source,icon:AlertTriangle,title:signalTitle(group[0].source),note:`Открытых задач: ${number(group.length)}${day.tasks.length===100?'+':''}`,action:'Открыть задачи',href:'/tasks?scope=team&source='+encodeURIComponent(group[0].source),tone:'warning'})),
  ].slice(0,5);
  return <div className={styles.workspace}>
   <PageHeader title={'Сегодня, '+date} subtitle={greeting+'! Вот что требует вашего внимания.'}/>
@@ -43,6 +45,6 @@ export function MyDay(){
   </section>
   <TodayMetrics day={day}/>
   {can('tasks.read')&&<NearestTasks items={mine.data?.items??[]} total={mine.data?.total} pending={mine.isPending} error={mine.error} retry={()=>void mine.refetch()} canCreate={can('tasks.write')}/>}
-  <section className={styles.health} aria-label="Данные"><strong>Данные</strong><span>{number(day.integrations.filter(source=>source.status==='ready').length)} загрузок · {number(errors.length)} ошибок</span>{can('integrations.read')&&<Link className="fat-link" href="/settings/integrations">Подробнее</Link>}</section>
+  <section className={styles.health} aria-label="Данные"><strong>Данные</strong><span>{counted(day.integrations.filter(source=>source.status==='ready').length,['загрузка','загрузки','загрузок'])} · {counted(errors.length,['ошибка','ошибки','ошибок'])}</span>{can('integrations.read')&&<Link className="fat-link" href="/settings/integrations">Подробнее</Link>}</section>
  </div>;
 }

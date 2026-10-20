@@ -162,7 +162,7 @@ describe('scoped common data in Home',()=>{
  });
  it('loads bounded employee choices in the task dialog and allows an explicit role queue while choices load',async()=>{
   const employees=deferred<unknown>();vi.mocked(api).mockImplementation(async(path)=>path==='/health'?{demo:false}:path==='/me'?user:path.startsWith('/notifications-page')?{items:[]}:path.startsWith('/employee-options?')?employees.promise:[]);
-  render(<Home/>);await screen.findByText('Обзор готов');fireEvent.click(screen.getByRole('button',{name:'Новая задача'}));const dialog=screen.getByRole('dialog');expect(within(dialog).getByText('Загрузка страницы исполнителей…')).toBeTruthy();expect((within(dialog).getByRole('button',{name:'Создать задачу'}) as HTMLButtonElement).disabled).toBe(false);
+  render(<Home/>);await screen.findByText('Обзор готов');fireEvent.click(screen.getByRole('button',{name:'Создать задачу'}));const dialog=screen.getByRole('dialog');expect(within(dialog).getByText('Загрузка страницы исполнителей…')).toBeTruthy();expect((within(dialog).getByRole('button',{name:'Создать задачу'}) as HTMLButtonElement).disabled).toBe(false);
   expect(within(dialog).getByText('Задача попадёт в очередь роли. Исполнитель не выбран.')).toBeTruthy();
   await act(async()=>employees.resolve({items:[{...employee,version:1,selectable:true}],has_more:false,next_cursor:null}));await within(dialog).findByRole('button',{name:'Выбрать исполнителя Активный руководитель · это вы'});expect(vi.mocked(api).mock.calls.some(call=>call[0]==='/employees')).toBe(false);
  });
@@ -216,10 +216,10 @@ describe('scoped common data in Home',()=>{
   ['Личная очередь уведомлений','Личная очередь по задачам'],
   ['Автоматические отчёты','Автоматические снимки показателей'],
   ['Планы отгрузок и приёмка','Внутренние планы поставок'],
-  ['Условия поставщиков по SKU','Поставщики конкретного товара'],
-  ['Маппинг финансовых статей','Версии финансового маппинга'],
+  ['Условия поставщиков по товарам','Поставщики конкретного товара'],
+  ['Сопоставление статей','Версии финансового маппинга'],
   ['Вопросы и диалоги покупателей','Вопросы и диалоги покупателей'],
-  ['Запуск товара из идеи','Заявка на запуск SKU'],
+  ['Запуск товара из идеи','Заявка на запуск товара'],
   ['Планы оплаты заказов','Платёжные планы закупки'],
   ['Сверка выплат и поступлений','Ожидаемые выплаты и поступления'],
  ])('mounts %s without full source arrays or automatic writes',async(name,heading)=>{

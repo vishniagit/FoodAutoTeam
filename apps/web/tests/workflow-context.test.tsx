@@ -17,8 +17,8 @@ describe('related workflow navigation',()=>{
  });
  it('links existing screens without mounting their workspaces',()=>{
   const navigate=vi.fn();render(<WorkflowContext user={user} current="reviews" pages={pages} onNavigate={navigate}/>);
-  expect(screen.getByRole('button',{name:'Перейти: Покупатели'}).getAttribute('aria-current')).toBe('page');
-  fireEvent.click(screen.getByRole('button',{name:'Перейти: Темы отзывов'}));expect(navigate).toHaveBeenCalledWith('review-analysis');
+  expect(screen.getByRole('button',{name:'Открыть: Покупатели'}).getAttribute('aria-current')).toBe('page');
+  fireEvent.click(screen.getByRole('button',{name:'Открыть: Темы отзывов'}));expect(navigate).toHaveBeenCalledWith('review-analysis');
  });
  it('does not expose related screens outside the current role',()=>{
   render(<WorkflowContext user={{...user,permissions:['crm.read']}} current="crm" pages={pages} onNavigate={vi.fn()}/>);
@@ -32,6 +32,6 @@ describe('related workflow navigation',()=>{
   const currentUser={...user,permissions:[...user.permissions]},navigate=vi.fn();
   render(<WorkflowContext user={currentUser} current="reviews" pages={pages} onNavigate={navigate}/>);
   currentUser.permissions.splice(0,currentUser.permissions.length,'crm.read');
-  fireEvent.click(screen.getByRole('button',{name:'Перейти: Темы отзывов'}));expect(navigate).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button',{name:'Открыть: Темы отзывов'}));expect(navigate).not.toHaveBeenCalled();
  });
 });

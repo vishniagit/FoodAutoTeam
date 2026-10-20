@@ -113,7 +113,7 @@ export const retainedTools:RetainedTool[]=[
  },
  {
   "id": "sku-matrix",
-  "label": "Матрица SKU · XLSX",
+  "label": "Матрица товаров · XLSX",
   "space": "products",
   "spaceLabel": "Товары",
   "root": "/products",
@@ -343,7 +343,7 @@ export const retainedTools:RetainedTool[]=[
  },
  {
   "id": "change-reviews",
-  "label": "Цена и реклама DRY",
+  "label": "Проверка цен и рекламы",
   "space": "sales",
   "spaceLabel": "Продажи",
   "root": "/sales",
@@ -433,7 +433,7 @@ export const retainedTools:RetainedTool[]=[
  },
  {
   "id": "supplier-sku-conditions",
-  "label": "Условия поставщиков по SKU",
+  "label": "Условия поставщиков по товарам",
   "space": "supply",
   "spaceLabel": "Закупки и склад",
   "root": "/supply",
@@ -563,7 +563,7 @@ export const retainedTools:RetainedTool[]=[
  },
  {
   "id": "finance-mapping",
-  "label": "Маппинг финансовых статей",
+  "label": "Сопоставление статей",
   "space": "finance",
   "spaceLabel": "Финансы",
   "root": "/finance",
@@ -753,7 +753,7 @@ export const retainedTools:RetainedTool[]=[
  },
  {
   "id": "request-metrics",
-  "label": "Диагностика API",
+  "label": "Проверка подключений",
   "space": "settings",
   "spaceLabel": "Настройки",
   "root": "/settings",
@@ -763,7 +763,7 @@ export const retainedTools:RetainedTool[]=[
  },
  {
   "id": "queue-health",
-  "label": "Очередь и worker",
+  "label": "Очередь обработки",
   "space": "settings",
   "spaceLabel": "Настройки",
   "root": "/settings",
@@ -793,7 +793,7 @@ export const retainedTools:RetainedTool[]=[
  },
  {
   "id": "ai-gateway",
-  "label": "Бюджеты AI",
+  "label": "Расходы на ИИ",
   "space": "settings",
   "spaceLabel": "Настройки",
   "root": "/settings",
