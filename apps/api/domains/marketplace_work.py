@@ -78,7 +78,7 @@ def configure(identity: str, body: StreamInput, user=Depends(require('integratio
 
 
 class Capture(BaseModel):
-    kind: Literal['sales', 'catalog', 'stocks', 'finance', 'reviews', 'prices', 'questions', 'ads', 'funnel', 'promos']
+    kind: Literal['orders', 'sales', 'catalog', 'stocks', 'finance', 'reviews', 'prices', 'questions', 'ads', 'funnel', 'promos']
     since: date
     until: date
 
@@ -168,7 +168,7 @@ def profit(since: date, until: date, account_id: str | None = None,
 
 
 @router.get('/operations')
-def operations(since: date, until: date, kind: Literal['sales','finance'] = 'sales', account_id: str | None = None,
+def operations(since: date, until: date, kind: Literal['orders', 'sales','finance'] = 'sales', account_id: str | None = None,
                sku_id: str | None = None, offset: int = Query(0, ge=0, le=100000),
                user=Depends(require('finance.read')), db=Depends(db_session)):
     account_tenant(user); checked_period(since, until)

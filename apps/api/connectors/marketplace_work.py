@@ -3,6 +3,7 @@ import os
 import base64
 import json
 from datetime import date, datetime, time, timedelta, timezone
+from .marketplace_orders import WB_ORDERS, OZON_FBO
 from .http import LocalLimiter, Method, ResponseError, SafeHTTPClient
 from .marketplace_sales import WB_SALES, OZON_ACCRUALS, WB_CARDS, OZON_PRODUCTS, configured, metadata, wb_token
 
@@ -54,6 +55,8 @@ OZON_PRICES = Method('ozon.prices', 'POST', '/v5/product/info/prices', 'prices')
 PRICES_PAGE = 1000
 # Verified with a read-only recorded FBO account response, 2026-10-11.
 CONTRACTS = {
+    ('wb', 'orders'): ('https://statistics-api.wildberries.ru', WB_ORDERS, 61),
+    ('ozon', 'orders'): ('https://api-seller.ozon.ru', OZON_FBO, 1),
     ('wb', 'sales'): ('https://statistics-api.wildberries.ru', WB_SALES, 61),
     ('wb', 'catalog'): ('https://content-api.wildberries.ru', WB_CARDS, 1),
     ('wb', 'stocks'): ('https://seller-analytics-api.wildberries.ru', WB_STOCKS, 1801),
@@ -81,7 +84,7 @@ CONTRACTS = {
 
 def request_interval(provider, kind):
     """Pacing only; decoded claims never authorize access to application data."""
-    if provider == 'wb' and kind == 'sales':
+    if provider == 'wb' and kind in ('sales', 'orders'):
         try:
             encoded = os.environ.get('WB_API_TOKEN', '').split('.')[1]
             claims = json.loads(base64.urlsafe_b64decode(encoded + '=' * (-len(encoded) % 4)))
@@ -133,6 +136,9 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
     owned = client is None
     client = client or client_for(provider, kind)
     try:
+        if kind == 'orders':
+            from .marketplace_orders import fetch
+            return await fetch(provider, since, until, checkpoint, client)
         if provider == 'wb':
             if kind == 'sales':
                 # flag=0 returns every row whose lastChangeDate >= dateFrom, so

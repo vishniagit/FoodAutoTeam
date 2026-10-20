@@ -32947,6 +32947,54 @@
           }
         }
       }
+    },
+    "/v2/me/metrics": {
+      "get": {
+        "tags": [
+          "workspace-v2"
+        ],
+        "summary": "Today Metrics",
+        "operationId": "today_metrics_v2_me_metrics_get",
+        "parameters": [
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -45336,6 +45384,7 @@
           "kind": {
             "type": "string",
             "enum": [
+              "orders",
               "sales",
               "catalog",
               "stocks",

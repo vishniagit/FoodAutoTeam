@@ -3,12 +3,15 @@ import {useId,useState,type ReactNode} from 'react';
 import Link from 'next/link';
 import type {LucideIcon} from 'lucide-react';
 import styles from './KpiRow.module.css';
-export type KpiItem={label:string;value:ReactNode;href?:string;note?:ReactNode;icon?:LucideIcon;tone?:'violet'|'blue'|'mint'|'amber'|'rose'|'slate';delta?:ReactNode;deltaTone?:'success'|'danger'|'neutral';trend?:number[];hint?:string};
-export function Sparkline({values,label}:{values:number[];label:string}){
- if(values.length<2||values.some(value=>!Number.isFinite(value)))return null;
- const low=Math.min(...values),range=Math.max(...values)-low;
- const points=values.map((value,index)=>`${index/(values.length-1)*120},${range?30-(value-low)/range*26:17}`).join(' ');
- return <svg className={styles.sparkline} viewBox="0 0 120 34" role="img" aria-label={label}><polyline points={points} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+export type KpiItem={label:string;value:ReactNode;href?:string;note?:ReactNode;icon?:LucideIcon;tone?:'violet'|'blue'|'mint'|'amber'|'rose'|'slate';delta?:ReactNode;deltaTone?:'success'|'danger'|'neutral';trend?:(number|null)[];hint?:string};
+export function Sparkline({values,label}:{values:(number|null)[];label:string}){
+ const known=values.filter((value):value is number=>value!==null);
+ if(known.length<2||known.some(value=>!Number.isFinite(value)))return null;
+ const low=Math.min(...known),range=Math.max(...known)-low;
+ const segments:string[][]=[];let segment:string[]=[];
+ values.forEach((value,index)=>{if(value===null){if(segment.length)segments.push(segment);segment=[];return}segment.push(`${index/(values.length-1)*120},${range?30-(value-low)/range*26:17}`)});
+ if(segment.length)segments.push(segment);
+ return <svg className={styles.sparkline} viewBox="0 0 120 34" role="img" aria-label={label}>{segments.map((points,index)=>points.length>1?<polyline key={index} points={points.join(' ')} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>:<circle key={index} cx={points[0].split(',')[0]} cy={points[0].split(',')[1]} r="2" fill="currentColor"/>)}</svg>;
 }
 export function KpiTile({label,value,href,note,icon:Icon,tone,delta,deltaTone='neutral',trend,hint}:KpiItem){
  const body=<><span className="fat-kpi-head" title={hint}><span>{label}</span>{Icon&&<span className="fat-kpi-icon" aria-hidden="true"><Icon size={18} strokeWidth={1.8}/></span>}</span><strong data-ui="metric-value" data-text={typeof value==='string'&&!/\d/.test(value)}>{value}</strong>{delta!==undefined&&<span className={styles.delta} data-tone={deltaTone}>{delta}</span>}{trend&&<Sparkline values={trend} label={'Динамика: '+label}/>} {note&&<small>{note}</small>}{hint&&<span className="fat-sr">{hint}</span>}</>;

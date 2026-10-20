@@ -14,7 +14,7 @@ function mount(data:Day,attention={total:0,kinds:[] as {key:string;count:number}
   if(path==='/v2/me/day')return data;
   if(path.startsWith('/v2/tasks?'))return {items:[personal],total:12};
   if(path.startsWith('/v2/products/attention'))return attention;
-  if(path.startsWith('/v2/finance/overview'))return {total:{revenue:'1000',profit:null,complete:false}};
+  if(path.startsWith('/v2/me/metrics'))return {since:'2026-09-20',until:'2026-10-19'};
   throw new Error('Unexpected read: '+path);
  });
  const client=new QueryClient({defaultOptions:{queries:{retry:false}}});

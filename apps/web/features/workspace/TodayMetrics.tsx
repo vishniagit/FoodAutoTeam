@@ -6,27 +6,35 @@ import {money,number,percent} from '../../lib/format';
 import {KpiRow,type KpiItem} from '../../ui';
 import {useSession} from './AppShell';
 import type {Day} from './MyDay';
-type Sales={since:string;until:string;complete:boolean;previous_complete:boolean;total:{current:{net:string};previous:{net:string}};daily:Record<string,string>[]};
-type Finance={total:{revenue:string;profit:string|null;complete:boolean}};
-type Funnel={connected:boolean;period:{now:{start:string;end:string};before:{start:string;end:string}}|null;totals:{now:{orderCount:number};before:{orderCount:number}}};
+import styles from './MyDay.module.css';
+type Point={day:string;value:number|string|null};
+type Metric={value:number|string|null;delta?:string|null;complete?:boolean;daily:Point[]};
+export type TodayReport={since:string;until:string;revenue?:Metric;orders?:Metric&{providers:string[]};stock?:{previous:number|null;daily:Point[]};margin?:Metric&{gaps:{title:string}[]}};
 const date=(at:Date)=>at.toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'});
-const comparison=(current:number,previous:number)=>previous?((current-previous)*100/Math.abs(previous)):null;
-const delta=(value:number|null)=>value===null?undefined:(value>0?'+':'')+number(value)+' % к прошлому периоду';
-const margin=(value:Finance|undefined)=>value?.total.complete&&value.total.profit!==null&&Number(value.total.revenue)!==0?Number(value.total.profit)*100/Number(value.total.revenue):null;
+const trend=(points:Point[]|undefined)=>points?.map(point=>point.value===null?null:Number(point.value));
+const delta=(value:string|null|undefined,unit='%')=>value==null?undefined:(Number(value)>0?'+':'')+number(value)+' '+unit+' к прошлому периоду';
 export function TodayMetrics({day}:{day:Day}){
- const user=useSession(),can=(permission:string)=>user.permissions.includes(permission),end=new Date(day.generated_at),since=date(new Date(end.getTime()-29*86400000)),until=date(end),beforeEnd=date(new Date(end.getTime()-30*86400000)),beforeStart=date(new Date(end.getTime()-59*86400000));
- const period='since='+since+'&until='+until,previous='since='+beforeStart+'&until='+beforeEnd;
- const sales=useQuery({queryKey:['sales-overview','today',period],queryFn:()=>api<Sales>('/v2/sales/overview?'+period),enabled:can('marketplace_reports.read')});
- const finance=useQuery({queryKey:['finance-overview','today',period],queryFn:()=>api<Finance>('/v2/finance/overview?'+period),enabled:can('finance.read')});
- const baseline=useQuery({queryKey:['finance-overview','today',previous],queryFn:()=>api<Finance>('/v2/finance/overview?'+previous),enabled:can('finance.read')});
- const funnel=useQuery({queryKey:['sales-funnel','today'],queryFn:()=>api<Funnel>('/v2/sales/funnel'),enabled:can('sales.read')});
- const items:KpiItem[]=[],s=sales.data,f=funnel.data,m=margin(finance.data),old=margin(baseline.data),low=day.kpis.find(item=>item.label==='Заканчиваются');
+ const user=useSession(),can=(permission:string)=>user.permissions.includes(permission);
+ const until=date(new Date(new Date(day.generated_at).getTime()-86400000));
+ const query=useQuery({queryKey:['today-metrics',until],queryFn:()=>api<TodayReport>('/v2/me/metrics?until='+until),enabled:user.permissions.some(permission=>['marketplace_reports.read','sales.read','catalog.read','finance.read'].includes(permission)),refetchInterval:300000});
+ const report=query.data,items:KpiItem[]=[],low=day.kpis.find(item=>item.label==='Заканчиваются');
+ const period=report?.since&&report.until?report.since+' — '+report.until:'30 завершённых дней по московскому времени';
+ const failed=query.error?'Не удалось загрузить показатель':undefined;
  if(can('marketplace_reports.read')){
-  const change=s?.complete&&s.previous_complete?comparison(Number(s.total.current.net),Number(s.total.previous.net)):null;
-  items.push({label:'Выручка за 30 дней',value:s?money(s.total.current.net):'—',icon:Wallet,href:'/sales',delta:delta(change),deltaTone:change===null?'neutral':change>=0?'success':'danger',trend:s?.complete?s.daily.map(row=>Object.entries(row).filter(([key])=>key!=='day').reduce((sum,[,value])=>sum+Number(value),0)):undefined,note:sales.error?'Не удалось загрузить выручку':!s?'Загружаем продажи':!s.complete?'Данные загружены не полностью':'За вычетом возвратов',hint:s?.complete?'Фактическая дневная выручка за 30 дней':'График появится после полной загрузки продаж'});
+  const value=report?.revenue;
+  items.push({label:'Выручка за 30 дней',value:value?.value!=null?money(value.value):'—',icon:Wallet,href:'/sales',delta:delta(value?.delta),deltaTone:Number(value?.delta)>=0?'success':'danger',trend:trend(value?.daily),note:failed??(!value?'Загружаем продажи':!value.complete?'Данные загружены не полностью':'За вычетом возвратов'),hint:period+'. Фактическая дневная выручка; неполные дни не соединяются на графике.'});
  }
- if(can('sales.read'))items.push({label:'Заказы WB',value:f?.period?number(f.totals.now.orderCount):'—',icon:ShoppingBag,href:'/sales/funnel',delta:f?.period?delta(comparison(f.totals.now.orderCount,f.totals.before.orderCount)):undefined,note:funnel.error?'Не удалось загрузить заказы':f?.period?'Последняя полная неделя WB':'Нет загруженных данных о заказах',hint:f?.period?f.period.now.start+' — '+f.period.now.end:'Заказы за 30 дней по всем площадкам пока недоступны'});
- if(can('catalog.read'))items.push({label:'Риск нехватки товара',value:low?number(low.value):'—',icon:Boxes,href:can('procurement.read')?'/supply':'/products',note:'Запас меньше 21 дня',hint:'По текущим остаткам и загруженным продажам. История запаса для сравнения пока недоступна.'});
- if(can('finance.read'))items.push({label:'Маржа за 30 дней',value:percent(m),icon:Percent,href:'/finance',delta:m!==null&&old!==null?(m-old>0?'+':'')+number(m-old)+' п. п. к прошлому периоду':undefined,deltaTone:m!==null&&old!==null?(m>=old?'success':'danger'):'neutral',note:finance.error?'Не удалось загрузить прибыль':m===null?'Нужны полные расходы и себестоимость':'Прибыль / выручка',hint:'История ежедневной маржи пока недоступна; сравнение рассчитано только для двух полных периодов.'});
- return <KpiRow items={items} label="Показатели за 30 дней"/>;
+ if(can('sales.read')){
+  const value=report?.orders;
+  items.push({label:'Заказано за 30 дней',value:value?.value!=null?number(value.value):'—',icon:ShoppingBag,href:value?.complete?'/sales/funnel':'/settings/integrations',delta:delta(value?.delta),deltaTone:Number(value?.delta)>=0?'success':'danger',trend:trend(value?.daily),note:failed??(value?.complete?'Единиц продажи, без отмен':'История заказов ещё загружается'),hint:period+'. WB и Ozon, FBO и FBS. Считаем единицы товара в заказах; выкупы и отмены не подменяют заказы.'});
+ }
+ if(can('catalog.read')){
+  const previous=report?.stock?.previous,difference=low&&previous!=null?Number(low.value)-previous:null;
+  items.push({label:'Риск нехватки товара',value:low?number(low.value):'—',icon:Boxes,href:can('procurement.read')?'/supply':'/products',delta:difference===null?undefined:(difference>0?'+':'')+number(difference)+' к началу периода',deltaTone:difference===null?'neutral':difference<=0?'success':'danger',trend:trend(report?.stock?.daily),note:'Сейчас · запас меньше 21 дня',hint:'История за '+period+'. По сохранённым остаткам каждого дня и продажам за предыдущие 30 дней. Используются текущие связи товаров и коэффициенты упаковки; дни без источников пропущены.'});
+ }
+ if(can('finance.read')){
+  const value=report?.margin;
+  items.push({label:'Маржа за 30 дней',value:percent(value?.value==null?null:Number(value.value)),icon:Percent,href:'/finance',delta:delta(value?.delta,'п. п.'),deltaTone:Number(value?.delta)>=0?'success':'danger',trend:trend(value?.daily),note:failed??(value?.value==null?'Нужны полные расходы и себестоимость':'Прибыль / выручка'),hint:period+'. Ежедневная маржа рассчитывается только по полным источникам и указанной себестоимости. '+(value?.gaps?.map(gap=>gap.title).join('; ')??'')});
+ }
+ return <><KpiRow items={items} label="Показатели за 30 дней"/>{query.error&&<p className={styles.note}>Не удалось обновить показатели. <button className="fat-link-button" onClick={()=>void query.refetch()}>Повторить</button></p>}</>;
 }

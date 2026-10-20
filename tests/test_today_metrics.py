@@ -1,0 +1,136 @@
+"""Daily facts, source coverage, historical stock and permission boundaries."""
+import asyncio
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
+from sqlalchemy import delete, select, update
+from sqlalchemy.orm import Session
+from test_api import client, login
+from test_workspace_v2 import sources
+from test_money_v2 import seed, money
+from apps.api.main import app
+from apps.api.models import SKU, now
+from apps.api.marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceJob as Job, MarketplacePage as Page
+from apps.api.services import money_v2, marketplace_orders
+from apps.api.connectors import marketplace_orders as connector
+from apps.api.connectors.http import ResponseError
+import pytest
+
+END = date(2026, 10, 18)
+START = END-timedelta(days=29)
+BEFORE = START-timedelta(days=30)
+
+
+def job(db, account, kind, since=BEFORE, until=END, tenant='demo', at=None, status='done'):
+    row=Job(tenant_id=tenant,account_id=account,stream_id='fixture',kind=kind,since=since,until=until,status=status,next_attempt_at=now())
+    db.add(row);db.flush()
+    if at: row.updated_at=at
+    return row
+
+
+def test_orders_cover_equal_periods_count_units_exclude_cancels_and_isolate_tenant(client):
+    a,b,_,_=sources()
+    with Session(app.state.engine) as db:
+        for account in [a,b]: job(db,account,'orders')
+        for account,day,count,category,tenant,identity in [(a,END,2,'ordered','demo','w'),(b,END,3,'ordered','demo','o'),(a,BEFORE,10,'ordered','demo','old'),(a,END,99,'cancelled','demo','cancel'),(a,END,900,'ordered','other','foreign')]:
+            db.add(Fact(tenant_id=tenant,account_id=account,kind='orders',source_id=identity,external_sku='x',day=day,category=category,quantity=count,raw={},payload_hash='0'*64,job_id='fixture'))
+        db.commit()
+    login(client);r=client.get('/v2/me/metrics',params={'until':str(END)});assert r.status_code==200,r.text
+    value=r.json()['orders'];assert value['value']==5 and value['previous']==10 and value['delta']=='-50.0'
+    assert len(value['daily'])==30 and sum(x['value'] for x in value['daily'])==5
+    assert value['daily'][0]['day']==str(START) and value['daily'][-1]['day']==str(END)
+    login(client,'buyer');data=client.get('/v2/me/metrics',params={'until':str(END)}).json();assert 'margin' not in data and 'revenue' not in data
+
+
+def test_missing_orders_are_unknown_and_a_future_period_is_rejected(client):
+    sources();login(client)
+    data=client.get('/v2/me/metrics',params={'until':str(END)}).json()['orders']
+    assert data['value'] is None and data['previous'] is None and data['delta'] is None
+    assert all(x['value'] is None for x in data['daily'])
+    assert client.get('/v2/me/metrics?until=2099-01-01').status_code==422
+
+
+def test_wb_cancellation_corrects_same_order_without_duplicate_and_ozon_counts_quantities(client):
+    a,b,_,_=sources()
+    with Session(app.state.engine) as db:
+        wb=db.get(Account,a);ozon=db.get(Account,b);first=job(db,a,'orders')
+        row={'srid':'r','nmId':123,'date':str(END)+'T10:00:00','lastChangeDate':str(END)+'T11:00:00','isCancel':False}
+        marketplace_orders.capture(db,first,wb,[row,row]);db.flush()
+        assert len(list(db.scalars(select(Fact).where(Fact.kind=='orders'))))==1
+        second=job(db,a,'orders');marketplace_orders.capture(db,second,wb,[{**row,'isCancel':True,'lastChangeDate':str(END)+'T12:00:00'}]);db.flush()
+        fact=db.scalar(select(Fact).where(Fact.kind=='orders'));assert fact.category=='cancelled' and fact.revision==2
+        # UTC 21:30 is the next Moscow day; FBO/FBS identities stay separate.
+        raw={'posting_number':'p','created_at':str(END-timedelta(days=1))+'T21:30:00Z','status':'awaiting_deliver','products':[{'sku':456,'quantity':3}]}
+        other=job(db,b,'orders');marketplace_orders.capture(db,other,ozon,[{**raw,'_schema':'fbo'},{**raw,'_schema':'fbs'}]);db.flush()
+        rows=list(db.scalars(select(Fact).where(Fact.account_id==b,Fact.kind=='orders')))
+        assert len(rows)==2 and sum(x.quantity for x in rows)==6 and {x.day for x in rows}=={END}
+        with pytest.raises(ResponseError): marketplace_orders.capture(db,other,ozon,[{**raw,'_schema':'fbo','products':[{'sku':456,'quantity':True}]}])
+
+
+class Source:
+    def __init__(self,responses): self.responses=iter(responses);self.calls=[]
+    async def request(self,method,payload): self.calls.append((method,payload));return next(self.responses)
+
+
+def test_order_transport_follows_wb_cursor_and_both_ozon_schemas():
+    source=Source([[{'lastChangeDate':str(END)+'T10:00:00'}],[]])
+    first=asyncio.run(connector.fetch('wb',START,END,{},source));assert first[2] is False
+    last=asyncio.run(connector.fetch('wb',START,END,first[1],source));assert last[2] is True
+    assert source.calls[1][1]['dateFrom']==str(END)+'T10:00:00'
+    source=Source([{'result':[{'posting_number':'fbo'}]},{'result':[]},{'result':{'postings':[{'posting_number':'fbs'}],'has_next':False}}])
+    first=asyncio.run(connector.fetch('ozon',START,END,{},source));second=asyncio.run(connector.fetch('ozon',START,END,first[1],source));last=asyncio.run(connector.fetch('ozon',START,END,second[1],source))
+    assert first[0][0]['_schema']=='fbo' and not first[2] and second[1]['schema']=='fbs' and last[0][0]['_schema']=='fbs' and last[2]
+    assert source.calls[0][1]['filter']['since'].endswith('21:00:00Z')
+    assert all(not method.write for method,_ in source.calls)
+    with pytest.raises(ResponseError): asyncio.run(connector.fetch('ozon',START,END,{},Source([{'result':{}}])))
+
+
+def test_daily_finance_uses_actual_days_and_keeps_missing_cost_unknown(client):
+    posting=lambda amount,quantity:{'total_amount':money(amount),'posting':{'products':[{'sku':456,'quantity':quantity,'commission':{'sale_amount':money(1000),'sale_commission':money(-100)}}]}}
+    sku=seed([('ozon','finance','',END,'unclassified',None,None,posting(900,2))],BEFORE,END)
+    with Session(app.state.engine) as db:
+        db.execute(delete(Account).where(Account.provider=='wb',Account.tenant_id=='demo'))
+        db.execute(update(SKU).where(SKU.id==sku).values(cost=Decimal(100)));db.commit()
+        result=money_v2.finance(db,{'tenant_id':'demo'},START,END,include_daily=True)
+        row=result['daily'][-1];assert row['complete'] and row['revenue']=='1000' and Decimal(row['profit'])==700 and row['margin']=='70.0'
+        assert result['daily'][0]['complete'] and result['daily'][0]['margin'] is None
+        db.execute(update(SKU).where(SKU.id==sku).values(cost=0));db.commit()
+        result=money_v2.finance(db,{'tenant_id':'demo'},START,END,include_daily=True)
+        assert result['daily'][-1]['margin'] is None and not result['daily'][-1]['complete']
+
+
+def test_stock_history_uses_only_successful_captures_of_that_day(client):
+    a,b,o1,o2=sources()
+    with Session(app.state.engine) as db:
+        sku=db.scalar(select(SKU).where(SKU.tenant_id=='demo'));identity=sku.id
+        db.execute(update(SKU).where(SKU.tenant_id=='demo',SKU.id!=identity).values(status='archived'))
+        for offer in db.scalars(select(Offer).where(Offer.id.in_([o1,o2]))): offer.sku_id=identity;offer.unit_factor=1
+        for account,external in [(a,'123'),(b,'456')]:
+            job(db,account,'sales',since=BEFORE-timedelta(days=29))
+            db.add(Fact(tenant_id='demo',account_id=account,kind='sales',source_id=account,external_sku=external,day=END,category='sale',quantity=30,amount=100,raw={},payload_hash='0'*64,job_id='fixture'))
+            stamp=datetime.combine(END,datetime.min.time(),timezone.utc)+timedelta(hours=10)
+            capture=job(db,account,'stocks',at=stamp)
+            raw={'nmId':123,'quantity':1} if account==a else {'sku':456,'available_stock_count':1}
+            db.add(Page(tenant_id='demo',job_id=capture.id,number=0,request_cursor={},next_cursor={},payload=[raw],payload_hash='0'*64))
+        db.commit()
+    login(client);stock=client.get('/v2/me/metrics',params={'until':str(END)}).json()['stock']
+    assert stock['daily'][-1]['value']==1
+    assert stock['daily'][-2]['value'] is None and stock['previous'] is None
+
+
+def test_order_capture_uses_the_durable_worker_and_shares_wb_statistics_cooldown(client,monkeypatch):
+    from test_marketplace_work import setup,capture,finish,DAY,due
+    from apps.api.services import marketplace_work as work
+    from apps.api.marketplace_work_models import MarketplaceStream as Stream
+    accounts=setup(client,monkeypatch)
+    identity=capture(client,accounts['wb'],'orders',DAY,DAY)
+    finish(identity,[{'srid':'worker-order','nmId':123,'date':str(DAY)+'T10:00:00','lastChangeDate':str(DAY)+'T11:00:00','isCancel':False}])
+    with Session(app.state.engine) as db:
+        fact=db.scalar(select(Fact).where(Fact.kind=='orders'));assert fact.quantity==1 and fact.category=='ordered'
+        assert db.get(Job,identity).status=='done'
+    identity=capture(client,accounts['wb'],'orders',DAY,DAY)
+    due()
+    with Session(app.state.engine) as db:
+        db.execute(update(Stream).where(Stream.account_id==accounts['wb']['id'],Stream.kind=='sales').values(next_request_at=now()+timedelta(hours=1)))
+        db.commit()
+    assert work.claim_job(app.state.engine) is None
+    with Session(app.state.engine) as db: assert db.get(Job,identity).status=='queued'

@@ -520,6 +520,15 @@ def stock_view(db,user,sku_id):
 def day(user=Depends(require('tasks.read')),db=Depends(db_session)):
     return read.day(db,user)
 
+@router.get('/me/metrics')
+def today_metrics(until:date|None=None,user=Depends(require('tasks.read')),db=Depends(db_session)):
+    from datetime import timedelta
+    from ..services.marketplace_reports import today
+    from ..services import today_metrics as metrics
+    end=until or today()-timedelta(days=1)
+    if end>=today():raise HTTPException(422,'Выберите завершённый день')
+    return metrics.report(db,user,end)
+
 @router.get('/integrations/status')
 def integrations(user=Depends(require('integrations.read')),db=Depends(db_session)):
     return {'items':read.source_status(db,user['tenant_id'])}

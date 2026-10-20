@@ -6,7 +6,7 @@ import {api} from '../../lib/api';
 import {timestamp} from '../../lib/format';
 import {EntityHeader,Badge,ErrorState,Skeleton,InlineDisclosure,ExpandableList} from '../../ui';
 type Stream={id:string;provider:string;account?:string;kind:string;status:string;enabled:boolean;last_success_at:string|null};
-const names:Record<string,string>={catalog:'Ассортимент',sales:'Продажи',stocks:'Остатки',finance:'Финансы',reviews:'Отзывы',prices:'Цены',questions:'Вопросы',ads:'Реклама',funnel:'Воронка продаж',promos:'Акции'};
+const names:Record<string,string>={orders:'Заказы',catalog:'Ассортимент',sales:'Продажи',stocks:'Остатки',finance:'Финансы',reviews:'Отзывы',prices:'Цены',questions:'Вопросы',ads:'Реклама',funnel:'Воронка продаж',promos:'Акции'};
 export function streamState(stream:Stream){return !stream.enabled?{tone:'neutral' as const,label:'Выключен'}:stream.status==='error'?{tone:'error' as const,label:'Нужна проверка'}:stream.status==='ready'&&stream.last_success_at?{tone:'success' as const,label:'Есть успешная загрузка'}:{tone:'warning' as const,label:'Ожидает загрузки'};}
 export function Integrations(){const query=useQuery({queryKey:['integration-status'],queryFn:()=>api<{items:Stream[]}>('/v2/integrations/status')});
  return <div className={styles.workspace}><EntityHeader title="Интеграции" description="Источники данных, время успешной загрузки и способы обмена"/>

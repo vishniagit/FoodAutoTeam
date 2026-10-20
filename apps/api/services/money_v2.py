@@ -198,11 +198,23 @@ def ozon_operations(raw):
     return total, parts, sales
 
 
-def finance(db, user, since, until):
+def finance(db, user, since, until, *, include_daily=False):
     tenant = user['tenant_id']
     accounts = accounts_of(db, tenant)
     offers, skus, photos = catalog(db, tenant)
     providers, products = [], {}
+    timeline = defaultdict(lambda: {'revenue': ZERO, 'payout': ZERO, 'cogs': ZERO, 'cost_complete': True})
+
+    def record(day, account, external, revenue=ZERO, payout=ZERO, units=0):
+        if not include_daily: return
+        row = timeline[day]
+        row['revenue'] += revenue; row['payout'] += payout
+        if units:
+            offer = offers.get((account.id, external))
+            sku = skus.get(offer.sku_id) if offer else None
+            if not sku or not sku.cost or sku.cost <= 0: row['cost_complete'] = False
+            else: row['cogs'] += sku.cost*units
+
 
     def product(account, external):
         key = row_key(offers, skus, account, external) if external else 'shared:'+account.id
@@ -220,20 +232,22 @@ def finance(db, user, since, until):
         lines, revenue, payout, unknown = defaultdict(lambda: ZERO), ZERO, ZERO, []
         if account.provider == 'ozon':
             kind, source = 'finance', 'начисления по операциям'
-            for (raw,) in db.execute(select(Fact.raw).where(Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'finance', Fact.day >= since, Fact.day <= until)):
+            for day, raw in db.execute(select(Fact.day, Fact.raw).where(Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'finance', Fact.day >= since, Fact.day <= until)):
                 total, parts, sold = ozon_operations(raw)
                 payout += total
                 for sku, _, units in sold:
                     product(account, sku)['units'] += units*factor(account, sku)
+                    record(day, account, sku, units=units*factor(account, sku))
                 for sku, group, value in parts:
                     item = product(account, sku)
                     item['payout'] += value
+                    record(day, account, sku, revenue=value if group == 'revenue' else ZERO, payout=value)
                     if group == 'revenue': revenue += value; item['revenue'] += value
                     else: lines[group] += value; item['fees'] += value
         else:
             kind, source = 'sales', 'продажи, сумма к перечислению'
             unknown = ['logistics', 'storage', 'ads', 'penalties']
-            for external, category, value, quantity, raw in db.execute(select(Fact.external_sku, Fact.category, Fact.amount, Fact.quantity, Fact.raw).where(
+            for day, external, category, value, quantity, raw in db.execute(select(Fact.day, Fact.external_sku, Fact.category, Fact.amount, Fact.quantity, Fact.raw).where(
                     Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'sales', Fact.day >= since, Fact.day <= until)):
                 sign = -1 if category == 'return' else 1
                 gross, paid = sign*abs(value or ZERO), sign*abs(Decimal(str(raw.get('forPay') or 0)))
@@ -241,16 +255,18 @@ def finance(db, user, since, until):
                 item['units'] += sign*abs(quantity or 0)*factor(account, external); item['revenue'] += gross; item['payout'] += paid
                 item['fees'] += paid-gross; item['fees_complete'] = False
                 revenue += gross; payout += paid; lines['commission'] += paid-gross
+                record(day, account, external, revenue=gross, payout=paid, units=sign*abs(quantity or 0)*factor(account, external))
             # Ad spend from the ads stream, once it has loaded: an expense of the product.
             if db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.account_id == account.id, Job.kind == 'ads', Job.status == 'done').limit(1)):
                 unknown.remove('ads'); source = 'продажи (к перечислению) и расход на рекламу'
-                for external, spend in db.execute(select(Fact.external_sku, Fact.amount).where(
+                for day, external, spend in db.execute(select(Fact.day, Fact.external_sku, Fact.amount).where(
                         Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'ads', Fact.day >= since, Fact.day <= until)):
                     spend = abs(spend or ZERO)
                     if not spend: continue
                     item = product(account, external)
                     item['payout'] -= spend; item['fees'] -= spend
                     payout -= spend; lines['ads'] -= spend
+                    record(day, account, external, payout=-spend)
         ok = complete(db, tenant, account.id, kind, since, until)
         providers.append({'provider': account.provider, 'label': account.label, 'name': PROVIDERS.get(account.provider, account.provider),
                           'source': source, 'complete': ok, 'revenue': str(revenue), 'payout': str(payout), 'fees': str(payout-revenue),
@@ -293,10 +309,27 @@ def finance(db, user, since, until):
         if not p['complete']:
             gaps.append({'key': 'period:'+p['provider'], 'title': f'{p["name"]}: данные за период загружены не полностью',
                          'description': 'Часть дней ещё не загружена — суммы могут быть меньше фактических.', 'href': '/settings/integrations'})
-    return {'since': str(since), 'until': str(until), 'providers': providers,
+    result = {'since': str(since), 'until': str(until), 'providers': providers,
             'total': {'revenue': str(revenue), 'fees': str(payout-revenue), 'payout': str(payout), 'cogs': str(cogs),
                       'cost_coverage': str(coverage_share) if coverage_share is not None else None,
                       'profit': str(payout-cogs) if not cost_missing else None,
                       'profit_known': str(sum((Decimal(p['profit']) for p in items if p['profit'] is not None), ZERO)),
                       'complete': not gaps},
             'groups': [{'key': k, 'label': v} for k, v in GROUPS.items()], 'products': items, 'gaps': gaps}
+
+    if include_daily:
+        jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.status == 'done',
+                   Job.since <= until, Job.until >= since, Job.kind.in_(('sales', 'finance')))))
+        result['daily'] = []
+        cursor = since
+        while cursor <= until:
+            row = timeline[cursor]
+            ok = bool(accounts) and row['cost_complete'] and all(
+                not p['unknown'] and coverage([j for j in jobs if j.account_id == a.id and j.kind == ('finance' if a.provider == 'ozon' else 'sales')], cursor, cursor)
+                for a, p in zip(accounts.values(), providers))
+            profit = row['payout']-row['cogs'] if ok else None
+            result['daily'].append({'day': str(cursor), 'revenue': str(row['revenue']),
+                'profit': str(profit) if profit is not None else None, 'complete': ok,
+                'margin': str((profit*100/row['revenue']).quantize(Decimal('.1'))) if profit is not None and row['revenue'] > 0 else None})
+            cursor += timedelta(days=1)
+    return result

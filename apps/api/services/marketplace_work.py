@@ -17,7 +17,7 @@ from ..connectors.http import ConnectorError, RateLimitError, ResponseError
 from . import marketplace_reports as legacy
 from .operations import exception_task, resolve_task, emit
 
-KINDS = {'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180, 'questions': 60, 'ads': 1440, 'funnel': 720, 'promos': 1440}
+KINDS = {'orders': 120, 'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180, 'questions': 60, 'ads': 1440, 'funnel': 720, 'promos': 1440}
 EXPENSES = {'cost': 'Себестоимость периода', 'commission': 'Комиссии', 'logistics': 'Логистика',
     'storage': 'Хранение', 'ads': 'Реклама', 'other': 'Прочие расходы товара',
     'overhead': 'Общие расходы', 'tax': 'Налоги'}
@@ -87,11 +87,11 @@ def schedule(db):
         # Initial history is split into <=31-day jobs by moving backwards after
         # each successful window. Subsequent runs recheck the recent 31 days.
         start = end
-        if stream.kind in ('sales', 'finance'):
+        if stream.kind in ('sales', 'finance', 'orders'):
             history_start = end-timedelta(days=89)
             done = db.scalars(select(Job).where(Job.tenant_id == tenant, Job.stream_id == stream.id, Job.status == 'done')).all()
             missing = [history_start+timedelta(days=i) for i in range(90) if not coverage(done, history_start+timedelta(days=i), history_start+timedelta(days=i))]
-            if account.provider == 'wb' and stream.kind == 'sales':
+            if account.provider == 'wb' and stream.kind in ('sales', 'orders'):
                 # One request returns everything changed since dateFrom: load
                 # from the oldest missing day to today, otherwise recheck the
                 # last 31 days (returns and corrections arrive late).
@@ -144,6 +144,12 @@ def claim_job(engine):
             stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
             if busy or not stream or (not fetched and stream.next_request_at and instant(stream.next_request_at) > current):
                 db.rollback(); continue
+            if not fetched and account.provider == 'wb' and job.kind in ('sales', 'orders'):
+                # Both streams share the Statistics category's cooldown.
+                peer = db.scalar(select(func.max(Stream.next_request_at)).where(Stream.tenant_id == job.tenant_id,
+                    Stream.account_id == account.id, Stream.kind.in_(('sales', 'orders')), Stream.id != stream.id))
+                if peer and instant(peer) > current:
+                    db.rollback(); continue
             changed = db.execute(update(Job).where(Job.id == job.id, Job.status.in_(ACTIVE), Job.next_attempt_at <= current,
                 or_(Job.lease_until.is_(None), Job.lease_until <= current)).values(status='running', lease_token=token,
                 lease_until=current+timedelta(seconds=180), attempts=Job.attempts+1).execution_options(synchronize_session=False))
@@ -209,7 +215,10 @@ def finish_capture(db, job, account):
     for payload in db.scalars(select(Page.payload).where(Page.tenant_id == job.tenant_id, Page.job_id == job.id).order_by(Page.number)):
         rows.extend(payload)
         if len(rows) > 1_000_000: raise ResponseError('report_size_limit')
-    if job.kind == 'sales':
+    if job.kind == 'orders':
+        from .marketplace_orders import capture
+        capture(db, job, account, rows)
+    elif job.kind == 'sales':
         # No page becomes visible until the complete window passes validation.
         report = legacy.build_report(account.provider, rows, job.since, job.until)
         records = list(normalized_sales(account.provider, rows, job.since, job.until))
