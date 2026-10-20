@@ -61,7 +61,7 @@ function Answer({r,templates,write,position,total,answered,skip,saved,leaveRef}:
  async function run(action:()=>Promise<unknown>){if(pending.current)return;pending.current=true;try{await action()}catch{/* Preserve text with the error. */}finally{pending.current=false}}
  async function copy(){try{await navigator.clipboard.writeText(text.trim());setCopied(true);}catch{setCopied(false);}window.open(CABINET[r.channel]??CABINET.WB,'_blank','noopener');}
  return <section className={'fat-review'+(r.safety_flag?' fat-review-danger':r.rating<=3?' fat-review-bad':'')+' '+styles.card} aria-label="Отзыв">
-  <div className="fat-review-head"><span className={'fat-stars fat-stars-'+r.rating} aria-label={r.rating+' из 5'}><Stars value={r.rating}/></span><Badge tone={r.channel==='WB'?'wb':'ozon'}>{r.channel}</Badge>{r.safety_flag&&<Badge tone="error">Безопасность продукта</Badge>}<small>{position} из {total} · {short(r.day)}</small></div>
+  <div className="fat-review-head"><span className={'fat-stars fat-stars-'+r.rating}><Stars value={r.rating}/></span><Badge tone={r.channel==='WB'?'wb':'ozon'}>{r.channel}</Badge>{r.safety_flag&&<Badge tone="error">Безопасность продукта</Badge>}<small>{position} из {total} · {short(r.day)}</small></div>
   <div className="fat-review-product">{r.sku_id?<Link className="fat-link" href={'/products/'+r.sku_id+'/sales'}>{r.name}</Link>:<span>{r.name}</span>}{r.code&&<small className={styles.code}>{r.code}</small>}</div>
   <p className={styles.text}>{r.text.trim()||'Покупатель поставил оценку без текста.'}</p>
   {r.safety_flag&&<p className={styles.warn}>Отзыв о безопасности: перед ответом сообщите руководителю и контролю качества — задачи им уже поставлены.</p>}
