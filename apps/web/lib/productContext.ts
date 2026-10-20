@@ -1,5 +1,5 @@
 type Params={get:(key:string)=>string|null};
-const CATALOG_KEYS=['q','status','offset','problem','view','period','from','to'];
+const CATALOG_KEYS=['q','status','offset','problem','view','period','from','to','provider','stock'];
 /** Only catalog state travels back; a SKU from another workspace is never inherited. */
 export function catalogParams(params:Params){const next=new URLSearchParams(),inherited=new URLSearchParams(params.get('catalog')??'');for(const key of CATALOG_KEYS){const value=params.get(key)??inherited.get(key);if(value)next.set(key,value)}return next;}
 export function catalogHref(params:Params){const query=catalogParams(params);return '/products'+(query.size?'?'+query:'');}

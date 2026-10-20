@@ -4,36 +4,55 @@ import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {ProductRegistry} from '../features/products/ProductRegistry';
 import {api} from '../lib/api';
 const nav=vi.hoisted(()=>({query:'',push:vi.fn()}));
-const session=vi.hoisted(()=>({roles:['head'],permissions:['catalog.read','tasks.write','finance.read']}));
+const session=vi.hoisted(()=>({roles:['head'],permissions:['catalog.read','tasks.write','finance.read','sales.read']}));
 vi.mock('next/navigation',()=>({useRouter:()=>({push:nav.push}),usePathname:()=>'/products',useSearchParams:()=>new URLSearchParams(nav.query)}));
 vi.mock('../features/workspace/AppShell',()=>({useSession:()=>session}));
 vi.mock('../lib/api',()=>({api:vi.fn()}));
-const product={id:'sku-1',name:'Печенье без сахара',code:'TEST-1',units:12,stock:7,days_stock:'15',revenue:'1500',channels:{wb:{sales_complete:true}},photo_url:null,attention:[]};
+const product={id:'sku-1',name:'Печенье без сахара',code:'TEST-1',units:12,stock:7,days_stock:'15',revenue:'1500',channels:{wb:{sales_complete:true}},photo_url:null,attention:[{key:'cost',label:'Нет себестоимости',count:1,tone:'neutral'}]};
 function mount(){const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});const tree=()=> <QueryClientProvider client={client}><ProductRegistry/></QueryClientProvider>;const result=render(tree());return {...result,refresh:()=>result.rerender(tree())};}
-beforeEach(()=>{nav.query='';nav.push.mockReset().mockImplementation((url:string)=>{nav.query=url.split('?')[1]??'';});session.permissions=['catalog.read','tasks.write','finance.read'];vi.mocked(api).mockReset().mockImplementation(async path=>path.startsWith('/v2/products/attention')?{total:1,kinds:[{key:'cost',label:'Нет себестоимости',count:1,tone:'neutral'}]}:{items:[product],total:1});});
-it('opens the operational table by default and preserves an explicit card view',async()=>{
+beforeEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();localStorage.clear();nav.query='';nav.push.mockReset().mockImplementation((url:string)=>{nav.query=url.split('?')[1]??'';});session.permissions=['catalog.read','tasks.write','finance.read','sales.read'];vi.mocked(api).mockReset().mockImplementation(async path=>path.endsWith('/channels')?[{id:'offer',provider:'wb',external_sku:'123'}]:{items:[product],total:1});});
+it('opens the desktop table by default and preserves an explicit card view',async()=>{
  const view=mount();await screen.findByRole('region',{name:'Товары'});
  expect(screen.getByRole('button',{name:'Таблица'}).getAttribute('aria-pressed')).toBe('true');
  nav.query='view=tiles&period=7';view.refresh();await screen.findByRole('region',{name:'Карточки товаров'});
  expect(screen.getByRole('button',{name:'Карточки'}).getAttribute('aria-pressed')).toBe('true');
+});
+it('defaults to cards on phones without an explicit view',async()=>{
+ vi.stubGlobal('matchMedia',()=>({matches:true,addEventListener:vi.fn(),removeEventListener:vi.fn()}));
+ mount();await screen.findByRole('region',{name:'Карточки товаров'});expect(screen.queryByRole('region',{name:'Товары'})).toBeNull();
+});
+it('remembers the desktop choice on a new catalog visit',async()=>{
+ const view=mount();await screen.findByRole('region',{name:'Товары'});fireEvent.click(screen.getByRole('button',{name:'Карточки'}));view.refresh();await screen.findByRole('region',{name:'Карточки товаров'});
+ nav.query='';view.refresh();expect(screen.getByRole('button',{name:'Карточки'}).getAttribute('aria-pressed')).toBe('true');expect(localStorage.getItem('foodautoteam:catalog-view')).toBe('tiles');
+});
+it('keeps view switching usable when local storage is disabled',async()=>{
+ vi.spyOn(Storage.prototype,'getItem').mockImplementation(()=>{throw new Error('Disabled')});vi.spyOn(Storage.prototype,'setItem').mockImplementation(()=>{throw new Error('Disabled')});
+ const view=mount();await screen.findByRole('region',{name:'Товары'});fireEvent.click(screen.getByRole('button',{name:'Карточки'}));view.refresh();await screen.findByRole('region',{name:'Карточки товаров'});
 });
 it('submits search explicitly, preserves the period and resets pagination',async()=>{
  nav.query='period=7&from=2026-10-01&to=2026-10-07&offset=25';mount();await screen.findByRole('region',{name:'Товары'});
  const search=screen.getByRole('textbox',{name:'Поиск по товару'});fireEvent.change(search,{target:{value:'печенье'}});expect(nav.push).not.toHaveBeenCalled();fireEvent.submit(search.closest('form')!);
  const params=new URL('http://test'+nav.push.mock.calls[0][0]).searchParams;expect(params.get('q')).toBe('печенье');expect(params.get('period')).toBe('7');expect(params.get('from')).toBe('2026-10-01');expect(params.has('offset')).toBe(false);
 });
-it('keeps detailed problem filters available and marks the applied choice',async()=>{
- const view=mount();await screen.findByRole('region',{name:'Товары'});
- const group=screen.getByRole('group',{name:'Проблемы товаров'}),details=group.querySelector('details')!;details.open=true;
- fireEvent.click(within(group).getByRole('button',{name:'Нет себестоимости 1'}));expect(details.open).toBe(false);view.refresh();
- expect(new URLSearchParams(nav.query).get('problem')).toBe('cost');expect(within(screen.getByRole('group',{name:'Проблемы товаров'})).getByText('Нет себестоимости',{selector:'summary'}).getAttribute('data-active')).toBe('true');
+it('puts missing cost and low stock in visible chips with real counts',async()=>{
+ const view=mount();await screen.findByRole('button',{name:'Без себестоимости 1'});
+ const group=screen.getByRole('group',{name:'Проблемы товаров'});fireEvent.click(within(group).getByRole('button',{name:'Без себестоимости 1'}));view.refresh();
+ expect(new URLSearchParams(nav.query).get('problem')).toBe('cost');expect(within(screen.getByRole('group',{name:'Проблемы товаров'})).getByRole('button',{name:'Без себестоимости 1'}).getAttribute('aria-pressed')).toBe('true');
+ expect(screen.getByRole('button',{name:'Мало запаса 1'})).toBeTruthy();
 });
-it('clears the selected problem and status while preserving the reporting period',async()=>{
- nav.query='q=test&status=archived&problem=cost&offset=25&period=90';mount();await screen.findByRole('region',{name:'Товары'});fireEvent.click(screen.getByRole('button',{name:'Сбросить поиск и фильтры'}));const params=new URLSearchParams(nav.query);expect(params.get('period')).toBe('90');for(const key of ['q','status','problem','offset'])expect(params.has(key)).toBe(false);
+it('clears the problem, marketplace and stock filters while keeping the period',async()=>{
+ nav.query='q=test&status=archived&problem=cost&stock=low&provider=wb&offset=25&period=90';mount();await screen.findByRole('button',{name:'Сбросить поиск и фильтры'});fireEvent.click(screen.getAllByRole('button',{name:'Сбросить поиск и фильтры'})[0]);const params=new URLSearchParams(nav.query);expect(params.get('period')).toBe('90');for(const key of ['q','status','problem','stock','provider','offset'])expect(params.has(key)).toBe(false);
 });
-it('does not expose finance or bulk selection to a reader',async()=>{
- session.permissions=['catalog.read'];mount();const region=await screen.findByRole('region',{name:'Товары'});expect(within(region).queryByRole('checkbox')).toBeNull();expect(within(region).queryByText('Выручка')).toBeNull();const menu=region.querySelector('details')!;menu.open=true;expect(within(menu).queryByRole('link',{name:'Экономика'})).toBeNull();expect(within(menu).getByRole('link',{name:'Продажи'}).getAttribute('href')).toBe('/products/sku-1/sales');
+it('offers only permitted actions to a catalog reader and resolves actual marketplace links',async()=>{
+ session.permissions=['catalog.read'];mount();const region=await screen.findByRole('region',{name:'Товары'});expect(within(region).queryByRole('checkbox')).toBeNull();expect(within(region).queryByText('Выручка')).toBeNull();
+ const menu=region.querySelector('details')!;fireEvent.click(menu.querySelector('summary')!);expect(await within(menu).findByRole('link',{name:'Открыть на WB'})).toHaveProperty('href','https://www.wildberries.ru/catalog/123/detail.aspx');expect(within(menu).queryByRole('button',{name:'Создать задачу'})).toBeNull();expect(within(menu).queryByRole('link',{name:'Изменить цену'})).toBeNull();
 });
-it('closes the product action disclosure with Escape and keeps navigation context',async()=>{
- nav.query='period=7';mount();const region=await screen.findByRole('region',{name:'Товары'});const menu=region.querySelector('details')!;menu.open=true;expect(within(menu).getByRole('link',{name:'Остатки'}).getAttribute('href')).toBe('/products/sku-1/stock?period=7');fireEvent.keyDown(menu,{key:'Escape'});expect(menu.open).toBe(false);expect(document.activeElement).toBe(menu.querySelector('summary'));
+it('keeps real task and price actions, closes with Escape and preserves catalog context',async()=>{
+ nav.query='period=7&provider=wb&stock=low';mount();const region=await screen.findByRole('region',{name:'Товары'});const menu=region.querySelector('details')!;menu.open=true;
+ expect(within(menu).getByRole('button',{name:'Создать задачу'})).toBeTruthy();expect(within(menu).getByRole('link',{name:'Изменить цену'}).getAttribute('href')).toBe('/sales/prices/preview?sku=sku-1');expect(within(menu).getByRole('link',{name:'Открыть товар'}).getAttribute('href')).toBe('/products/sku-1?period=7&provider=wb&stock=low');
+ fireEvent.keyDown(menu,{key:'Escape'});expect(menu.open).toBe(false);expect(document.activeElement).toBe(menu.querySelector('summary'));
+});
+it('closes the action menu when opening a task and performs no write before submission',async()=>{
+ mount();const region=await screen.findByRole('region',{name:'Товары'}),menu=region.querySelector('details')!;menu.open=true;
+ fireEvent.click(within(menu).getByRole('button',{name:'Создать задачу'}));expect(menu.open).toBe(false);expect(screen.getByRole('dialog',{name:'Задача по товару'})).toBeTruthy();expect(vi.mocked(api).mock.calls.every(([,method])=>!method||method==='GET')).toBe(true);
 });
