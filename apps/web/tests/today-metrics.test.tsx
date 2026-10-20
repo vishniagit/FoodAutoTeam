@@ -50,3 +50,9 @@ it('keeps missing days as gaps in a sparkline instead of joining or filling them
  const lines=container.querySelectorAll('polyline');expect(lines).toHaveLength(2);
  expect(lines[0].getAttribute('points')).toMatch(/^0,/);expect(lines[1].getAttribute('points')).toMatch(/^90,/);
 });
+
+it.each([404,501])('shows a neutral deployment message for an unavailable metrics API (%s)',async status=>{
+ vi.mocked(api).mockRejectedValue(Object.assign(new Error('Ошибка запроса'),{status}));const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+ render(<QueryClientProvider client={client}><TodayMetrics day={day}/></QueryClientProvider>);await screen.findByText('Показатели появятся после обновления сервера');
+ expect(screen.queryByRole('button',{name:'Повторить'})).toBeNull();expect(screen.queryByText('Не удалось загрузить показатель')).toBeNull();expect(vi.mocked(api)).toHaveBeenCalledTimes(1);
+});

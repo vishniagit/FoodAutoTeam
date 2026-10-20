@@ -10,13 +10,15 @@ import styles from './MyDay.module.css';
 type Point={day:string;value:number|string|null};
 type Metric={value:number|string|null;delta?:string|null;complete?:boolean;daily:Point[]};
 export type TodayReport={since:string;until:string;revenue?:Metric;orders?:Metric&{providers:string[]};stock?:{previous:number|null;daily:Point[]};margin?:Metric&{gaps:{title:string}[]}};
+const unavailable=(error:unknown)=>typeof error==='object'&&error!==null&&'status' in error&&(error.status===404||error.status===501);
 const date=(at:Date)=>at.toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'});
 const trend=(points:Point[]|undefined)=>points?.map(point=>point.value===null?null:Number(point.value));
 const delta=(value:string|null|undefined,unit='%')=>value==null?undefined:(Number(value)>0?'+':'')+number(value)+' '+unit+' к прошлому периоду';
 export function TodayMetrics({day}:{day:Day}){
  const user=useSession(),can=(permission:string)=>user.permissions.includes(permission);
  const until=date(new Date(new Date(day.generated_at).getTime()-86400000));
- const query=useQuery({queryKey:['today-metrics',until],queryFn:()=>api<TodayReport>('/v2/me/metrics?until='+until),enabled:user.permissions.some(permission=>['marketplace_reports.read','sales.read','catalog.read','finance.read'].includes(permission)),refetchInterval:300000});
+ const query=useQuery({queryKey:['today-metrics',until],queryFn:()=>api<TodayReport>('/v2/me/metrics?until='+until),enabled:user.permissions.some(permission=>['marketplace_reports.read','sales.read','catalog.read','finance.read'].includes(permission)),retry:(count,error)=>!unavailable(error)&&count<3,refetchInterval:300000});
+ if(unavailable(query.error))return <p className={styles.note} role="status">Показатели появятся после обновления сервера</p>;
  const report=query.data,items:KpiItem[]=[],low=day.kpis.find(item=>item.label==='Заканчиваются');
  const period=report?.since&&report.until?report.since+' — '+report.until:'30 завершённых дней по московскому времени';
  const failed=query.error?'Не удалось загрузить показатель':undefined;
