@@ -11,12 +11,12 @@ type Offer={id:string;provider:string;name:string;article:string;external_sku:st
 export function Unmatched(){
  const user=useSession(),[offset,setOffset]=useState(0),[editing,setEditing]=useState<Offer|null>(null);
  const query=useQuery({queryKey:['unmatched',offset],queryFn:({signal})=>api<{items:Offer[];has_more:boolean}>('/v2/products/unmatched?offset='+offset,'GET',undefined,{signal})});
- return <><EntityHeader title="Качество данных" description="Сопоставьте предложения WB и Ozon с внутренним каталогом. Похожие названия — подсказка; связь сохраняется после вашего подтверждения."/>
+ return <><EntityHeader title="Сопоставление с WB и Ozon" description="Сопоставьте предложения WB и Ozon с внутренним каталогом. Похожие названия — подсказка; связь сохраняется после вашего подтверждения."/>
   {query.isPending?<Skeleton/>:query.error?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:query.data.items.length?<>
    <p className="fat-muted">На странице: {query.data.items.length}. Страница {Math.floor(offset/50)+1}{query.data.has_more?' · есть ещё предложения':''}.</p>
    <div className="fat-grid">{query.data.items.map(o=><section className="fat-panel" data-ui="record-card" key={o.id}><Badge tone={o.provider}>{o.provider==='wb'?'WB':'Ozon'}</Badge><h2 data-ui="record-title">{o.name||o.article||'Предложение без названия'}</h2><p className="fat-muted">Артикул: {o.article||'не указан'} · SKU площадки: {o.external_sku}</p><p className="fat-muted">{o.suggestions.length?'Похожих товаров: '+o.suggestions.length+'. Проверьте состав и число единиц.':'Точная связь не найдена. Найдите товар по названию или артикулу.'}</p>{user.permissions.includes('catalog.write')&&<Button variant="secondary" onClick={()=>setEditing(o)}>Сопоставить</Button>}</section>)}</div>
    <div className="fat-pagination"><Button variant="secondary" disabled={!offset} onClick={()=>setOffset(Math.max(0,offset-50))}>Назад</Button><Button variant="secondary" disabled={!query.data.has_more} onClick={()=>setOffset(offset+50)}>Далее</Button></div>
-  </>:<EmptyState title="Все предложения сопоставлены" description="Новые предложения попадут сюда после загрузки каталога, если система не найдёт точную связь." href="/settings/loads" label="Проверить загрузки"/>}
+  </>:<EmptyState title="Все предложения сопоставлены" description="Новые предложения попадут сюда после загрузки каталога, если система не найдёт точную связь." href="/settings/integrations" label="Проверить загрузки"/>}
   <GuardedDialog open={!!editing} title="Сопоставить предложение" onOpenChange={open=>{if(!open)setEditing(null)}}>{editing&&<LinkForm offer={editing} done={()=>{setEditing(null);void query.refetch()}}/>}</GuardedDialog>
  </>;
 }

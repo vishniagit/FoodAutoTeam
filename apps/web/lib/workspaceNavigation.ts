@@ -26,9 +26,9 @@ export function workspaceNavigation(path:string,permissions:string[],params?:Par
   const tool=toolByPath(href);
   if(tool)return retainedAllowed(tool,{roles,permissions})?[{href,label:tool.label,permission:tool.permission??undefined}]:[];
   const route=routes.find(item=>item.href===href);
-  if(route&&allowed(route,permissions))return [route];
+  if(route&&allowed(route,permissions))return [{...route,label:workspaceObjects.find(object=>object.href===href)?.label??route.label}];
   const object=workspaceObjects.find(object=>object.href===href),fallback=object?.tabs.map(tab=>routes.find(route=>route.href===tab.href)).find(route=>route&&allowed(route,permissions));
-  return fallback?[{...fallback,label:route?.label??fallback.label}]:[];
+  return fallback?[{...fallback,label:object?.label??route?.label??fallback.label}]:[];
  })})).filter(group=>group.items.length);
  const group=groups.find(item=>item.paths.includes(match.path))??groups[0];
  const active=group?.items.find(item=>item.href===match.path||workspaceObject(item.href)?.href===match.path)?.href??match.path;

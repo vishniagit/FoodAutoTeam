@@ -25,7 +25,7 @@ export function parseClock(value:string,end=false){if(end&&value==='24:00')retur
 /** Working hours configure future automatic tasks, separately from the task calendar. */
 export function BusinessCalendar(){const user=useSession(),client=useQueryClient();const [ok,setOk]=useState(false);
  const query=useQuery({queryKey:['business-calendar'],queryFn:()=>api<Settings>('/business-calendar')});
- const header=<EntityHeader title="График команды" description="Рабочие дни и часы для расчёта сроков новых автоматических задач. Сроки уже созданных задач не меняются." action={<Link className="fat-button fat-button-secondary" href="/tasks/calendar">Календарь задач →</Link>}/>;
+ const header=<EntityHeader title="Рабочий график" description="Рабочие дни и часы для расчёта сроков новых автоматических задач. Сроки уже созданных задач не меняются." action={<Link className="fat-button fat-button-secondary" href="/tasks/calendar">Календарь задач →</Link>}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}<Editor saved={query.data} write={user.permissions.includes('team.write')} ok={ok} touched={()=>setOk(false)} done={async()=>{await client.invalidateQueries({queryKey:['business-calendar']});setOk(true)}}/></>;

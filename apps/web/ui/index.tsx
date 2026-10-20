@@ -1,11 +1,15 @@
 'use client';
-import {useRef,type ReactNode,type ButtonHTMLAttributes} from 'react';
+import {Children,useRef,type ReactNode,type ButtonHTMLAttributes} from 'react';
 import Link from 'next/link';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import type {LucideIcon} from 'lucide-react';
 import {Inbox,TriangleAlert} from 'lucide-react';
 import {useDensity} from './Density';
-import {usePageTitle,usePageActions,usePageTabs} from './WorkspaceNavigationContext';
+import {usePageTitle} from './WorkspaceNavigationContext';
+import {PageHeader,type PageHeaderProps} from './PageHeader';
+export {PageHeader} from './PageHeader';
+export type {PageHeaderProps} from './PageHeader';
+export {KpiRow,KpiTile,Sparkline} from './KpiRow';
+export type {KpiItem} from './KpiRow';
 export {Tabs} from './Tabs';
 export {Stars} from './Stars';
 export {Select,DateInput,ActionMenu} from './FormControls';
@@ -13,10 +17,11 @@ export type {ActionMenuItem} from './FormControls';
 export {CollapsiblePanel,DisplayOptions,ExpandableList,InlineDisclosure,useDisplayPreferences} from './DisplayControls';
 export function Button({variant='primary',size='default',className='',...props}:ButtonHTMLAttributes<HTMLButtonElement>&{variant?:'primary'|'secondary'|'ghost'|'danger';size?:'default'|'small'}){return <button {...props} className={`fat-button fat-button-${variant}${size==='small'?' fat-button-small':''} ${className}`}/>;}
 export function Badge({children,tone='neutral'}:{children:ReactNode;tone?:string}){return <span className={`fat-badge fat-${tone}`}>{children}</span>;}
-export function KpiTile({label,value,href,note,icon:Icon,tone}:{label:string;value:ReactNode;href?:string;note?:string;icon?:LucideIcon;tone?:'violet'|'blue'|'mint'|'amber'|'rose'|'slate'}){const body=<><span className="fat-kpi-head"><span>{label}</span>{Icon&&<span className="fat-kpi-icon" aria-hidden="true"><Icon size={18} strokeWidth={1.8}/></span>}</span><strong data-ui="metric-value">{value}</strong>{note&&<small>{note}</small>}</>;return href?<Link className="fat-kpi" data-tone={tone} href={href}>{body}</Link>:<article className="fat-kpi" data-tone={tone}>{body}</article>;}
 export function EmptyState({title,description,href,label,action}:{title:string;description:string;href?:string;label?:string;action?:ReactNode}){const controls=action??(href&&<Link className="fat-button fat-button-primary" href={href}>{label??'Открыть'}</Link>);return <section className="fat-empty" data-ui="empty-state"><div className="fat-empty-icon"><Inbox size={20} aria-hidden="true"/></div><div className="fat-empty-body"><h2>{title}</h2><p>{description}</p>{controls&&<div className="fat-empty-actions">{controls}</div>}</div></section>;}
 export function Skeleton(){return <div className="fat-skeleton" role="status" aria-busy="true" aria-label="Загрузка данных"><span/><span/><span/></div>;}
-export function EntityHeader({title,description,action}:{title:string;description?:string;action?:ReactNode}){const canonical=usePageTitle()??title,options=usePageActions(),tabs=usePageTabs(),subtitle=canonical===title?description:[title,description].filter(Boolean).join(' · ');return <><div className="fat-heading" data-ui="page-header"><div><h1>{canonical}</h1>{subtitle&&<p>{subtitle}</p>}</div>{(action||options)&&<div data-ui="page-actions">{action}{options}</div>}</div>{tabs}</>;}
+/** Compatibility wrapper: registered pages use their canonical navigation name. */
+export function EntityHeader({title,description,action,period,primary,menu}:{title:string;description?:string;action?:ReactNode}&Pick<PageHeaderProps,'period'|'primary'|'menu'>){const canonical=usePageTitle()??title;return <PageHeader title={canonical} subtitle={description} period={period} primary={primary??action} menu={menu}/>;}
+export function Section({title,children,empty=false,hideWhenEmpty=false,className=''}:{title?:string;children?:ReactNode;empty?:boolean;hideWhenEmpty?:boolean;className?:string}){if(hideWhenEmpty&&(empty||Children.toArray(children).length===0))return null;return <section className={'fat-panel '+className} data-ui="panel">{title&&<h2>{title}</h2>}{children}</section>;}
 export function Dialog({open,onOpenChange,title,description,children,side=false}:{side?:boolean;open:boolean;onOpenChange:(value:boolean)=>void;title:string;description?:string;children:ReactNode}){const opener=useRef<HTMLElement|null>(null),density=useDensity();return <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}><DialogPrimitive.Portal><DialogPrimitive.Overlay className="fat-overlay"/><DialogPrimitive.Content onOpenAutoFocus={()=>{opener.current=document.activeElement as HTMLElement|null}} onCloseAutoFocus={event=>{const target=opener.current;if(target?.isConnected&&!target.closest('[inert]')){event.preventDefault();target.focus({preventScroll:true})}}} data-density={density} className={"fat-dialog fat"+(side?" fat-side-panel":"")} {...(!description?{'aria-describedby':undefined}:{})}><DialogPrimitive.Title data-ui="dialog-title">{title}</DialogPrimitive.Title>{description&&<DialogPrimitive.Description className="fat-sr">{description}</DialogPrimitive.Description>}<DialogPrimitive.Close className="fat-close fat-icon-button" aria-label="Закрыть">×</DialogPrimitive.Close>{children}</DialogPrimitive.Content></DialogPrimitive.Portal></DialogPrimitive.Root>;}
 export function Sheet(props:Parameters<typeof Dialog>[0]){return <Dialog {...props}/>;}
 export function ErrorState({error,retry}:{error:Error|null;retry?:()=>void}){const status=(error as {status?:number}|null)?.status;return <section className="fat-error-state" role="alert"><div className="fat-error-icon"><TriangleAlert size={22} aria-hidden="true"/></div><div><h2>{status===403?'Недостаточно прав доступа':status===401?'Требуется вход':'Не удалось выполнить действие'}</h2><p>{error?.message??'Не удалось загрузить данные'}</p>{retry&&<Button type="button" variant="secondary" onClick={retry}>Повторить</Button>}</div></section>;}

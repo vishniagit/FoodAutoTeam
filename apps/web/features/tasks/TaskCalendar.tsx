@@ -18,7 +18,7 @@ export function TaskCalendar(){
  const today=taskDate(new Date(now));
  const [selected,setSelected]=useState(today),[anchor,setAnchor]=useState(today),[mode,setMode]=useState<'month'|'week'>('month'),[scope,setScope]=useState('team'),[search,setSearch]=useState(''),[limit,setLimit]=useState(1000);
  const query=useQuery({queryKey:['tasks-v2','calendar',scope,limit],queryFn:({signal})=>api<Queue>(`/v2/tasks?scope=${scope}&limit=${limit}`,'GET',undefined,{signal})});
- const header=<EntityHeader title="Календарь задач" description="Открытые задачи по срокам · московское время (UTC+3)" action={<div className="fat-row"><Link className="fat-button fat-button-secondary" href="/tasks"><Columns3 size={16} aria-hidden="true"/>Доска задач</Link><Link className="fat-button fat-button-secondary" href="/settings/calendar">Рабочий график</Link></div>}/>;
+ const header=<EntityHeader title="Календарь" description="Открытые задачи по срокам · московское время (UTC+3)" action={<div className="fat-row"><Link className="fat-button fat-button-secondary" href="/tasks"><Columns3 size={16} aria-hidden="true"/>Доска задач</Link><Link className="fat-button fat-button-secondary" href="/settings/calendar">Рабочий график</Link></div>}/>;
  const move=(step:number)=>{const next=mode==='month'?shiftMonth(anchor,step):shiftDate(anchor,step*7);setAnchor(next);setSelected(next);};
  const words=search.toLocaleLowerCase('ru').split(/\s+/).filter(Boolean);
  const tasks=(query.data?.items??[]).filter(task=>words.every(word=>(task.title+' '+task.role_name+' '+(task.assignee_name??'')+' '+(task.product?.code??'')+' '+(task.product?.name??'')).toLocaleLowerCase('ru').includes(word)));

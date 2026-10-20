@@ -17,7 +17,7 @@ describe('K1: one navigation name and owner per page',()=>{
   expect(pageBreadcrumbs(route.href,permissions).at(-1)?.label).toBe(route.label);
   const markup=renderToStaticMarkup(createElement(WorkspaceNavigationProvider,{pageTitle:getPageGuide(route.href).title},createElement(EntityHeader,{title:'Прежнее длинное название',description:'Пояснение страницы'})));
   expect(markup).toContain('<h1>'+route.label+'</h1>');
-  expect(markup).toContain('Прежнее длинное название · Пояснение страницы');
+  expect(markup).toContain('Пояснение страницы');expect(markup).not.toContain('Прежнее длинное название');
  });
  it('assigns every menu destination once, including home and both task scopes',()=>{
   const paths=workspaceDefinitions.flatMap(space=>space.groups.flatMap(group=>group.paths));

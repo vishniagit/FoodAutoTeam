@@ -24,8 +24,8 @@ it('keeps the same product and workspace mounted when its period changes',async(
  await act(async()=>pending.resolve({...product('a'),units:50}));expect(await screen.findByText('50')).toBeTruthy();
 });
 it('preserves catalog state in the back link and avoids a scroll reset for period changes',async()=>{
- mount();await screen.findByRole('heading',{name:'Товар А'});const back=new URL(screen.getByRole('link',{name:'← Товары'}).getAttribute('href')!,'http://test');expect(back.searchParams.get('view')).toBe('table');expect(back.searchParams.get('offset')).toBe('25');expect(back.searchParams.get('q')).toBe('мармелад');
- fireEvent.change(screen.getByLabelText('Период'),{target:{value:'7'}});expect(nav.push.mock.calls[0][1]).toEqual({scroll:false});
+ mount();await screen.findByRole('heading',{name:'Товар А'});const back=new URL(screen.getByRole('link',{name:'Товары'}).getAttribute('href')!,'http://test');expect(back.searchParams.get('view')).toBe('table');expect(back.searchParams.get('offset')).toBe('25');expect(back.searchParams.get('q')).toBe('мармелад');
+ fireEvent.click(screen.getByRole('button',{name:'Период: 30 дней'}));fireEvent.click(screen.getByRole('menuitem',{name:'7 дней'}));expect(nav.push.mock.calls[0][1]).toEqual({scroll:false});
 });
 it('hides product workspaces that the current role cannot read',async()=>{
  user.permissions=['catalog.read'];mount();await screen.findByRole('heading',{name:'Товар А'});const tabs=within(screen.getByRole('navigation',{name:'Вкладки'}));for(const name of ['Контент','Закупка','Экономика'])expect(tabs.queryByRole('link',{name})).toBeNull();expect(tabs.getByRole('link',{name:'Данные'})).toBeTruthy();

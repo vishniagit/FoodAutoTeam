@@ -4,10 +4,9 @@ import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {useSession} from '../workspace/AppShell';
-import {EntityHeader,Button,Badge,Skeleton,ErrorState,EmptyState,Dialog,KpiTile} from '../../ui';
+import {EntityHeader,Button,Badge,Skeleton,ErrorState,EmptyState,Dialog,KpiRow} from '../../ui';
 import {GuardedForm} from '../../ui/FormGuard';
 import styles from '../discovery/Research.module.css';
-import local from './Autopilot.module.css';
 import {DataTable} from '../../ui/DataTable';
 
 type Kind='price'|'ads'|'reply'|'content'|'purchase'|'shipment'|'development'|'finance';
@@ -55,11 +54,11 @@ export function Autopilot(){
  if(!summary.data)return <ErrorState error={summary.error} retry={()=>void summary.refetch()}/>;
  const data=summary.data;
  return <div className={styles.workspace}>
-  <EntityHeader title="Автопилот" description="Прибыль и наличие: готовность ассортимента, правила, решения и подтверждённые результаты" action={<Link className="fat-button fat-button-secondary" href="/operations">Центр команды</Link>}/>
+  <EntityHeader title="Автопилот" description="Прибыль и наличие: готовность ассортимента, правила, решения и подтверждённые результаты" primary={data.can_configure?<Button disabled={check.isPending} onClick={()=>check.mutate()}>Проверить правила сейчас</Button>:undefined}/>
   {summary.error&&<ErrorState error={summary.error} retry={()=>void summary.refetch()}/>}
-  <div className={local.kpis}>{['succeeded','awaiting_approval','blocked','uncertain'].map(key=><KpiTile key={key} label={states[key]} value={data.counts[key]??0}/>)}</div>
+  <KpiRow items={['succeeded','awaiting_approval','blocked','uncertain'].map(key=>({label:states[key],value:data.counts[key]??0}))}/>
   <section className={styles.panel}><div className={styles.heading}><div><h2>{data.control.paused?'Новые действия остановлены':'Контроль автоматизации'}</h2><p className={styles.muted}>Проверка уже отправленных команд продолжается при остановке. Новые правила начинают с наблюдения; автоматический режим доступен после {data.shadow_days} дней с неизменными настройками.</p></div>{data.can_configure&&<Button variant={data.control.paused?'primary':'danger'} disabled={pause.isPending} onClick={()=>pause.mutate()}>{data.control.paused?'Возобновить':'Остановить новые действия'}</Button>}</div>
-   {data.can_configure&&<div className={styles.actions}><Button variant="secondary" disabled={check.isPending} onClick={()=>check.mutate()}>Проверить правила сейчас</Button><span className={styles.muted}>Проверка формирует решения; исполнением управляет фоновый обработчик.</span></div>}
+   {data.can_configure&&<div className={styles.actions}><span className={styles.muted}>Проверка формирует решения; исполнением управляет фоновый обработчик.</span></div>}
    {pause.error&&<ErrorState error={pause.error}/>} {check.error&&<ErrorState error={check.error}/>} {check.isSuccess&&<p role="status">Проверка завершена. Решения и готовность обновлены.</p>}{check.data?.results?.filter(result=>result.blocked).map(result=><p key={result.kind+result.provider} role="alert">{labels[result.kind]} · {result.provider.toUpperCase()}: {explain(result.blocked!)}</p>)}
   </section>
   <section className={styles.panel}><h2>Действия</h2><div className={styles.toolbar}><label>Показать<select value={status} onChange={event=>{setStatus(event.target.value);setOffset(0)}}><option value="">Все действия</option>{Object.entries(states).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label></div>

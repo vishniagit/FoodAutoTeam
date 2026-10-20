@@ -28,7 +28,7 @@ describe('page context and navigation',()=>{
  });
  it('keeps the legacy designer in service tools',()=>{
   expect(getPageGuide('/products/designer').root).toBe('/settings');
-  expect(pageBreadcrumbs('/products/designer',['design.read']).filter(p=>p.href).map(p=>p.href)).toEqual(['/tools/packaging']);
+  expect(pageBreadcrumbs('/products/designer',['design.read']).filter(p=>p.href).map(p=>p.href)).toEqual([]);
  });
  it('chooses the closest tab for nested pages without matching unrelated prefixes',()=>{
   const items=[{href:'/finance',label:'Прибыль'},{href:'/finance/payouts',label:'Выплаты'},{href:'/finance/unit',label:'Экономика'}];

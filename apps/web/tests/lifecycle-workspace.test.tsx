@@ -16,8 +16,8 @@ beforeEach(()=>{nav.q='';nav.push.mockReset();vi.mocked(api).mockImplementation(
 afterEach(()=>{cleanup();vi.resetAllMocks()});
 describe('operations centre',()=>{
  it('shows source gaps, responsible role and an exact working link without mutation on mount',async()=>{
-  mount(<Operations/>);await screen.findByRole('heading',{name:'Требуют внимания: 1'});
-  expect(screen.getByText('Нет исходных записей')).toBeTruthy();
+  mount(<Operations/>);await screen.findByText('Требуют внимания');expect(screen.getByText('Требуют внимания').closest('article')?.querySelector('[data-ui=metric-value]')?.textContent).toBe('1');
+  expect(screen.getByText(/^Нет исходных записей:/)).toBeTruthy();
   expect(screen.queryByLabelText('Документ скоро истекает')).toBeNull();
   expect(screen.getByText('Закупщик')).toBeTruthy();
   expect(screen.getByRole('link',{name:'Открыть рабочий блок'}).getAttribute('href')).toBe('/supply/orders/o');
@@ -26,7 +26,7 @@ describe('operations centre',()=>{
  });
  it('keeps policy edits and original version when another administrator saved first',async()=>{
   vi.mocked(api).mockImplementation(async (url,method)=>{if(method==='PUT')throw Object.assign(Error('Объект изменился'),{status:409});return report});
-  mount(<Operations/>);await screen.findByText('Нет исходных записей');
+  mount(<Operations/>);await screen.findByText(/^Нет исходных записей:/);
   fireEvent.change(screen.getByLabelText('Поставка просрочена'),{target:{value:'active'}});
   fireEvent.click(screen.getByRole('button',{name:'Сохранить режимы'}));
   await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([,method])=>method==='PUT')).toBe(true));
@@ -35,7 +35,7 @@ describe('operations centre',()=>{
  });
  it('retrieves only current accessible knowledge and keeps exact source excerpts',async()=>{
   vi.mocked(api).mockImplementation(async url=>url.startsWith('/knowledge/search?')?{results:[{document_id:'doc',version_id:'v',document_title:'Приёмка',section_title:'Образцы',revision:3,source_ref:'Регламент 12',excerpt:{text:'Проверить состав и упаковку.'}}]}:report);
-  mount(<Operations/>);await screen.findByText('Нет исходных записей');
+  mount(<Operations/>);await screen.findByText(/^Нет исходных записей:/);
   fireEvent.change(screen.getByLabelText('Вопрос или тема'),{target:{value:'Приёмка образцов'}});fireEvent.click(screen.getByRole('button',{name:'Найти регламент'}));
   expect(await screen.findByText('Проверить состав и упаковку.')).toBeTruthy();
   expect(screen.getByRole('link',{name:'Открыть регламент'}).getAttribute('href')).toBe('/team/knowledge?doc=doc');

@@ -19,7 +19,7 @@ export function term(minutes:number){const d=Math.max(1,Math.round(minutes/1440)
 /** Standard tasks: who does them, by when, which steps and when they count as done — and a quick way to start one. */
 export function Templates(){const user=useSession();const [role,setRole]=useState(''),[search,setSearch]=useState('');const [pick,setPick]=useState<Template|null>(null);
  const query=useQuery({queryKey:['task-templates'],queryFn:()=>api<{rows:Template[]}>('/task-types')});
- const header=<EntityHeader title="Типовые задачи" description="Повторяющаяся работа с готовыми шагами: кто делает, за какой срок и когда задача считается выполненной" action={<Link className="fat-button fat-button-secondary" href="/tasks">Все задачи</Link>}/>;
+ const header=<EntityHeader title="Шаблоны" description="Повторяющаяся работа с готовыми шагами: кто делает, за какой срок и когда задача считается выполненной" action={<Link className="fat-button fat-button-secondary" href="/tasks">Все задачи</Link>}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const rows=query.data.rows,manager=user.roles.some(r=>r==='head'||r==='admin'),write=user.permissions.includes('tasks.write');

@@ -7,7 +7,7 @@ import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {useFormGuard} from '../../ui/FormGuard';
 import {api} from '../../lib/api';
 import {productHref,scopedHref} from '../../lib/productContext';
-import {Button,Dialog,EntityHeader,ErrorState,Skeleton,EmptyState,Badge,Select} from '../../ui';
+import {Button,Dialog,EntityHeader,ErrorState,Skeleton,EmptyState,Badge,Select,ActionMenu} from '../../ui';
 import {SearchInput} from '../../ui/SearchInput';
 import {useSession} from '../workspace/AppShell';
 import {CatalogChooser} from '../photo-editor/CatalogChooser';
@@ -35,7 +35,7 @@ function ContentSession({sku}:{sku?:string}){
  const scoped=(query.data??[]).filter(c=>!sku||c.sku_id===sku),words=search.toLocaleLowerCase('ru').split(/\s+/).filter(Boolean);
  const rows=scoped.filter(c=>(filter==='all'||c.status===filter)&&(channelFilter==='all'||c.channel===channelFilter)&&words.every(word=>(c.title+' '+c.description+' '+Object.entries(c.facts).flat().join(' ')).toLocaleLowerCase('ru').includes(word)));
  const filtered=!!search.trim()||filter!=='all'||channelFilter!=='all';
- return <><EntityHeader title="Контент товаров" description="Тексты, изображения и согласование материалов для WB и Ozon" action={write?<div className="fat-row"><select aria-label="Площадка новой карточки" value={channel} onChange={e=>setChannel(e.target.value as 'WB'|'Ozon')}><option>WB</option><option>Ozon</option></select><Button disabled={!!sku&&!identity.data} onClick={()=>{if(sku&&identity.data)newCard(identity.data);else setChoose(true)}}>Создать карточку</Button></div>:undefined}/>{sku&&<ProductScope sku={sku}/>}{tabs}{!sku&&<ProductGuide section="content"/>}
+ return <><EntityHeader title="Контент товаров" description="Тексты, изображения и согласование материалов для WB и Ozon" action={write?<div className="fat-row"><ActionMenu label={channel} ariaLabel="Площадка новой карточки" items={(['WB','Ozon'] as const).map(value=>({key:value,label:value,onSelect:()=>setChannel(value)}))}/><Button disabled={!!sku&&!identity.data} onClick={()=>{if(sku&&identity.data)newCard(identity.data);else setChoose(true)}}>Создать карточку</Button></div>:undefined}/>{sku&&<ProductScope sku={sku}/>}{tabs}{!sku&&<ProductGuide section="content"/>}
   {identity.error&&<ErrorState error={identity.error} retry={()=>void identity.refetch()}/>}
   {query.error&&query.data&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   {!query.isPending&&!!query.data&&<div className={ops.summary} data-ui="metrics"><article><span>Материалов</span><strong data-ui="metric-value">{scoped.length}</strong></article><article data-tone="warning"><span>На согласовании</span><strong data-ui="metric-value">{scoped.filter(c=>c.status==='in_review').length}</strong></article><article data-tone="success"><span>Утверждено</span><strong data-ui="metric-value">{scoped.filter(c=>c.status==='approved').length}</strong></article></div>}
