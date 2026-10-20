@@ -532,7 +532,10 @@ async def process_one(engine, lease):
             job.next_attempt_at = now()+timedelta(seconds=delay)
             job.lease_token = job.lease_until = None
             stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
-            stream.error = job.error
+            # A request limit only paces a stream that already has data: the job
+            # keeps the message, the stream is not reported as broken. Before a
+            # first success the screens still explain why nothing is shown.
+            if not isinstance(error, RateLimitError) or not stream.last_success_at: stream.error = job.error
             job.next_attempt_at = max(instant(job.next_attempt_at), instant(stream.next_request_at)) if stream.next_request_at else job.next_attempt_at
             if terminal: stream.next_run_at = job.next_attempt_at
             if isinstance(error, RateLimitError):
@@ -548,14 +551,15 @@ async def process_one(engine, lease):
             if terminal or (job.attempts >= 3 and not isinstance(error, RateLimitError)):
                 exception_task(db, job.tenant_id, 'marketplace_sync', stream.id, f'Восстановить загрузку {lease["provider"].upper()} · {job.kind}', 'admin')
             db.commit()
-        return False
+        # None: deferred by the source's request limit, not a failure.
+        return None if isinstance(error, RateLimitError) else False
 
 
 def tick(engine):
     lease = claim_job(engine)
     if not lease: return {'processed': 0}
     succeeded = asyncio.run(process_one(engine, lease))
-    return {'processed': 1, 'failed': int(not succeeded)}
+    return {'processed': 1, 'failed': int(succeeded is False), 'deferred': int(succeeded is None)}
 
 
 def coverage(jobs, since, until):

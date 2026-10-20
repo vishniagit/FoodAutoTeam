@@ -126,9 +126,10 @@ def test_persistent_429_preserves_old_data_and_source_interval(client,monkeypatc
     job_id=capture(client,account);due();lease=service.claim_job(app.state.engine)
     async def limited(*args,**kwargs):
         error=RateLimitError('blocked',429);error.retry_after=6661;raise error
-    with patch.object(service,'fetch_page',limited):assert not asyncio.run(service.process_one(app.state.engine,lease))
+    # A limit defers the job: not a failure, and a stream with data is not reported broken.
+    with patch.object(service,'fetch_page',limited):assert asyncio.run(service.process_one(app.state.engine,lease)) is None
     with Session(app.state.engine) as db:
-        job=db.get(Job,job_id);assert job.status=='retry'
+        job=db.get(Job,job_id);assert job.status=='retry' and job.error and db.get(Stream,job.stream_id).error is None
         # WB limits are per API category: the stream waits, the account does not.
         assert (service.instant(db.get(Stream,job.stream_id).next_request_at)-now()).total_seconds()>6600
         assert (service.instant(db.get(Account,account['id']).next_request_at)-now()).total_seconds()<120
@@ -364,6 +365,15 @@ def test_cron_enable_is_idempotent_and_retains_source_cooldown(client,monkeypatc
         assert service.instant(db.get(Job,identity).next_attempt_at)>=deadline
     enable_schedules(app.state.engine)
     with Session(app.state.engine) as db:assert versions=={stream.id:stream.version for stream in db.scalars(select(Stream))}
+
+
+def test_cron_enable_keeps_owner_paused_streams_off(client,monkeypatch):
+    from apps.worker.marketplace_cron import enable_schedules
+    setup(client,monkeypatch);monkeypatch.setenv('MARKETPLACE_PAUSED_STREAMS','wb:finance, ozon:orders')
+    enable_schedules(app.state.engine)
+    with Session(app.state.engine) as db:
+        kinds={(a.provider,s.kind):s.enabled for s,a in db.execute(select(Stream,Account).join(Account,Account.id==Stream.account_id))}
+    assert not kinds['wb','finance'] and not kinds['ozon','orders'] and kinds['wb','sales'] and kinds['ozon','finance']
 
 
 def test_verified_wb_stock_and_ozon_stock_page_contracts():
@@ -834,6 +844,12 @@ def test_status_hides_streams_that_can_never_load(client,monkeypatch):
     # Ozon reviews, questions and ads need subscriptions or keys the site lacks.
     assert ('wb','questions') in shown and ('wb','funnel') in shown and not shown-set(CONTRACTS)
     assert ('ozon','reviews') not in shown and ('ozon','ads') not in shown and ('ozon','funnel') not in shown
+    # A stream paused with an old error is shown as off, not as a failed load.
+    with Session(app.state.engine) as db:
+        stream=db.scalar(select(Stream).join(Account,Account.id==Stream.account_id).where(Account.provider=='wb',Stream.kind=='finance'))
+        stream.enabled,stream.error=False,'Ключ отклонён или не имеет права на чтение отчёта.';db.commit()
+    items={(i['provider'],i['kind']):i for i in client.get('/v2/integrations/status').json()['items']}
+    assert items['wb','finance']['status']=='off' and items['wb','finance']['has_error']
 
 
 def test_saved_page_resets_attempts_so_backoff_counts_failures_only(client,monkeypatch):

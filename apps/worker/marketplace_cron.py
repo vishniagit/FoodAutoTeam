@@ -17,6 +17,7 @@ from apps.api.services import marketplace_work as work
 def enable_schedules(engine):
     tenant = work.configured_tenant()
     if not tenant: raise ValueError('MARKETPLACE_TENANT_ID is required')
+    paused = {item.strip() for item in os.environ.get('MARKETPLACE_PAUSED_STREAMS', '').split(',') if item.strip()}
     with Session(engine) as db:
         accounts = work.ensure_accounts(db, tenant)
         for account in accounts:
@@ -25,6 +26,9 @@ def enable_schedules(engine):
                 # A stream without a verified source contract (Ozon reviews
                 # need Premium Plus) stays off instead of queueing jobs.
                 if (account.provider, stream.kind) not in CONTRACTS: continue
+                # The owner pauses a stream (e.g. wb:finance until the key gets
+                # the Finance category); enabling must not switch it back on.
+                if f'{account.provider}:{stream.kind}' in paused: continue
                 seconds = request_interval(account.provider, stream.kind)
                 minutes = max(work.KINDS[stream.kind], (seconds+59)//60)
                 # Pacing applies to manual captures and cron equally. Restore it

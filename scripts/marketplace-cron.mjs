@@ -24,6 +24,13 @@ if(tenantIndex>=0){
   env.MARKETPLACE_TENANT_ID=tenant;
 }
 const operation=process.argv[2] || 'tick';
-const child=spawnSync(python,['-m','apps.worker.marketplace_cron',operation],{cwd:root,env,stdio:'inherit',timeout:120000});
-if(child.error){process.stderr.write('Marketplace cron failed to start or timed out.\n');process.exitCode=1;}
+// The per-minute tick appends to a log: each line gets a UTC time, idle ticks are not written.
+const quiet=operation==='tick';
+const child=spawnSync(python,['-m','apps.worker.marketplace_cron',operation],{cwd:root,env,stdio:quiet?['inherit','pipe','pipe']:'inherit',timeout:120000,encoding:'utf8'});
+if(quiet){
+  const at=new Date().toISOString();
+  for(const [stream,text] of [[process.stdout,child.stdout],[process.stderr,child.stderr]])
+    for(const line of (text||'').split('\n'))if(line.trim()&&line.trim()!=='{"processed": 0}')stream.write(at+' '+line+'\n');
+}
+if(child.error){process.stderr.write(new Date().toISOString()+' Marketplace cron failed to start or timed out.\n');process.exitCode=1;}
 else process.exitCode=child.status ?? 1;
