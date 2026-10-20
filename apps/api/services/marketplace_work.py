@@ -320,7 +320,7 @@ def finish_capture(db, job, account):
                 resolve_task(db, job.tenant_id, 'marketplace_stockout', ref)
     stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
     stream.last_success_at, stream.error = now(), None
-    if stream.enabled and job.kind in ('sales', 'finance'):
+    if stream.enabled and job.kind in ('sales', 'finance', 'orders'):
         done = db.scalars(select(Job).where(Job.tenant_id == job.tenant_id, Job.stream_id == job.stream_id, Job.status == 'done')).all()
         end = legacy.today()
         if not coverage(done, end-timedelta(days=89), end): stream.next_run_at = now()

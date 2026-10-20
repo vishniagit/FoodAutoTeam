@@ -134,3 +134,16 @@ def test_order_capture_uses_the_durable_worker_and_shares_wb_statistics_cooldown
         db.commit()
     assert work.claim_job(app.state.engine) is None
     with Session(app.state.engine) as db: assert db.get(Job,identity).status=='queued'
+
+
+def test_enabled_orders_backfills_the_next_window_without_waiting_for_normal_interval(client,monkeypatch):
+    from test_marketplace_work import setup,capture,finish,DAY
+    from apps.api.marketplace_work_models import MarketplaceStream as Stream
+    from apps.api.services.marketplace_work import instant
+    accounts=setup(client,monkeypatch)
+    identity=capture(client,accounts['ozon'],'orders',DAY,DAY)
+    with Session(app.state.engine) as db:
+        stream=db.scalar(select(Stream).where(Stream.account_id==accounts['ozon']['id'],Stream.kind=='orders'));stream.enabled=True;stream.next_run_at=now()+timedelta(hours=2);stream_id=stream.id;db.commit()
+    finish(identity,[])
+    with Session(app.state.engine) as db:
+        stream=db.get(Stream,stream_id);assert instant(stream.next_run_at)<=now()
