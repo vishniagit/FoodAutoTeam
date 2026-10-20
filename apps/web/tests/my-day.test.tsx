@@ -61,3 +61,10 @@ it('names stock signals and correctly declines the data counters',async()=>{
  expect(screen.getByText('1 загрузка · 1 ошибка')).toBeTruthy();
  expect(screen.getByRole('link',{name:'Открыть задачи'}).getAttribute('href')).toBe('/tasks?scope=team&source=v2.s16');
 });
+it('distinguishes financial import signals using their real source identifiers',async()=>{
+ mount({...day,signals:[{...task,id:'costs',source:'marketplace_costs'},{...task,id:'finance',source:'marketplace_finance'}]});
+ await screen.findByRole('heading',{name:'Подтвердить затраты и выручку'});
+ const operations=screen.getByRole('heading',{name:'Проверить финансовые операции'}).closest('article')!;
+ expect(within(operations).getByRole('link',{name:'Открыть задачи'}).getAttribute('href')).toBe('/tasks?scope=team&source=marketplace_finance');
+ expect(screen.queryByText('Проверить задачи по сигналам')).toBeNull();
+});
