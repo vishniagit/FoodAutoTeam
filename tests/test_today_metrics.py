@@ -47,6 +47,7 @@ def test_missing_orders_are_unknown_and_a_future_period_is_rejected(client):
     assert data['value'] is None and data['previous'] is None and data['delta'] is None
     assert all(x['value'] is None for x in data['daily'])
     assert client.get('/v2/me/metrics?until=2099-01-01').status_code==422
+    assert client.get('/v2/me/metrics?until=0001-01-01').status_code==422
 
 
 def test_wb_cancellation_corrects_same_order_without_duplicate_and_ozon_counts_quantities(client):
@@ -147,3 +148,12 @@ def test_enabled_orders_backfills_the_next_window_without_waiting_for_normal_int
     finish(identity,[])
     with Session(app.state.engine) as db:
         stream=db.get(Stream,stream_id);assert instant(stream.next_run_at)<=now()
+
+
+def test_orders_do_not_claim_source_coverage_older_than_available_history(client,monkeypatch):
+    from test_marketplace_work import setup
+    accounts=setup(client,monkeypatch)
+    for account in accounts.values():
+        response=client.post('/marketplace-work/accounts/'+account['id']+'/capture',json={'kind':'orders','since':'2000-01-01','until':'2000-01-02'})
+        assert response.status_code==422
+    with Session(app.state.engine) as db: assert not list(db.scalars(select(Job).where(Job.kind=='orders')))

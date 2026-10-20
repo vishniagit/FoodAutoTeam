@@ -1,5 +1,5 @@
 """Operating workspace: setup, mapping, stock, confirmed expense imports, P&L."""
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -88,6 +88,8 @@ def capture(identity: str, body: Capture, user=Depends(require('marketplace_repo
     account_tenant(user)
     try: work.legacy.valid_period(body.since, body.until)
     except ValueError as error: raise HTTPException(422, str(error)) from None
+    if body.kind == 'orders' and body.since < work.legacy.today()-timedelta(days=89):
+        raise HTTPException(422, 'Историю заказов можно загрузить за последние 90 дней.')
     account = owned(db, Account, identity, user['tenant_id'])
     if not configured(account.provider) or account.account_key != work.account_key(account.provider):
         raise HTTPException(422, 'Настройте доступ именно к этому кабинету, затем повторите загрузку.')

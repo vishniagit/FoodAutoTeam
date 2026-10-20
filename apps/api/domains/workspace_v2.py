@@ -526,7 +526,7 @@ def today_metrics(until:date|None=None,user=Depends(require('tasks.read')),db=De
     from ..services.marketplace_reports import today
     from ..services import today_metrics as metrics
     end=until or today()-timedelta(days=1)
-    if end>=today():raise HTTPException(422,'Выберите завершённый день')
+    if end>=today() or end<date.min+timedelta(days=89):raise HTTPException(422,'Выберите завершённый день с доступным предыдущим периодом')
     return metrics.report(db,user,end)
 
 @router.get('/integrations/status')
