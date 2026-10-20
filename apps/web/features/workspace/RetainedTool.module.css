@@ -1,0 +1,16 @@
+.frame{min-width:0}
+.body{min-width:0}
+.frame .body :global(.fat-legacy-module),.frame .body :global(.analytics-workspace),.frame .body :global(.packaging-workspace),.frame .body :global(.packaging-preview){display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-4);min-width:0}
+.frame .body :global(.panel){min-width:0;margin:0;padding:var(--space-4);border:1px solid var(--ds-border);border-radius:var(--radius-md);background:var(--ds-surface);box-shadow:var(--shadow-sm)}
+.frame .body :global(.panel-heading){gap:var(--space-3);flex-wrap:wrap;align-items:flex-start}
+.frame .body :global(.panel h2){margin:0 0 var(--space-3);font-size:var(--font-20);line-height:var(--line-normal)}
+.frame .body :global(.panel h3){font-size:var(--font-16);line-height:var(--line-normal)}
+.frame .body :global(.panel-note){font-size:var(--font-12);line-height:var(--line-normal);color:var(--ds-muted);overflow-wrap:anywhere}
+.frame .body :global(.table-scroll){max-width:100%;min-width:0;overflow-x:auto}
+.frame .body :global(fieldset){min-width:0;max-width:100%}
+.frame .body :global(input),.frame .body :global(select),.frame .body :global(textarea){max-width:100%;min-width:0}
+.frame .body :global([data-ui=catalog-product-picker]){display:grid;gap:var(--space-3);margin-block:var(--space-4)}
+.frame .body :global([data-ui=catalog-product-picker] .fat-muted){font-size:var(--font-12);margin:0 0 var(--space-2)}
+@media(max-width:800px){.frame .body :global(.panel){padding:var(--space-3)}}
+
+.frame .body :global(.fat-button-primary),.frame .body :global(button[type=submit]:not(.fat-button-secondary):not(.fat-button-ghost)){background:var(--accent);border-color:var(--accent);color:var(--color-white)}

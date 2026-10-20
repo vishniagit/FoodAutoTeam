@@ -38,6 +38,24 @@ it('search Enter stays inside the picker, without submitting its enclosing form'
 it('does not expose a picker or fetch after read permission is removed',async()=>{
  access.permissions=[];mount(<Controlled initial={distant}/>);expect(screen.getByText(/Нет права на чтение каталога/)).toBeTruthy();expect(screen.queryByRole('button',{name:'Изменить товар'})).toBeNull();expect(api).not.toHaveBeenCalled();
 });
+it('auto-opens a bounded search and calls onSelect only after an explicit choice',async()=>{
+ const selected=vi.fn(),changed=vi.fn(),row={...first,version:7};vi.mocked(api).mockResolvedValue(page([row]));
+ mount(<CatalogField label="Товар" value={null} onChange={changed} onSelect={selected} autoOpen/>);
+ const button=await screen.findByRole('button',{name:'Выбрать A-01 · Одинаковое название'});
+ expect(selected).not.toHaveBeenCalled();expect(changed).not.toHaveBeenCalled();
+ expect(vi.mocked(api).mock.calls.every(([path,method])=>path.includes('limit=10')&&method==='GET')).toBe(true);
+ fireEvent.click(button);expect(selected).toHaveBeenCalledExactlyOnceWith(row);expect(changed).toHaveBeenCalledExactlyOnceWith(row);
+ expect(screen.queryByRole('button',{name:'Выбрать A-01 · Одинаковое название'})).toBeNull();
+});
+it('does not auto-select an initial value or call onSelect when clearing it',async()=>{
+ const selected=vi.fn(),changed=vi.fn();mount(<CatalogField label="Товар" value={distant} onChange={changed} onSelect={selected}/>);
+ await waitFor(()=>expect(vi.mocked(api)).toHaveBeenCalled());expect(selected).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'Снять выбор'}));expect(changed).toHaveBeenCalledWith(null);expect(selected).not.toHaveBeenCalled();
+});
+it('keeps autoOpen inactive for a disabled field',()=>{
+ mount(<CatalogField label="Товар" value={null} onChange={vi.fn()} autoOpen disabled/>);
+ expect(api).not.toHaveBeenCalled();expect(screen.queryByRole('textbox')).toBeNull();
+});
 const schedule={id:'repeat',title:'Проверить отдалённый товар',role:'head',role_name:'Руководитель',priority:'normal',every:'week',weekday:0,monthday:null,due_days:0,active:true,next_on:'2026-10-20',described:'Каждую неделю',version:4,steps:[],product:{id:distant.id,name:distant.name},open_task:null};
 it('a recurring task preserves an existing SKU outside the first catalog page',async()=>{
  vi.mocked(api).mockImplementation(async(path,method)=>path==='/v2/tasks/schedules'?{items:[schedule],can_write:true}:method==='PUT'?{id:'repeat',version:5}:base(path));mount(<Recurring/>);fireEvent.click(await screen.findByRole('button',{name:'Изменить'}));const dialog=screen.getByRole('dialog');await within(dialog).findByText('B-1001');fireEvent.change(within(dialog).getByLabelText('Что сделать'),{target:{value:'Проверить все документы товара'}});fireEvent.click(within(dialog).getByRole('button',{name:'Сохранить'}));await waitFor(()=>expect(api).toHaveBeenCalledWith('/v2/tasks/schedules/repeat','PUT',expect.objectContaining({sku_id:'sku-1001',version:4})));expect(vi.mocked(api).mock.calls.some(([p])=>p.includes('limit=1000'))).toBe(false);

@@ -10,7 +10,7 @@ const session=vi.hoisted(()=>({user:{roles:['designer'],permissions:['design.rea
 vi.mock('../features/workspace/AppShell',()=>({useSession:()=>session.user}));
 vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams(window.location.search),usePathname:()=>'/products/design'}));
 vi.mock('../features/products/ProductScope',()=>({ProductScope:({sku,name}:{sku:string;name:string})=><div data-ui="product-scope" data-sku={sku}>{name}</div>}));
-vi.mock('../components/PagedCatalogPicker',()=>({PagedCatalogPicker:({onChange}:{onChange:(value:unknown)=>void})=><button onClick={()=>onChange({id:'sku-a',name:'Гранола',code:'SKU-A',version:7,status:'active'})}>Выбрать товар А</button>}));
+vi.mock('../components/CatalogProductPicker',()=>({CatalogProductPicker:({onChange}:{onChange:(value:unknown)=>void})=><button onClick={()=>onChange({id:'sku-a',name:'Гранола',code:'SKU-A',version:7,status:'active'})}>Выбрать товар А</button>}));
 vi.mock('../features/packaging/packagingStudio',async importOriginal=>({...await importOriginal<typeof import('../features/packaging/packagingStudio')>(),referencePNG:vi.fn(async()=>'data:image/png;base64,fixture')}));
 vi.mock('../lib/api',()=>({api:vi.fn()}));
 const request=vi.mocked(api),image='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="200"><rect width="160" height="200" fill="lavender"/></svg>');

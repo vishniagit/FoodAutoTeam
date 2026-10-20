@@ -121,7 +121,10 @@ describe('scoped common data in Home',()=>{
   const designer={...user,permissions:[...user.permissions,'design.write']};
   vi.mocked(api).mockImplementation(async(path)=>path==='/health'?{demo:false}:path==='/me'?designer:path.startsWith('/catalog-page')?{items:[sku],next_cursor:null,has_more:false}:path.startsWith('/notifications-page')?{items:[]}:[]);
   render(<Home/>);await screen.findByText('Обзор готов');navigateTo('Макеты упаковки');
-  await waitFor(()=>expect(screen.getAllByRole('button',{name:'Выбрать SKU-A · Товар'})).toHaveLength(2));
+  await waitFor(()=>expect(screen.getAllByRole('button',{name:'Выбрать товар'})).toHaveLength(2));
+  expect(vi.mocked(api).mock.calls.some(([path])=>path.startsWith('/catalog-page'))).toBe(false);
+  fireEvent.click(screen.getAllByRole('button',{name:'Выбрать товар'})[0]);await screen.findByRole('button',{name:'Выбрать SKU-A · Товар'});
+  expect(vi.mocked(api).mock.calls.filter(([path])=>path.startsWith('/catalog-page')).every(([path])=>path.includes('limit=10'))).toBe(true);
   expect(vi.mocked(api).mock.calls.some(call=>['/catalog','/employees','/team'].includes(call[0]))).toBe(false);
   expect(vi.mocked(api).mock.calls.some(call=>call[0].startsWith('/food-specs/')||call[0].startsWith('/catalog-options/')||call[0]==='/packaging-preview')).toBe(false);
  });
@@ -218,7 +221,7 @@ describe('scoped common data in Home',()=>{
   ['Планы отгрузок и приёмка','Внутренние планы поставок'],
   ['Условия поставщиков по товарам','Поставщики конкретного товара'],
   ['Сопоставление статей','Версии финансового маппинга'],
-  ['Вопросы и диалоги покупателей','Вопросы и диалоги покупателей'],
+  ['Вопросы и диалоги покупателей','Поиск и регистрация обращений'],
   ['Запуск товара из идеи','Заявка на запуск товара'],
   ['Планы оплаты заказов','Платёжные планы закупки'],
   ['Сверка выплат и поступлений','Ожидаемые выплаты и поступления'],

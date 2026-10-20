@@ -7,15 +7,15 @@ import {Badge,Button,ErrorState} from './index';
 import {SearchInput} from './SearchInput';
 import styles from './CatalogField.module.css';
 
-export type CatalogValue={id:string;name:string;code?:string;status?:'active'|'draft'|'archived'};
+export type CatalogValue={id:string;name:string;code?:string;status?:'active'|'draft'|'archived';version?:number};
 type Page={items:CatalogValue[];has_more:boolean;next_cursor:string|null};
-type Props={label:string;value:CatalogValue|null;onChange:(value:CatalogValue|null)=>void;disabled?:boolean;exclude?:string[];onValidityChange?:(valid:boolean)=>void};
+type Props={label:string;value:CatalogValue|null;onChange:(value:CatalogValue|null)=>void;onSelect?:(value:CatalogValue)=>void;autoOpen?:boolean;disabled?:boolean;exclude?:string[];onValidityChange?:(valid:boolean)=>void};
 /** A bounded catalog field that can live inside another form without nested forms. */
-export function CatalogField({label,value,onChange,disabled=false,exclude=[],onValidityChange}:Props){
+export function CatalogField({label,value,onChange,onSelect,autoOpen=false,disabled=false,exclude=[],onValidityChange}:Props){
  const user=useSession(),id=useId(),canRead=user.permissions.includes('catalog.read');
- const [open,setOpen]=useState(false),[draft,setDraft]=useState(''),[search,setSearch]=useState(''),[pages,setPages]=useState<(string|null)[]>([null]);
+ const [open,setOpen]=useState(autoOpen&&!disabled),[draft,setDraft]=useState(''),[search,setSearch]=useState(''),[pages,setPages]=useState<(string|null)[]>([null]);
  const cursor=pages.at(-1),params=new URLSearchParams({limit:'10'});if(search)params.set('q',search);if(cursor)params.set('cursor',cursor);
- const list=useQuery({queryKey:['catalog-field',search,cursor],queryFn:({signal})=>api<Page>('/catalog-page?'+params,'GET',undefined,{signal}),enabled:open&&canRead});
+ const list=useQuery({queryKey:['catalog-field',search,cursor],queryFn:({signal})=>api<Page>('/catalog-page?'+params,'GET',undefined,{signal}),enabled:open&&canRead&&!disabled});
  const selected=useQuery({queryKey:['catalog-option',value?.id],queryFn:({signal})=>api<CatalogValue>('/catalog-options/'+encodeURIComponent(value!.id),'GET',undefined,{signal}),enabled:!!value&&canRead});
  const valid=!value||canRead&&selected.isSuccess&&selected.data.id===value.id&&selected.data.status!=='archived'&&!exclude.includes(value.id);
  useEffect(()=>onValidityChange?.(valid),[valid,onValidityChange]);
@@ -35,7 +35,7 @@ export function CatalogField({label,value,onChange,disabled=false,exclude=[],onV
   {open&&canRead&&<div id={id} className={styles.browser}>
    <div className={styles.search}><SearchInput label={label+': поиск товара'} placeholder="Название, артикул или бренд" maxLength={120} value={draft} disabled={disabled} onValueChange={setDraft} onClear={()=>{setSearch('');setPages([null])}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();if(!disabled)find()}}}/><Button type="button" variant="secondary" disabled={disabled} onClick={find}>Найти</Button></div>
    {list.isPending?<p role="status" className={styles.note}>Загружаем товары…</p>:list.error?<ErrorState error={list.error} retry={()=>void list.refetch()}/>:<>
-    <ul className={styles.results}>{list.data?.items.map(row=><li key={row.id}><button type="button" disabled={disabled||row.status==='archived'||exclude.includes(row.id)} aria-label={'Выбрать '+row.code+' · '+row.name} onClick={()=>{const opener=document.getElementById(id+'-toggle');onChange(row);setOpen(false);queueMicrotask(()=>{if(opener?.isConnected)opener.focus()})}}><span><strong>{row.name}</strong><small>{row.code}</small></span><Badge tone={row.status==='archived'?'neutral':row.status==='draft'?'warning':'success'}>{row.status==='archived'?'В архиве':row.status==='draft'?'Черновик':'Утверждён'}</Badge></button></li>)}</ul>
+    <ul className={styles.results}>{list.data?.items.map(row=><li key={row.id}><button type="button" disabled={disabled||row.status==='archived'||exclude.includes(row.id)} aria-label={'Выбрать '+row.code+' · '+row.name} onClick={()=>{if(disabled||!user.permissions.includes('catalog.read')||row.status==='archived'||exclude.includes(row.id))return;const opener=document.getElementById(id+'-toggle');onChange(row);onSelect?.(row);setOpen(false);queueMicrotask(()=>{if(opener?.isConnected)opener.focus()})}}><span><strong>{row.name}</strong><small>{row.code}</small></span><Badge tone={row.status==='archived'?'neutral':row.status==='draft'?'warning':'success'}>{row.status==='archived'?'В архиве':row.status==='draft'?'Черновик':'Утверждён'}</Badge></button></li>)}</ul>
     {!list.data?.items.length&&<p className={styles.note}>Товары не найдены. Измените название или артикул.</p>}
     <div className={styles.paging}><Button type="button" size="small" variant="secondary" disabled={disabled||pages.length<2} onClick={()=>setPages(p=>p.slice(0,-1))}>Назад</Button><span className={styles.note}>Страница {pages.length} · до 10 товаров</span><Button type="button" size="small" variant="secondary" disabled={disabled||!list.data?.has_more||!list.data.next_cursor} onClick={()=>setPages(p=>[...p,list.data!.next_cursor])}>Далее</Button></div>
    </>}

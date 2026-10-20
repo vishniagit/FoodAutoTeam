@@ -6,6 +6,7 @@ import {api} from '../lib/api';
 import type {User} from '../lib/types';
 vi.mock('../lib/api',()=>({api:vi.fn()}));
 vi.mock('../components/PagedCatalogPicker',()=>({PagedCatalogPicker:({onChange,disabled}:{onChange:(item:typeof chosen)=>void;disabled?:boolean})=><button disabled={disabled} type="button" onClick={()=>onChange(chosen)}>Выбрать SKU 1001</button>}));
+vi.mock('../components/CatalogProductPicker',()=>({CatalogProductPicker:({onChange,disabled}:{onChange:(item:typeof chosen)=>void;disabled?:boolean})=><button disabled={disabled} type="button" onClick={()=>onChange(chosen)}>Выбрать SKU 1001</button>}));
 const request=vi.mocked(api),notify=vi.fn();
 const user:User={roles:['head'],permissions:['catalog.read','catalog.write','design.read','design.write'],role_names:{},demo:false};
 const chosen={id:'sku-1001',code:'SKU1001',name:'Explicit off-page product',version:7,status:'active'};

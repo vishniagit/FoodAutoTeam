@@ -11,7 +11,7 @@ const session=vi.hoisted(()=>({user:{id:'owner-a',tenant_id:'tenant-a',roles:['d
 vi.mock('../features/workspace/AppShell',()=>({useSession:()=>session.user}));
 vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams(window.location.search)}));
 vi.mock('../features/products/ProductScope',()=>({ProductScope:({name}:{name:string})=><div>{name}</div>}));
-vi.mock('../components/PagedCatalogPicker',()=>({PagedCatalogPicker:({onChange}:{onChange:(value:unknown)=>void})=><button onClick={()=>onChange({id:'sku-a',name:'Гранола',code:'TEST-A',version:7,status:'active'})}>Выбрать товар А</button>}));
+vi.mock('../components/CatalogProductPicker',()=>({CatalogProductPicker:({onChange}:{onChange:(value:unknown)=>void})=><button onClick={()=>onChange({id:'sku-a',name:'Гранола',code:'TEST-A',version:7,status:'active'})}>Выбрать товар А</button>}));
 vi.mock('../lib/api',()=>({api:vi.fn()}));
 const request=vi.mocked(api),sku={id:'sku-a',name:'Гранола',code:'TEST-A',version:7,status:'active' as const};
 const project={id:'card-a',title:'Гранола · карточка',image_url:'/api/design/assets/render-a/image',result_asset_id:'render-a',version:2,status:'draft',deliverable:'product_card',card_kind:'features'};
