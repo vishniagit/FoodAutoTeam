@@ -30,3 +30,11 @@ it('preserves catalog state in the back link and avoids a scroll reset for perio
 it('hides product workspaces that the current role cannot read',async()=>{
  user.permissions=['catalog.read'];mount();await screen.findByRole('heading',{name:'Товар А'});const tabs=within(screen.getByRole('navigation',{name:'Вкладки'}));for(const name of ['Контент','Закупка','Экономика'])expect(tabs.queryByRole('link',{name})).toBeNull();expect(tabs.getByRole('link',{name:'Данные'})).toBeTruthy();
 });
+
+it('shows six workspaces and keeps the product KPIs above the tabs',async()=>{
+ mount();await screen.findByRole('heading',{name:'Товар А'});const tabs=within(screen.getByRole('navigation',{name:'Вкладки'}));
+ expect(tabs.getAllByRole('link').map(link=>link.textContent)).toEqual(['Обзор','Данные','Продажи','Запас','Контент','Документы']);
+ const metrics=screen.getByRole('region',{name:'Показатели товара'});expect(metrics.querySelectorAll('a')).toHaveLength(4);
+ expect(metrics.compareDocumentPosition(screen.getByRole('navigation',{name:'Вкладки'}))&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ const economics=new URL(within(metrics).getByText('Маржа по базовой цене').closest('a')!.href);expect(economics.pathname).toBe('/products/a/sales');expect(economics.hash).toBe('#economics');
+});

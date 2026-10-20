@@ -3,18 +3,19 @@ import {createContext,useContext,type ReactNode} from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {Package,ShoppingBag,Boxes,CalendarDays,Wallet,Percent} from 'lucide-react';
-import styles from './ProductCard.module.css';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {catalogHref,productHref,scopedHref} from '../../lib/productContext';
+import {catalogHref,productHref} from '../../lib/productContext';
+import {PRODUCT_TABS} from '../../lib/productTabs';
 import {number,money,percent,timestamp} from '../../lib/format';
-import {EntityHeader,KpiTile,Badge,Tabs,EmptyState,ErrorState,Skeleton,ExpandableList} from '../../ui';
+import {EntityHeader,KpiRow,Badge,Tabs,ErrorState,Skeleton,type KpiItem} from '../../ui';
 import {PeriodPicker,usePeriod} from '../../ui/PeriodPicker';
 import {useSession} from '../workspace/AppShell';
 import type {Product} from './types';
-import {EditProduct,OfferPackaging,BundleEditor} from './ProductEditors';
 import {ProductSales,ProductStock,ProductEconomics,ProductOverview} from './ProductTabs';
+import {ProductDetails} from './ProductDetails';
+import {useProductSection} from './useProductSection';
 import {ProductReach} from '../sales/ProductReach';
 import {ProductStuck} from '../supply/Stuck';
 import {ProductWb} from '../supply/WbStock';
@@ -22,23 +23,48 @@ import {ProductFocus} from './ProductFocus';
 import {ProductPrice} from '../sales/PriceEffect';
 import {ProductContent,ProductDocuments} from './ProductContent';
 import {ProductSupply} from './ProductSupply';
+import styles from './ProductCard.module.css';
 const ProductContext=createContext<Product|null>(null);
-function useProduct(){const p=useContext(ProductContext);if(!p)throw new Error('Product layout missing');return p;}
-const tabs=[['','Обзор'],['data','Данные'],['channels','Маркетплейсы'],['sales','Продажи'],['stock','Запас'],['content','Контент'],['supply','Закупка'],['economics','Экономика'],['documents','Документы'],['history','История']];
-export function ProductLayout({id,children}:{id:string;children:ReactNode}){const period=usePeriod(),path=usePathname(),params=useSearchParams(),user=useSession();const query=useQuery({queryKey:['product',id,period],queryFn:({signal})=>api<Product>('/v2/products/'+encodeURIComponent(id)+'/summary?'+period.replace(/^&/,''),'GET',undefined,{signal}),placeholderData:previous=>previous?.id===id?previous:undefined});if(query.isPending)return <Skeleton/>;if(!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;const p=query.data;
- return <ProductContext.Provider key={id} value={p}>{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}<EntityHeader title={p.name} description={p.code+(p.brand?' · '+p.brand:'')} period={<PeriodPicker/>} menu={<Link className="fat-link" href={catalogHref(params)}>Товары</Link>}/><section className={styles.hero} aria-label="Товар"><div className={styles.photo}>{p.photo_url?<Image src={p.photo_url} alt="" width={88} height={88} unoptimized/>:<Package size={32} aria-hidden="true"/>}</div><div className={styles.identity}><div className={styles.toolbar}><div className={styles.badges}><Badge tone={p.status==='active'?'success':'neutral'}>{p.status==='active'?'В работе':p.status==='archived'?'Архив':'Черновик'}</Badge>{Object.keys(p.channels).map(k=><Badge key={k} tone={k}>{k==='wb'?'WB':'Ozon'}</Badge>)}</div></div><small className={styles.updated} role="status">{query.isFetching?'Обновляем показатели выбранного периода…':'Обновлено: '+timestamp(p.updated_at)}</small></div></section><Tabs active={path} items={tabs.filter(([tab])=>tab==='economics'?user.permissions.includes('finance.read'):tab==='content'?user.permissions.includes('content.read'):tab==='supply'?user.permissions.includes('procurement.read')||user.permissions.includes('suppliers.read'):true).map(([tab,label])=>({label,href:productHref(id,params,tab)})).map(i=>({...i,href:i.href}))}/>{!p.sales_complete&&<div className="fat-notice">Продажи {Object.entries(p.channels).filter(([,c])=>!c.sales_complete).map(([k])=>k==='wb'?'WB':'Ozon').join(', ')} за период ещё загружаются; цифры ниже — по остальным площадкам. <Link className="fat-link" href="/settings/integrations">Состояние загрузок</Link></div>}{!p.unit_factor_confirmed&&<details className="fat-notice"><summary>Уточните единицы продажи</summary><p>Коэффициенты упаковок ещё не подтверждены. Пока количество показано в единицах площадки.</p></details>}<div className={`fat-kpis ${styles.metrics}`}><KpiTile label="Продажи, шт." value={number(p.units)} icon={ShoppingBag}/><KpiTile label="Запас, шт." value={number(p.stock)} icon={Boxes} tone="blue" note={!p.stock_complete?'Источники неполны или устарели':undefined}/><KpiTile label="Дней запаса" value={number(p.days_stock)} icon={CalendarDays} tone="mint"/>{user.permissions.includes('finance.read')&&<><KpiTile label="Выручка" value={money(p.revenue)} icon={Wallet} tone="amber"/><KpiTile label="Маржа по базовой цене" value={percent(p.margin)} icon={Percent} tone="slate"/></>}</div><div className={styles.body} data-ui="product-content" data-sku={id} key={id}>{children}</div></ProductContext.Provider>;
+function useProduct(){const product=useContext(ProductContext);if(!product)throw new Error('Product layout missing');return product;}
+export function ProductLayout({id,children}:{id:string;children:ReactNode}){
+ const period=usePeriod(),path=usePathname(),params=useSearchParams(),user=useSession();
+ const query=useQuery({queryKey:['product',id,period],queryFn:({signal})=>api<Product>('/v2/products/'+encodeURIComponent(id)+'/summary?'+period.replace(/^&/,''),'GET',undefined,{signal}),placeholderData:previous=>previous?.id===id?previous:undefined});
+ if(query.isPending)return <Skeleton/>;
+ if(!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
+ const p=query.data,finance=user.permissions.includes('finance.read');
+ const metrics:KpiItem[]=[{label:'Продажи, шт.',value:number(p.units),icon:ShoppingBag,href:productHref(id,params,'sales'),note:!p.sales_complete?'Период загружен не полностью':'За выбранный период'},
+  ...(finance?[{label:'Выручка',value:money(p.revenue),icon:Wallet,href:productHref(id,params,'sales')}]:[{label:'Запас, шт.',value:number(p.stock),icon:Boxes,href:productHref(id,params,'stock')}]),
+  {label:'Дней запаса',value:number(p.days_stock),icon:CalendarDays,href:productHref(id,params,'stock'),note:number(p.stock)+' шт. · '+(!p.stock_complete?'источники неполны или устарели':'по остаткам площадок')},
+  ...(finance?[{label:'Маржа по базовой цене',value:percent(p.margin),icon:Percent,href:productHref(id,params,'economics'),note:'При указанной себестоимости'}]:[])];
+ return <ProductContext.Provider key={id} value={p}>
+  {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
+  <div data-ui="product-header" className={styles.header}>
+   <EntityHeader title={p.name} description={p.code+(p.brand?' · '+p.brand:'')} period={<PeriodPicker/>} menu={<Link className="fat-link" href={catalogHref(params)}>Товары</Link>}/>
+   <section className={styles.hero} aria-label="Товар"><div className={styles.photo}>{p.photo_url?<Image src={p.photo_url} alt="" width={64} height={64} unoptimized/>:<Package size={28} aria-hidden="true"/>}</div><div className={styles.identity}><div className={styles.badges}><Badge tone={p.status==='active'?'success':'neutral'}>{p.status==='active'?'В работе':p.status==='archived'?'Архив':'Черновик'}</Badge>{Object.keys(p.channels).map(provider=><Badge key={provider} tone={provider}>{provider==='wb'?'WB':'Ozon'}</Badge>)}</div><small className={styles.updated} role="status">{query.isFetching?'Обновляем показатели выбранного периода…':'Обновлено: '+timestamp(p.updated_at)}</small></div></section>
+   <KpiRow items={metrics} label="Показатели товара"/>
+  </div>
+  <Tabs active={path} items={PRODUCT_TABS.filter(([tab])=>tab!=='content'||user.permissions.includes('content.read')).map(([tab,label])=>({label,href:productHref(id,params,tab)}))}/>
+  {!p.sales_complete&&<div className="fat-notice">Продажи {Object.entries(p.channels).filter(([,channel])=>!channel.sales_complete).map(([provider])=>provider==='wb'?'WB':'Ozon').join(', ')} за период ещё загружаются; цифры ниже — по остальным площадкам. <Link className="fat-link" href="/settings/integrations">Состояние загрузок</Link></div>}
+  {!p.unit_factor_confirmed&&<details className="fat-notice"><summary>Уточните единицы продажи</summary><p>Коэффициенты упаковок ещё не подтверждены. Пока количество показано в единицах площадки.</p></details>}
+  <div className={styles.body} data-ui="product-content" data-sku={id} key={id}>{children}</div>
+ </ProductContext.Provider>;
 }
-export function ProductTab({tab='overview'}:{tab?:string}){const p=useProduct(),period=usePeriod(),params=useSearchParams();const supported=['data','channels','sales','stock','history'].includes(tab);const query=useQuery({queryKey:['product-tab',p.id,tab,period],queryFn:({signal})=>api<unknown>('/v2/products/'+p.id+'/'+tab+'?'+period.replace(/^&/,''),'GET',undefined,{signal}),placeholderData:(previous,previousQuery)=>previousQuery?.queryKey[1]===p.id&&previousQuery.queryKey[2]===tab?previous:undefined,enabled:supported});
- if(tab==='economics')return <ProductEconomics id={p.id}/>;
+function ProductSection({id,label,children}:{id:string;label:string;children:ReactNode}){
+ const [open,setOpen]=useProductSection(id);
+ return <details id={id} data-ui="panel" className={styles.section} open={open} onToggle={event=>setOpen(event.currentTarget.open)}><summary>{label}</summary>{open&&<div className={styles.sectionBody}>{children}</div>}</details>;
+}
+export function ProductTab({tab='overview'}:{tab?:string}){
+ const p=useProduct(),period=usePeriod(),user=useSession(),supported=tab==='sales'||tab==='stock';
+ const query=useQuery({queryKey:['product-tab',p.id,tab,period],queryFn:({signal})=>api<unknown>('/v2/products/'+encodeURIComponent(p.id)+'/'+tab+'?'+period.replace(/^&/,''),'GET',undefined,{signal}),placeholderData:(previous,previousQuery)=>previousQuery?.queryKey[1]===p.id&&previousQuery.queryKey[2]===tab?previous:undefined,enabled:supported});
  if(tab==='overview')return <><ProductFocus id={p.id}/><ProductOverview p={p}/></>;
+ if(tab==='data')return <ProductDetails key={p.id} product={p}/>;
  if(tab==='content')return <ProductContent id={p.id}/>;
  if(tab==='documents')return <ProductDocuments id={p.id}/>;
- if(tab==='supply')return <ProductSupply id={p.id}/>;
- if(!supported){const targets:Record<string,{label:string;href:string}[]>={supply:[{label:'Условия поставщиков',href:'/supply/sourcing'},{label:'Заказы',href:'/supply/orders'},{label:'Партии и сроки',href:'/supply/lots'}],economics:[{label:'Юнит-экономика',href:'/finance/unit'},{label:'Предпросмотр изменения цены',href:'/sales/prices'}]};return <section className="fat-panel"><h2>{tabs.find(([key])=>key===tab)?.[1]}</h2><ul className="fat-list">{targets[tab]?.map(t=><li key={t.href}><Link className="fat-button fat-button-secondary" href={t.href+'?sku='+p.id}>{t.label} →</Link></li>)}</ul></section>;}
- if(query.isPending)return <Skeleton/>;if(query.error&&(!query.data||!['data','channels'].includes(tab)))return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;const refreshError=query.error?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:null;
- if(tab==='data'){const data=query.data as {components:{component_id:string;name:string;quantity:number}[];provenance:{field:string;source:string;updated_at:string;current:boolean}[]};const sources=Object.fromEntries(data.provenance.map(x=>[x.field,x.source+(x.current?'':' · требует актуализации')]));return <>{refreshError}<section className="fat-panel"><h2>Данные товара</h2><EditProduct product={p}/><dl className="fat-detail fat-data-grid">{[['code','Артикул',p.code],['name','Название',p.name],['category','Категория',p.category],['brand','Бренд',p.brand||'Не заполнен'],['ean','EAN',p.ean||'Не заполнен']].map(([key,label,value])=><div key={key}><dt>{label}</dt><dd>{value}</dd><small>Источник: {sources[key]??'Не указан'}</small></div>)}</dl><div className="fat-row"><Link className="fat-button fat-button-secondary" href={scopedHref('/products/attributes',p.id,params)}>Атрибуты и состав</Link><Link className="fat-button fat-button-secondary" href={scopedHref('/products/specs',p.id,params)}>КБЖУ и срок годности</Link></div></section><BundleEditor key={p.id} product={p} components={data.components}/></>;}
- if(tab==='channels'){const offers=query.data as NonNullable<Product['offers']>;return offers.length?<section className="fat-panel">{refreshError}<h2>Предложения маркетплейсов</h2><ExpandableList className="fat-list fat-offer-list">{offers.map(o=><li key={o.id}><div className="fat-record-line"><div><strong>{o.article}</strong><small className="fat-row-note">SKU: {o.external_sku}</small></div><Badge tone={o.provider}>{o.provider==='wb'?'WB':'Ozon'}</Badge></div><dl className="fat-info-grid"><div><dt>EAN</dt><dd>{o.barcodes.join(', ')||'Не указан'}</dd></div><div><dt>Единиц в упаковке</dt><dd>{o.unit_factor??'Не подтверждена'}</dd></div></dl>{p.status!=='archived'&&<OfferPackaging offer={o} sku={p.id}/>}</li>)}</ExpandableList><Link className="fat-button fat-button-secondary" href="/products/quality">Управлять связями →</Link></section>:<EmptyState title="Предложения ещё не связаны" description="Сопоставьте артикулы WB и Ozon с этим товаром." href="/products/quality" label="Сопоставить"/>;}
- if(tab==='history'){const rows=query.data as {id:string;field:string;version:number;created_at:string;source:string}[];return <section className="fat-panel"><h2>История источников</h2><ExpandableList limit={8}>{rows.map(r=><li key={r.id}><div className="fat-record-line"><div><strong>{r.field}</strong><small className="fat-row-note">{r.source} · {timestamp(r.created_at)}</small></div><Badge>Версия {r.version}</Badge></div></li>)}</ExpandableList>{!rows.length&&<p>Изменения ещё не зафиксированы.</p>}</section>;}
- if(tab==='sales'){const data=query.data as {weeks:Parameters<typeof ProductSales>[0]['weeks'];funnel?:Parameters<typeof ProductSales>[0]['funnel']};return <><ProductSales id={p.id} weeks={data.weeks} funnel={data.funnel}/><ProductReach id={p.id}/><ProductPrice id={p.id}/></>;}
- return <><ProductStock id={p.id} data={query.data as Parameters<typeof ProductStock>[0]['data']}/><ProductWb id={p.id}/><ProductStuck id={p.id}/></>;
+ if(query.isPending)return <Skeleton/>;
+ if(query.error||!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
+ if(tab==='sales'){
+  const data=query.data as {weeks:Parameters<typeof ProductSales>[0]['weeks'];funnel?:Parameters<typeof ProductSales>[0]['funnel']};
+  return <><ProductSales id={p.id} weeks={data.weeks} funnel={data.funnel}/><ProductReach id={p.id}/><ProductPrice id={p.id}/>{user.permissions.includes('finance.read')&&<ProductSection id="economics" label="Экономика и себестоимость"><ProductEconomics id={p.id}/></ProductSection>}</>;
+ }
+ return <><ProductStock id={p.id} data={query.data as Parameters<typeof ProductStock>[0]['data']}/><ProductWb id={p.id}/><ProductStuck id={p.id}/>{(user.permissions.includes('procurement.read')||user.permissions.includes('suppliers.read'))&&<ProductSection id="supply" label="Закупка и поставщики"><ProductSupply id={p.id}/></ProductSection>}</>;
 }

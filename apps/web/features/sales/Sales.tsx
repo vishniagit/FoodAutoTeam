@@ -23,7 +23,7 @@ type Totals={revenue:string;returns_amount:string;net:string;units:number;return
 type Provider={provider:string;label:string;name:string;complete:boolean;previous_complete:boolean;current:Totals;previous:Totals};
 type Row={id:string|null;code:string;name:string;photo_url:string|null;linked:boolean;provider?:string;revenue:string;previous_revenue:string;units:number;returns:number;channels:Record<string,{revenue:string;units:number}>};
 type Overview={since:string;until:string;previous:{since:string;until:string};complete:boolean;previous_complete:boolean;total:{current:Totals;previous:Totals};providers:Provider[];daily:Record<string,string>[];products:Row[];updated_at:string|null};
-export const PROVIDER_COLORS:Record<string,string>={wb:'#a23bd6',ozon:'#1f6bff'};
+export const PROVIDER_COLORS:Record<string,string>={wb:'var(--market-wb)',ozon:'var(--market-ozon)'};
 const day=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 export function change(current:number|string,previous:number|string){const now=Number(current),before=Number(previous);if(!before)return null;return Math.round((now-before)*1000/Math.abs(before))/10;}
 export function Delta({value,inverse=false}:{value:number|null;inverse?:boolean}){if(value===null)return <span className="fat-delta">нет сравнения</span>;const good=inverse?value<0:value>0;return <span className={'fat-delta '+(Math.abs(value)<1?'':good?'fat-up':'fat-down')}>{value>0?'▲':value<0?'▼':''} {number(Math.abs(value))} %</span>;}
