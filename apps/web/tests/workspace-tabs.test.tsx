@@ -1,4 +1,4 @@
-import {fireEvent,render,screen,within} from '@testing-library/react';
+import {render,screen,within} from '@testing-library/react';
 import {beforeEach,describe,expect,it,vi} from 'vitest';
 import {readdirSync} from 'node:fs';
 import {join} from 'node:path';
@@ -37,37 +37,20 @@ describe('workspace structure',()=>{
  });
 });
 describe('shared workspace tabs',()=>{
- it('reveals the complete permitted module map and preserves product context in another group',()=>{
-  location.path='/products';location.query='sku=sku-a';render(<WorkspaceTabs permissions={['catalog.read','quality.read','finance.read']}/>);
-  const button=screen.getByRole('button',{name:'Все подмодули'});expect(button.getAttribute('aria-expanded')).toBe('false');fireEvent.click(button);
-  const map=within(screen.getByRole('region',{name:'Все подмодули: Товары'}));
-  expect(map.getByRole('link',{name:'Особенности товара'}).getAttribute('href')).toContain('sku=sku-a');
-  fireEvent.click(map.getByRole('link',{name:'Особенности товара'}));expect(button.getAttribute('aria-expanded')).toBe('false');
+ it.each(['/','/tasks','/products','/sales/reviews/templates','/finance','/settings'])('omits cross-page tabs on %s',path=>{
+  location.path=path;const {container}=render(<WorkspaceTabs permissions={permissions}/>);expect(container.textContent).toBe('');expect(screen.queryByRole('navigation')).toBeNull();
  });
- it('renders real group links and the complete current group after a direct visit',()=>{
-  location.path='/sales/reviews/templates';render(<WorkspaceTabs permissions={permissions}/>);
-  const groups=within(screen.getByRole('navigation',{name:'Группы: Продажи'}));
-  expect(groups.getByRole('link',{name:'Покупатели'}).getAttribute('aria-current')).toBe('true');expect(groups.getByRole('link',{name:'Цены и продвижение'}).getAttribute('href')).toBe('/sales/prices');
-  const pages=within(screen.getByRole('navigation',{name:'Страницы: Продажи'}));expect(pages.getByRole('link',{name:'Шаблоны ответов'}).getAttribute('aria-current')).toBe('page');expect(pages.getByRole('link',{name:'Вопросы покупателей'})).toBeTruthy();
+ it('retains all five price tabs and exactly one active object page',()=>{
+  location.path='/sales/prices/index';location.query='sku=sku-a';render(<WorkspaceTabs permissions={permissions}/>);
+  const tabs=within(screen.getByRole('navigation',{name:'Вкладки: Цены'}));expect(tabs.getAllByRole('link')).toHaveLength(5);
+  expect(tabs.getByRole('link',{current:'page'}).textContent).toBe('Индекс Ozon');
+  expect(tabs.getByRole('link',{name:'Цены'}).getAttribute('href')).toBe('/sales/prices');
+  expect(screen.queryByLabelText('Рабочее пространство: Продажи')).toBeNull();
  });
- it('includes task planning and workspaces with one permitted page',()=>{
-  location.path='/tasks/templates';render(<WorkspaceTabs permissions={['tasks.read']}/>);
-  expect(screen.getByRole('link',{name:'Шаблоны'}).getAttribute('aria-current')).toBe('page');expect(screen.getByRole('link',{name:'Календарь'})).toBeTruthy();expect(screen.queryByRole('link',{name:'Согласования'})).toBeNull();
- });
- it('switches personal and team queues without losing search or view filters',()=>{
-  location.path='/tasks';location.query='scope=mine&q=остатки&layout=list&view=overdue';render(<WorkspaceTabs permissions={permissions}/>);
-  expect(screen.getByRole('link',{name:'Мои задачи'}).getAttribute('aria-current')).toBe('page');
-  const team=new URL(screen.getByRole('link',{name:'Задачи команды'}).getAttribute('href')!,'http://test');expect(team.searchParams.get('scope')).toBe('team');expect(team.searchParams.get('q')).toBe('остатки');expect(team.searchParams.get('layout')).toBe('list');expect(team.searchParams.get('view')).toBe('overdue');
- });
- it('preserves the selected product in creative links and group navigation',()=>{
-  location.path='/products/cards';location.query='designSku=sku-a&catalog='+encodeURIComponent('q=печенье&view=table');render(<WorkspaceTabs permissions={permissions}/>);
-  const design=new URL(screen.getByRole('link',{name:'Упаковка'}).getAttribute('href')!,'http://test');expect(design.searchParams.get('designSku')).toBe('sku-a');expect(new URLSearchParams(design.searchParams.get('catalog')!).get('q')).toBe('печенье');
-  expect(within(screen.getByRole('navigation',{name:'Страницы: Новые продукты'})).getByRole('link',{name:'Карточки'}).getAttribute('href')).toContain('sku=sku-a');
- });
- it('derives the SKU from an entity URL without treating static tools as product IDs',()=>{
-  location.path='/products/sku-a/data';location.query='q=печенье&view=table';render(<WorkspaceTabs permissions={permissions}/>);
-  const catalog=new URL(screen.getByRole('link',{name:'Товары'}).getAttribute('href')!,'http://test');expect(catalog.searchParams.get('q')).toBe('печенье');expect(catalog.searchParams.get('view')).toBe('table');
-  expect(screen.getByRole('link',{name:'Характеристики'}).getAttribute('href')).toContain('sku=sku-a');
+ it('keeps content object tabs without restoring section navigation',()=>{
+  location.path='/products/cards';render(<WorkspaceTabs permissions={permissions}/>);
+  expect(screen.getByRole('region',{name:'Объект: Карточки'})).toBeTruthy();
+  expect(screen.getByRole('link',{current:'page'}).getAttribute('href')).toBe('/products/cards');
  });
  it('replaces legacy page menus once while retaining local entity tabs',()=>{
   expect(isWorkspaceMenu([{href:'/products/sku-a/data'}])).toBe(false);

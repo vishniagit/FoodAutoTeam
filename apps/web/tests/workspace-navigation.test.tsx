@@ -3,6 +3,8 @@ import {afterEach,describe,expect,it,vi} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {Package} from 'lucide-react';
 import {WorkspaceNavigation,workspaceGroups,groupForPage,navigationAllowed,type WorkspacePage} from '../components/WorkspaceNavigation';
+import {EntityHeader} from '../ui';
+import {WorkspaceNavigationProvider} from '../ui/WorkspaceNavigationContext';
 import type {User} from '../lib/types';
 const user=(permissions:string[]=['tasks.read'],roles=['viewer']):User=>({permissions,roles,role_names:{},demo:true});
 const pages:WorkspacePage[]=[{id:'overview',name:'Обзор',icon:Package},{id:'tasks',name:'Задачи',icon:Package},{id:'catalog',name:'Каталог товаров',icon:Package},{id:'crm',name:'CRM',icon:Package,permission:'crm.read'},{id:'finance',name:'Финансы',icon:Package,permission:'finance.read'}];
@@ -29,4 +31,10 @@ describe('Workspace navigation consolidation',()=>{
  it('exposes at most four primary tools then an accessible all-tools list',()=>{const ids=['catalog','designer','content','ideas','packaging','food-specs'];const toolPages=ids.map(id=>({id,name:id,icon:Package}));view({current:'catalog',pages:toolPages});expect(screen.queryByRole('button',{name:'packaging'})).toBeNull();fireEvent.click(screen.getByText('Все инструменты Товары'));expect(screen.getByRole('button',{name:'packaging'})).toBeTruthy();expect(screen.getByRole('button',{name:'food-specs'})).toBeTruthy();});
  it('guards a stale click after in-place rights revoke before rerender',()=>{const actor=user(['crm.read']);const {onNavigate}=view({user:actor,current:'crm'});const button=screen.getByRole('button',{name:'Настройки'});actor.permissions=[];fireEvent.click(button);expect(onNavigate).not.toHaveBeenCalled();});
 
+});
+
+it('places shell page actions beside the heading and object navigation after it',()=>{
+ const {container}=render(<WorkspaceNavigationProvider pageTitle="Цены" pageActions={<button>Меню страницы</button>} pageTabs={<nav aria-label="Вкладки объекта"/>}><EntityHeader title="Цены"/></WorkspaceNavigationProvider>);
+ const heading=screen.getByRole('heading',{level:1});expect(heading.textContent).toBe('Цены');expect(heading.closest('[data-ui=page-header]')?.contains(screen.getByRole('button',{name:'Меню страницы'}))).toBe(true);
+ expect(container.querySelector('[data-ui=page-header]')?.nextElementSibling).toBe(screen.getByRole('navigation',{name:'Вкладки объекта'}));
 });

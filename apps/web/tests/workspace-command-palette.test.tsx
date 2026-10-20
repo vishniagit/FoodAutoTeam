@@ -10,7 +10,7 @@ let me:Record<string,unknown>;
 beforeEach(()=>{me={id:'actor',tenant_id:'tenant',roles:['head'],role_names:{head:'Руководитель'},permissions:[...permissions],demo:false};vi.mocked(api).mockReset();vi.mocked(api).mockImplementation(async path=>path==='/me'?me:path==='/notifications'?[]:{items:[]})});
 async function open(){render(<AppShell><h1>Рабочий экран</h1></AppShell>);fireEvent.click(await screen.findByRole('button',{name:'Поиск Ctrl K'}));return screen.getByRole('dialog',{name:'Поиск по рабочему пространству'})}
 it('starts with a compact set of permitted primary sections and clears a search with focus',async()=>{
- const dialog=await open();expect(within(dialog).getAllByRole('link').length).toBeLessThanOrEqual(10);expect(within(dialog).getByRole('link',{name:'Настройки'})).toBeTruthy();const input=within(dialog).getByRole('textbox');fireEvent.change(input,{target:{value:'несуществующийзапрос'}});await within(dialog).findByRole('heading',{name:'Ничего не найдено'});fireEvent.click(within(dialog).getByRole('button',{name:'Очистить поиск: Товар, артикул, штрихкод или задача'}));expect(input).toHaveProperty('value','');expect(document.activeElement).toBe(input);await waitFor(()=>expect(within(dialog).queryByRole('heading',{name:'Ничего не найдено'})).toBeNull());expect(vi.mocked(api).mock.calls.every(c=>!c[1]||c[1]==='GET')).toBe(true);
+ const dialog=await open();expect(within(within(dialog).getByRole('list',{name:'Страницы и объекты'})).getAllByRole('link').length).toBeLessThanOrEqual(10);expect(within(dialog).getByRole('link',{name:'Настройки'})).toBeTruthy();const input=within(dialog).getByRole('textbox');fireEvent.change(input,{target:{value:'несуществующийзапрос'}});await within(dialog).findByRole('heading',{name:'Ничего не найдено'});fireEvent.click(within(dialog).getByRole('button',{name:'Очистить поиск: Товар, артикул, штрихкод или задача'}));expect(input).toHaveProperty('value','');expect(document.activeElement).toBe(input);await waitFor(()=>expect(within(dialog).queryByRole('heading',{name:'Ничего не найдено'})).toBeNull());expect(vi.mocked(api).mock.calls.every(c=>!c[1]||c[1]==='GET')).toBe(true);
 });
 it('supports multiple words in section lookup and hides inaccessible notifications and settings',async()=>{
  me={...me,permissions:['tasks.read','catalog.read']};const dialog=await open();expect(screen.queryByRole('button',{name:'Уведомления'})).toBeNull();expect(within(dialog).queryByRole('link',{name:'Настройки'})).toBeNull();fireEvent.change(within(dialog).getByRole('textbox'),{target:{value:'пИщЕвАя инфор'}});await within(dialog).findByRole('link',{name:'Пищевая информация'});expect(within(dialog).queryByRole('link',{name:'Расходы'})).toBeNull();
@@ -21,4 +21,20 @@ it('shows an actionable notification empty state',async()=>{
 it('retries a failed global search without closing or clearing the query',async()=>{
  let failed=true;vi.mocked(api).mockImplementation(async path=>{if(path==='/me')return me;if(path.startsWith('/v2/search')&&failed)throw Object.assign(new Error('Поиск недоступен'),{status:503});return {items:[]}});
  const dialog=await open(),input=within(dialog).getByRole('textbox');fireEvent.change(input,{target:{value:'запросбезрезультатов'}});await within(dialog).findByText('Поиск недоступен',{}, {timeout:3500});failed=false;fireEvent.click(within(dialog).getByRole('button',{name:'Повторить'}));await within(dialog).findByRole('heading',{name:'Ничего не найдено'});expect(input).toHaveProperty('value','запросбезрезультатов');
+});
+
+it('includes service tools in the same search and translates server result kinds',async()=>{
+ vi.mocked(api).mockImplementation(async path=>path==='/me'?me:{items:[{id:'sku-a',kind:'product',title:'Гранола',href:'/products/sku-a'},{id:'task-a',kind:'task',title:'Проверить гранолу',href:'/tasks/task-a'}]});
+ const dialog=await open();fireEvent.change(within(dialog).getByRole('textbox'),{target:{value:'источники'}});
+ expect(within(dialog).getByRole('link',{name:/Источники полей карточки/})).toBeTruthy();
+ await within(dialog).findByText('Товар');expect(within(dialog).getByText('Задача')).toBeTruthy();expect(within(dialog).queryByText('product')).toBeNull();
+});
+it('opens global search with Ctrl K and shows the small demo badge',async()=>{
+ me={...me,demo:true};render(<AppShell><h1>Экран</h1></AppShell>);await screen.findByText('Демо');expect(screen.queryByText(/Демо-пространство/)).toBeNull();
+ fireEvent.keyDown(window,{ctrlKey:true,key:'k'});expect(screen.getByRole('dialog',{name:'Поиск по рабочему пространству'})).toBeTruthy();
+});
+
+it('keeps the calendar in mobile shortcuts and marks only one destination',async()=>{
+ render(<AppShell><h1>Экран</h1></AppShell>);const nav=await screen.findByRole('navigation',{name:'Мобильная навигация'});
+ expect(within(nav).getByRole('link',{name:'Календарь'}).getAttribute('href')).toBe('/tasks/calendar');expect(within(nav).queryByRole('button',{name:'Поиск'})).toBeNull();expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
 });

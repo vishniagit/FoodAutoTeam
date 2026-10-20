@@ -17,21 +17,17 @@ export function WorkspaceSidebar({path,permissions,entries,appearance='sidebar',
  return <ul className={styles.menu} data-ui="workspace-sidebar" data-appearance={appearance}>{entries.map(item=>{
   const space=workspaceNavigation(item.href,permissions,undefined,roles);if(!space)return null;
   const active=space.id===current?.id,open=expanded===space.id,Icon=icons[space.id as keyof typeof icons],id='workspace-'+appearance+'-'+space.id;
-  return <li key={space.id} data-workspace={space.id}><div className={styles.rootRow} data-active={active}>
-   <Link className={'fat-nav-link '+styles.rootLink} href={workspaceHref(item.href,path,params)} aria-current={active?'location':undefined} onClick={onNavigate}>{Icon&&<Icon size={19} aria-hidden="true"/>}<span>{item.label}</span></Link>
-   <button className={styles.toggle} type="button" aria-label={'Подменю: '+item.label} aria-expanded={open} aria-controls={id} onClick={()=>setExpanded(open?null:space.id)}><ChevronDown size={15} aria-hidden="true"/></button>
-  </div>{open&&<SpaceGroups key={space.id} id={id} space={active&&current?current:space} current={active?current:null} path={path} href={target=>workspaceHref(target,path,params)} onNavigate={onNavigate}/>}</li>;
+  return <li key={space.id} data-workspace={space.id}><button className={styles.rootRow} data-active={active} type="button" aria-label={'Подменю: '+item.label} aria-expanded={open} aria-controls={id} onClick={()=>setExpanded(open?null:space.id)}>{Icon&&<Icon size={19} aria-hidden="true"/>}<span>{item.label}</span><ChevronDown size={15} aria-hidden="true"/></button>
+   {open&&<SpaceGroups id={id} space={active&&current?current:space} current={active?current:null} path={path} href={target=>workspaceHref(target,path,params)} onNavigate={onNavigate}/>}</li>;
  })}</ul>;
 }
 function SpaceGroups({id,space,current,path,href,onNavigate}:{id:string;space:Navigation;current:Navigation|null;path:string;href:(target:string)=>string;onNavigate?:()=>void}){
- const [expanded,setExpanded]=useState(current?.group.id??space.groups[0].id);
  return <ul id={id} className={styles.groups} aria-label={'Подменю: '+space.label}>{space.groups.map(group=>{
-  const open=expanded===group.id,active=group.id===current?.group.id,pagesId=id+'-'+group.id;
-  return <li key={group.id}><button type="button" className={styles.group} data-active={active} aria-expanded={open} aria-controls={pagesId} onClick={()=>setExpanded(open?'':group.id)}><span>{group.label}</span><span className={styles.count} aria-hidden="true">{group.items.length}</span><ChevronDown size={12} aria-hidden="true"/></button>
-   {open&&<ul id={pagesId} className={styles.pages} aria-label={space.label+': '+group.label}>{group.items.map(item=><li key={item.href}><PageLink href={href(item.href)} path={path} label={item.label} active={item.href===current?.active} onNavigate={onNavigate}/></li>)}</ul>}
-  </li>;
+  const items=group.items.filter(item=>!['/tasks?scope=mine','/tasks/calendar'].includes(item.href));
+  return items.length?<li key={group.id}>{space.groups.length>1&&<p className={styles.group}>{group.label}</p>}<ul className={styles.pages} aria-label={space.label+': '+group.label}>{items.map(item=><li key={item.href}><PageLink href={href(item.href)} path={path} label={item.label} active={item.href===current?.active} onNavigate={onNavigate}/></li>)}</ul></li>:null;
  })}</ul>;
 }
+
 function PageLink({href,path,label,active,onNavigate}:{href:string;path:string;label:string;active:boolean;onNavigate?:()=>void}){
  const ref=useRef<HTMLAnchorElement>(null);
  useEffect(()=>{

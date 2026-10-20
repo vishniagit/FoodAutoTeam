@@ -1,4 +1,4 @@
-import {fireEvent,render,screen,within} from '@testing-library/react';
+import {fireEvent,render,screen} from '@testing-library/react';
 import {describe,expect,it,vi} from 'vitest';
 import {retainedTools,retainedAllowed,toolByPath,toolTarget} from '../lib/retainedTools';
 import {workspaceNavigation} from '../lib/workspaceNavigation';
@@ -23,11 +23,14 @@ describe('retained tool entry points',()=>{
   const test=(id:string,permissions:string[],roles=['buyer'])=>retainedAllowed(retainedTools.find(t=>t.id===id)!,{roles,permissions});
   expect(test('access-policies',['team.write'])).toBe(false);expect(test('access-policies',['team.write'],['admin'])).toBe(true);expect(test('pii-lifecycle',['crm.read'])).toBe(true);expect(test('order-payments',['finance.read'])).toBe(true);expect(toolTarget('order-payments')).toBe('/tools/order-payments');expect(toolTarget('supplier-sku-conditions')).toBe('/tools/supplier-sku-conditions');expect(toolTarget('sales')).toBe('/tools/sales');expect(test('supplier-sku-conditions',['catalog.read'])).toBe(false);expect(test('supplier-sku-conditions',['catalog.read','procurement.read'])).toBe(true);
  });
- it('searches the directory by module and name and restores an empty filter',async()=>{
-  render(<ToolDirectory user={user}/>);fireEvent.click(screen.getByRole('button',{name:'Инструменты'}));const dialog=screen.getByRole('dialog');fireEvent.change(within(dialog).getByRole('textbox',{name:'Поиск инструмента'}),{target:{value:'товары источники'}});expect(within(dialog).getByRole('link',{name:/Источники полей карточки/}).getAttribute('href')).toBe('/tools/core-field-provenance');fireEvent.change(within(dialog).getByRole('textbox',{name:'Поиск инструмента'}),{target:{value:'Ничеготакогонет'}});expect(within(dialog).getByRole('heading',{name:'Инструменты не найдены'})).toBeTruthy();fireEvent.click(within(dialog).getByRole('button',{name:'Сбросить фильтры'}));expect(within(dialog).getAllByRole('link').length).toBeGreaterThan(30);
+ it('searches inline tools by module and name, with a compact initial list',()=>{
+  const {rerender}=render(<ToolDirectory user={user}/>);expect(screen.getAllByRole('link').length).toBeLessThanOrEqual(6);
+  fireEvent.click(screen.getByRole('button',{name:/Все инструменты/}));expect(screen.getAllByRole('link').length).toBeGreaterThan(30);
+  rerender(<ToolDirectory user={user} query="товары источники"/>);expect(screen.getByRole('link',{name:/Источники полей карточки/}).getAttribute('href')).toBe('/tools/core-field-provenance');
+  rerender(<ToolDirectory user={user} query="Ничеготакогонет"/>);expect(screen.queryByRole('link')).toBeNull();
  });
- it('does not show role-inaccessible tools',()=>{
-  render(<ToolDirectory user={{...user,permissions:['tasks.read']}}/>);fireEvent.click(screen.getByRole('button',{name:'Инструменты'}));const dialog=screen.getByRole('dialog');expect(within(dialog).queryByRole('link',{name:/Бюджеты AI/})).toBeNull();expect(within(dialog).getByRole('link',{name:/История переходов задач/})).toBeTruthy();
+ it('does not show role-inaccessible tools and closes search on navigation',()=>{
+  const close=vi.fn();render(<ToolDirectory user={{...user,permissions:['tasks.read']}} onNavigate={close}/>);expect(screen.queryByRole('link',{name:/Бюджеты AI/})).toBeNull();fireEvent.click(screen.getByRole('link',{name:/История переходов задач/}));expect(close).toHaveBeenCalledOnce();
  });
  it('denies a tool before loading its original implementation',()=>{
   render(<RetainedTool id="finance-mapping"/>);expect(screen.getByRole('heading',{name:'Недостаточно прав доступа'})).toBeTruthy();expect(screen.queryByText('Сохранённый инструмент')).toBeNull();

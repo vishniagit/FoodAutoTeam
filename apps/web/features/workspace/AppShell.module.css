@@ -1,0 +1,37 @@
+.shell.shell[data-ui=app-shell]{--shell-sidebar:248px;grid-template-columns:var(--shell-sidebar) minmax(0,1fr)}
+.shell.shell[data-ui=app-shell] :global(.fat-sidebar){width:var(--shell-sidebar);background:var(--ds-surface);padding:20px 14px 12px}
+.shell.shell[data-ui=app-shell] :global(.fat-sidebar-scroll){padding-top:8px;display:grid;gap:16px;align-content:start}
+.shell.shell[data-ui=app-shell] :global(.fat-workspace-label){padding:16px 8px;margin:8px 0 0;gap:10px}
+.shell.shell[data-ui=app-shell] :global(.fat-workspace-label)>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.shell.shell[data-ui=app-shell] :global(.fat-workspace-label) strong{font-size:12px;line-height:1.45}.demo{display:inline-flex;padding:2px 6px;border-radius:6px;background:var(--ds-brand-soft);color:var(--ds-brand);font-size:12px}
+.shell.shell[data-ui=app-shell] :global(.fat-topbar){height:56px;min-height:56px;padding:8px 24px;display:flex;gap:16px;border-bottom:1px solid var(--ds-border);background:var(--ds-surface)}
+.search{display:flex;align-items:center;gap:10px;flex:1;max-width:620px;min-width:0;min-height:36px;padding:6px 12px;border:1px solid var(--ds-border);border-radius:10px;background:var(--ds-canvas);color:var(--ds-muted);text-align:left;cursor:pointer;font-size:14px}.search>span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.search svg{flex:none}.search kbd{font:inherit;font-size:12px;padding:2px 5px;border:1px solid var(--ds-border);border-radius:6px;background:var(--ds-surface)}
+.shell.shell[data-ui=app-shell] :global(.fat-topbar)>nav{margin-left:auto;width:auto;flex:none;display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:8px}
+.mobileBrand,.section{display:none}.shell.shell[data-ui=app-shell] :global(.fat-content){padding:12px 24px 40px}
+.shell.shell[data-ui=app-shell] [data-ui=page-header]{align-items:flex-start;gap:16px}.shell [data-ui=page-header]>div:first-child{min-width:0}.shell [data-ui=page-actions]{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.shell :global(.fat-button)[href='/sales/prices']:has(+[data-ui=page-header]){display:none}
+.more{display:grid;gap:16px}.more nav{display:grid;gap:4px}
+@media(max-width:800px){
+ .shell.shell[data-ui=app-shell]{grid-template-columns:minmax(0,1fr)}
+ .shell.shell[data-ui=app-shell] :global(.fat-topbar){height:56px;min-height:56px;padding:8px 12px;gap:10px}
+ .shell.shell .mobileBrand{display:grid;place-items:center;flex:none;color:var(--ds-brand)}.shell.shell .section{display:block;flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;font-weight:600}
+ .search{flex:none;width:36px;height:36px;padding:8px;border:0;background:transparent}.search>span,.search kbd{display:none}
+ .shell.shell .create,.shell.shell :global(.fat-profile){display:none}
+ .shell.shell[data-ui=app-shell] :global(.fat-topbar)>nav{margin:0;gap:0}.shell.shell[data-ui=app-shell] :global(.fat-topbar)>nav button{min-width:36px;width:36px;padding:8px}
+ .shell.shell[data-ui=app-shell] :global(.fat-content){padding:12px 12px calc(156px + env(safe-area-inset-bottom,0px))}
+ .shell.shell [data-ui=quick-add]{bottom:calc(84px + env(safe-area-inset-bottom,0px));right:16px}
+ .shell.shell[data-ui=app-shell] [data-ui=page-header]{gap:8px}.shell [data-ui=page-actions]{gap:6px}
+}
+
+/* The light navigation surface must override the older dark sidebar palette. */
+.shell.shell[data-ui=app-shell] :global(.fat-sidebar){--fat-text:var(--ds-text);--fat-muted:var(--ds-muted);--fat-border:var(--ds-border);--fat-primary:var(--ds-brand);border-right:1px solid var(--ds-border);color:var(--ds-text)}
+.shell.shell[data-ui=app-shell] :global(.fat-workspace-label){background:var(--ds-surface-soft);border-color:var(--ds-border)}
+.shell.shell[data-ui=app-shell] :global(.fat-workspace-label) strong{color:var(--ds-text)}
+.shell.shell[data-ui=app-shell] :global(.fat-workspace-avatar){background:var(--ds-brand-soft);color:var(--ds-brand)}
+.shell.shell[data-ui=app-shell] :global(.fat-sidebar) nav a{color:var(--ds-muted)}
+.shell.shell[data-ui=app-shell] :global(.fat-sidebar) nav a:hover{background:var(--ds-surface-soft);color:var(--ds-text)}
+.shell.shell[data-ui=app-shell] :global(.fat-sidebar) nav a[aria-current=page]{background:var(--ds-brand-soft);color:var(--ds-brand);box-shadow:none}
+.shell.shell[data-ui=app-shell] :global(.fat-sidebar) small{color:var(--ds-brand)}
+.shell.shell[data-ui=app-shell] :global(.fat-sidebar) footer button{color:var(--ds-muted);border-color:transparent;background:transparent}
+
+.shell.shell[data-ui=app-shell] :global(.fat-sidebar)>nav{flex:none;display:grid;gap:4px}

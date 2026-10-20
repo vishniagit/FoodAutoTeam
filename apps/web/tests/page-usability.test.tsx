@@ -6,7 +6,7 @@ import {fireEvent,render,screen,within} from '@testing-library/react';
 import {getPageGuide,pageBreadcrumbs} from '../lib/pageGuides';
 import {activeTab,Tabs} from '../ui/Tabs';
 import {SearchInput} from '../ui/SearchInput';
-import {PageTools} from '../ui/PageTools';
+import {PageTools,PageOptions} from '../ui/PageTools';
 
 function pageFiles(dir:string):string[]{return readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?pageFiles(path.join(dir,entry.name)):entry.name==='page.tsx'?[path.join(dir,entry.name)]:[]);}
 describe('page context and navigation',()=>{
@@ -38,15 +38,20 @@ describe('page context and navigation',()=>{
   expect(screen.getByRole('link',{name:'Выплаты'}).getAttribute('aria-current')).toBe('page');
   expect(screen.getByRole('link',{name:'Прибыль'}).getAttribute('aria-current')).toBeNull();
  });
+ it('keeps breadcrumbs separate from page actions and provides a permitted back link',()=>{
+  render(<PageTools path="/sales/prices/index" permissions={['sales.read']}/>);
+  expect(screen.queryByText('Как работать')).toBeNull();expect(screen.queryByText('Вид')).toBeNull();
+  expect(within(screen.getByRole('navigation',{name:'Назад к разделу'})).getByRole('link').getAttribute('href')).toBe('/sales/prices');
+ });
  it('dismisses open page menus outside the toolbar and when navigating',()=>{
   const props={permissions:['finance.read'],compact:false,onCompact:vi.fn()};
-  const {container,rerender}=render(<PageTools {...props} path="/finance"/>);
+  const {container,rerender}=render(<PageOptions {...props} path="/finance"/>);
   const menu=container.querySelector('details')!;menu.open=true;
   fireEvent.pointerDown(document.body);expect(menu.open).toBe(false);
-  menu.open=true;rerender(<PageTools {...props} path="/finance/expenses"/>);expect(menu.open).toBe(false);
+  menu.open=true;rerender(<PageOptions {...props} path="/finance/expenses"/>);expect(menu.open).toBe(false);
  });
  it('shows instructions for the current page and permits changing only presentation',()=>{
-  const change=vi.fn();render(<PageTools path="/finance/expenses" permissions={['finance.read']} compact={false} onCompact={change}/>);
+  const change=vi.fn();render(<PageOptions path="/finance/expenses" compact={false} onCompact={change}/>);
   expect(screen.getByText('После явного отказа исправьте данные; при неизвестном результате повторяется тот же документ',{exact:true})).toBeTruthy();
   const options=screen.getByRole('group',{name:'Плотность интерфейса',hidden:true});
   fireEvent.click(within(options).getByRole('button',{name:/Компактный/,hidden:true}));expect(change).toHaveBeenCalledWith(true);
