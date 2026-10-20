@@ -77,7 +77,7 @@ function ReportWorkspace(){const user=useSession(),client=useQueryClient();const
    {sync.error&&<ErrorState error={sync.error}/>}</div>}
   {source?.next_retry_at&&<p className="fat-muted">{NAMES[source.provider]} просит подождать до {when(source.next_retry_at)} — после этого загрузку можно повторить.</p>}
   {report?<>
-   {report.daily.length>1&&<section data-ui="panel" className={styles.days} aria-label="По дням"><h2>По дням · {NAMES[source.provider]}</h2><ol>{report.daily.map(x=>{const v=Number(x.net_amount);return <li key={x.day} title={`${day(x.day)}: ${rub(v)}`}>
+   {report.daily.length>1&&<section data-ui="panel" className={styles.days} aria-label="По дням"><h2>По дням · {NAMES[source.provider]}</h2><ol tabIndex={0} aria-label={`Дневные продажи · ${NAMES[source.provider]}`}>{report.daily.map(x=>{const v=Number(x.net_amount);return <li key={x.day} title={`${day(x.day)}: ${rub(v)}`}>
     <span className={styles.barBox}><span className={v<0?styles.neg:styles.pos} style={{height:Math.max(2,Math.round(Math.abs(v)*100/peak))+'%'}}/></span><small>{new Date(x.day+'T12:00:00').getDate()}</small></li>;})}</ol>
     <p className="fat-muted">Высота — продажи за вычетом возвратов за день. Наведите на столбик, чтобы увидеть сумму.</p></section>}
    <section className={styles.products}><div className={styles.tableHead}><h2>Товары · {NAMES[source.provider]} · {report.products.length}</h2>
