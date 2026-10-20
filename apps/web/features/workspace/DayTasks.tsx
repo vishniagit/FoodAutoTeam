@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import Link from 'next/link';
 import {AlarmClock,ArrowUpRight,CheckCheck,Plus,Zap,CalendarDays} from 'lucide-react';
-import {Badge,CollapsiblePanel,ExpandableList} from '../../ui';
+import {Badge,CollapsiblePanel,ExpandableList,ErrorState} from '../../ui';
 import {timestamp} from '../../lib/format';
 import {SearchInput} from '../../ui/SearchInput';
 import styles from './DayTasks.module.css';
@@ -18,4 +18,11 @@ export function DayTasks({title,items,storageKey,canCreate=false,signals=false}:
   {shown.length?<ExpandableList className={styles.list}>{shown.map(t=><li key={t.id} data-overdue={Date.parse(t.due_at)<now}><Link href={'/tasks/'+t.id} className={styles.task}><span className={styles.taskIcon}>{signals?<Zap size={17} aria-hidden="true"/>:<ArrowUpRight size={17} aria-hidden="true"/>}</span><span className={styles.body}><strong>{t.title}</strong><small className={styles.due} data-overdue={Date.parse(t.due_at)<now}><CalendarDays size={12} aria-hidden="true"/>{timestamp(t.due_at)}</small><Badge tone={t.status==='waiting'?'warning':'neutral'}>{t.status==='in_progress'?'В работе':t.status==='waiting'?'На согласовании':'Открыта'}</Badge></span></Link></li>)}</ExpandableList>:<div className={styles.empty}><span className={styles.emptyIcon}><CheckCheck size={23} aria-hidden="true"/></span><strong>{search?'Ничего не найдено':urgentOnly&&items.length?'Срочных задач нет':signals?'Сигналов сейчас нет':'Очередь свободна'}</strong><p>{search?'Попробуйте другое название или очистите поиск.':urgentOnly&&items.length?'Остальные задачи можно посмотреть и спланировать заранее.':signals?'Здесь появятся задачи, когда автоматические правила обнаружат отклонения.':canCreate?'Добавьте следующий шаг для себя или команды — со сроком и ответственным.':'Новых задач для вас сейчас нет. Посмотрите общую очередь, чтобы спланировать работу.'}</p>{search&&<button className="fat-button fat-button-secondary" onClick={()=>setSearch('')}>Очистить поиск</button>}{urgentOnly&&items.length>0&&<button className="fat-button fat-button-secondary" onClick={()=>setUrgentOnly(false)}>Показать остальные задачи</button>}</div>}
   <div className={styles.footer}><Link className="fat-button fat-button-secondary" href={signals?"/tasks?scope=team&view=open":"/tasks?scope=mine&view=open"}>Открыть доску задач <ArrowUpRight size={15} aria-hidden="true"/></Link>{canCreate&&!signals&&<Link className="fat-button fat-button-secondary" href="/tasks?create=1"><Plus size={15} aria-hidden="true"/>Создать задачу</Link>}</div>
  </CollapsiblePanel>;
+}
+
+/** The home queue is always the authenticated person's five nearest tasks. */
+export function NearestTasks({items,total,pending,error,retry,canCreate}:{items:DayTask[];total?:number;pending:boolean;error:Error|null;retry:()=>void;canCreate:boolean}){
+ return <section className={styles.nearest} aria-labelledby="today-tasks" data-ui="today-tasks"><div className={styles.nearestHead}><h2 id="today-tasks">Мои задачи{total!==undefined&&<span> · {total}</span>}</h2><Link className="fat-link" href="/tasks?scope=mine">Все задачи</Link></div>
+  {pending?<p role="status">Загружаем ваши задачи…</p>:error?<ErrorState error={error} retry={retry}/>:items.length?<ul className={styles.nearestList}>{items.slice(0,5).map(task=><li key={task.id}><Link href={'/tasks/'+task.id}><span>{task.title}</span><time dateTime={task.due_at}>{timestamp(task.due_at)}</time><ArrowUpRight size={16} aria-hidden="true"/></Link></li>)}</ul>:<div className={styles.nearestEmpty}><CheckCheck size={20} aria-hidden="true"/><p>У вас нет назначенных открытых задач.</p>{canCreate&&<Link className="fat-link" href="/tasks?scope=mine&create=1">Создать задачу</Link>}</div>}
+ </section>;
 }

@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import {fireEvent,render,screen} from '@testing-library/react';
-import {DayTasks} from '../features/workspace/DayTasks';
+import {DayTasks,NearestTasks} from '../features/workspace/DayTasks';
 it('filters tasks due by the end of today and returns to the full queue',()=>{
  const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);const later=new Date();later.setDate(later.getDate()+7);
  render(<DayTasks title="Мои задачи" storageKey="test:day:filter" items={[{id:'a',title:'Срочная проверка',due_at:yesterday.toISOString(),status:'in_progress',source:'manual'},{id:'b',title:'План на неделю',due_at:later.toISOString(),status:'open',source:'manual'}]}/>);
@@ -18,4 +18,16 @@ it('searches personal task cards immediately and restores them after clearing',(
  fireEvent.change(screen.getByLabelText('Поиск: Мои задачи'),{target:{value:'упаковку'}});expect(screen.getByText('Проверить новую упаковку')).toBeTruthy();expect(screen.queryByText('Запросить цену поставщика')).toBeNull();
  fireEvent.change(screen.getByLabelText('Поиск: Мои задачи'),{target:{value:'нет совпадений'}});expect(screen.getByText('Ничего не найдено')).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Очистить поиск'}));expect(screen.getByText('Запросить цену поставщика')).toBeTruthy();
+});
+it('limits Today to five tasks and keeps its full queue link',()=>{
+ const items=Array.from({length:6},(_,index)=>({id:String(index),title:'Личная задача '+index,due_at:'2099-01-01T12:00:00Z',status:'open',source:'manual'}));
+ render(<NearestTasks items={items} total={6} pending={false} error={null} retry={()=>{}} canCreate/>);
+ expect(screen.getAllByRole('listitem')).toHaveLength(5);
+ expect(screen.queryByText('Личная задача 5')).toBeNull();
+ expect(screen.getByRole('link',{name:'Все задачи'}).getAttribute('href')).toBe('/tasks?scope=mine');
+});
+it('does not disguise a failed personal queue as an empty queue',()=>{
+ render(<NearestTasks items={[]} pending={false} error={new Error('Не удалось прочитать задачи')} retry={()=>{}} canCreate/>);
+ expect(screen.getByText('Не удалось прочитать задачи')).toBeTruthy();
+ expect(screen.queryByText('У вас нет назначенных открытых задач.')).toBeNull();
 });
