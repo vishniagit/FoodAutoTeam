@@ -313,3 +313,5 @@ API в этих выпусках не перезапускался (работа
 | 2026-10-20 04:22 UTC | `eHvaNgAEifJa4roGZ6uvL` | `b7c85fd3abc86e77349b9cd7e0d246991d073c7a` | `release-before-20261020-k1` | без перезапуска | опубликован |
 | 2026-10-20 07:54 UTC | `hRnDxwzI5AqrE_hIv2PP_` | `77d7a192763ebbfe9063ec8dbf486196bca01572` | `release-before-20261020-ux-complete` | без перезапуска | опубликован |
 | 2026-10-20 08:07 UTC | `c2CsuY2RAO5yG8-QMGR9i` | `23accc3edd6e426f846e1f97a59228a8c1b7e6bf` | `release-before-20261020-ux-today-labels` | без перезапуска | опубликован |
+| 2026-10-20 23:12 UTC | `U3wN1wJ7ShZAZBkyrEL66` | `fdcee34cb4d217004ea51be0fb95588d885178be` | `release-before-20261020-three-final` | перезапущены | опубликован |
+| 2026-10-20 23:20 UTC | `U3wN1wJ7ShZAZBkyrEL66` | `31368788bcef6fa6d69e255a28372bdf19ced9c5` | `release-before-20261020-orders-current` | перезапущены | опубликован |
