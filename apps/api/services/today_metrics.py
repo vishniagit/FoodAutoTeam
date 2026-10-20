@@ -35,7 +35,11 @@ def orders(db, tenant, accounts, jobs, since, until):
             Fact.tenant_id == tenant, Fact.kind == 'orders', Fact.category == 'ordered', Fact.day >= before, Fact.day <= until)):
         if account in accounts: values[day] += quantity or 0
     def known(day):
-        return bool(accounts) and all(coverage([j for j in jobs if j.account_id == a and j.kind == 'orders'], day, day) for a in accounts)
+        # A capture made during the day cannot certify that whole day, even
+        # when the requested window includes it. Recheck it after midnight.
+        closed = datetime.combine(day+timedelta(days=1), time.min, MOSCOW)
+        return bool(accounts) and all(coverage([j for j in jobs if j.account_id == a and j.kind == 'orders'
+            and instant(j.updated_at) >= closed], day, day) for a in accounts)
     def total(start, end):
         complete = all(known(day) for day in days(start, end))
         return sum(values[day] for day in days(start, end)) if complete else None

@@ -50,6 +50,21 @@ def test_missing_orders_are_unknown_and_a_future_period_is_rejected(client):
     assert client.get('/v2/me/metrics?until=0001-01-01').status_code==422
 
 
+def test_capture_during_a_day_does_not_certify_the_complete_order_day(client):
+    a,b,_,_=sources()
+    with Session(app.state.engine) as db:
+        for account in [a,b]:job(db,account,'orders',at=datetime(2026,10,18,12,tzinfo=connector.MOSCOW))
+        db.commit()
+    login(client)
+    data=client.get('/v2/me/metrics',params={'until':str(END)}).json()['orders']
+    assert not data['complete'] and data['value'] is None and data['daily'][-1]['value'] is None
+    assert data['daily'][-2]['value']==0
+    with Session(app.state.engine) as db:
+        db.execute(update(Job).where(Job.kind=='orders').values(updated_at=datetime(2026,10,19,0,tzinfo=connector.MOSCOW)));db.commit()
+    data=client.get('/v2/me/metrics',params={'until':str(END)}).json()['orders']
+    assert data['complete'] and data['value']==0 and data['daily'][-1]['value']==0
+
+
 def test_wb_cancellation_corrects_same_order_without_duplicate_and_ozon_counts_quantities(client):
     a,b,_,_=sources()
     with Session(app.state.engine) as db:
@@ -77,12 +92,27 @@ def test_order_transport_follows_wb_cursor_and_both_ozon_schemas():
     first=asyncio.run(connector.fetch('wb',START,END,{},source));assert first[2] is False
     last=asyncio.run(connector.fetch('wb',START,END,first[1],source));assert last[2] is True
     assert source.calls[1][1]['dateFrom']==str(END)+'T10:00:00'
-    source=Source([{'result':[{'posting_number':'fbo'}]},{'result':[]},{'result':{'postings':[{'posting_number':'fbs'}],'has_next':False}}])
+    source=Source([{'postings':[{'posting_number':'fbo'}],'cursor':'opaque-next','has_next':True},{'postings':[],'cursor':'','has_next':False},{'postings':[{'posting_number':'fbs'}],'cursor':'','has_next':False}])
     first=asyncio.run(connector.fetch('ozon',START,END,{},source));second=asyncio.run(connector.fetch('ozon',START,END,first[1],source));last=asyncio.run(connector.fetch('ozon',START,END,second[1],source))
     assert first[0][0]['_schema']=='fbo' and not first[2] and second[1]['schema']=='fbs' and last[0][0]['_schema']=='fbs' and last[2]
     assert source.calls[0][1]['filter']['since'].endswith('21:00:00Z')
+    assert [method.path for method,_ in source.calls]==['/v3/posting/fbo/list','/v3/posting/fbo/list','/v4/posting/fbs/list']
+    assert source.calls[1][1]['cursor']=='opaque-next' and source.calls[2][1]['cursor']==''
+    assert all(body['limit']==100 and body['sort_dir']=='asc' and 'offset' not in body and 'status' not in body['filter'] for _,body in source.calls)
     assert all(not method.write for method,_ in source.calls)
     with pytest.raises(ResponseError): asyncio.run(connector.fetch('ozon',START,END,{},Source([{'result':{}}])))
+
+
+@pytest.mark.parametrize('payload',[
+    {'postings':[],'cursor':'next','has_next':True},
+    {'postings':[{}],'cursor':'same','has_next':True},
+    {'postings':[{}],'cursor':'','has_next':True},
+    {'postings':[{}],'cursor':'next'},
+    {'postings':[{}],'cursor':'next','has_next':'false'},
+])
+def test_ozon_order_cursor_does_not_claim_complete_for_invalid_pages(payload):
+    with pytest.raises(ResponseError):
+        asyncio.run(connector.fetch('ozon',START,END,{'schema':'fbs','cursor':'same'},Source([payload])))
 
 
 def test_daily_finance_uses_actual_days_and_keeps_missing_cost_unknown(client):
