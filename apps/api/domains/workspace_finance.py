@@ -1,0 +1,156 @@
+"""Financial workspace routes, preserving the established /v2 wire contracts.
+
+Included by workspace_v2.router; legacy ledger, OPEX and payment command routers
+keep their existing ownership. This module only isolates the financial workspace.
+"""
+
+from datetime import date
+from decimal import Decimal
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from ..models import SKU
+from ..security import db_session, require, permissions
+from ..services import workspace_v2 as read
+from ..services.operations import claim
+from ..services.audit import log
+from ..services.report_cache import cached
+from ..services.payout_register_v2 import Received as PayoutReceived
+
+router = APIRouter()
+
+
+@router.get("/products/costs")
+def products_costs(user=Depends(require("finance.read")), db=Depends(db_session)):
+    """Unit cost of every working product, those that sell and have none first."""
+    from ..services import costs_v2
+
+    return costs_v2.listing(db, user)
+
+
+class CostLine(BaseModel):
+    id: str = Field(max_length=64)
+    version: int = Field(ge=1)
+    cost: Decimal = Field(gt=0, le=10000000, max_digits=18, decimal_places=2)
+
+
+class CostsInput(BaseModel):
+    items: list[CostLine] = Field(min_length=1, max_length=1000)
+
+
+@router.post("/products/costs")
+def products_costs_save(
+    body: CostsInput, user=Depends(require("finance.read")), db=Depends(db_session)
+):
+    from ..services import costs_v2
+
+    result = costs_v2.save(db, user, body.items)
+    db.commit()
+    return result
+
+
+@router.get("/finance/overview")
+def finance_overview(
+    since: date | None = None,
+    until: date | None = None,
+    user=Depends(require("finance.read")),
+    db=Depends(db_session),
+):
+    from ..services import money_v2
+
+    start, end = read.period(since, until)
+    return money_v2.finance(db, user, start, end)
+
+
+class CostEdit(BaseModel):
+    version: int = Field(ge=1)
+    cost: Decimal = Field(gt=0, le=10000000, max_digits=18, decimal_places=2)
+
+
+@router.patch("/products/{sku_id}/cost")
+def edit_cost(
+    sku_id: str,
+    body: CostEdit,
+    user=Depends(require("finance.read")),
+    db=Depends(db_session),
+):
+    from .catalog import invalidate_approvals
+
+    if "catalog.write" not in permissions(user) and "finance" not in user["roles"]:
+        raise HTTPException(403, "Нет права менять себестоимость")
+    sku = db.scalar(
+        select(SKU)
+        .where(SKU.tenant_id == user["tenant_id"], SKU.id == sku_id)
+        .with_for_update()
+    )
+    if not sku:
+        raise HTTPException(404, "Товар не найден")
+    if sku.version != body.version:
+        raise HTTPException(409, "Карточка изменилась. Обновите данные")
+    if sku.cost != body.cost:
+        before = sku.cost
+        claim(db, sku, body.version)
+        sku.cost = body.cost
+        invalidate_approvals(db, sku, user)
+        log(
+            db,
+            user,
+            "catalog.cost_updated",
+            {"id": sku.id, "before": str(before), "after": str(body.cost)},
+        )
+    db.commit()
+    return {"id": sku.id, "version": sku.version, "cost": str(sku.cost)}
+
+
+@router.get("/finance/supplier-payments")
+def finance_supplier_payments(
+    order_id: str | None = Query(None, max_length=100),
+    offset: int = Query(0, ge=0, le=100000),
+    limit: int = Query(100, ge=1, le=100),
+    user=Depends(require("tasks.read")),
+    db=Depends(db_session),
+):
+    """Payment schedules of approved supplier orders: paid, due and late."""
+    from ..services import supplier_payments_v2
+
+    return supplier_payments_v2.listing(db, user, order_id, offset, limit)
+
+
+@router.get("/finance/ozon-fees")
+def finance_ozon_fees(user=Depends(require("finance.read")), db=Depends(db_session)):
+    from ..services import ozon_fees_v2
+
+    return cached(db, user, "ozon-fees", lambda: ozon_fees_v2.report(db, user))
+
+
+@router.get("/finance/payouts/register")
+def finance_payout_register(
+    user=Depends(require("finance.read")), db=Depends(db_session)
+):
+    """Closed payout periods with what arrived in the bank and how it was reconciled."""
+    from ..services import payout_register_v2
+
+    return payout_register_v2.listing(db, user)
+
+
+@router.post("/finance/payouts/{provider}/{since}/received")
+def finance_payout_received(
+    provider: str,
+    since: str,
+    body: "PayoutReceived",
+    user=Depends(require("finance.read")),
+    db=Depends(db_session),
+):
+    """Money for a period arrived: registered and reconciled, a difference accepted or sent to a task."""
+    from ..services import payout_register_v2
+
+    result = payout_register_v2.receive(db, user, provider, since, body)
+    db.commit()
+    return result
+
+
+@router.get("/finance/payouts")
+def finance_payouts(user=Depends(require("finance.read")), db=Depends(db_session)):
+    from ..services import payouts_v2
+
+    return payouts_v2.overview(db, user)
