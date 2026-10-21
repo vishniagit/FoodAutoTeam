@@ -6,7 +6,7 @@ import {usePathname,useRouter} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
-import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {change,Delta} from './Sales';
@@ -53,7 +53,7 @@ export function Abc({period:asked}:{period?:string}){const user=useSession(),pat
  const look=attention(d.items),pricy=hurt(d.items,prices.data?.items??[]),shown=d.items.filter(i=>(!grade||i.grade===grade)&&(!demand||i.xyz===demand)),tone={A:'#469a88',B:'#5b7fd6',C:'#b8b2c4'};
  return <>{header}<Tabs active={path} items={tabs}/>{chips}
   {!d.complete&&<p className="fat-notice">За часть дней площадки ещё не прислали продажи — классы могут сдвинуться после загрузки.</p>}
-  <div className="fat-kpis">{d.groups.map(g=><article key={g.grade} className="fat-kpi"><span>{g.grade} · {g.name}</span><strong>{number(g.products)} {g.products%10===1&&g.products%100!==11?'товар':g.products%10>=2&&g.products%10<=4&&(g.products%100<12||g.products%100>14)?'товара':'товаров'}</strong><small>{decimal(g.share)} % выручки · {money(g.revenue)}</small></article>)}</div>
+  <KpiRow items={d.groups.map(g=>({label:`${g.grade} · ${g.name}`,value:`${number(g.products)} ${g.products%10===1&&g.products%100!==11?'товар':g.products%10>=2&&g.products%10<=4&&(g.products%100<12||g.products%100>14)?'товара':'товаров'}`,note:`${decimal(g.share)} % выручки · ${money(g.revenue)}`}))}/>
   <div className="fat-split" aria-hidden="true">{d.groups.map(g=><span key={g.grade} style={{flexGrow:Number(g.share),background:tone[g.grade]}}/>)}</div>
   <section className="fat-panel"><h2>Выручка и стабильность спроса</h2>
    <p className="fat-muted">Спрос — насколько ровно товар продаётся по неделям за последние {d.weeks} недель: X — ровно (колебания до 25 %), Y — колеблется (до 50 %), Z — нерегулярно. Нажмите на число, чтобы увидеть эти товары.</p>

@@ -6,7 +6,7 @@ import {usePathname} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
-import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {change,Delta} from './Sales';
@@ -49,12 +49,12 @@ export function SalesFunnel(){const user=useSession(),path=usePathname();const [
  const t=d.totals,shown=pick(d.items,filter),flagged=d.items.filter(i=>i.flags.length);
  return <>{header}<Tabs active={path} items={tabs}/>
   {d.period&&<p className="fat-muted">Неделя {span(d.period.now)} в сравнении с {span(d.period.before)}</p>}
-  <div className="fat-kpis">
-   <article className="fat-kpi"><span>Открыли карточки</span><strong>{number(t.now.openCount)}</strong><small><Delta value={change(t.now.openCount,t.before.openCount)}/> к прошлой неделе</small></article>
-   <article className="fat-kpi"><span>Положили в корзину</span><strong>{pct(t.now.to_cart)}</strong><small>{number(t.now.cartCount)} шт. · <Trend now={t.now.to_cart} before={t.before.to_cart}/></small></article>
-   <article className="fat-kpi"><span>Заказали из корзины</span><strong>{pct(t.now.to_order)}</strong><small>{number(t.now.orderCount)} заказов · <Trend now={t.now.to_order} before={t.before.to_order}/></small></article>
-   <article className="fat-kpi"><span>Заказано на</span><strong>{money(t.now.orderSum)}</strong><small><Delta value={change(t.now.orderSum,t.before.orderSum)}/> к прошлой неделе</small></article>
-  </div>
+  <KpiRow items={[
+   {label:'Открыли карточки',value:number(t.now.openCount),note:<><Delta value={change(t.now.openCount,t.before.openCount)}/> к прошлой неделе</>},
+   {label:'Положили в корзину',value:pct(t.now.to_cart),note:<>{number(t.now.cartCount)} шт. · <Trend now={t.now.to_cart} before={t.before.to_cart}/></>},
+   {label:'Заказали из корзины',value:pct(t.now.to_order),note:<>{number(t.now.orderCount)} заказов · <Trend now={t.now.to_order} before={t.before.to_order}/></>},
+   {label:'Заказано на',value:money(t.now.orderSum),note:<><Delta value={change(t.now.orderSum,t.before.orderSum)}/> к прошлой неделе</>},
+  ]}/>
   {flagged.length>0&&<section className="fat-panel"><h2>Где теряются покупатели</h2>
    <p className="fat-muted">Среди карточек, которые открыли хотя бы {d.min_opens} раз, обычно кладут в корзину {pct(d.norm.to_cart)} открывших, а заказывают {pct(d.norm.to_order)} положивших{d.norm.ready_hours?`; заказ доходит до пункта выдачи за ${ready(d.norm.ready_hours)}`:''}. Ниже — карточки заметно хуже этого.</p>
    {(['cart','order','delivery'] as const).map(f=>{const list=flagged.filter(i=>i.flags.includes(f));return list.length>0&&<div key={f}><h3>{FLAG[f].name} · {list.length}</h3><p className="fat-muted">{FLAG[f].why}</p>

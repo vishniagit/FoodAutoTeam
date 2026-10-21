@@ -6,7 +6,7 @@ import {usePathname} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
-import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download} from '../../lib/csv';
@@ -45,8 +45,10 @@ export function SalesChannels(){const user=useSession(),path=usePathname();const
  const list=d.items.filter(i=>shown==='all'||(shown==='main'?MAIN.includes(i.status):i.status===shown));
  const NOTE:Record<string,string>={no_card:'продаётся на одной площадке, на другой карточки нет',no_stock:'на складах отстающей площадки пусто',weaker:`на другой площадке продаж в ${d.ratio} раза больше или ещё сильнее`};
  return <>{header}<Tabs active={path} items={tabs}/>
-  <div className="fat-kpis">{MAIN.map(k=><article key={k} className="fat-kpi"><span>{names[k]}</span><strong className={k==='no_card'&&count[k]?'fat-negative':undefined}>{number(count[k])}</strong><small>{NOTE[k]}</small></article>)}
-   <article className="fat-kpi"><span>Разрыв за {d.weeks} недели</span><strong>{money(d.gap_revenue)}</strong><small>недостающие штуки на отстающей площадке по её цене</small></article></div>
+  <KpiRow items={[
+   ...MAIN.map(k=>({label:names[k],value:k==='no_card'&&count[k]?<span className="fat-negative">{number(count[k])}</span>:number(count[k]),note:NOTE[k]})),
+   {label:`Разрыв за ${d.weeks} недели`,value:money(d.gap_revenue),note:'недостающие штуки на отстающей площадке по её цене'},
+  ]}/>
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Товары · {list.length}</h2><div className="fat-row">
     <div className="fat-chips" role="group" aria-label="Сравнение площадок"><button className="fat-control" aria-pressed={shown==='main'} onClick={()=>setShown('main')}>Заметные</button>{MAIN.filter(k=>count[k]).map(k=><button key={k} className="fat-control" aria-pressed={shown===k} onClick={()=>setShown(k)}>{names[k]} · {count[k]}</button>)}<button className="fat-control" aria-pressed={shown==='all'} onClick={()=>setShown('all')}>Все · {d.items.length}</button></div>
     <Button variant="secondary" onClick={()=>download('sales-channels.csv',channelRows(list,d.providers,names))}>Скачать CSV</Button></div></div>

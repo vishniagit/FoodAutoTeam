@@ -6,7 +6,7 @@ import {usePathname,useRouter} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number,timestamp} from '../../lib/format';
-import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download} from '../../lib/csv';
@@ -35,12 +35,12 @@ export function WbStockPage({period}:{period?:string}){const user=useSession(),p
  if(!d.items.length)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Данных пока нет" description="Остатки и продажи WB ещё не загружены или товары не связаны с карточками." href="/settings/integrations" label="Подключения"/></>;
  const sold=t.sold_wb+t.sold_own,shown=d.items.filter(i=>!status||i.status===status),present=(['stuck','ship','own','ok'] as const).filter(s=>d.items.some(i=>i.status===s));
  return <>{header}<Tabs active={path} items={tabs}/>
-  <div className="fat-kpis">
-   <article className="fat-kpi"><span>На складах WB</span><strong>{number(t.stock)} шт.</strong><small>по {d.items.filter(i=>i.stock).length} карточкам</small></article>
-   <article className="fat-kpi"><span>Продано со складов WB</span><strong>{sold?Math.round(t.sold_wb*100/sold):0} %</strong><small>{number(t.sold_wb)} из {number(sold)} шт. за {d.window} дней, остальное — со своего склада</small></article>
-   <article className="fat-kpi"><span>Лежит и не продаётся</span><strong>{number(t.stuck_units)} шт.</strong><small>{number(t.stuck)} карточек{t.stuck_value&&Number(t.stuck_value)?' · ≈ '+money(t.stuck_value):''}</small></article>
-   <article className="fat-kpi"><span>Можно довезти</span><strong>{number(t.ship_units)} шт.</strong><small>{number(t.ship)} карточек, запас на {d.days} дней</small></article>
-  </div>
+  <KpiRow items={[
+   {label:'На складах WB',value:number(t.stock)+' шт.',note:`по ${d.items.filter(i=>i.stock).length} карточкам`},
+   {label:'Продано со складов WB',value:`${sold?Math.round(t.sold_wb*100/sold):0} %`,note:`${number(t.sold_wb)} из ${number(sold)} шт. за ${d.window} дней, остальное — со своего склада`},
+   {label:'Лежит и не продаётся',value:number(t.stuck_units)+' шт.',note:`${number(t.stuck)} карточек${t.stuck_value&&Number(t.stuck_value)?' · ≈ '+money(t.stuck_value):''}`},
+   {label:'Можно довезти',value:number(t.ship_units)+' шт.',note:`${number(t.ship)} карточек, запас на ${d.days} дней`},
+  ]}/>
   {t.stuck>0&&<section className="fat-panel"><h2>Сначала — запас, который не продаётся</h2>
    <p>У {number(t.stuck)} карточек товар лежит на складах WB, но почти не продаётся оттуда: его хватило бы больше чем на {d.stuck_days} дней, а покупатели получают его со своего склада. Пока причина не ясна, довозить на WB рискованно — новый товар может лечь туда же.</p>
    <p className="fat-muted">По сайту не видно, на каком складе WB лежит товар: базовый ключ WB этого не отдаёт. Проверьте в кабинете WB (Остатки → по складам), где он и доступен ли к продаже — например, не ждёт ли маркировки, не в карантине ли, не лежит ли на складе далеко от покупателей. Оценка WB для большинства таких карточек — «неликвид».</p></section>}
