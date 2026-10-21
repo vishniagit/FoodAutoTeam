@@ -11,6 +11,14 @@ import {WorkspaceNavigationProvider} from '../ui/WorkspaceNavigationContext';
 
 const permissions=[...new Set(routes.flatMap(route=>route.permission?[route.permission]:[]))];
 describe('K1: one navigation name and owner per page',()=>{
+ it.each(routes)('$href has only a section or declared object as its page parent',route=>{
+  const parent=pageBreadcrumbs(route.href,permissions).at(-2);
+  if(parent)expect([...workspaceDefinitions.map(space=>space.label),...workspaceObjects.map(object=>object.label)],route.href).toContain(parent.label);
+ });
+ it('keeps both control pages directly inside Tasks',()=>{
+  expect(pageBreadcrumbs('/operations',permissions).map(c=>c.label)).toEqual(['Главная','Задачи','Центр команды']);
+  expect(pageBreadcrumbs('/operations/autopilot',permissions).map(c=>c.label)).toEqual(['Главная','Задачи','Автопилот']);
+ });
  it.each(routes)('$href: menu, guide, breadcrumb and rendered header use $label',route=>{
   expect(pageGuides[route.href]?.title).toBe(route.label);
   expect(getPageGuide(route.href).title).toBe(route.label);

@@ -132,8 +132,10 @@ export function pageBreadcrumbs(href:string,permissions:string[]){
  const home=routeFor('/');
  if(path!=='/')crumbs.push({label:'Главная',href:home&&allowed(home,permissions)?'/':undefined});
  const object=workspaceObject(path);
- const parents=[root,guide.root,...Object.keys(pageGuides).filter(p=>p!=='/'&&!p.includes('?')&&path.startsWith(p+'/')&&(!root||p===root||p.startsWith(root+'/'))),object?.href].filter((p):p is string=>!!p&&p!=='/'&&p!==path);
- for(const parent of [...new Set(parents)]){const route=routeFor(parent);if(route&&allowed(route,permissions))crumbs.push({label:pageGuides[parent].title,href:parent});else if(parent===root&&route){crumbs.push({label:owner?.label??route.label});}}
+ // Section pages are siblings even when their URL prefixes overlap. Only
+ // the section and an explicitly declared object belong in this ancestry.
+ if(root&&root!=='/'&&root!==path){const route=routeFor(root);crumbs.push({label:owner?.label??route?.label??getPageGuide(root).title,href:route&&allowed(route,permissions)?root:undefined});}
+ if(object&&object.href!==path){const route=routeFor(object.href);crumbs.push({label:object.label,href:route&&allowed(route,permissions)?object.href:undefined});}
  const product=path.match(/^(\/products\/[^/]+)\/[^/]+$/);
  if(product&&!pageGuides[product[1]]){const route=routeFor(product[1]);if(route&&allowed(route,permissions))crumbs.push({label:'Карточка товара',href:product[1]});}
  crumbs.push({label:guide.title});
