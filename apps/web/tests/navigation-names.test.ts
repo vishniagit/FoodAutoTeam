@@ -47,7 +47,7 @@ describe('K1: one navigation name and owner per page',()=>{
   const navigation=workspaceNavigation('/sales/price-effect',permissions)!;
   expect(navigation.group.items.map(item=>item.href)).toEqual(['/sales/prices','/sales/ads']);
   expect(navigation.active).toBe('/sales/prices');
-  expect(navigation.object?.tabs.map(tab=>tab.label)).toEqual(['Цены','Изменение цены','Индекс Ozon','Акции WB','Цена и продажи']);
+  expect(navigation.object?.tabs.map(tab=>tab.label)).toEqual(['Цены','Изменение цены','Индекс Ozon','Акции','Цена и продажи']);
   expect(getPageGuide('/finance/unit').title).toBe('Юнит-экономика');
  });
  it('uses each object name in the menu and breadcrumbs while its tab names the page',()=>{

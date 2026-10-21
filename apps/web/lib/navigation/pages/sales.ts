@@ -136,7 +136,7 @@ export const salesPages:PageDefinition[]=[
   },
   {
     "href": "/sales/prices/promos",
-    "label": "Акции WB",
+    "label": "Акции",
     "permission": "sales.read",
     "order": 38,
     "workspace": "sales",
@@ -144,10 +144,10 @@ export const salesPages:PageDefinition[]=[
     "objectHref": "/sales/prices",
     "tabOrder": 3,
     "guide": {
-      "purpose": "Загруженный календарь WB и участие товаров; просмотр не включает товар в акцию.",
+      "purpose": "Загруженные календари WB и Ozon и участие товаров; просмотр не включает товар в акцию.",
       "steps": [
         "Выберите текущую или будущую акцию",
-        "Проверьте участников, даты и остаток",
+        "Проверьте условия, участников и даты",
         "Сверьте экономику; участие меняется отдельно в кабинете"
       ]
     },
