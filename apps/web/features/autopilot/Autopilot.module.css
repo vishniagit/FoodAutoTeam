@@ -1,0 +1,16 @@
+.workspace{min-width:0}.workspace :global(.fat-button){white-space:nowrap;overflow-wrap:normal;word-break:normal}.workspace :global(button){word-break:normal}
+.readiness{scroll-margin-top:80px}.readiness :global(td[data-label=Экономика]){min-width:190px}.readiness :global(td[data-label=Товар]){min-width:180px}.code{display:block;color:var(--ds-muted);font-size:var(--font-12)}
+.reason{font-size:var(--font-12);line-height:1.45}.reason details{margin-top:4px}.reason summary{color:var(--ds-brand);cursor:pointer;width:fit-content}.reason ul{padding-left:16px;margin:8px 0}.mobileDetails,.mobileCause{display:none}
+@media(max-width:650px){
+ .readiness.readiness.readiness :global(.fat-table tbody tr){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px;min-height:0}
+ .readiness.readiness.readiness :global(.fat-table tbody td){padding:0;min-width:0;display:block;min-height:0;border:0}
+ .readiness.readiness.readiness :global(.fat-table tbody td::before){display:none}
+ .readiness.readiness.readiness :global(.fat-table td[data-label=Товар]){grid-column:1;grid-row:1;font-size:var(--font-14)}
+ .readiness.readiness.readiness :global(td[data-label=Товар]>.fat-link){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--font-14);line-height:1.45}
+ .readiness.readiness.readiness :global(td[data-label=Площадка]){grid-column:2;grid-row:1;justify-self:end}
+ .readiness.readiness.readiness :global(td[data-label=Цены]){grid-column:1/-1;grid-row:2}
+ .readiness.readiness.readiness :global(td[data-label=Экономика]){grid-column:1/-1;grid-row:3;min-width:0}
+ .readiness.readiness.readiness :global(.fat-table td[data-label=Остаток]),.readiness.readiness.readiness :global(.fat-table td[data-label=Пополнение]),.desktop{display:none}
+ .readiness.readiness.readiness .mobileCause{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;font-size:var(--font-12);line-height:1.45;color:var(--ds-muted)}
+ .readiness.readiness.readiness .mobileDetails{display:block;margin-top:4px;font-size:var(--font-12)}.mobileDetails summary{color:var(--ds-brand);cursor:pointer}.mobileDetails dl{margin:8px 0;display:grid;gap:4px}.mobileDetails dd{margin:0;color:var(--ds-muted)}.readiness.readiness.readiness .code{display:none}
+}

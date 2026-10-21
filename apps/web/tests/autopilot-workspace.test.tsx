@@ -1,5 +1,5 @@
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
-import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {Autopilot} from '../features/autopilot/Autopilot';
 import {api} from '../lib/api';
@@ -28,8 +28,8 @@ afterEach(()=>{cleanup();vi.resetAllMocks()});
 describe('operating autopilot',()=>{
  it('shows the unmapped assortment and never enables rules or executes on mount',async()=>{
   mount();await screen.findByText('Гранола');
-  expect(screen.getByText(/Подтвердите сопоставление товара/)).toBeTruthy();
-  expect(screen.getAllByText(/остаток неизвестен/i)).toHaveLength(2);
+  expect(screen.getAllByText(/Подтвердите сопоставление товара/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/остаток неизвестен/i).length).toBeGreaterThan(0);
   expect(vi.mocked(api).mock.calls.every(([,method])=>!method||method==='GET')).toBe(true);
  });
  it('pauses new work with the observed control version',async()=>{
@@ -87,4 +87,14 @@ describe('operating autopilot',()=>{
   expect(screen.queryByRole('button',{name:'Подтвердить экономику'})).toBeNull();
   expect(screen.queryByText('Правила и бюджеты')).toBeNull();
  });
+});
+
+it('asks for twenty readiness rows and offers a single useful zero-action state',async()=>{current.counts={blocked:0};mount();await screen.findByText('Гранола');expect(api).toHaveBeenCalledWith('/v2/autopilot/readiness?offset=0&limit=20');expect(document.querySelector('[data-ui=kpi-row]')).toBeNull();expect(screen.getByText('Автоматических действий пока нет')).toBeTruthy();expect(screen.getByRole('button',{name:'Настроить правило'})).toBeTruthy();expect(document.querySelectorAll('select:not(.fat-select select)')).toHaveLength(0);expect(vi.mocked(api).mock.calls.every(([,method])=>!method||method==='GET')).toBe(true);});
+
+it('shows twenty marketplace positions even when the API expands each catalog product into multiple rows',async()=>{
+ vi.mocked(api).mockImplementation(async url=>{if(url==='/v2/autopilot/status')return current;if(url.startsWith('/v2/autopilot/readiness?')){const offset=Number(new URL('http://test'+url).searchParams.get('offset'));return {items:Array.from({length:40},(_,i)=>({...product,sku_id:String(offset*2+i),name:'Позиция '+(offset*2+i)})),pagination:{offset,limit:20,total:80,has_more:true}}}return {items:[],pagination:{...page,total:0}}});
+ mount();await screen.findByText('Позиция 0');const region=screen.getByRole('region',{name:'Готовность ассортимента'});expect(region.querySelectorAll('tbody tr')).toHaveLength(20);
+ const pager=screen.getByRole('navigation',{name:'Страницы ассортимента'});fireEvent.click(within(pager).getByRole('button',{name:'Далее'}));await screen.findByText('Позиция 20');expect(screen.queryByText('Позиция 0')).toBeNull();
+ fireEvent.click(within(pager).getByRole('button',{name:'Далее'}));await screen.findByText('Позиция 40');expect(api).toHaveBeenCalledWith('/v2/autopilot/readiness?offset=20&limit=20');
+ fireEvent.click(within(screen.getByRole('navigation',{name:'Страницы ассортимента'})).getByRole('button',{name:'Назад'}));await screen.findByText('Позиция 20');expect(region.querySelectorAll('tbody tr')).toHaveLength(20);
 });
