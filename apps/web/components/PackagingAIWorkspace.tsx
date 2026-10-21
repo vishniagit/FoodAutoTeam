@@ -8,7 +8,7 @@ import {Sparkles,LoaderCircle,RotateCcw,Download,Copy,ImagePlus,Check} from 'luc
 import {api} from '../lib/api';
 import type {User} from '../lib/types';
 import {PagedCatalogPicker,type CatalogOption} from './PagedCatalogPicker';
-import {Button,Dialog} from '../ui';
+import {Button,Dialog,Select} from '../ui';
 import styles from './PackagingAIWorkspace.module.css';
 
 type Asset={id:string;name:string;image_url:string|null;width:number;height:number};
@@ -143,7 +143,7 @@ function Session({user,notify,cardStudio=false}:{user:User;notify:(message:strin
     <section ref={setupSection} className="fat-panel" aria-labelledby="ai-format">
      <h2 id="ai-format"><span className={styles.num} data-ready={ready}>3</span>{cardStudio?'Какую карточку создаём':'Какой макет нужен'}</h2>
      <fieldset disabled={busy||!writable} className={styles.fields}>
-      <div className={styles.segmented} role="radiogroup" aria-label="Режим работы">{(['create','refine'] as const).map(value=><button type="button" role="radio" key={value} aria-checked={mode===value} onClick={()=>{changed();setMode(value);}}>{value==='create'?(cardStudio?'Создать новую':'Создать новый'):(cardStudio?'Изменить основу':'Доработать образец')}</button>)}</div>
+      <div className={styles.segmented} role="radiogroup" aria-label="Режим работы">{(['create','refine'] as const).map(value=><button type="button" role="radio" key={value} aria-checked={mode===value} onClick={()=>{changed();setMode(value);}}>{value==='create'?(cardStudio?'Новая':'Создать новый'):(cardStudio?'Изменить':'Доработать образец')}</button>)}</div>
       {mode==='refine'&&<p className={styles.hint}>Сохраним основу выбранного изображения и изменим только то, что вы опишете. Прежний вариант останется в истории.</p>}
       {cardStudio?<div className={styles.choices} role="group" aria-label="Формат карточки">{cardKinds.map(item=><button type="button" className="fat-control" key={item.key} aria-pressed={cardKind===item.key} onClick={()=>{changed();setCardKind(item.key);}}><strong>{item.title}</strong><span>{item.note}</span></button>)}</div>:<><div className={styles.choices} role="group" aria-label="Вид результата">
        <button className="fat-control" type="button" aria-pressed={deliverable==='mockup'} onClick={()=>{changed();setDeliverable('mockup');}}><strong>Объёмная упаковка</strong><span>Как товар выглядит на полке</span></button>
@@ -155,7 +155,7 @@ function Session({user,notify,cardStudio=false}:{user:User;notify:(message:strin
        <label>Высота, мм<input aria-label="Высота макета, мм" type="number" min={40} max={500} value={Number.isNaN(heightMm)?'':heightMm} onChange={e=>{changed();setHeightMm(e.target.valueAsNumber);}}/></label>
       </div></>}
       <div className={styles.options}><label>Стиль<select disabled={mode==='refine'} value={style} onChange={e=>{changed();setStyle(e.target.value);}}>{mode==='refine'?<option value={style}>Как в основе</option>:Object.entries(styleNames).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
-       <label>Вариантов<select value={variants} onChange={e=>{changed();setVariants(Number(e.target.value));}}>{[1,2,3].map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+       <Select label="Варианты" value={variants} onChange={e=>{changed();setVariants(Number(e.target.value));}}>{[1,2,3].map(n=><option key={n} value={n}>{n}</option>)}</Select>
       </div>
       <label>{cardStudio?'Что создать или изменить':'Пожелания к дизайну'}<textarea value={instructions} maxLength={1600} rows={3} placeholder={mode==='refine'?'Например: сделать фон светлее, увеличить название':'Например: крупное название, минимум декора, акцент на вкусе'} onChange={e=>{changed();setInstructions(e.target.value);}}/></label>
       <label>{cardStudio?'Надписи на карточке':'Текст на лицевой стороне'}<textarea aria-label={cardStudio?'Надписи на карточке':'Текст на лицевой стороне'} value={frontText} maxLength={300} rows={2} placeholder="Короткие подписи. Название и бренд берутся из карточки товара." onChange={e=>{changed();setFrontText(e.target.value);}}/></label>
