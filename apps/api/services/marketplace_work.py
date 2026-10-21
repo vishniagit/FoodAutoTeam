@@ -580,6 +580,13 @@ def tick(engine):
     lease = claim_job(engine)
     if not lease: return {'processed': 0}
     succeeded = asyncio.run(process_one(engine, lease))
+    if succeeded is False:
+        # A source outage the job retries by itself (Ozon answers 500 now and
+        # then) is not a worker failure: same threshold as the admin task.
+        with Session(engine) as db:
+            job = db.scalar(select(Job).where(Job.id == lease['id'], Job.tenant_id == lease['tenant']))
+            if job and job.status == 'retry' and job.attempts < 3:
+                return {'processed': 1, 'failed': 0, 'deferred': 0, 'retried': 1}
     return {'processed': 1, 'failed': int(succeeded is False), 'deferred': int(succeeded is None)}
 
 

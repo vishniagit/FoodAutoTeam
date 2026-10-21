@@ -874,6 +874,17 @@ def test_saved_page_resets_attempts_so_backoff_counts_failures_only(client,monke
         assert not db.scalar(select(Task).where(Task.source=='marketplace_sync',Task.status!='done'))
 
 
+def test_source_outage_retried_by_the_job_is_not_a_worker_failure(client,monkeypatch):
+    from apps.api.connectors.http import TransientError
+    account=setup(client,monkeypatch)['ozon'];job_id=capture(client,account,'sales',DAY,DAY+timedelta(days=2))
+    async def down(*args,**kwargs):raise TransientError('source_unavailable',500)
+    with patch.object(service,'fetch_page',down):
+        due();assert service.tick(app.state.engine)=={'processed':1,'failed':0,'deferred':0,'retried':1}
+        # The third failure in a row needs a person: the worker reports it.
+        with Session(app.state.engine) as db:db.get(Job,job_id).attempts=2;db.commit()
+        due();assert service.tick(app.state.engine)['failed']==1
+
+
 def test_s13_flags_streams_with_errors_and_streams_gone_quiet(client,monkeypatch):
     accounts=setup(client,monkeypatch)
     from apps.api.workspace_v2_models import WorkspaceSignalRule as Rule
