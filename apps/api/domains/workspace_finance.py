@@ -123,6 +123,13 @@ def finance_ozon_fees(user=Depends(require("finance.read")), db=Depends(db_sessi
     return cached(db, user, "ozon-fees", lambda: ozon_fees_v2.report(db, user))
 
 
+@router.get("/finance/wb-fees")
+def finance_wb_fees(user=Depends(require("finance.read")), db=Depends(db_session)):
+    from ..services import ozon_fees_v2
+
+    return cached(db, user, "wb-fees", lambda: ozon_fees_v2.report(db, user, "wb"))
+
+
 @router.get("/finance/payouts/register")
 def finance_payout_register(
     user=Depends(require("finance.read")), db=Depends(db_session)

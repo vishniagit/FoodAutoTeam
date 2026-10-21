@@ -1,7 +1,8 @@
 """Sales and finance read models for the new workspace.
 
 Amounts come only from loaded marketplace operations. A part that no source
-reports (WB logistics without finance access, product cost not entered) is
+reports (WB logistics before its finance report covers the period, product
+cost not entered) is
 returned as unknown and listed in `gaps`, never as zero.
 """
 from collections import defaultdict
@@ -198,6 +199,47 @@ def ozon_operations(raw):
     return total, parts, sales
 
 
+def wb_money(raw, key):
+    try: return Decimal(str(raw.get(key) or 0))
+    except ArithmeticError: return ZERO
+
+
+def wb_operations(raw):
+    """Split one row of the WB detailed finance report (finance-api
+    /api/finance/v1/sales-reports/detailed) into (sku, group, amount) parts.
+
+    Field names as returned to the connected account on 21.10.2026. A sale or
+    return books the seller price (retailPriceWithDisc, as priceWithDisc in the
+    sales stream) and the rest of forPay as commission; service rows book the
+    amount WB withholds: deliveryService, rebillLogisticCost, paidStorage,
+    paidAcceptance, penalty, deduction («WB Продвижение» → ads). The parts add
+    up to the row's effect on «Итого к оплате».
+    """
+    operation, document = str(raw.get('sellerOperName') or ''), str(raw.get('docTypeName') or '')
+    sku = str(raw.get('nmId') or '') if raw.get('nmId') not in (None, 0, '0') else ''
+    parts, sales = [], []
+    paid = wb_money(raw, 'forPay')
+    if operation in ('Продажа', 'Возврат') and document in ('Продажа', 'Возврат'):
+        sign = -1 if document == 'Возврат' else 1
+        units = abs(int(raw.get('quantity') or 0))
+        revenue = sign*abs(wb_money(raw, 'retailPriceWithDisc'))*(units or 1)
+        sales.append((sku, revenue, sign*units))
+        parts.append((sku, 'revenue', revenue))
+        parts.append((sku, 'commission', sign*abs(paid)-revenue))
+    elif paid:
+        parts.append((sku, 'compensation', paid))
+    for key, group in (('deliveryService', 'logistics'), ('rebillLogisticCost', 'logistics'), ('paidStorage', 'storage'),
+                       ('paidAcceptance', 'storage'), ('penalty', 'penalties')):
+        value = wb_money(raw, key)
+        if value: parts.append((sku, group, -value))
+    deduction = wb_money(raw, 'deduction')
+    if deduction:
+        parts.append((sku, 'ads' if 'продвижен' in str(raw.get('bonusTypeName') or '').casefold() else 'other', -deduction))
+    extra = wb_money(raw, 'additionalPayment')
+    if extra: parts.append((sku, 'compensation', extra))
+    return sum((v for _, _, v in parts), ZERO), parts, sales
+
+
 def finance(db, user, since, until, *, include_daily=False):
     tenant = user['tenant_id']
     accounts = accounts_of(db, tenant)
@@ -230,10 +272,14 @@ def finance(db, user, since, until, *, include_daily=False):
 
     for account in accounts.values():
         lines, revenue, payout, unknown = defaultdict(lambda: ZERO), ZERO, ZERO, []
-        if account.provider == 'ozon':
-            kind, source = 'finance', 'начисления по операциям'
+        # WB switches to its finance report only when it covers the whole
+        # period; a partly loaded report would understate the withholdings.
+        wb_report = account.provider == 'wb' and complete(db, tenant, account.id, 'finance', since, until)
+        if account.provider == 'ozon' or wb_report:
+            kind, source = 'finance', 'начисления по операциям' if account.provider == 'ozon' else 'финансовый отчёт WB'
+            operations = ozon_operations if account.provider == 'ozon' else wb_operations
             for day, raw in db.execute(select(Fact.day, Fact.raw).where(Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'finance', Fact.day >= since, Fact.day <= until)):
-                total, parts, sold = ozon_operations(raw)
+                total, parts, sold = operations(raw)
                 payout += total
                 for sku, _, units in sold:
                     product(account, sku)['units'] += units*factor(account, sku)
@@ -304,8 +350,9 @@ def finance(db, user, since, until, *, include_daily=False):
                      'description': 'Без неё прибыль считается только по товарам с себестоимостью. Укажите закупочную цену за единицу в таблице ниже.', 'count': len(cost_missing)})
     for p in providers:
         if p['unknown']:
-            gaps.append({'key': 'access:'+p['provider'], 'title': f'{p["name"]}: нет финансового отчёта',
-                         'description': ', '.join(u['label'] for u in p['unknown']).capitalize()+' не загружены — ключу WB не хватает категории «Финансы». Учтены комиссия из продаж'+(' и реклама.' if 'реклам' in p['source'] else '.'), 'href': '/settings/integrations'})
+            loading = p['provider'] == 'wb' and any(a.provider == 'wb' and db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.account_id == a.id, Job.kind == 'finance', Job.status != 'failed').limit(1)) for a in accounts.values())
+            gaps.append({'key': 'access:'+p['provider'], 'title': f'{p["name"]}: '+('финансовый отчёт за период ещё загружается' if loading else 'нет финансового отчёта'),
+                         'description': ', '.join(u['label'] for u in p['unknown']).capitalize()+(' появятся, когда финансовый отчёт WB загрузится за весь период.' if loading else ' не загружены — ключу WB не хватает категории «Финансы».')+' Пока учтены комиссия из продаж'+(' и реклама.' if 'реклам' in p['source'] else '.'), 'href': '/settings/integrations'})
         if not p['complete']:
             gaps.append({'key': 'period:'+p['provider'], 'title': f'{p["name"]}: данные за период загружены не полностью',
                          'description': 'Часть дней ещё не загружена — суммы могут быть меньше фактических.', 'href': '/settings/integrations'})
@@ -330,7 +377,7 @@ def finance(db, user, since, until, *, include_daily=False):
         while cursor <= until:
             row = timeline[cursor]
             ok = bool(accounts) and row['cost_complete'] and all(
-                not p['unknown'] and coverage([j for j in jobs if j.account_id == a.id and j.kind == ('finance' if a.provider == 'ozon' else 'sales')], cursor, cursor)
+                not p['unknown'] and coverage([j for j in jobs if j.account_id == a.id and j.kind == ('finance' if p['source'] in ('начисления по операциям', 'финансовый отчёт WB') else 'sales')], cursor, cursor)
                 for a, p in zip(accounts.values(), providers))
             profit = row['payout']-row['cogs'] if ok else None
             result['daily'].append({'day': str(cursor), 'revenue': str(row['revenue']),

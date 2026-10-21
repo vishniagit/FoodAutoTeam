@@ -7,7 +7,10 @@ from ..autopilot_models import AutopilotFinanceEntry as Entry, AutopilotPolicy a
 from ..models import now
 from .marketplace_work import digest
 
-WB_MONEY_FIELDS = ('retailAmount', 'ppvzSalesCommission', 'deliveryRub', 'storageFee', 'deduction', 'penalty', 'additionalPayment')
+# finance-api detailed report names (21.10.2026: deliveryService, paidStorage,
+# paidAcceptance, rebillLogisticCost); deliveryRub/storageFee kept for older rows.
+WB_MONEY_FIELDS = ('retailAmount', 'ppvzSalesCommission', 'deliveryService', 'deliveryRub', 'rebillLogisticCost', 'paidStorage', 'storageFee',
+                   'paidAcceptance', 'deduction', 'penalty', 'additionalPayment')
 
 
 def rubles(value, depth=0):
@@ -54,7 +57,7 @@ def components(fact, provider):
                 if value:
                     return []
                 continue
-            if 'коррект' in str(raw.get('supplierOperName') or '').casefold():
+            if 'коррект' in str(raw.get('sellerOperName') or raw.get('supplierOperName') or '').casefold():
                 return []
             category = 'wb:' + document + ':' + key
             sign = -1 if document == 'Возврат' else 1

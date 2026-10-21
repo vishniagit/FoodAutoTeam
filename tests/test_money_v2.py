@@ -10,19 +10,21 @@ from apps.api.main import app
 from apps.api.models import SKU,now
 from apps.api.marketplace_work_models import MarketplaceOffer as Offer,MarketplaceFact as Fact,MarketplaceJob as Job
 from apps.api.services.assortment import import_assortment
+from apps.api.services.payouts_v2 import period_of
 
 money=lambda value:{'amount':str(value),'currency':'RUB'}
 
 
-def seed(rows,since,until):
+def seed(rows,since,until,wb_finance=False):
     a,b,o1,o2=sources()
     with Session(app.state.engine) as db:
         import_assortment(db,'demo');db.flush()
         for o in db.scalars(select(Offer).where(Offer.id.in_([o1,o2]))):o.unit_factor=1
         sku=db.scalar(select(Offer).where(Offer.id==o1)).sku_id
         jobs={}
-        for account,kind in [(a,'sales'),(b,'sales'),(b,'finance')]:
-            job=Job(tenant_id='demo',account_id=account,stream_id='synthetic',kind=kind,since=since,until=until,status='done',next_attempt_at=now());db.add(job);db.flush();jobs[account,kind]=job.id
+        for account,kind in [(a,'sales'),(b,'sales'),(b,'finance')]+([(a,'finance')] if wb_finance else []):
+            # wb_finance='queued' leaves the WB finance report loading: its rows exist but cover nothing.
+            job=Job(tenant_id='demo',account_id=account,stream_id='synthetic',kind=kind,since=since,until=until,status='queued' if (account,kind)==(a,'finance') and wb_finance=='queued' else 'done',next_attempt_at=now());db.add(job);db.flush();jobs[account,kind]=job.id
         accounts={'wb':a,'ozon':b}
         for i,(provider,kind,external,day,category,amount,quantity,raw) in enumerate(rows):
             account=accounts[provider]
@@ -93,7 +95,7 @@ def test_finance_counts_wb_ad_spend_once_ads_are_loaded(client):
     assert {u['key'] for u in wb['unknown']}=={'logistics','storage','penalties'} and 'реклам' in wb['source']
     assert Decimal(next(p for p in data['products'] if p['id']==sku)['payout'])==500
     gap=next(g for g in data['gaps'] if g['key']=='access:wb')
-    assert gap['description'].endswith('Учтены комиссия из продаж и реклама.')
+    assert gap['title']=='Wildberries: нет финансового отчёта' and gap['description'].endswith('Пока учтены комиссия из продаж и реклама.')
 
 def test_payout_periods_half_month_for_ozon_and_weeks_for_wb(client):
     from apps.api.services.payouts_v2 import period_of
@@ -108,3 +110,62 @@ def test_payout_periods_half_month_for_ozon_and_weeks_for_wb(client):
     assert Decimal(ozon['amount'])==70 and ozon['operations']==2 and not ozon['closed']
     assert Decimal(wb['amount'])==350 and wb['without']==['логистика','хранение','штрафы']
     login(client,'buyer');assert client.get('/v2/finance/payouts').status_code==403
+
+
+def wb_rows(day):
+    sale={'rrdId':1,'nmId':123,'docTypeName':'Продажа','sellerOperName':'Продажа','quantity':1,'retailPriceWithDisc':1000,'forPay':700}
+    back={**sale,'rrdId':3,'docTypeName':'Возврат','sellerOperName':'Возврат'}
+    service=lambda i,op,**money:{'rrdId':i,'nmId':123,'docTypeName':'','sellerOperName':op,'quantity':0,'forPay':0,**money}
+    raws=[sale,{**sale,'rrdId':2},back,service(4,'Доставка',deliveryService=80),{**service(5,'Хранение',paidStorage=30),'nmId':0},
+          service(6,'Штраф',penalty=50),{**service(7,'Удержание',deduction=100),'bonusTypeName':'Оказание услуг «WB Продвижение», документ №1'}]
+    return [('wb','finance',str(r['nmId'] or ''),day,'unclassified',None,None,r) for r in raws]
+
+
+def test_wb_finance_report_replaces_sales_estimate_and_books_every_withholding(client):
+    end=moscow_today();start=end-timedelta(days=29)
+    seed(wb_rows(end)+[('wb','sales','123',end,'sale',Decimal(1000),1,{'forPay':700})],start,end,wb_finance=True)
+    login(client);data=client.get('/v2/finance/overview').json()
+    wb=next(p for p in data['providers'] if p['provider']=='wb')
+    assert wb['source']=='финансовый отчёт WB' and wb['unknown']==[] and wb['complete']
+    lines={l['key']:Decimal(l['amount']) for l in wb['lines']}
+    assert Decimal(wb['revenue'])==1000 and Decimal(wb['payout'])==440
+    assert lines=={'commission':Decimal(-300),'logistics':Decimal(-80),'storage':Decimal(-30),'penalties':Decimal(-50),'ads':Decimal(-100)}
+    assert not any(g['key']=='access:wb' for g in data['gaps'])
+
+
+def test_wb_finance_report_is_ignored_until_it_covers_the_period(client):
+    end=moscow_today();start=end-timedelta(days=29)
+    seed(wb_rows(end)+[('wb','sales','123',end,'sale',Decimal(1000),1,{'forPay':700})],start,end,wb_finance='queued')
+    login(client);data=client.get('/v2/finance/overview').json()
+    wb=next(p for p in data['providers'] if p['provider']=='wb')
+    assert wb['source'].startswith('продажи') and Decimal(wb['payout'])==700 and wb['unknown']
+    gap=next(g for g in data['gaps'] if g['key']=='access:wb')
+    assert gap['title']=='Wildberries: финансовый отчёт за период ещё загружается'
+
+
+def test_wb_weekly_payout_uses_the_finance_report_when_the_week_is_covered(client):
+    end=moscow_today();day=end-timedelta(days=14)
+    seed(wb_rows(day)+[('wb','sales','123',day,'sale',Decimal(1000),1,{'forPay':700})],end-timedelta(days=60),end,wb_finance=True)
+    login(client);r=client.get('/v2/finance/payouts');assert r.status_code==200,r.text
+    since,_=period_of('wb',day)
+    weeks=[i for i in r.json()['items'] if i['provider']=='wb' and i['since']==str(since)]
+    assert len(weeks)==1 and Decimal(weeks[0]['amount'])==440 and weeks[0]['without']==[] and weeks[0]['complete']
+
+
+def test_wb_operations_add_up_to_the_row_payout():
+    from apps.api.services.money_v2 import wb_operations
+    total,parts,sold=wb_operations({'nmId':5,'docTypeName':'Возврат','sellerOperName':'Возврат','quantity':1,'retailPriceWithDisc':'1000.00','forPay':'700.00'})
+    assert total==Decimal(-700) and sold==[('5',Decimal(-1000),-1)] and ('5','commission',Decimal(300)) in parts
+    total,parts,_=wb_operations({'nmId':0,'docTypeName':'Продажа','sellerOperName':'Добровольная компенсация при возврате','forPay':'425','additionalPayment':'5'})
+    assert total==Decimal(430) and all(group=='compensation' and sku=='' for sku,group,_ in parts)
+
+
+def test_wb_fees_report_reads_the_finance_report(client):
+    end=moscow_today();day=end-timedelta(days=1)
+    seed(wb_rows(day),end-timedelta(days=60),end,wb_finance=True)
+    login(client);r=client.get('/v2/finance/wb-fees');assert r.status_code==200,r.text
+    d=r.json();t=d['total']
+    assert d['connected'] and Decimal(t['revenue'])==1000 and Decimal(t['payout'])==440 and t['units']==2 and t['returns']==1
+    assert Decimal(t['logistics'])==80 and {l['key'] for l in d['lines']}=={'commission','logistics','storage','penalties','ads'}
+    assert d['items'] and d['fbs']['products']==0
+    login(client,'analyst');assert client.get('/v2/finance/wb-fees').status_code in (200,403)
