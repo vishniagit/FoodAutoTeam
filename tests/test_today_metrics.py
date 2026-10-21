@@ -87,11 +87,14 @@ class Source:
     async def request(self,method,payload): self.calls.append((method,payload));return next(self.responses)
 
 
-def test_order_transport_follows_wb_cursor_and_both_ozon_schemas():
-    source=Source([[{'lastChangeDate':str(END)+'T10:00:00'}],[]])
+def test_order_transport_follows_wb_cursor_and_both_ozon_schemas(monkeypatch):
+    monkeypatch.setattr(connector,'WB_STATISTICS_PAGE',2)
+    source=Source([[{'lastChangeDate':str(END)+'T10:00:00'}, {'lastChangeDate':str(END)+'T09:00:00'}],
+                   [{'lastChangeDate':str(END)+'T11:00:00'}]])
     first=asyncio.run(connector.fetch('wb',START,END,{},source));assert first[2] is False
     last=asyncio.run(connector.fetch('wb',START,END,first[1],source));assert last[2] is True
     assert source.calls[1][1]['dateFrom']==str(END)+'T10:00:00'
+    assert last[1]['cursor']==str(END)+'T11:00:00'
     source=Source([{'postings':[{'posting_number':'fbo'}],'cursor':'opaque-next','has_next':True},{'postings':[],'cursor':'','has_next':False},{'postings':[{'posting_number':'fbs'}],'cursor':'','has_next':False}])
     first=asyncio.run(connector.fetch('ozon',START,END,{},source));second=asyncio.run(connector.fetch('ozon',START,END,first[1],source));last=asyncio.run(connector.fetch('ozon',START,END,second[1],source))
     assert first[0][0]['_schema']=='fbo' and not first[2] and second[1]['schema']=='fbs' and last[0][0]['_schema']=='fbs' and last[2]
@@ -101,6 +104,34 @@ def test_order_transport_follows_wb_cursor_and_both_ozon_schemas():
     assert all(body['limit']==100 and body['sort_dir']=='asc' and 'offset' not in body and 'status' not in body['filter'] for _,body in source.calls)
     assert all(not method.write for method,_ in source.calls)
     with pytest.raises(ResponseError): asyncio.run(connector.fetch('ozon',START,END,{},Source([{'result':{}}])))
+
+
+def test_short_wb_order_pages_finish_without_chasing_new_orders():
+    source=Source([[{'lastChangeDate':str(END)+f'T{hour}:00:00'}] for hour in ['10','11','12']])
+    for _ in range(3):
+        rows,checkpoint,done=asyncio.run(connector.fetch('wb',START,END,{},source))
+        assert done and checkpoint['cursor']==rows[0]['lastChangeDate']
+    assert len(source.calls)==3
+
+
+@pytest.mark.parametrize('rows,cursor,error',[
+    ([{}],str(START)+'T00:00:00','missing_pagination_cursor'),
+    ([{'lastChangeDate':''}],str(START)+'T00:00:00','missing_pagination_cursor'),
+    ([{'lastChangeDate':str(START)+'T01:00:00'}],str(END)+'T00:00:00','pagination_cursor_did_not_advance'),
+])
+def test_wb_order_cursor_validation_is_preserved(rows,cursor,error):
+    with pytest.raises(ResponseError,match=error):
+        asyncio.run(connector.fetch('wb',START,END,{'cursor':cursor},Source([rows])))
+
+
+def test_wb_orders_empty_and_inclusive_boundary_complete_but_full_stuck_page_fails(monkeypatch):
+    cursor=str(END)+'T10:00:00'
+    assert asyncio.run(connector.fetch('wb',START,END,{'cursor':cursor},Source([[]])))==([],{'cursor':cursor},True)
+    row={'lastChangeDate':cursor}
+    assert asyncio.run(connector.fetch('wb',START,END,{'cursor':cursor},Source([[row]])))[2]
+    monkeypatch.setattr(connector,'WB_STATISTICS_PAGE',2)
+    with pytest.raises(ResponseError,match='pagination_cursor_did_not_advance'):
+        asyncio.run(connector.fetch('wb',START,END,{'cursor':cursor},Source([[row,row]])))
 
 
 @pytest.mark.parametrize('payload',[
@@ -168,6 +199,47 @@ def test_order_capture_uses_the_durable_worker_and_shares_wb_statistics_cooldown
         db.commit()
     assert work.claim_job(app.state.engine) is None
     with Session(app.state.engine) as db: assert db.get(Job,identity).status=='queued'
+
+
+def test_wb_orders_finish_saved_pages_then_backfill_once_from_oldest_missing_day(client,monkeypatch):
+    from test_marketplace_work import setup,capture,due
+    from apps.api.services import marketplace_work as work
+    from apps.api.marketplace_work_models import MarketplaceStream as Stream
+    from apps.api.connectors.marketplace_work import fetch_page
+    accounts=setup(client,monkeypatch)
+    monkeypatch.setattr(work.legacy,'today',lambda:END)
+    identity=capture(client,accounts['wb'],'orders',END,END)
+    first={'srid':'saved','nmId':123,'date':str(END)+'T09:00:00','lastChangeDate':str(END)+'T10:00:00','isCancel':False}
+    latest={**first,'srid':'latest','lastChangeDate':str(END)+'T11:00:00'}
+    with Session(app.state.engine) as db:
+        row=db.get(Job,identity);row.pages=1;row.checkpoint={'cursor':first['lastChangeDate']}
+        original=Page(tenant_id='demo',job_id=identity,number=0,request_cursor={},next_cursor=row.checkpoint,
+                      payload=[first],payload_hash=work.digest([first]))
+        db.add(original);db.flush();page_id=original.id
+        stream=db.get(Stream,row.stream_id);stream.enabled=True;stream.next_run_at=now()+timedelta(days=1);stream_id=stream.id
+        db.commit()
+    source=Source([[latest]])
+    async def fetch(*args,**kwargs): return await fetch_page(*args,**kwargs,client=source)
+    due();lease=work.claim_job(app.state.engine);assert lease['id']==identity
+    monkeypatch.setattr(work,'fetch_page',fetch)
+    assert asyncio.run(work.process_one(app.state.engine,lease))
+    with Session(app.state.engine) as db:
+        row=db.get(Job,identity);assert row.status=='done' and row.pages==2
+        assert db.get(Page,page_id).payload==[first] and db.get(Page,page_id).payload_hash==work.digest([first])
+        facts=list(db.scalars(select(Fact).where(Fact.kind=='orders')));assert {f.source_id for f in facts}=={'saved','latest'}
+        assert db.get(Stream,stream_id).last_success_at and work.instant(db.get(Stream,stream_id).next_run_at)<=now()
+        work.schedule(db);db.commit()
+        backfill=db.scalar(select(Job).where(Job.stream_id==stream_id,Job.status=='queued'))
+        assert backfill.since==END-timedelta(days=89) and backfill.until==END
+        backfill_id=backfill.id
+    source.responses=iter([[first,latest,first]])
+    due();lease=work.claim_job(app.state.engine);assert lease['id']==backfill_id
+    assert asyncio.run(work.process_one(app.state.engine,lease))
+    assert len(source.calls)==2 and source.calls[-1][1]=={'dateFrom':str(END-timedelta(days=89))+'T00:00:00','flag':0}
+    with Session(app.state.engine) as db:
+        assert db.get(Job,backfill_id).status=='done'
+        facts=list(db.scalars(select(Fact).where(Fact.kind=='orders')))
+        assert len(facts)==2 and all(f.revision==1 for f in facts)
 
 
 def test_enabled_orders_backfills_the_next_window_without_waiting_for_normal_interval(client,monkeypatch):

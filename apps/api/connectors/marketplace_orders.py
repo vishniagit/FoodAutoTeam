@@ -8,6 +8,7 @@ Counts are ordered units, excluding cancelled orders, never completed sales.
 from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 from .http import Method, ResponseError
+from .marketplace_statistics import WB_STATISTICS_PAGE
 
 WB_ORDERS = Method('wb.orders', 'GET', '/api/v1/supplier/orders', 'sales')
 OZON_FBO = Method('ozon.orders-fbo', 'POST', '/v3/posting/fbo/list', 'orders')
@@ -28,11 +29,12 @@ async def fetch(provider, since, until, checkpoint, client):
             raise ResponseError('missing_pagination_cursor')
         latest = max(stamps)
         if latest <= cursor:
-            if len(rows) < 80000 and all(s == cursor for s in stamps):
+            if len(rows) < WB_STATISTICS_PAGE and all(s == cursor for s in stamps):
                 return rows, {'cursor': cursor}, True
             raise ResponseError('pagination_cursor_did_not_advance')
-        # WB's page size is approximate: only an empty/boundary page completes it.
-        return rows, {'cursor': latest}, False
+        # A short page completes this capture even while new orders keep coming.
+        # The next scheduled capture rechecks recent changes and deduplicates srid.
+        return rows, {'cursor': latest}, len(rows) < WB_STATISTICS_PAGE
     schema, cursor = checkpoint.get('schema', 'fbo'), checkpoint.get('cursor', '')
     if schema not in ('fbo', 'fbs') or not isinstance(cursor, str):
         raise ResponseError('invalid_orders_checkpoint')

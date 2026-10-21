@@ -276,7 +276,7 @@ def test_wb_sales_window_is_one_request_since_start():
 
 def test_wb_sales_full_response_continues_from_last_change(monkeypatch):
     import apps.api.connectors.marketplace_work as connector
-    monkeypatch.setattr(connector,'WB_SALES_PAGE',2)
+    monkeypatch.setattr(connector,'WB_STATISTICS_PAGE',2)
     source=FakeClient([wb(identity='S1'),{**wb(identity='S2'),'lastChangeDate':str(DAY)+'T12:00:00'}])
     rows,cursor,done=asyncio.run(fetch_page('wb','sales',DAY,DAY,{},client=source))
     assert len(rows)==2 and not done and cursor=={'cursor':str(DAY)+'T12:00:00'}

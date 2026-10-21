@@ -4,6 +4,7 @@ import base64
 import json
 from datetime import date, datetime, time, timedelta, timezone
 from .marketplace_orders import WB_ORDERS, OZON_FBO
+from .marketplace_statistics import WB_STATISTICS_PAGE
 from .http import LocalLimiter, Method, ResponseError, SafeHTTPClient
 from .marketplace_sales import WB_SALES, OZON_ACCRUALS, WB_CARDS, OZON_PRODUCTS, configured, metadata, wb_token
 
@@ -29,8 +30,6 @@ def content_row(raw):
     """Ozon catalog pages also hold card attributes and content scores; they
     are not listing rows and create no offers."""
     return 'attributes' in raw or 'groups' in raw
-# WB statistics returns at most ~80 000 rows per response.
-WB_SALES_PAGE = 80000
 OZON_STOCKS = Method('ozon.stocks', 'POST', '/v1/analytics/stocks', 'stocks')
 WB_FEEDBACKS = Method('wb.feedbacks', 'GET', '/api/v1/feedbacks', 'reviews')
 # WB feedbacks: skip+take <= 199 990; 5 000 per page exceeds the 20 s read
@@ -148,7 +147,7 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
                 # Rows dated outside [since, until] are dropped by wb_rows.
                 cursor = checkpoint.get('cursor', f'{since}T00:00:00')
                 rows = response_list(await client.request(WB_SALES, {'dateFrom': cursor, 'flag': 0}))
-                if len(rows) < WB_SALES_PAGE: return rows, {'cursor': cursor}, True
+                if len(rows) < WB_STATISTICS_PAGE: return rows, {'cursor': cursor}, True
                 next_cursor = rows[-1].get('lastChangeDate')
                 if not isinstance(next_cursor, str) or next_cursor <= cursor: raise ResponseError('pagination_cursor_did_not_advance')
                 return rows, {'cursor': next_cursor}, False
