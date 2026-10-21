@@ -112,9 +112,19 @@ it('keeps the card in place and shows the server error after a rejected move',as
  await screen.findByText('Задача изменилась. Обновите страницу');expect(within(screen.getByRole('region',{name:'К выполнению'})).getByText(first.title)).toBeTruthy();
 });
 it('loads completed cards into the final kanban column',async()=>{
- nav.query='';const done={...second,id:'done',title:'Готовая задача',status:'done',status_name:'Завершена',can_update:false,next:null};
+ nav.query='';const done={...second,id:'done',title:'Готовая задача',status:'done',status_name:'Завершена',closed_at:new Date().toISOString(),can_update:false,next:null};
  vi.mocked(api).mockImplementation(async(path)=>String(path).includes('closed=true')?{...queue,items:[done],closed:true}:queue);mount();
  await screen.findByText('Готовая задача');expect(within(screen.getByRole('region',{name:'Завершена'})).getByText('Готовая задача')).toBeTruthy();
+});
+it('shows only the last seven days in Done and expands older completed tasks explicitly',async()=>{
+ nav.query='';const recent={...second,id:'recent',title:'Недавно завершена',status:'done',status_name:'Завершена',closed_at:new Date().toISOString(),can_update:false},old={...recent,id:'old',title:'Давно завершена',closed_at:'2000-01-01T00:00:00Z'};
+ vi.mocked(api).mockImplementation(async path=>String(path).includes('closed=true')?{...queue,items:[recent,old],total:2,closed:true}:queue);mount();await screen.findByText('Недавно завершена');expect(screen.queryByText('Давно завершена')).toBeNull();fireEvent.click(screen.getByRole('button',{name:'Показать все 2'}));await screen.findByText('Давно завершена');fireEvent.click(screen.getByRole('button',{name:'Только за 7 дней'}));expect(screen.queryByText('Давно завершена')).toBeNull();
+});
+it('offers one load-more action when both hidden cards and server pages remain',async()=>{
+ nav.query='';vi.mocked(api).mockImplementation(async path=>String(path).includes('closed=true')?{...queue,items:[],more:true}:({...queue,total:100,more:true,items:Array.from({length:55},(_,index)=>({...first,id:'t-'+index,title:'Задача '+index}))}));mount();await screen.findByText('Задача 0');expect(screen.getAllByRole('button',{name:/^Показать ещё задачи/})).toHaveLength(1);expect(screen.getByText('100 открытых')).toBeTruthy();expect(screen.queryByText(/Загрузить ещё задачи/)).toBeNull();
+});
+it('uses readable source and Ozon names without rewriting stored tasks on read',async()=>{
+ nav.query='';vi.mocked(api).mockResolvedValue({...queue,items:[{...first,title:'Проверить OZON',source_name:'Нет в наличии (прежняя версия)'}]});mount();await screen.findByText('Проверить Ozon');expect(screen.getByText('Нет в наличии')).toBeTruthy();expect(screen.queryByText(/прежняя версия/)).toBeNull();expect(vi.mocked(api).mock.calls.every(([,method])=>!method||method==='GET')).toBe(true);
 });
 it('waits for refreshed columns before allowing another move',async()=>{
  nav.query='';let patched=false;let release!:()=>void;const refreshed=new Promise<void>(resolve=>{release=resolve;});
