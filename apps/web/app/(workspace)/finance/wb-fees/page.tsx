@@ -1,2 +1,2 @@
-import {WbFeesPage} from '../../../../features/finance/OzonFees';
-export default function Page(){return <WbFeesPage/>;}
+import {redirect} from 'next/navigation';
+export default function Page(){redirect('/finance/wb');}

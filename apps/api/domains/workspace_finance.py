@@ -6,7 +6,8 @@ keep their existing ownership. This module only isolates the financial workspace
 
 from datetime import date
 from decimal import Decimal
-from fastapi import APIRouter, Depends, HTTPException, Query
+from typing import Literal
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from ..models import SKU
@@ -128,6 +129,45 @@ def finance_wb_fees(user=Depends(require("finance.read")), db=Depends(db_session
     from ..services import ozon_fees_v2
 
     return cached(db, user, "wb-fees", lambda: ozon_fees_v2.report(db, user, "wb"))
+
+
+def wb_filters(
+    since: date | None = None, until: date | None = None,
+    report: str | None = Query(None, max_length=180),
+    currency: str = Query('RUB', pattern=r'^[A-Z]{3}$'),
+    account_id: str | None = Query(None, max_length=64),
+):
+    return {'since': since, 'until': until, 'report': report, 'currency': currency, 'account_id': account_id}
+
+
+@router.get('/finance/wb')
+def finance_wb(filters=Depends(wb_filters), user=Depends(require('finance.read')), db=Depends(db_session)):
+    from ..services import wb_finance_v2
+    return wb_finance_v2.overview(db, user, **filters)
+
+
+@router.get('/finance/wb/operations')
+def finance_wb_operations(
+    filters=Depends(wb_filters), q: str = Query('', max_length=200),
+    category: str = Query('', pattern=r'^(commission|acquiring|logistics|storage|acceptance|penalties|ads|loyalty|other|compensation)?$'),
+    offset: int = Query(0, ge=0, le=1000000), limit: int = Query(50, ge=1, le=100),
+    user=Depends(require('finance.read')), db=Depends(db_session),
+):
+    from ..services import wb_finance_v2
+    return wb_finance_v2.journal(db, user, q=q, category=category, offset=offset, limit=limit, **filters)
+
+
+@router.get('/finance/wb/export')
+def finance_wb_export(
+    filters=Depends(wb_filters), kind: Literal['products', 'reports', 'operations'] = 'products',
+    q: str = Query('', max_length=200),
+    category: str = Query('', pattern=r'^(commission|acquiring|logistics|storage|acceptance|penalties|ads|loyalty|other|compensation)?$'),
+    user=Depends(require('finance.read')), db=Depends(db_session),
+):
+    from ..services import wb_finance_v2
+    content = wb_finance_v2.csv_export(db, user, kind=kind, q=q, category=category, **filters)
+    return Response(content, media_type='text/csv; charset=utf-8',
+                    headers={'Content-Disposition': f'attachment; filename="wb-finance-{kind}.csv"'})
 
 
 @router.get("/finance/payouts/register")

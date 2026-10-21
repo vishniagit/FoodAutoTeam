@@ -86,25 +86,53 @@ export const financePages:PageDefinition[]=[
     }
   },
   {
-    "href": "/finance/wb-fees",
-    "label": "Удержания WB",
+    "href": "/finance/wb",
+    "label": "Финансы WB",
     "permission": "finance.read",
     "order": 69.5,
     "workspace": "finance",
     "group": "results",
     "menuOrder": 3,
+    "objectLabel": "Финансы WB",
+    "objectOrder": 7,
+    "objectHref": "/finance/wb",
+    "tabOrder": 0,
     "guide": {
-      "purpose": "Сколько WB оставляет себе с продаж: комиссия, логистика, хранение и штрафы.",
+      "purpose": "Полностью загруженные отчёты WB: выручка, удержания, начисления и экономика товаров.",
       "steps": [
-        "Посмотрите долю удержаний и как она меняется по неделям",
-        "Проверьте логистику за штуку по товарам",
-        "Сравните долю к выплате по товарам"
+        "Выберите период и проверьте полноту загрузки",
+        "Сверьте динамику выручки, удержаний и начислений",
+        "Откройте отчёт, товар или исходные операции"
       ]
     },
     "knowledge": {
       "code": "guide-finance",
       "section": "wb-fees"
     }
+  },
+  {
+    "href": "/finance/wb/reports", "label": "Отчёты WB", "permission": "finance.read",
+    "order": 69.6, "workspace": "finance", "group": "results", "objectHref": "/finance/wb", "tabOrder": 1,
+    "guide": {"purpose": "Проверенные отчёты WB с номером, периодом и детализацией.", "steps": ["Выберите период", "Откройте полностью загруженный отчёт", "Сверьте начисления или скачайте CSV"]},
+    "knowledge": {"code": "guide-finance", "section": "wb-fees"}
+  },
+  {
+    "href": "/finance/wb/products", "label": "Товары WB", "permission": "finance.read",
+    "order": 69.7, "workspace": "finance", "group": "results", "objectHref": "/finance/wb", "tabOrder": 2,
+    "guide": {"purpose": "Выручка, удержания и валовая прибыль товаров WB.", "steps": ["Выберите полностью загруженный период", "Найдите товар и проверьте себестоимость", "Сравните результат и скачайте CSV"]},
+    "knowledge": {"code": "guide-finance", "section": "wb-fees"}
+  },
+  {
+    "href": "/finance/wb/operations", "label": "Операции WB", "permission": "finance.read",
+    "order": 69.8, "workspace": "finance", "group": "results", "objectHref": "/finance/wb", "tabOrder": 3,
+    "guide": {"purpose": "Продажи, возвраты и услуги WB с составом начисления по каждой операции.", "steps": ["Выберите период или отчёт", "Найдите операцию либо статью", "Проверьте состав начисления и выгрузите все строки отбора"]},
+    "knowledge": {"code": "guide-finance", "section": "wb-fees"}
+  },
+  {
+    "href": "/finance/wb-fees", "label": "Удержания WB", "redirectTo": "/finance/wb", "permission": "finance.read",
+    "order": 69.9, "workspace": "finance", "group": "results",
+    "guide": {"purpose": "Переход к финансам WB.", "steps": ["Откройте финансы WB", "Выберите период", "Проверьте отчёты и удержания"]},
+    "knowledge": {"code": "guide-finance", "section": "wb-fees"}
   },
   {
     "href": "/finance/payouts",

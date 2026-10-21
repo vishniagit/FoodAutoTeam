@@ -205,39 +205,18 @@ def wb_money(raw, key):
 
 
 def wb_operations(raw):
-    """Split one row of the WB detailed finance report (finance-api
-    /api/finance/v1/sales-reports/detailed) into (sku, group, amount) parts.
-
-    Field names as returned to the connected account on 21.10.2026. A sale or
-    return books the seller price (retailPriceWithDisc, as priceWithDisc in the
-    sales stream) and the rest of forPay as commission; service rows book the
-    amount WB withholds: deliveryService, rebillLogisticCost, paidStorage,
-    paidAcceptance, penalty, deduction («WB Продвижение» → ads). The parts add
-    up to the row's effect on «Итого к оплате».
-    """
-    operation, document = str(raw.get('sellerOperName') or ''), str(raw.get('docTypeName') or '')
-    sku = str(raw.get('nmId') or '') if raw.get('nmId') not in (None, 0, '0') else ''
-    parts, sales = [], []
-    paid = wb_money(raw, 'forPay')
-    if operation in ('Продажа', 'Возврат') and document in ('Продажа', 'Возврат'):
-        sign = -1 if document == 'Возврат' else 1
-        units = abs(int(raw.get('quantity') or 0))
-        revenue = sign*abs(wb_money(raw, 'retailPriceWithDisc'))*(units or 1)
-        sales.append((sku, revenue, sign*units))
-        parts.append((sku, 'revenue', revenue))
-        parts.append((sku, 'commission', sign*abs(paid)-revenue))
-    elif paid:
-        parts.append((sku, 'compensation', paid))
-    for key, group in (('deliveryService', 'logistics'), ('rebillLogisticCost', 'logistics'), ('paidStorage', 'storage'),
-                       ('paidAcceptance', 'storage'), ('penalty', 'penalties')):
-        value = wb_money(raw, key)
-        if value: parts.append((sku, group, -value))
-    deduction = wb_money(raw, 'deduction')
-    if deduction:
-        parts.append((sku, 'ads' if 'продвижен' in str(raw.get('bonusTypeName') or '').casefold() else 'other', -deduction))
-    extra = wb_money(raw, 'additionalPayment')
-    if extra: parts.append((sku, 'compensation', extra))
-    return sum((v for _, _, v in parts), ZERO), parts, sales
+    """The shared WB interpretation, adapted to the established group names."""
+    from .wb_finance_math import split
+    row = split(raw)
+    sku, groups = row['external_sku'], defaultdict(lambda: ZERO)
+    for key, value in row['components'].items():
+        # Keep the old overview contract: commission includes payment fees.
+        group = {'acquiring': 'commission', 'acceptance': 'storage', 'loyalty': 'other'}.get(key, key)
+        groups[group] += value
+    parts = [(sku, 'revenue', row['revenue'])] if row['sales'] or row['returns'] else []
+    parts += [(sku, key, value) for key, value in groups.items() if value]
+    sales = [(sku, row['revenue'], row['sales']-row['returns'])] if row['sales'] or row['returns'] else []
+    return row['payout'], parts, sales
 
 
 def finance(db, user, since, until, *, include_daily=False):

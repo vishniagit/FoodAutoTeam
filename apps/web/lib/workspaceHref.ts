@@ -5,6 +5,11 @@ type Params={get:(key:string)=>string|null};
 /** The sidebar and page tabs carry exactly the same product and task context. */
 export function workspaceHref(target:string,path:string,params:Params){
  const sales=salesHref(target,path,params);if(sales!==target)return sales;
+ if((path==='/finance/wb'||path.startsWith('/finance/wb/'))&&(target==='/finance/wb'||target.startsWith('/finance/wb/'))){
+  const query=new URLSearchParams();
+  for(const key of ['from','to','report','currency','account_id']){const value=params.get(key);if(value)query.set(key,value)}
+  return target+(query.size?'?'+query:'');
+ }
  if(target.startsWith('/tools/'))return target;
  if(target.startsWith('/tasks?')){
   const query=new URLSearchParams(target.split('?')[1]);

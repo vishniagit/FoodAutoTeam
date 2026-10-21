@@ -1,0 +1,222 @@
+"""Read-only WB workspace. Financial values require complete source coverage."""
+import csv
+from collections import defaultdict
+from datetime import date, timedelta
+from decimal import Decimal
+from io import StringIO
+from fastapi import HTTPException
+from sqlalchemy import func, select
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceStream as Stream, MarketplaceJob as Job, MarketplacePage as Page, MarketplaceFact as Fact
+from ..connectors.http import ResponseError
+from . import money_v2
+from .marketplace_reports import today
+from .marketplace_work import coverage, instant
+from .wb_finance_math import GROUPS, ZERO, amount, split
+
+
+def money(value):
+    return str(value.quantize(Decimal('.01')))
+
+
+def percentage(part, whole):
+    return round(float(part*100/whole), 2) if whole > 0 else None
+
+
+def blank():
+    return {'revenue': ZERO, 'sales_amount': ZERO, 'returns_amount': ZERO, 'payout': ZERO,
+            'sold': 0, 'returned': 0, 'operations': 0, 'cogs': ZERO, 'cost_complete': True,
+            'components': {key: ZERO for key in GROUPS}}
+
+
+def add(bucket, row, cost, factor):
+    bucket['revenue'] += row['revenue']; bucket['payout'] += row['payout']
+    bucket['sales_amount'] += row['revenue'] if row['sales'] else ZERO
+    bucket['returns_amount'] -= row['revenue'] if row['returns'] else ZERO
+    bucket['sold'] += row['sales']; bucket['returned'] += row['returns']; bucket['operations'] += 1
+    for key, value in row['components'].items(): bucket['components'][key] += value
+    if row['sales'] or row['returns']:
+        if cost is None: bucket['cost_complete'] = False
+        else: bucket['cogs'] += cost*(row['sales']-row['returns'])*factor
+
+
+def view(bucket):
+    deductions = -sum((v for key, v in bucket['components'].items() if key != 'compensation'), ZERO)
+    profit = bucket['payout']-bucket['cogs'] if bucket['cost_complete'] else None
+    return {'revenue': money(bucket['revenue']), 'sales_amount': money(bucket['sales_amount']),
+            'returns_amount': money(bucket['returns_amount']), 'payout': money(bucket['payout']),
+            'deductions': money(deductions), 'deduction_pct': percentage(deductions, bucket['revenue']),
+            'compensation': money(bucket['components']['compensation']),
+            'sold': bucket['sold'], 'returned': bucket['returned'], 'operations': bucket['operations'],
+            'cogs': money(bucket['cogs']) if bucket['cost_complete'] else None,
+            'profit': money(profit) if profit is not None else None,
+            'margin': percentage(profit, bucket['revenue']) if profit is not None else None,
+            'cost_complete': bucket['cost_complete'],
+            'components': {key: money(value) for key, value in bucket['components'].items()}}
+
+
+def context(db, user, since=None, until=None, report=None, currency='RUB', account_id=None):
+    tenant = user['tenant_id']
+    accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == 'wb'))}
+    if account_id:
+        if account_id not in accounts: raise HTTPException(404, 'Кабинет WB не найден.')
+        accounts = {account_id: accounts[account_id]}
+    jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id.in_(accounts or ['']), Job.kind == 'finance').order_by(Job.created_at.desc())))
+    done = [job for job in jobs if job.status == 'done']
+    closed = today()-timedelta(days=1)
+    # Default to the latest completed capture, rather than an empty future range.
+    end = until or (min(closed, max(job.until for job in done)) if done else closed)
+    start = since or end-timedelta(days=29)
+    if since is None and until is None and not report and done:
+        candidates = sorted({min(closed, job.until) for job in done}, reverse=True)
+        common = next((day for day in candidates if all(coverage([j for j in done if j.account_id == key], day, day) for key in accounts)), None)
+        if common:
+            end, start = common, common-timedelta(days=29)
+            while start < end and not all(coverage([j for j in done if j.account_id == key], start, end) for key in accounts): start += timedelta(days=1)
+    if start > end or (end-start).days > 365 or end > today():
+        raise HTTPException(422, 'Укажите период до 366 дней без будущих дат.')
+    query = select(Fact.account_id, Fact.raw['reportId'].as_string(), Fact.raw['dateFrom'].as_string(),
+                   Fact.raw['dateTo'].as_string(), Fact.raw['currency'].as_string(), Fact.raw['reportType'].as_integer(), func.count()).where(
+                       Fact.tenant_id == tenant, Fact.kind == 'finance', Fact.account_id.in_(accounts or ['']),
+                       Fact.job_id.in_([job.id for job in done] or ['']))
+    if not report: query = query.where(Fact.day >= start, Fact.day <= end)
+    query = query.group_by(Fact.account_id, Fact.raw['reportId'].as_string(), Fact.raw['dateFrom'].as_string(),
+                           Fact.raw['dateTo'].as_string(), Fact.raw['currency'].as_string(), Fact.raw['reportType'].as_integer())
+    headers, invalid_headers = {}, 0
+    for account, identity, begin, finish, denomination, kind, count in db.execute(query):
+        try:
+            begin, finish, identity = date.fromisoformat(str(begin)[:10]), date.fromisoformat(str(finish)[:10]), str(identity)
+            if not identity.isdecimal() or begin > finish or finish > closed: raise ValueError()
+            if not isinstance(denomination, str) or len(denomination) != 3 or not denomination.isascii() or not denomination.isalpha(): raise ValueError()
+        except (TypeError, ValueError):
+            invalid_headers += count; continue
+        if not coverage([j for j in done if j.account_id == account], begin, finish): continue
+        key = account+':'+identity
+        head = {'key': key, 'id': identity, 'account_id': account, 'account': accounts[account].label,
+                'since': str(begin), 'until': str(finish), 'currency': denomination.upper(), 'type': kind, 'rows': count}
+        if key in headers and headers[key] != head:
+            invalid_headers += count; headers.pop(key); continue
+        headers[key] = head
+    if report:
+        chosen = headers.get(report)
+        if not chosen: raise HTTPException(404, 'Полностью загруженный отчёт WB не найден.')
+        start, end, currency = date.fromisoformat(chosen['since']), date.fromisoformat(chosen['until']), chosen['currency']
+        accounts = {chosen['account_id']: accounts[chosen['account_id']]}
+    streams = list(db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.account_id.in_(accounts or ['']), Stream.kind == 'finance')))
+    current = next((job for job in jobs if job.account_id in accounts and job.status in ('queued', 'retry', 'running')), None)
+    latest = current or next((job for job in jobs if job.account_id in accounts), None)
+    saved = db.scalar(select(func.sum(func.json_array_length(Page.payload))).where(Page.tenant_id == tenant, Page.job_id == latest.id)) if latest else 0
+    source = {'enabled': bool(streams) and all(s.enabled for s in streams),
+              'updated_at': max((instant(s.last_success_at) for s in streams if s.last_success_at), default=None),
+              'status': latest.status if latest else 'not_started', 'pages': latest.pages if latest else 0,
+              'loaded_rows': saved or 0, 'next_attempt_at': instant(current.next_attempt_at) if current else None,
+              'error': current.error if current else next((s.error for s in streams if s.error), None)}
+    ready = bool(accounts) and end <= closed and all(coverage([job for job in done if job.account_id == key], start, end) for key in accounts)
+    available = sorted((h for h in headers.values() if h['account_id'] in accounts and h['currency'] == currency and start <= date.fromisoformat(h['since']) and date.fromisoformat(h['until']) <= end), key=lambda h:(h['until'], h['id']), reverse=True)
+    result = {'connected': bool(accounts), 'ready': ready and not invalid_headers, 'since': str(start), 'until': str(end),
+              'currency': currency, 'selected_report': report, 'source': source,
+              'accounts': [{'id': a.id, 'label': a.label} for a in accounts.values()],
+              'currencies': sorted({h['currency'] for h in headers.values()} | {currency}),
+              'reports': available, 'quality': ['В исходных отчётах есть некорректные реквизиты периода. Суммы скрыты до проверки.'] if invalid_headers else [],
+              'total': None, 'daily': [], 'weeks': [], 'products': [], 'lines': [], 'shared_payout': None}
+    return result, accounts, done, headers, start, end
+
+
+def report_data(db, user, since=None, until=None, report=None, currency='RUB', account_id=None, *, operations=False):
+    result, accounts, done, headers, start, end = context(db, user, since, until, report, currency, account_id)
+    if not result['ready']: return result, []
+    offers, skus, photos = money_v2.catalog(db, user['tenant_id'])
+    total, daily, weeks, products, reports = blank(), {}, {}, {}, {}
+    journal, issues, shared = [], set(), ZERO
+    rows = db.execute(select(Fact.account_id, Fact.source_id, Fact.day, Fact.raw).where(
+        Fact.tenant_id == user['tenant_id'], Fact.kind == 'finance', Fact.account_id.in_(accounts or ['']),
+        Fact.job_id.in_([job.id for job in done] or ['']), Fact.day >= start, Fact.day <= end).order_by(Fact.day.desc(), Fact.source_id))
+    for account_id, identity, day, raw in rows:
+        raw = raw or {}
+        key = account_id+':'+str(raw.get('reportId') or '')
+        if result['selected_report'] and key != result['selected_report']: continue
+        if str(raw.get('currency') or '').upper() != result['currency']: continue
+        if key not in headers:
+            issues.add('Не подтверждена полнота одного из отчётов.'); continue
+        try:
+            row = split(raw)
+            # These extra charges need a verified field-level settlement rule;
+            # excluding them silently would overstate the seller's proceeds.
+            if any(amount(raw, field) for field in ('installmentCofinancingAmount', 'paymentSchedule')):
+                issues.add('Есть операции рассрочки или изменения срока выплаты, для которых нужна проверка расчёта.'); continue
+        except ResponseError:
+            issues.add('Одна из строк содержит некорректную сумму или количество.'); continue
+        external = row['external_sku']
+        offer = offers.get((account_id, external))
+        sku = skus.get(offer.sku_id) if offer else None
+        factor = offer.unit_factor if offer and offer.unit_factor else 1
+        cost = sku.cost if sku and sku.cost and sku.cost > 0 and result['currency'] == 'RUB' else None
+        product_key = money_v2.row_key(offers, skus, accounts[account_id], external) if external else 'shared:'+account_id
+        if external and product_key not in products:
+            products[product_key] = {'key': product_key, **money_v2.row_head(product_key, offers, skus, photos, accounts[account_id], external), **blank()}
+        monday = day-timedelta(days=day.weekday())
+        for bucket in (total, daily.setdefault(day, blank()), weeks.setdefault(monday, blank()), reports.setdefault(key, blank())):
+            add(bucket, row, cost, factor)
+        if external: add(products[product_key], row, cost, factor)
+        else: shared += row['payout']
+        if operations:
+            head = products.get(product_key, {})
+            journal.append({'key': account_id+':'+identity, 'id': identity, 'day': str(day),
+                            'report_key': key, 'report_id': headers[key]['id'], 'account': accounts[account_id].label,
+                            'sku_id': head.get('id'), 'code': head.get('code', ''), 'name': head.get('name', 'Общая операция кабинета'),
+                            'external_sku': external, 'operation': str(raw.get('sellerOperName') or 'Не указано'),
+                            'document': str(raw.get('docTypeName') or ''),
+                            'quantity': row['sales']-row['returns'], 'revenue': money(row['revenue']),
+                            'payout': money(row['payout']), 'components': {k:money(v) for k,v in row['components'].items()},
+                            'transport_reference': money(row['transport_reference'])})
+    if issues:
+        result['ready'], result['quality'] = False, sorted(issues)
+        return result, []
+    result['total'], result['shared_payout'] = view(total), money(shared)
+    result['lines'] = [{'key': key, 'label': label, 'amount': money(total['components'][key]),
+                        'share': percentage(-total['components'][key], total['revenue'])} for key,label in GROUPS.items()]
+    result['daily'] = [{'day': str(start+timedelta(days=i)), **view(daily.get(start+timedelta(days=i), blank()))} for i in range((end-start).days+1)]
+    result['weeks'] = [{'since': str(max(start, day)), 'until': str(min(end, day+timedelta(days=6))), **view(bucket)} for day,bucket in sorted(weeks.items())]
+    result['products'] = sorted(({**{k:v for k,v in p.items() if k not in blank()}, **view(p)} for p in products.values()), key=lambda p:(-Decimal(p['revenue']),p['name']))
+    result['reports'] = [{**head, 'total': view(reports.get(head['key'], blank()))} for head in result['reports']]
+    return result, journal
+
+
+def overview(db, user, **kwargs):
+    return report_data(db, user, **kwargs)[0]
+
+
+def journal(db, user, *, q='', category='', offset=0, limit=50, **kwargs):
+    data, rows = report_data(db, user, operations=True, **kwargs)
+    query = q.strip().casefold()
+    filtered = [r for r in rows if (not query or query in ' '.join(str(r.get(k) or '') for k in ('id','report_id','name','code','operation','external_sku')).casefold())
+                and (not category or Decimal(r['components'].get(category, '0')) != 0)]
+    return {'ready': data['ready'], 'currency': data['currency'], 'total': len(filtered), 'offset': offset,
+            'limit': limit, 'items': filtered[offset:offset+limit], 'has_more': offset+limit < len(filtered)}
+
+
+def csv_export(db, user, *, kind='products', q='', category='', **kwargs):
+    data, operations = report_data(db, user, operations=True, **kwargs)
+    if not data['ready']: raise HTTPException(409, 'Сначала дождитесь полной загрузки и проверки выбранного периода WB.')
+    output = StringIO(newline=''); output.write('\ufeff'); writer = csv.writer(output, delimiter=';')
+    def text(value):
+        value = str(value or '')
+        return "'"+value if value.startswith(('=', '+', '-', '@', '\t', '\r')) else value
+    number = lambda value: '' if value is None else str(value).replace('.', ',')
+    if kind == 'operations':
+        writer.writerow(['Дата','Отчёт WB','ID операции','Артикул','Товар','Операция','Количество','Выручка','Начислено к выплате','Валюта'])
+        query = q.strip().casefold()
+        for row in operations:
+            if query and query not in ' '.join(str(row.get(k) or '') for k in ('id','report_id','name','code','operation','external_sku')).casefold(): continue
+            if category and Decimal(row['components'].get(category, '0')) == 0: continue
+            writer.writerow([row['day'],text(row['report_id']),text(row['id']),text(row['code']),text(row['name']),text(row['operation']),row['quantity'],number(row['revenue']),number(row['payout']),data['currency']])
+    elif kind == 'reports':
+        writer.writerow(['Отчёт WB','С','По','Кабинет','Операций','Выручка','Удержания','Начислено к выплате','Валюта'])
+        for row in data['reports']:
+            if q.strip() and q.strip().casefold() not in (row['id']+' '+row['account']).casefold(): continue
+            t = row['total']; writer.writerow([text(row['id']),row['since'],row['until'],text(row['account']),t['operations'],number(t['revenue']),number(t['deductions']),number(t['payout']),data['currency']])
+    else:
+        writer.writerow(['Артикул','Товар','Продано','Возвращено','Выручка','Удержания','Начислено к выплате','Себестоимость','Валовая прибыль','Маржа, %','Валюта'])
+        for row in data['products']:
+            if q and q.casefold() not in (row['name']+' '+row['code']).casefold(): continue
+            writer.writerow([text(row['code']),text(row['name']),row['sold'],row['returned'],number(row['revenue']),number(row['deductions']),number(row['payout']),number(row['cogs']),number(row['profit']),number(row['margin']),data['currency']])
+    return output.getvalue()
