@@ -74,19 +74,21 @@ def context(db, user, since=None, until=None, report=None, currency='RUB', accou
             while start < end and not all(coverage([j for j in done if j.account_id == key], start, end) for key in accounts): start += timedelta(days=1)
     if start > end or (end-start).days > 365 or end > today():
         raise HTTPException(422, 'Укажите период до 366 дней без будущих дат.')
-    query = select(Fact.account_id, Fact.raw['reportId'].as_string(), Fact.raw['dateFrom'].as_string(),
-                   Fact.raw['dateTo'].as_string(), Fact.raw['currency'].as_string(), Fact.raw['reportType'].as_integer(), func.count()).where(
+    # Reuse the exact JSON expressions: distinct bind parameters in SELECT and
+    # GROUP BY are not equivalent to PostgreSQL, even with identical values.
+    columns = (Fact.account_id, *(Fact.raw[key].as_string() for key in ('reportId', 'dateFrom', 'dateTo', 'currency', 'reportType')))
+    query = select(*columns, func.count()).where(
                        Fact.tenant_id == tenant, Fact.kind == 'finance', Fact.account_id.in_(accounts or ['']),
                        Fact.job_id.in_([job.id for job in done] or ['']))
     if not report: query = query.where(Fact.day >= start, Fact.day <= end)
-    query = query.group_by(Fact.account_id, Fact.raw['reportId'].as_string(), Fact.raw['dateFrom'].as_string(),
-                           Fact.raw['dateTo'].as_string(), Fact.raw['currency'].as_string(), Fact.raw['reportType'].as_integer())
+    query = query.group_by(*columns)
     headers, invalid_headers = {}, 0
     for account, identity, begin, finish, denomination, kind, count in db.execute(query):
         try:
             begin, finish, identity = date.fromisoformat(str(begin)[:10]), date.fromisoformat(str(finish)[:10]), str(identity)
             if not identity.isdecimal() or begin > finish or finish > closed: raise ValueError()
             if not isinstance(denomination, str) or len(denomination) != 3 or not denomination.isascii() or not denomination.isalpha(): raise ValueError()
+            kind = int(kind) if kind is not None else 0
         except (TypeError, ValueError):
             invalid_headers += count; continue
         if not coverage([j for j in done if j.account_id == account], begin, finish): continue
