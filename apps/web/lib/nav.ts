@@ -1,9 +1,10 @@
-import {workspaceDefinitions} from './workspaces';
+import {workspaceDefinitions,workspaceObjects} from './workspaces';
 import {retainedAllowed,toolByPath} from './retainedTools';
-export type NavItem = {href:string;label:string;permission?:string};
+export type NavItem = {href:string;label:string;permission?:string;anyPermissions?:string[];redirectTo?:string};
 export const sections:NavItem[] = [
   {href:'/products',label:'Товары',permission:'catalog.read'},
   {href:'/products/new',label:'Новые продукты',permission:'ideas.read'},
+  {href:'/content',label:'Контент и дизайн',anyPermissions:['content.read','design.read'],redirectTo:'/products/content'},
   {href:'/sales',label:'Продажи',permission:'marketplace_reports.read'},
   {href:'/supply',label:'Закупки и склад',permission:'procurement.read'},
   {href:'/finance',label:'Финансы',permission:'finance.read'},
@@ -103,19 +104,21 @@ export function routeFor(href:string) {
   return path===target||target!=='/'&&path.startsWith(target+'/');
  }).sort((a,b)=>b.href.length-a.href.length)[0];
 }
-export function allowed(item:NavItem,permissions:string[]) {return !item.permission||permissions.includes(item.permission);}
+export function allowed(item:NavItem,permissions:string[]) {return item.anyPermissions?item.anyPermissions.some(permission=>permissions.includes(permission)):!item.permission||permissions.includes(item.permission);}
 export const legacyHref=(page:string)=>'/legacy/'+encodeURIComponent(page);
 
 export function workspaceSections(permissions:string[],roles:string[]=[]){
  const entries=[{href:'/tasks?scope=team',label:'Задачи',permission:'tasks.read'},...sections];
  return entries.flatMap(item=>{
-  if(allowed(item,permissions))return [item];
+  if(item.href!=='/content'&&allowed(item,permissions))return [item];
   const id=item.href==='/products/new'?'new-products':item.href.split('?')[0].slice(1);
   const space=workspaceDefinitions.find(space=>space.id===id);
   const paths=space?.groups.flatMap(group=>group.paths)??[];
-  const fallback=item.href==='/products/new'&&permissions.includes('design.read')?routes.find(route=>route.href==='/products/design'):paths.map(path=>{
+  const fallback=paths.map(path=>{
    const route=routes.find(route=>route.href===path);
    if(route&&allowed(route,permissions))return route;
+   const tab=workspaceObjects.find(object=>object.href===path)?.tabs.map(tab=>routes.find(route=>route.href===tab.href)).find(route=>route&&allowed(route,permissions));
+   if(tab)return tab;
    const tool=toolByPath(path);
    return tool&&retainedAllowed(tool,{roles,permissions})?{href:path,label:tool.label,permission:tool.permission??undefined}:undefined;
   }).find(Boolean);

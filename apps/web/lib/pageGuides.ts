@@ -5,6 +5,7 @@ import {allowed,routeFor,routes,sections} from './nav';
 type Guide={title:string;purpose:string;steps:[string,string,string];root?:string};
 type Definition=[path:string,purpose:string,steps:[string,string,string],root?:string];
 const definitions:Definition[]=[
+ ['/content','Материалы, изображения и оформление всего ассортимента.', ['Выберите товар','Подготовьте материалы или оформление','Передайте результат на согласование'], '/content'],
  ['/settings/tools','Служебные инструменты, доступные вам по роли и правам.', ['Найдите инструмент по названию или разделу','Откройте нужный инструмент','Проверьте данные и выполните доступное действие'], '/settings'],
  ['/operations/autopilot','Управление решениями по прибыли и наличию с проверкой данных, лимитами и подтверждением результата.', ['Проверьте готовность всего ассортимента и подтвердите экономику','Сохраните правила в наблюдении и оцените предлагаемые действия','Включите согласование или автоматическое выполнение и контролируйте исключения'], '/operations'],
  ['/operations','Отклонения по разработке, поставкам, качеству, финансам и B2B с основаниями и ответственными.', ['Выберите направление и проверьте исходные данные','Откройте рабочий блок и выполните следующий шаг','Настройте внутренние задачи и найдите нужный регламент'], '/tasks'],
@@ -116,7 +117,8 @@ export function getPageGuide(href:string):Guide{
  if(path==='/tasks')return {...pageGuides['/tasks'],title:routeFor(href)?.label??pageGuides['/tasks'].title};
  if(path.startsWith('/tools/')){const tool=toolByPath(path);return {title:(tool&&!tool.retained?routeFor(tool.href)?.label:tool?.label)??'Инструмент приложения',purpose:'Дополнительные операции рабочего пространства. Область данных и доступные действия показаны внутри инструмента.',steps:['Выберите нужную запись или объект внутри инструмента','Проверьте источник, состояние и версию данных','Выполните доступное действие и проверьте результат'],root:tool?.retained||tool?.id==='designer'?'/settings':tool?.root??'/'}}
 
- if(path==='/products/designer')return {...pageGuides[path],root:'/settings'};
+ if(path==='/content')return {title:'Контент и дизайн',purpose:'Материалы, изображения и оформление всего ассортимента.',steps:['Выберите товар','Подготовьте материалы или оформление','Передайте результат на согласование'],root:'/content'};
+ if(path==='/products/designer')return {...pageGuides[path],root:'/content'};
  if(pageGuides[path])return pageGuides[path];
  const product=path.match(/^\/products\/[^/]+(?:\/([^/]+))?$/);
  if(product&&productGuides[product[1]??''])return {...productGuides[product[1]??''],root:'/products'};

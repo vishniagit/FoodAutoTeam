@@ -24,7 +24,7 @@ function Card({r}:{r:Review}){return <li className={'fat-review'+(r.safety_flag?
 export function Reviews(){const user=useSession(),path=usePathname();const [view,setView]=useState<'open'|'answered'|'products'>('open');
  const query=useQuery({queryKey:['sales-reviews'],queryFn:()=>api<Overview>('/v2/sales/reviews')});
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
- const header=<EntityHeader title="Отзывы покупателей" description="На что ответить и как оценивают товары" action={<div className="fat-row"><a className="fat-button fat-button-secondary" href="https://seller.wildberries.ru/feedback-and-questions/feedbacks" target="_blank" rel="noreferrer">Кабинет WB</a></div>}/>;
+ const header=<EntityHeader title="Отзывы" description="На что ответить и как оценивают товары" action={<div className="fat-row"><a className="fat-button fat-button-secondary" href="https://seller.wildberries.ru/feedback-and-questions/feedbacks" target="_blank" rel="noreferrer">Кабинет WB</a></div>}/>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;

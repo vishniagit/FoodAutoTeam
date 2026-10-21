@@ -62,7 +62,7 @@ describe('K1: one navigation name and owner per page',()=>{
  it('keeps cards accessible to designers without content permissions',()=>{
   const navigation=workspaceNavigation('/products/cards',['design.read'])!;
   expect(navigation.group.label).toBe('Контент и дизайн');
-  expect(navigation.group.items.map(item=>item.href)).toEqual(['/products/cards','/products/editor','/products/design']);
+  expect(navigation.group.items.map(item=>item.href)).toEqual(['/products/cards','/products/editor','/products/design','/products/designer']);
   expect(navigation.active).toBe('/products/cards');
   expect(navigation.object?.tabs.map(tab=>tab.href)).toEqual(['/products/cards']);
  });
@@ -72,7 +72,7 @@ describe('K1: one navigation name and owner per page',()=>{
   const settings=workspaceDefinitions.find(space=>space.id==='settings')!;
   expect(settings.groups.find(group=>group.id==='tools')?.label).toBe('Служебные инструменты');
   for(const tool of serviceTools)expect(workspaceRoute(tool.href)?.space.id,tool.href).toBe('settings');
-  expect(workspaceRoute('/products/designer')?.space.id).toBe('settings');
+  expect(workspaceRoute('/products/designer')?.space.id).toBe('content');
   expect(workspaceDefinitions.find(space=>space.id==='new-products')?.groups.flatMap(group=>group.paths)).not.toContain('/products/designer');
   const access=retainedTools.find(tool=>tool.id==='access-policies')!;
   expect(retainedAllowed(access,{permissions:['team.write'],roles:[]})).toBe(false);

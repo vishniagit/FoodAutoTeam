@@ -11,7 +11,7 @@ const day:Day={tasks:[],signals:[],decisions:[],approvals:[],integrations:[],gen
 function mount(data:Day=day){const client=new QueryClient({defaultOptions:{queries:{retry:false}}});return render(<QueryClientProvider client={client}><MainMenu day={data} refresh={vi.fn()} updating={false} refreshError={false}/></QueryClientProvider>);}
 beforeEach(()=>{session.permissions=['tasks.read','catalog.read'];vi.mocked(api).mockReset();});
 it('only shows sections allowed to the current role and avoids restricted data requests',()=>{
- mount();expect(screen.getAllByRole('link').map(link=>link.getAttribute('href'))).toEqual(['/tasks?scope=mine','/products','/products/readiness','/supply/ozon','/team/workload','/settings/calendar']);
+ mount();expect(screen.getAllByRole('link').map(link=>link.getAttribute('href'))).toEqual(['/tasks?scope=mine','/products','/supply/ozon','/team/workload','/settings/calendar']);
  expect(screen.getByRole('link',{name:'Открыть раздел: Товары'})).toBeTruthy();
  expect(screen.queryByRole('link',{name:'Открыть раздел: Финансы'})).toBeNull();
  expect(vi.mocked(api)).not.toHaveBeenCalled();
@@ -33,6 +33,7 @@ it('opens the new-product pipeline when ideas are available',()=>{
 });
 it('keeps designers on their permitted product workspace',()=>{
  session.permissions=['design.read'];mount();
- expect(screen.getByRole('link',{name:'Открыть раздел: Новые продукты'}).getAttribute('href')).toBe('/products/design');
+ expect(screen.getByRole('link',{name:'Открыть раздел: Контент и дизайн'}).getAttribute('href')).toBe('/products/cards');
+ expect(screen.queryByRole('link',{name:'Открыть раздел: Новые продукты'})).toBeNull();
  expect(vi.mocked(api)).not.toHaveBeenCalled();
 });

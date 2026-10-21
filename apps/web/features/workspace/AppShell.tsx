@@ -5,7 +5,7 @@ import {useState,useEffect,type ReactNode} from 'react';
 import {QueryClientProvider,useQuery} from '@tanstack/react-query';
 import Link from 'next/link';
 import {Sprout,House,ListTodo,Package,Palette,TrendingUp,Truck,Wallet,Users,Settings,CalendarDays,Search,Bell,Plus,LogOut,Menu,type LucideIcon} from 'lucide-react';
-const navigationIcons:Record<string,LucideIcon>={'/':House,'/tasks':ListTodo,'/tasks/calendar':CalendarDays,'/products':Package,'/products/design':Palette,'/products/new':Palette,'/sales':TrendingUp,'/supply':Truck,'/finance':Wallet,'/team':Users,'/settings':Settings};
+const navigationIcons:Record<string,LucideIcon>={'/':House,'/tasks':ListTodo,'/tasks/calendar':CalendarDays,'/products':Package,'/content':Palette,'/products/design':Palette,'/products/new':Package,'/sales':TrendingUp,'/supply':Truck,'/finance':Wallet,'/team':Users,'/settings':Settings};
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {api} from '../../lib/api';
 import type {User} from '../../lib/types';

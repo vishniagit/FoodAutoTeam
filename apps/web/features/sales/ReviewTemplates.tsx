@@ -1,6 +1,5 @@
 'use client';
 import {useState} from 'react';
-import Link from 'next/link';
 import styles from '../../ui/OverviewTiles.module.css';
 import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
@@ -20,7 +19,7 @@ function Editor({t}:{t:Template}){const user=useSession(),client=useQueryClient(
   {canWrite&&<div className="fat-row"><label className="fat-check"><input type="checkbox" checked={active} onChange={e=>setActive(e.target.checked)}/>Предлагать этот шаблон</label><Button type="submit" disabled={!dirty||save.isPending||text.trim().length<10||title.trim().length<3}>Сохранить</Button></div>}
   {save.error&&<ErrorState error={save.error}/>}</GuardedForm></section>;}
 export function ReviewTemplates(){const query=useQuery({queryKey:['review-templates'],queryFn:()=>api<{items:Template[]}>('/v2/sales/review-templates')});
- const header=<><Link className="fat-button fat-button-secondary" href="/sales/reviews">← Отзывы</Link><EntityHeader title="Шаблоны ответов на отзывы" description="Сайт сам подбирает шаблон по оценке и теме отзыва; менеджер правит текст перед отправкой"/></>;
+ const header=<EntityHeader title="Шаблоны ответов" description="Сайт сам подбирает шаблон по оценке и теме отзыва; менеджер правит текст перед отправкой"/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  return <div className={styles.workspace}>{header}

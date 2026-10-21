@@ -28,7 +28,7 @@ function Card({q,text,setText}:{q:Question;text:string;setText:(text:string)=>vo
  {q.status==='waiting'&&<details className="fat-review-reply"><summary>Подготовить ответ</summary><Answer q={q} text={text} setText={setText}/></details>}</li>;}
 export function Questions(){const [view,setView]=useState<'waiting'|'answered'>('waiting');const [drafts,setDrafts]=useState<Record<string,string>>({});useFormGuard(drafts,false);
  const query=useQuery({queryKey:['sales-questions'],queryFn:()=>api<Data>('/v2/sales/reviews/questions')});
- const header=<><Link className="fat-button fat-button-secondary" href="/sales/reviews">← Отзывы</Link><EntityHeader title="Вопросы покупателей" description="Что спрашивают о товарах до покупки и на что ещё нет ответа" action={<a className="fat-button fat-button-secondary" href="https://seller.wildberries.ru/feedback-and-questions/questions" target="_blank" rel="noreferrer">Кабинет WB</a>}/></>;
+ const header=<EntityHeader title="Вопросы покупателей" description="Что спрашивают о товарах до покупки и на что ещё нет ответа" action={<a className="fat-button fat-button-secondary" href="https://seller.wildberries.ru/feedback-and-questions/questions" target="_blank" rel="noreferrer">Кабинет WB</a>}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary,h=d.history;const rows=view==='waiting'?d.waiting:d.answered;

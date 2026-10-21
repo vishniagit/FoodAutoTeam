@@ -27,7 +27,7 @@ function Trend({t}:{t:Theme}){const diff=t.recent-t.before;
 export function ReviewInsights(){const user=useSession(),path=usePathname();const [all,setAll]=useState(false);
  const query=useQuery({queryKey:['review-insights'],queryFn:()=>api<Data>('/v2/sales/reviews/insights')});
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
- const header=<><Link className="fat-button fat-button-secondary" href="/sales/reviews">← Отзывы</Link><EntityHeader title="Что говорят покупатели" description="На что жалуются в отзывах и у каких товаров падает оценка — за 30 дней против 60 дней до этого"/></>;
+ const header=<EntityHeader title="Аналитика отзывов" description="На что жалуются в отзывах и у каких товаров падает оценка — за 30 дней против 60 дней до этого"/>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;

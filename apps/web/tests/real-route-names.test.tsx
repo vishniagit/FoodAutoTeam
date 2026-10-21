@@ -1,7 +1,7 @@
 import {type ReactNode} from 'react';
 import {cleanup,render,screen} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-import {codexPageRoutes,claudePageRoutes} from './page-name-ownership';
+import {codexPageRoutes,claudePageRoutes,redirectPageRoutes} from './page-name-ownership';
 import {routes} from '../lib/nav';
 import {serviceTools} from '../lib/retainedTools';
 import {RetainedTool} from '../features/workspace/RetainedTool';
@@ -23,4 +23,4 @@ it.each(codexPageRoutes)('$href renders its actual route without the shell title
 it.each(serviceTools)('$href renders its real retained tool frame with the registered name',tool=>{
  render(<RetainedTool id={tool.id}/>);expect(screen.getAllByRole('heading',{level:1})).toHaveLength(1);expect(screen.getByRole('heading',{level:1}).textContent).toBe(tool.label);
 });
-it('classifies every registered route for real-screen coverage',()=>{expect(new Set([...codexPageRoutes,...claudePageRoutes]).size).toBe(routes.length);expect(claudePageRoutes.every(route=>/^\/(sales|supply|finance|team|settings)(\/|$)/.test(route.href))).toBe(true)});
+it('classifies every registered route for real-screen coverage',()=>{expect(new Set([...codexPageRoutes,...claudePageRoutes,...redirectPageRoutes]).size).toBe(routes.length);expect(claudePageRoutes.every(route=>/^\/(sales|supply|finance|team|settings)(\/|$)/.test(route.href))).toBe(true)});

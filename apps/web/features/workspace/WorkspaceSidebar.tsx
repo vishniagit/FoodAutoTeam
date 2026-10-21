@@ -7,7 +7,7 @@ import type {NavItem} from '../../lib/nav';
 import {workspaceNavigation} from '../../lib/workspaceNavigation';
 import {workspaceHref} from '../../lib/workspaceHref';
 import styles from './WorkspaceSidebar.module.css';
-const icons={tasks:ListTodo,products:Package,'new-products':Palette,sales:TrendingUp,supply:Truck,finance:Wallet,team:Users,settings:Settings};
+const icons={tasks:ListTodo,products:Package,'new-products':Package,content:Palette,sales:TrendingUp,supply:Truck,finance:Wallet,team:Users,settings:Settings};
 type Navigation=NonNullable<ReturnType<typeof workspaceNavigation>>;
 type Props={path:string;permissions:string[];entries:NavItem[];appearance?:'sidebar'|'dialog';onNavigate?:()=>void;roles?:string[]};
 /** Remounted by pathname: direct visits, Back and Forward always reveal the active branch. */

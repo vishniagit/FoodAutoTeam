@@ -10,7 +10,7 @@ export function workspaceObject(path:string){return workspaceObjects.find(object
 /** Match query-specific task queues before falling back to the team queue. */
 export function workspaceRoute(href:string,params?:Params){
  const [path,query='']=href.split('?'),search=params??new URLSearchParams(query);
- const object=workspaceObject(path),target=object?.href??path;
+ const object=workspaceObject(path),target=path==='/content'?'/products/content':object?.href??path;
  return owners.filter(item=>{
   const [page,query]=item.path.split('?');
   if(!(target===page||page!=='/'&&target.startsWith(page+'/')))return false;

@@ -20,8 +20,8 @@ export function MainMenu({day,refresh,updating,refreshError}:{day:Day;refresh:()
  const decisions=day.approvals.length+day.decisions.length;
  const tileData:Record<string,Tile>={
   '/products':{href:'/products',label:'Товары',icon:Package,tone:'violet',value:product?number(product.value):'—',caption:'товаров в работе',note:'Ассортимент, карточки и качество данных'},
-  '/products/new':{href:'/products/new',label:'Новые продукты',icon:Palette,tone:'blue',value:'От идеи до запуска',caption:'подготовка новых товаров',note:'Идеи, готовность товара, документы и дизайн'},
-  '/products/design':{href:'/products/design',label:'Новые продукты',icon:Palette,tone:'blue',value:'Дизайн и изображения',caption:'упаковка и материалы товара',note:'Выберите товар и создайте новый дизайн',badge:'ИИ'},
+  '/products/new':{href:'/products/new',label:'Новые продукты',icon:Package,tone:'blue',value:'От идеи до запуска',caption:'подготовка новых товаров',note:'Исследования, идеи, разработки и образцы'},
+  '/content':{href:'/content',label:'Контент и дизайн',icon:Palette,tone:'blue',value:'Материалы и оформление',caption:'для всего ассортимента',note:'Карточки, изображения, упаковка и студия',badge:'ИИ'},
   '/sales':{href:'/sales',label:'Продажи',icon:TrendingUp,tone:'mint',value:sales?money(sales.value):'WB / Ozon',caption:sales?'выручка за 30 дней':'продажи и покупатели',note:'Динамика продаж, реклама и отзывы',badge:sales?.complete===false?'Данные неполные':undefined,feature:true},
   '/supply':{href:'/supply',label:'Закупки и склад',icon:Truck,tone:'amber',value:stock?number(stock.value):'Расчёт заказа',caption:stock?'товаров с запасом меньше 21 дня':'планирование закупок',note:'Что заказать и куда отправить товар',badge:stock&&Number(stock.value)>0?'Проверьте запас':undefined},
   '/finance':{href:'/finance',label:'Финансы',icon:Wallet,tone:'rose',value:'Прибыль и расходы',caption:'управленческий учёт',note:'Себестоимость, удержания и выплаты'},

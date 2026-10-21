@@ -14,7 +14,7 @@ describe('workspace sidebar hierarchy',()=>{
   show();expect(screen.getByRole('button',{name:'Подменю: Продажи'}).getAttribute('aria-expanded')).toBe('true');
   expect(screen.getByText('Аналитика').tagName).toBe('P');
   expect(screen.getByRole('link',{name:'Динамика продаж'}).getAttribute('aria-current')).toBe('page');expect(document.querySelectorAll('[aria-current]')).toHaveLength(1);
-  expect(screen.getByText('Цены и продвижение').tagName).toBe('P');expect(screen.getByRole('link',{name:'Цены'})).toBeTruthy();
+  expect(screen.getByText('Цены и реклама').tagName).toBe('P');expect(screen.getByRole('link',{name:'Цены'})).toBeTruthy();
  });
  it('lets users explore another catalog without navigating, and calls onNavigate only for a real link',()=>{
   const navigate=vi.fn();show('/sales/trends',permissions,navigate);fireEvent.click(screen.getByRole('button',{name:'Подменю: Товары'}));
@@ -31,10 +31,10 @@ describe('workspace sidebar hierarchy',()=>{
   const link=new URL(screen.getByRole('link',{name:'Особенности товара'}).getAttribute('href')!,'https://test');expect(link.searchParams.get('sku')).toBe('sku-a');expect(new URLSearchParams(link.searchParams.get('catalog')!).get('q')).toBe('печенье');
  });
  it('uses the latest manually chosen product for every creative tool',()=>{
-  location.query='designSku=sku-b';show('/products/editor');const pages=within(screen.getByRole('list',{name:'Новые продукты: Контент и дизайн'}));expect(pages.getByRole('link',{name:'Упаковка'}).getAttribute('href')).toContain('designSku=sku-b');expect(pages.getByRole('link',{name:'Изображения'}).getAttribute('aria-current')).toBe('page');
+  location.query='designSku=sku-b';show('/products/editor');const pages=within(screen.getByRole('list',{name:'Контент и дизайн: Контент и дизайн'}));expect(pages.getByRole('link',{name:'Упаковка'}).getAttribute('href')).toContain('designSku=sku-b');expect(pages.getByRole('link',{name:'Изображения'}).getAttribute('aria-current')).toBe('page');
  });
  it('filters groups and leaves by their own permissions, including fallback workspace roots',()=>{
-  const p=['reviews.read'];show('/sales/reviews',p);expect(screen.getByRole('button',{name:'Подменю: Продажи'})).toBeTruthy();expect(screen.queryByText('Аналитика')).toBeNull();expect(screen.getByRole('link',{name:'Шаблоны ответов'})).toBeTruthy();expect(screen.queryByRole('button',{name:'Подменю: Финансы'})).toBeNull();
+  const p=['reviews.read'];show('/sales/reviews',p);expect(screen.getByRole('button',{name:'Подменю: Продажи'})).toBeTruthy();expect(screen.queryByText('Аналитика')).toBeNull();expect(screen.getByRole('link',{name:'Отзывы и вопросы'})).toBeTruthy();expect(screen.queryByRole('link',{name:'Шаблоны ответов'})).toBeNull();expect(screen.queryByRole('button',{name:'Подменю: Финансы'})).toBeNull();
  });
  it('uses the same hierarchy in the mobile dialog and closes after selecting a page',()=>{
   const close=vi.fn();render(<WorkspaceSidebar path="/finance/expenses" permissions={permissions} entries={entries()} appearance="dialog" onNavigate={close}/>);const button=screen.getByRole('button',{name:'Подменю: Финансы'});expect(button.getAttribute('aria-controls')).toBe('workspace-dialog-finance');expect(screen.getByRole('link',{name:'Себестоимость партий'}).getAttribute('href')).toBe('/finance/lot-costs');fireEvent.click(screen.getByRole('link',{name:'Себестоимость партий'}));expect(close).toHaveBeenCalledTimes(1);
@@ -47,7 +47,7 @@ describe('workspace sidebar hierarchy',()=>{
  });
 });
 
-it.each(['/settings','/tools/effort','/products/designer','/settings/tools'])('collapses the Settings tools into one catalog link at %s',path=>{
+it.each(['/settings','/tools/effort','/settings/tools'])('collapses the Settings tools into one catalog link at %s',path=>{
  render(<WorkspaceSidebar path={path} permissions={permissions} roles={['admin']} entries={workspaceSections(permissions,['admin'])}/>);
  const settings=within(screen.getByRole('list',{name:'Подменю: Настройки'})),links=settings.getAllByRole('link');
  expect(links.length).toBeLessThanOrEqual(12);expect(links.filter(link=>link.getAttribute('href')==='/settings/tools')).toHaveLength(1);expect(settings.queryByRole('link',{name:'Усилия команды'})).toBeNull();
