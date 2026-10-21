@@ -15,6 +15,7 @@ export const routes:NavItem[] = [
   {href:'/products/design',label:'Упаковка',permission:'design.read'},
   {href:'/products/cards',label:'Создание с ИИ',permission:'design.read'},
   {href:'/products/editor',label:'Изображения',permission:'design.read'},
+  {href:'/settings/tools',label:'Служебные инструменты'},
   {href:'/products/designer',label:'Студия дизайнера',permission:'design.read'},
   {href:'/products/ideas',label:'Идеи',permission:'ideas.read'},
   {href:'/products/discovery',label:'Исследования и поиск',permission:'ideas.read'},

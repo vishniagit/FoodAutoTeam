@@ -46,3 +46,10 @@ describe('workspace sidebar hierarchy',()=>{
   const params=new URLSearchParams('sku=sku-a&q=проверка&layout=list');expect(workspaceHref('/tasks?scope=mine','/tasks',params)).toContain('layout=list');expect(workspaceHref('/finance','/products/sku-a',params)).toBe('/finance');
  });
 });
+
+it.each(['/settings','/tools/effort','/products/designer','/settings/tools'])('collapses the Settings tools into one catalog link at %s',path=>{
+ render(<WorkspaceSidebar path={path} permissions={permissions} roles={['admin']} entries={workspaceSections(permissions,['admin'])}/>);
+ const settings=within(screen.getByRole('list',{name:'Подменю: Настройки'})),links=settings.getAllByRole('link');
+ expect(links.length).toBeLessThanOrEqual(12);expect(links.filter(link=>link.getAttribute('href')==='/settings/tools')).toHaveLength(1);expect(settings.queryByRole('link',{name:'Усилия команды'})).toBeNull();
+ if(path!=='/settings')expect(settings.getByRole('link',{name:'Служебные инструменты'}).getAttribute('aria-current')).toBe('page');
+});

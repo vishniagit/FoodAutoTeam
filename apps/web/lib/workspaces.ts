@@ -54,6 +54,6 @@ export const workspaceDefinitions:WorkspaceDefinition[]=[
   {id:'connections',label:'Подключения и запуск',paths:['/settings','/settings/integrations','/settings/onec','/settings/launch']},
   {id:'rules',label:'Команда и правила',paths:['/settings/access','/settings/notifications','/settings/calendar','/settings/automation']},
   {id:'control',label:'Контроль',paths:['/settings/system','/settings/audit','/settings/sessions']},
-  {id:'tools',label:'Служебные инструменты',paths:[...serviceTools.map(tool=>tool.href),'/products/designer']},
+  {id:'tools',label:'Служебные инструменты',paths:['/settings/tools',...serviceTools.map(tool=>tool.href),'/products/designer']},
  ]},
 ];

@@ -23,8 +23,9 @@ export function WorkspaceSidebar({path,permissions,entries,appearance='sidebar',
 }
 function SpaceGroups({id,space,current,path,href,onNavigate}:{id:string;space:Navigation;current:Navigation|null;path:string;href:(target:string)=>string;onNavigate?:()=>void}){
  return <ul id={id} className={styles.groups} aria-label={'Подменю: '+space.label}>{space.groups.map(group=>{
-  const items=group.items.filter(item=>!['/tasks?scope=mine','/tasks/calendar'].includes(item.href));
-  return items.length?<li key={group.id}>{space.groups.length>1&&<p className={styles.group}>{group.label}</p>}<ul className={styles.pages} aria-label={space.label+': '+group.label}>{items.map(item=><li key={item.href}><PageLink href={href(item.href)} path={path} label={item.label} active={item.href===current?.active} onNavigate={onNavigate}/></li>)}</ul></li>:null;
+  const catalog=space.id==='settings'&&group.id==='tools';
+  const items=(catalog?[{href:'/settings/tools',label:'Служебные инструменты'}]:group.items).filter(item=>!['/tasks?scope=mine','/tasks/calendar'].includes(item.href));
+  return items.length?<li key={group.id}>{space.groups.length>1&&<p className={styles.group}>{group.label}</p>}<ul className={styles.pages} aria-label={space.label+': '+group.label}>{items.map(item=><li key={item.href}><PageLink href={href(item.href)} path={path} label={item.label} active={catalog?current?.group.id==='tools':item.href===current?.active} onNavigate={onNavigate}/></li>)}</ul></li>:null;
  })}</ul>;
 }
 
