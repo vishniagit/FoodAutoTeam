@@ -1,11 +1,13 @@
 # FoodAutoTeam
 
-Объединённый репозиторий: сайт и API Slim Team из `ST.zip` и существующий пакет учёта продаж WB/Ozon.
+Рабочее пространство продуктовой команды: товары, разработка новинок, контент, продажи, закупки, финансы и задачи.
 
 - `apps/web` — сайт на Next.js, React и TypeScript.
 - `apps/api`, `apps/worker` — FastAPI и фоновые задачи.
 - `marketplace-sales` — самостоятельный Python-пакет учёта продаж; устанавливается вместе с API и доступен через `from marketplace_sales import Ledger, Sale`.
 - `docs`, `tests`, `scripts` — документация, проверки и инструменты Slim Team.
+
+Начните с [карты проекта](docs/architecture.md): где находится каждый блок, как добавить страницу, проверить границы модулей и выпустить изменение. [Текущее состояние](docs/implementation-status.md) и [журнал выполненных работ](docs/improvement-plan/EXECUTION-LOG.md) отделены от описания устройства кода. Инструкции для команды находятся в программе: «Команда → База знаний».
 
 ## Локальный запуск
 
@@ -15,6 +17,7 @@
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r apps/api/requirements.txt -c apps/api/requirements.lock
+python -m pip install -r requirements-dev.txt
 pnpm install --frozen-lockfile
 pnpm dev
 ```
