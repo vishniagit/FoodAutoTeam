@@ -34,7 +34,7 @@ it('loads the personal queue separately and replaces the old dashboard with Toda
 it('groups decisions by type with at most five cards and one action per card',async()=>{
  const signal={...task,source:'v2.s6'};
  const result=mount({...day,tasks:[signal],signals:[signal],approvals:[{id:'a',title:'Запрос'}],decisions:[{...task,status:'waiting'}],kpis:[{label:'Заканчиваются',value:'28',href:'/supply'}],integrations:[{id:'wb',provider:'wb',kind:'sales',status:'error',last_success_at:null}]},{total:0,kinds:[{key:'cost',count:52}]});
- await screen.findByRole('link',{name:'Указать себестоимость'});
+ await screen.findByRole('link',{name:'Себестоимость'});
  const section=screen.getByRole('heading',{name:'Нужно решить'}).closest('section')!;
  expect(section.querySelectorAll('article')).toHaveLength(5);
  for(const card of section.querySelectorAll('article'))expect(within(card).getAllByRole('link')).toHaveLength(1);
@@ -46,7 +46,7 @@ it('keeps source signals in a grouped action instead of repeating their full tit
  mount({...day,signals:[{...task,source:'v2.s6'},{...task,id:'second',source:'v2.s6'}]});
  await screen.findByText('Ответить на отзывы');
  expect(screen.getByText('Открытых задач: 2')).toBeTruthy();
- expect(screen.getByRole('link',{name:'Открыть задачи'}).getAttribute('href')).toBe('/tasks?scope=team&source=v2.s6');
+ expect(screen.getByRole('link',{name:'Задачи'}).getAttribute('href')).toBe('/tasks?scope=team&source=v2.s6');
  expect(screen.queryByText(task.title)).toBeNull();
 });
 it('does not load or link restricted financial and integration screens',async()=>{
@@ -59,12 +59,12 @@ it('names stock signals and correctly declines the data counters',async()=>{
  mount({...day,signals:[{...task,source:'v2.s16'}],integrations:[{id:'ready',provider:'ozon',kind:'sales',status:'ready',last_success_at:null},{id:'error',provider:'wb',kind:'sales',status:'error',last_success_at:null}]});
  await screen.findByText('Запланировать поставку Ozon');
  expect(screen.getByText('1 загрузка · 1 ошибка')).toBeTruthy();
- expect(screen.getByRole('link',{name:'Открыть задачи'}).getAttribute('href')).toBe('/tasks?scope=team&source=v2.s16');
+ expect(screen.getByRole('link',{name:'Задачи'}).getAttribute('href')).toBe('/tasks?scope=team&source=v2.s16');
 });
 it('distinguishes financial import signals using their real source identifiers',async()=>{
  mount({...day,signals:[{...task,id:'costs',source:'marketplace_costs'},{...task,id:'finance',source:'marketplace_finance'}]});
  await screen.findByRole('heading',{name:'Подтвердить затраты и выручку'});
  const operations=screen.getByRole('heading',{name:'Проверить финансовые операции'}).closest('article')!;
- expect(within(operations).getByRole('link',{name:'Открыть задачи'}).getAttribute('href')).toBe('/tasks?scope=team&source=marketplace_finance');
+ expect(within(operations).getByRole('link',{name:'Задачи'}).getAttribute('href')).toBe('/tasks?scope=team&source=marketplace_finance');
  expect(screen.queryByText('Проверить задачи по сигналам')).toBeNull();
 });
