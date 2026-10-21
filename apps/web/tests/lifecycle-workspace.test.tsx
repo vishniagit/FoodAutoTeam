@@ -19,14 +19,16 @@ describe('operations centre',()=>{
   mount(<Operations/>);await screen.findByText('Требуют внимания');expect(screen.getByText('Требуют внимания').closest('article')?.querySelector('[data-ui=metric-value]')?.textContent).toBe('1');
   expect(screen.getByText(/^Нет исходных записей:/)).toBeTruthy();
   expect(screen.queryByLabelText('Документ скоро истекает')).toBeNull();
-  expect(screen.getByText('Закупщик')).toBeTruthy();
-  expect(screen.getByRole('link',{name:'Открыть рабочий блок'}).getAttribute('href')).toBe('/supply/orders/o');
+  expect(screen.getByText('Закупщик')).toBeTruthy();expect(screen.getByText('Срок: 12 окт.')).toBeTruthy();expect(screen.getByText(/Источник обновлён:/).textContent).not.toMatch(/\d{2}:\d{2}:\d{2}/);
+  expect(screen.getByRole('link',{name:'Открыть заказ'}).getAttribute('href')).toBe('/supply/orders/o');
   expect(vi.mocked(api).mock.calls.every(([,method])=>!method||method==='GET')).toBe(true);
-  expect((screen.getByRole('button',{name:'Проверить сейчас'}) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button',{name:'Автоматизация внутренних задач'}));expect((screen.getByRole('button',{name:'Проверить сейчас'}) as HTMLButtonElement).disabled).toBe(true);
  });
+ it('filters directions through chips without a native overview selector',async()=>{mount(<Operations/>);await screen.findByText('Заказ гранолы');fireEvent.click(screen.getByRole('button',{name:/Закупки/}));await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([url])=>url.includes('rule=orders'))).toBe(true));expect((await screen.findByRole('button',{name:/Закупки/})).getAttribute('aria-pressed')).toBe('true');expect(screen.queryByRole('combobox')).toBeNull();});
  it('keeps policy edits and original version when another administrator saved first',async()=>{
   vi.mocked(api).mockImplementation(async (url,method)=>{if(method==='PUT')throw Object.assign(Error('Объект изменился'),{status:409});return report});
   mount(<Operations/>);await screen.findByText(/^Нет исходных записей:/);
+  fireEvent.click(screen.getByRole('button',{name:'Автоматизация внутренних задач'}));
   fireEvent.change(screen.getByLabelText('Поставка просрочена'),{target:{value:'active'}});
   fireEvent.click(screen.getByRole('button',{name:'Сохранить режимы'}));
   await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([,method])=>method==='PUT')).toBe(true));
