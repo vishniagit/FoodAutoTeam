@@ -3,6 +3,7 @@ import {useLayoutEffect,useRef,useState,type MutableRefObject} from 'react';
 import {api} from '../lib/api';
 import {date,roleNames,type User} from '../lib/types';
 import './AutomaticCaptureWorkspace.css';
+import {Select} from '../ui';
 
 type Kind='monthly_adoption'|'role_dashboard';
 type Profile={role:string;permissions:string[];profile_hash:string};
@@ -73,8 +74,8 @@ function Session({user,latest,notify}:{user:User;latest:MutableRefObject<User>;n
  {selected&&!source&&<p>Выбрана настройка. Прочитайте её основания перед просмотром или правкой.</p>}
  {source&&<div className="capture-basis"><p>{kindName(source.kind)} · {roleNames[source.profile_role]} · версия {source.version} · {source.enabled?'автоматический сбор включён':'автоматический сбор выключен'}</p><p>Последняя попытка: {source.last_attempt_at?date(source.last_attempt_at):'не зарегистрирована'}. Это не доказательство успешного снимка.</p><button className="fat-button fat-button-secondary" disabled={locked} onClick={()=>void showPreview()}>Показать ручной предпросмотр</button></div>}
  {mayWrite&&options&&(!selected||source)&&<form onSubmit={e=>{e.preventDefault();void save();}}><fieldset disabled={locked}><legend>{selected?'Правка выбранной настройки':'Новая настройка — сбор исходно выключен'}</legend>
-  <label>Тип снимка<select value={kind} disabled={Boolean(selected)} onChange={e=>{setKind(e.target.value as Kind|'');setRoles([]);setRoleSource('');}}><option value="">Выберите явно</option><option value="role_dashboard">Ролевая панель</option><option value="monthly_adoption">Месячный отчёт</option></select></label>
-  <label>Ролевой профиль<select value={role} disabled={Boolean(selected)} onChange={e=>{setRole(e.target.value);setProfileAccepted(false);}}><option value="">Выберите явно</option>{options.profiles.filter(p=>kind!=='monthly_adoption'||p.role==='head').map(p=><option key={p.role} value={p.role}>{roleNames[p.role]??p.role}</option>)}</select></label>
+  <Select label="Тип снимка" value={kind} disabled={Boolean(selected)} onChange={e=>{setKind(e.target.value as Kind|'');setRoles([]);setRoleSource('');}}><option value="">Выберите явно</option><option value="role_dashboard">Ролевая панель</option><option value="monthly_adoption">Месячный отчёт</option></Select>
+  <Select label="Ролевой профиль" value={role} disabled={Boolean(selected)} onChange={e=>{setRole(e.target.value);setProfileAccepted(false);}}><option value="">Выберите явно</option>{options.profiles.filter(p=>kind!=='monthly_adoption'||p.role==='head').map(p=><option key={p.role} value={p.role}>{roleNames[p.role]??p.role}</option>)}</Select>
   <label><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/>Включить сбор после сохранения</label><label>Местное время запуска<input type="time" value={run} onChange={e=>setRun(e.target.value)}/></label>
   <p>Календарь: {options.calendar?`${options.calendar.timezone}, версия ${options.calendar.version}`:'сохранённый календарь отсутствует'}. Месячный снимок выполняется только первого числа; очередь задач за прошлый месяц не восстанавливается.</p>
   {source?.configuration&&options.calendar&&(source.configuration.calendar_version!==options.calendar.version||source.configuration.calendar_hash!==options.calendar.calendar_hash)&&<p role="alert">Календарь изменился. Старое расписание требует явного подтверждения.</p>}

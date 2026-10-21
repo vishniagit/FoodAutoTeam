@@ -5,6 +5,7 @@ import {ArrowUpRight, BarChart3, Package, Plus, RefreshCw, Search, ShieldAlert, 
 import type {User} from '../lib/types';
 import {formatDashboardMoney} from './roleDashboardCharts';
 import styles from './CommerceDashboard.module.css';
+import {Select} from '../ui';
 
 type Row=Record<string,unknown>;
 const numeric=(value:unknown)=>value===null||value===undefined||value===''?null:Number.isFinite(Number(value))?Number(value):null;
@@ -23,7 +24,7 @@ export function SalesOverview({rows,user,loading,busy,onAdd,onPrice,onRefresh}:{
    </div>
    <div className={styles.charts}><MonitorChart rows={rows} kind="cover"/><MonitorChart rows={rows} kind="drr"/></div>
    <section className={styles.panel}><div className={styles.panelHeading}><div><h3>Показатели по товарам</h3><p>Найдено {matching.length} из {rows.length} товаров</p></div></div>
-    <form className={styles.filters} onSubmit={event=>event.preventDefault()} aria-label="Фильтры продаж"><label className={styles.search}><Search size={17}/><input type="search" aria-label="Поиск товара в продажах" placeholder="Название или артикул" value={query} onChange={event=>setQuery(event.target.value)}/></label><label>Показать<select aria-label="Фильтр показателей продаж" value={filter} onChange={event=>setFilter(event.target.value)}><option value="all">Все товары</option><option value="stock">Риск дефицита</option><option value="ads">Превышение ДРР</option><option value="missing">Нет расчёта покрытия</option></select></label></form>
+    <form className={styles.filters} onSubmit={event=>event.preventDefault()} aria-label="Фильтры продаж"><label className={styles.search}><Search size={17}/><input type="search" aria-label="Поиск товара в продажах" placeholder="Название или артикул" value={query} onChange={event=>setQuery(event.target.value)}/></label><Select label="Показать" aria-label="Фильтр показателей продаж" value={filter} onChange={event=>setFilter(event.target.value)}><option value="all">Все товары</option><option value="stock">Риск дефицита</option><option value="ads">Превышение ДРР</option><option value="missing">Нет расчёта покрытия</option></Select></form>
     <div className={styles.tableScroll}><AdaptiveTable mobileLayout="table"><thead><tr><th>Товар / артикул</th><th>Цена</th><th>Ценовой коридор</th><th>Покрытие, дней</th><th>ДРР</th><th>Обновлено</th></tr></thead><tbody>{matching.map(row=><tr key={text(row.sku_id)}><td><strong>{text(row.name)}</strong><small>{text(row.code)}</small></td><td>{formatDashboardMoney(text(row.price))}</td><td>{quantity(row.price_floor)} — {quantity(row.price_ceiling)} ₽</td><td>{quantity(row.cover_days)} {!!row.stock_risk&&<span className={styles.badge} data-tone="stock">Риск дефицита</span>}</td><td>{quantity(row.drr_pct)}{numeric(row.drr_pct)!==null?'%':''} {!!row.drr_exceeded_3_days&&<span className={styles.badge} data-tone="ads">Превышен 3 дня</span>}</td><td>{row.updated_at?text(row.updated_at).slice(0,19).replace('T',' '):'—'}</td></tr>)}</tbody></AdaptiveTable></div>
     {!matching.length&&<p className={styles.empty}>{rows.length?'Товары не найдены. Измените поиск или фильтр.':'Показателей пока нет. Добавьте дневные данные для расчёта.'}</p>}
    </section>

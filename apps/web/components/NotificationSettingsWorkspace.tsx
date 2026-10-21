@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
 import {date,roleNames,User} from '../lib/types';
+import {Select} from '../ui';
 
 type Settings={version:number;enabled:boolean;kinds:string[];timezone:'Europe/Moscow'|'UTC';quiet_start:number|null;quiet_end:number|null};
 type Counts={unresolved:number;unread:number};
@@ -30,7 +31,7 @@ function NotificationSettingsWorkspaceSession({onRead,navigate,days,setDays}:{us
         <form className="notification-preference-form" onSubmit={e=>{e.preventDefault();save();}}>
           <label className="notification-checkbox"><input type="checkbox" checked={draft.enabled} onChange={e=>setDraft({...draft,enabled:e.target.checked})}/>Выделять обычные уведомления</label>
           <fieldset><legend>Категории для выделения</legend>{Object.entries(names).map(([kind,label])=><label className="notification-checkbox" key={kind}><input type="checkbox" checked={draft.kinds.includes(kind)} onChange={e=>setDraft({...draft,kinds:e.target.checked?[...draft.kinds,kind]:draft.kinds.filter(k=>k!==kind)})}/>{label}</label>)}</fieldset>
-          <label>Часовой пояс<select value={draft.timezone} onChange={e=>setDraft({...draft,timezone:e.target.value as Settings['timezone']})}><option value="Europe/Moscow">Москва · UTC+3</option><option value="UTC">UTC</option></select></label>
+          <Select label="Часовой пояс" value={draft.timezone} onChange={e=>setDraft({...draft,timezone:e.target.value as Settings['timezone']})}><option value="Europe/Moscow">Москва · UTC+3</option><option value="UTC">UTC</option></Select>
           <div className="notification-time-pair"><label>Тихое время с<input type="time" value={time(draft.quiet_start)} onInput={e=>setDraft({...draft,quiet_start:minute(e.currentTarget.value)})}/></label><label>До<input type="time" value={time(draft.quiet_end)} onInput={e=>setDraft({...draft,quiet_end:minute(e.currentTarget.value)})}/></label></div>
           <button type="button" className="fat-button fat-button-secondary secondary" onClick={()=>setDraft({...draft,quiet_start:null,quiet_end:null})}>Убрать тихое время</button>
           <p className="panel-note">Укажите обе границы. Интервал может переходить через полночь; конец не входит в него.</p>
@@ -40,7 +41,7 @@ function NotificationSettingsWorkspaceSession({onRead,navigate,days,setDays}:{us
           <div className="notification-counts">{report.by_kind.map(group=><div key={group.kind}><span>{names[group.kind]||group.kind}</span><strong>{group.unread} / {group.unresolved}</strong></div>)}</div>
           <p className="panel-note">Не прочитаны / нерешённые</p>
           <div className="notification-counts">{report.by_role.map(group=><div key={group.role}><span>{roleNames[group.role]||group.role}</span><strong>{group.unread} / {group.unresolved}</strong></div>)}</div>
-          <label>Недавние события за<select value={days} onChange={e=>setDays(Number(e.target.value))}><option value={7}>7 дней</option><option value={30}>30 дней</option><option value={90}>90 дней</option></select></label>
+          <Select label="Недавние события за" value={days} onChange={e=>setDays(Number(e.target.value))}><option value={7}>7 дней</option><option value={30}>30 дней</option><option value={90}>90 дней</option></Select>
           <p>{report.recent_count} уведомлений за выбранный период</p><small>Старые нерешённые уведомления остаются в сводке независимо от периода.</small>
         </section></div>
       <section className="panel"><div className="panel-heading"><h2>Нерешённые уведомления</h2><small>Сводка на {date(report.as_of)}</small></div>

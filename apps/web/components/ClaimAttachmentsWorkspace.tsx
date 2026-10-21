@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
 import {User} from '../lib/types';
 import {AttachmentsWorkspace} from './AttachmentsWorkspace';
+import {Select} from '../ui';
 
 type Task={id:string;title:string;source:string;version:number};
 type TaskPage={items:Task[];next_cursor:string|null;has_more:boolean};
@@ -37,7 +38,7 @@ function ClaimAttachmentsSession({user,onChange,restart}:Props&{restart:()=>void
  return <section className="panel evidence-panel"><h2>Материалы претензий по качеству</h2><p>Фото и документы привязываются к доступной вам задаче претензии и её версии. После обновления выберите актуальную версию из загруженного списка.</p>
  {error&&<p className="error" role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
  {!page&&!error&&<p role="status">Загрузка претензий…</p>}
- {page&&<><p className="panel-note">Загружено претензий: {claims.length}{page.has_more?' · есть следующая страница':''}.</p><label>Претензия<select value={stale?'':selection?.id||''} onChange={event=>{const row=claims.find(row=>row.id===event.target.value);setSelection(row?{id:row.id,version:row.version}:null);setNotice('');}}><option value="">Выберите претензию</option>{claims.map(row=><option key={row.id} value={row.id}>{row.title} · v{row.version}</option>)}</select></label>
+ {page&&<><p className="panel-note">Загружено претензий: {claims.length}{page.has_more?' · есть следующая страница':''}.</p><Select label="Претензия" value={stale?'':selection?.id||''} onChange={event=>{const row=claims.find(row=>row.id===event.target.value);setSelection(row?{id:row.id,version:row.version}:null);setNotice('');}}><option value="">Выберите претензию</option>{claims.map(row=><option key={row.id} value={row.id}>{row.title} · v{row.version}</option>)}</Select>
  {stale&&<p role="status">Версия претензии изменилась: актуальная v{current?.version}. Выберите её снова.</p>}
  {task&&<AttachmentsWorkspace user={user} objectType="quality_claim" objectId={task.id} objectVersion={task.version} onChange={uploaded}/>}
  {!claims.length&&<p className="empty">На загруженной странице доступных претензий нет.</p>}

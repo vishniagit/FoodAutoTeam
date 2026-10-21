@@ -3,6 +3,7 @@ import {AdaptiveTable} from './AdaptiveTable';
 import {useEffect,useLayoutEffect,useRef,useState,type MutableRefObject} from 'react';
 import {api} from '../lib/api';
 import {date,roleNames,type User} from '../lib/types';
+import {Select} from '../ui';
 
 type Metrics={active:number;open:number;in_progress:number;waiting:number;overdue:number;done_in_period:number;cancelled_in_period:number;closed_without_event_basis:number;observed_close_hours:number|null;business_sla_tasks:number;effort:{planned_minutes:string;tasks_with_norm:number;tasks_without_norm:number}};
 type Summary={as_of:string;period_start:string;days:number;scope:string;summary:Metrics};
@@ -29,7 +30,7 @@ function WorkloadSession({user,latestUser}:{user:User;latestUser:MutableRefObjec
  useLayoutEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  const current=()=>alive.current&&latestUser.current===user&&scopeOf(user)===scope&&canRead(user);
  return <div className="workload-workspace">
-  <div className="workload-toolbar"><label>Период завершений<select value={days} onChange={e=>{if(current())setDays(Number(e.target.value));}}><option value={7}>7 дней</option><option value={30}>30 дней</option><option value={90}>90 дней</option></select></label><button className="fat-button fat-button-secondary secondary" onClick={()=>{if(current())setRevision(value=>value+1);}}>Обновить нагрузку</button></div>
+  <div className="workload-toolbar"><Select label="Период завершений" value={days} onChange={e=>{if(current())setDays(Number(e.target.value));}}><option value={7}>7 дней</option><option value={30}>30 дней</option><option value={90}>90 дней</option></Select><button className="fat-button fat-button-secondary secondary" onClick={()=>{if(current())setRevision(value=>value+1);}}>Обновить нагрузку</button></div>
   <SummaryView key={'summary:'+days+':'+revision} path={'/workload/summary?days='+days} current={current}/>
   <section className="panel"><div className="panel-heading"><h2>Распределение нагрузки</h2></div><div className="tabs" role="group" aria-label="Группировка нагрузки">{[['person','По исполнителям'],['role','По ролям'],['type','По типам']].map(([value,label])=><button key={value} aria-pressed={group===value} className={`fat-control ${group===value?'active':''}`} onClick={()=>{if(current())setGroup(value);}}>{label}</button>)}</div>
    <GroupsView key={'groups:'+group+':'+days+':'+revision} group={group} days={days} current={current}/>
