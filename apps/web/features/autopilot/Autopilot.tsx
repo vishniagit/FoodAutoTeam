@@ -20,12 +20,13 @@ export function Autopilot(){
  const refresh=()=>{void client.invalidateQueries({queryKey:['autopilot']});void client.invalidateQueries({queryKey:['tasks']})};
  const check=useMutation({mutationFn:()=>api<CheckResult>('/v2/autopilot/check','POST'),onSuccess:refresh});
  const pause=useMutation({mutationFn:()=>api('/v2/autopilot/pause','POST',{version:summary.data!.control.version,paused:!summary.data!.control.paused}),onSuccess:refresh});
- if(summary.isPending)return <Skeleton/>;
- if(!summary.data)return <ErrorState error={summary.error} retry={()=>void summary.refetch()}/>;
+ const header=<EntityHeader title="Автопилот" description="Прибыль и наличие: готовность ассортимента, правила, решения и подтверждённые результаты" primary={summary.data?.can_configure?<Button disabled={check.isPending} onClick={()=>check.mutate()}>Проверить правила сейчас</Button>:undefined}/>;
+ if(summary.isPending)return <>{header}<Skeleton/></>;
+ if(!summary.data)return <>{header}<ErrorState error={summary.error} retry={()=>void summary.refetch()}/></>;
  const data=summary.data,hasActions=Object.values(data.counts).some(value=>value>0);
  const openRules=()=>{if(rules.current){rules.current.open=true;rules.current.scrollIntoView({block:'start'})}};
  return <div className={styles.workspace+' '+own.workspace}>
-  <EntityHeader title="Автопилот" description="Прибыль и наличие: готовность ассортимента, правила, решения и подтверждённые результаты" primary={data.can_configure?<Button disabled={check.isPending} onClick={()=>check.mutate()}>Проверить правила сейчас</Button>:undefined}/>
+  {header}
   {summary.error&&<ErrorState error={summary.error} retry={()=>void summary.refetch()}/>}
   {hasActions&&<KpiRow items={['succeeded','awaiting_approval','blocked','uncertain'].map(key=>({label:states[key],value:data.counts[key]??0}))}/>}
   <section className={styles.panel}><div className={styles.heading}><div><h2>{data.control.paused?'Новые действия остановлены':'Контроль автоматизации'}</h2><p className={styles.muted}>Проверка уже отправленных команд продолжается при остановке. Новые правила начинают с наблюдения; автоматический режим доступен после {data.shadow_days} дней с неизменными настройками.</p></div>{data.can_configure&&<Button variant={data.control.paused?'primary':'danger'} disabled={pause.isPending} onClick={()=>pause.mutate()}>{data.control.paused?'Возобновить':'Остановить новые действия'}</Button>}</div>

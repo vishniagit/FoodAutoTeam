@@ -20,8 +20,8 @@ export function MyDay(){
  const query=useQuery({queryKey:['day'],queryFn:()=>api<Day>('/v2/me/day'),refetchInterval:30000});
  const mine=useQuery({queryKey:['tasks-v2','today','mine'],queryFn:()=>api<Queue>('/v2/tasks?scope=mine&limit=5&sort=due'),enabled:can('tasks.read'),refetchInterval:30000});
  const attention=useQuery({queryKey:['products-attention','active'],queryFn:()=>api<Attention>('/v2/products/attention?status=active'),enabled:can('catalog.read')});
- if(query.isPending)return <Skeleton/>;
- if(!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
+ if(query.isPending)return <><PageHeader title="Сегодня"/><Skeleton/></>;
+ if(!query.data)return <><PageHeader title="Сегодня"/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const day=query.data,at=new Date(day.generated_at),date=at.toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long'}),hour=Number(at.toLocaleTimeString('en-GB',{timeZone:'Europe/Moscow',hour:'2-digit'}));
  const greeting=hour<5?'Доброй ночи':hour<12?'Доброе утро':hour<18?'Добрый день':'Добрый вечер';
  const errors=day.integrations.filter(source=>source.status==='error'),providers=[...new Set(errors.map(source=>source.provider==='wb'?'WB':'Ozon'))];

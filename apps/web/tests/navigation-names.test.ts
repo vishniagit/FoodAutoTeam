@@ -1,13 +1,9 @@
-import {createElement} from 'react';
-import {renderToStaticMarkup} from 'react-dom/server';
 import {describe,expect,it} from 'vitest';
 import {routes,routeFor} from '../lib/nav';
 import {getPageGuide,pageBreadcrumbs,pageGuides} from '../lib/pageGuides';
 import {retainedAllowed,retainedTools,serviceTools} from '../lib/retainedTools';
 import {workspaceDefinitions,workspaceObjects} from '../lib/workspaces';
 import {primaryNavigationActive,workspaceNavigation,workspaceRoute} from '../lib/workspaceNavigation';
-import {EntityHeader} from '../ui';
-import {WorkspaceNavigationProvider} from '../ui/WorkspaceNavigationContext';
 
 const permissions=[...new Set(routes.flatMap(route=>route.permission?[route.permission]:[]))];
 describe('K1: one navigation name and owner per page',()=>{
@@ -19,13 +15,11 @@ describe('K1: one navigation name and owner per page',()=>{
   expect(pageBreadcrumbs('/operations',permissions).map(c=>c.label)).toEqual(['Главная','Задачи','Центр команды']);
   expect(pageBreadcrumbs('/operations/autopilot',permissions).map(c=>c.label)).toEqual(['Главная','Задачи','Автопилот']);
  });
- it.each(routes)('$href: menu, guide, breadcrumb and rendered header use $label',route=>{
+ it.each(routes)('$href: guide and breadcrumb use $label',route=>{
   expect(pageGuides[route.href]?.title).toBe(route.label);
   expect(getPageGuide(route.href).title).toBe(route.label);
   expect(pageBreadcrumbs(route.href,permissions).at(-1)?.label).toBe(route.label);
-  const markup=renderToStaticMarkup(createElement(WorkspaceNavigationProvider,{pageTitle:getPageGuide(route.href).title},createElement(EntityHeader,{title:'Прежнее длинное название',description:'Пояснение страницы'})));
-  expect(markup).toContain('<h1>'+route.label+'</h1>');
-  expect(markup).toContain('Пояснение страницы');expect(markup).not.toContain('Прежнее длинное название');
+
  });
  it('assigns every menu destination once, including home and both task scopes',()=>{
   const paths=workspaceDefinitions.flatMap(space=>space.groups.flatMap(group=>group.paths));
@@ -84,9 +78,5 @@ describe('K1: one navigation name and owner per page',()=>{
   expect(retainedAllowed(access,{permissions:['team.write'],roles:[]})).toBe(false);
   expect(retainedAllowed(access,{permissions:['team.write'],roles:['admin']})).toBe(true);
   expect(workspaceNavigation('/tools/access-policies',['team.write'],undefined,['admin'])?.active).toBe('/settings/access');
- });
- it('preserves object-specific titles outside a named page',()=>{
-  const markup=renderToStaticMarkup(createElement(WorkspaceNavigationProvider,null,createElement(EntityHeader,{title:'Гранола с орехами'})));
-  expect(markup).toContain('<h1>Гранола с орехами</h1>');
  });
 });

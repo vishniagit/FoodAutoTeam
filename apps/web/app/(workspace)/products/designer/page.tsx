@@ -1,2 +1,2 @@
-import {Section} from '../../../../features/workspace/Section';
-export default function Page(){return <Section title="Студия дизайнера" root="/products" module="designer"/>;}
+import {DesignerTool} from '../../../../features/workspace/DesignerTool';
+export default function Page(){return <DesignerTool/>;}

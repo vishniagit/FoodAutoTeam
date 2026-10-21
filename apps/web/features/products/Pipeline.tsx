@@ -35,7 +35,7 @@ export function Pipeline(){const user=useSession();const client=useQueryClient()
  const query=useQuery({queryKey:['pipeline'],queryFn:()=>api<Data>('/v2/products/pipeline')});
  const refresh=()=>{void client.invalidateQueries({queryKey:['pipeline']});void client.invalidateQueries({queryKey:['products']});};
  const act=useMutation({mutationFn:(run:()=>Promise<unknown>)=>run(),onSettled:refresh});
- const header=<EntityHeader title="Новинки" description="От идеи до первых недель продаж: на какой стадии каждая новинка и что сделать дальше" action={query.data?.can.ideas?<Button onClick={()=>setIdea(true)}>Новая идея</Button>:undefined}/>;
+ const header=<EntityHeader title="Новые продукты" description="От идеи до первых недель продаж: на какой стадии каждая новинка и что сделать дальше" action={query.data?.can.ideas?<Button onClick={()=>setIdea(true)}>Новая идея</Button>:undefined}/>;
  if(query.isPending)return <>{header}<ProductGuide section="new"/><Skeleton/></>;
  if(!query.data)return <>{header}<ProductGuide section="new"/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,can=d.can,shown=d.items.filter(i=>!stage||i.stage===stage);

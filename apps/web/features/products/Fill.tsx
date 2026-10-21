@@ -23,7 +23,7 @@ export function Fill(){
  const alive=useRef(true),requests=useRef(new Map<string,AbortController>()),batch=useRef(false);
  useEffect(()=>{alive.current=true;const pending=requests.current;return()=>{alive.current=false;for(const controller of pending.values())controller.abort();pending.clear()}},[]);
  useFormGuard(drafts,busy.length>0||bulk);
- const header=<><EntityHeader title="Заполнить данные товаров" description="Штрихкод, категория и бренд. Подсказки из карточек и похожих товаров нужно проверить перед сохранением."/><Link className="fat-button fat-button-secondary" href="/products?problem=data">← Товары с недостающими данными</Link></>;
+ const header=<><EntityHeader title="Заполнение данных" description="Штрихкод, категория и бренд. Подсказки из карточек и похожих товаров нужно проверить перед сохранением."/><Link className="fat-button fat-button-secondary" href="/products?problem=data">← Товары с недостающими данными</Link></>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,ids=new Set(d.items.map(i=>i.id));
