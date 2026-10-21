@@ -11,9 +11,9 @@ def percent(part, whole):
     return round(part*100/whole, 1) if whole else None
 
 
-def by_product(db, tenant):
+def by_product(db, tenant, provider='wb'):
     """{sku_id: funnel} summed over the product's WB cards."""
-    accounts = {a.id for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == 'wb'))}
+    accounts = {a.id for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == provider))}
     offers = {(o.account_id, o.external_sku): o.sku_id for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.sku_id.is_not(None)))}
     result = {}
     for f in db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.kind == 'funnel', Fact.account_id.in_(accounts or ['']))):
@@ -43,19 +43,19 @@ def ru(value):
     return str(value).replace('.', ',')
 
 
-def causes(f):
+def causes(f, channel='WB'):
     """Where the WB funnel narrowed this week: fewer opens or worse conversion."""
     if not f: return []
     now, before, found = f['now'], f['before'], []
     if before['openCount'] >= 50 and now['openCount'] <= before['openCount']*0.8:
-        found.append(f'WB: карточку открывали на {round(100-now["openCount"]*100/before["openCount"])} % реже ({before["openCount"]} → {now["openCount"]}) — меньше показов в поиске и рекламе')
+        found.append(f'{channel}: карточку открывали на {round(100-now["openCount"]*100/before["openCount"])} % реже ({before["openCount"]} → {now["openCount"]}) — меньше показов в поиске и рекламе')
     if now['to_cart'] is not None and before['to_cart'] and before['cartCount'] >= 10 and now['to_cart'] <= before['to_cart']*0.8:
-        found.append(f'WB: в корзину кладут реже — {ru(before["to_cart"])} % → {ru(now["to_cart"])} % открытий (цена, фото, отзывы)')
+        found.append(f'{channel}: в корзину кладут реже — {ru(before["to_cart"])} % → {ru(now["to_cart"])} % открытий (цена, фото, отзывы)')
     if now['to_order'] is not None and before['to_order'] and before['orderCount'] >= 10 and now['to_order'] <= before['to_order']*0.8:
-        found.append(f'WB: из корзины заказывают реже — {ru(before["to_order"])} % → {ru(now["to_order"])} % (цена в корзине, срок доставки)')
+        found.append(f'{channel}: из корзины заказывают реже — {ru(before["to_order"])} % → {ru(now["to_order"])} % (цена в корзине, срок доставки)')
     slow, was = now.get('ready_hours') or 0, before.get('ready_hours') or 0
     if was and slow >= 72 and slow >= was*1.3:
-        found.append(f'WB: доставка стала дольше — {hours(was)} → {hours(slow)} до пункта выдачи, покупатель видит этот срок до заказа')
+        found.append(f'{channel}: доставка стала дольше — {hours(was)} → {hours(slow)} до пункта выдачи, покупатель видит этот срок до заказа')
     return found
 
 
@@ -75,7 +75,7 @@ def median(values):
     return values[mid] if len(values) % 2 else round((values[mid-1]+values[mid])/2, 1)
 
 
-def overview(db, user):
+def overview(db, user, provider='wb'):
     """All WB cards' funnel for the last full week against the one before.
 
     A card opened at least 100 times is compared with the median of such
@@ -86,9 +86,9 @@ def overview(db, user):
     narrowing."""
     from .money_v2 import catalog
     tenant = user['tenant_id']
-    data = by_product(db, tenant)
+    data = by_product(db, tenant, provider)
     _, skus, photos = catalog(db, tenant)
-    accounts = {a.id for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == 'wb'))}
+    accounts = {a.id for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == provider))}
     period, unlinked = None, 0
     linked = {(o.account_id, o.external_sku) for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.sku_id.is_not(None)))}
     for f in db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.kind == 'funnel', Fact.account_id.in_(accounts or ['']))):
@@ -111,10 +111,11 @@ def overview(db, user):
             if norm['to_order'] and now['to_order'] is not None and now['cartCount'] >= 10 and now['to_order'] < norm['to_order']*0.6: flags.append('order')
             if norm['ready_hours'] and (now.get('ready_hours') or 0) >= max(72, norm['ready_hours']*1.5): flags.append('delivery')
         items.append({'id': sku, 'code': s.code, 'name': s.name, 'photo_url': photos.get(sku), 'rating': f['rating'],
-                      'now': now, 'before': f['before'], 'flags': flags, 'causes': causes(f)})
+                      'now': now, 'before': f['before'], 'flags': flags, 'causes': causes(f, {'wb': 'WB', 'ozon': 'Ozon'}[provider])})
     for p in totals.values():
         p['to_cart'] = percent(p['cartCount'], p['openCount'])
         p['to_order'] = percent(p['orderCount'], p['cartCount'])
     items.sort(key=lambda i: (-i['now']['openCount'], i['name']))
-    return {'connected': bool(accounts), 'period': period, 'min_opens': MIN_OPENS, 'norm': norm, 'totals': totals,
+    from .marketplace_source_state import sources
+    return {'provider': provider, 'sources': sources(db, tenant, 'funnel'), 'connected': bool(accounts), 'period': period, 'min_opens': MIN_OPENS, 'norm': norm, 'totals': totals,
             'unlinked': unlinked, 'items': items}

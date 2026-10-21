@@ -411,6 +411,9 @@ def capture_reviews(db, job, account, rows):
 
 def capture_funnel(db, job, account, rows):
     """A snapshot of the WB funnel: one fact per card for the last full week."""
+    if account.provider == 'ozon':
+        from .marketplace_ozon_funnel import normalize
+        rows = list(normalize(rows, job.until))
     week_end = job.until-timedelta(days=1)
     db.execute(delete(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'funnel'))
     db.flush()

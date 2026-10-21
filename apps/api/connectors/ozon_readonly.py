@@ -2,10 +2,11 @@
 from .http import AuthError, NotFoundError, ResponseError
 
 # An optional stream is enabled only after a complete successful capture.
-FIRST_CAPTURE_REQUIRED = {'reviews', 'questions'}
+FIRST_CAPTURE_REQUIRED = {'reviews', 'questions', 'funnel'}
 ACCESS = {
     'reviews': 'Нужна подписка Ozon «Управление отзывами» или Premium Pro и право ключа на чтение отзывов.',
     'questions': 'Нужна подписка Ozon Premium Plus и право ключа на чтение вопросов.',
+    'funnel': 'Нужна подписка Ozon Premium Plus / Premium Pro и доступ к метрикам просмотров и корзин.',
 }
 
 

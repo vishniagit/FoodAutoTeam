@@ -439,14 +439,14 @@ export const salesPages:PageDefinition[]=[
   },
   {
     "href": "/sales/funnel",
-    "label": "Воронка WB",
+    "label": "Воронка продаж",
     "permission": "sales.read",
     "order": 52,
     "workspace": "sales",
     "group": "analytics",
     "menuOrder": 5,
     "guide": {
-      "purpose": "Как покупатели Wildberries доходят от карточки до заказа за неделю.",
+      "purpose": "Как покупатели выбранной площадки доходят от карточки до заказа за неделю.",
       "steps": [
         "Сравните конверсию с прошлой неделей",
         "Проверьте карточки, где теряются покупатели",

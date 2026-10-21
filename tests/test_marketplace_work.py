@@ -845,7 +845,7 @@ def test_status_hides_streams_that_can_never_load(client,monkeypatch):
     shown={(i['provider'],i['kind']) for i in r.json()['items']}
     # Supported but unverified optional sources are visible as switched off.
     assert ('wb','questions') in shown and ('wb','funnel') in shown and not shown-set(CONTRACTS)
-    assert ('ozon','reviews') in shown and ('ozon','ads') not in shown and ('ozon','funnel') not in shown
+    assert ('ozon','reviews') in shown and ('ozon','ads') not in shown and ('ozon','funnel') in shown
     # A stream paused with an old error is shown as off, not as a failed load.
     with Session(app.state.engine) as db:
         stream=db.scalar(select(Stream).join(Account,Account.id==Stream.account_id).where(Account.provider=='wb',Stream.kind=='finance'))

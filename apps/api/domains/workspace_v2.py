@@ -890,9 +890,9 @@ def sales_month(user=Depends(require('marketplace_reports.read')),db=Depends(db_
     return cached(db,user,'month',lambda:month_v2.report(db,user))
 
 @router.get('/sales/funnel')
-def sales_funnel(user=Depends(require('sales.read')),db=Depends(db_session)):
+def sales_funnel(provider:Literal['wb','ozon']='wb',user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import funnel_v2
-    return funnel_v2.overview(db,user)
+    return funnel_v2.overview(db,user,provider)
 
 @router.get('/sales/price-effect')
 def sales_price_effect(sku:str|None=Query(None,max_length=128),user=Depends(require('sales.read')),db=Depends(db_session)):

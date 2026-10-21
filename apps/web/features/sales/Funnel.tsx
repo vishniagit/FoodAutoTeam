@@ -6,7 +6,8 @@ import {usePathname} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
-import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,Select} from '../../ui';
+import {SourceNotices,type MarketplaceSource} from './SourceNotices';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {change,Delta} from './Sales';
@@ -15,7 +16,7 @@ export type Step={openCount:number;cartCount:number;orderCount:number;orderSum:n
 type Period={start:string;end:string}|null|undefined;
 export type Flag='cart'|'order'|'delivery';
 export type FunnelItem={id:string;code:string;name:string;photo_url:string|null;rating:number|null;now:Step;before:Step;flags:Flag[];causes:string[]};
-export type Funnel={connected:boolean;period:{now:Period;before:Period}|null;min_opens:number;norm:{to_cart:number|null;to_order:number|null;ready_hours?:number|null};totals:{now:Step;before:Step};unlinked:number;items:FunnelItem[]};
+export type Funnel={provider?:string;sources?:MarketplaceSource[];connected:boolean;period:{now:Period;before:Period}|null;min_opens:number;norm:{to_cart:number|null;to_order:number|null;ready_hours?:number|null};totals:{now:Step;before:Step};unlinked:number;items:FunnelItem[]};
 export const FLAG:Record<Flag,{name:string;why:string}>={
  cart:{name:'Редко кладут в корзину',why:'Карточку открывают, но не выбирают: сравните цену, главное фото и отзывы с соседями в поиске.'},
  order:{name:'Редко заказывают из корзины',why:'Товар отложили, но не купили: проверьте цену со скидкой в корзине и срок доставки.'},
@@ -37,15 +38,15 @@ export function funnelRows(items:FunnelItem[]){return [['Артикул','Тов
 export function pick(items:FunnelItem[],filter:string){return items.filter(i=>!filter||(filter==='worse'?i.causes.length>0:i.flags.includes(filter as Flag)));}
 function Trend({now,before}:{now:number|null;before:number|null}){const p=points(now,before);if(!p)return null;return <span className={'fat-delta'+(p.startsWith('−')?' fat-down':p.startsWith('+')?' fat-up':'')}>{p}</span>;}
 /** WB funnel of every card for the last full week: opens, cart, orders, and the cards that lose buyers. */
-export function SalesFunnel(){const user=useSession(),path=usePathname();const [filter,setFilter]=useState('');
- const query=useQuery({queryKey:['sales-funnel'],queryFn:()=>api<Funnel>('/v2/sales/funnel')});
+export function SalesFunnel(){const user=useSession(),path=usePathname();const [filter,setFilter]=useState('');const [provider,setProvider]=useState<'wb'|'ozon'>('wb');
+ const query=useQuery({queryKey:['sales-funnel',provider],queryFn:()=>api<Funnel>('/v2/sales/funnel?provider='+provider)});
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
- const header=<EntityHeader title="Воронка WB" description="Как покупатели Wildberries доходят от карточки до заказа: открытия, корзина и заказы за неделю"/>;
+ const header=<><EntityHeader title="Воронка продаж" description="Открытия карточек, корзины и заказы за неделю по выбранной площадке"/><Select label="Площадка" value={provider} onChange={event=>setProvider(event.target.value==='ozon'?'ozon':'wb')}><option value="wb">WB</option><option value="ozon">Ozon</option></Select><SourceNotices sources={query.data?.sources}/></>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data;
- if(!d.connected)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Wildberries не подключён" description="Воронку продаж присылает только Wildberries. Подключите кабинет, и здесь появятся открытия карточек, корзины и заказы." href="/settings/integrations" label="Подключения"/></>;
- if(!d.items.length)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Воронка ещё не загружена" description="Wildberries присылает воронку раз в сутки за прошлую неделю. Она появится после ближайшей загрузки." href="/settings/integrations" label="Подключения"/></>;
+ if(!d.connected)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Площадка не подключена" description="Подключите кабинет для загрузки просмотров карточек, корзин и заказов." href="/settings/integrations" label="Подключения"/></>;
+ if(!d.items.length)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Воронка ещё не загружена" description="Данные появятся после полной успешной загрузки выбранной площадки." href="/settings/integrations" label="Подключения"/></>;
  const t=d.totals,shown=pick(d.items,filter),flagged=d.items.filter(i=>i.flags.length);
  return <>{header}<Tabs active={path} items={tabs}/>
   {d.period&&<p className="fat-muted">Неделя {span(d.period.now)} в сравнении с {span(d.period.before)}</p>}
@@ -61,7 +62,7 @@ export function SalesFunnel(){const user=useSession(),path=usePathname();const [
     <ul className="fat-list fat-compact">{list.map(i=><li key={i.id}><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small>{f==='cart'?`${pct(i.now.to_cart)} в корзину при ${number(i.now.openCount)} открытиях`:f==='order'?`${pct(i.now.to_order)} из корзины в заказ · в корзине ${number(i.now.cartCount)} шт.${i.flags.includes('delivery')?' · доставка '+ready(i.now.ready_hours):''}`:`доставка ${ready(i.now.ready_hours)} · из корзины в заказ ${pct(i.now.to_order)}`}</small></li>)}</ul></div>;})}
   </section>}
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Карточки · {shown.length}</h2><div className="fat-row"><div className="fat-chips" role="group" aria-label="Отбор">{FILTERS.map(([k,label])=><button key={k} className="fat-control" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{label}</button>)}</div>
-    <Button variant="secondary" onClick={()=>download(`wb-funnel-${d.period?.now?.start??''}.csv`,funnelRows(shown))}>Скачать CSV</Button></div></div>
+    <Button variant="secondary" onClick={()=>download(`${provider}-funnel-${d.period?.now?.start??''}.csv`,funnelRows(shown))}>Скачать CSV</Button></div></div>
    {shown.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Воронка по карточкам"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th className="fat-num">Открыли</th><th className="fat-num">В корзину</th><th className="fat-num">Из корзины в заказ</th><th className="fat-num">Заказы</th><th className="fat-num">Заказано на</th><th className="fat-num">Доставка</th></tr></thead>
    <tbody>{shown.map(i=><tr key={i.id}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small>{i.code}{i.rating!==null?' · рейтинг карточки '+String(i.rating).replace('.',',')+' из 10':''}</small>
      {(i.flags.length>0||i.causes.length>0)&&<div className="fat-row">{i.flags.map(f=><Badge key={f} tone="warning">{FLAG[f].name}</Badge>)}{i.causes.length>0&&<Badge tone="error">Хуже прошлой недели</Badge>}</div>}</div></div></td>
@@ -70,5 +71,5 @@ export function SalesFunnel(){const user=useSession(),path=usePathname();const [
     <td className="fat-num" data-label="Из корзины в заказ">{pct(i.now.to_order)}<br/><Trend now={i.now.to_order} before={i.before.to_order}/></td>
     <td className="fat-num" data-label="Заказы">{number(i.now.orderCount)}</td><td className="fat-num" data-label="Заказано на">{money(i.now.orderSum)}</td><td className="fat-num" data-label="Доставка">{ready(i.now.ready_hours)}</td></tr>)}</tbody></table></div>
    :<p className="fat-muted fat-pad">Под этот отбор карточек нет.</p>}</section>
-  <p className="fat-muted fat-footnote">По воронке Wildberries за последнюю полную неделю, как её считает WB: открытия карточки, добавления в корзину и заказы, не выкупы. Доставка — сколько заказ идёт до пункта выдачи, по оценке WB. «Хуже прошлой недели» — карточку открыли на 20 % реже или конверсия упала на пятую часть и больше. Выкупы здесь не сравниваются: WB досчитывает их ещё несколько дней после заказа.{d.unlinked>0?` Карточек WB без связи с товаром: ${d.unlinked} — их здесь нет.`:''}</p>
+  <p className="fat-muted fat-footnote">Сравниваются две полные недели по данным выбранной площадки: открытия карточки, добавления в корзину и заказы. Срок доставки показывается при наличии у источника. «Хуже прошлой недели» — карточку открыли на 20 % реже или конверсия упала на пятую часть и больше.{d.unlinked>0?` Карточек без связи с товаром: ${d.unlinked} — их здесь нет.`:''}</p>
  </>;}
