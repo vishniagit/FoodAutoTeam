@@ -86,6 +86,27 @@ export const financePages:PageDefinition[]=[
     }
   },
   {
+    "href": "/finance/wb-fees",
+    "label": "Удержания WB",
+    "permission": "finance.read",
+    "order": 69.5,
+    "workspace": "finance",
+    "group": "results",
+    "menuOrder": 3,
+    "guide": {
+      "purpose": "Сколько WB оставляет себе с продаж: комиссия, логистика, хранение и штрафы.",
+      "steps": [
+        "Посмотрите долю удержаний и как она меняется по неделям",
+        "Проверьте логистику за штуку по товарам",
+        "Сравните долю к выплате по товарам"
+      ]
+    },
+    "knowledge": {
+      "code": "guide-finance",
+      "section": "wb-fees"
+    }
+  },
+  {
     "href": "/finance/payouts",
     "label": "Выплаты",
     "permission": "finance.read",

@@ -10,6 +10,9 @@ both ways the difference per unit is what FBS costs more in Ozon fees — the
 seller's own costs (packing, taking orders to Ozon, supplying Ozon's
 warehouses, storage there) are not in it. Shares by week over 13 full weeks
 show whether Ozon's take is changing. Read-only.
+
+The same report for WB (provider='wb') reads its detailed finance report
+through money_v2.wb_operations; WB rows carry no FBS/FBO split here.
 """
 from collections import defaultdict
 from datetime import timedelta
@@ -87,9 +90,10 @@ def compare(bucket):
     return out, diff, diff*s['fbs']['units'] if diff > 0 else ZERO
 
 
-def report(db, user):
+def report(db, user, provider='ozon'):
     tenant = user['tenant_id']
-    accounts = [a for a in money_v2.accounts_of(db, tenant).values() if a.provider == 'ozon']
+    accounts = [a for a in money_v2.accounts_of(db, tenant).values() if a.provider == provider]
+    operations = money_v2.ozon_operations if provider == 'ozon' else money_v2.wb_operations
     until = moscow_today()-timedelta(days=1)
     since = until-timedelta(days=DAYS-1)
     last_week = until-timedelta(days=(until.weekday()+1) % 7)
@@ -102,8 +106,8 @@ def report(db, user):
         for day, raw in db.execute(select(Fact.day, Fact.raw).where(Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'finance',
                                                                     Fact.day >= min(since, first_week), Fact.day <= until)):
             raw = raw or {}
-            _, parts, sold = money_v2.ozon_operations(raw)
-            kind = scheme(raw)
+            _, parts, sold = operations(raw)
+            kind = scheme(raw) if provider == 'ozon' else None
             if first_week <= day <= last_week: add(weeks.setdefault(week_start(day), blank()), parts, sold, kind)
             if day < since: continue
             add(total, parts, sold, kind)
