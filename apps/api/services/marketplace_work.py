@@ -466,6 +466,9 @@ def capture_questions(db, job, account, rows):
     Every load reads all unanswered questions first, so a stored waiting
     question that is no longer among them was answered (or removed) on WB.
     """
+    if account.provider == 'ozon':
+        from .marketplace_ozon_questions import normalize
+        rows = list(normalize(rows))
     from datetime import datetime as moment
     seen, waiting = set(), set()
     for raw in rows:
@@ -477,9 +480,10 @@ def capture_questions(db, job, account, rows):
         except ValueError: raise ResponseError('invalid_question_date') from None
         raw = {key: value for key, value in raw.items() if key != 'userName'}
         answered = bool((raw.get('answer') or {}).get('text'))
-        if not answered: waiting.add(str(identity))
+        closed = raw.get('state') == 'processed'
+        if not answered and not closed: waiting.add(str(identity))
         sku = str((raw.get('productDetails') or {}).get('nmId') or '')
-        save_fact(db, job, str(identity), sku, created.date(), 'answered' if answered else 'waiting', None, None, raw)
+        save_fact(db, job, str(identity), sku, created.date(), 'answered' if answered else 'closed' if closed else 'waiting', None, None, raw)
     for fact in db.scalars(select(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'questions', Fact.category == 'waiting')):
         if fact.source_id not in waiting: fact.category = 'closed'
     job.result = {'questions': len(seen), 'waiting': len(waiting)}

@@ -81,21 +81,23 @@ def test_processed_review_does_not_invent_seller_answer(client,monkeypatch):
     assert item['status']=='published' and item['answer'] is None
 
 
-def test_access_denial_stops_schedule_and_keeps_a_clear_explanation(client,monkeypatch):
+@pytest.mark.parametrize('kind',['reviews','questions'])
+def test_access_denial_stops_schedule_and_keeps_a_clear_explanation(client,monkeypatch,kind):
     from apps.worker.marketplace_cron import enable_schedules
-    accounts=setup(client,monkeypatch);identity=capture(client,accounts['ozon'],'reviews')
+    accounts=setup(client,monkeypatch);identity=capture(client,accounts['ozon'],kind)
     with Session(app.state.engine) as db:
         job=db.get(Job,identity);stream=db.get(Stream,job.stream_id);stream.enabled=True;stream_id=stream.id;db.commit()
-    async def denied(*args,**kwargs):raise CapabilityError('reviews',status=403)
+    async def denied(*args,**kwargs):raise CapabilityError(kind,status=403)
     due();lease=work.claim_job(app.state.engine);assert lease['id']==identity
     with patch.object(work,'fetch_page',denied):assert asyncio.run(work.process_one(app.state.engine,lease)) is None
     with Session(app.state.engine) as db:
         stream=db.get(Stream,stream_id);job=db.get(Job,identity)
         assert not stream.enabled and stream.next_run_at is None and job.status=='failed'
-        assert 'Управление отзывами' in stream.error and 'HANDLER_ERROR' not in stream.error
+        assert 'Ozon не подключён' in stream.error and 'HANDLER_ERROR' not in stream.error
     enable_schedules(app.state.engine)
     with Session(app.state.engine) as db:assert not db.get(Stream,stream_id).enabled
-    status=next(row for row in client.get('/v2/sales/reviews').json()['sources'] if row['provider']=='ozon')
+    account=next(row for row in client.get('/marketplace-work/sources').json()['accounts'] if row['provider']=='ozon')
+    status=next(row for row in account['streams'] if row['kind']==kind)
     assert 'Ozon не подключён' in status['limitation'] and not status['enabled']
 
 

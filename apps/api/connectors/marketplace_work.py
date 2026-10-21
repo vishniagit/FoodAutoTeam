@@ -6,6 +6,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from .marketplace_orders import WB_ORDERS, OZON_FBO
 from .marketplace_statistics import WB_STATISTICS_PAGE
 from .ozon_reviews import REVIEWS as OZON_REVIEWS
+from .ozon_questions import QUESTIONS as OZON_QUESTIONS
 from .http import LocalLimiter, Method, ResponseError, SafeHTTPClient
 from .marketplace_sales import WB_SALES, OZON_ACCRUALS, WB_CARDS, OZON_PRODUCTS, configured, metadata, wb_token
 
@@ -80,6 +81,7 @@ CONTRACTS = {
     ('ozon', 'stocks'): ('https://api-seller.ozon.ru', OZON_STOCKS, 1),
     ('ozon', 'prices'): ('https://api-seller.ozon.ru', OZON_PRICES, 1),
     ('ozon', 'reviews'): ('https://api-seller.ozon.ru', OZON_REVIEWS, 1),
+    ('ozon', 'questions'): ('https://api-seller.ozon.ru', OZON_QUESTIONS, 1),
 }
 
 
@@ -142,6 +144,9 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
             return await fetch(provider, since, until, checkpoint, client)
         if provider == 'ozon' and kind == 'reviews':
             from .ozon_reviews import fetch
+            return await fetch(since, until, checkpoint, client)
+        if provider == 'ozon' and kind == 'questions':
+            from .ozon_questions import fetch
             return await fetch(since, until, checkpoint, client)
         if provider == 'wb':
             if kind == 'sales':
