@@ -1,15 +1,12 @@
 'use client';
 import {SearchInput} from '../../ui/SearchInput';
 import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,DateInput} from '../../ui';
 import styles from './Knowledge.module.css';
-type Section={key:string;title:string;text:string};
-type Doc={id:string;code:string;version:number;revision:number;version_id:string;title:string;owner:string;source_ref:string;effective_from:string;review_on:string;review:'stale'|'soon'|'ok';
- archived:boolean;upcoming:boolean;access_roles:string[];readable:boolean;sections:Section[];updated_at:string;history:{id:string;revision:number;title:string;created_at:string;current:boolean}[]};
-type Data={items:Doc[];roles:Record<string,string>;today:string;can:{write:boolean}};
+import {loadKnowledge,type KnowledgeSection as Section,type KnowledgeDocument as Doc,type KnowledgeData as Data} from '../../lib/knowledge';
 type Old={revision:number;title:string;owner:string;source_ref:string;effective_from:string;review_on:string;sections:Section[]};
 const day=(x:string)=>new Date(x.slice(0,10)+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
 const plus=(d:string,n:number)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10);};
@@ -31,8 +28,9 @@ const TEMPLATES:Record<string,Section[]>={
 const TEMPLATE_NAMES={empty:'Пустой',rule:'Регламент',howto:'Инструкция',checklist:'Чек-лист'};
 const REVIEW={stale:'Пора перепроверить',soon:'Скоро проверка',ok:''};
 /** Knowledge base: team rules and instructions with an owner, review date and versions. */
-export function Knowledge({doc:link}:{doc?:string}={}){const client=useQueryClient();const [q,setQ]=useState('');const [view,setView]=useState('all');const [open,setOpen]=useState<string|null>(null);const [edit,setEdit]=useState<Doc|'new'|null>(null);const [old,setOld]=useState<{id:string;data:Old}|null>(null);
- const query=useQuery({queryKey:['knowledge'],queryFn:()=>api<Data>('/v2/team/knowledge')});
+export function Knowledge({doc:link}:{doc?:string}={}){return <KnowledgeView key={link??'index'} link={link}/>}
+function KnowledgeView({link}:{link?:string}){const client=useQueryClient();const [q,setQ]=useState('');const [view,setView]=useState('all');const [open,setOpen]=useState<string|null>(null);const [edit,setEdit]=useState<Doc|'new'|null>(null);const [old,setOld]=useState<{id:string;data:Old}|null>(null);
+ const query=useQuery({queryKey:['knowledge'],queryFn:loadKnowledge});
  const refresh=()=>void client.invalidateQueries({queryKey:['knowledge']});
  const archive=useMutation({mutationFn:(d:Doc)=>api('/knowledge/'+d.id+'/archive','PATCH',{version:d.version,archived:!d.archived}),onSettled:refresh});
  const past=useMutation({mutationFn:({doc,id}:{doc:Doc;id:string})=>api<{content:Old}>('/knowledge/'+doc.id+'/versions/'+id),onSuccess:(r,v)=>setOld({id:v.doc.id,data:r.content})});
@@ -41,7 +39,8 @@ export function Knowledge({doc:link}:{doc?:string}={}){const client=useQueryClie
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,live=d.items.filter(i=>!i.archived),check=live.filter(i=>i.review!=='ok');
  const pool=view==='check'?check:view==='archive'?d.items.filter(i=>i.archived):live;
- const found=find(pool,q),current=found.find(f=>f.doc.id===open)?.doc??(open===null&&link?found.find(f=>f.doc.code===link)?.doc:undefined)??found[0]?.doc;
+ const found=find(pool,q),linked=live.find(doc=>(doc.id===link||doc.code===link)&&doc.readable),current=found.find(f=>f.doc.id===open)?.doc??(open===null&&link&&!q&&view==='all'?linked:found[0]?.doc);
+ const missing=!!link&&open===null&&!q&&view==='all'&&!linked;
  const views=[['all','Все',live.length],['check','На проверку',check.length],...(d.can.write?[['archive','Архив',d.items.length-live.length]]:[])] as [string,string,number][];
  const shown=old&&current&&old.id===current.id?old.data:current;
  return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
@@ -55,12 +54,13 @@ export function Knowledge({doc:link}:{doc?:string}={}){const client=useQueryClie
      :<p className="fat-muted">{q?'Документы не найдены. Измените запрос.':'Документов с таким состоянием нет.'}</p>}
    </aside>
    {current&&shown&&<article id="kb-doc" className={styles.doc} aria-label={shown.title}>
+    <KnowledgeAnchor id={current.id} sections={shown.sections}/>
     {old&&old.id===current.id&&<p className={styles.banner}>Старая версия {old.data.revision}. <button className="fat-link-button" onClick={()=>setOld(null)}>Вернуться к текущей</button></p>}
     <div className={styles.head}><h2>{shown.title}</h2>{!old&&current.archived?<Badge tone="neutral">В архиве</Badge>:!old&&current.review!=='ok'?<Badge tone={current.review==='stale'?'error':'warning'}>{REVIEW[current.review]}</Badge>:null}{!old&&current.upcoming&&<Badge tone="warning">Действует с {day(current.effective_from)}</Badge>}</div>
     <dl className={styles.meta}><div><dt>Отвечает</dt><dd>{shown.owner}</dd></div><div><dt>Действует с</dt><dd>{day(shown.effective_from)}</dd></div><div><dt>Перепроверить до</dt><dd>{day(shown.review_on)}</dd></div>
      <div><dt>Основание</dt><dd>{shown.source_ref}</dd></div><div><dt>Видят</dt><dd>{current.access_roles.map(r=>d.roles[r]??r).join(', ')}</dd></div></dl>
     {shown.sections.length>1&&<nav className={styles.toc} aria-label="Разделы">{shown.sections.map(s=><a className="fat-link" key={s.key} href={'#kb-'+s.key}>{s.title}</a>)}</nav>}
-    {shown.sections.map(s=><section key={s.key} id={'kb-'+s.key} className={styles.section}><h3>{s.title}</h3><p>{s.text}</p></section>)}
+    {shown.sections.map(s=><section key={s.key} id={'kb-'+s.key} className={styles.section} tabIndex={-1}><h3>{s.title}</h3><p>{s.text}</p></section>)}
     {!current.readable&&<p className="fat-muted">Ваших ролей нет среди тех, кто видит документ: вы видите его как редактор.</p>}
     <div className={styles.foot}>
      <details><summary>Версии · {current.history.length}</summary><ul>{current.history.map(h=><li key={h.id}>{h.current?<b>Версия {h.revision} · текущая</b>:<button className="fat-link-button" disabled={past.isPending} onClick={()=>past.mutate({doc:current,id:h.id})}>Версия {h.revision}</button>} · {day(h.created_at)}{h.title!==current.title&&<> · «{h.title}»</>}</li>)}</ul></details>
@@ -68,10 +68,20 @@ export function Knowledge({doc:link}:{doc?:string}={}){const client=useQueryClie
     </div>
     {(archive.error||past.error)&&<ErrorState error={archive.error??past.error}/>}
    </article>}
-   {!current&&<EmptyState title="Документов по этому фильтру нет" description="Сбросьте поиск и фильтр, чтобы вернуться к документам команды." action={<Button variant="secondary" onClick={()=>{setQ('');setView(live.length?'all':'archive');}}>Показать документы</Button>}/>}
-  </div>:<EmptyState title="Документов пока нет" action={d.can.write?<Button onClick={()=>setEdit('new')}>Добавить первый документ</Button>:undefined} description={d.can.write?'Начните с того, что чаще всего спрашивают новички: приёмка партии, подготовка поставки, ответы на отзывы.':'Руководитель ещё не добавил документы.'}/>}
+   {!current&&(missing?<EmptyState title="Документ недоступен" description="Документ не найден, находится в архиве или недоступен вашей роли." href="/team/knowledge" label="Открыть базу знаний"/>:<EmptyState title="Документов по этому фильтру нет" description="Сбросьте поиск и фильтр, чтобы вернуться к документам команды." action={<Button variant="secondary" onClick={()=>{setQ('');setView(live.length?'all':'archive');}}>Показать документы</Button>}/>)}
+  </div>:missing?<EmptyState title="Документ недоступен" description="Документ не найден, находится в архиве или недоступен вашей роли." href="/team/knowledge" label="Открыть базу знаний"/>:<EmptyState title="Документов пока нет" action={d.can.write?<Button onClick={()=>setEdit('new')}>Добавить первый документ</Button>:undefined} description={d.can.write?'Начните с того, что чаще всего спрашивают новички: приёмка партии, подготовка поставки, ответы на отзывы.':'Руководитель ещё не добавил документы.'}/>}
   <Dialog open={!!edit} onOpenChange={o=>{if(!o)setEdit(null);}} title={edit==='new'?'Новый документ':'Изменить документ'}>{edit&&<Editor data={d} doc={edit==='new'?null:edit} done={id=>{setEdit(null);setOpen(id);setView('all');setQ('');refresh();}}/>}</Dialog>
  </>;}
+function KnowledgeAnchor({id,sections}:{id:string;sections:Section[]}){
+ useEffect(()=>{
+  const reveal=()=>{let hash;try{hash=decodeURIComponent(window.location.hash.slice(1))}catch{return}
+   const key=hash.replace(/^kb-/,'');if(!sections.some(section=>section.key===key))return;
+   const target=document.getElementById('kb-'+key);target?.scrollIntoView({block:'start'});target?.focus({preventScroll:true});
+  };
+  const frame=requestAnimationFrame(reveal);window.addEventListener('hashchange',reveal);return()=>{cancelAnimationFrame(frame);window.removeEventListener('hashchange',reveal)};
+ },[id,sections]);
+ return null;
+}
 function Editor({data,doc,done}:{data:Data;doc:Doc|null;done:(id:string)=>void}){
  const [v,setV]=useState(()=>({title:doc?.title??'',owner:doc?.owner??'',source:doc?.source_ref??'',from:doc?.effective_from??data.today,review:doc?.review_on&&doc.review_on>data.today?doc.review_on:plus(data.today,180)}));
  const [roles,setRoles]=useState<string[]>(()=>doc?.access_roles??Object.keys(data.roles));
