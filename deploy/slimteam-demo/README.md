@@ -320,3 +320,4 @@ API в этих выпусках не перезапускался (работа
 | 2026-10-21 09:06 UTC | `J4Nahbyi5B567RkUbXD2_` | `84fedb078e58341a757412840e5612a33c320e2b` | `release-before-opex-20261021` | перезапущены | опубликован |
 | 2026-10-21 12:59 UTC | `cMM7RLuLC9bXZkbfRDT02` | `a7ff07073d3fd65abfc3fb2143f5d7ec7e15acad` | `release-before-structure-ui-20261021` | перезапущены | опубликован |
 | 2026-10-21 13:27 UTC | `E6l3k9aNla3ZnFILKovAI` | `dfb05c21261926e869343bf0fda791e926b99310` | `release-before-structure-code-20261021` | перезапущены | опубликован |
+| 2026-10-21 16:24 UTC | `1MjpeYPC98g8vur5C7Mqw` | `7eca5cb21037cebb2490e54d74784936f53feb76` | `release-before-data-loads-WB-finance-20261021` | перезапущены | опубликован |
