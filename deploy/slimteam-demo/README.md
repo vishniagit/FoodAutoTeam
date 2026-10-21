@@ -322,3 +322,4 @@ API в этих выпусках не перезапускался (работа
 | 2026-10-21 13:27 UTC | `E6l3k9aNla3ZnFILKovAI` | `dfb05c21261926e869343bf0fda791e926b99310` | `release-before-structure-code-20261021` | перезапущены | опубликован |
 | 2026-10-21 16:24 UTC | `1MjpeYPC98g8vur5C7Mqw` | `7eca5cb21037cebb2490e54d74784936f53feb76` | `release-before-data-loads-WB-finance-20261021` | перезапущены | опубликован |
 | 2026-10-21 16:37 UTC | `UEdCIf-aOjSmQHpzaUEp5` | `aebd4742c5683b599fe8035e4878d592f0ac64ec` | `release-before-data-loads-Ozon-20261021` | перезапущены | опубликован |
+| 2026-10-21 17:58 UTC | `TsQKBfP5OMgE2noGYbNFl` | `fa3a9be6749e2d424b3e83afffb78045129006aa` | `release-before-wb-finance-final-20261021` | перезапущены | опубликован |
