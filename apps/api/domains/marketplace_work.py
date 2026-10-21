@@ -10,6 +10,7 @@ from ..security import actor, db_session, require, permissions
 from ..models import SKU, now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceStream as Stream, MarketplaceJob as Job, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceExpenseImport as ExpenseImport
 from ..connectors.marketplace_work import CONTRACTS
+from ..connectors.ozon_readonly import FIRST_CAPTURE_REQUIRED
 from ..connectors.marketplace_sales import configured
 from ..services import marketplace_work as work
 from ..services.audit import log
@@ -37,7 +38,7 @@ def sources(user=Depends(require('integrations.read')), db=Depends(db_session)):
             'version': stream.version, 'last_success_at': stream.last_success_at, 'error': stream.error,
             'next_run_at': work.instant(stream.next_run_at), 'next_request_at': work.instant(stream.next_request_at),
             'supported': (account.provider, stream.kind) in CONTRACTS,
-            'limitation': 'Нужен подтверждённый контракт Ozon FBO и записанный ответ кабинета.' if (account.provider, stream.kind) not in CONTRACTS else None}
+            'limitation': stream.error or ('Ozon не подключён: сначала выполните успешную проверочную загрузку.' if account.provider == 'ozon' and stream.kind in FIRST_CAPTURE_REQUIRED and not stream.last_success_at else 'Контракт источника пока не подтверждён.' if (account.provider, stream.kind) not in CONTRACTS else None)}
             for stream in streams if stream.account_id == account.id]} for account in accounts],
         'jobs': [work.public_job(job) for job in jobs], 'worker_required': True}
 
@@ -67,6 +68,8 @@ def configure(identity: str, body: StreamInput, user=Depends(require('integratio
     account = owned(db, Account, stream.account_id, user['tenant_id'])
     if body.enabled and ((account.provider, stream.kind) not in CONTRACTS or not configured(account.provider) or account.account_key != work.account_key(account.provider)):
         raise HTTPException(422, 'Сначала подтвердите контракт источника и настройте серверные доступы.')
+    if body.enabled and account.provider == 'ozon' and stream.kind in FIRST_CAPTURE_REQUIRED and (not stream.last_success_at or stream.error):
+        raise HTTPException(422, 'Сначала выполните успешную проверочную загрузку этого потока. Проверьте подписку Ozon и права ключа.')
     minimum = max(work.KINDS[stream.kind], (work.request_interval(account.provider, stream.kind)+59)//60)
     if body.interval_minutes < minimum:
         raise HTTPException(422, f'Минимальный интервал потока для подключённого ключа: {minimum} мин.')

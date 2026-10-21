@@ -14,6 +14,7 @@ from ..marketplace_work_models import MarketplaceAccount as Account, Marketplace
 from ..connectors.marketplace_work import CONTRACTS, content_row, fetch_page, request_interval
 from ..connectors.marketplace_sales import configured
 from ..connectors.http import ConnectorError, RateLimitError, ResponseError
+from ..connectors.ozon_readonly import CapabilityError
 from . import marketplace_reports as legacy
 from .operations import exception_task, resolve_task, emit
 
@@ -371,6 +372,9 @@ def capture_reviews(db, job, account, rows):
     WB marks feedbacks that wait for the seller with state 'none'; others
     are published as is and need no answer.
     """
+    if account.provider == 'ozon':
+        from .marketplace_ozon_reviews import normalize
+        rows = list(normalize(rows))
     from ..workspace_models import Review
     from .buyer_conversations import SAFETY
     from datetime import datetime as moment
@@ -529,6 +533,7 @@ async def process_one(engine, lease):
             job.status = 'failed' if terminal or job.attempts >= 100 else 'retry'
             delay = 86400 if isinstance(error, ConnectorError) and error.status in (401,403,404) else getattr(error, 'retry_after', min(3600, 30*2**min(job.attempts, 7)))
             job.error = legacy.error_message(error) if not isinstance(error, ResponseError) else f'Ответ источника не прошёл проверку ({error.code}). Прежние данные сохранены.'
+            if isinstance(error, CapabilityError): job.error = error.message
             job.next_attempt_at = now()+timedelta(seconds=delay)
             job.lease_token = job.lease_until = None
             stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
@@ -538,6 +543,9 @@ async def process_one(engine, lease):
             if not isinstance(error, RateLimitError) or not stream.last_success_at: stream.error = job.error
             job.next_attempt_at = max(instant(job.next_attempt_at), instant(stream.next_request_at)) if stream.next_request_at else job.next_attempt_at
             if terminal: stream.next_run_at = job.next_attempt_at
+            if isinstance(error, CapabilityError):
+                if stream.enabled: stream.version += 1
+                stream.enabled, stream.next_run_at = False, None
             if isinstance(error, RateLimitError):
                 stream.next_request_at = job.next_attempt_at
                 # WB counts limits per API category (ads, feedbacks, statistics…):
@@ -552,7 +560,7 @@ async def process_one(engine, lease):
                 exception_task(db, job.tenant_id, 'marketplace_sync', stream.id, f'Восстановить загрузку {lease["provider"].upper()} · {job.kind}', 'admin')
             db.commit()
         # None: deferred by the source's request limit, not a failure.
-        return None if isinstance(error, RateLimitError) else False
+        return None if isinstance(error, (RateLimitError, CapabilityError)) else False
 
 
 def tick(engine):

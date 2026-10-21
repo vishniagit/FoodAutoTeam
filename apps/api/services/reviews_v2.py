@@ -49,9 +49,8 @@ def overview(db, user):
     products = sorted(({'id': id, 'name': skus[id].name, 'code': skus[id].code, 'photo_url': photos.get(id), 'reviews': b[0],
                         'average': str((Decimal(b[1])/b[0]).quantize(Decimal('.01'))), 'negative': b[2]} for id, b in ratings.items() if id in skus),
                       key=lambda p: (Decimal(p['average']), -p['reviews']))
-    streams = {accounts[s.account_id].provider: s for s in db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.kind == 'reviews')) if s.account_id in accounts}
-    sources = [{'provider': p, 'name': PROVIDERS.get(p, p), 'enabled': bool(streams.get(p) and streams[p].enabled), 'updated_at': streams[p].last_success_at if p in streams else None,
-                'limitation': 'Отзывы Ozon доступны только с подпиской Premium Plus' if p == 'ozon' else None} for p in sorted({a.provider for a in accounts.values()}, reverse=True)]
+    from .marketplace_source_state import sources as source_states
+    sources = source_states(db, tenant, 'reviews')
     last30 = [i for i in items if i['day'] >= str(since)]
     return {'sources': sources, 'open': open_items, 'answered': answered, 'products': products,
             'summary': {'open': len(open_items), 'negative_open': sum(1 for i in open_items if i['rating'] <= 3), 'safety_open': sum(1 for i in open_items if i['safety_flag']),

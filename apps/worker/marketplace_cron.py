@@ -11,6 +11,7 @@ from apps.api.models import Audit, now
 from apps.api.marketplace_work_models import MarketplaceAccount as Account, MarketplaceStream as Stream, MarketplaceJob as Job, MarketplacePage as Page
 from apps.api.connectors.marketplace_sales import configured
 from apps.api.connectors.marketplace_work import CONTRACTS, request_interval
+from apps.api.connectors.ozon_readonly import FIRST_CAPTURE_REQUIRED
 from apps.api.services import marketplace_work as work
 
 
@@ -23,9 +24,9 @@ def enable_schedules(engine):
         for account in accounts:
             if not configured(account.provider): continue
             for stream in db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.account_id == account.id)):
-                # A stream without a verified source contract (Ozon reviews
-                # need Premium Plus) stays off instead of queueing jobs.
+                # A missing contract or seller capability never enables a schedule.
                 if (account.provider, stream.kind) not in CONTRACTS: continue
+                if account.provider == 'ozon' and stream.kind in FIRST_CAPTURE_REQUIRED and (not stream.last_success_at or stream.error): continue
                 # The owner pauses a stream (e.g. wb:finance until the key gets
                 # the Finance category); enabling must not switch it back on.
                 if f'{account.provider}:{stream.kind}' in paused: continue

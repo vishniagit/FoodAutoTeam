@@ -361,7 +361,9 @@ def test_cron_enable_is_idempotent_and_retains_source_cooldown(client,monkeypatc
         versions={stream.id:stream.version for stream in db.scalars(select(Stream))}
         from apps.api.connectors.marketplace_work import CONTRACTS
         kinds={(a.provider,s.kind):s.enabled for s,a in db.execute(select(Stream,Account).join(Account,Account.id==Stream.account_id))}
-        assert all(on==((p,k) in CONTRACTS) for (p,k),on in kinds.items()) and not kinds['ozon','reviews']
+        from apps.api.connectors.ozon_readonly import FIRST_CAPTURE_REQUIRED
+        assert all(on==((p,k) in CONTRACTS and not (p=='ozon' and k in FIRST_CAPTURE_REQUIRED)) for (p,k),on in kinds.items())
+        assert not kinds['ozon','reviews']
         assert service.instant(db.get(Job,identity).next_attempt_at)>=deadline
     enable_schedules(app.state.engine)
     with Session(app.state.engine) as db:assert versions=={stream.id:stream.version for stream in db.scalars(select(Stream))}
@@ -841,9 +843,9 @@ def test_status_hides_streams_that_can_never_load(client,monkeypatch):
     setup(client,monkeypatch)
     r=client.get('/v2/integrations/status');assert r.status_code==200,r.text
     shown={(i['provider'],i['kind']) for i in r.json()['items']}
-    # Ozon reviews, questions and ads need subscriptions or keys the site lacks.
+    # Supported but unverified optional sources are visible as switched off.
     assert ('wb','questions') in shown and ('wb','funnel') in shown and not shown-set(CONTRACTS)
-    assert ('ozon','reviews') not in shown and ('ozon','ads') not in shown and ('ozon','funnel') not in shown
+    assert ('ozon','reviews') in shown and ('ozon','ads') not in shown and ('ozon','funnel') not in shown
     # A stream paused with an old error is shown as off, not as a failed load.
     with Session(app.state.engine) as db:
         stream=db.scalar(select(Stream).join(Account,Account.id==Stream.account_id).where(Account.provider=='wb',Stream.kind=='finance'))
