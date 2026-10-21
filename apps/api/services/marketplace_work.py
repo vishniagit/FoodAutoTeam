@@ -490,8 +490,11 @@ def capture_questions(db, job, account, rows):
         if not answered and not closed: waiting.add(str(identity))
         sku = str((raw.get('productDetails') or {}).get('nmId') or '')
         save_fact(db, job, str(identity), sku, created.date(), 'answered' if answered else 'closed' if closed else 'waiting', None, None, raw)
-    for fact in db.scalars(select(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'questions', Fact.category == 'waiting')):
-        if fact.source_id not in waiting: fact.category = 'closed'
+    # WB returns the complete unanswered queue. Ozon returns a dated window:
+    # an older question absent from that window has no confirmed new status.
+    if account.provider == 'wb':
+        for fact in db.scalars(select(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'questions', Fact.category == 'waiting')):
+            if fact.source_id not in waiting: fact.category = 'closed'
     job.result = {'questions': len(seen), 'waiting': len(waiting)}
 
 
