@@ -13,7 +13,7 @@ export const sections:NavItem[] = [
 export const routes:NavItem[] = [
   {href:'/',label:'Главная',permission:'tasks.read'},{href:'/tasks',label:'Задачи команды',permission:'tasks.read'},{href:'/tasks?scope=mine',label:'Мои задачи',permission:'tasks.read'},{href:'/tasks?scope=team',label:'Задачи команды',permission:'tasks.read'},{href:'/tasks/calendar',label:'Календарь',permission:'tasks.read'},...sections,
   {href:'/products/design',label:'Упаковка',permission:'design.read'},
-  {href:'/products/cards',label:'Карточки с ИИ',permission:'design.read'},
+  {href:'/products/cards',label:'Создание с ИИ',permission:'design.read'},
   {href:'/products/editor',label:'Изображения',permission:'design.read'},
   {href:'/products/designer',label:'Студия дизайнера',permission:'design.read'},
   {href:'/products/ideas',label:'Идеи',permission:'ideas.read'},
@@ -23,7 +23,7 @@ export const routes:NavItem[] = [
   {href:'/sales/b2b',label:'Запуски B2B',permission:'crm.read'},
   {href:'/products/development',label:'Досье разработок',permission:'development.read'},
   {href:'/products/samples',label:'Образцы',permission:'samples.read'},
-  {href:'/products/content',label:'Материалы товара',permission:'content.read'},
+  {href:'/products/content',label:'Материалы',permission:'content.read'},
   {href:'/products/quality',label:'Сопоставление с WB и Ozon',permission:'catalog.read'},
   {href:'/products/readiness',label:'Готовность товаров',permission:'catalog.read'},
   {href:'/products/documents',label:'Документы качества',permission:'compliance.read'},

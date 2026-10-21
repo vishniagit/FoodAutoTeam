@@ -183,7 +183,7 @@ export const retainedTools:RetainedTool[]=[
  },
  {
   "id": "quality",
-  "label": "Качество данных",
+  "label": "Проверка каталога",
   "space": "products",
   "spaceLabel": "Товары",
   "root": "/products",

@@ -135,7 +135,7 @@ export function pageBreadcrumbs(href:string,permissions:string[]){
  // Section pages are siblings even when their URL prefixes overlap. Only
  // the section and an explicitly declared object belong in this ancestry.
  if(root&&root!=='/'&&root!==path){const route=routeFor(root);crumbs.push({label:owner?.label??route?.label??getPageGuide(root).title,href:route&&allowed(route,permissions)?root:undefined});}
- if(object&&object.href!==path){const route=routeFor(object.href);crumbs.push({label:object.label,href:route&&allowed(route,permissions)?object.href:undefined});}
+ if(object&&(object.href!==path||object.label!==guide.title)){const route=routeFor(object.href);crumbs.push({label:object.label,href:route&&allowed(route,permissions)?object.href:undefined});}
  const product=path.match(/^(\/products\/[^/]+)\/[^/]+$/);
  if(product&&!pageGuides[product[1]]){const route=routeFor(product[1]);if(route&&allowed(route,permissions))crumbs.push({label:'Карточка товара',href:product[1]});}
  crumbs.push({label:guide.title});

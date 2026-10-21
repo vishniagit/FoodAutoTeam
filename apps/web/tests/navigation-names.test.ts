@@ -56,6 +56,15 @@ describe('K1: one navigation name and owner per page',()=>{
   expect(navigation.object?.tabs.map(tab=>tab.label)).toEqual(['Цены','Изменение цены','Индекс Ozon','Акции WB','Цена и продажи']);
   expect(getPageGuide('/finance/unit').title).toBe('Юнит-экономика');
  });
+ it('uses each object name in the menu and breadcrumbs while its tab names the page',()=>{
+  for(const object of workspaceObjects)for(const tab of object.tabs){
+   const navigation=workspaceNavigation(tab.href,permissions)!;
+   expect(navigation.group.items.find(item=>item.href===navigation.active)?.label).toBe(object.label);
+   expect(pageBreadcrumbs(tab.href,permissions).some(crumb=>crumb.label===object.label)).toBe(true);
+   expect(getPageGuide(tab.href).title).toBe(tab.label);
+  }
+  expect(workspaceObjects.find(object=>object.label==='Карточки')?.tabs.map(tab=>tab.label)).toEqual(['Материалы','Создание с ИИ']);
+ });
  it('keeps cards accessible to designers without content permissions',()=>{
   const navigation=workspaceNavigation('/products/cards',['design.read'])!;
   expect(navigation.group.label).toBe('Контент и дизайн');

@@ -11,8 +11,8 @@ export const workspaceObjects=[
   {href:'/sales/price-effect',label:'Цена и продажи'},
  ]},
  {href:'/products/content',label:'Карточки',tabs:[
-  {href:'/products/content',label:'Материалы товара'},
-  {href:'/products/cards',label:'Карточки с ИИ'},
+  {href:'/products/content',label:'Материалы'},
+  {href:'/products/cards',label:'Создание с ИИ'},
  ]},
 ];
 
