@@ -309,10 +309,15 @@ def finance(db, user, since, until, *, include_daily=False):
         if not p['complete']:
             gaps.append({'key': 'period:'+p['provider'], 'title': f'{p["name"]}: данные за период загружены не полностью',
                          'description': 'Часть дней ещё не загружена — суммы могут быть меньше фактических.', 'href': '/settings/integrations'})
+    from .opex import totals as opex_totals, money as opex_money
+    opex_count, opex_amount = opex_totals(db, tenant, since, until)
+    profit = payout-cogs if not cost_missing else None
     result = {'since': str(since), 'until': str(until), 'providers': providers,
             'total': {'revenue': str(revenue), 'fees': str(payout-revenue), 'payout': str(payout), 'cogs': str(cogs),
                       'cost_coverage': str(coverage_share) if coverage_share is not None else None,
-                      'profit': str(payout-cogs) if not cost_missing else None,
+                      'profit': str(profit) if profit is not None else None,
+                      'opex': opex_money(opex_amount) if opex_count else None, 'opex_count': opex_count,
+                      'profit_after_opex': opex_money(profit-opex_amount) if profit is not None and opex_count else None,
                       'profit_known': str(sum((Decimal(p['profit']) for p in items if p['profit'] is not None), ZERO)),
                       'complete': not gaps},
             'groups': [{'key': k, 'label': v} for k, v in GROUPS.items()], 'products': items, 'gaps': gaps}

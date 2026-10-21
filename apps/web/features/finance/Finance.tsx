@@ -17,12 +17,14 @@ import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {SearchInput} from '../../ui/SearchInput';
 import {PROVIDER_COLORS} from '../sales/Sales';
+import opexStyles from './OpexJournal.module.css';
+import {opexMoney} from './opex';
 import {FinanceAnalytics} from './FinanceAnalytics';
 type Line={key:string;label:string;amount:string};
 type Provider={provider:string;label:string;name:string;source:string;complete:boolean;revenue:string;payout:string;fees:string;lines:Line[];unknown:{key:string;label:string}[]};
 type Row={id:string|null;code:string;name:string;photo_url:string|null;linked:boolean;shared?:boolean;units:number;revenue:string;fees:string;payout:string;fees_complete:boolean;providers:string[];cost:string|null;version:number|null;cogs:string|null;profit:string|null;margin:string|null};
 type Gap={key:string;title:string;description:string;href?:string;count?:number};
-export type FinanceOverview={since:string;until:string;providers:Provider[];total:{revenue:string;fees:string;payout:string;cogs:string;cost_coverage:string|null;profit:string|null;profit_known:string;complete:boolean};groups:{key:string;label:string}[];products:Row[];gaps:Gap[]};
+export type FinanceOverview={since:string;until:string;providers:Provider[];total:{revenue:string;fees:string;payout:string;cogs:string;cost_coverage:string|null;profit:string|null;profit_known:string;complete:boolean;opex?:string|null;opex_count?:number;profit_after_opex?:string|null};groups:{key:string;label:string}[];products:Row[];gaps:Gap[]};
 const day=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 const share=(part:string|number,whole:string|number)=>Number(whole)?number(Math.round(Math.abs(Number(part))*1000/Math.abs(Number(whole)))/10)+' %':'—';
 export function Finance(){const user=useSession(),path=usePathname(),period=usePeriod();const [q,setQ]=useState(''),[missing,setMissing]=useState(false);
@@ -44,6 +46,7 @@ export function Finance(){const user=useSession(),path=usePathname(),period=useP
   {label:'Себестоимость',value:Number(t.cogs)?money(-Number(t.cogs)):'—',icon:Package,tone:'slate',note:t.cost_coverage!==null?`Указана для ${t.cost_coverage} % выручки`:'Нет продаж'},
   {label:'Валовая прибыль',value:t.profit!==null?money(t.profit):'не посчитана',icon:ChartNoAxesCombined,tone:t.profit===null?'amber':Number(t.profit)<0?'rose':'mint',note:t.profit!==null?(Number(t.revenue)?`Маржа ${number(Number(t.profit)*100/Number(t.revenue))} %${t.complete?'':' · предварительно'}`:''):missingCost?`Нужна себестоимость ${missingCost} товаров`:'Не хватает данных'},
  ]}/>
+ <section className="fat-panel" aria-label="Общие расходы и прибыль"><dl className={opexStyles.totals}><div><dt><Link className="fat-link" href={'/finance/expenses'+(period?'?'+new URLSearchParams({from:data.since,to:data.until}):'')}>Операционные расходы</Link></dt><dd>{t.opex==null?'Операционные расходы не внесены':opexMoney(t.opex)}</dd></div><div><dt><Link className="fat-link" href={'/finance/expenses'+(period?'?'+new URLSearchParams({from:data.since,to:data.until}):'')}>Прибыль после расходов</Link></dt><dd>{t.profit_after_opex==null?'—':opexMoney(t.profit_after_opex)}</dd></div></dl>{t.opex!=null&&t.profit==null&&<p className="fat-muted">Для прибыли после расходов сначала укажите себестоимость товаров.</p>}</section>
  <FinanceAnalytics data={data}/>
 
  {data.gaps.length>0&&<section className="fat-panel fat-todo"><h2>Чтобы прибыль была точной</h2><ol>{data.gaps.map(g=><li key={g.key}><div><strong>{g.title}</strong><small>{g.description}</small></div>{g.key==='cost'?(canEdit?<button className="fat-button fat-button-secondary" onClick={()=>{setMissing(true);document.getElementById('fat-unit')?.scrollIntoView({behavior:'smooth'});}}>Заполнить</button>:<small>Заполняет финансист</small>):g.href?<Link className="fat-button fat-button-secondary" href={g.href}>Открыть</Link>:null}</li>)}</ol></section>}
@@ -61,7 +64,7 @@ export function Finance(){const user=useSession(),path=usePathname(),period=useP
    <td className="fat-num" data-label="Прибыль">{p.profit!==null?<strong className={Number(p.profit)<0?'fat-negative':''}>{money(p.profit)}</strong>:<span className="fat-muted">—</span>}</td><td className="fat-num" data-label="Маржа">{p.margin!==null?<Badge tone={Number(p.margin)<10?'error':Number(p.margin)<25?'warning':'success'}>{number(p.margin)} %</Badge>:''}</td></tr>)}</tbody></table></div>
   :<EmptyState title={q?'Товары не найдены':missing?'Товаров без себестоимости нет':'Операций за период нет'} description={q?'Измените запрос или снимите фильтр.':missing?'Проверьте все товары в выбранном периоде.':'За выбранный период площадки не прислали операций.'} action={q||missing?<Button variant="secondary" onClick={()=>{setQ('');setMissing(false)}}>Сбросить фильтры</Button>:undefined}/>}
  </section>
- <p className="fat-muted fat-footnote">Прибыль = к выплате − себестоимость. Общие расходы компании и налоги здесь не учтены — их ведут в разделе <Link className="fat-link" href="/finance/expenses">Расходы</Link>.</p>
+ <p className="fat-muted fat-footnote">Валовая прибыль = к выплате − себестоимость. Прибыль после расходов = валовая прибыль − внесённые операционные расходы. Налоги отдельно не рассчитаны. Журнал: <Link className="fat-link" href="/finance/expenses">Расходы</Link>.</p>
  </div>;}
 export function CostInput({id,version,value}:{id:string;version:number;value:string|null}){const client=useQueryClient();const [draft,setDraft]=useState(value??'');
  const save=useMutation({mutationFn:(cost:string)=>api('/v2/products/'+id+'/cost','PATCH',{version,cost}),onSuccess:()=>{void client.invalidateQueries({queryKey:['finance-overview']});void client.invalidateQueries({queryKey:['sales-prices']});void client.invalidateQueries({queryKey:['products']});}});

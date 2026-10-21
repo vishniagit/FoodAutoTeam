@@ -322,7 +322,8 @@ def test_migration_matches_metadata_and_protects_populated_downgrade(tmp_path):
     value = create_engine('sqlite:///' + str(tmp_path / 'migration.db'))
     migrate(value)
     with value.connect() as conn:
-        assert conn.execute(text('SELECT version_num FROM alembic_version')).scalar() == 'b2f8e0d6c5a4'
+        from alembic.script import ScriptDirectory
+        assert conn.execute(text('SELECT version_num FROM alembic_version')).scalar() == ScriptDirectory.from_config(Config('alembic.ini')).get_current_head()
         diffs = compare_metadata(MigrationContext.configure(conn, opts={'compare_type': True}), Base.metadata)
         assert diffs == []
     with Session(value) as db:

@@ -42,6 +42,7 @@ from .domains.notifications import router as notifications_router
 from .domains.marketplace_reports import router as marketplace_reports_router
 from .domains.marketplace_work import router as marketplace_work_router
 from .domains.finance import router as finance_router
+from .domains.opex import router as opex_router
 from .domains.master_data import router as master_data_router
 from .domains.supply import router as supply_router
 from .domains.growth import router as growth_router
@@ -198,6 +199,7 @@ app.include_router(sku_launch_router)
 app.include_router(supplier_sku_conditions_router)
 app.include_router(finance_mapping_router)
 app.include_router(finance_expenses_router)
+app.include_router(opex_router)
 app.include_router(buyer_conversations_router)
 app.include_router(shipment_plans_router)
 app.include_router(personal_delivery_router)
