@@ -36,6 +36,12 @@ it('follows a changed document parameter after manually selecting another docume
  view.rerender(<QueryClientProvider client={view.client}><Knowledge doc={finance.id}/></QueryClientProvider>);await screen.findByRole('article',{name:finance.title});
 });
 
+it('focuses the document after opening a block tile',async()=>{
+ window.history.replaceState(null,'','/team/knowledge?doc=guide-finance#kb-doc');mount(<Knowledge doc="guide-finance"/>);
+ await waitFor(()=>expect(document.activeElement?.id).toBe('kb-doc'));
+ expect(screen.getByRole('link',{name:'Все инструкции и документы'}).getAttribute('href')).toBe('/team/knowledge');
+});
+
 it('loads the instruction only after help is expanded and links the exact section',async()=>{
  const view=mount(<PageOptions path="/finance/expenses" compact onCompact={vi.fn()}/>);expect(api).not.toHaveBeenCalled();
  const help=view.container.querySelector('details details') as HTMLDetailsElement;

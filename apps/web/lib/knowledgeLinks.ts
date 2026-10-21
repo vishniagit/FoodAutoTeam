@@ -1,6 +1,18 @@
 import type {KnowledgeDocument} from './knowledge';
 
 export type KnowledgeLink={code:string;section:string};
+export const knowledgeBlocks=[
+ {code:'guide-start',label:'Начало работы',description:'Устройство программы, роли и общие правила'},
+ {code:'guide-tasks',label:'Главная и Задачи',description:'Рабочий день, задачи, согласования и контроль'},
+ {code:'guide-products',label:'Товары',description:'Каталог, связи с площадками и качество данных'},
+ {code:'guide-new-products',label:'Новые продукты',description:'Исследования, идеи, разработки и образцы'},
+ {code:'guide-content',label:'Контент и дизайн',description:'Материалы, изображения и оформление товаров'},
+ {code:'guide-sales',label:'Продажи',description:'Результаты, цены, отзывы и оптовые клиенты'},
+ {code:'guide-supply',label:'Закупки и склад',description:'Пополнение, заказы, отгрузки и остатки'},
+ {code:'guide-finance',label:'Финансы',description:'Прибыль, расходы, себестоимость и выплаты'},
+ {code:'guide-team',label:'Команда',description:'Сотрудники, нагрузка, процессы и знания'},
+ {code:'guide-settings',label:'Настройки',description:'Подключения, доступы и состояние системы'},
+];
 const definitions:[code:string,sections:Record<string,string[]>][]=[
  ['guide-tasks',{
   home:['/'],tasks:['/tasks'],calendar:['/tasks/calendar'],approvals:['/tasks/approvals'],

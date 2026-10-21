@@ -2,11 +2,13 @@
 import {SearchInput} from '../../ui/SearchInput';
 import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {useEffect,useState} from 'react';
+import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,DateInput} from '../../ui';
 import styles from './Knowledge.module.css';
 import {loadKnowledge,type KnowledgeSection as Section,type KnowledgeDocument as Doc,type KnowledgeData as Data} from '../../lib/knowledge';
+import {KnowledgeHome} from './KnowledgeHome';
 type Old={revision:number;title:string;owner:string;source_ref:string;effective_from:string;review_on:string;sections:Section[]};
 const day=(x:string)=>new Date(x.slice(0,10)+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
 const plus=(d:string,n:number)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10);};
@@ -39,21 +41,23 @@ function KnowledgeView({link}:{link?:string}){const client=useQueryClient();cons
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,live=d.items.filter(i=>!i.archived),check=live.filter(i=>i.review!=='ok');
  const pool=view==='check'?check:view==='archive'?d.items.filter(i=>i.archived):live;
- const found=find(pool,q),linked=live.find(doc=>(doc.id===link||doc.code===link)&&doc.readable),current=found.find(f=>f.doc.id===open)?.doc??(open===null&&link&&!q&&view==='all'?linked:found[0]?.doc);
+ const landing=!link&&open===null&&view==='all'&&!q.trim();
+ const found=find(pool,q),linked=live.find(doc=>(doc.id===link||doc.code===link)&&doc.readable),current=landing?undefined:found.find(f=>f.doc.id===open)?.doc??(open===null&&link&&!q&&view==='all'?linked:found[0]?.doc);
  const missing=!!link&&open===null&&!q&&view==='all'&&!linked;
  const views=[['all','Все',live.length],['check','На проверку',check.length],...(d.can.write?[['archive','Архив',d.items.length-live.length]]:[])] as [string,string,number][];
  const shown=old&&current&&old.id===current.id?old.data:current;
- return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
-  {d.items.length?<div className={styles.layout}>
-   <aside className={styles.side}>
+ return <>{header}{link&&<p><Link className="fat-link" href="/team/knowledge">Все инструкции и документы</Link></p>}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
+  {d.items.length?<div className={landing?styles.landing:styles.layout}>
+   <aside className={landing?styles.search:styles.side}>
     <SearchInput type="search" value={q} maxLength={160} label="Поиск по базе знаний" placeholder="Приёмка, этикетка, возврат" onValueChange={setQ}/>
     <div className="fat-chips" role="group" aria-label="Документы">{views.map(([k,label,n])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>{setView(k);setOld(null);}}>{label} · {n}</button>)}</div>
     <p className="fat-muted" role="status">Показано: {found.length} из {pool.length}</p>
-    {found.length?<ul className={styles.list}>{found.map(({doc,hit})=><li key={doc.id}><button className="fat-record-option" aria-current={doc.id===current?.id} onClick={()=>{setOpen(doc.id);setOld(null);if(window.matchMedia('(max-width:800px)').matches)requestAnimationFrame(()=>window.document.getElementById('kb-doc')?.scrollIntoView({block:'start'}));}}>
+    {!landing&&(found.length?<ul className={styles.list}>{found.map(({doc,hit})=><li key={doc.id}><button className="fat-record-option" aria-current={doc.id===current?.id} onClick={()=>{setOpen(doc.id);setOld(null);if(window.matchMedia('(max-width:800px)').matches)requestAnimationFrame(()=>window.document.getElementById('kb-doc')?.scrollIntoView({block:'start'}));}}>
      <strong>{doc.title}</strong><small>{hit?<>Раздел «{hit}»</>:doc.owner}{doc.review!=='ok'&&!doc.archived&&<span className={styles.flag} data-review={doc.review}>{REVIEW[doc.review]}</span>}</small></button></li>)}</ul>
-     :<p className="fat-muted">{q?'Документы не найдены. Измените запрос.':'Документов с таким состоянием нет.'}</p>}
+     :<p className="fat-muted">{q?'Документы не найдены. Измените запрос.':'Документов с таким состоянием нет.'}</p>)}
    </aside>
-   {current&&shown&&<article id="kb-doc" className={styles.doc} aria-label={shown.title}>
+   {landing&&<KnowledgeHome documents={live}/>}
+   {current&&shown&&<article id="kb-doc" tabIndex={-1} className={styles.doc} aria-label={shown.title}>
     <KnowledgeAnchor id={current.id} sections={shown.sections}/>
     {old&&old.id===current.id&&<p className={styles.banner}>Старая версия {old.data.revision}. <button className="fat-link-button" onClick={()=>setOld(null)}>Вернуться к текущей</button></p>}
     <div className={styles.head}><h2>{shown.title}</h2>{!old&&current.archived?<Badge tone="neutral">В архиве</Badge>:!old&&current.review!=='ok'?<Badge tone={current.review==='stale'?'error':'warning'}>{REVIEW[current.review]}</Badge>:null}{!old&&current.upcoming&&<Badge tone="warning">Действует с {day(current.effective_from)}</Badge>}</div>
@@ -68,15 +72,15 @@ function KnowledgeView({link}:{link?:string}){const client=useQueryClient();cons
     </div>
     {(archive.error||past.error)&&<ErrorState error={archive.error??past.error}/>}
    </article>}
-   {!current&&(missing?<EmptyState title="Документ недоступен" description="Документ не найден, находится в архиве или недоступен вашей роли." href="/team/knowledge" label="Открыть базу знаний"/>:<EmptyState title="Документов по этому фильтру нет" description="Сбросьте поиск и фильтр, чтобы вернуться к документам команды." action={<Button variant="secondary" onClick={()=>{setQ('');setView(live.length?'all':'archive');}}>Показать документы</Button>}/>)}
+   {!current&&!landing&&(missing?<EmptyState title="Документ недоступен" description="Документ не найден, находится в архиве или недоступен вашей роли." href="/team/knowledge" label="Открыть базу знаний"/>:<EmptyState title="Документов по этому фильтру нет" description="Сбросьте поиск и фильтр, чтобы вернуться к документам команды." action={<Button variant="secondary" onClick={()=>{setQ('');setView(live.length?'all':'archive');}}>Показать документы</Button>}/>)}
   </div>:missing?<EmptyState title="Документ недоступен" description="Документ не найден, находится в архиве или недоступен вашей роли." href="/team/knowledge" label="Открыть базу знаний"/>:<EmptyState title="Документов пока нет" action={d.can.write?<Button onClick={()=>setEdit('new')}>Добавить первый документ</Button>:undefined} description={d.can.write?'Начните с того, что чаще всего спрашивают новички: приёмка партии, подготовка поставки, ответы на отзывы.':'Руководитель ещё не добавил документы.'}/>}
   <Dialog open={!!edit} onOpenChange={o=>{if(!o)setEdit(null);}} title={edit==='new'?'Новый документ':'Изменить документ'}>{edit&&<Editor data={d} doc={edit==='new'?null:edit} done={id=>{setEdit(null);setOpen(id);setView('all');setQ('');refresh();}}/>}</Dialog>
  </>;}
 function KnowledgeAnchor({id,sections}:{id:string;sections:Section[]}){
  useEffect(()=>{
   const reveal=()=>{let hash;try{hash=decodeURIComponent(window.location.hash.slice(1))}catch{return}
-   const key=hash.replace(/^kb-/,'');if(!sections.some(section=>section.key===key))return;
-   const target=document.getElementById('kb-'+key);target?.scrollIntoView({block:'start'});target?.focus({preventScroll:true});
+   const key=hash.replace(/^kb-/,'');if(hash!=='kb-doc'&&!sections.some(section=>section.key===key))return;
+   const target=document.getElementById(hash==='kb-doc'?'kb-doc':'kb-'+key);target?.scrollIntoView({block:'start'});target?.focus({preventScroll:true});
   };
   const frame=requestAnimationFrame(reveal);window.addEventListener('hashchange',reveal);return()=>{cancelAnimationFrame(frame);window.removeEventListener('hashchange',reveal)};
  },[id,sections]);
