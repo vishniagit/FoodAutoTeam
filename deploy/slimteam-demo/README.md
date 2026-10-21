@@ -319,3 +319,4 @@ API в этих выпусках не перезапускался (работа
 | 2026-10-21 08:29 UTC | `PqDSUyFRvUSNL446QTXXN` | `4151a1b15ac777243ff4909c40862a5d1c0c3593` | `release-before-codex-fixes-final-20261021` | без перезапуска | опубликован |
 | 2026-10-21 09:06 UTC | `J4Nahbyi5B567RkUbXD2_` | `84fedb078e58341a757412840e5612a33c320e2b` | `release-before-opex-20261021` | перезапущены | опубликован |
 | 2026-10-21 12:59 UTC | `cMM7RLuLC9bXZkbfRDT02` | `a7ff07073d3fd65abfc3fb2143f5d7ec7e15acad` | `release-before-structure-ui-20261021` | перезапущены | опубликован |
+| 2026-10-21 13:27 UTC | `E6l3k9aNla3ZnFILKovAI` | `dfb05c21261926e869343bf0fda791e926b99310` | `release-before-structure-code-20261021` | перезапущены | опубликован |
