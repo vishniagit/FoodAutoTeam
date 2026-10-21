@@ -13,6 +13,7 @@ import {createQueryClient} from '../../lib/query';
 import {SessionBoundary,useSession} from './SessionBoundary';
 export {useSession} from './SessionBoundary';
 import {sections,routes,routeFor,allowed,workspaceSections} from '../../lib/nav';
+import {workspaceRoot} from '../../lib/navigation/registry';
 import {Button,Dialog,ErrorState,EmptyState,Skeleton,useDisplayPreferences} from '../../ui';
 import {QuickTaskCreate} from '../tasks/QuickTaskCreate';
 import {WorkspaceTabs} from './WorkspaceTabs';
@@ -48,7 +49,7 @@ function WorkspaceShell({user,logout,children}:{user:User;logout:()=>Promise<voi
  const pageHref=path+(params.size?'?'+params:'');
  const route=routeFor(pageHref);const tool=toolByPath(path),permitted=tool?retainedAllowed(tool,user):!route||allowed(route,user.permissions);
  const currentSpace=workspaceNavigation(path,user.permissions,params,user.roles)?.id;
- const activeRoot=(currentSpace==='new-products'?'/products/new':currentSpace==='home'?'/':currentSpace?'/'+currentSpace:undefined)??getPageGuide(path).root??[...sections,{href:'/tasks'},{href:'/'}].filter(item=>path===item.href||item.href!=='/'&&path.startsWith(item.href+'/')).sort((a,b)=>b.href.length-a.href.length)[0]?.href;
+ const activeRoot=(currentSpace?workspaceRoot(currentSpace):undefined)??getPageGuide(path).root??[...sections,{href:'/tasks'},{href:'/'}].filter(item=>path===item.href||item.href!=='/'&&path.startsWith(item.href+'/')).sort((a,b)=>b.href.length-a.href.length)[0]?.href;
  const entries=workspaceSections(user.permissions,user.roles);
  const nav=(item:{href:string;label:string})=>{const space=workspaceNavigation(item.href,user.permissions)?.id;const Icon=navigationIcons[item.href.split('?')[0]]??navigationIcons[space==='new-products'?'/products/new':'/'+space];return <Link className="fat-nav-link" key={item.href} href={item.href} aria-current={(item.href==='/'||item.href.startsWith('/tasks')?primaryNavigationActive(item.href,path,params):activeRoot===item.href||space===currentSpace)?'page':undefined}>{Icon&&<Icon size={19} aria-hidden="true"/>}<span>{item.label}</span></Link>;};
  const pinned=<nav aria-label="Личное пространство">{nav({href:'/',label:'Главная'})}{user.permissions.includes('tasks.read')&&<>{nav({href:'/tasks?scope=mine',label:'Мои задачи'})}{nav({href:'/tasks/calendar',label:'Календарь'})}</>}</nav>;
