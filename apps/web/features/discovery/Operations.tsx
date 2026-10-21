@@ -38,7 +38,7 @@ export function Operations(){
  const refresh=()=>{void client.invalidateQueries({queryKey:['lifecycle']});void client.invalidateQueries({queryKey:['tasks']})};
  const run=useMutation({mutationFn:()=>api('/v2/lifecycle/check','POST'),onSuccess:refresh});
  return <div className={styles.workspace+' '+local.workspace}>
-  <EntityHeader title="Центр команды" description="Отклонения, ответственные и следующий шаг команды" menu={query.data?.policy.can_configure?<Button variant="ghost" onClick={event=>{setSettingsOpen(true);event.currentTarget.closest('details')?.removeAttribute('open')}}>Автоматизация внутренних задач</Button>:undefined} primary={user.permissions.includes('autopilot.read')?<Link className="fat-button fat-button-primary" href="/operations/autopilot">Открыть автопилот</Link>:undefined}/>
+  <EntityHeader title="Контроль отклонений" description="Отклонения, ответственные и следующий шаг команды" menu={query.data?.policy.can_configure?<Button variant="ghost" onClick={event=>{setSettingsOpen(true);event.currentTarget.closest('details')?.removeAttribute('open')}}>Автоматизация внутренних задач</Button>:undefined} primary={user.permissions.includes('autopilot.read')?<Link className="fat-button fat-button-primary" href="/operations/autopilot">Открыть автопилот</Link>:undefined}/>
 
   {query.isPending?<Skeleton/>:query.error&&!query.data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:query.data&&<>
    {query.data.total>0&&<KpiRow items={[{label:'Требуют внимания',value:query.data.total},{label:'Направлений с отклонениями',value:query.data.groups.filter(group=>group.count>0).length},{label:'Направлений с данными',value:query.data.groups.filter(group=>group.source_count>0||group.count>0).length}]}/>}

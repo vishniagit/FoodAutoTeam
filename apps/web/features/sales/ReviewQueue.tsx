@@ -28,7 +28,7 @@ const FILTERS=[['all','Все'],['safety','Безопасность'],['negative
 export function ReviewQueue({focus}:{focus?:string}){const user=useSession(),client=useQueryClient();const [filter,setFilter]=useState('all');const [current,setCurrent]=useState<string|null>(focus??null);const [done,setDone]=useState(0);const [note,setNote]=useState('');const leaveRef=useRef(()=>true);
  const query=useQuery({queryKey:['sales-reviews'],queryFn:()=>api<Overview>('/v2/sales/reviews')});
  const tpl=useQuery({queryKey:['review-templates'],queryFn:()=>api<{items:Template[]}>('/v2/sales/review-templates')});
- const header=<EntityHeader title="Ответы на отзывы" description="По одному: выбрать шаблон, поправить, скопировать в кабинет площадки и отметить отправку" action={<Link className="fat-button fat-button-secondary" href="/sales/reviews">Все отзывы</Link>}/>;
+ const header=<EntityHeader title="Черновики ответов" description="По одному: выбрать шаблон, поправить, скопировать в кабинет площадки и отметить отправку" action={<Link className="fat-button fat-button-secondary" href="/sales/reviews">Все отзывы</Link>}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const all=query.data.open,list=all.filter(r=>pick(r,filter)),count=(f:string)=>all.filter(r=>pick(r,f)).length;

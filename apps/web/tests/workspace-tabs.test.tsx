@@ -17,28 +17,28 @@ describe('workspace structure',()=>{
  it('assigns every real static page exactly once and registers its permission',()=>{
   const paths=workspaceDefinitions.filter(space=>space.id!=='home').flatMap(space=>space.groups.flatMap(group=>group.paths));
   expect(new Set(paths).size).toBe(paths.length);
-  for(const path of staticPages()){expect(routes.filter(route=>route.href===path),path).toHaveLength(1);expect(workspaceRoute(path),path).toBeTruthy();const expected=path==='/tasks'?'/tasks?scope=team':path;const ownership=[...workspaceDefinitions.flatMap(space=>space.groups.flatMap(group=>group.paths)),...workspaceObjects.flatMap(object=>object.tabs.filter(tab=>tab.href!==object.href).map(tab=>tab.href))];expect(ownership.filter(href=>href===expected),path).toHaveLength(1);}
+  for(const path of staticPages()){expect(routes.filter(route=>route.href===path),path).toHaveLength(1);expect(workspaceRoute(path),path).toBeTruthy();const expected=routeFor(path)?.redirectTo??(path==='/tasks'?'/tasks?scope=team':path);const ownership=[...workspaceDefinitions.flatMap(space=>space.groups.flatMap(group=>group.paths)),...workspaceObjects.flatMap(object=>object.tabs.filter(tab=>tab.href!==object.href).map(tab=>tab.href))];expect(ownership.filter(href=>href===expected),path).toHaveLength(1);}
  });
  it('keeps preparation tools outside the catalog and resolves detail routes to the nearest page',()=>{
-  expect(workspaceRoute('/products/readiness')?.space.id).toBe('new-products');expect(workspaceRoute('/products/specs')?.space.id).toBe('products');
+  expect(workspaceRoute('/products/readiness')?.space.id).toBe('products');expect(workspaceRoute('/products/specs')?.space.id).toBe('products');
   expect(workspaceRoute('/sales/prices/promos')?.group.id).toBe('pricing');expect(workspaceRoute('/supply/orders/order-1')?.path).toBe('/supply/orders');
   expect(workspaceRoute('/finance/payouts/register')?.path).toBe('/finance/payouts/register');
  });
  it('uses child-route permissions and removes inaccessible groups',()=>{
   expect(routeFor('/products/costs')?.permission).toBe('finance.read');
   expect(workspaceNavigation('/sales/reviews',['reviews.read'])?.groups.map(group=>group.id)).toEqual(['customers']);
-  expect(workspaceNavigation('/sales/reviews',['reviews.read'])?.group.items.some(item=>item.href==='/sales/reviews/templates')).toBe(true);
+  expect(workspaceNavigation('/sales/reviews',['reviews.read'])?.object?.tabs.some(item=>item.href==='/sales/reviews/templates')).toBe(true);
   expect(workspaceNavigation('/finance',[])?.groups).toBeUndefined();
  });
  it('finds a permitted entry for a workspace even when its overview is unavailable',()=>{
   expect(workspaceSections(['reviews.read']).find(item=>item.label==='Продажи')?.href).toBe('/sales/reviews');
   expect(workspaceSections(['tasks.read']).find(item=>item.label==='Настройки')?.href).toBe('/settings/calendar');
-  expect(workspaceSections(['design.read']).find(item=>item.label==='Новые продукты')?.href).toBe('/products/design');
+  expect(workspaceSections(['design.read']).find(item=>item.label==='Контент и дизайн')?.href).toBe('/products/cards');
   expect(workspaceSections(['design.read']).some(item=>item.label==='Товары')).toBe(false);
  });
 });
 describe('shared workspace tabs',()=>{
- it.each(['/','/tasks','/products','/sales/reviews/templates','/finance','/settings'])('omits cross-page tabs on %s',path=>{
+ it.each(['/','/tasks','/products','/finance','/settings'])('omits cross-page tabs on %s',path=>{
   location.path=path;const {container}=render(<WorkspaceTabs permissions={permissions}/>);expect(container.textContent).toBe('');expect(screen.queryByRole('navigation')).toBeNull();
  });
  it('retains all five price tabs and exactly one active object page',()=>{
@@ -52,6 +52,12 @@ describe('shared workspace tabs',()=>{
   location.path='/products/cards';render(<WorkspaceTabs permissions={permissions}/>);
   expect(screen.getByRole('region',{name:'Объект: Карточки'})).toBeTruthy();
   expect(screen.getByRole('link',{current:'page'}).getAttribute('href')).toBe('/products/cards');
+ });
+ it('keeps five review tabs inside one object and marks the exact current page',()=>{
+  location.path='/sales/reviews/templates';render(<WorkspaceTabs permissions={['reviews.read']}/>);
+  const tabs=within(screen.getByRole('navigation',{name:'Вкладки: Отзывы и вопросы'}));
+  expect(tabs.getAllByRole('link')).toHaveLength(5);
+  expect(tabs.getByRole('link',{current:'page'}).getAttribute('href')).toBe('/sales/reviews/templates');
  });
  it('replaces legacy page menus once while retaining local entity tabs',()=>{
   expect(isWorkspaceMenu([{href:'/products/sku-a/data'}])).toBe(false);

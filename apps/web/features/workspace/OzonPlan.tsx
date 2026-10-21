@@ -22,7 +22,7 @@ export function OzonPlan(){const user=useSession(),path=usePathname();const [day
  const tabs=routes.filter(i=>(i.href==='/supply'||i.href.startsWith('/supply/'))&&allowed(i,user.permissions)).map(i=>i.href==='/supply'?{...i,label:'Что заказать'}:i);
  const data=query.data;
  const rows=useMemo(()=>(data?.items??[]).map(i=>({...i,lines:i.clusters.filter(l=>cluster==='all'||l.cluster===cluster)})).filter(i=>all||i.lines.some(l=>l.ship>0)),[data,cluster,all]);
- const header=<EntityHeader title="Расчёт отправки на Ozon" description="Сколько отправить в каждый регион, чтобы товара хватило на выбранный срок"/>;
+ const header=<EntityHeader title="Распределение Ozon по регионам" description="Сколько отправить в каждый регион, чтобы товара хватило на выбранный срок"/>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  if(!data.connected)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Ozon не подключён" description="План строится по остаткам и продажам Ozon." href="/settings/integrations" label="Подключения"/></>;

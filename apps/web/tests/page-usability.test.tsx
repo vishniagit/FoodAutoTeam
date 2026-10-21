@@ -26,9 +26,9 @@ describe('page context and navigation',()=>{
   expect(crumbs.filter(p=>p.href).map(p=>p.href)).toEqual(['/sales/prices']);
   expect(crumbs[0].href).toBeUndefined();
  });
- it('keeps the legacy designer in service tools',()=>{
-  expect(getPageGuide('/products/designer').root).toBe('/settings');
-  expect(pageBreadcrumbs('/products/designer',['design.read']).filter(p=>p.href).map(p=>p.href)).toEqual([]);
+ it('places the designer in the dedicated content block',()=>{
+  expect(getPageGuide('/products/designer').root).toBe('/content');
+  expect(pageBreadcrumbs('/products/designer',['design.read']).filter(p=>p.href).map(p=>p.href)).toEqual(['/content']);
  });
  it('chooses the closest tab for nested pages without matching unrelated prefixes',()=>{
   const items=[{href:'/finance',label:'Прибыль'},{href:'/finance/payouts',label:'Выплаты'},{href:'/finance/unit',label:'Экономика'}];
@@ -52,7 +52,7 @@ describe('page context and navigation',()=>{
  });
  it('shows instructions for the current page and permits changing only presentation',()=>{
   const change=vi.fn();render(<PageOptions path="/finance/expenses" compact={false} onCompact={change}/>);
-  expect(screen.getByText('После явного отказа исправьте данные; при неизвестном результате повторяется тот же документ',{exact:true})).toBeTruthy();
+  expect(screen.getByText(getPageGuide('/finance/expenses').steps[0],{exact:true})).toBeTruthy();
   const options=screen.getByRole('group',{name:'Плотность интерфейса',hidden:true});
   fireEvent.click(within(options).getByRole('button',{name:/Компактный/,hidden:true}));expect(change).toHaveBeenCalledWith(true);
  });

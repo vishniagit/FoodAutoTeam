@@ -22,7 +22,7 @@ BUCKETS = ('overdue', 'today', 'week', 'later')
 NEXT = {'open': 'in_progress', 'in_progress': 'done'}
 # What the generated task is about and where to act on it.
 LINKS = {'v2.s1': ('/supply', 'Что заказать'), 'v2.s5': ('/sales/ads', 'Реклама WB'), 'v2.s6': ('/sales/reviews', 'Отзывы'),
-         'v2.s7': ('/sales/reviews/insights', 'Что говорят покупатели'), 'v2.s8': ('/products/quality', 'Качество данных'),
+         'v2.s7': ('/sales/reviews/insights', 'Аналитика отзывов'), 'v2.s8': ('/products/quality', 'Качество данных'),
          'marketplace_mapping': ('/products/quality', 'Качество данных'), 'v2.s9': ('/products/content', 'Контент карточек'),
          'v2.s13': ('/settings/integrations', 'Подключения'), 'marketplace_sync': ('/settings/integrations', 'Подключения'),
          'v2.s15': ('/sales/reviews/questions', 'Вопросы покупателей'), 'v2.s18': ('/supply/wb', 'Запас на складах WB'), 'marketplace_stockout': ('/supply/stock', 'Остатки'),
@@ -56,7 +56,7 @@ def sku_of(task, skus, refs):
 def link(task, sku_id):
     ref, source = task.object_ref or '', task.source
     if source.startswith('development_') and ref: return f'/products/development?dossier={ref}', 'Досье разработки'
-    if source.startswith('lifecycle_') and ref: return '/operations?rule=' + source.removeprefix('lifecycle_'), 'Центр команды'
+    if source.startswith('lifecycle_') and ref: return '/operations?rule=' + source.removeprefix('lifecycle_'), 'Контроль отклонений'
     if source in ('v2.s2', 'v2.s16') and sku_id: return f'/products/{sku_id}/stock', 'Запас товара'
     if source in ('v2.s3', 'v2.s17') and sku_id: return f'/products/{sku_id}/sales', 'Продажи товара'
     if source == 'v2.s9' and sku_id: return f'/products/{sku_id}/content', 'Контент товара'

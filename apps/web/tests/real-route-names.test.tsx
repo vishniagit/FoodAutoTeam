@@ -1,7 +1,7 @@
 import {type ReactNode} from 'react';
 import {cleanup,render,screen} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-import {codexPageRoutes,claudePageRoutes,redirectPageRoutes} from './page-name-ownership';
+import {codexPageRoutes,claudePageRoutes,redirectPageRoutes,renamedPageRoutes} from './page-name-ownership';
 import {routes} from '../lib/nav';
 import {serviceTools} from '../lib/retainedTools';
 import {RetainedTool} from '../features/workspace/RetainedTool';
@@ -13,7 +13,7 @@ vi.mock('@tanstack/react-query',()=>({useQuery:()=>({data:undefined,isPending:tr
 const pages=import.meta.glob('../app/**/page.tsx');
 beforeEach(()=>{localStorage.clear();sessionStorage.clear()});
 afterEach(cleanup);
-it.each(codexPageRoutes)('$href renders its actual route without the shell title override',async route=>{
+it.each([...codexPageRoutes,...renamedPageRoutes])('$href renders its actual route without the shell title override',async route=>{
  [state.path,state.query='']=route.href.split('?');window.history.replaceState(null,'',route.href);
  const load=pages['../app/(workspace)'+(state.path==='/'?'':state.path)+'/page.tsx'];expect(load,route.href).toBeTruthy();
  const routePage=await load() as {default:(props:{searchParams:Promise<object>;params:Promise<object>})=>ReactNode|Promise<ReactNode>};

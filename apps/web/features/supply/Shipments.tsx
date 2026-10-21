@@ -30,7 +30,7 @@ export function Shipments(props:{sku?:string;units?:number}={}){const scope=useS
 function ShipmentsWorkspace({sku,units}:{sku?:string;units?:number}={}){const scope=useSupplyScope(),client=useQueryClient();const [view,setView]=useState('open'),[search,setSearch]=useState(''),[channel,setChannel]=useState('all');const [create,setCreate]=useState(!!sku);const [ask,setAsk]=useState<Ask|null>(null);
  const query=useQuery({queryKey:['shipments',scope],queryFn:()=>api<Data>('/v2/supply/shipments')});
  const refresh=()=>void client.invalidateQueries({queryKey:['shipments']});
- const header=<EntityHeader title="Журнал отгрузок на площадки" description="Отгрузки на склады маркетплейсов: что запланировано, отправлено и принято" action={query.data?.can.write?<Button onClick={()=>setCreate(true)}>Новая поставка</Button>:undefined}/>;
+ const header=<EntityHeader title="Отгрузки на площадки" description="Отгрузки на склады маркетплейсов: что запланировано, отправлено и принято" action={query.data?.can.write?<Button onClick={()=>setCreate(true)}>Новая поставка</Button>:undefined}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,count=(k:string)=>d.items.filter(p=>p.status===k).length,attention=(p:Plan)=>p.late||p.gap;

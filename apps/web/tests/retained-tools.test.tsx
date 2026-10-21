@@ -17,7 +17,7 @@ describe('retained tool entry points',()=>{
   for(const tool of retainedTools){expect(tool.href.startsWith('/legacy/')).toBe(false);expect(toolTarget(tool.id)).toBe(tool.href);if(tool.retained){expect(toolByPath(tool.href)?.id).toBe(tool.id);expect(getPageGuide(tool.href).title).toBe(tool.label);const nav=workspaceNavigation(tool.href,user.permissions);expect(nav?.id).toBe('settings');expect(nav?.active).toBe(tool.href);expect(nav?.group.items.some(i=>i.href===tool.href)).toBe(retainedAllowed(tool,user))}}
  });
  it('keeps primary task navigation compact and gives retained tools their own active submenu',()=>{
-  expect(workspaceNavigation('/tasks',user.permissions)?.groups).toHaveLength(2);const nav=workspaceNavigation('/tools/task-transitions',user.permissions);expect(nav?.group.id).toBe('tools');expect(nav?.group.label).toBe('Служебные инструменты');
+  expect(workspaceNavigation('/tasks',user.permissions)?.groups).toHaveLength(3);const nav=workspaceNavigation('/tools/task-transitions',user.permissions);expect(nav?.group.id).toBe('tools');expect(nav?.group.label).toBe('Служебные инструменты');
  });
  it('preserves exceptional permission combinations and administrator policy',()=>{
   const test=(id:string,permissions:string[],roles=['buyer'])=>retainedAllowed(retainedTools.find(t=>t.id===id)!,{roles,permissions});

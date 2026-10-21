@@ -39,7 +39,7 @@ type Ask={item:Item;kind:Kind};
 /** Payments to suppliers: schedule per approved order, what is paid, due and late. */
 export function SupplierPayments({order}:{order?:string}={}){const client=useQueryClient();const [offset,setOffset]=useState(0);const [view,setView]=useState(order?'all':'open'),[search,setSearch]=useState('');const [ask,setAsk]=useState<Ask|null>(null);
  const query=useQuery({queryKey:['supplier-payments',order,offset],queryFn:()=>api<Data>('/v2/finance/supplier-payments?'+new URLSearchParams({limit:'25',offset:String(offset),...(order?{order_id:order}:{})}))});
- const header=<EntityHeader title="Платежи поставщикам" description="Графики оплат по согласованным заказам: что оплачено, что к оплате и что просрочено" action={<Link className="fat-button fat-button-secondary" href="/supply/orders">Заказы поставщикам</Link>}/>;
+ const header=<EntityHeader title="Оплаты поставщикам" description="Графики оплат по согласованным заказам: что оплачено, что к оплате и что просрочено" action={<Link className="fat-button fat-button-secondary" href="/supply/orders">Заказы поставщикам</Link>}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;

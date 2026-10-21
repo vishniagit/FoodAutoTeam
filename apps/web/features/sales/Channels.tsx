@@ -36,7 +36,7 @@ export function channelRows(items:ChannelItem[],providers:{key:string;name:strin
 export function SalesChannels(){const user=useSession(),path=usePathname();const [shown,setShown]=useState<ChannelStatus|'main'|'all'>('main');
  const query=useQuery({queryKey:['sales-channels'],queryFn:()=>api<Channels>('/v2/sales/channels')});
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
- const header=<EntityHeader title="WB и Ozon" description="Где товар продаётся заметно хуже, чем на другой площадке, и что проверить там: карточку, запас, цену"/>;
+ const header=<EntityHeader title="Сравнение площадок" description="Где товар продаётся заметно хуже, чем на другой площадке, и что проверить там: карточку, запас, цену"/>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data;

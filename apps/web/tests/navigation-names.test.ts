@@ -12,7 +12,7 @@ describe('K1: one navigation name and owner per page',()=>{
   if(parent)expect([...workspaceDefinitions.map(space=>space.label),...workspaceObjects.map(object=>object.label)],route.href).toContain(parent.label);
  });
  it('keeps both control pages directly inside Tasks',()=>{
-  expect(pageBreadcrumbs('/operations',permissions).map(c=>c.label)).toEqual(['Главная','Задачи','Центр команды']);
+  expect(pageBreadcrumbs('/operations',permissions).map(c=>c.label)).toEqual(['Главная','Задачи','Контроль отклонений']);
   expect(pageBreadcrumbs('/operations/autopilot',permissions).map(c=>c.label)).toEqual(['Главная','Задачи','Автопилот']);
  });
  it.each(routes)('$href: guide and breadcrumb use $label',route=>{
