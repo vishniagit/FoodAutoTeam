@@ -17,6 +17,11 @@ it('opens the desktop table by default and preserves an explicit card view',asyn
  nav.query='view=tiles&period=7';view.refresh();await screen.findByRole('region',{name:'Карточки товаров'});
  expect(screen.getByRole('button',{name:'Карточки'}).getAttribute('aria-pressed')).toBe('true');
 });
+it('uses the same WB then Ozon badge order in the table and cards and omits a noninteractive sort label',async()=>{
+ vi.mocked(api).mockResolvedValue({items:[{...product,channels:{ozon:{sales_complete:true},wb:{sales_complete:true}}}],total:1});
+ const view=mount();const table=await screen.findByRole('region',{name:'Товары'});const badges=table.querySelector('tbody tr td[data-label="Площадки"]')!;expect(badges.textContent).toBe('WBOzon');expect(screen.queryByText('Порядок: по названию')).toBeNull();
+ nav.query='view=tiles';view.refresh();const cards=await screen.findByRole('region',{name:'Карточки товаров'});expect([...cards.querySelectorAll('.fat-badge')].map(e=>e.textContent)).toEqual(['WB','Ozon']);
+});
 it('defaults to cards on phones without an explicit view',async()=>{
  vi.stubGlobal('matchMedia',()=>({matches:true,addEventListener:vi.fn(),removeEventListener:vi.fn()}));
  mount();await screen.findByRole('region',{name:'Карточки товаров'});expect(screen.queryByRole('region',{name:'Товары'})).toBeNull();

@@ -25,7 +25,7 @@ export function ProductSalesTrend({product,range}:{product:Product;range:Range})
  const totals=new Map<string,number>();for(const row of rows??[])totals.set(row.day,(totals.get(row.day)??0)+Number(row.units));
  const trend=rows?Array.from({length:span},(_,index)=>totals.get(new Date(Date.parse(range.since)+index*86400000).toISOString().slice(0,10))??0):undefined;
  const previous=baseline.data,change=previous?.sales_complete&&previous.unit_factor_confirmed&&previous.units>0?Math.round((product.units-previous.units)*1000/previous.units)/10:null;
- return <div ref={ref} className={own.salesTrend}><div className={own.salesValue}><span>Продажи · {span} дней</span><strong>{number(product.units)} <small>шт.</small></strong></div>{trend&&<Sparkline values={trend} label={'Продажи по дням: '+product.name}/>}{change!==null&&<small data-change={change>=0?'up':'down'}>{change>0?'+':''}{number(change)} % к прошлому периоду</small>}{!product.sales_complete?<small>Продажи загружены не полностью</small>:!product.unit_factor_confirmed?<small>Уточните единицы продажи</small>:daily.error||baseline.error?<small>История продаж недоступна</small>:!trend&&<small>Динамика по дням</small>}</div>;
+ return <div ref={ref} className={own.salesTrend}><div className={own.salesValue}><span>Продажи <span className={own.trendPeriod}>· {span} дней</span></span><strong>{number(product.units)} <small>шт.</small></strong></div>{trend&&<Sparkline values={trend} label={'Продажи по дням: '+product.name}/>}{change!==null&&<small data-change={change>=0?'up':'down'}>{change>0?'+':''}{number(change)} % к прошлому периоду</small>}{!product.sales_complete?<small>Продажи загружены не полностью</small>:!product.unit_factor_confirmed?<small>Уточните единицы продажи</small>:daily.error||baseline.error?<small>История продаж недоступна</small>:!trend&&<small>Динамика по дням</small>}</div>;
 }
 export function ProductActions({product,href}:{product:Product;href:string}){
  const user=useSession(),menu=useRef<HTMLDetailsElement>(null),[open,setOpen]=useState(false);
@@ -43,13 +43,18 @@ export function ProductActions({product,href}:{product:Product;href:string}){
   <Link href={href}>Открыть товар</Link>
  </nav></details>;
 }
+export const productChannels=(product:Product)=>(['wb','ozon'] as const).filter(provider=>!!product.channels[provider]);
+export function ProductIssue({product}:{product:Product}){
+ const issues=product.attention??[],issue=issues.find(item=>item.tone==='error')??issues.find(item=>item.tone==='warning')??issues[0];
+ return issue?<p className={own.issueLine} data-tone={issue.tone} title={issues.map(item=>item.label).join(' · ')}><TriangleAlert size={14} aria-hidden="true"/><span>{issue.label}</span>{issues.length>1&&<small>+{issues.length-1}</small>}</p>:<p className={own.clearLine}>Без замечаний по загруженным данным</p>;
+}
 export function ProductTile({product:p,href,range,selectable,selected,onSelected,finance}:{product:Product;href:string;range:Range;selectable:boolean;selected:boolean;onSelected:(selected:boolean)=>void;finance:boolean}){
- const issues=p.attention??[],issue=issues.find(item=>item.tone==='error')??issues.find(item=>item.tone==='warning')??issues[0],coverage=p.days_stock===null?'unknown':Number(p.days_stock)<14?'low':Number(p.days_stock)<21?'medium':'high';
+ const coverage=p.days_stock===null?'unknown':Number(p.days_stock)<14?'low':Number(p.days_stock)<21?'medium':'high';
  return <article data-ui="record-card" data-sku={p.id} className={own.productCard} data-selected={selected}>
   <div className={own.media}>{p.photo_url?<Image src={p.photo_url} alt="" width={480} height={360} unoptimized/>:<Package size={40} aria-label={p.category||'Товар'}/>}</div>
   <div className={own.cardControls}><ProductActions product={p} href={href}/>{selectable&&<label><input type="checkbox" aria-label={'Выбрать: '+p.name} checked={selected} onChange={event=>onSelected(event.target.checked)}/></label>}</div>
-  <div className={own.cardBody}><h3><Link className={own.title} href={href} title={p.name}>{p.name}</Link></h3><span className={own.code}>Артикул {p.code}</span><div className={own.channels}>{Object.keys(p.channels).map(provider=><Badge key={provider} tone={provider}>{provider==='wb'?'WB':'Ozon'}</Badge>)}</div>
-   {issue?<p className={own.issueLine} data-tone={issue.tone} title={issues.map(item=>item.label).join(' · ')}><TriangleAlert size={14} aria-hidden="true"/><span>{issue.label}</span>{issues.length>1&&<small>+{issues.length-1}</small>}</p>:<p className={own.clearLine}>Без замечаний по загруженным данным</p>}
+  <div className={own.cardBody}><h3><Link className={own.title} href={href} title={p.name}>{p.name}</Link></h3><div className={own.identityMeta}><span className={own.code}>Артикул {p.code}</span><div className={own.channels}>{productChannels(p).map(provider=><Badge key={provider} tone={provider}>{provider==='wb'?'WB':'Ozon'}</Badge>)}</div></div>
+   <ProductIssue product={p}/>
    <ProductSalesTrend product={p} range={range}/>
    <div className={own.stockCover} data-coverage={coverage}><span>Запас <strong>{p.days_stock===null?'—':number(p.days_stock)+' дн.'}</strong></span><div className={own.stockTrack} style={{'--cover':p.days_stock===null?'0%':Math.max(0,Math.min(100,Number(p.days_stock)/30*100))+'%'} as CSSProperties}><i/></div><small>{p.days_stock===null?'Для расчёта не хватает данных':number(p.stock)+' шт.'}{!p.stock_complete&&p.days_stock!==null?' · источники неполные':''}</small></div>
    {finance&&<div className={own.revenue}><span>Выручка</span><strong>{money(p.revenue)}</strong></div>}
