@@ -40,3 +40,9 @@
 }
 
 @media(max-width:800px){.table.table.table :global(.fat-table){min-width:760px}}
+
+@media(max-width:650px){
+ .identityMeta .code{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .cardBody .clearLine{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .cardBody .salesTrend>small[data-change]{display:none}
+}
