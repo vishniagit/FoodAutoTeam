@@ -81,7 +81,7 @@ def test_processed_review_does_not_invent_seller_answer(client,monkeypatch):
     assert item['status']=='published' and item['answer'] is None
 
 
-@pytest.mark.parametrize('kind',['reviews','questions','funnel'])
+@pytest.mark.parametrize('kind',['reviews','questions','funnel','promos'])
 def test_access_denial_stops_schedule_and_keeps_a_clear_explanation(client,monkeypatch,kind):
     from apps.worker.marketplace_cron import enable_schedules
     accounts=setup(client,monkeypatch);identity=capture(client,accounts['ozon'],kind)

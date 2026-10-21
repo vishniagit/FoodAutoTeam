@@ -296,6 +296,9 @@ def finish_capture(db, job, account):
         capture_funnel(db, job, account, rows)
     elif job.kind == 'promos':
         # A snapshot of the promo calendar: one fact per promo.
+        if account.provider == 'ozon':
+            from .marketplace_ozon_promos import normalize
+            rows = list(normalize(rows))
         db.execute(delete(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'promos'))
         db.flush()
         for raw in rows:

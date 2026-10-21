@@ -8,6 +8,7 @@ from .marketplace_statistics import WB_STATISTICS_PAGE
 from .ozon_reviews import REVIEWS as OZON_REVIEWS
 from .ozon_questions import QUESTIONS as OZON_QUESTIONS
 from .ozon_analytics import ANALYTICS as OZON_ANALYTICS
+from .ozon_promos import PROMOS as OZON_PROMOS
 from .http import LocalLimiter, Method, ResponseError, SafeHTTPClient
 from .marketplace_sales import WB_SALES, OZON_ACCRUALS, WB_CARDS, OZON_PRODUCTS, configured, metadata, wb_token
 
@@ -84,6 +85,7 @@ CONTRACTS = {
     ('ozon', 'reviews'): ('https://api-seller.ozon.ru', OZON_REVIEWS, 1),
     ('ozon', 'questions'): ('https://api-seller.ozon.ru', OZON_QUESTIONS, 1),
     ('ozon', 'funnel'): ('https://api-seller.ozon.ru', OZON_ANALYTICS, 61),
+    ('ozon', 'promos'): ('https://api-seller.ozon.ru', OZON_PROMOS, 1),
 }
 
 
@@ -152,6 +154,9 @@ async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
             return await fetch(since, until, checkpoint, client)
         if provider == 'ozon' and kind == 'funnel':
             from .ozon_analytics import fetch
+            return await fetch(since, until, checkpoint, client)
+        if provider == 'ozon' and kind == 'promos':
+            from .ozon_promos import fetch
             return await fetch(since, until, checkpoint, client)
         if provider == 'wb':
             if kind == 'sales':
