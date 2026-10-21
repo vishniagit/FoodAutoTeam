@@ -6,7 +6,7 @@ import {usePathname} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
-import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download,decimal} from '../../lib/csv';
@@ -39,10 +39,10 @@ export function StockTurnover(){const user=useSession(),path=usePathname();const
  const shown=d.items.filter(i=>(!band||i.band===band)&&(!shop||i.provider===shop));
  return <>{header}<Tabs active={path} items={tabs}/>
   {d.missing.length>0&&<p className="fat-notice">Остатки не загружаются: {d.missing.join(', ')} — их запаса здесь нет.</p>}
-  <div className="fat-kpis">
-   <article className="fat-kpi"><span>На складах площадок</span><strong>{number(d.units)} шт.</strong><small>{d.value!==null?'≈ '+money(d.value)+' по цене продажи':`${number(d.items.length)} позиций`}</small></article>
-   {d.bands.map(b=><article key={b.band} className="fat-kpi"><span>{b.name}</span><strong>{d.value!==null?money(b.value):number(b.units)+' шт.'}</strong><small>{d.value!==null?`${part(b.value,d.value)} денег в запасе · ${number(b.units)} шт.`:`${part(b.units,d.units)} запаса`} · {number(b.products)} поз.</small></article>)}
-  </div>
+  <KpiRow items={[
+   {label:'На складах площадок',value:number(d.units)+' шт.',note:d.value!==null?'≈ '+money(d.value)+' по цене продажи':`${number(d.items.length)} позиций`},
+   ...d.bands.map(b=>({label:b.name,value:d.value!==null?money(b.value):number(b.units)+' шт.',note:`${d.value!==null?`${part(b.value,d.value)} денег в запасе · ${number(b.units)} шт.`:`${part(b.units,d.units)} запаса`} · ${number(b.products)} поз.`})),
+  ]}/>
   <div className="fat-split" aria-hidden="true">{d.bands.map(b=><span key={b.band} style={{flexGrow:Number(d.value!==null?b.value:b.units)||0,background:{fast:'#469a88',normal:'#5b7fd6',slow:'#d9a441',stuck:'#b03a2e'}[b.band]}}/>)}</div>
   {stuck.units>0&&<section className="fat-panel"><h2>Что с медленным запасом</h2><p>{d.value!==null?`${money(stuck.value)} (${part(stuck.value,d.value)})`:`${number(stuck.units)} шт.`} лежит в запасе, которого хватит больше чем на 120 дней или который со складов площадки не продаётся. {stuck.channels.wb.units>stuck.channels.ozon.units?'Почти весь он на WB: продажи там идут со своего склада, а запас на складах WB стоит — ':'Посмотрите товары ниже — '}
    {stuck.channels.wb.units>0&&<Link className="fat-link" href="/supply/wb">разобрать запас на складах WB</Link>}{stuck.channels.ozon.units>0&&<>{stuck.channels.wb.units>0?'; на Ozon — ':''}<Link className="fat-link" href="/supply/stuck">проблемный запас Ozon</Link></>}.</p>

@@ -4,7 +4,7 @@ import {usePathname} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {number,timestamp} from '../../lib/format';
-import {Badge,EntityHeader,Tabs,ErrorState,Skeleton} from '../../ui';
+import {Badge,EntityHeader,Tabs,ErrorState,Skeleton,KpiRow} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 export type Hint='off'|'jumpy'|'stuck';
@@ -32,11 +32,12 @@ export function TaskRulesPage(){const user=useSession(),path=usePathname();
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,t=d.total,fix=d.items.filter(i=>i.hints.length),settings=user.permissions.includes('automation.write'),nobody=t.open>0&&t.unassigned===t.open;
  return <>{header}<Tabs active={path} items={tabs}/>
-  <div className="fat-kpis">
-   <article className="fat-kpi"><span>Открыто задач от правил</span><strong>{number(t.open)}</strong><small>высокий приоритет — {number(t.high)}</small></article>
-   <article className="fat-kpi"><span>Просрочено</span><strong className={t.overdue?'fat-negative':undefined}>{number(t.overdue)}</strong><small>без исполнителя — {number(t.unassigned)} из {number(t.open)}</small></article>
-   <article className="fat-kpi"><span>Закрыто за {d.days} дней</span><strong>{number(t.closed)}</strong><small>закрылись сами — {number(t.by_rule)}, закрыли люди — {number(t.by_people)}</small></article>
-   <article className="fat-kpi"><span>Выключено правил</span><strong>{number(d.off)}</strong><small>из {number(d.items.length)}</small></article></div>
+  <KpiRow items={[
+   {label:'Открыто задач от правил',value:number(t.open),note:`высокий приоритет — ${number(t.high)}`},
+   {label:'Просрочено',value:t.overdue?<span className="fat-negative">{number(t.overdue)}</span>:number(t.overdue),note:`без исполнителя — ${number(t.unassigned)} из ${number(t.open)}`},
+   {label:`Закрыто за ${d.days} дней`,value:number(t.closed),note:`закрылись сами — ${number(t.by_rule)}, закрыли люди — ${number(t.by_people)}`},
+   {label:'Выключено правил',value:number(d.off),note:`из ${number(d.items.length)}`},
+  ]}/>
   {nobody&&<p className="fat-notice">Ни у одной задачи от правил нет исполнителя: их видят все с нужной ролью, но никто за них не отвечает — отсюда и просрочки. {d.people?'Назначьте задачи сотрудникам.':'Добавьте сотрудников с ролями и привяжите их ко входу — задачи правил будут назначаться им сами.'} <Link className="fat-link" href="/team/people">Сотрудники →</Link></p>}
   {fix.length>0&&<section className="fat-panel"><h2>Что поправить</h2>
    <ul className="fat-list fat-compact">{fix.map(r=><li key={r.code}><span>{r.hints.map(h=><Badge key={h} tone={HINT[h].tone}>{HINT[h].name}</Badge>)} {r.code} · {r.name}</span><small>{r.hints.map(h=>hintText(r,h,nobody)).join('. ')}. {r.hints.includes('off')?(settings?<Link className="fat-link" href="/settings/automation">Автоматизация →</Link>:'Включает руководитель или администратор.'):<Link className="fat-link" href={'/tasks?source='+encodeURIComponent(r.source)}>Задачи правила →</Link>}</small></li>)}</ul></section>}

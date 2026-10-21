@@ -5,7 +5,7 @@ import {useQuery} from '@tanstack/react-query';
 import {ResponsiveContainer,ComposedChart,Bar,Line,XAxis,YAxis,Tooltip,CartesianGrid,Legend} from 'recharts';
 import {api} from '../../lib/api';
 import {money} from '../../lib/format';
-import {Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download} from '../../lib/csv';
@@ -33,11 +33,11 @@ export function SalesMonth(){const user=useSession(),path=usePathname();
  return <>{header}<Tabs active={path} items={tabs}/>
   <p className="fat-muted">{d.month[0].toUpperCase()+d.month.slice(1)} {d.year}: {done?'месяц закончился':`прошло ${d.elapsed} из ${d.days} дней`} · сравнение с прошлым месяцем ({d.previous.month}).</p>
   {!d.complete&&<p className="fat-notice">За часть дней площадки ещё не прислали продажи — цифры вырастут после загрузки.</p>}
-  <div className="fat-kpis">
-   <article className="fat-kpi"><span>С начала месяца</span><strong>{money(t.so_far)}</strong><small>{signed(t.vs_same_days)} к тем же дням прошлого месяца ({money(t.same_days)})</small></article>
-   <article className="fat-kpi"><span>{done?'Итог месяца':'Прогноз на месяц'}</span><strong>{money(t.forecast)}</strong><small>{signed(t.vs_previous_month)} к прошлому месяцу ({money(t.previous_month)})</small></article>
-   <article className="fat-kpi"><span>Выручка в день</span><strong>{money(t.daily_rate)}</strong><small>в среднем за последние {d.rate_days} дней</small></article>
-  </div>
+  <KpiRow items={[
+   {label:'С начала месяца',value:money(t.so_far),note:<>{signed(t.vs_same_days)} к тем же дням прошлого месяца ({money(t.same_days)})</>},
+   {label:done?'Итог месяца':'Прогноз на месяц',value:money(t.forecast),note:<>{signed(t.vs_previous_month)} к прошлому месяцу ({money(t.previous_month)})</>},
+   {label:'Выручка в день',value:money(t.daily_rate),note:`в среднем за последние ${d.rate_days} дней`},
+  ]}/>
   <section className="fat-panel"><h2>Нарастающим итогом</h2><div className="fat-chart"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={chart} margin={{left:8,right:8,top:8,bottom:0}}>
    <CartesianGrid vertical={false} stroke="#ebe8f2"/><XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={11}/><YAxis tickLine={false} axisLine={false} fontSize={11} width={72} tickFormatter={(v:number)=>(v/1e6).toLocaleString('ru-RU',{maximumFractionDigits:1})+' млн'}/>
    <Tooltip formatter={(v)=>money(String(v))} labelFormatter={(l)=>String(l)+'-е число'}/><Legend formatter={(v:string)=><span style={{color:'#4a4458'}}>{v}</span>}/>

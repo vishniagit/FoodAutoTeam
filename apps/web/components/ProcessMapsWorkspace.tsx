@@ -5,6 +5,7 @@ import {api} from '../lib/api';
 import {ProcessDocumentationPreview} from './ProcessDocumentationPreview';
 import {ProcessRACIWorkspace} from './ProcessRACIWorkspace';
 import {date,roleNames,type User} from '../lib/types';
+import {Select} from '../ui';
 type Head={id:string;title:string;version:number;current_version:number};
 type Node={id:string;name:string;kind:string;process_id:string;scope_id:string};
 type Normalized={processes:{id:string;name:string}[];nodes:Node[];edges:{id:string;name:string;source:string;target:string;process_id:string}[];lanes:{id:string;name:string;node_ids:string[]}[];issues:{code:string;id:string|null;kind?:string}[]};
@@ -29,7 +30,7 @@ function MapsSession({user}:{user:User}){
  useEffect(()=>{let active=true;if(readable)api<{items:Head[]}>('/process-maps').then(value=>{if(active){setHeads(value.items);setLoaded(true);}}).catch(e=>{if(active){setError(e.message);setLoaded(true);}});return()=>{active=false;};},[readable]);
  function imported(value:Detail){if(!alive.current)return;setHeads(rows=>[value.map,...rows.filter(row=>row.id!==value.map.id)]);setSelected(value.map.id);}
  if(!readable)return <section className="panel"><p>Нет доступа к картам процессов.</p></section>;
- return <section aria-label="Карты процессов"><h2>Карты процессов BPMN</h2><p className="panel-note">Импорт сохраняет черновую карту и историю. Правила не запускаются; роли и связи задаются вручную. Приёмка процессов компании остаётся отдельным решением.</p>{error&&<p role="alert" className="error">{error}</p>}{!loaded?<p>Загрузка карт…</p>:heads.length===0?<p className="empty">Импортируйте карту компании.</p>:<label>Карта процесса<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Выберите карту</option>{heads.map(row=><option value={row.id} key={row.id}>{row.title}</option>)}</select></label>}{writable&&<details><summary>Импортировать новую карту</summary><ImportForm onImported={imported}/></details>}{selected&&<MapSession key={selected} user={user} identity={selected} writable={writable}/>}</section>;
+ return <section aria-label="Карты процессов"><h2>Карты процессов BPMN</h2><p className="panel-note">Импорт сохраняет черновую карту и историю. Правила не запускаются; роли и связи задаются вручную. Приёмка процессов компании остаётся отдельным решением.</p>{error&&<p role="alert" className="error">{error}</p>}{!loaded?<p>Загрузка карт…</p>:heads.length===0?<p className="empty">Импортируйте карту компании.</p>:<Select label="Карта процесса" value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Выберите карту</option>{heads.map(row=><option value={row.id} key={row.id}>{row.title}</option>)}</Select>}{writable&&<details><summary>Импортировать новую карту</summary><ImportForm onImported={imported}/></details>}{selected&&<MapSession key={selected} user={user} identity={selected} writable={writable}/>}</section>;
 }
 function ImportForm({onImported}:{onImported:(value:Detail)=>void}){
  const [title,setTitle]=useState(''),[note,setNote]=useState(''),[xml,setXml]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[reading,setReading]=useState(false);

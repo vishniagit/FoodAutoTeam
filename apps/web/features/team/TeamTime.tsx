@@ -5,7 +5,7 @@ import {useQuery} from '@tanstack/react-query';
 import {ResponsiveContainer,BarChart,Bar,XAxis,YAxis,Tooltip,CartesianGrid} from 'recharts';
 import {api} from '../../lib/api';
 import {number} from '../../lib/format';
-import {EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {hm} from '../tasks/TaskTime';
@@ -33,11 +33,11 @@ export function TeamTime({period:asked}:{period?:string}){const user=useSession(
  if(!d.entries)return <>{header}<Tabs active={path} items={tabs}/>{period}<EmptyState title="Время не записано" description={`За ${d.days} дней ${own?'вы не записывали':'никто не записывал'} время по задачам. Записать его можно в карточке задачи — блок «Время».`} href="/tasks" label="Открыть задачи"/></>;
  return <>{header}<Tabs active={path} items={tabs}/>{period}
   {own&&<p className="fat-notice">Здесь только ваше время. Время всей команды видят руководитель и администратор.</p>}
-  <div className="fat-kpis">
-   <article className="fat-kpi"><span>Записано за {d.days} дней</span><strong>{hm(d.total)}</strong><small>≈ {hm(Math.round(d.total/d.days))} в день</small></article>
-   <article className="fat-kpi"><span>Задач</span><strong>{number(d.tasks)}</strong><small>в среднем {hm(Math.round(d.total/d.tasks))} на задачу</small></article>
-   <article className="fat-kpi"><span>Записей</span><strong>{number(d.entries)}</strong><small>{own?'ваших':`от ${d.people.length} сотрудников`}</small></article>
-  </div>
+  <KpiRow items={[
+   {label:`Записано за ${d.days} дней`,value:hm(d.total),note:`≈ ${hm(Math.round(d.total/d.days))} в день`},
+   {label:'Задач',value:number(d.tasks),note:`в среднем ${hm(Math.round(d.total/d.tasks))} на задачу`},
+   {label:'Записей',value:number(d.entries),note:own?'ваших':`от ${d.people.length} сотрудников`},
+  ]}/>
   <section className="fat-panel"><h2>Время по дням, часов</h2><div className="fat-chart fat-chart-small"><ResponsiveContainer width="100%" height="100%"><BarChart data={d.daily.map(x=>({day:short(x.day),hours:Math.round(x.minutes/6)/10}))} margin={{left:0,right:8,top:8,bottom:0}}><CartesianGrid vertical={false} stroke="#ebe8f2"/><XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={11}/><YAxis tickLine={false} axisLine={false} fontSize={11} width={40}/><Tooltip/><Bar dataKey="hours" name="Часов" fill="#5b44c2" radius={[3,3,0,0]}/></BarChart></ResponsiveContainer></div></section>
   {!own&&<><h2 className="fat-section-title">По сотрудникам</h2><Rows rows={d.people.map(p=>({...p,name:p.who}))} total={d.total} first="Сотрудник"/></>}
   <h2 className="fat-section-title">По видам работы</h2><Rows rows={d.kinds.map(k=>({...k,name:k.kind}))} total={d.total} first="Вид работы"/>

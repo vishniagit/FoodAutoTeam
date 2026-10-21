@@ -9,7 +9,7 @@ import {ResponsiveContainer,ComposedChart,Bar,Line,XAxis,YAxis,Tooltip,Cartesian
 import {api} from '../../lib/api';
 import {ListToolbar} from '../../ui/ListToolbar';
 import {money,number} from '../../lib/format';
-import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,Select} from '../../ui';
+import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,Select,KpiRow} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download,decimal} from '../../lib/csv';
@@ -45,12 +45,12 @@ export function PriceEffect(){const user=useSession(),path=usePathname();const [
  const shown=choose(d.items,direction,verdict,search),up=d.items.filter(m=>m.price_change>0),down=d.items.filter(m=>m.price_change<0);
  const share=(list:Move[])=>{const done=list.filter(m=>m.verdict!=='early');return done.length?`лучше площадки — ${done.filter(m=>m.verdict==='better').length} из ${done.length}`:'судить рано';};
  return <>{header}<Tabs active={path} items={tabs}/>
-  <div className="fat-kpis">
-   <article className="fat-kpi"><span>Изменений цены</span><strong>{number(d.items.length)}</strong><small>за {d.weeks} недель · с {day(d.since)}</small></article>
-   <article className="fat-kpi"><span>Подняли цену</span><strong>{number(up.length)}</strong><small>{share(up)}</small></article>
-   <article className="fat-kpi"><span>Снизили цену</span><strong>{number(down.length)}</strong><small>{share(down)}</small></article>
-   <article className="fat-kpi"><span>Выручка хуже площадки</span><strong>{number(d.counts.worse)}</strong><small>на 5 % и больше</small></article>
-  </div>
+  <KpiRow items={[
+   {label:'Изменений цены',value:number(d.items.length),note:`за ${d.weeks} недель · с ${day(d.since)}`},
+   {label:'Подняли цену',value:number(up.length),note:share(up)},
+   {label:'Снизили цену',value:number(down.length),note:share(down)},
+   {label:'Выручка хуже площадки',value:number(d.counts.worse),note:'на 5 % и больше'},
+  ]}/>
   <section className="fat-panel"><h2>Как читать</h2><p className="fat-muted">Изменение — цена продавца сдвинулась на {d.step} % и больше и продержалась неделю. Сравниваются две недели до и две недели после; неделя, когда цена менялась, не учитывается. Вся площадка за те же недели тоже растёт или падает — сезон, её акции, — поэтому итог считается по выручке товара относительно площадки: лучше, хуже (на 5 % и больше) или так же. Акции, реклама и отсутствие товара на складе тоже влияют на продажи: это подсказка, а не доказательство.</p></section>
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Изменения цены</h2></div><div className="fat-pad"><ListToolbar label="Найти товар" placeholder="Название или артикул" search={search} onSearch={setSearch} view={direction} onView={setDirection} viewLabel="Цена" views={[["","Все",d.items.length],["up","Подняли",up.length],["down","Снизили",down.length]]} shown={shown.length} total={d.items.length} initialView="" extraActive={!!verdict} reset={()=>{setSearch('');setDirection('');setVerdict('')}}><Select label="Итог" value={verdict} onChange={e=>setVerdict(e.target.value)}><option value="">Любой итог</option>{(['better','same','worse','early'] as const).map(v=><option key={v} value={v}>{VERDICT[v].name} · {d.counts[v]}</option>)}</Select><Button variant="secondary" onClick={()=>download(`price-effect-${d.since}-${d.until}.csv`,effectRows(shown))}>Скачать CSV</Button></ListToolbar></div>
    {shown.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Изменения цены"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th>Неделя</th><th className="fat-num">Цена</th><th className="fat-num">Продажи в неделю</th><th className="fat-num">Выручка в неделю</th><th className="fat-num">Площадка</th><th>Итог</th></tr></thead>

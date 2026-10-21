@@ -6,7 +6,7 @@ import {usePathname} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
-import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download} from '../../lib/csv';
@@ -46,7 +46,7 @@ export function SalesTrends(){const user=useSession(),path=usePathname();const [
  const list=d.items.filter(i=>shown==='all'||(shown==='main'?MAIN.includes(i.status):i.status===shown)),short=d.items.filter(i=>i.short);
  const NOTE:Record<string,string>={stopped:'продавались, а последние 2 недели — ни одной продажи',down:`продажи упали на ${d.step} % и больше`,up:`продажи выросли на ${d.step} % и больше`,new:'не продавались, теперь продаются'};
  return <>{header}<Tabs active={path} items={tabs}/>
-  <div className="fat-kpis">{MAIN.map(k=><article key={k} className="fat-kpi"><span>{names[k]}</span><strong className={k==='stopped'&&count[k]?'fat-negative':undefined}>{number(count[k])}</strong><small>{NOTE[k]}</small></article>)}</div>
+  <KpiRow items={MAIN.map(k=>({label:names[k],value:k==='stopped'&&count[k]?<span className="fat-negative">{number(count[k])}</span>:number(count[k]),note:NOTE[k]}))}/>
   {short.length>0&&<section className="fat-panel"><h2>Растут быстрее запаса</h2><p>Продажи выросли, а запаса на складах площадок при темпе последних 2 недель хватит меньше чем на {d.short_days} дней. Проверьте, есть ли товар на своём складе и в пути.</p>
    <ul className="fat-list fat-compact">{short.map(i=><li key={i.id}><Link className="fat-link" href={'/products/'+i.id+'/stock'}>{i.name}</Link><small>{signed(i.change)} · {trendNote(i,d.short_days)}</small></li>)}</ul>
    <p><Link className="fat-link" href="/supply/ozon">Распределение Ozon по регионам →</Link> <Link className="fat-link" href="/supply/wb">Запас на складах WB →</Link></p></section>}

@@ -4,7 +4,7 @@ import {usePathname,useRouter} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
-import {Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {change,Delta} from './Sales';
@@ -42,12 +42,12 @@ export function SalesGeo({period:asked,sku}:{period?:string;sku?:string}){const 
  const units=d.units??0,ship=d.shipped!,shipped=ship.seller+ship.wb+ship.other,top=core(d.regions??[]);
  return <>{header}<Tabs active={path} items={tabs}/>{chips}{product}
   {!d.complete&&<p className="fat-notice">За часть дней Wildberries ещё не прислал продажи — цифры вырастут после загрузки.</p>}
-  <div className="fat-kpis">
-   <article className="fat-kpi"><span>Продано за {d.days} дней</span><strong>{number(units)} шт.</strong><small><Delta value={change(units,d.previous_units??0)}/> к прошлым {d.days} дням</small></article>
-   <article className="fat-kpi"><span>Регионов с покупками</span><strong>{number(d.region_count??0)}</strong><small>половину продаж дают {top.length===1?'один регион':`${top.length} ${top.length<5?'региона':'регионов'}`}: {top.map(r=>r.name).join(', ')}</small></article>
-   <article className="fat-kpi"><span>За пределами России</span><strong>{part(d.abroad??0,units)}</strong><small>{number(d.abroad??0)} шт.{(d.countries?.length??0)>1?' · '+d.countries!.filter(c=>c.name!=='Россия').slice(0,3).map(c=>c.name).join(', '):''}</small></article>
-   <article className="fat-kpi"><span>Отгружено со своего склада</span><strong>{part(ship.seller,shipped)}</strong><small>{number(ship.seller)} шт. своим складом · {number(ship.wb)} шт. со складов WB</small></article>
-  </div>
+  <KpiRow items={[
+   {label:`Продано за ${d.days} дней`,value:number(units)+' шт.',note:<><Delta value={change(units,d.previous_units??0)}/> к прошлым {d.days} дням</>},
+   {label:'Регионов с покупками',value:number(d.region_count??0),note:<>половину продаж дают {top.length===1?'один регион':`${top.length} ${top.length<5?'региона':'регионов'}`}: {top.map(r=>r.name).join(', ')}</>},
+   {label:'За пределами России',value:part(d.abroad??0,units),note:number(d.abroad??0)+' шт.'+((d.countries?.length??0)>1?' · '+d.countries!.filter(c=>c.name!=='Россия').slice(0,3).map(c=>c.name).join(', '):'')},
+   {label:'Отгружено со своего склада',value:part(ship.seller,shipped),note:`${number(ship.seller)} шт. своим складом · ${number(ship.wb)} шт. со складов WB`},
+  ]}/>
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Федеральные округа</h2><Button variant="secondary" onClick={()=>download(`geo-wb-${d.since}-${d.until}${d.product?'-'+d.product.code:''}.csv`,geoRows(d))}>Скачать CSV</Button></div><Table rows={d.okrugs??[]} total={units} first="Округ"/></section>
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Регионы{(d.region_count??0)>30?' · первые 30 из '+d.region_count:''}</h2></div><Table rows={d.regions??[]} total={units} first="Регион" area/></section>
   {(d.countries?.length??0)>1&&<section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Страны</h2></div><Table rows={d.countries!} total={units} first="Страна"/></section>}

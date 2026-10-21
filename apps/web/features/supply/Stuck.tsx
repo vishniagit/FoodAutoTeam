@@ -6,7 +6,7 @@ import {usePathname} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number,timestamp} from '../../lib/format';
-import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download} from '../../lib/csv';
@@ -37,7 +37,7 @@ export function StuckStock(){const user=useSession(),path=usePathname();const [k
  if(!d.items.length)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Проблемного запаса нет" description={`По остаткам Ozon на ${timestamp(d.updated_at)} весь запас на складах доступен к продаже.`}/></>;
  const shown=d.items.filter(i=>!kind||i.kinds[kind]);
  return <>{header}<Tabs active={path} items={tabs}/>
-  <div className="fat-kpis">{d.kinds.map(k=><article key={k.kind} className="fat-kpi"><span>{k.name}</span><strong>{number(k.units)} шт.</strong><small>{number(k.products)} {k.products%10===1&&k.products%100!==11?'товар':k.products%10>=2&&k.products%10<=4&&(k.products%100<12||k.products%100>14)?'товара':'товаров'}{k.value!==null&&Number(k.value)>0?' · ≈ '+money(k.value):''}</small></article>)}</div>
+  <KpiRow items={d.kinds.map(k=>({label:k.name,value:number(k.units)+' шт.',note:`${number(k.products)} ${k.products%10===1&&k.products%100!==11?'товар':k.products%10>=2&&k.products%10<=4&&(k.products%100<12||k.products%100>14)?'товара':'товаров'}${k.value!==null&&Number(k.value)>0?' · ≈ '+money(k.value):''}`}))}/>
   <section className="fat-panel"><h2>Что делать</h2><ul className="fat-list fat-compact">{d.kinds.map(k=><li key={k.kind}><span><Badge tone={KIND_TONE[k.kind]}>{k.name}</Badge></span><small>{k.advice}</small></li>)}</ul>
    <p className="fat-muted">Сайт ничего не меняет в кабинете Ozon: вывоз, утилизацию и документы оформляют там.</p></section>
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Товары · {shown.length}</h2><div className="fat-row"><div className="fat-chips" role="group" aria-label="Что с запасом"><button className="fat-control" aria-pressed={!kind} onClick={()=>setKind('')}>Все</button>{d.kinds.map(k=><button key={k.kind} className="fat-control" aria-pressed={kind===k.kind} onClick={()=>setKind(k.kind)}>{k.name} · {k.products}</button>)}</div>

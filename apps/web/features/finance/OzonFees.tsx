@@ -7,7 +7,7 @@ import {useQuery} from '@tanstack/react-query';
 import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,Tooltip,CartesianGrid,Legend} from 'recharts';
 import {api} from '../../lib/api';
 import {money,number,percent} from '../../lib/format';
-import {Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download,decimal} from '../../lib/csv';
@@ -40,13 +40,13 @@ export function OzonFeesPage(){const user=useSession(),path=usePathname();const 
  const more=dearer(d.items),shown=only?more:d.items,trend=trendNote(d.trend);
  return <>{header}<Tabs active={path} items={tabs}/>
   {!d.complete&&<p className="fat-notice">Начисления за период загружены не полностью — суммы могут быть меньше фактических.</p>}
-  <div className="fat-kpis">
-   <article className="fat-kpi"><span>Продажи по цене продавца</span><strong>{money(t.revenue)}</strong><small>{number(t.units)} шт. за {d.days} дней · {money(t.price)} за шт.</small></article>
-   <article className="fat-kpi"><span>Комиссия</span><strong>{percent(t.commission_pct)}</strong><small>{money(t.commission)} выручки</small></article>
-   <article className="fat-kpi"><span>Логистика</span><strong>{money(t.logistics_unit)} за шт.</strong><small>{percent(t.logistics_pct)} выручки · {schemeNote(t)}</small></article>
-   <article className="fat-kpi"><span>Прочие удержания</span><strong>{percent(t.other_pct)}</strong><small>{money(t.other)}: эквайринг, хранение, реклама, сервисы</small></article>
-   <article className="fat-kpi"><span>К выплате</span><strong>{percent(t.payout_pct)}</strong><small>{money(t.payout)} · {money(t.payout_unit)} за шт.</small></article>
-  </div>
+  <KpiRow items={[
+   {label:'Продажи по цене продавца',value:money(t.revenue),note:`${number(t.units)} шт. за ${d.days} дней · ${money(t.price)} за шт.`},
+   {label:'К выплате',value:percent(t.payout_pct),note:`${money(t.payout)} · ${money(t.payout_unit)} за шт.`},
+   {label:'Комиссия',value:percent(t.commission_pct),note:`${money(t.commission)} выручки`},
+   {label:'Логистика',value:money(t.logistics_unit)+' за шт.',note:<>{percent(t.logistics_pct)} выручки · {schemeNote(t)}</>},
+   {label:'Прочие удержания',value:percent(t.other_pct),note:`${money(t.other)}: эквайринг, хранение, реклама, сервисы`},
+  ]}/>
   <section className="fat-panel"><h2>Доля удержаний по неделям</h2>{trend&&<p className={d.trend&&d.trend.change>=0.5?'fat-negative':'fat-muted'}>{trend}</p>}
    {d.weeks.length>1&&<div className="fat-chart fat-chart-small"><ResponsiveContainer width="100%" height="100%"><LineChart data={d.weeks.map(w=>({week:day(w.start),commission:w.commission_pct,logistics:w.logistics_pct,other:w.other_pct}))} margin={{left:0,right:8,top:8,bottom:0}}>
     <CartesianGrid vertical={false} stroke="#ebe8f2"/><XAxis dataKey="week" tickLine={false} axisLine={false} fontSize={11}/><YAxis tickLine={false} axisLine={false} fontSize={11} width={40} tickFormatter={(v:number)=>v+' %'}/>
