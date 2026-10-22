@@ -4,6 +4,7 @@ Current-head drift is checked separately without this filter. Older tests keep
 checking every table, column and index belonging to their frozen revision.
 """
 POST_V60_TABLES = {
+    'calculation_imports', 'calculation_source_rows', 'product_cost_versions', 'calculation_records',
     'opex_entries',
     'autopilot_controls', 'autopilot_policies', 'autopilot_economics',
     'autopilot_actions', 'autopilot_evidence', 'autopilot_finance_entries',
