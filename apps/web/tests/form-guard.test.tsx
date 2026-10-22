@@ -1,6 +1,7 @@
 import {act,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import {beforeEach,expect,it,vi} from 'vitest';
 import {useState} from 'react';
+import Link from 'next/link';
 import {CancelChanges,GuardedDialog,GuardedForm} from '../ui/FormGuard';
 import {useRequestIdentity} from '../lib/useRequestIdentity';
 
@@ -43,7 +44,7 @@ it('keeps conflict drafts and offers a separate view without replacing the edito
 it('cancels links before the client router runs even when Navigation API exists, and confirms once',()=>{
  const navigation=new EventTarget();Object.defineProperty(window,'navigation',{configurable:true,value:navigation});
  const route=vi.fn((event:React.MouseEvent)=>event.preventDefault());
- function Inline(){const [value,setValue]=useState('');return <><GuardedForm draft={value} busy={false} onSubmit={()=>{}}><input aria-label="Черновик" value={value} onChange={event=>setValue(event.target.value)}/></GuardedForm><a href="/tasks" onClick={route}>Перейти к задачам</a></>}
+ function Inline(){const [value,setValue]=useState('');return <><GuardedForm draft={value} busy={false} onSubmit={()=>{}}><input aria-label="Черновик" value={value} onChange={event=>setValue(event.target.value)}/></GuardedForm><Link href="/tasks" onClick={route}>Перейти к задачам</Link></>}
  const view=render(<Inline/>);
  try{
   fireEvent.change(screen.getByLabelText('Черновик'),{target:{value:'Не потерять'}});const link=screen.getByRole('link',{name:'Перейти к задачам'});
