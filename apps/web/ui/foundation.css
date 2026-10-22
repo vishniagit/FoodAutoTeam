@@ -194,7 +194,7 @@
 .fat-shell[data-ui=app-shell][data-density] .fat-content h1{font-size:var(--ui-title)}
 .fat-shell[data-ui=app-shell][data-density] .fat-content h2{font-size:var(--font-20)}
 .fat-shell[data-ui=app-shell][data-density] .fat-content :is(h3,h4){font-size:var(--font-14)}
-.fat-shell[data-ui=app-shell][data-density] .fat-content :is(.fat-kpi>strong,[data-ui=metric-value]){font-size:var(--font-28);font-variant-numeric:tabular-nums}
+.fat-shell[data-ui=app-shell][data-density] .fat-content :is(.fat-kpi>strong,[data-ui=metric-value]){font-size:var(--ui-metric);font-variant-numeric:tabular-nums}
 .fat-shell[data-ui=app-shell][data-density] .fat-content [data-ui=metric-value][data-text=true]{font-size:var(--font-16)}
 .fat-shell[data-ui=app-shell][data-density] .fat-content :is(small,label,legend,dt,.fat-badge,.fat-caption){font-size:var(--font-12);line-height:var(--line-normal)}
 .fat-shell[data-ui=app-shell][data-density] .fat-content :is(.fat-button,.fat-control,.fat-sort-button,.fat-tabs a){font-size:var(--font-12);line-height:var(--line-normal);border-radius:var(--radius-sm)}

@@ -17,20 +17,20 @@ function mount(data=report()){
 }
 beforeEach(()=>{vi.mocked(api).mockReset();session.permissions=['marketplace_reports.read','sales.read','catalog.read','finance.read','procurement.read']});
 it('keeps incomplete sales free of invented declines and charts',async()=>{
- const view=mount();await screen.findByText('Данные загружены не полностью');
- const revenue=screen.getByText('Выручка за 30 дней').closest('a')!;
+ const view=mount();await screen.findByText(/после возвратов · неполные данные/);
+ const revenue=screen.getByText('Выручка за 30 закрытых дней').closest('a')!;
  expect(within(revenue).queryByText(/к прошлому периоду/)).toBeNull();
- expect(view.container.querySelector('[aria-label="Динамика: Выручка за 30 дней"]')).toBeNull();
+ expect(view.container.querySelector('[aria-label="Динамика: Выручка за 30 закрытых дней"]')).toBeNull();
 });
 it('uses a measured daily series and the equal previous period',async()=>{
  const data=report();data.revenue={value:'0',delta:'-100',complete:true,daily:points.map(p=>({...p,value:'0'}))};
  const view=mount(data);await screen.findByText('-100 % к прошлому периоду');
- expect(view.container.querySelector('[aria-label="Динамика: Выручка за 30 дней"]')).toBeTruthy();
+ expect(view.container.querySelector('[aria-label="Динамика: Выручка за 30 закрытых дней"]')).toBeTruthy();
  expect(vi.mocked(api).mock.calls.map(([path])=>path)).toEqual(['/v2/me/metrics?until=2026-10-19']);
 });
 it('shows orders for 30 complete Moscow days and leaves unknown margin unfilled',async()=>{
  mount();await screen.findByText('42');
- expect(screen.getByText('Единиц продажи, без отмен')).toBeTruthy();
+ expect(screen.getByText(/Единицы в заказах, без отмен/)).toBeTruthy();
  expect(screen.queryByText('Последняя полная неделя WB')).toBeNull();
  const margin=screen.getByText('Маржа за 30 дней').closest('a')!;
  expect(within(margin).getByText('—')).toBeTruthy();
@@ -43,7 +43,7 @@ it('compares weighted margin and stock only when both values are known',async()=
 });
 it('does not expose financial tiles to a role without financial reads',async()=>{
  session.permissions=['catalog.read'];mount();await screen.findByText('9');
- expect(screen.queryByText('Выручка за 30 дней')).toBeNull();expect(screen.queryByText('Маржа за 30 дней')).toBeNull();expect(screen.queryByText('Заказано за 30 дней')).toBeNull();
+ expect(screen.queryByText('Выручка за 30 закрытых дней')).toBeNull();expect(screen.queryByText('Маржа за 30 дней')).toBeNull();expect(screen.queryByText('Заказано за 30 закрытых дней')).toBeNull();
 });
 it('keeps missing days as gaps in a sparkline instead of joining or filling them',()=>{
  const {container}=render(<Sparkline label="История" values={[2,3,null,8,9]}/>);
