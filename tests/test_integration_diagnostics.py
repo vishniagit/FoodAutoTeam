@@ -25,4 +25,9 @@ def test_status_distinguishes_quota_failure_denial_and_disabled(client):
     data={row['kind']:row for row in response.json()['items']}
     for kind,_,_,_,expected in cases: assert data[kind]['status']==expected
     assert data['finance']['next_attempt_at'] and not data['finance']['status_detail']
+    overview=client.get('/v2/settings/overview').json()
+    finance=next(row for row in overview['streams'] if row['kind']=='finance')
+    assert finance['state']=='warning' and finance['waiting'] and finance['next_attempt_at']
+    assert '278' not in finance['error']
+    assert all('финансовый отчёт' not in row['note'].casefold() for row in overview['owner'] if row['key']=='wb_token')
     assert data['stocks']['owner_role']=='admin' and 'ключ' in data['stocks']['next_step'].lower()

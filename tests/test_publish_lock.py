@@ -1,4 +1,5 @@
 import pytest
+pytest.importorskip('fcntl', reason='Publication runs on the POSIX server')
 from scripts.publish_web import publication_lock
 
 

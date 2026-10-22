@@ -10,10 +10,20 @@ from ..security import ROLES
 AREAS = {'tasks': 'Задачи', 'products': 'Товары', 'sales': 'Продажи', 'supply': 'Закупки и склад', 'finance': 'Финансы', 'team': 'Команда', 'system': 'Система'}
 PREFIX = [('task', 'tasks'), ('approval', 'tasks'), ('process', 'team'), ('employee', 'team'), ('knowledge', 'team'), ('team', 'team'),
           ('purchase', 'supply'), ('supplier', 'supply'), ('contract', 'supply'), ('shipment', 'supply'), ('inventory', 'supply'), ('procurement', 'supply'), ('rfq', 'supply'), ('sample', 'supply'),
-          ('payout', 'finance'), ('finance', 'finance'), ('order_payment', 'finance'), ('cash', 'finance'),
+          ('payout', 'finance'), ('wb_finance', 'finance'), ('calculation', 'finance'), ('finance', 'finance'), ('order_payment', 'finance'), ('cash', 'finance'),
           ('review', 'sales'), ('sales', 'sales'), ('price', 'sales'), ('marketplace_report', 'sales'), ('ads', 'sales'), ('promo', 'sales'),
           ('catalog', 'products'), ('assortment', 'products'), ('product', 'products'), ('design', 'products'), ('content', 'products'), ('quality', 'products'), ('idea', 'products')]
-WORDS = {'task.created': 'Поставил задачу', 'task.status_changed': 'Изменил статус задачи', 'task.assigned': 'Назначил исполнителя', 'tasks.exported': 'Выгрузил задачи',
+WORDS = {
+    'wb_finance.report_imported': 'Загрузил полный отчёт WB из файла',
+    'calculation.import_created': 'Загрузил документ в расчётный центр',
+    'calculation.source_resolved': 'Проверил связь строки документа',
+    'calculation.cost_created': 'Сохранил версию стоимости',
+    'calculation.record_created': 'Сохранил расчёт',
+    'calculation.candidate_promoted': 'Передал кандидата в разработку',
+    'calculation.budget_saved': 'Сохранил расчёт бюджета',
+    'calculation.forecast_saved': 'Сохранил прогноз',
+    'calculation.order_draft_created': 'Подготовил черновик заказа из расчёта',
+    'task.created': 'Поставил задачу', 'task.status_changed': 'Изменил статус задачи', 'task.assigned': 'Назначил исполнителя', 'tasks.exported': 'Выгрузил задачи',
     'purchase.created': 'Создал заказ поставщику', 'purchase.changed': 'Изменил заказ поставщику', 'purchase.received': 'Принял заказ на склад',
     'supplier.created': 'Добавил поставщика', 'supplier.status_changed': 'Перевёл поставщика на другой этап', 'supplier.quote_created': 'Внёс коммерческое предложение',
     'contract.created': 'Внёс договор', 'contract.edited': 'Изменил договор', 'contract.submit': 'Отправил договор на согласование', 'contract.approve': 'Согласовал договор', 'contract.reject': 'Отклонил договор', 'contract.sign': 'Зафиксировал подписание договора',

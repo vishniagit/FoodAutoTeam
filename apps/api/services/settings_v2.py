@@ -28,14 +28,19 @@ def stream_state(stream, supported, instant):
 def overview(db, user):
     tenant, allowed, instant = user['tenant_id'], permissions(user), now()
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+    from .workspace_v2 import source_status
+    statuses = {row['id']: row for row in source_status(db, tenant)}
     streams = []
     for s in db.scalars(select(Stream).where(Stream.tenant_id == tenant)):
         account = accounts.get(s.account_id)
         if not account: continue
         supported = (account.provider, s.kind) in CONTRACTS
+        status = statuses.get(s.id, {})
+        waiting = status.get('status') == 'waiting'
         streams.append({'provider': account.provider, 'provider_name': PROVIDERS.get(account.provider, account.provider),
-                        'kind': s.kind, 'name': KINDS.get(s.kind, s.kind), 'state': stream_state(s, supported, instant),
-                        'last_success_at': utc(s.last_success_at), 'error': s.error, 'interval_minutes': s.interval_minutes})
+                        'kind': s.kind, 'name': KINDS.get(s.kind, s.kind), 'state': 'warning' if waiting else stream_state(s, supported, instant), 'waiting': waiting,
+                        'last_success_at': utc(s.last_success_at), 'error': 'Следующая попытка запланирована.' if waiting else s.error,
+                        'next_attempt_at': status.get('next_attempt_at') if waiting else None, 'interval_minutes': s.interval_minutes})
     order = {'error': 0, 'stale': 1, 'warning': 2, 'ok': 3, 'off': 4, 'unsupported': 5}
     streams.sort(key=lambda s: (order[s['state']], s['provider'], s['kind']))
     result = {'streams': streams, 'rules': None, 'worker': None, 'owner': []}
@@ -52,11 +57,10 @@ def overview(db, user):
         result['worker'] = {'status': h['worker']['status'], 'age_seconds': h['worker']['age_seconds'],
                             'pending': h['outbox']['pending'], 'dead': h['outbox']['dead']}
     owner = result['owner']
-    denied = sorted({KINDS[s['kind']] for s in streams if s['provider'] == 'wb' and s['state'] == 'error'})
-    # Stocks, ads and the funnel load with the current basic key; the finance
-    # report needs the Finance category (and a personal key for higher limits).
-    if denied: owner.append({'key': 'wb_token', 'title': 'Новый ключ WB: тип «Персональный», с категорией «Финансы»',
-                             'note': 'Не загружается: '+', '.join(denied).lower()+'. Без него в прибыли нет логистики, хранения и штрафов WB.', 'href': '/settings/integrations'})
+    denied = sorted({KINDS[s['kind']] for s in streams if s['provider'] == 'wb' and s['state'] == 'error' and any(term in (s['error'] or '').casefold() for term in ('ключ', '401', '403'))})
+    # Ask for credentials only on explicit access errors, never on quota waits.
+    if denied: owner.append({'key': 'wb_token', 'title': 'Проверьте доступ ключа WB',
+                             'note': 'Не загружается: '+', '.join(denied).lower()+'. Проверьте категории доступа для этих источников; прежние данные сохраняются.', 'href': '/settings/integrations'})
     if 'finance.read' in allowed:
         linked = select(Offer.sku_id).where(Offer.tenant_id == tenant, Offer.sku_id.is_not(None))
         missing = db.scalar(select(func.count(SKU.id)).where(SKU.tenant_id == tenant, SKU.status == 'active', SKU.id.in_(linked), (SKU.cost.is_(None)) | (SKU.cost <= 0)))
