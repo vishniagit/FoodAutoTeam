@@ -20,7 +20,7 @@ const name=p=>(p==='/'?'home':p.replace(/^\//,'').replace(/[^\w-]+/g,'_'));
   const dir=path.join(out,String(width)); fs.mkdirSync(dir,{recursive:true});
   for(const p of paths){
    await page.goto(base+p); await page.waitForTimeout(Number(process.env.WAIT||6000));
-   if(MODE==='shots'){await page.screenshot({path:path.join(dir,name(p)+'.png'),fullPage:true});}
+   if(MODE==='shots'){await page.screenshot({path:path.join(dir,name(p)+'.png'),fullPage:true,mask:[page.locator('[data-sensitive]')]});}
    const data=await page.evaluate(({SELECTORS,PROPS})=>{
     const res={};
     const h1=document.querySelector('h1');

@@ -23,5 +23,7 @@ test('detects the pre-480ca37 fixed-height regression with actual workspace styl
   assert.ok((await page.evaluate(cardOverlap)).issues.some(issue=>issue.reason==='content below card'));
   await page.setContent('<article data-ui="record-card" style="height:20px"><div style="height:80px">Synthetic</div></article>');
   assert.ok((await page.evaluate(cardOverlap)).issues.length);
+  await page.setContent('<article data-ui="record-card"><details><summary>More</summary><div style="height:800px">Folded synthetic content</div></details></article>');
+  assert.deepEqual((await page.evaluate(cardOverlap)).issues,[]);
  }finally{await browser.close()}
 });
