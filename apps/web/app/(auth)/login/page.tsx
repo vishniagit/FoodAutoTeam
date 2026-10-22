@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {useSearchParams,useRouter} from 'next/navigation';
 import {api} from '../../../lib/api';
+import {localNext} from '../../../lib/localNext';
 import {roleNames} from '../../../lib/types';
 import {Button,ErrorState} from '../../../ui';
 import {Sprout,Package,TrendingUp,ListTodo,ArrowRight} from 'lucide-react';
@@ -10,7 +11,7 @@ import {LocalLogin} from '../../../features/auth/LocalLogin';
 export default function Login(){
  const [demo,setDemo]=useState(false),[role,setRole]=useState('head'),[error,setError]=useState<Error|null>(null),[busy,setBusy]=useState(false);const params=useSearchParams(),router=useRouter();
  useEffect(()=>{let active=true;api<{demo:boolean}>('/health').then(h=>{if(active)setDemo(h.demo);}).catch(e=>{if(active)setError(e);});return()=>{active=false;};},[]);
- async function login(){setBusy(true);setError(null);try{await api('/auth/demo','POST',{role});const next=params.get('next')??'/';router.replace(next.startsWith('/')&&!next.startsWith('//')&&!next.includes('\\')?next:'/');}catch(e){setError(e as Error);}finally{setBusy(false);}}
+ async function login(){setBusy(true);setError(null);try{await api('/auth/demo','POST',{role});router.replace(localNext(params.get('next')??'/',window.location.origin));}catch(e){setError(e as Error);}finally{setBusy(false);}}
  return <main className={`fat ${styles.login}`}>
   <aside className={styles.introduction} aria-label="FoodAutoTeam">
    <div className={styles.brand}><Sprout size={29} aria-hidden="true"/>FoodAutoTeam</div>
