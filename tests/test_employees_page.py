@@ -149,7 +149,14 @@ def test_editor_exact_version_cas_release_and_self_deactivation_rules_still_serv
     result=api.put('/employees/emp-0001',json={**body,'active':False})
     assert result.status_code==200 and result.json()['released_tasks']==1
     assert api.get('/employees-page/emp-0001').json()['active'] is False
-    with Session(directory) as db:assert db.get(Task,'assigned').assignee_id is None and db.get(Task,'assigned').version==2
+    assert result.json()['assigned']>=1
+    with Session(directory) as db:
+        task=db.get(Task,'assigned')
+        assert task.assignee_id not in (None,'emp-0001') and task.version==3
+        recipient=db.get(Employee,task.assignee_id)
+        assert recipient.active and recipient.subject and 'buyer' in recipient.roles
+        history=db.scalar(select(Audit).where(Audit.action=='task.assigned',Audit.detail['id'].as_string()=='assigned'))
+        assert history.detail['after']==recipient.id and history.detail['basis']=='team_roles'
     own=api.get('/employees-page/emp-0000').json()
     assert api.put('/employees/emp-0000',json={key:(False if key=='active' else own[key]) for key in ('name','subject','roles','active','version')}).status_code==422
 
