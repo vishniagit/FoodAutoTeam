@@ -10,6 +10,8 @@ import {productHref} from '../../lib/productContext';
 import {productWorkspaceHref,productWorkspaceScope} from './productWorkspace';
 import {useSession} from '../workspace/AppShell';
 import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {useMobileRows,MobileListMore} from '../../ui/MobileList';
+import {ListCount} from '../../ui/ListToolbar';
 import {SearchInput} from '../../ui/SearchInput';
 import own from './Readiness.module.css';
 import ops from './ProductOperations.module.css';
@@ -25,11 +27,12 @@ function ReadinessWorkspace({sku}:{sku?:string}){const params=useSearchParams(),
  const query=useQuery({queryKey:['readiness',productWorkspaceScope(user)],queryFn:()=>api<Data>('/v2/products/readiness')});
  const header=<EntityHeader title="Готовность товаров" description="Недостающие данные и следующий шаг по каждому товару" action={<Button variant="secondary" disabled={query.isFetching} onClick={()=>void query.refetch()}>Обновить проверку</Button>}/>;
  const context=sku&&<ProductScope sku={sku}/>;
- if(query.isPending)return <>{header}{context}{!sku&&<ProductGuide section="readiness"/>}<Skeleton/></>;
- if(!query.data)return <>{header}{context}{!sku&&<ProductGuide section="readiness"/>}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
- const all=query.data,items=all.items.filter(item=>!sku||item.sku_id===sku),ready=items.filter(readinessComplete).length;
- const checks=all.checks.map(check=>({...check,missing:items.filter(item=>item.checks.some(x=>x.key===check.key&&!x.ok)).length})),labels=Object.fromEntries(checks.map(c=>[c.key,c.label]));
+ const all=query.data,items=(all?.items??[]).filter(item=>!sku||item.sku_id===sku),ready=items.filter(readinessComplete).length;
+ const checks=(all?.checks??[]).map(check=>({...check,missing:items.filter(item=>item.checks.some(x=>x.key===check.key&&!x.ok)).length})),labels=Object.fromEntries(checks.map(c=>[c.key,c.label]));
  const words=q.toLocaleLowerCase('ru').split(/\s+/).filter(Boolean),shown=failing(items,view).filter(i=>words.every(w=>(i.name+' '+i.code).toLocaleLowerCase('ru').includes(w)));
+ const mobileRows=useMobileRows(shown,[sku,view,q].join('|'));
+ if(query.isPending)return <>{header}{context}{!sku&&<ProductGuide section="readiness"/>}<Skeleton/></>;
+ if(!all)return <>{header}{context}{!sku&&<ProductGuide section="readiness"/>}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const reset=()=>{setQ('');setView(sku?'all':'open')};const filtered=!!q.trim()||!['open',sku?'all':'open'].includes(view);
  const href=(path:string,id:string)=>productWorkspaceHref(path,id,params??new URLSearchParams());
  return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}{context}{!sku&&<ProductGuide section="readiness"/>}
@@ -37,11 +40,11 @@ function ReadinessWorkspace({sku}:{sku?:string}){const params=useSearchParams(),
   <div className={ops.summary} data-ui="metrics"><article><span>Товаров в проверке</span><strong data-ui="metric-value">{items.length}</strong></article><article data-tone="success"><span>{all.limited_checks?.length?'Пройдены доступные проверки':'Все проверки пройдены'}</span><strong data-ui="metric-value">{ready}</strong></article><article data-tone="warning"><span>Требуют внимания</span><strong data-ui="metric-value">{items.length-ready}</strong></article></div>
   <div className="fat-chips" role="group" aria-label="Проверки"><button className="fat-control" aria-pressed={view==='open'} onClick={()=>setView('open')}>Не готовы · {items.length-ready}</button>{checks.map(c=><button className="fat-control" key={c.key} aria-pressed={view===c.key} onClick={()=>setView(c.key)}>{c.label} · {c.missing}</button>)}<button className="fat-control" aria-pressed={view==='all'} onClick={()=>setView('all')}>Все · {items.length}</button></div>
   <div className={ops.toolbar}><SearchInput type="search" label="Поиск товара" value={q} onValueChange={setQ} maxLength={160} placeholder="Товар или артикул"/>{(q||filtered)&&<Button variant="secondary" onClick={reset}>Сбросить фильтры</Button>}</div>
-  <div className={ops.resultCount}><p>Показано {shown.length} из {items.length}{query.isFetching?' · обновляем проверку…':''}</p><span>Контент проверяется отдельно</span></div>
-  {shown.length?<ul className={ops.list}>{shown.map(i=>{const complete=readinessComplete(i),missing=i.checks.filter(c=>!c.ok),next=missing[0];return <li key={i.sku_id} className={ops.item} data-ui="record-card"><div className={ops.head}><div><Link className="fat-link" href={productHref(i.sku_id,params??new URLSearchParams())}><strong>{i.name}</strong></Link><Badge tone={complete?'success':'warning'}>{i.total===0?'Нет доступных проверок':complete?'Проверки пройдены':'Нужны данные'}</Badge></div><small className={ops.subtle}>{i.code}</small></div>
+  <div className={ops.resultCount}><div><ListCount shown={mobileRows.shown} total={items.length}/>{query.isFetching&&<span>Обновляем проверку…</span>}</div><span>Контент проверяется отдельно</span></div>
+  {shown.length?<ul className={ops.list}>{mobileRows.rows.map(i=>{const complete=readinessComplete(i),missing=i.checks.filter(c=>!c.ok),next=missing[0];return <li key={i.sku_id} className={ops.item} data-ui="record-card"><div className={ops.head}><div><Link className="fat-link" href={productHref(i.sku_id,params??new URLSearchParams())}><strong>{i.name}</strong></Link><Badge tone={complete?'success':'warning'}>{i.total===0?'Нет доступных проверок':complete?'Проверки пройдены':'Нужны данные'}</Badge></div><small className={ops.subtle}>{i.code}</small></div>
    <div className={ops.progress} data-full={complete}>{i.total>0&&<progress max={i.total} value={i.done} aria-label={'Готовность: '+i.name}/>}<span>{i.done} из {i.total}{all.limited_checks?.length?' доступных проверок':''}</span></div>
    {missing.length>0&&<p className={ops.next}><strong>Осталось:</strong> {missing.map(c=>labels[c.key]??c.key).join(', ')}</p>}
    <details className={ops.details}><summary>Все проверки · {i.total}</summary><ul className={own.checks}>{i.checks.map(c=><li key={c.key} data-ok={c.ok}><span aria-hidden="true">{c.ok?<CircleCheck size={15}/>:<CircleAlert size={15}/>}</span><Link className="fat-link" href={href(c.href,i.sku_id)}>{labels[c.key]??c.key}</Link><small>{c.note}</small></li>)}</ul></details>
    <div className={ops.footer}><p>Контент: {i.content_ready==null?'нет доступа к проверке':<Link className="fat-link" href={href('/products/content',i.sku_id)}>{i.content_ready?'есть утверждённые материалы':'нужно подготовить и согласовать'}</Link>}</p><div className={ops.actions}>{next?<Link className="fat-button fat-button-secondary" href={href(next.href,i.sku_id)}>{labels[next.key]??'Заполнить данные'}</Link>:<Link className="fat-button fat-button-secondary" href={productHref(i.sku_id,params??new URLSearchParams())}>Карточка товара</Link>}</div></div>
   </li>})}</ul>:<EmptyState title={!items.length?(sku?'Нет данных по выбранному товару':'Товаров нет'):q.trim()?'Ничего не найдено':view==='open'?'Все проверки пройдены':'В этом фильтре товаров нет'} description={!items.length?'Выберите товар в каталоге для проверки готовности.':q.trim()?'Измените запрос или сбросьте фильтры.':view==='open'?'У товаров пройдены все доступные проверки. Отдельно проверьте контент и ограничения доступа.':'Выберите другую проверку или покажите все товары.'} action={items.length?<Button variant="secondary" onClick={()=>{setQ('');setView('all')}}>Показать все товары</Button>:<Link className="fat-button fat-button-secondary" href="/products">Открыть каталог</Link>}/>}
- </>;}
+ <MobileListMore remaining={mobileRows.remaining} onMore={mobileRows.more}/></>;}

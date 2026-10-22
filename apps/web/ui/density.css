@@ -37,6 +37,7 @@
 
 /* Local table scrolling keeps headings and identity visible. */
 .fat-shell[data-ui=app-shell] :is(.fat-table,.fat-legacy-module table){font-size:var(--font-12);}
+.fat-shell[data-ui=app-shell] .fat-table td{font-size:var(--font-14);}
 .fat-shell[data-ui=app-shell] :is(.fat-table,.fat-legacy-module table) :is(th,td){padding:var(--ui-cell-y) var(--ui-cell-x);vertical-align:middle;}
 .fat-shell[data-ui=app-shell] :is(.fat-table,.fat-legacy-module table) tr{height:var(--ui-row-height);}
 .fat-shell[data-ui=app-shell] .fat-table-wrap[data-sticky-header=true]{max-height:70dvh;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;}

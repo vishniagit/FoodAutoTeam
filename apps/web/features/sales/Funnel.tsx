@@ -1,4 +1,5 @@
 'use client';
+import styles from './Funnel.module.css';
 import {useState} from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -61,7 +62,7 @@ export function SalesFunnel(){const user=useSession(),path=usePathname();const [
    {(['cart','order','delivery'] as const).map(f=>{const list=flagged.filter(i=>i.flags.includes(f));return list.length>0&&<div key={f}><h3>{FLAG[f].name} · {list.length}</h3><p className="fat-muted">{FLAG[f].why}</p>
     <ul className="fat-list fat-compact">{list.map(i=><li key={i.id}><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small>{f==='cart'?`${pct(i.now.to_cart)} в корзину при ${number(i.now.openCount)} открытиях`:f==='order'?`${pct(i.now.to_order)} из корзины в заказ · в корзине ${number(i.now.cartCount)} шт.${i.flags.includes('delivery')?' · доставка '+ready(i.now.ready_hours):''}`:`доставка ${ready(i.now.ready_hours)} · из корзины в заказ ${pct(i.now.to_order)}`}</small></li>)}</ul></div>;})}
   </section>}
-  <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Карточки · {shown.length}</h2><div className="fat-row"><div className="fat-chips" role="group" aria-label="Отбор">{FILTERS.map(([k,label])=><button key={k} className="fat-control" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{label}</button>)}</div>
+  <section className="fat-panel fat-flush"><div className={`fat-panel-head ${styles.toolbar}`}><h2>Карточки · {shown.length}</h2><div className={`fat-row ${styles.controls}`}><div className="fat-chips" role="group" aria-label="Отбор">{FILTERS.map(([k,label])=><button key={k} className="fat-control" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{label}</button>)}</div>
     <Button variant="secondary" onClick={()=>download(`${provider}-funnel-${d.period?.now?.start??''}.csv`,funnelRows(shown))}>Скачать CSV</Button></div></div>
    {shown.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Воронка по карточкам"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th className="fat-num">Открыли</th><th className="fat-num">В корзину</th><th className="fat-num">Из корзины в заказ</th><th className="fat-num">Заказы</th><th className="fat-num">Заказано на</th><th className="fat-num">Доставка</th></tr></thead>
    <tbody>{shown.map(i=><tr key={i.id}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small>{i.code}{i.rating!==null?' · рейтинг карточки '+String(i.rating).replace('.',',')+' из 10':''}</small>
