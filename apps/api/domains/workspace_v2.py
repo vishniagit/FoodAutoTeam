@@ -761,7 +761,7 @@ def supply_line(p,basis):
         'quantity':estimate if not missing_parameters else None,'estimate_quantity':estimate,
         'parameter_version':parameters.version if parameters else None,
         'parameters_complete':not missing_parameters,'missing_parameters':missing_parameters,
-        'reason':'Заполните параметры закупки' if missing_parameters else reason,
+        'reason':reason or ('Заполните параметры закупки' if missing_parameters else None),
         'note':'Без учёта '+', '.join(missing)+': нет данных' if missing and usable else None,'supplier_id':supplier.id if current else None,'supplier_name':supplier.name if current else None,'supplier_version':supplier.version if current else None,'lead_days':actual_lead,'moq':actual_moq,'pack_size':pack if current else None,
         'enough':enough and not missing_parameters,'idle':idle,'units_30':units if usable else None,'target_days':target,'primary_outdated':bool(condition and supplier and not current)}
 

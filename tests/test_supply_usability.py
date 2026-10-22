@@ -18,18 +18,28 @@ def product(channels):
 def channel(stock,units=30):return {'stock':stock,'units':units,'sales_complete':True}
 
 
+def configured_basis():
+    supplier=SimpleNamespace(id='s',name='Поставщик',version=1,lead_days=10,moq=1,pack_size=1)
+    condition=SimpleNamespace(supplier_id='s',sku_version=1,supplier_version=1,lead_days=0,moq=1,pack_units=None)
+    return ({'p':condition},{'s':supplier},21,0)
+
+
 def test_surplus_on_one_marketplace_does_not_hide_shortage_on_another():
-    row=supply_line(product({'wb':channel(1000),'ozon':channel(0)}),({},{},21,0))
+    row=supply_line(product({'wb':channel(1000),'ozon':channel(0)}),configured_basis())
     assert not row['enough'] and row['quantity']==21
-    row=supply_line(product({'wb':channel(1000),'ozon':channel(30)}),({},{},21,0))
+    row=supply_line(product({'wb':channel(1000),'ozon':channel(30)}),configured_basis())
     assert row['enough'] and row['quantity']==0
 
 
 def test_explicit_zero_supplier_lead_time_is_preserved():
-    supplier=SimpleNamespace(id='s',name='Поставщик',version=1,lead_days=10,moq=1,pack_size=1)
-    condition=SimpleNamespace(supplier_id='s',sku_version=1,supplier_version=1,lead_days=0,moq=1)
-    row=supply_line(product({'wb':channel(0)}),({'p':condition},{'s':supplier},21,0))
+    row=supply_line(product({'wb':channel(0)}),configured_basis())
     assert row['lead_days']==0 and row['quantity']==21
+
+
+def test_missing_parameters_keep_channel_shortage_as_an_estimate():
+    row=supply_line(product({'wb':channel(1000),'ozon':channel(0)}),({},{},21,0))
+    assert row['quantity'] is None and row['estimate_quantity']==21
+    assert row['parameters_complete'] is False and row['reason']=='Заполните параметры закупки'
 
 
 def test_changed_product_marks_primary_terms_outdated_without_losing_replacement_identity(client):
