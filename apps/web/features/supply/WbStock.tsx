@@ -11,6 +11,7 @@ import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download} from '../../lib/csv';
 import {ready} from '../sales/Funnel';
+import styles from './WbStock.module.css';
 export type WbStatus='stuck'|'ship'|'own'|'ok';
 export type WbCard={id:string;code:string;name:string;photo_url:string|null;nm_id:string;article:string|null;unit_factor:number;stock:number;returning:number;to_buyers:number;availability:string|null;availability_label:string|null;
  sold_wb:number;sold_own:number;own_share:number|null;daily:string;daily_wb:string;cover_days:string|null;ship:number;status:WbStatus;price:string|null;value:string|null;ready_hours:number|null};
@@ -50,7 +51,7 @@ export function WbStockPage({period}:{period?:string}){const user=useSession(),p
     <Button variant="secondary" onClick={()=>download(`wb-stock-${d.until}.csv`,wbRows(shown))}>Скачать CSV</Button></div></div>
    {shown.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Запас на складах WB по карточкам"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th>Что с запасом</th><th className="fat-num">На складах WB</th><th className="fat-num">Продано за {d.window} дней</th><th className="fat-num">Хватит</th><th className="fat-num">Довезти</th><th className="fat-num">Доставка</th>{t.stuck_value!==null&&<th className="fat-num">По цене продажи</th>}</tr></thead>
    <tbody>{shown.map(i=><tr key={i.nm_id}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/stock'}>{i.name}</Link><small>{i.code} · WB {i.nm_id}{i.unit_factor>1?` · в карточке ${i.unit_factor} шт.`:''}</small></div></div></td>
-    <td data-label="Что с запасом"><Badge tone={STATUS[i.status].tone}>{STATUS[i.status].name}</Badge>{i.availability_label&&<><br/><small className="fat-muted">оценка WB: {i.availability_label}</small></>}</td>
+    <td className={styles.status} data-label="Что с запасом"><Badge tone={STATUS[i.status].tone}>{STATUS[i.status].name}</Badge>{i.availability_label&&<><br/><small className="fat-muted">оценка WB: {i.availability_label}</small></>}</td>
     <td className="fat-num" data-label="На складах WB">{number(i.stock)}{i.returning?<><br/><small className="fat-muted">+{number(i.returning)} возвращается</small></>:null}</td>
     <td data-label="Продано">{number(i.sold_wb)} со складов WB<br/><small className="fat-muted">{number(i.sold_own)} со своего</small></td>
     <td data-label="Хватит">{cover(i)}</td>
