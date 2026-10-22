@@ -683,7 +683,7 @@ def configure(body:RuleConfig,user=Depends(require('automation.write')),db=Depen
     if (rule.version if rule else 0)!=body.version:raise HTTPException(409,'Правило изменено. Обновите настройки')
     if rule:claim(db,rule,body.version)
     else:rule=WorkspaceSignalRule(tenant_id=user['tenant_id'],code=body.code);db.add(rule)
-    rule.mode=body.mode;rule.config=config;rule.last_run_at=None
+    rule.mode=body.mode;rule.config=config;rule.last_run_at=None;rule.observations={}
     log(db,user,'workspace.rule_configured',{'code':body.code,'mode':body.mode,'config':config})
     try:db.commit()
     except IntegrityError:db.rollback();raise HTTPException(409,'Правило уже создал другой пользователь')

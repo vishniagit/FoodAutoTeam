@@ -11,7 +11,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from apps.api.local_account_models import LocalAccount
-from apps.api.models import Audit, Base, DemoSession, OIDCSession, now
+from apps.api.models import Audit, Base, DemoSession, OIDCSession, Task, now
+from apps.api.workspace_models import Employee
 from apps.api.opex_models import CashPayrollGrant
 from apps.api.services import local_auth
 from apps.api.services.cash_ledger import can_payroll
@@ -23,7 +24,7 @@ PASSWORD = 'synthetic-private-password'
 @pytest.fixture
 def engine(tmp_path):
     engine = create_engine('sqlite:///' + str(tmp_path / 'local.db'), connect_args={'check_same_thread': False})
-    Base.metadata.create_all(engine, tables=[LocalAccount.__table__, OIDCSession.__table__, DemoSession.__table__, Audit.__table__, CashPayrollGrant.__table__])
+    Base.metadata.create_all(engine, tables=[LocalAccount.__table__, OIDCSession.__table__, DemoSession.__table__, Audit.__table__, CashPayrollGrant.__table__, Employee.__table__, Task.__table__])
     yield engine
     engine.dispose()
 

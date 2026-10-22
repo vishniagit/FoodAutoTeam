@@ -13,6 +13,7 @@ class WorkspaceSignalRule(Entity, Base):
     version: Mapped[int] = mapped_column(Integer,default=1)
     last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_result: Mapped[dict | None] = mapped_column(JSON)
+    observations: Mapped[dict] = mapped_column(JSON, default=dict, server_default='{}')
 
 class WorkspaceOrderBatch(Entity, Base):
     __tablename__ = 'workspace_order_batches'

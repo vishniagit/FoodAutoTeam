@@ -6,7 +6,7 @@ import {api} from '../../lib/api';
 import {GuardedForm} from '../../ui/FormGuard';
 import {EntityHeader,Badge,Button,ErrorState,Skeleton,InlineDisclosure} from '../../ui';
 import {useSession} from './AppShell';
-type Rule={code:string;name:string;role:string;mode:string;version:number;config:Record<string,number>;last_result:{signals:number;created:number;closed:number}|null};
+type Rule={code:string;name:string;role:string;mode:string;version:number;config:Record<string,number>;last_result:{signals:number;created:number;closed:number;pending?:number;groups?:number}|null};
 const modeHelp:Record<string,string>={
  disabled:'Правило выключено: проверка по этому правилу не выполняется.',
  observe:'Правило ищет проблемы и показывает результаты. Задачи не создаются и не закрываются.',
@@ -31,8 +31,12 @@ function RuleCard({rule,saved,onSaved}:{rule:Rule;saved:boolean;onSaved:()=>void
  return <section className="fat-panel fat-form-card"><GuardedForm draft={{mode,config}} clean={!changed} busy={save.isPending} error={save.error} reviewHref="/settings/automation" onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
   <div className="fat-record-line"><Badge>{rule.code}</Badge><small className="fat-muted">Ответственный: {user.role_names[rule.role]??rule.role}</small></div><h2>{rule.name}</h2>
   <label>Режим<select value={mode} onChange={e=>setMode(e.target.value)}><option value="disabled">Выключено</option><option value="observe">Наблюдать</option><option value="active">Создавать задачи</option></select><small className="fat-field-help">{modeHelp[mode]}</small></label>
+  {rule.code==='S2'&&<p className="fat-muted">Проблема открывается и закрывается после двух подтверждений подряд. Повторная проверка сразу не считается новым подтверждением.</p>}
+  {rule.code==='S13'&&<p className="fat-muted">Обычный сбой должен длиться 6 часов. Окончательный отказ доступа требует внимания сразу; лимит запросов не создаёт задачу.</p>}
+  {rule.code==='S3'&&<p className="fat-muted">Товары и возможные причины собираются в одну задачу на неделю.</p>}
+  {rule.code==='S9'&&<p className="fat-muted">Карточки собраны по типу ошибки. Полный список находится в сводной задаче.</p>}
   {Object.keys(config).length>0&&<InlineDisclosure title="Пороги и условия" count={Object.keys(config).length} storageKey={'foodautoteam:inner:rule:'+rule.code} defaultOpen><div className="fat-field-grid">{Object.entries(config).map(([key,value])=><label key={key}>{labels[key]??key}<input type="number" value={value} min={key==='lead_days'?0:key==='min_reviews'?2:key==='min_spend'?100:1} max={key==='rating'?5:key==='drop_percent'?100:key==='min_units'||key==='min_sold'?10000:key==='min_reviews'?1000:key==='hours'?720:key==='drr'?100:key==='min_spend'?1000000:365} onChange={e=>setConfig({...config,[key]:Number(e.target.value)})}/></label>)}</div></InlineDisclosure>}
   {save.error&&<ErrorState error={save.error}/>}<div className="fat-block-actions"><Button type="submit" variant="secondary" disabled={save.isPending||!changed} aria-busy={save.isPending}>{save.isPending?'Сохраняем…':'Сохранить'}</Button>{changed?<small role="status">Изменения не сохранены</small>:saved&&<small className="fat-saved-note" role="status">Настройки сохранены</small>}</div>
-  {rule.last_result?<InlineDisclosure title="Последняя проверка" storageKey={'foodautoteam:inner:rule-result:'+rule.code}><dl className="fat-info-grid"><div><dt>Сигналов</dt><dd>{rule.last_result.signals}</dd></div><div><dt>Создано задач</dt><dd>{rule.last_result.created}</dd></div><div><dt>Закрыто задач</dt><dd>{rule.last_result.closed}</dd></div></dl></InlineDisclosure>:<p className="fat-muted fat-footnote">Результатов пока нет. Сохраните настройки и запустите проверку.</p>}
+  {rule.last_result?<InlineDisclosure title="Последняя проверка" storageKey={'foodautoteam:inner:rule-result:'+rule.code}><dl className="fat-info-grid"><div><dt>Случаев в данных</dt><dd>{rule.last_result.signals}</dd></div><div><dt>Создано задач</dt><dd>{rule.last_result.created}</dd></div><div><dt>Закрыто задач</dt><dd>{rule.last_result.closed}</dd></div>{rule.last_result.pending!==undefined&&<div><dt>Ожидают подтверждения</dt><dd>{rule.last_result.pending}</dd></div>}{rule.last_result.groups!==undefined&&<div><dt>Сводных задач</dt><dd>{rule.last_result.groups}</dd></div>}</dl></InlineDisclosure>:<p className="fat-muted fat-footnote">Результатов пока нет. Сохраните настройки и запустите проверку.</p>}
  </GuardedForm></section>;
 }

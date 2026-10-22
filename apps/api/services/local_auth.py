@@ -50,7 +50,7 @@ def verify_password(password, encoded):
 
 
 def identity(account):
-    return {'id': 'local:' + account.id, 'tenant_id': account.tenant_id, 'roles': ['admin'], 'demo': False}
+    return {'id': 'local:' + account.id, 'tenant_id': account.tenant_id, 'roles': list(account.roles), 'demo': False}
 
 
 def issue_session(db, account, previous_cookie=None):
@@ -74,6 +74,8 @@ def setup(db, token, password, previous_cookie=None):
     if not account or account.password_hash is not None or account.setup_expires_at is None or account.setup_expires_at.replace(tzinfo=timezone.utc) <= now():
         raise HTTPException(400, SETUP_ERROR)
     encoded = hash_password(password)
+    from .team_assignment import lock_team, assign_open
+    lock_team(db, account.tenant_id)
     claimed = db.execute(update(LocalAccount).where(LocalAccount.id == account.id,
         LocalAccount.tenant_id == account.tenant_id, LocalAccount.version == account.version,
         LocalAccount.active.is_(True), LocalAccount.password_hash.is_(None),
@@ -83,6 +85,8 @@ def setup(db, token, password, previous_cookie=None):
     if claimed.rowcount != 1:
         db.rollback()
         raise HTTPException(400, SETUP_ERROR)
+    db.refresh(account)
+    assign_open(db, identity(account))
     log(db, identity(account), 'auth.local.password_set', {})
     session = issue_session(db, account, previous_cookie)
     db.commit()

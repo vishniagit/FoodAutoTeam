@@ -27,6 +27,7 @@ class MarketplaceStream(Entity, Base):
     last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     next_request_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     error: Mapped[str | None] = mapped_column(String(500))
+    error_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
 
 

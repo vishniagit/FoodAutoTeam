@@ -167,6 +167,13 @@ def day(db,user):
     result = {'roles':user['roles'],'tasks':items,'signals':[t for t in items if t['source'] != 'manual'],
               'decisions':[t for t in items if t['status'] == 'waiting' and t['can_update'] and 'tasks.approve' in permissions(user)],
               'integrations':source_status(db,user['tenant_id']),'kpis':[],'generated_at':now()}
+    if 'team.write' in permissions(user):
+        from .team_assignment import eligible
+        from ..workspace_models import Employee
+        result['team_setup'] = {'eligible_people': len(eligible(db, user['tenant_id'])),
+            'unassigned': db.scalar(select(func.count(Task.id)).where(Task.tenant_id == user['tenant_id'],
+                Task.assignee_id.is_(None), Task.status.not_in(('done', 'cancelled')))),
+            'has_profile': bool(db.scalar(select(Employee.id).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id'])))}
     if 'approvals.read' in permissions(user):
         from ..domains.approvals import approvals
         result['approvals'] = [a for a in approvals(user,db) if a.get('can_decide')]

@@ -1,6 +1,12 @@
 import {expect,it} from 'vitest';
 import {fireEvent,render,screen} from '@testing-library/react';
 import {DayTasks,NearestTasks} from '../features/workspace/DayTasks';
+it('shows the missing-team action instead of an empty personal queue',()=>{
+ render(<NearestTasks items={[]} pending={false} error={null} retry={()=>undefined} canCreate teamMissing unassigned={60}/>);
+ expect(screen.getByText('Задачи не назначены: добавьте команду. Без исполнителя: 60.')).toBeTruthy();
+ expect(screen.getByRole('link',{name:'Настроить команду и роли'}).getAttribute('href')).toBe('/team/people?setup=1');
+ expect(screen.queryByText('У вас нет назначенных открытых задач.')).toBeNull();
+});
 it('filters tasks due by the end of today and returns to the full queue',()=>{
  const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);const later=new Date();later.setDate(later.getDate()+7);
  render(<DayTasks title="Мои задачи" storageKey="test:day:filter" items={[{id:'a',title:'Срочная проверка',due_at:yesterday.toISOString(),status:'in_progress',source:'manual'},{id:'b',title:'План на неделю',due_at:later.toISOString(),status:'open',source:'manual'}]}/>);

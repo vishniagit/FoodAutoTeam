@@ -132,17 +132,22 @@ def test_stockout_is_one_task_per_product_and_marketplace(client):
         old=Task(tenant_id='demo',source='v2.s2',object_ref=b+':456:Warehouse',title='old',role='logistician',priority='high',due_at=now())
         db.add(old);db.flush()
         r=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S2'));r.mode='active'
-        result=run(db,r);db.flush()
+        at=now();checks=0
+        def check():
+            nonlocal checks
+            result=run(db,r,at+timedelta(minutes=checks*6));checks+=1;db.flush();return result
+        assert check()['created']==0
+        result=check();db.flush()
         assert result['signals']==1 and result['created']==1 and result['closed']==1
         task=db.scalar(select(Task).where(Task.source=='v2.s2',Task.status!='done'))
         assert task.object_ref==sku+':'+b and 'Гранола' in task.title and '30 шт.' in task.title
         assert run(db,r)['created']==0
         # Below the monthly sales threshold the task closes.
-        r.config={'min_sold':31};db.flush();assert run(db,r)['closed']==1
-        r.config={};db.flush();assert run(db,r)['created']==1
+        r.config={'min_sold':31};db.flush();assert check()['closed']==0;assert check()['closed']==1
+        r.config={};db.flush();assert check()['created']==0;assert check()['created']==1
         # Sold this week from the seller's own warehouse (FBS): not out of stock.
         for sale in db.scalars(select(Fact).where(Fact.kind=='sales',Fact.account_id==b)):sale.raw={**(sale.raw or {}),'posting':{'delivery_schema':'Fbs'}};sale.day=moscow_today()-timedelta(days=1)
-        db.flush();assert run(db,r)['closed']==1
+        db.flush();assert check()['closed']==0;assert check()['closed']==1
 
 
 def test_recommendation_uses_channels_with_known_stock(client):
@@ -265,9 +270,10 @@ def test_sales_drop_uses_complete_weeks_and_skips_out_of_stock_marketplace(clien
             if account==b:db.add(Fact(tenant_id="demo",account_id=b,kind="stocks",source_id="empty",external_sku="456",day=today,category="available_stock_count",amount=None,quantity=0,raw={},payload_hash="0"*64,job_id=job.id))
         r=db.scalar(select(Rule).where(Rule.tenant_id=="demo",Rule.code=="S3"));r.mode="active"
         assert run(db,r)["created"]==1
-        task=db.scalar(select(Task).where(Task.source=="v2.s3",Task.object_ref==sku))
+        task=db.scalar(select(Task).where(Task.source=="v2.s3",Task.object_ref.like('week:%')))
         # Ozon is out of stock (rule S2 covers it), so only WB is compared.
-        assert task.title.startswith("Продажи упали на 80 %") and "WB 2 вместо 10" in task.title and "OZON" not in task.title
+        reason=task.sla_snapshot['signal_group']['items'][0]['label']
+        assert reason.startswith("Продажи упали на 80 %") and "WB 2 вместо 10" in reason and "OZON" not in reason
         r.config={**r.config,"min_units":50}
         assert run(db,r)["closed"]==1
         # Out of stock everywhere: the drop task closes, S2 owns the cause.

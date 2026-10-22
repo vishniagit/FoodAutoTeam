@@ -624,10 +624,12 @@ def test_content_audit_checks_wb_cards(client,monkeypatch):
     from apps.api.services.workspace_signals import run
     with Session(app.state.engine) as db:
         rule=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S9'));rule.mode='active';db.flush()
-        # Documents and dimensions are always a task; the short description is not.
-        assert run(db,rule)['created']==1
-        task=db.scalar(select(Task).where(Task.source=='v2.s9'))
-        assert task.object_ref=='2' and 'карточку WB 2' in task.title and 'WB не принял документы' in task.title and 'Габариты' in task.title and 'описание' not in task.title
+        # Problems group by type; short descriptions without sales stay out.
+        assert run(db,rule)['created']==2
+        grouped=list(db.scalars(select(Task).where(Task.source=='v2.s9')))
+        assert {t.object_ref for t in grouped}=={'issue:wb:documents','issue:wb:dimensions'}
+        labels=' '.join(row['label'] for task in grouped for row in task.sla_snapshot['signal_group']['items'])
+        assert 'WB 2' in labels and 'WB не принял документы' in labels and 'Габариты' in labels and 'описание' not in labels
         db.rollback()
     login(client,'buyer');assert client.get('/v2/products/content-audit').status_code==403
 
@@ -669,9 +671,11 @@ def test_content_audit_checks_ozon_cards(client,monkeypatch):
     from apps.api.services.workspace_signals import run
     with Session(app.state.engine) as db:
         rule=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S9'));rule.mode='active';db.flush()
-        assert run(db,rule)['created']==1
-        task=db.scalar(select(Task).where(Task.source=='v2.s9'))
-        assert task.object_ref=='ozon:202' and 'карточку Ozon 202' in task.title and 'Ozon не пропустил карточку' in task.title
+        assert run(db,rule)['created']==2
+        grouped=list(db.scalars(select(Task).where(Task.source=='v2.s9')))
+        assert {t.object_ref for t in grouped}=={'issue:ozon:moderation','issue:ozon:dimensions'}
+        labels=' '.join(row['label'] for task in grouped for row in task.sla_snapshot['signal_group']['items'])
+        assert 'OZON 202' in labels and 'Ozon не пропустил карточку' in labels
         db.rollback()
 
 

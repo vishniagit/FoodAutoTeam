@@ -82,6 +82,8 @@ def verified_claims(token, audience):
         raise HTTPException(401, 'Недействительный токен')
 
 def claims_actor(claims):
+    if not isinstance(claims.get('sub'), str) or not claims['sub'] or claims['sub'].startswith('local:'):
+        raise HTTPException(403, 'Недопустимый идентификатор внешнего входа')
     roles = set(claims.get('realm_access', {}).get('roles', [])) & ROLES.keys()
     tenant = claims.get('tenant_id')
     if not roles or not isinstance(tenant, str) or not tenant:
@@ -94,6 +96,10 @@ def enabled_actor(db, user):
         local = db.scalar(select(LocalAccount).where(LocalAccount.id == user['id'][6:], LocalAccount.tenant_id == user['tenant_id']))
         if local is None or not local.active or not local.password_hash:
             raise HTTPException(403, 'Личная учётная запись деактивирована')
+        if not local.roles or any(role not in ROLES for role in local.roles):
+            raise HTTPException(403, 'Личной учётной записи не назначены роли')
+        # Roles are read on every request, including already issued sessions.
+        user = {**user, 'roles': list(local.roles)}
     from .workspace_models import Employee
     employee = db.scalar(select(Employee).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id']))
     if employee and not employee.active:

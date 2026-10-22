@@ -6,14 +6,15 @@ from sqlalchemy import select, update, or_, and_, func
 from sqlalchemy.orm import Session
 from ..models import SKU, Task, now
 from ..workspace_v2_models import WorkspaceSignalRule as Rule
-from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceStream as Stream, MarketplaceJob as Job
-from ..workspace_models import Review, Employee
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceJob as Job
+from ..workspace_models import Review
 from ..task_transition_models import TaskTransitionFact as Transition
 from .marketplace_work import coverage
 from .workspace_v2 import metrics, period
 from .operations import exception_task, resolve_task
 from .audit import log
 from .sla import utc
+from .team_assignment import owners, pick, lock_team
 from .marketplace_data_policy import STOCK_FRESH_MINUTES
 
 CATALOG = {
@@ -42,11 +43,6 @@ S2_HIGH=30
 S3_HIGH=50
 # Rule S7: an average under 4 stars is high priority.
 S7_HIGH=Decimal(4)
-
-# Rule S13: errors that pass by themselves — the marketplace's request limit,
-# a lost connection, a slow load. They need a person only once the load has
-# gone stale; a task for each of them closed again within minutes.
-TRANSIENT=('Площадка ограничила запросы','Нет связи с API площадки','Загрузка заняла более 15 минут')
 
 # A task a person closed is not set again at once while the case lasts: after
 # «done» the marketplace data needs time to catch up (the rule's own working
@@ -197,10 +193,15 @@ def candidates(db,rule,instant):
         from .content_v2 import audit
         always={'documents','declaration_expired','dimensions'}
         always.add('moderation')
+        grouped={}
         for card in audit(db,{'tenant_id':tenant,'roles':[],'id':'system:workspace-signals'})['items']:
             known.add(card['ref'])
             errors=[i for i in card['issues'] if i['level']=='error' and (i['code'] in always or card['units_week'])]
-            if errors:active[card['ref']]=f'Исправить карточку {card["provider"].upper().replace("OZON","Ozon")} {card["external_id"]} · {card["name"]}: '+'; '.join(e['title']+(f' ({e["detail"]})' if e['detail'] else '') for e in errors)
+            for error in errors:
+                ref='issue:'+card['provider']+':'+error['code']
+                group=grouped.setdefault(ref,{'title':error['title'],'items':[]})
+                group['items'].append({'ref':card['ref'],'label':f'{card["provider"].upper()} {card["external_id"]} · {card["name"]}: '+error['title']+(f' ({error["detail"]})' if error['detail'] else ''),'href':'/products/content'})
+        active={ref:{'title':f'Исправить карточки: {group["title"]} · {len(group["items"])}','priority':'normal','group':group} for ref,group in grouped.items()}
     elif code=='S8':
         accounts_by_id={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
         for o in db.scalars(select(Offer).where(Offer.tenant_id==tenant)):
@@ -209,24 +210,8 @@ def candidates(db,rule,instant):
                 provider=accounts_by_id[o.account_id].provider.upper() if o.account_id in accounts_by_id else ''
                 active[o.id]=f'Сопоставить товар {provider}: {o.name or o.article or o.external_sku}'
     elif code=='S13':
-        from .settings_v2 import KINDS, stream_state
-        from ..connectors.marketplace_work import CONTRACTS
-        accounts={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
-        latest={}
-        for stream_id,status in db.execute(select(Job.stream_id,Job.status).where(Job.tenant_id==tenant).order_by(Job.created_at)):latest[stream_id]=status
-        for s in db.scalars(select(Stream).where(Stream.tenant_id==tenant)):
-            known.add(s.id)
-            provider=accounts[s.account_id].provider if s.account_id in accounts else ''
-            name=f'{provider.upper()} · {KINDS.get(s.kind,s.kind).lower()}'
-            state=stream_state(s,(provider,s.kind) in CONTRACTS,instant)
-            # An error needs a person when the load never worked, has stopped
-            # for long, or ended for good; a single timeout or 429 retries itself.
-            if s.error and (state in ('error','stale') or latest.get(s.id)=='failed' and not s.error.startswith(TRANSIENT)):
-                active[s.id]=f'Исправить загрузку {name}: {s.error}'
-            # A stream that loaded before and has gone quiet without an error:
-            # the loader itself stopped (schema not upgraded, cron down).
-            elif not s.error and s.last_success_at and state=='stale':
-                active[s.id]=f'Загрузка {name} не обновлялась с {utc(s.last_success_at).astimezone(ZoneInfo("Europe/Moscow")):%d.%m %H:%M} — проверьте фоновую загрузку'
+        from .sync_noise import candidates as sync_candidates
+        active,known=sync_candidates(db,tenant,instant)
     return active,known
 
 
@@ -302,7 +287,7 @@ def source_of(code):
 
 def urgency(code,value):
     """(title, priority) of a candidate: the rule's own priority unless the case is marked high."""
-    title,priority=value if isinstance(value,tuple) else (value,None)
+    title,priority=(value['title'],value.get('priority')) if isinstance(value,dict) else value if isinstance(value,tuple) else (value,None)
     return title[:200],priority or CATALOG[code].get('priority','high')
 
 
@@ -317,31 +302,46 @@ def quiet(db,tenant,source,days,instant):
     return out
 
 
-def owners(db,tenant):
-    """Who can take a rule task: active employees with a login, and their open tasks."""
-    people=list(db.scalars(select(Employee).where(Employee.tenant_id==tenant,Employee.active.is_(True),Employee.subject.is_not(None))))
-    load=dict(db.execute(select(Task.assignee_id,func.count(Task.id)).where(Task.tenant_id==tenant,Task.assignee_id.is_not(None),Task.status.not_in(('done','cancelled'))).group_by(Task.assignee_id)).all()) if people else {}
-    return people,load
-
-
-def pick(people,load,role):
-    """The employee with the task's role and the fewest open tasks; none when nobody has the role."""
-    fit=[p for p in people if role in (p.roles or [])]
-    if not fit:return None
-    person=min(fit,key=lambda p:(load.get(p.id,0),p.name,p.id));load[person.id]=load.get(person.id,0)+1
-    return person.id
-
-
 def run(db,rule,instant=None):
     instant=instant or now();active,known=candidates(db,rule,instant)
+    labels={ref:value.get('title','') if isinstance(value,dict) else value[0] if isinstance(value,tuple) else value for ref,value in active.items()}
+    cases=sum(len(value['group']['items']) if isinstance(value,dict) and value.get('group') else 1 for value in active.values())
+    payloads={ref:value['group'] for ref,value in active.items() if isinstance(value,dict) and value.get('group')}
     active={ref:urgency(rule.code,value) for ref,value in active.items()}
-    created=closed=raised=held=assigned=0;source=source_of(rule.code)
+    created=closed=raised=held=assigned=pending=0;source=source_of(rule.code);groups={}
     if rule.mode=='active':
-        tasks=list(db.scalars(select(Task).where(Task.tenant_id==rule.tenant_id,Task.source==source,Task.status.not_in(('done','cancelled')))))
+        lock_team(db, rule.tenant_id)
+        tasks=list(db.scalars(select(Task).where(Task.tenant_id==rule.tenant_id,Task.source==source,Task.status.not_in(('done','cancelled'))).order_by(Task.id).with_for_update().execution_options(populate_existing=True)))
         existing={t.object_ref for t in tasks}
+        if rule.code=='S9':
+            for task in tasks:
+                previous=(task.sla_snapshot or {}).get('signal_group')
+                if not previous:continue
+                current=payloads.get(task.object_ref,{'title':previous['title'],'items':[]})
+                refs={row['ref'] for row in current['items']}
+                unseen=[{**row,'observed':False} for row in previous['items'] if row['ref'] not in known and row['ref'] not in refs]
+                if unseen:
+                    current={**current,'items':current['items']+unseen};payloads[task.object_ref]=current
+                    active[task.object_ref]=(f'Исправить карточки: {current["title"]} · {len(current["items"])}','normal')
+        from .signal_noise import stabilize, aggregate
+        old_members={row['ref'] for task in tasks for row in (task.sla_snapshot or {}).get('signal_group',{}).get('items',[])}
+        active,known,pending=stabilize(rule,active,known,existing|old_members,instant)
+        active,known,groups,_=aggregate(rule,active,known,tasks,instant,labels)
+        groups={**payloads,**groups}
+        protected={task.object_ref:task for task in tasks if task.status!='open' or any(i.get('done') for i in task.checklist or [])}
+        for group in groups.values():
+            for row in group['items']:
+                if row['ref'] in protected:
+                    row['href']='/tasks/'+protected[row['ref']].id
+                    if not row['label'].startswith('Уже в работе: '):row['label']='Уже в работе: '+row['label']
         days=CATALOG[rule.code].get('days',1)
         hold=quiet(db,rule.tenant_id,source,days,instant) if active.keys()-existing else {}
+        if rule.code=='S3':
+            for ref in active.keys()-existing:
+                if db.scalar(select(Task.id).join(Transition,and_(Transition.task_id==Task.id,Transition.tenant_id==Task.tenant_id)).where(Task.tenant_id==rule.tenant_id,Task.source==source,or_(Task.object_ref==ref,Task.sla_snapshot['signal_group']['week'].as_string()==ref.removeprefix('week:')),Transition.to_status.in_(('done','cancelled')),Transition.mode=='manual').limit(1)):
+                    hold[ref]=instant
         people,load=owners(db,rule.tenant_id)
+        materialized={t.object_ref:t for t in tasks}
         # Open tasks nobody has taken go to an employee with the role, once there is one.
         for task in tasks:
             if task.assignee_id is None and people and (person:=pick(people,load,task.role)):task.assignee_id=person;task.version+=1;assigned+=1
@@ -350,6 +350,8 @@ def run(db,rule,instant=None):
                 if ref in hold:held+=1;continue
                 task=exception_task(db,rule.tenant_id,source,ref,title,CATALOG[rule.code]['role'],priority,days);created+=1
                 if people and (person:=pick(people,load,task.role)):task.assignee_id=person;assigned+=1
+                if ref in groups:task.sla_snapshot={**(task.sla_snapshot or {}),'signal_group':groups[ref]}
+                materialized[ref]=task
                 continue
             else:
                 # Keep counts and the priority of an open task current.
@@ -357,9 +359,27 @@ def run(db,rule,instant=None):
                     if task.object_ref!=ref or (task.title,task.priority)==(title,priority):continue
                     raised+=task.priority!='high' and priority=='high'
                     task.title=title;task.priority=priority;task.version+=1
+            if ref in groups:
+                task=materialized[ref]
+                if (task.sla_snapshot or {}).get('signal_group')!=groups[ref]:
+                    task.sla_snapshot={**(task.sla_snapshot or {}),'signal_group':groups[ref]};task.version+=1
+        # Keep the history of idle individual tasks and link them to the new
+        # aggregate. Work already in progress or checked off is left intact.
+        for ref,group in groups.items():
+            represented={row['ref'] for row in group['items']}
+            for task in tasks:
+                if task.object_ref not in represented:continue
+                known.discard(task.object_ref)
+                target=materialized.get(ref)
+                if target is None or task.id==target.id or task.status!='open' or any(i.get('done') for i in task.checklist or []):continue
+                from .task_transitions import change_status
+                task.sla_snapshot={**(task.sla_snapshot or {}),'grouped_into':target.id}
+                change_status(db,task,task.version,'cancelled',mode='rule',source_kind='signal_grouping')
+                log(db,{'id':'system:workspace-signals','tenant_id':rule.tenant_id},'task.grouped',{'id':task.id,'target_id':target.id})
+                closed+=1
         for ref in existing-active.keys():
             if ref in known:resolve_task(db,rule.tenant_id,source,ref);closed+=1
-    result={'signals':len(active),'created':created,'closed':closed,'raised':raised,'held':held,'assigned':assigned,'external_writes':0,'mode':rule.mode}
+    result={'signals':cases,'actionable':len(active),'created':created,'closed':closed,'raised':raised,'held':held+pending,'pending':pending,'groups':len(groups),'assigned':assigned,'external_writes':0,'mode':rule.mode}
     rule.last_run_at=instant;rule.last_result=result
     log(db,{'id':'system:workspace-signals','tenant_id':rule.tenant_id},'workspace.signals_evaluated',{'code':rule.code,**result})
     return result
@@ -373,7 +393,7 @@ def retune(db,tenant):
     for task in db.scalars(select(Task).where(Task.tenant_id==tenant,Task.source.in_(days),Task.status.not_in(('done','cancelled')))):
         due,snapshot=deadline_for_task(db,tenant,task.created_at,days[task.source]*480)
         if task.due_at is not None and utc(task.due_at)==utc(due):continue
-        task.due_at=due;task.sla_snapshot=snapshot;task.version+=1;changed+=1
+        task.due_at=due;task.sla_snapshot={**snapshot,**{k:v for k,v in (task.sla_snapshot or {}).items() if k in ('signal_group','grouped_into')}};task.version+=1;changed+=1
     log(db,{'id':'system:workspace-signals','tenant_id':tenant},'workspace.tasks_retuned',{'changed':changed})
     return changed
 

@@ -21,7 +21,7 @@ LIMIT = 300
 BUCKETS = ('overdue', 'today', 'week', 'later')
 NEXT = {'open': 'in_progress', 'in_progress': 'done'}
 # What the generated task is about and where to act on it.
-LINKS = {'v2.s1': ('/supply', 'Что заказать'), 'v2.s5': ('/sales/ads', 'Реклама WB'), 'v2.s6': ('/sales/reviews', 'Отзывы'),
+LINKS = {'v2.s1': ('/supply', 'Что заказать'), 'v2.s2': ('/supply/stock', 'Остатки на площадках'), 'v2.s3': ('/sales/signals', 'Падение продаж'), 'v2.s5': ('/sales/ads', 'Реклама WB'), 'v2.s6': ('/sales/reviews', 'Отзывы'),
          'v2.s7': ('/sales/reviews/insights', 'Аналитика отзывов'), 'v2.s8': ('/products/quality', 'Качество данных'),
          'marketplace_mapping': ('/products/quality', 'Качество данных'), 'v2.s9': ('/products/content', 'Контент карточек'),
          'v2.s13': ('/settings/integrations', 'Подключения'), 'marketplace_sync': ('/settings/integrations', 'Подключения'),
@@ -55,6 +55,8 @@ def sku_of(task, skus, refs):
 
 def link(task, sku_id):
     ref, source = task.object_ref or '', task.source
+    if (task.sla_snapshot or {}).get('signal_group'):
+        return LINKS.get(source, ('/operations', 'Все сигналы'))
     if source.startswith('development_') and ref: return f'/products/development?dossier={ref}', 'Досье разработки'
     if source.startswith('lifecycle_') and ref: return '/operations?rule=' + source.removeprefix('lifecycle_'), 'Контроль отклонений'
     if source in ('v2.s2', 'v2.s16') and sku_id: return f'/products/{sku_id}/stock', 'Запас товара'
@@ -193,6 +195,8 @@ def detail(db, user, task):
     result['due_on'] = utc(task.due_at).astimezone(ZONE).date().isoformat()
     result['checklist'] = [{'key': i['key'], 'label': i['label'], 'done': bool(i.get('done'))} for i in (task.checklist or []) if isinstance(i, dict) and 'key' in i and 'label' in i]
     result['checklist_fixed'] = typed(task)
+    result['signal_group'] = (task.sla_snapshot or {}).get('signal_group')
+    result['grouped_into'] = (task.sla_snapshot or {}).get('grouped_into')
     result['context'] = context(db, user, task)
     # Other open tasks about the same product: often one cause behind them.
     product = result['product']['id'] if result['product'] else None

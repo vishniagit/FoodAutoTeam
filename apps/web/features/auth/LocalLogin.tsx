@@ -8,10 +8,10 @@ import styles from '../../app/(auth)/login/Login.module.css';
 
 export function LocalLogin(){
  const router=useRouter(),params=useSearchParams();
- const [setup,setSetup]=useState(''),[login,setLogin]=useState('administrator'),[password,setPassword]=useState(''),[confirmation,setConfirmation]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState<Error|null>(null);
+ const [setup,setSetup]=useState(''),[login,setLogin]=useState('administrator'),[invitedLogin,setInvitedLogin]=useState(''),[password,setPassword]=useState(''),[confirmation,setConfirmation]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState<Error|null>(null);
  useEffect(()=>{
   const fragment=new URLSearchParams(window.location.hash.slice(1)),token=fragment.get('setup');
-  if(token){queueMicrotask(()=>setSetup(token));window.history.replaceState(window.history.state,'',window.location.pathname+window.location.search)}
+  if(token){queueMicrotask(()=>{setSetup(token);setInvitedLogin(fragment.get('login')??'administrator')});window.history.replaceState(window.history.state,'',window.location.pathname+window.location.search)}
  },[]);
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setError(null);
@@ -24,7 +24,7 @@ export function LocalLogin(){
    router.replace(localNext(params.get('next')??'/',window.location.origin));
   }catch(cause){setError(cause as Error)}finally{setBusy(false)}
  }
- return <section className={styles.personal} aria-labelledby="personal-login-title"><h2 id="personal-login-title">{setup?'Задайте пароль администратора':'Личный вход'}</h2><p>{setup?'Логин: administrator. Выберите свой пароль от 12 символов. Ссылка настройки сработает один раз.':'Войдите под своей учётной записью.'}</p>{error&&<ErrorState error={error}/>}<form onSubmit={event=>void submit(event)}>
+ return <section className={styles.personal} aria-labelledby="personal-login-title"><h2 id="personal-login-title">{setup?'Задайте пароль для входа':'Личный вход'}</h2><p>{setup?'Логин: '+invitedLogin+'. Выберите свой пароль от 12 символов. Ссылка настройки сработает один раз.':'Войдите под своей учётной записью.'}</p>{error&&<ErrorState error={error}/>}<form onSubmit={event=>void submit(event)}>
   {!setup&&<label>Логин<input autoComplete="username" value={login} onChange={event=>setLogin(event.target.value)} required maxLength={80} disabled={busy}/></label>}
   <label>{setup?'Новый пароль':'Пароль'}<input type="password" autoComplete={setup?'new-password':'current-password'} value={password} onChange={event=>setPassword(event.target.value)} required minLength={12} maxLength={256} disabled={busy}/></label>
   {setup&&<label>Повторите пароль<input type="password" autoComplete="new-password" value={confirmation} onChange={event=>setConfirmation(event.target.value)} required minLength={12} maxLength={256} disabled={busy}/></label>}

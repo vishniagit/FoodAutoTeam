@@ -325,7 +325,7 @@ def finish_capture(db, job, account):
             if indicator['risk'] != 'depleted':
                 resolve_task(db, job.tenant_id, 'marketplace_stockout', ref)
     stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
-    stream.last_success_at, stream.error = now(), None
+    stream.last_success_at, stream.error, stream.error_since = now(), None, None
     if stream.enabled and job.kind in ('sales', 'finance', 'orders'):
         done = db.scalars(select(Job).where(Job.tenant_id == job.tenant_id, Job.stream_id == job.stream_id, Job.status == 'done')).all()
         end = legacy.today()
@@ -541,6 +541,7 @@ async def process_one(engine, lease):
                 job.status, job.lease_token, job.lease_until = 'queued', None, None
                 stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
                 stream.error = None
+                stream.error_since = None
                 job.next_attempt_at = max(now(), instant(stream.next_request_at))
             db.commit()
         return True
@@ -555,6 +556,7 @@ async def process_one(engine, lease):
             delay = 86400 if isinstance(error, ConnectorError) and error.status in (401,403,404) else getattr(error, 'retry_after', min(3600, 30*2**min(job.attempts, 7)))
             job.error = legacy.error_message(error) if not isinstance(error, ResponseError) else f'Ответ источника не прошёл проверку ({error.code}). Прежние данные сохранены.'
             if isinstance(error, CapabilityError): job.error = error.message
+            job.result = {**(job.result or {}), 'failure_kind': 'rate_limit' if isinstance(error, RateLimitError) else 'capability' if isinstance(error, CapabilityError) else 'terminal' if terminal else 'transient'}
             job.next_attempt_at = now()+timedelta(seconds=delay)
             job.lease_token = job.lease_until = None
             stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
@@ -562,6 +564,7 @@ async def process_one(engine, lease):
             # keeps the message, the stream is not reported as broken. Before a
             # first success the screens still explain why nothing is shown.
             if not isinstance(error, RateLimitError) or not stream.last_success_at: stream.error = job.error
+            if not isinstance(error, RateLimitError) and stream.error_since is None: stream.error_since = now()
             job.next_attempt_at = max(instant(job.next_attempt_at), instant(stream.next_request_at)) if stream.next_request_at else job.next_attempt_at
             if terminal: stream.next_run_at = job.next_attempt_at
             if isinstance(error, CapabilityError):
@@ -573,12 +576,10 @@ async def process_one(engine, lease):
                 # a 429 holds only this stream. Ozon holds the whole account.
                 if lease['provider'] != 'wb':
                     db.execute(update(Account).where(Account.id == job.account_id, Account.tenant_id == job.tenant_id).values(next_request_at=job.next_attempt_at))
-            # A person is needed for a rejected key or a bad response, or after
-            # three failures in a row; a timeout retries itself, and the
-            # marketplace's request limit never counts (rule S13 sets a task
-            # once such a load goes stale).
-            if terminal or (job.attempts >= 3 and not isinstance(error, RateLimitError)):
-                exception_task(db, job.tenant_id, 'marketplace_sync', stream.id, f'Восстановить загрузку {lease["provider"].upper()} · {job.kind}', 'admin')
+            # Final refusals need a person at once. Other failures wait six
+            # hours, request limits create no task, capability issues group.
+            from .sync_noise import record_failure
+            record_failure(db, stream, job, lease['provider'], now())
             db.commit()
         # None: deferred by the source's request limit, not a failure.
         return None if isinstance(error, (RateLimitError, CapabilityError)) else False

@@ -27,10 +27,10 @@ def provision(db, *, login, tenant, hours, payroll=False):
     """Return the raw invitation only to the offline caller, before commit."""
     login = normalize_login(login)
     account = db.scalar(select(LocalAccount).where(LocalAccount.login == login).with_for_update())
-    if account and (account.tenant_id != tenant or account.password_hash is not None or not account.active):
+    if account and (account.tenant_id != tenant or account.password_hash is not None or not account.active or 'admin' not in account.roles):
         raise ValueError('Существующую настроенную или отключённую учётную запись эта команда не изменяет')
     if not account:
-        account = LocalAccount(tenant_id=tenant, login=login)
+        account = LocalAccount(tenant_id=tenant, login=login, roles=['admin'])
         db.add(account)
         db.flush()
     token = secrets.token_urlsafe(32)

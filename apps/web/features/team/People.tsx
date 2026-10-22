@@ -9,6 +9,7 @@ import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import styles from './People.module.css';
 import {SearchInput} from '../../ui/SearchInput';
+import {TeamSetup} from './TeamSetup';
 type Person={id:string;version:number;name:string;roles:string[];role_names:string[];active:boolean;linked:boolean;is_self:boolean;open:number;overdue:number;done_30:number;open_by_role:Record<string,number>;subject?:string|null};
 type Role={key:string;name:string;changes:string[];sees:string[];approves:boolean;people:string[];open:number;free:number};
 type Data={items:Person[];roles:Role[];uncovered:string[];active:number;can:{write:boolean}};
@@ -31,7 +32,7 @@ export function People(){const client=useQueryClient();const [view,setView]=useS
  const d=query.data,off=d.items.length-d.active,names=Object.fromEntries(d.roles.map(r=>[r.key,r.name]));
  const shown=d.items.filter(p=>(view==='all'||(view==='active')===p.active)&&matches(p,q));
  const views=[['active','Работают',d.active],['off','Отключены',off],['all','Все',d.items.length]] as const;
- return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
+ return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}{d.can.write&&<TeamSetup/>}
   {d.uncovered.length>0&&<section className={styles.alert}><h2>{d.active?'За ролями никто не закреплён':'В команде пока никого нет'}</h2>
    <p>Задачи ставятся на роль. Пока в роли нет сотрудника, задачи копятся в общей очереди и уведомления никому не приходят: {d.uncovered.map((k,i)=>{const r=d.roles.find(x=>x.key===k)!;return <span key={k}>{i>0&&', '}<Link className="fat-link" href={'/tasks?role='+k}>{r.name.toLowerCase()} — {r.open}</Link></span>;})}.</p></section>}
   {note&&<p className={styles.saved} role="status">{note}</p>}

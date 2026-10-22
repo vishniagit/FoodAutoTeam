@@ -64,7 +64,7 @@ def test_sales_drop_task_closes_only_well_below_the_threshold(client,monkeypatch
         assert skus[2].id not in active and skus[2].id not in known and skus[3].id in known
 
 
-def test_request_limit_is_not_a_task_until_the_load_goes_stale(client,monkeypatch):
+def test_request_limit_is_not_a_task_even_when_the_load_goes_stale(client,monkeypatch):
     setup(client,monkeypatch)
     with Session(app.state.engine) as db:
         streams={(a.provider,s.kind):s for s,a in db.execute(select(Stream,Account).join(Account,Account.id==Stream.account_id))}
@@ -76,9 +76,9 @@ def test_request_limit_is_not_a_task_until_the_load_goes_stale(client,monkeypatc
         assert run(db,r)['created']==1
         titles=[t.title for t in db.scalars(select(Task).where(Task.source=='marketplace_sync',Task.status!='done'))]
         assert titles==['Исправить загрузку WB · продажи: Ключ отклонён или не имеет права на чтение отчёта.']
-        # Hours later the limited load has gone stale: now it needs a person.
+        # A quota wait remains a wait even after the source has gone stale.
         streams['wb','reviews'].last_success_at=now()-timedelta(days=1);db.flush()
-        assert run(db,r)['created']==1
+        assert run(db,r)['created']==0
         db.rollback()
 
 

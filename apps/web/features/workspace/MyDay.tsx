@@ -9,7 +9,7 @@ import {useSession} from './AppShell';
 import {TodayMetrics} from './TodayMetrics';
 import {NearestTasks,type DayTask} from './DayTasks';
 import styles from './MyDay.module.css';
-export type Day={approvals:{id:string;title:string}[];tasks:DayTask[];signals:DayTask[];decisions:DayTask[];generated_at:string;kpis:{label:string;value:string;href:string;format?:string;complete?:boolean}[];integrations:{id:string;provider:string;kind:string;status:string;last_success_at:string|null}[]};
+export type Day={team_setup?:{eligible_people:number;unassigned:number;has_profile:boolean};approvals:{id:string;title:string}[];tasks:DayTask[];signals:DayTask[];decisions:DayTask[];generated_at:string;kpis:{label:string;value:string;href:string;format?:string;complete?:boolean}[];integrations:{id:string;provider:string;kind:string;status:string;last_success_at:string|null}[]};
 type Attention={total:number;kinds:{key:string;count:number}[]};
 type Queue={items:DayTask[];total:number};
 function counted(value:number,forms:[string,string,string]){const n=Math.abs(value)%100,last=n%10;return number(value)+' '+forms[n>=11&&n<=19?2:last===1?0:last>=2&&last<=4?1:2]}
@@ -44,7 +44,7 @@ export function MyDay(){
    {attention.error&&<p className={styles.note}>Не удалось проверить заполнение товаров. <button className="fat-link-button" onClick={()=>void attention.refetch()}>Повторить</button></p>}
   </section>
   <TodayMetrics day={day}/>
-  {can('tasks.read')&&<NearestTasks items={mine.data?.items??[]} total={mine.data?.total} pending={mine.isPending} error={mine.error} retry={()=>void mine.refetch()} canCreate={can('tasks.write')}/>}
+  {can('tasks.read')&&<NearestTasks items={mine.data?.items??[]} total={mine.data?.total} pending={mine.isPending} error={mine.error} retry={()=>void mine.refetch()} canCreate={can('tasks.write')} teamMissing={day.team_setup?.eligible_people===0} unassigned={day.team_setup?.unassigned}/>}
   <section className={styles.health} aria-label="Данные"><strong>Данные</strong><span>{counted(day.integrations.filter(source=>source.status==='ready').length,['загрузка','загрузки','загрузок'])} · {counted(errors.length,['ошибка','ошибки','ошибок'])}</span>{can('integrations.read')&&<Link className="fat-link" href="/settings/integrations">Подробнее</Link>}</section>
  </div>;
 }

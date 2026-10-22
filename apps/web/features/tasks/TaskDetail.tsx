@@ -11,6 +11,7 @@ import {useSession} from '../workspace/AppShell';
 import {TaskEdit} from './TaskEdit';
 import {TaskChecklist} from './TaskChecklist';
 import {TaskTime} from './TaskTime';
+import {SignalGroup} from './SignalGroup';
 import {type Detail,type Context,STATUS,ACTION,tone,due,taskSourceName,taskTitle} from './taskModel';
 import {useChange} from './useTaskChange';
 import styles from './Tasks.module.css';
@@ -37,6 +38,8 @@ export function TaskDetail({id}:{id:string}){const user=useSession();
   <TaskEdit key={task.id} task={task} writable={user.permissions.includes('tasks.write')} manager={user.permissions.includes('team.write')} roleName={task.role_name}/>
   {(!task.can_update||!user.permissions.includes('tasks.write'))&&<p className="fat-muted">{task.can_update?'У вас доступ только к просмотру.':'Изменять задачу может её исполнитель или руководитель.'}</p>}
   <TaskChecklist task={task} writable={user.permissions.includes('tasks.write')}/>
+  {task.grouped_into&&<p>Работа перенесена в <Link className="fat-link" href={'/tasks/'+task.grouped_into}>сводную задачу</Link>. История этой задачи сохранена.</p>}
+  {task.signal_group&&<SignalGroup key={task.id} group={task.signal_group}/>}
   {task.context&&<TaskContext context={task.context}/>}
   {task.related.length>0&&task.product&&<div className={styles.related}><h3>Ещё по товару «{task.product.name}»</h3><ul>{task.related.map(r=><li key={r.id}><Link className="fat-link" href={'/tasks/'+r.id}>{taskTitle(r.title)}</Link><small>{taskSourceName(r.source_name)} · {r.role_name} · {r.bucket==='overdue'?<span className="fat-negative">{r.overdue_days?`просрочена на ${r.overdue_days} дн.`:'просрочена сегодня'}</span>:'срок '+timestamp(r.due_at)}</small></li>)}</ul></div>}
   {change.error&&<ErrorState error={change.error}/>}

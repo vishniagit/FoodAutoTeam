@@ -8,6 +8,8 @@ from ..security import ROLES, db_session, permissions, require
 from ..services.audit import log
 from ..services.operations import claim, owned
 from ..services.task_access import assignee
+from ..services.team_assignment import assign_open, lock_team
+from ..services.team_setup import validate_local_edit, update_local
 
 router = APIRouter(tags=['team'])
 
@@ -53,6 +55,8 @@ def employees(user=Depends(require('team.read')), db=Depends(db_session)):
 
 @router.post('/employees', status_code=201)
 def employee_create(body: EmployeeInput, user=Depends(require('team.write')), db=Depends(db_session)):
+    lock_team(db, user['tenant_id'])
+    account = validate_local_edit(db, user, previous=None, subject=body.subject, roles=body.roles, active=True)
     employee = Employee(tenant_id=user['tenant_id'], **body.model_dump())
     db.add(employee)
     try: db.flush()
@@ -60,8 +64,10 @@ def employee_create(body: EmployeeInput, user=Depends(require('team.write')), db
         db.rollback()
         raise HTTPException(409, 'Этот ID входа уже связан с сотрудником')
     log(db, user, 'employee.created', {'id': employee.id, 'name': employee.name, 'roles': employee.roles})
+    update_local(account, body.roles, True)
+    assigned = assign_open(db, user)
     db.commit()
-    return {'id': employee.id, 'version': employee.version}
+    return {'id': employee.id, 'version': employee.version, 'assigned': assigned}
 
 
 class EmployeeEdit(EmployeeInput):
@@ -71,7 +77,9 @@ class EmployeeEdit(EmployeeInput):
 
 @router.put('/employees/{employee_id}')
 def employee_edit(employee_id: str, body: EmployeeEdit, user=Depends(require('team.write')), db=Depends(db_session)):
+    lock_team(db, user['tenant_id'])
     e = owned(db, Employee, employee_id, user['tenant_id'])
+    account = validate_local_edit(db, user, previous=e.subject, subject=body.subject, roles=body.roles, active=body.active)
     if e.subject == user['id'] and (not body.active or body.subject != e.subject):
         raise HTTPException(422, 'Нельзя отключить или отвязать собственный рабочий профиль')
     previous_subject = e.subject
@@ -91,8 +99,10 @@ def employee_edit(employee_id: str, body: EmployeeEdit, user=Depends(require('te
         db.rollback()
         raise HTTPException(409, 'Этот ID входа уже связан с сотрудником')
     log(db, user, 'employee.updated', {'id': e.id, 'active': e.active, 'roles': e.roles, 'subject_before': previous_subject, 'subject_after': e.subject, 'released_tasks': released})
+    update_local(account, body.roles, body.active)
+    assigned = assign_open(db, user, exclude=(e.id,) if previous_subject and previous_subject != e.subject else ())
     db.commit()
-    return {'version': e.version, 'released_tasks': len(released)}
+    return {'version': e.version, 'released_tasks': len(released), 'assigned': assigned}
 
 
 class Assignment(BaseModel):
