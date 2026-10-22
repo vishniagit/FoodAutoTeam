@@ -222,3 +222,20 @@ def test_history_survives_delete_and_is_private(client):
     assert history.json()['items'][0]['snapshot']['deleted_at']
     app.dependency_overrides[actor] = lambda: {'id': 'other', 'tenant_id': 'other', 'roles': ['head'], 'demo': False}
     assert client.get(URL+'/operations/'+row['id']+'/history').status_code == 404
+
+
+def test_opening_balance_requires_personal_grant_cas_and_private_basis(client):
+    login(client); create(client)
+    assert client.get(URL+'/accounts/manual').status_code == 403
+    assert client.patch(URL+'/accounts/manual', json={'version': 1, 'opening_on': '2026-01-01', 'opening_balance': '10.01', 'note': 'Synthetic basis'}).status_code == 403
+    with Session(app.state.engine) as db:
+        db.add(CashPayrollGrant(tenant_id='demo', subject_hash=sha256(b'private-owner').hexdigest(), source_ref='synthetic')); db.commit()
+    app.dependency_overrides[actor] = lambda: {'id': 'private-owner', 'tenant_id': 'demo', 'roles': ['admin'], 'demo': False}
+    assert client.get(URL+'/accounts/manual').json()['opening_verified'] is False
+    body = {'version': 1, 'opening_on': '2026-01-01', 'opening_balance': '10.01', 'note': 'Synthetic basis'}
+    assert client.patch(URL+'/accounts/manual', json=body).status_code == 200
+    assert client.patch(URL+'/accounts/manual', json=body).status_code == 409
+    account = client.get(URL+'/accounts/manual').json()
+    assert account['version'] == 2 and account['opening_balance'] == '10.01'
+    with Session(app.state.engine) as db:
+        assert 'Synthetic basis' not in str(list(db.scalars(select(Audit.detail).where(Audit.action == 'cash.account_opening_confirmed'))))

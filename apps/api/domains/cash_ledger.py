@@ -92,6 +92,38 @@ def add_account(body: Account, user=Depends(require('finance.write')), db=Depend
     return {'id': row.id, 'version': row.version}
 
 
+@router.get('/accounts/{code}')
+def account_detail(code: str, user=Depends(require('finance.read')), db=Depends(db_session)):
+    service.payroll_required(db, user)
+    row = db.scalar(select(CashAccount).where(CashAccount.tenant_id == user['tenant_id'], CashAccount.code == code))
+    if row is None: raise HTTPException(404)
+    return {'code': row.code, 'name': row.name, 'version': row.version, 'opening_on': str(row.opening_on),
+            'opening_balance': money(row.opening_balance), 'opening_verified': row.opening_verified}
+
+
+class AccountOpening(Input):
+    version: int = Field(ge=1, strict=True)
+    opening_on: date
+    opening_balance: Decimal = Field(max_digits=18, decimal_places=2)
+    note: str = Field(min_length=3, max_length=500)
+
+
+@router.patch('/accounts/{code}')
+def account_opening(code: str, body: AccountOpening, user=Depends(require('finance.write')), db=Depends(db_session)):
+    service.payroll_required(db, user)
+    row = db.scalar(select(CashAccount).where(CashAccount.tenant_id == user['tenant_id'], CashAccount.code == code).with_for_update())
+    if row is None: raise HTTPException(404)
+    from hashlib import sha256
+    from ..cash_audit_models import CashEntryRevision
+    claim(db, row, body.version)
+    row.opening_on = body.opening_on; row.opening_balance = body.opening_balance; row.opening_verified = True
+    db.add(CashEntryRevision(tenant_id=user['tenant_id'], entry_id='account:'+row.id, entry_version=row.version,
+        actor_hash=sha256(user['id'].encode()).hexdigest(), snapshot={'code': code, 'opening_on': str(body.opening_on),
+            'opening_balance': money(body.opening_balance), 'basis': body.note}))
+    log(db, user, 'cash.account_opening_confirmed', {'id': row.id, 'version': row.version}); commit(db)
+    return {'code': code, 'version': row.version, 'opening_verified': True}
+
+
 @router.get('')
 def journal(since: date | None = None, until: date | None = None, q: str = Query('', max_length=200),
             account: str = '', kind: str = '', category: str = '', review: bool = False,
