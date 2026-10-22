@@ -23,7 +23,7 @@ export function ProductSalesTrend({product,range}:{product:Product;range:Range})
  const baseline=useQuery({queryKey:['product',product.id,'&since='+beforeStart+'&until='+beforeEnd],queryFn:({signal})=>api<Product>('/v2/products/'+encodeURIComponent(product.id)+'/summary?since='+beforeStart+'&until='+beforeEnd,'GET',undefined,{signal}),enabled});
  const rows=Array.isArray(daily.data?.daily)?daily.data.daily:undefined;
  const totals=new Map<string,number>();for(const row of rows??[])totals.set(row.day,(totals.get(row.day)??0)+Number(row.units));
- const trend=rows?Array.from({length:span},(_,index)=>totals.get(new Date(Date.parse(range.since)+index*86400000).toISOString().slice(0,10))??0):undefined;
+ const trend=rows?.length?Array.from({length:span},(_,index)=>totals.get(new Date(Date.parse(range.since)+index*86400000).toISOString().slice(0,10))??0):undefined;
  const previous=baseline.data,change=previous?.sales_complete&&previous.unit_factor_confirmed&&previous.units>0?Math.round((product.units-previous.units)*1000/previous.units)/10:null;
  return <div ref={ref} className={own.salesTrend}><div className={own.salesValue}><span>Продажи <span className={own.trendPeriod}>· {span} дней</span></span><strong>{number(product.units)} <small>шт.</small></strong></div>{trend&&<Sparkline values={trend} label={'Продажи по дням: '+product.name}/>}{change!==null&&<small data-change={change>=0?'up':'down'}>{change>0?'+':''}{number(change)} % к прошлому периоду</small>}{!product.sales_complete?<small>Продажи загружены не полностью</small>:!product.unit_factor_confirmed?<small>Уточните единицы продажи</small>:daily.error||baseline.error?<small>История продаж недоступна</small>:null}</div>;
 }

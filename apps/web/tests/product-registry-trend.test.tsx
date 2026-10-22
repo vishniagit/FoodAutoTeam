@@ -1,5 +1,5 @@
 import {beforeEach,expect,it,vi} from 'vitest';
-import {render,screen} from '@testing-library/react';
+import {render,screen,waitFor} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {ProductSalesTrend} from '../features/products/ProductRegistryTile';
 import type {Product} from '../features/products/types';
@@ -22,4 +22,10 @@ it('does not draw unloaded sales or turn them into a decline',()=>{
 });
 it('draws current measured sales while withholding a delta for incomplete history',async()=>{
  mount(product,false);await screen.findByRole('img',{name:'Продажи по дням: Печенье'});expect(screen.queryByText(/к прошлому периоду/)).toBeNull();
+});
+it('omits an empty trend instead of drawing a zero history or its caption',async()=>{
+ vi.mocked(api).mockImplementation(async path=>path.includes('/sales?')?{daily:[]}:{units:0,sales_complete:true,unit_factor_confirmed:true});
+ render(<QueryClientProvider client={new QueryClient()}><ProductSalesTrend product={product} range={range}/></QueryClientProvider>);
+ await waitFor(()=>expect(vi.mocked(api)).toHaveBeenCalledTimes(2));
+ expect(screen.queryByRole('img')).toBeNull();expect(screen.queryByText('Динамика по дням')).toBeNull();
 });
