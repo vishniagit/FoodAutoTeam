@@ -225,6 +225,8 @@
  .fat-sales tr,.fat-unit tr,.fat-pnl tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:12px 16px;border-bottom:1px solid var(--fat-border);}
  :is(.fat.fat-shell[data-ui=app-shell],.fat-dialog.fat,.adaptive-dialog.modal,.shell,.modal) .fat-sales td,:is(.fat.fat-shell[data-ui=app-shell],.fat-dialog.fat,.adaptive-dialog.modal,.shell,.modal) .fat-unit td,:is(.fat.fat-shell[data-ui=app-shell],.fat-dialog.fat,.adaptive-dialog.modal,.shell,.modal) .fat-pnl td{display:block;padding:0;border:0;text-align:left;}
  .fat-sales td:first-child,.fat-unit td:first-child,.fat-pnl td:first-child{grid-column:1/-1;}
+ /* density.css gives table rows a fixed height; a card row must grow with its cells. */
+ .fat-shell[data-ui=app-shell] .fat-table:is(.fat-sales,.fat-unit,.fat-pnl) tbody tr{height:auto;}
  /* Rows become cards and the header is hidden: no inner scroll box or reserved scrollbar gutter. */
  .fat-shell[data-ui=app-shell] .fat-table-wrap[data-sticky-header=true]:has(> :is(.fat-sales,.fat-unit,.fat-pnl)){max-height:none;overflow:visible;scrollbar-gutter:auto;}
  .fat-sales td[data-label]::before,.fat-unit td[data-label]::before,.fat-pnl td[data-label]::before{content:attr(data-label);display:block;font-size:var(--font-12);color:var(--fat-muted);font-weight:400;}
