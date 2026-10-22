@@ -14,7 +14,7 @@ import styles from './ProcurementParameters.module.css';
 type Supplier={id:string;name:string};
 type Data={items:ParameterRow[];suppliers:Supplier[];today:string;can_write:boolean};
 type Suggestion={id:string;name:string;sku_id:string|null;suggestions:{id:string;name:string;code:string}[];source_ref:string;supplier_name:string|null;moq:string|null;unit_price:string|null;shelf_life_text:string|null};
-type Check={sku_id:string;name:string;code:string;source_date:string|null;source_stock:string|null;source_inbound:string|null;api_stock:number|null;difference:string|null;state:string;reason:string|null;source_row_id:string};
+type Check={sku_id:string|null;name:string;code:string;source_date:string|null;source_stock:string|null;source_inbound:string|null;api_stock:number|null;difference:string|null;state:string;reason:string|null;source_row_id:string};
 const missing=(row:ParameterRow)=>!row.supplier_id||parameterColumns.some(key=>key!=='unit_price'&&row[key]===null);
 export function ProcurementParameters(){const query=useQuery({queryKey:['procurement-parameters'],queryFn:()=>api<Data>('/v2/supply/parameters')});
  return <><EntityHeader title="Параметры закупки" description="Подтверждённые условия по каждому товару. Пустое поле означает, что источник ещё нужен." action={<Link className="fat-button fat-button-secondary" href="/supply">К пополнению</Link>}/>{query.isPending?<Skeleton/>:query.data?<Editor key={query.data.items.map(x=>x.version).join(',')} data={query.data}/>:<ErrorState error={query.error} retry={()=>void query.refetch()}/>}</>;

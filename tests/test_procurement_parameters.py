@@ -115,3 +115,13 @@ def test_partial_retained_snapshot_cannot_be_treated_as_zero_stock(client):
     sku,_,ozon=facts(client);day=today()-timedelta(days=1);evidence(sku,day);capture(ozon,day,0,pages=2);login(client)
     row=client.get('/v2/supply/parameters/stock-check').json()['items'][0]
     assert row['state']=='unknown' and row['api_stock'] is None
+
+
+def test_unmatched_document_article_remains_in_stock_review_queue(client):
+    sku,_,_=facts(client);evidence(sku,today());login(client)
+    with Session(app.state.engine) as db:
+        row=db.scalar(select(Row).where(Row.kind=='procurement'));row.sku_id=None
+        row.payload={**row.payload,'name':'Unmatched synthetic item','code':'UNMATCHED'};db.commit()
+    data=client.get('/v2/supply/parameters/stock-check').json()
+    assert data['summary']['unknown']==1 and data['items'][0]['code']=='UNMATCHED'
+    assert data['items'][0]['sku_id'] is None and data['items'][0]['api_stock'] is None

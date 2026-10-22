@@ -60,7 +60,7 @@ def stock_check(db,user):
     batches={b.id:b for b in db.scalars(select(Batch).where(Batch.tenant_id==tenant))}
     accounts={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant,Account.provider=='ozon'))}
     offers={(o.account_id,o.external_sku):o for o in db.scalars(select(Offer).where(Offer.tenant_id==tenant,Offer.account_id.in_(accounts),Offer.sku_id.in_(products)))} if accounts else {}
-    rows=list(db.scalars(select(Row).where(Row.tenant_id==tenant,Row.kind=='procurement',Row.sku_id.in_(products),Row.sheet.like('%OZON%Replenishment%')).order_by(Row.import_id,Row.source_line)))
+    rows=[r for r in db.scalars(select(Row).where(Row.tenant_id==tenant,Row.kind=='procurement',Row.sheet.like('%OZON%Replenishment%')).order_by(Row.import_id,Row.source_line)) if r.sku_id is None or r.sku_id in products]
     # Only retained successful full snapshots of that exact Moscow date count.
     dates=set()
     for row in rows:
@@ -85,12 +85,13 @@ def stock_check(db,user):
                 totals[key][offer.sku_id]+=count*offer.unit_factor
     result=[]
     for row in rows:
-        batch=batches.get(row.import_id);p=row.payload or {};raw=p.get('raw') or {};sku=products[row.sku_id]
+        batch=batches.get(row.import_id);p=row.payload or {};raw=p.get('raw') or {};sku=products.get(row.sku_id)
         try:day=date.fromisoformat(batch.metadata_snapshot.get('captured_on',''))
         except (ValueError,AttributeError):day=None
-        linked=[o for o in offers.values() if o.sku_id==sku.id and o.article.casefold()==str(p.get('code') or '').casefold()]
+        linked=[o for o in offers.values() if sku and o.sku_id==sku.id and o.article.casefold()==str(p.get('code') or '').casefold()]
         factor={o.unit_factor for o in linked};source=number(raw.get('N'));api=None;reason=None
-        if day is None:reason='Нет даты снимка документа'
+        if sku is None:reason='Артикул документа ещё не сопоставлен с товаром'
+        elif day is None:reason='Нет даты снимка документа'
         elif len(factor)!=1 or None in factor:reason='Не подтверждены единицы продажи или связь артикула'
         elif not linked:reason='Нет подтверждённого предложения Ozon'
         elif any((o.account_id,day) not in captures or pages[o.account_id,day]!=captures[o.account_id,day].pages or ((o.account_id,day),sku.id) in invalid for o in linked):reason='Нет полного сохранённого снимка API на ту же дату'
@@ -99,7 +100,8 @@ def stock_check(db,user):
             source*=Decimal(next(iter(factor)))
             api=sum(totals[o.account_id,day][sku.id] for o in {x.account_id:x for x in linked}.values())
         state='unknown' if api is None else 'match' if source==api else 'mismatch'
-        result.append({'sku_id':sku.id,'name':sku.name,'code':sku.code,'source_row_id':row.id,'sheet':row.sheet,'source_line':row.source_line,
+        result.append({'sku_id':sku.id if sku else None,'name':sku.name if sku else p.get('name') or 'Товар документа','code':sku.code if sku else p.get('code') or '',
+                       'source_row_id':row.id,'sheet':row.sheet,'source_line':row.source_line,
                        'source_date':str(day) if day else None,'source_stock':str(source) if source is not None else None,'source_inbound':str(number(raw.get('S'))) if number(raw.get('S')) is not None else None,
                        'api_stock':api,'difference':str(Decimal(api)-source) if api is not None else None,'state':state,'reason':reason})
     return {'items':result,'summary':{state:sum(r['state']==state for r in result) for state in ('match','mismatch','unknown')},
