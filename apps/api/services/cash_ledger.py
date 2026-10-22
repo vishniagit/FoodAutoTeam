@@ -124,6 +124,22 @@ def write(db, user, body, identity=None, source_entry=None):
 
 
 def save_preview(db, user, name, parsed):
+    # A corrected cell at an already posted source coordinate is a conflict,
+    # never a second payment. Preserve both sources for an explicit correction.
+    def coordinate(source):
+        return tuple(source.get(k) for k in ('document', 'sheet', 'line', 'account', 'column')) if source.get('document') else None
+    posted = {}
+    for model in (Entry, CashMonthlyPlan):
+        for record in db.scalars(select(model).where(model.tenant_id == user['tenant_id'])):
+            key = coordinate(record.source or {})
+            if key: posted[key] = (record.source_key, record.id)
+    for operation in parsed['operations']:
+        previous = posted.get(coordinate(operation['source']))
+        if previous and previous[0] != operation['source_key']:
+            problem = {'code': 'changed_source_row', 'existing_id': previous[1]}
+            if problem not in operation.setdefault('issues', []): operation['issues'].append(problem)
+            operation['review'] = True
+            parsed['issues'].append({**operation['source'], 'account': operation.get('account', ''), 'problems': [problem]})
     fingerprint = digest(parsed)
     row = db.scalar(select(CashImport).where(CashImport.tenant_id == user['tenant_id'], CashImport.fingerprint == fingerprint))
     if row: return row
@@ -167,6 +183,8 @@ def apply_import(db, user, row, version):
     monthly_keys = set(db.scalars(select(CashMonthlyPlan.source_key).where(CashMonthlyPlan.tenant_id == user['tenant_id'])))
     for values in row.snapshot['operations']:
         if values['source_key'] in known: continue
+        if any(issue.get('code') == 'changed_source_row' for issue in values.get('issues', [])):
+            skipped += 1; continue
         if values.get('planned') and not values.get('paid_on') and values.get('period'):
             if values['source_key'] not in monthly_keys:
                 db.add(CashMonthlyPlan(tenant_id=user['tenant_id'], period=date.fromisoformat(values['period']),

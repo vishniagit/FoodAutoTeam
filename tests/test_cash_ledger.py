@@ -265,3 +265,23 @@ def test_unknown_opening_keeps_known_monthly_movements_without_inventing_balance
     manual = next(a for a in report['cashflow'] if a['code']=='manual')
     assert manual['opening'] is None and manual['closing'] is None and manual['forecast'] is None
     assert manual['months'] == [{'period': '2026-02-01', 'income': '0.00', 'payments': '12.34', 'opening': None, 'closing': None}]
+
+
+def test_changed_source_coordinate_is_a_conflict_not_a_second_payment(client):
+    import copy
+    login(client)
+    operation = {'paid_on': '2026-02-03', 'period': '2026-02-01', 'account': 'manual', 'amount': '1.01', 'direction': 'out',
+        'kind': 'opex', 'category_code': 'rent', 'category': 'Аренда', 'counterparty': '', 'note': '', 'planned': False, 'review': False,
+        'source_key': 'a'*64, 'source': {'document': 'synthetic', 'sheet': 'CSV', 'line': 2, 'column': 'F', 'account': 'manual', 'hash': 'a'*64}, 'issues': []}
+    data = {'operations': [operation], 'issues': [], 'balances': [], 'accounts': [], 'reports': []}
+    user = {'tenant_id': 'demo', 'id': 'synthetic', 'roles': ['head']}
+    with Session(app.state.engine) as db:
+        first = service.save_preview(db, user, 'Synthetic bank', data)
+        assert service.apply_import(db, user, first, first.version)['created'] == 1; db.commit()
+        corrected = copy.deepcopy(data); corrected['operations'][0].update(amount='2.02', source_key='b'*64)
+        corrected['operations'][0]['source']['hash'] = 'b'*64
+        second = service.save_preview(db, user, 'Synthetic corrected bank', corrected)
+        assert second.snapshot['operations'][0]['issues'][0]['code'] == 'changed_source_row'
+        assert service.apply_import(db, user, second, second.version)['created'] == 0
+        db.commit()
+        assert len(list(db.scalars(select(OpexEntry)))) == 1

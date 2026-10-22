@@ -261,6 +261,8 @@ def resolve_import(identity: str, source_key: str, body: ResolveImport, user=Dep
     if batch.version != body.import_version: raise HTTPException(409, 'Импорт изменился — обновите')
     original = next((o for o in batch.snapshot['operations'] if o['source_key'] == source_key), None)
     if original is None or original.get('planned'): raise HTTPException(404)
+    if any(issue.get('code') == 'changed_source_row' for issue in original.get('issues', [])):
+        raise HTTPException(409, 'Изменена уже учтённая строка. Откройте существующую операцию и внесите явную корректировку')
     existing = db.scalar(select(Entry).where(Entry.tenant_id == user['tenant_id'], Entry.source_key == source_key))
     if existing:
         if existing.id == str(body.id): return service.present(existing)
