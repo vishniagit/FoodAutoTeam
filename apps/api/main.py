@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.exc import IntegrityError
 from .models import Audit, Base, DemoSession, OIDCSession, LoginState, Rule, SKU, Task, now
+from . import cash_audit_models
 from .security import ROLES, actor, claims_actor, verified_claims, db_session, demo_enabled, permissions, require, enabled_actor
 
 from .services.audit import log
