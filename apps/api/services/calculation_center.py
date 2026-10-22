@@ -5,12 +5,12 @@ from decimal import Decimal
 from difflib import SequenceMatcher
 from hashlib import sha256
 import json
-from uuid import uuid4
+from uuid import uuid4, uuid5
 from fastapi import HTTPException
 from sqlalchemy import func, select
 from ..models import SKU, now
 from ..calculation_models import CalculationImport as Batch, CalculationSourceRow as Row, ProductCostVersion as Cost, CalculationRecord as Record
-from ..calculation_schemas import EconomicsInput, ProcurementInput, LaunchInput
+from ..calculation_schemas import EconomicsInput, ProcurementInput, LaunchInput, CalculationCostInput
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact
 from ..security import permissions
 from .access_scope_guard import context_for_actor, sku_predicates
@@ -19,6 +19,12 @@ from .operations import claim
 from . import calculation_math as math
 
 CAP = 5000
+BANK_SHEETS = ('затраты факт', 'план затрат', 'ДДС')
+
+
+def source_privacy_conditions(db, user):
+    from .cash_ledger import can_payroll
+    return [] if can_payroll(db, user) else [Row.sheet.not_in(BANK_SHEETS)]
 
 
 def business_today(db, tenant):
@@ -52,6 +58,9 @@ def owned_row(db, user, identity, lock=False):
     query = select(Row).where(Row.tenant_id == user['tenant_id'], Row.id == identity)
     row = db.scalar(query.with_for_update() if lock else query)
     if row is None: raise HTTPException(404, 'Строка источника не найдена')
+    if row.sheet in BANK_SHEETS:
+        from .cash_ledger import can_payroll
+        if not can_payroll(db, user): raise HTTPException(403, 'Содержимое банковского документа доступно по отдельному праву')
     return row
 
 
@@ -161,7 +170,134 @@ def resolve(db, user, identity, body):
     return {'id': row.id, 'version': row.version, 'status': row.status}
 
 
-def save_cost(db, user, sku_id, body):
+def cost_candidates(db, user, as_of):
+    """Evidence side by side, including unresolved identities; never guess a link."""
+    whole_workspace(user)
+    report = overview(db, user, as_of)
+    rows = list(db.scalars(select(Row).where(Row.tenant_id == user['tenant_id'], Row.kind.in_(['cost', 'procurement']), *source_privacy_conditions(db, user))
+                          .order_by(Row.import_id, Row.position).limit(12001)))
+    if len(rows) > 12000: raise HTTPException(422, 'Сузьте документы перед сверкой стоимости')
+    batches = {r.id: r for r in db.scalars(select(Batch).where(Batch.tenant_id == user['tenant_id']))}
+    candidates = defaultdict(list)
+    storefronts = defaultdict(list)
+    # Exact legacy article is evidence for review, never an approved identity.
+    legacy_articles = defaultdict(set)
+    for row in rows:
+        article = str(row.payload.get('old_article') or '').strip().casefold()
+        if row.sku_id and article and row.sheet != 'Себес': legacy_articles[article].add(row.sku_id)
+    unmatched = []
+    for row in rows:
+        value = row.payload.get('cost')
+        batch = batches.get(row.import_id)
+        if row.kind == 'procurement' and not value:
+            if row.sku_id:
+                provider = row.payload.get('provider')
+                storefronts[row.sku_id].append({'provider': provider, 'sheet': row.sheet,
+                    'source_line': row.source_line, 'selling_price': row.payload.get('raw', {}).get('AI' if provider == 'ozon' else 'K'),
+                    'cost': None, 'document': batch.name if batch else ''})
+            continue
+        item = {'id': row.id, 'version': row.version, 'status': row.status, 'sheet': row.sheet,
+                'source_line': row.source_line, 'cost': value, 'unit': row.payload.get('unit'),
+                'name': row.payload.get('name'), 'code': row.payload.get('code'), 'issues': row.issues,
+                'source_ref': batch.source_ref if batch else '', 'document': batch.name if batch else '',
+                'source_group': row.import_id + ':' + row.sheet}
+        if row.sku_id: candidates[row.sku_id].append(item)
+        elif row.status == 'review':
+            unmatched.append(item)
+            article = str(row.payload.get('old_article') or '').strip().casefold()
+            if row.sheet == 'Себес' and len(legacy_articles[article]) == 1:
+                proposed_sku = next(iter(legacy_articles[article]))
+                candidates[proposed_sku].append({**item, 'status': 'proposed', 'identity_confirmed': False})
+    return {**report, 'items': [{**item, 'candidates': candidates[item['id']], 'storefronts': storefronts[item['id']]} for item in report['items']],
+            'unmatched': unmatched}
+
+
+def identity_comparison(db, user, identity, sku_id):
+    from ..food_models import FoodSpecification
+    from .calculation_import import canonical
+    row = owned_row(db, user, identity)
+    sku = product(db, user, sku_id)
+    specification = db.scalar(select(FoodSpecification).where(FoodSpecification.tenant_id == user['tenant_id'], FoodSpecification.sku_id == sku.id))
+    barcodes = sorted({str(code) for values in db.scalars(select(Offer.barcodes).where(Offer.tenant_id == user['tenant_id'], Offer.sku_id == sku.id)) for code in (values or [])})
+    source = row.payload
+    source_barcode = source.get('barcode')
+    if not source_barcode and row.kind == 'procurement' and source.get('provider') == 'wb':
+        source_barcode = canonical(source.get('raw', {}).get('B'))
+    return {'source': {'name': source.get('name'), 'code': source.get('code'),
+                       'ingredients': source.get('ingredients') or source.get('composition'),
+                       'weight': source.get('net_weight_g') or source.get('weight'),
+                       'barcodes': source.get('barcodes') or ([source_barcode] if source_barcode else [])},
+            'catalog': {'name': sku.name, 'code': sku.code, 'ingredients': specification.ingredients if specification else None,
+                        'weight': str(specification.net_weight_g) if specification and specification.net_weight_g is not None else None,
+                        'barcodes': barcodes}, 'source_version': row.version}
+
+
+def save_bulk_costs(db, user, body):
+    """All selections are CAS checked before publication, in one transaction."""
+    allowed(user, 'finance.write'); whole_workspace(user)
+    group_hash = digest({'actor': user['id'], 'body': body.model_dump(mode='json')})
+    receipt = db.scalar(select(Record).where(Record.tenant_id == user['tenant_id'], Record.request_key == str(body.request_key)))
+    if receipt:
+        if receipt.kind != 'cost_confirmation' or receipt.request_hash != group_hash:
+            raise HTTPException(409, 'Ключ группы уже использован с другими параметрами')
+        return {**receipt.snapshot, 'unchanged': True}
+    if body.effective_on > business_today(db, user['tenant_id']):
+        raise HTTPException(422, 'Будущую стоимость сохраняйте как план')
+    selections = sorted(body.items, key=lambda item: item.sku_id)
+    for item in selections: product(db, user, item.sku_id, lock=True)
+    prepared = []
+    for item in selections:
+        row = owned_row(db, user, item.source_row_id, lock=True)
+        if row.kind not in ('cost', 'procurement') or row.sku_id != item.sku_id:
+            raise HTTPException(409, 'Сначала подтвердите связь строки с товаром на экране сверки')
+        try:
+            value = Decimal(str(row.payload.get('cost')))
+            if not value.is_finite() or value <= 0 or value > 1000000000: raise ValueError()
+        except (ValueError, ArithmeticError):
+            raise HTTPException(422, 'В выбранной строке нет положительной стоимости') from None
+        batch = db.scalar(select(Batch).where(Batch.tenant_id == user['tenant_id'], Batch.id == row.import_id))
+        source_ref = f'{batch.source_ref if batch else row.import_id} · {row.sheet}, строка {row.source_line}'
+        payload = CalculationCostInput.model_validate({'expected_version': item.expected_version,
+            'effective_on': body.effective_on, 'state': 'confirmed', 'unit': item.unit,
+            'source_ref': source_ref[:1000], 'source_row_id': row.id,
+            'request_key': uuid5(body.request_key, item.sku_id), 'lines': [{'kind': 'product',
+            'label': (row.payload.get('name') or 'Стоимость источника')[:200], 'quantity': '1',
+            'unit_price': math.amount(value, 6), 'unit': item.unit, 'source_ref': source_ref[:1000]}]})
+        previous = db.scalar(select(Cost).where(Cost.tenant_id == user['tenant_id'], Cost.request_key == str(payload.request_key)))
+        if previous:
+            expected_hash = digest({'sku_id': item.sku_id, 'actor': user['id'], 'body': payload.model_dump(mode='json')})
+            if previous.request_hash != expected_hash or previous.snapshot.get('bulk_note') != body.note or previous.snapshot.get('source_version') != item.source_version:
+                raise HTTPException(409, 'Ключ группы уже использован с другими параметрами')
+        else:
+            if row.version != item.source_version or row.status not in ('review', 'linked'):
+                raise HTTPException(409, 'Строка источника изменилась. Обновите группу перед подтверждением')
+            latest = db.scalar(select(func.max(Cost.version)).where(Cost.tenant_id == user['tenant_id'], Cost.sku_id == item.sku_id)) or 0
+            if latest != item.expected_version: raise HTTPException(409, 'Стоимость изменилась. Обновите группу перед подтверждением')
+        prepared.append((item, row, payload, previous))
+    # A reused group key must describe the same complete set, including removals.
+    fingerprint = digest(body.model_dump(mode='json'))
+    for _, _, _, previous in prepared:
+        if previous and previous.snapshot.get('bulk_fingerprint') != fingerprint:
+            raise HTTPException(409, 'Состав группы изменился; используйте новый запрос')
+    result = []
+    for item, row, payload, previous in prepared:
+        if not previous and row.status == 'review':
+            claim(db, row, item.source_version)
+            row.status = 'linked'
+            row.resolution = {'note': body.note, 'actor': user['id'], 'at': now().isoformat()}
+        result.append(save_cost(db, user, item.sku_id, payload, bulk_evidence=None if previous else {
+            'bulk_note': body.note, 'source_version': item.source_version, 'bulk_fingerprint': fingerprint}))
+    response = json.loads(json.dumps({'items': result, 'total': len(result), 'unchanged': False}, default=str))
+    db.add(Record(tenant_id=user['tenant_id'], sku_id=None, kind='cost_confirmation',
+        request_key=str(body.request_key), request_hash=group_hash, fingerprint=digest(response),
+        snapshot=response, created_by=user['id']))
+    db.flush()
+    log(db, user, 'calculation.cost_group_confirmed', {'request_key': str(body.request_key), 'count': len(result),
+        'effective_on': body.effective_on.isoformat()})
+    return response
+
+
+def save_cost(db, user, sku_id, body, *, bulk_evidence=None):
     allowed(user, 'finance.write')
     sku = product(db, user, sku_id, lock=True)
     request_hash = digest({'sku_id': sku_id, 'actor': user['id'], 'body': body.model_dump(mode='json')})
@@ -203,7 +339,8 @@ def save_cost(db, user, sku_id, body):
     row = Cost(tenant_id=user['tenant_id'], sku_id=sku_id, version=latest + 1, effective_on=body.effective_on, state=body.state,
                unit=body.unit, currency='RUB', unit_cost=Decimal(result['unit_cost']), source_ref=body.source_ref,
                source_row_id=body.source_row_id, lines=result['lines'], snapshot={'algorithm': math.ALGORITHM,
-               'sku_version': sku.version, 'dependencies': dependency_snapshot, 'source_payload': source.payload if source else None},
+               'sku_version': sku.version, 'dependencies': dependency_snapshot, 'source_payload': source.payload if source else None,
+               **(bulk_evidence or {})},
                request_key=str(body.request_key), request_hash=request_hash, created_by=user['id'])
     db.add(row); db.flush()
     # Keep the old catalog editable contracts intact. Only publish a confirmed

@@ -1,5 +1,6 @@
 """Finance workspace for source review and dated, replayable calculations."""
 from datetime import date
+from collections import Counter
 import json
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -7,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from ..calculation_models import CalculationImport as Batch, CalculationSourceRow as Row, CalculationRecord as Record
-from ..calculation_schemas import CalculationCostInput, CalculationRecordInput, BudgetInput, BudgetRecordInput, ForecastInput, ForecastRecordInput, CalculationOrderInput
+from ..calculation_schemas import CalculationCostInput, CalculationRecordInput, BudgetInput, BudgetRecordInput, ForecastInput, ForecastRecordInput, CalculationOrderInput, BulkCostInput
 from ..security import db_session, require
 from ..services import calculation_center as service, calculation_import as reader
 
@@ -106,18 +107,22 @@ def imports(user=Depends(require('finance.read')), db=Depends(db_session)):
 @router.get('/rows')
 def source_rows(import_id: str | None = Query(None, max_length=64), kind: str | None = Query(None, max_length=30),
                 status: str | None = Query(None, max_length=30), sku_id: str | None = Query(None, max_length=64),
+                unmatched: bool = False, unmatched_codes: bool = False,
                 q: str = Query('', max_length=200), offset: int = Query(0, ge=0, le=100000), limit: int = Query(50, ge=1, le=100),
                 user=Depends(require('finance.read')), db=Depends(db_session)):
     service.whole_workspace(user)
-    conditions = [Row.tenant_id == user['tenant_id']]
+    conditions = [Row.tenant_id == user['tenant_id'], *service.source_privacy_conditions(db, user)]
     for column, value in [(Row.import_id, import_id), (Row.kind, kind), (Row.status, status), (Row.sku_id, sku_id)]:
         if value: conditions.append(column == value)
+    if unmatched: conditions.append(Row.sku_id.is_(None))
+    if unmatched_codes: conditions.extend([Row.sku_id.is_(None), Row.payload['code'].as_string() != ''])
     if q:
         # Search scalar display values, never inject user text into SQL.
         conditions.append(Row.payload['name'].as_string().icontains(q, autoescape=True) | Row.payload['code'].as_string().icontains(q, autoescape=True))
     count = db.scalar(select(func.count()).select_from(Row).where(*conditions))
     rows = list(db.scalars(select(Row).where(*conditions).order_by(Row.import_id, Row.position).offset(offset).limit(limit)))
-    return {'total': count, 'offset': offset, 'limit': limit, 'items': [{'id': r.id, 'import_id': r.import_id, 'kind': r.kind,
+    issues = Counter(issue for values in db.scalars(select(Row.issues).where(*conditions)) for issue in set(values or []))
+    return {'total': count, 'offset': offset, 'limit': limit, 'issues_summary': [{'issue': issue, 'count': number} for issue, number in sorted(issues.items())], 'items': [{'id': r.id, 'import_id': r.import_id, 'kind': r.kind,
             'sheet': r.sheet, 'source_line': r.source_line, 'payload': r.payload, 'issues': r.issues, 'sku_id': r.sku_id,
             'status': r.status, 'version': r.version, 'resolution': r.resolution} for r in rows]}
 
@@ -127,6 +132,23 @@ def resolve(identity: str, body: ResolutionInput, user=Depends(require('finance.
     result = service.resolve(db, user, identity, body)
     commit(db)
     return result
+
+
+@router.get('/cost-candidates')
+def cost_candidates(as_of: date | None = None, user=Depends(require('finance.read')), db=Depends(db_session)):
+    return service.cost_candidates(db, user, as_of or service.business_today(db, user['tenant_id']))
+
+
+@router.post('/costs/confirm-bulk', status_code=201)
+def confirm_bulk(body: BulkCostInput, user=Depends(require('finance.write')), db=Depends(db_session)):
+    result = service.save_bulk_costs(db, user, body)
+    commit(db)
+    return result
+
+
+@router.get('/rows/{identity}/comparison')
+def comparison(identity: str, sku_id: str = Query(min_length=1, max_length=64), user=Depends(require('finance.read')), db=Depends(db_session)):
+    return service.identity_comparison(db, user, identity, sku_id)
 
 
 @router.get('/rows/{identity}')

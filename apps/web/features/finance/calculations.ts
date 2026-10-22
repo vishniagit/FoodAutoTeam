@@ -1,5 +1,7 @@
 export type CalculationProduct={id:string;code:string;name:string;category:string;status:string;cost_version:number;cost:string|null;planned_cost:string|null;unit:string|null;source_ref:string|null;legacy_cost:string|null;channels:string[]};
 export type CalculationOverview={as_of:string;items:CalculationProduct[];total:number;missing:number;can_write:boolean};
+export type CostCandidate={id:string;version:number;status:string;sheet:string;source_line:number;cost:string|null;unit:string|null;name:string;code:string;issues:string[];source_ref:string;document:string;source_group:string};
+export type CostReview=Omit<CalculationOverview,'items'>&{items:(CalculationProduct&{candidates:CostCandidate[];storefronts?:{provider:string;document:string;sheet:string;source_line:number;selling_price:string|null}[]})[];unmatched:CostCandidate[]};
 export type SourceRow={id:string;import_id:string;kind:string;sheet:string;source_line:number;payload:{name:string;code?:string;cost?:string|null;unit?:string|null;effective_on?:string|null;provider?:'wb'|'ozon';raw:Record<string,string|null>;suggestions?:{id:string;code:string;name:string}[]};issues:string[];sku_id:string|null;status:string;version:number;resolution:Record<string,string>};
 export type ImportPayload={name:string;source_ref:string;metadata:Record<string,unknown>;rows:Record<string,unknown>[]};
 export type ImportBatch={id:string;name:string;source_ref:string;metadata:{rows:number;kinds:Record<string,number>};created_at:string};

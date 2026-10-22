@@ -63,6 +63,29 @@ class CalculationCostInput(ExactInput):
         return self
 
 
+class BulkCostSelection(ExactInput):
+    sku_id: str = Field(min_length=1, max_length=64)
+    source_row_id: str = Field(min_length=1, max_length=64)
+    source_version: int = Field(ge=1, strict=True)
+    expected_version: int = Field(ge=0, strict=True)
+    unit: str = Field(min_length=1, max_length=60)
+
+
+class BulkCostInput(ExactInput):
+    effective_on: date
+    note: str = Field(min_length=3, max_length=1000)
+    request_key: UUID
+    items: list[BulkCostSelection] = Field(min_length=1, max_length=100)
+
+    @model_validator(mode='after')
+    def unique_products(self):
+        if len({item.sku_id for item in self.items}) != len(self.items):
+            raise ValueError('Выберите один источник стоимости для каждого товара')
+        if len({item.source_row_id for item in self.items}) != len(self.items):
+            raise ValueError('Одна строка источника не может подтверждать несколько товаров')
+        return self
+
+
 class EconomicsInput(ExactInput):
     channel: Literal['wb', 'ozon']
     as_of: date
