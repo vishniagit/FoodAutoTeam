@@ -1,0 +1,8 @@
+.list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:var(--space-3);min-width:0;}
+.card.card {padding:var(--space-3);gap:var(--space-1);}
+.details {font-size:var(--font-12);margin-bottom:var(--space-2);overflow-wrap:anywhere;}
+.details summary {cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ds-brand);}
+.details summary::before {content:'＋';margin-right:var(--space-2);}
+.details[open] summary::before {content:'−';}
+.pagination {display:flex;align-items:center;justify-content:center;gap:var(--space-3);flex-wrap:wrap;}
+@media(max-width:540px) {.list {grid-template-columns:minmax(0,1fr);}.pagination>span {font-size:var(--font-12);}}

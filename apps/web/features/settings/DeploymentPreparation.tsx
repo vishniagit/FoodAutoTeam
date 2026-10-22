@@ -1,0 +1,12 @@
+'use client';
+import Link from 'next/link';
+import {useQuery} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {timestamp} from '../../lib/format';
+import {Badge,ErrorState} from '../../ui';
+type Data={ai:{image_configured:boolean;search_configured:boolean;demo_bridge_available:boolean;manual_search_href:string;manual_design_href:string};backup:{latest_created_at:string|null;archive_readable:boolean;restore_verified_at:string|null;restored_tables:number|null;needs:string[]};data_lifecycle:{needs:string[]}};
+export function DeploymentPreparation(){const query=useQuery({queryKey:['deployment-preparation'],queryFn:()=>api<Data>('/v2/settings/preparation'),refetchInterval:60000});if(query.error)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;if(!query.data?.ai)return null;const d=query.data;return <section className="fat-panel" aria-labelledby="deployment-preparation-title"><h2 id="deployment-preparation-title">Подготовка рабочих подключений</h2>
+ <h3>ИИ и поиск новинок</h3><div className="fat-row"><Badge tone={d.ai.image_configured?'success':'neutral'}>Генерация: {d.ai.image_configured?'провайдер настроен':'нужен провайдер'}</Badge><Badge tone={d.ai.search_configured?'success':'neutral'}>Поиск: {d.ai.search_configured?'провайдер и тарифы заданы':'нужны доступ и тарифы'}</Badge></div><p>{d.ai.demo_bridge_available?'Доступен мост Codex для демо-сессии. ':''}Для рабочего запуска нужны выбранный провайдер, область организации и бюджет приёмки. Настройка реквизитов не подтверждает успешную платную проверку.</p><div className="fat-row"><Link className="fat-link" href={d.ai.manual_search_href}>Поиск и ручной ввод кандидатов</Link><Link className="fat-link" href={d.ai.manual_design_href}>Упаковка и согласование</Link></div>
+ <h3>Резервные копии и эксплуатация</h3><p>Последний локальный архив: {timestamp(d.backup.latest_created_at)}. {d.backup.archive_readable?'Архив читается.':''}</p><p>Проверенное восстановление рабочего снимка: {timestamp(d.backup.restore_verified_at)}{d.backup.restored_tables?` · таблиц: ${d.backup.restored_tables}`:''}.</p><p>Для внешней копии и сообщений нужны решения владельца:</p><ul>{d.backup.needs.map(item=><li key={item}>{item}</li>)}</ul>
+ <h3>Жизненный цикл персональных данных</h3><p>Для реализации удаления и обезличивания требуется согласованная область:</p><ul>{d.data_lifecycle.needs.map(item=><li key={item}>{item}</li>)}</ul><Link className="fat-link" href="/settings/access">Именной доступ и роли</Link>
+ </section>}

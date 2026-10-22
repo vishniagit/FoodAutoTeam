@@ -452,11 +452,12 @@ def test_wb_return_reduces_revenue_and_reverses_commission():
     from types import SimpleNamespace
     from apps.api.services.autopilot_finance import components
     fact = SimpleNamespace(amount=None, external_sku='42', raw={
-        'docTypeName': 'Возврат', 'retailAmount': '100.00', 'ppvzSalesCommission': '10.00'})
+        'currency': 'RUB', 'sellerOperName': 'Возврат', 'docTypeName': 'Возврат',
+        'quantity': 1, 'retailPriceWithDisc': '100.00', 'forPay': '90.00'})
     rows = components(fact, 'wb')
     assert rows[0][-1] == Decimal('-100.00')
     assert rows[1][-1] == Decimal('10.00')
-    fact.raw['docTypeName'] = 'Новый тип операции'
+    fact.raw['currency'] = 'USD'
     assert components(fact, 'wb') == []
 
 
@@ -542,3 +543,92 @@ def test_shipment_creates_one_plan_and_assigns_booking_to_logistician(engine):
         assert action.status == 'succeeded' and action.result['marketplace_slot_booked'] is False
         task = db.get(Task, action.result['slot_task_id'])
         assert task.role == 'logistician' and task.object_ref == action.result['plan_id']
+
+
+@pytest.mark.parametrize('raw', [
+    {'sellerOperName': 'Продажа', 'docTypeName': 'Продажа', 'quantity': 2,
+     'retailPriceWithDisc': '100', 'forPay': '150', 'acquiringFee': '5', 'deliveryService': '10'},
+    {'sellerOperName': 'Возврат', 'docTypeName': 'Возврат', 'quantity': 1,
+     'retailPriceWithDisc': '100', 'forPay': '80', 'acquiringFee': '3'},
+    {'sellerOperName': 'Компенсация', 'forPay': '30', 'additionalPayment': '2'},
+    {'sellerOperName': 'Возмещение перевозки', 'rebillLogisticCost': '100'},
+    {'paidAcceptance': '10', 'paidStorage': '4', 'deduction': '-2'},
+])
+def test_wb_classification_uses_shared_payout(raw):
+    from types import SimpleNamespace
+    from apps.api.services.autopilot_finance import components
+    from apps.api.services.wb_finance_math import split
+    from apps.api.services.money_v2 import wb_operations
+    raw = {**raw, 'currency': 'RUB', 'nmId': 42}
+    parts = components(SimpleNamespace(amount=None, external_sku='42', raw=raw), 'wb')
+    assert sum((part[-1] for part in parts), Decimal(0)) == split(raw)['payout'] == wb_operations(raw)[0]
+    assert all(key.startswith('wb2:') and category.startswith('wb:v2:') for key, _, category, _ in parts)
+
+
+@pytest.mark.parametrize('extra', [{'currency': 'USD'}, {'installmentCofinancingAmount': '1'},
+    {'paymentSchedule': '1'}, {'forPay': True}, {'forPay': 'NaN'}, {'forPay': '0.001'}])
+def test_wb_classification_blocks_unverified_contract(extra):
+    from types import SimpleNamespace
+    from apps.api.services.autopilot_finance import components
+    raw = {'currency': 'RUB', 'sellerOperName': 'Продажа', 'docTypeName': 'Продажа',
+           'quantity': 1, 'retailPriceWithDisc': '100', 'forPay': '80', **extra}
+    assert components(SimpleNamespace(amount=None, external_sku='42', raw=raw), 'wb') == []
+
+
+def test_wb_legacy_entries_are_preserved_but_excluded_from_current_totals(engine):
+    from apps.api.autopilot_models import AutopilotFinanceEntry
+    from apps.api.services import autopilot_finance as finance
+    with Session(engine) as db:
+        row = policy(db, 'finance', finance_map={'wb:v2:revenue': 'revenue', 'wb:v2:commission': 'commission'})
+        fact = Fact(id='raw-wb', tenant_id='one', account_id='account', kind='finance', source_id='raw-wb', category='settlement',
+            external_sku='42', day=now().date(), amount=None, raw={'nmId': 42, 'currency': 'RUB',
+            'sellerOperName': 'Продажа', 'docTypeName': 'Продажа', 'quantity': 1,
+            'retailPriceWithDisc': '100', 'forPay': '80'}, payload_hash='new', job_id='f')
+        db.add(fact); db.flush()
+        db.add(AutopilotFinanceEntry(tenant_id='one', fact_id=fact.id, fact_revision=fact.revision,
+            policy_id=row.id, policy_version=row.configuration_version, component_key='retailAmount',
+            account_id='account', day=fact.day, article='revenue', amount=Decimal('999'), source_hash='old'))
+        db.commit()
+        result = finance.report(db, 'one', fact.day, fact.day)
+        assert result['known_net'] == '0' and result['unclassified'] == 1
+        service.run(db, row); db.commit()
+        action = db.scalar(select(Action).where(Action.kind == 'finance'))
+        assert action.source_snapshot['math_version'] == finance.WB_MATH_VERSION
+        assert finance.apply(db, action)['entries'] == 2
+        db.commit()
+        result = finance.report(db, 'one', fact.day, fact.day)
+        assert Decimal(result['known_net']) == 80 and result['unclassified'] == 0
+        assert db.scalar(select(func.count()).select_from(AutopilotFinanceEntry)) == 3
+        assert finance.apply(db, action)['entries'] == 2
+        assert db.scalar(select(func.count()).select_from(AutopilotFinanceEntry)) == 3
+
+
+def test_batch_readiness_preserves_single_offer_sources_and_bounded_query_count(engine):
+    from sqlalchemy import event
+    from apps.api.services.autopilot_readiness import load_page
+    at = now()
+    with Session(engine) as db:
+        sku, account, offer = db.get(SKU, 'sku'), db.get(Account, 'account'), db.get(Offer, 'offer')
+        settings = Settings()
+        individual = offer_state(db, 'one', sku, account, offer, settings, at)
+        page = load_page(db, 'one', [sku], [account], [settings], at)
+        assert offer_state(db, 'one', sku, account, offer, settings, at, page=page) == individual
+        # Tenant scoping also applies when the IDs happen to be known.
+        other = load_page(db, 'two', [sku], [account], [settings], at)
+        assert not other['offers'] and not other['facts'] and not other['economics']
+        for i in range(1, 30):
+            db.add(SKU(id=f'batch-{i}', tenant_id='one', code=f'B{i:03}', name='Batch', category='Food',
+                stock=0, price=1, cost=0, status='active'))
+        db.commit()
+        queries = []
+        def record(_conn, _cursor, statement, *_args):
+            if statement.lstrip().upper().startswith('SELECT'): queries.append(statement)
+        event.listen(engine, 'before_cursor_execute', record)
+        try:
+            first = report(db, 'one', limit=1)
+            small = len(queries); queries.clear()
+            whole = report(db, 'one', limit=100)
+            assert len(queries) == small <= 17
+            assert len(whole['items']) == 30 and len(first['items']) == 1
+        finally:
+            event.remove(engine, 'before_cursor_execute', record)

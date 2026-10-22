@@ -26,6 +26,18 @@ MANUAL = {
 }
 
 
+OWNERS={'owner':'head','role_coverage':'head','catalog':'product_manager','links':'marketplace_manager',
+        'calendar':'head','approvals':'head','norms':'head','freshness':'admin',
+        'process_raci':'head','business_thresholds':'finance','food_scope':'product_manager',
+        'golden_validation':'finance','training':'head','deployment_backup':'admin',
+        'data_governance':'head','external_inventory':'admin'}
+
+
+def with_owner(row):
+    role=row['key'][4:] if row['key'].startswith('uat_') else OWNERS.get(row['key'],'head')
+    return {**row,'owner_role':role,'next_step':row['description']}
+
+
 def utc(value):
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
@@ -94,9 +106,9 @@ def confirmation(row,key,instant,details=False):
 
 def report(db,tenant,demo,details=False):
     instant=utc(now())
-    computed=configuration(db,tenant)
+    computed=[with_owner(row) for row in configuration(db,tenant)]
     saved={row.key:row for row in db.scalars(select(OnboardingConfirmation).where(OnboardingConfirmation.tenant_id==tenant))}
-    manual=[confirmation(saved.get(key),key,instant,details) for key in MANUAL]
+    manual=[with_owner(confirmation(saved.get(key),key,instant,details)) for key in MANUAL]
     remaining=sum(row['state']!='ready' for row in computed)+sum(row['status']!='confirmed' for row in manual)
     return {'as_of':instant,'demo_session':demo,'configuration':computed,'confirmations':manual,
         'summary':{'configuration_ready':sum(row['state']=='ready' for row in computed),'configuration_total':len(computed),

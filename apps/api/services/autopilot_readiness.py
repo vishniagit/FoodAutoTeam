@@ -2,6 +2,7 @@
 from datetime import timedelta
 from decimal import Decimal, ROUND_CEILING
 from sqlalchemy import select, func
+from collections import defaultdict
 from ..models import SKU, now
 from ..workspace_models import ProductPolicy, Supplier, PurchaseOrder, Receipt
 from ..supplier_sku_models import SupplierSKUCondition
@@ -32,7 +33,68 @@ def minimum_price(economics, factor, margin):
     return (fixed / denominator).quantize(Decimal('.01'), rounding=ROUND_CEILING)
 
 
-def offer_state(db, tenant, sku, account, offer, settings, at=None):
+def load_page(db, tenant, skus, accounts, settings, at):
+    """Request-local facts only; SQL count is bounded by settings/providers.
+
+    The single-offer execution path still re-reads its source. Nothing from a
+    previous request or another tenant is reused to authorize an action.
+    """
+    ids, account_ids = [s.id for s in skus], [a.id for a in accounts]
+    page = {'offers': defaultdict(list), 'facts': defaultdict(list), 'streams': defaultdict(dict),
+            'jobs': defaultdict(list), 'economics': {}, 'thresholds': {}, 'food': {},
+            'supplier': {}, 'vendor': {}, 'incoming': defaultdict(int), 'lots': defaultdict(list), 'sold': {}}
+    if not ids or not account_ids:
+        return page
+    for offer in db.scalars(select(Offer).where(Offer.tenant_id == tenant,
+            Offer.sku_id.in_(ids), Offer.account_id.in_(account_ids))):
+        page['offers'][offer.sku_id, offer.account_id].append(offer)
+    for stream in db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.account_id.in_(account_ids))):
+        page['streams'][stream.account_id][stream.kind] = stream
+    day = business_day(at)
+    end = day-timedelta(days=1)
+    histories = {item.history_days for item in settings}
+    start = day-timedelta(days=max(histories))
+    for job in db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id.in_(account_ids),
+            Job.kind == 'sales', Job.status == 'done', Job.since <= end, Job.until >= start)):
+        page['jobs'][job.account_id].append(job)
+    for model, key in ((AutopilotEconomics, 'economics'), (ProductPolicy, 'thresholds'), (FoodSpecification, 'food')):
+        for row in db.scalars(select(model).where(model.tenant_id == tenant, model.sku_id.in_(ids))):
+            page[key][(row.sku_id, row.provider) if key == 'economics' else row.sku_id] = row
+    for condition in db.scalars(select(SupplierSKUCondition).where(SupplierSKUCondition.tenant_id == tenant,
+            SupplierSKUCondition.sku_id.in_(ids), SupplierSKUCondition.state == 'active', SupplierSKUCondition.assignment == 'primary')):
+        page['supplier'].setdefault(condition.sku_id, condition)
+    vendors = [row.supplier_id for row in page['supplier'].values()]
+    if vendors:
+        page['vendor'] = {r.id: r for r in db.scalars(select(Supplier).where(Supplier.tenant_id == tenant, Supplier.id.in_(vendors)))}
+    received = defaultdict(int)
+    for receipt, sku_id in db.execute(select(Receipt, PurchaseOrder.sku_id).join(PurchaseOrder,
+            (PurchaseOrder.id == Receipt.order_id) & (PurchaseOrder.tenant_id == Receipt.tenant_id)).where(
+            Receipt.tenant_id == tenant, PurchaseOrder.sku_id.in_(ids))):
+        received[receipt.order_id] += receipt.received
+        if receipt.remaining > 0:
+            page['lots'][sku_id].append(receipt)
+    for order in db.scalars(select(PurchaseOrder).where(PurchaseOrder.tenant_id == tenant,
+            PurchaseOrder.sku_id.in_(ids), PurchaseOrder.status.in_(('approved', 'ordered', 'in_transit')))):
+        page['incoming'][order.sku_id] += max(0, order.quantity-received[order.id])
+    # Join the offers on all scope fields; no unrelated seller facts are loaded.
+    offer_scope = (Offer.tenant_id == Fact.tenant_id) & (Offer.account_id == Fact.account_id) & (Offer.external_sku == Fact.external_sku)
+    base = (Fact.tenant_id == tenant, Offer.sku_id.in_(ids), Fact.account_id.in_(account_ids))
+    # An external offer is unique per account, so this join cannot multiply it.
+    for fact in db.scalars(select(Fact).join(Offer, offer_scope).where(*base, Fact.kind.in_(('stocks', 'prices')))):
+        page['facts'][fact.account_id, fact.external_sku].append(fact)
+    for provider in {account.provider for account in accounts}:
+        provider_ids = [a.id for a in accounts if a.provider == provider]
+        fulfilment = Fact.raw['warehouseType'].as_string().in_(('Склад WB', 'Склад ВБ')) if provider == 'wb' else func.lower(Fact.raw['posting']['delivery_schema'].as_string()) == 'fbo'
+        for history in histories:
+            for account_id, external, sold in db.execute(select(Fact.account_id, Fact.external_sku,
+                    func.sum(Fact.quantity)).join(Offer, offer_scope).where(*base,
+                    Fact.account_id.in_(provider_ids), Fact.kind == 'sales', Fact.category == 'sale',
+                    Fact.day >= day-timedelta(days=history), Fact.day <= end, fulfilment).group_by(Fact.account_id, Fact.external_sku)):
+                page['sold'][history, account_id, external] = sold
+    return page
+
+
+def offer_state(db, tenant, sku, account, offer, settings, at=None, *, page=None):
     at = at or now()
     day = business_day(at)
     start, end = day - timedelta(days=settings.history_days), day - timedelta(days=1)
@@ -41,16 +103,16 @@ def offer_state(db, tenant, sku, account, offer, settings, at=None):
         reasons.append('sku_not_active')
     if not offer or not offer.confirmed_by or not offer.unit_factor or not offer.packaging:
         reasons.append('mapping_unconfirmed')
-    streams = {r.kind: r for r in db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.account_id == account.id))}
+    streams = page['streams'][account.id] if page is not None else {r.kind: r for r in db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.account_id == account.id))}
     for kind, minutes in (('stocks', settings.fresh_minutes), ('prices', settings.fresh_minutes), ('catalog', 1440)):
         stream = streams.get(kind)
         if not stream or not stream.last_success_at or instant(stream.last_success_at) < instant(at) - timedelta(minutes=minutes):
             reasons.append(kind + '_stale')
-    jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id == account.id,
+    jobs = [j for j in page['jobs'][account.id] if j.since <= end and j.until >= start] if page is not None else list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id == account.id,
         Job.kind == 'sales', Job.status == 'done', Job.since <= end, Job.until >= start)))
     if not coverage(jobs, start, end):
         reasons.append('sales_history_incomplete')
-    economics = db.scalar(select(AutopilotEconomics).where(AutopilotEconomics.tenant_id == tenant,
+    economics = page['economics'].get((sku.id, account.provider)) if page is not None else db.scalar(select(AutopilotEconomics).where(AutopilotEconomics.tenant_id == tenant,
         AutopilotEconomics.sku_id == sku.id, AutopilotEconomics.provider == account.provider))
     economics = economics_data(economics)
     economic_reasons = []
@@ -58,12 +120,12 @@ def offer_state(db, tenant, sku, account, offer, settings, at=None):
         economic_reasons.append('economics_unconfirmed')
     elif not economics['valid_from'] <= str(day) <= economics['valid_until']:
         economic_reasons.append('economics_expired')
-    thresholds = db.scalar(select(ProductPolicy).where(ProductPolicy.tenant_id == tenant, ProductPolicy.sku_id == sku.id))
-    food = db.scalar(select(FoodSpecification).where(FoodSpecification.tenant_id == tenant, FoodSpecification.sku_id == sku.id))
+    thresholds = page['thresholds'].get(sku.id) if page is not None else db.scalar(select(ProductPolicy).where(ProductPolicy.tenant_id == tenant, ProductPolicy.sku_id == sku.id))
+    food = page['food'].get(sku.id) if page is not None else db.scalar(select(FoodSpecification).where(FoodSpecification.tenant_id == tenant, FoodSpecification.sku_id == sku.id))
     shelf_days = min(thresholds.shelf_life_days, food.shelf_life_days) if thresholds and food and food.shelf_life_days else None
     factor = offer.unit_factor if offer and offer.unit_factor else None
     external = offer.external_sku if offer else ''
-    facts = list(db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.account_id == account.id,
+    facts = page['facts'][account.id, external] if page is not None and offer else list(db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.account_id == account.id,
         Fact.external_sku == external, Fact.kind.in_(('stocks', 'prices'))))) if offer else []
     price_facts = [f for f in facts if f.kind == 'prices' and f.amount is not None]
     price_fact = max(price_facts, key=lambda f: instant(f.updated_at)) if price_facts else None
@@ -82,23 +144,28 @@ def offer_state(db, tenant, sku, account, offer, settings, at=None):
         if 'prices_stale' not in reasons:
             reasons.append('prices_stale')
     fulfilment = Fact.raw['warehouseType'].as_string().in_(('Склад WB', 'Склад ВБ')) if account.provider == 'wb' else func.lower(Fact.raw['posting']['delivery_schema'].as_string()) == 'fbo'
-    sold = db.scalar(select(func.coalesce(func.sum(Fact.quantity), 0)).where(Fact.tenant_id == tenant,
+    sold = page['sold'].get((settings.history_days, account.id, external), 0) if page is not None and offer else db.scalar(select(func.coalesce(func.sum(Fact.quantity), 0)).where(Fact.tenant_id == tenant,
         Fact.account_id == account.id, Fact.external_sku == external, Fact.kind == 'sales', Fact.category == 'sale',
         Fact.day >= start, Fact.day <= end, fulfilment)) if offer else 0
     daily = Decimal(sold or 0) / settings.history_days
-    supplier = db.scalar(select(SupplierSKUCondition).where(SupplierSKUCondition.tenant_id == tenant,
+    supplier = page['supplier'].get(sku.id) if page is not None else db.scalar(select(SupplierSKUCondition).where(SupplierSKUCondition.tenant_id == tenant,
         SupplierSKUCondition.sku_id == sku.id, SupplierSKUCondition.state == 'active', SupplierSKUCondition.assignment == 'primary'))
-    vendor = db.scalar(select(Supplier).where(Supplier.tenant_id == tenant, Supplier.id == supplier.supplier_id)) if supplier else None
+    vendor = page['vendor'].get(supplier.supplier_id) if page is not None and supplier else db.scalar(select(Supplier).where(Supplier.tenant_id == tenant, Supplier.id == supplier.supplier_id)) if supplier else None
     supplier_valid = bool(supplier and vendor and vendor.status not in ('blocked', 'found') and
         supplier.sku_version == sku.version and supplier.supplier_version == vendor.version and
         supplier.effective_on <= day and supplier.lead_days is not None and supplier.moq and supplier.pack_units)
-    incoming = 0
-    for order in db.scalars(select(PurchaseOrder).where(PurchaseOrder.tenant_id == tenant,
-        PurchaseOrder.sku_id == sku.id, PurchaseOrder.status.in_(('approved', 'ordered', 'in_transit')))):
-        received = db.scalar(select(func.coalesce(func.sum(Receipt.received), 0)).where(Receipt.tenant_id == tenant, Receipt.order_id == order.id))
-        incoming += max(0, order.quantity - received)
-    from .inventory import stock_summary
-    own_stock = stock_summary(db, tenant, sku, today=day)
+    if page is None:
+        incoming = 0
+        for order in db.scalars(select(PurchaseOrder).where(PurchaseOrder.tenant_id == tenant,
+            PurchaseOrder.sku_id == sku.id, PurchaseOrder.status.in_(('approved', 'ordered', 'in_transit')))):
+            received = db.scalar(select(func.coalesce(func.sum(Receipt.received), 0)).where(Receipt.tenant_id == tenant, Receipt.order_id == order.id))
+            incoming += max(0, order.quantity - received)
+        from .inventory import stock_summary
+        own_stock = stock_summary(db, tenant, sku, today=day)
+    else:
+        incoming = page['incoming'][sku.id]
+        from .inventory import summarize_lots
+        own_stock = summarize_lots(sku, page['lots'][sku.id], day)
     minimum = minimum_price(economics, factor, max(settings.min_margin_pct, thresholds.min_margin_pct) if thresholds else settings.min_margin_pct) if economics and factor and not economic_reasons else None
     price_reasons = reasons + economic_reasons
     if thresholds is None:
@@ -148,15 +215,17 @@ def report(db, tenant, offset=0, limit=25, provider=None):
     items = []
     policies = {(p.kind, p.provider): Settings.model_validate(p.settings) for p in db.scalars(select(AutopilotPolicy)
         .where(AutopilotPolicy.tenant_id == tenant, AutopilotPolicy.kind.in_(('price', 'purchase'))))}
+    at = now()
+    page = load_page(db, tenant, skus, accounts, [Settings(), *policies.values()], at)
     for sku in skus:
         for account in accounts:
-            offers = list(db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.account_id == account.id, Offer.sku_id == sku.id)))
+            offers = page['offers'][sku.id, account.id]
             for offer in offers or [None]:
                 price_settings = policies.get(('price', account.provider), Settings())
                 supply_settings = policies.get(('purchase', account.provider), Settings())
-                row = offer_state(db, tenant, sku, account, offer, price_settings)
+                row = offer_state(db, tenant, sku, account, offer, price_settings, at, page=page)
                 if supply_settings != price_settings:
-                    row['supply_reasons'] = offer_state(db, tenant, sku, account, offer, supply_settings)['supply_reasons']
+                    row['supply_reasons'] = offer_state(db, tenant, sku, account, offer, supply_settings, at, page=page)['supply_reasons']
                 row.pop('snapshot')
                 items.append(row)
         if not accounts:

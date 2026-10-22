@@ -142,7 +142,7 @@ def run_cli(executable,args,env):
     return result.stdout
 
 def cli_environment(password):
-    env={key:os.environ[key] for key in ('SystemRoot','WINDIR','TEMP','TMP','PATH') if key in os.environ}
+    env={key:os.environ[key] for key in ('SystemRoot','WINDIR','TEMP','TMP','PATH','LD_LIBRARY_PATH') if key in os.environ}
     env.update(PGPASSWORD=password,PGCONNECT_TIMEOUT='5',PGCLIENTENCODING='UTF8')
     return env
 
@@ -288,7 +288,9 @@ def verify_guards(engine):
 
 def execute_check(raw_url,bin_path):
     url=test_url(raw_url)
-    bin_path=Path(bin_path).resolve();dump_exe=bin_path/'pg_dump.exe';restore_exe=bin_path/'pg_restore.exe'
+    bin_path=Path(bin_path).resolve()
+    suffix='.exe' if os.name=='nt' else ''
+    dump_exe=bin_path/('pg_dump'+suffix);restore_exe=bin_path/('pg_restore'+suffix)
     if not dump_exe.is_file() or not restore_exe.is_file():raise ValueError('Official PostgreSQL pg_dump/pg_restore binaries are required')
     run_id=uuid4().hex;source='backup_source_'+run_id;destination='backup_restore_'+run_id
     artifacts=ROOT/'artifacts/backups';artifacts.mkdir(parents=True,exist_ok=True)
@@ -301,7 +303,7 @@ def execute_check(raw_url,bin_path):
     try:
         env=cli_environment(url.password)
         version=run_cli(dump_exe,['--version'],env).strip()
-        if not re.fullmatch(r'pg_dump \(PostgreSQL\) [0-9.]+',version):raise RuntimeError('Unexpected PostgreSQL binary version')
+        if not re.fullmatch(r'pg_dump \(PostgreSQL\) [0-9.]+(?: \([A-Za-z0-9.+~:_ -]+\))?',version):raise RuntimeError('Unexpected PostgreSQL binary version')
         with admin.connect() as conn:
             report['server_version']=conn.scalar(text('SHOW server_version'));report['dump_version']=version
             for name in (source,destination):

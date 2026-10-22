@@ -8,7 +8,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
+from ..services.wb_finance_import import Manifest as WbImportManifest
 from sqlalchemy import select
 from ..models import SKU
 from ..security import db_session, require, permissions
@@ -201,3 +202,60 @@ def finance_payouts(user=Depends(require("finance.read")), db=Depends(db_session
     from ..services import payouts_v2
 
     return payouts_v2.overview(db, user)
+
+
+class WbImportRequest(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    manifest: WbImportManifest
+    filename: str = Field(min_length=1, max_length=200)
+    content: str = Field(min_length=1, max_length=14*1024*1024)
+    preview_hash: str | None = Field(default=None, pattern=r'^[0-9a-f]{64}$')
+
+
+def wb_import_file(body):
+    import base64
+    try: return base64.b64decode(body.content, validate=True)
+    except ValueError: raise HTTPException(422, 'Повреждён файл.') from None
+
+
+@router.post('/finance/wb/import/preview')
+def wb_import_preview(body: WbImportRequest, response: Response, user=Depends(require('finance.write')), db=Depends(db_session)):
+    from ..services import wb_finance_import
+    response.headers['Cache-Control']='no-store'
+    _, preview=wb_finance_import.validate(db,user,body.manifest,wb_import_file(body),body.filename)
+    return preview
+
+
+@router.post('/finance/wb/import')
+def wb_import_apply(body: WbImportRequest, user=Depends(require('finance.write')), db=Depends(db_session)):
+    from ..services import wb_finance_import
+    if not body.preview_hash: raise HTTPException(422,'Сначала проверьте файл и контрольные суммы.')
+    result=wb_finance_import.apply(db,user,body.manifest,wb_import_file(body),body.filename,body.preview_hash)
+    db.commit()
+    return result
+
+
+@router.get('/finance/wb/import/source/{job_id}')
+def wb_import_source(job_id: str, user=Depends(require('finance.read')), db=Depends(db_session)):
+    from urllib.parse import quote
+    from ..marketplace_work_models import MarketplaceAccount, MarketplaceJob
+    from ..attachment_models import Attachment
+    job=db.scalar(select(MarketplaceJob).join(MarketplaceAccount,
+        (MarketplaceAccount.id==MarketplaceJob.account_id)&(MarketplaceAccount.tenant_id==MarketplaceJob.tenant_id)).where(
+        MarketplaceJob.tenant_id==user['tenant_id'],MarketplaceJob.id==job_id,MarketplaceJob.kind=='finance',
+        MarketplaceAccount.provider=='wb'))
+    imported=(job.result or {}).get('cabinet_import') if job else None
+    attachment=db.scalar(select(Attachment).where(Attachment.tenant_id==user['tenant_id'],
+        Attachment.object_type=='wb_finance_report',Attachment.object_id==job_id,
+        Attachment.id==imported.get('source_file_id'))) if imported else None
+    if attachment is None: raise HTTPException(404,'Исходный файл отчёта не найден.')
+    return Response(content=attachment.data,media_type=attachment.mime_type,headers={
+        'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',
+        'Content-Disposition':"attachment; filename*=UTF-8''"+quote(attachment.file_name,safe='')})
+
+
+@router.get('/finance/wb/import/template')
+def wb_import_template(user=Depends(require('finance.read'))):
+    from ..services.wb_finance_import import REQUIRED
+    return Response(content='\ufeff'+';'.join(REQUIRED)+'\n',media_type='text/csv; charset=utf-8',headers={
+        'Cache-Control':'private, no-store','Content-Disposition':'attachment; filename="wb-report-columns.csv"'})

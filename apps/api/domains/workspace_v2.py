@@ -1107,7 +1107,8 @@ def settings_roles(user=Depends(require('team.write')),db=Depends(db_session)):
     roles=[{'role':code,'name':name,'people':sum(1 for e in people if code in (e.roles or [])),
             'areas':{key:'write' if key+'.write' in PERMISSIONS[code] else 'read' if key+'.read' in PERMISSIONS[code] else None for key,_ in ACCESS_AREAS},
             'approves':'tasks.approve' in PERMISSIONS[code] or 'approvals.decide' in PERMISSIONS[code]} for code,name in ROLES.items()]
-    return {'areas':[{'key':k,'name':n} for k,n in ACCESS_AREAS],'roles':roles}
+    from ..services.access_readiness import overview as access_setup
+    return {'areas':[{'key':k,'name':n} for k,n in ACCESS_AREAS],'roles':roles, 'authentication':access_setup()}
 
 @router.get('/sales/clients')
 def sales_clients(user=Depends(require('crm.read')),db=Depends(db_session)):
@@ -1149,3 +1150,9 @@ def team_roles(user=Depends(require('team.read')),db=Depends(db_session)):
 
 # Financial routes retain the parent prefix, tags and public operation IDs.
 router.include_router(workspace_finance_router)
+
+
+@router.get('/settings/preparation')
+def deployment_preparation(user=Depends(require('automation.write'))):
+    from ..services.deployment_preparation import overview
+    return overview(user)

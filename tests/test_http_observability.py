@@ -4,6 +4,7 @@ import pytest
 from starlette.requests import Request
 from apps.api.services import http_observability as observed
 from apps.api.services.request_metrics import RequestMetrics
+from test_api import client
 
 
 def request(collector,tenant='one',route='/catalog/{id}',path='/catalog/private-client',query=b'access_token=SECRET',method='GET'):
@@ -58,3 +59,14 @@ def test_invalid_duration_does_not_create_metrics_or_log(monkeypatch,caplog,dura
     capture(monkeypatch,caplog);collector=RequestMetrics()
     observed.observe_http(request(collector),200,duration)
     assert not caplog.records and collector.snapshot('one')['no_data']
+
+
+
+def test_nested_v2_router_logs_registered_effective_template(client,monkeypatch,caplog):
+    from test_api import login
+    capture(monkeypatch,caplog)
+    login(client)
+    assert client.get('/v2/settings/roles').status_code==200
+    events=[json.loads(record.message) for record in caplog.records if record.message.startswith('{')]
+    assert events[-1]['route_template']=='/v2/settings/roles'
+    assert events[-1]['route_template']!='unclassified'

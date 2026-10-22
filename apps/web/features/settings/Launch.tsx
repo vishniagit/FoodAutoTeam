@@ -10,15 +10,16 @@ import {useSession} from '../workspace/AppShell';
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
-type Setting={key:string;title:string;description:string;state:'ready'|'missing'|'incomplete';counts:Record<string,number|string[]>};
-type Check={key:string;title:string;description:string;status:'pending'|'confirmed'|'rejected'|'expired';version:number;observed_on:string|null;expires_on:string|null;source_note?:string;evidence_note?:string};
+type Owner={owner_role?:string;next_step?:string};
+type Setting=Owner&{key:string;title:string;description:string;state:'ready'|'missing'|'incomplete';counts:Record<string,number|string[]>};
+type Check=Owner&{key:string;title:string;description:string;status:'pending'|'confirmed'|'rejected'|'expired';version:number;observed_on:string|null;expires_on:string|null;source_note?:string;evidence_note?:string};
 type Report={demo_session:boolean;configuration:Setting[];confirmations:Check[];summary:{configuration_ready:number;configuration_total:number;human_confirmed:number;human_total:number;remaining:number}};
 const STATE:Record<Setting['state'],[string,'success'|'error'|'warning']>={ready:['Готово','success'],missing:['Не задано','error'],incomplete:['Не полностью','warning']};
 const STATUS:Record<Check['status'],[string,'success'|'error'|'warning'|'neutral']>={confirmed:['Подтверждено','success'],pending:['Не проверено','neutral'],rejected:['Не принято','error'],expired:['Подтверждение истекло','warning']};
 const WHERE:Record<string,[string,string]>={owner:['/team/people','Сотрудники'],role_coverage:['/team/people','Сотрудники'],catalog:['/products/fill','Дозаполнить товары'],links:['/products/quality','Связи товаров'],
  calendar:['/settings/calendar','Рабочий календарь'],approvals:['/tasks/approvals','Согласования'],norms:['/team/workload','Нагрузка'],freshness:['/settings/integrations','Подключения'],
  process_raci:['/team/processes','Процессы'],business_thresholds:['/sales/prices','Цены'],food_scope:['/products/specs','Пищевая информация'],golden_validation:['/finance','Финансы'],
- training:['/team/knowledge','База знаний'],data_governance:['/settings/access','Доступы'],external_inventory:['/settings/integrations','Подключения']};
+ deployment_backup:['/settings/system','Проверить восстановление'],training:['/team/knowledge','База знаний'],data_governance:['/settings/access','Доступы'],external_inventory:['/settings/integrations','Подключения']};
 const roles=(x:number|string[]|undefined)=>Array.isArray(x)?x.map(r=>roleNames[r]??r).join(', '):'';
 /** What a setting check found, in words. */
 export function facts(s:Pick<Setting,'key'|'counts'>){const c=s.counts,n=(k:string)=>Number(c[k]??0);
@@ -48,11 +49,11 @@ export function Launch(){const user=useSession(),client=useQueryClient();const [
   <section className="fat-panel"><h2>Настройки</h2><p className="fat-muted">Система проверяет это сама по сохранённым данным.</p>
    <ul className={list.list}>{[...d.configuration].sort((a,b)=>Number(a.state==='ready')-Number(b.state==='ready')).map(x=>{const [label,tone]=STATE[x.state];return <li key={x.key} className={list.item}><div className={list.body}>
     <div className={list.head}><strong>{x.title}</strong><Badge tone={tone}>{label}</Badge></div><small className={list.meta}><span>{facts(x)}</span></small></div>
-    <div className={list.actions}>{x.state!=='ready'&&link(x.key)}</div></li>;})}</ul></section>
+    <p className={list.next}>Следующий шаг: {x.next_step??x.description} Роль ответственного: {roleNames[x.owner_role??'head']??x.owner_role}.</p><div className={list.actions}>{x.state!=='ready'&&link(x.key)}</div></li>;})}</ul></section>
   <section className="fat-panel"><h2>Проверки командой</h2><p className="fat-muted">Это система проверить не может: руководитель отмечает, кто проверил, что получилось и до какого числа это верно.</p>
    <ul className={list.list}>{[...d.confirmations].sort((a,b)=>Number(a.status==='confirmed')-Number(b.status==='confirmed')).map(x=>{const [label,tone]=STATUS[x.status];return <li key={x.key} className={list.item}><div className={list.body}>
     <div className={list.head}><strong>{x.title}</strong><Badge tone={tone}>{label}</Badge></div>
-    <small className={list.meta}><span>{x.description}</span>{x.observed_on&&<span>проверено {day(x.observed_on)}</span>}{x.expires_on&&<span>действует до {day(x.expires_on)}</span>}</small>
+    <small className={list.meta}><span>{x.description}</span><span>Роль ответственного: {roleNames[x.owner_role??'head']??x.owner_role}</span>{x.observed_on&&<span>проверено {day(x.observed_on)}</span>}{x.expires_on&&<span>действует до {day(x.expires_on)}</span>}</small>
     {x.evidence_note&&<p className={list.next}>{x.evidence_note}{x.source_note?` · ${x.source_note}`:''}</p>}</div>
     <div className={list.actions}>{link(x.key)}{write&&<Button variant={x.status==='confirmed'?'secondary':'primary'} onClick={()=>setAsk(x)}>Отметить</Button>}</div></li>;})}</ul></section>
   <Dialog open={!!ask} onOpenChange={o=>{if(!o)setAsk(null);}} title={ask?.title??''}>{ask&&<CheckForm x={ask} done={()=>{setAsk(null);void client.invalidateQueries({queryKey:['onboarding']});}}/>}</Dialog>

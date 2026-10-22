@@ -126,7 +126,7 @@ def test_arbitrary_targets_and_unknown_ownership_never_create_engine(url,name,ow
 
 def test_report_records_cleanup_attempts_and_failure_even_if_restore_verified(monkeypatch,tmp_path,capsys):
     bin_path=tmp_path/'bin';bin_path.mkdir()
-    for name in ('pg_dump.exe','pg_restore.exe'):(bin_path/name).write_bytes(b'fake')
+    for name in (('pg_dump.exe','pg_restore.exe') if check.os.name=='nt' else ('pg_dump','pg_restore')):(bin_path/name).write_bytes(b'fake')
     monkeypatch.setattr(check,'ROOT',tmp_path)
     oids={};engines=[]
     class Admin(Connection):

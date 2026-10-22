@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import {AccessSetup,type AccessSetupData} from './AccessSetup';
 import {useState,type CSSProperties} from 'react';
 import {Users,ShieldCheck,UserRoundCheck,LayoutGrid,Table2} from 'lucide-react';
 import {MetricTiles} from '../../ui/OverviewTiles';
@@ -10,7 +11,7 @@ import {api} from '../../lib/api';
 import {EntityHeader,Tabs,ErrorState,Skeleton,Badge} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
-type Data={areas:{key:string;name:string}[];roles:{role:string;name:string;people:number;areas:Record<string,'read'|'write'|null>;approves:boolean}[]};
+type Data={authentication?:AccessSetupData;areas:{key:string;name:string}[];roles:{role:string;name:string;people:number;areas:Record<string,'read'|'write'|null>;approves:boolean}[]};
 const MARK={write:'меняет',read:'видит'} as const;
 export function Access(){const user=useSession(),path=usePathname();const [layout,setLayout]=useState<'tiles'|'table'>('tiles');
  const query=useQuery({queryKey:['settings-roles'],queryFn:()=>api<Data>('/v2/settings/roles')});
@@ -21,6 +22,7 @@ export function Access(){const user=useSession(),path=usePathname();const [layou
  const d=query.data;
  return <div className={styles.workspace}>{header}<Tabs active={path} items={tabs}/>
  <p className="fat-notice">Права закреплены за ролями: сотрудник получает права всех своих ролей. Роли сотрудникам назначаются в разделе «Команда → Сотрудники».</p>
+ {d.authentication&&<AccessSetup data={d.authentication}/>}
  <MetricTiles items={[{label:'Рабочих ролей',value:d.roles.length,icon:Users,featured:true},{label:'Назначены сотрудникам',value:d.roles.filter(r=>r.people>0).length,icon:UserRoundCheck,tone:'blue',note:'Роли с назначенными сотрудниками'},{label:'Могут согласовывать',value:d.roles.filter(r=>r.approves).length,icon:ShieldCheck,tone:'mint',note:'Согласование задач и заявок'}]}/>
  <div className={styles.toolbar}><h2>Права по ролям</h2><div className={styles.view} role="group" aria-label="Вид прав доступа"><button className="fat-control" type="button" aria-pressed={layout==='tiles'} onClick={()=>setLayout('tiles')}><LayoutGrid size={16} aria-hidden="true"/>Карточки</button><button className="fat-control" type="button" aria-pressed={layout==='table'} onClick={()=>setLayout('table')}><Table2 size={16} aria-hidden="true"/>Матрица</button></div></div>
  {layout==='tiles'?<section className={`${styles.grid} ${styles.compactGrid}`} aria-label="Права по ролям">{d.roles.map((r,index)=><article data-ui="record-card" className={styles.card} key={r.role} data-tone={r.approves?'violet':'blue'} style={{'--tile-delay':`${Math.min(index,8)*45}ms`} as CSSProperties}><div className={styles.cardHead}><span className={styles.icon}><ShieldCheck size={22} aria-hidden="true"/></span><Badge tone={r.people?'success':'neutral'}>{r.people?`Сотрудников: ${r.people}`:'Никому не назначена'}</Badge></div><h3>{r.name}</h3><div className={styles.facts}>{d.areas.map(area=><div key={area.key}><span>{area.name}</span><Badge tone={r.areas[area.key]==='write'?'success':'neutral'}>{r.areas[area.key]?MARK[r.areas[area.key]!]: 'Нет доступа'}</Badge></div>)}</div><div className={styles.cardFooter}><small>{r.approves?'Согласует задачи и заявки':'Не согласует задачи и заявки'}</small></div></article>)}</section>:<section className="fat-panel fat-flush"><div className="fat-table-wrap fat-borderless" style={{borderTop:0}} tabIndex={0} role="region" aria-label="Права ролей по разделам"><table className="fat-table fat-access"><thead><tr><th>Раздел</th>{d.roles.map(r=><th key={r.role} className="fat-num">{r.name}<small>{r.people?`сотрудников: ${r.people}`:'никого'}</small></th>)}</tr></thead>

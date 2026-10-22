@@ -26,9 +26,34 @@ def source_status(db, tenant):
     # ads; the WB-only funnel) can never load and is not shown as pending.
     from ..connectors.marketplace_work import CONTRACTS
     rows = db.execute(select(Stream,Account).join(Account,and_(Account.id == Stream.account_id,Account.tenant_id == Stream.tenant_id)).where(Stream.tenant_id == tenant).order_by(Account.provider,Stream.kind)).all()
-    return [{'id':s.id,'provider':a.provider,'account':a.label,'kind':s.kind,'enabled':s.enabled,'last_success_at':s.last_success_at,
-             # A stream switched off (e.g. paused by the owner) is neither a load nor an error.
-             'status':'off' if not s.enabled else 'error' if s.error else 'ready' if s.last_success_at else 'pending','has_error':bool(s.error)} for s,a in rows if (a.provider,s.kind) in CONTRACTS]
+    from .marketplace_work import instant, ACTIVE
+    at = now()
+    latest = {}
+    ranked = select(Job.id, func.row_number().over(partition_by=Job.stream_id,
+        order_by=(Job.created_at.desc(), Job.id.desc())).label('position')).where(
+        Job.tenant_id == tenant, Job.stream_id.in_([stream.id for stream, _ in rows])).subquery()
+    for job in db.scalars(select(Job).join(ranked, ranked.c.id == Job.id).where(
+            Job.tenant_id == tenant, ranked.c.position == 1)):
+        latest[job.stream_id] = job
+    result = []
+    for stream, account in rows:
+        if (account.provider, stream.kind) not in CONTRACTS:
+            continue
+        job = latest.get(stream.id)
+        retry = instant(job.next_attempt_at) if job and job.status in ACTIVE else None
+        message=(job.error if job else stream.error) or ''
+        quota=message.startswith('Площадка ограничила')
+        waiting = bool(stream.enabled and retry and retry > at and (quota or not message))
+        denied = bool((job.error if job else stream.error) and any(key in (job.error if job else stream.error).lower() for key in ('доступ', 'ключ', '401', '403')))
+        status = 'off' if not stream.enabled else 'waiting' if waiting else 'denied' if denied else 'error' if stream.error else 'ready' if stream.last_success_at else 'pending'
+        result.append({'id':stream.id, 'provider':account.provider, 'account':account.label, 'kind':stream.kind,
+            'enabled':stream.enabled, 'last_success_at':stream.last_success_at, 'status':status,
+            'has_error':bool(stream.error), 'status_detail':None if waiting else message or None, 'next_attempt_at':retry, 'error':job.error if job else stream.error,
+            'owner_role':'admin', 'action_href':'/tools/marketplace-sources',
+            'next_step':'Проверьте доступ ключа и возможности кабинета.' if denied else 'Включите поток после проверки доступа.' if not stream.enabled else
+                'Дождитесь запланированного времени; прогресс не сбрасывается.' if waiting else 'Откройте подробности загрузки.' if stream.error else None})
+    return result
+
 
 
 def metrics(db, tenant, ids, since, until):

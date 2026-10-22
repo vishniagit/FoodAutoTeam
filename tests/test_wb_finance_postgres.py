@@ -30,3 +30,45 @@ def test_saved_postgres_pages_never_bypass_the_completed_job_gate(pg_signals):
         result=overview(db,{'tenant_id':'one'},since=DAY,until=DAY)
         assert not result['ready'] and result['total'] is None and result['products']==[]
         assert result['source']['loaded_rows']==1 and result['reports']==[]
+
+
+
+def test_cabinet_import_transaction_idempotence_and_report_coverage_on_postgres(pg_signals):
+    import json
+    from sqlalchemy import select,func
+    from apps.api.services.wb_finance_math import MONEY_FIELDS
+    from apps.api.services.wb_finance_import import Manifest,validate,apply
+    with Session(pg_signals) as db:
+        db.add(Account(id='cabinet',tenant_id='one',provider='wb',account_key='cabinet',label='Cabinet',secret_ref='none'));db.commit()
+        raw={**{key:'0' for key in (*MONEY_FIELDS,'installmentCofinancingAmount','paymentSchedule')},**row()}
+        manifest=Manifest(account_id='cabinet',report_id='101',since=DAY,until=DAY,currency='RUB',report_type=1,
+            expected_rows=1,expected_payout='700',source_ref='Synthetic cabinet PostgreSQL',full_report_confirmed=True)
+        user={'id':'head','tenant_id':'one','roles':['head']};content=json.dumps([raw]).encode()
+        _,preview=validate(db,user,manifest,content,'cabinet.json')
+        assert not apply(db,user,manifest,content,'cabinet.json',preview['preview_hash'])['duplicate'];db.commit()
+        assert apply(db,user,manifest,content,'cabinet.json',preview['preview_hash'])['duplicate'];db.commit()
+        assert db.scalar(select(func.count()).select_from(Fact).where(Fact.kind=='finance'))==1
+        assert overview(db,user,report='cabinet:101')['total']['payout']=='700.00'
+        assert not overview(db,user,since=DAY,until=DAY)['ready']
+
+
+def test_readiness_batch_matches_individual_postgres_json_sales(pg_signals):
+    from datetime import timedelta
+    from sqlalchemy import select
+    from apps.api.models import SKU,now
+    from apps.api.marketplace_work_models import MarketplaceOffer as Offer
+    from apps.api.autopilot_schemas import Settings
+    from apps.api.services.autopilot_readiness import load_page,offer_state
+    with Session(pg_signals) as db:
+        prepare(db,'done')
+        account=db.get(Account,'wb-one');sku=db.get(SKU,'one')
+        offer=Offer(tenant_id='one',account_id=account.id,external_sku='123',sku_id=sku.id,
+            unit_factor=3,packaging='pack',confirmed_by='head');db.add(offer)
+        for number,warehouse,qty in ((1,'Склад WB',5),(2,'Склад продавца',100)):
+            db.add(Fact(tenant_id='one',account_id=account.id,job_id='synthetic',kind='sales',source_id=str(number),
+                external_sku='123',day=now().date()-timedelta(days=1),category='sale',quantity=qty,raw={'warehouseType':warehouse},payload_hash=str(number)*64))
+        db.commit();at=now();settings=Settings()
+        expected=offer_state(db,'one',sku,account,offer,settings,at)
+        page=load_page(db,'one',[sku],[account],[settings],at)
+        assert offer_state(db,'one',sku,account,offer,settings,at,page=page)==expected
+        assert expected['snapshot']['sales']['units']==5

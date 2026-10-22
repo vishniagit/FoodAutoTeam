@@ -91,7 +91,7 @@ def context(db, user, since=None, until=None, report=None, currency='RUB', accou
             kind = int(kind) if kind is not None else 0
         except (TypeError, ValueError):
             invalid_headers += count; continue
-        if not coverage([j for j in done if j.account_id == account], begin, finish): continue
+        if not coverage([j for j in done if j.account_id == account], begin, finish, allow_report_only=True): continue
         key = account+':'+identity
         head = {'key': key, 'id': identity, 'account_id': account, 'account': accounts[account].label,
                 'since': str(begin), 'until': str(finish), 'currency': denomination.upper(), 'type': kind, 'rows': count}
@@ -106,13 +106,23 @@ def context(db, user, since=None, until=None, report=None, currency='RUB', accou
     streams = list(db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.account_id.in_(accounts or ['']), Stream.kind == 'finance')))
     current = next((job for job in jobs if job.account_id in accounts and job.status in ('queued', 'retry', 'running')), None)
     latest = current or next((job for job in jobs if job.account_id in accounts), None)
+    imported = None
+    if report:
+        fact_jobs = set(db.scalars(select(Fact.job_id).where(Fact.tenant_id == tenant, Fact.kind == 'finance',
+            Fact.account_id.in_(accounts), Fact.raw['reportId'].as_string() == chosen['id'])))
+        if len(fact_jobs) == 1:
+            imported = next((job for job in done if job.id in fact_jobs and
+                (job.result or {}).get('coverage_scope') == 'report_only'), None)
+            if imported:
+                latest, current = imported, None
     saved = db.scalar(select(func.sum(func.json_array_length(Page.payload))).where(Page.tenant_id == tenant, Page.job_id == latest.id)) if latest else 0
     source = {'enabled': bool(streams) and all(s.enabled for s in streams),
-              'updated_at': max((instant(s.last_success_at) for s in streams if s.last_success_at), default=None),
+              'updated_at': instant(imported.updated_at) if imported else max((instant(s.last_success_at) for s in streams if s.last_success_at), default=None),
+              'origin': 'cabinet' if imported else 'api',
               'status': latest.status if latest else 'not_started', 'pages': latest.pages if latest else 0,
               'loaded_rows': saved or 0, 'next_attempt_at': instant(current.next_attempt_at) if current else None,
-              'error': current.error if current else next((s.error for s in streams if s.error), None)}
-    ready = bool(accounts) and end <= closed and all(coverage([job for job in done if job.account_id == key], start, end) for key in accounts)
+              'error': None if imported else current.error if current else next((s.error for s in streams if s.error), None)}
+    ready = bool(accounts) and end <= closed and all(coverage([job for job in done if job.account_id == key], start, end, allow_report_only=bool(report)) for key in accounts)
     available = sorted((h for h in headers.values() if h['account_id'] in accounts and h['currency'] == currency and start <= date.fromisoformat(h['since']) and date.fromisoformat(h['until']) <= end), key=lambda h:(h['until'], h['id']), reverse=True)
     result = {'connected': bool(accounts), 'ready': ready and not invalid_headers, 'since': str(start), 'until': str(end),
               'currency': currency, 'selected_report': report, 'source': source,

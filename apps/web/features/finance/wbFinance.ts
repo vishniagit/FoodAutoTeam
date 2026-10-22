@@ -2,7 +2,7 @@ export type WbSummary={revenue:string;sales_amount:string;returns_amount:string;
 export type WbProduct=WbSummary&{key:string;id:string|null;code:string;name:string;photo_url:string|null;linked:boolean};
 export type WbReport={key:string;id:string;account_id:string;account:string;since:string;until:string;currency:string;type:number;rows:number;total?:WbSummary};
 export type WbOverview={connected:boolean;ready:boolean;since:string;until:string;currency:string;selected_report:string|null;
- source:{enabled:boolean;updated_at:string|null;status:string;pages:number;loaded_rows:number;next_attempt_at:string|null;error:string|null};
+ source:{origin?:'cabinet'|'api';enabled:boolean;updated_at:string|null;status:string;pages:number;loaded_rows:number;next_attempt_at:string|null;error:string|null};
  accounts:{id:string;label:string}[];currencies:string[];reports:WbReport[];quality:string[];total:WbSummary|null;
  daily:(WbSummary&{day:string})[];weeks:(WbSummary&{since:string;until:string})[];products:WbProduct[];
  lines:{key:string;label:string;amount:string;share:number|null}[];shared_payout:string|null};

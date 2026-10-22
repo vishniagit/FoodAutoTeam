@@ -499,17 +499,25 @@ def capture_questions(db, job, account, rows):
 
 
 async def process_one(engine, lease):
+    from ..connectors.http import capture_pacing
+    pacing = {}
     try:
         if lease['provider'] == 'wb' and lease['kind'] == 'sales' and (legacy.today()-lease['since']).days >= 90:
             raise ResponseError('wb_history_limit')
         if lease['checkpoint'].get('fetched'): rows, checkpoint, done = None, lease['checkpoint'], True
-        else: rows, checkpoint, done = await fetch_page(lease['provider'], lease['kind'], lease['since'], lease['until'], lease['checkpoint'])
+        else:
+            with capture_pacing() as pacing:
+                rows, checkpoint, done = await fetch_page(lease['provider'], lease['kind'], lease['since'], lease['until'], lease['checkpoint'])
         with Session(engine) as db:
             job = db.scalar(select(Job).where(Job.id == lease['id'], Job.tenant_id == lease['tenant'], Job.lease_token == lease['token']).with_for_update())
             if not job: return False
             # Force a write fence on SQLite as well as a PG row lock before using
             # any response from a potentially expired worker.
             if not db.execute(update(Job).where(Job.id == job.id, Job.lease_token == lease['token']).values(updated_at=now())).rowcount: return False
+            if pacing.get('wait_seconds'):
+                quota_stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
+                quota_stream.next_request_at = max(instant(quota_stream.next_request_at) if quota_stream.next_request_at else now(),
+                    now()+timedelta(seconds=pacing['wait_seconds']))
             if rows is not None:
                 if job.pages >= 2000: raise ResponseError('pagination_limit_exceeded')
                 if not done and checkpoint == job.checkpoint: raise ResponseError('pagination_cursor_did_not_advance')
@@ -590,8 +598,8 @@ def tick(engine):
     return {'processed': 1, 'failed': int(succeeded is False), 'deferred': int(succeeded is None)}
 
 
-def coverage(jobs, since, until):
-    intervals = sorted((max(row.since, since), min(row.until, until)) for row in jobs if row.status == 'done' and row.since <= until and row.until >= since)
+def coverage(jobs, since, until, *, allow_report_only=False):
+    intervals = sorted((max(row.since, since), min(row.until, until)) for row in jobs if (allow_report_only or (getattr(row, 'result', None) or {}).get('coverage_scope') != 'report_only') and row.status == 'done' and row.since <= until and row.until >= since)
     cursor = since
     for left, right in intervals:
         if left > cursor: return False

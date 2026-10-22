@@ -7,10 +7,10 @@ from ..autopilot_models import AutopilotFinanceEntry as Entry, AutopilotPolicy a
 from ..models import now
 from .marketplace_work import digest
 
-# finance-api detailed report names (21.10.2026: deliveryService, paidStorage,
-# paidAcceptance, rebillLogisticCost); deliveryRub/storageFee kept for older rows.
-WB_MONEY_FIELDS = ('retailAmount', 'ppvzSalesCommission', 'deliveryService', 'deliveryRub', 'rebillLogisticCost', 'paidStorage', 'storageFee',
-                   'paidAcceptance', 'deduction', 'penalty', 'additionalPayment')
+# New WB entries carry their interpretation in both the key and source hash.
+# Legacy immutable entries remain available in history, never current totals.
+WB_MATH_VERSION = 'wb-settlement-v2'
+WB_COMPONENT_PREFIX = 'wb2:'
 
 
 def rubles(value, depth=0):
@@ -40,32 +40,25 @@ def components(fact, provider):
         except (ArithmeticError, ValueError, TypeError):
             return []
         return [(str(i), external, group, value) for i, (external, group, value) in enumerate(parts)] or [('total', '', 'other', amount)]
-    result = []
-    for key in WB_MONEY_FIELDS:
-        if raw.get(key) is None:
-            continue
-        try:
-            value = Decimal(str(raw[key]))
-            if not value.is_finite() or value != value.quantize(Decimal('.01')):
-                return []
-        except (ArithmeticError, ValueError, TypeError):
+    if provider != 'wb' or str(raw.get('currency') or '').upper() != 'RUB':
+        return []
+    from .wb_finance_math import split, amount
+    from ..connectors.http import ResponseError
+    try:
+        # Unsupported adjustments must block the same way as the WB report.
+        if any(amount(raw, key) for key in ('installmentCofinancingAmount', 'paymentSchedule')):
             return []
-        category = 'wb:' + key
-        if key in ('retailAmount', 'ppvzSalesCommission'):
-            document = raw.get('docTypeName')
-            if document not in ('Продажа', 'Возврат'):
-                if value:
-                    return []
-                continue
-            if 'коррект' in str(raw.get('sellerOperName') or raw.get('supplierOperName') or '').casefold():
-                return []
-            category = 'wb:' + document + ':' + key
-            sign = -1 if document == 'Возврат' else 1
-            value = abs(value) * sign * (-1 if key == 'ppvzSalesCommission' else 1)
-        elif key != 'additionalPayment':
-            value = -value
-        result.append((key, fact.external_sku, category, value))
-    return result
+        # Old statistics rows lack the authoritative settlement contract.
+        if any(raw.get(key) for key in ('retailAmount', 'ppvzSalesCommission')) and 'forPay' not in raw:
+            return []
+        row = split(raw)
+        parts = [('revenue', row['revenue']), *row['components'].items()]
+        if any(value != value.quantize(Decimal('.01')) for _, value in parts):
+            return []
+        return [(WB_COMPONENT_PREFIX+key, row['external_sku'] or fact.external_sku,
+                 'wb:v2:'+key, value) for key, value in parts if value]
+    except (ResponseError, ArithmeticError, ValueError, TypeError):
+        return []
 
 
 def entries_for(fact, policy):
@@ -82,7 +75,8 @@ def fact_snapshot(fact, article, configuration_version):
     return {'fact_id': fact.id, 'fact_revision': fact.revision, 'fact_hash': fact.payload_hash,
             'account_id': fact.account_id, 'external_sku': fact.external_sku, 'day': str(fact.day),
             'category': fact.category, 'amount': str(fact.amount) if fact.amount is not None else None,
-            'article': article, 'configuration_version': configuration_version}
+            'article': article, 'configuration_version': configuration_version,
+            'math_version': WB_MATH_VERSION}
 
 
 def run(db, policy, at):
@@ -125,10 +119,14 @@ def apply(db, action):
     if not fact or not entries or snapshot != action.source_snapshot:
         return {'state': 'blocked', 'reason': 'source_changed'}
     old = list(db.scalars(select(Entry).where(Entry.tenant_id == action.tenant_id, Entry.fact_id == fact.id,
-        Entry.fact_revision == fact.revision, Entry.policy_version == policy.configuration_version)))
-    if old:
+        Entry.fact_revision == fact.revision, Entry.policy_version == policy.configuration_version,
+        Entry.component_key.in_([part['component_key'] for part in entries]))))
+    if len(old) == len(entries):
         return {'state': 'succeeded', 'entries': len(old), 'external_writes': 0}
+    old_keys = {entry.component_key for entry in old}
     for part in entries:
+        if part['component_key'] in old_keys:
+            continue
         offer = db.scalar(select(Offer).where(Offer.tenant_id == action.tenant_id, Offer.account_id == fact.account_id,
             Offer.external_sku == part['external_sku'], Offer.confirmed_by.is_not(None)))
         entry = Entry(tenant_id=action.tenant_id, fact_id=fact.id, fact_revision=fact.revision,
@@ -141,18 +139,25 @@ def apply(db, action):
 
 
 def report(db, tenant, since, until):
+    # SQL-side exclusion keeps historic raw-WB classifications out of current
+    # results without mutating append-only records. Registered facts and Ozon
+    # keep their original contract and keys.
+    current_contract = ((Fact.amount.is_not(None)) |
+        (~select(Account.id).where(Account.tenant_id == Fact.tenant_id,
+            Account.id == Fact.account_id, Account.provider == 'wb').exists()) |
+        Entry.component_key.startswith(WB_COMPONENT_PREFIX))
     # Both source revisions and configuration versions must still match.
     query = select(Entry.article, func.sum(Entry.amount)).join(Fact,
         (Fact.tenant_id == Entry.tenant_id) & (Fact.id == Entry.fact_id) & (Fact.revision == Entry.fact_revision)).join(Policy,
         (Policy.tenant_id == Entry.tenant_id) & (Policy.id == Entry.policy_id) & (Policy.configuration_version == Entry.policy_version))\
-        .where(Entry.tenant_id == tenant, Entry.day >= since, Entry.day <= until).group_by(Entry.article)
+        .where(Entry.tenant_id == tenant, Entry.day >= since, Entry.day <= until, current_contract).group_by(Entry.article)
     totals = {article: str(amount) for article, amount in db.execute(query)}
     mapped = select(Entry.fact_id).join(Policy, (Policy.tenant_id == Entry.tenant_id) &
         (Policy.id == Entry.policy_id) & (Policy.configuration_version == Entry.policy_version)).where(Entry.tenant_id == tenant,
-        Entry.fact_id == Fact.id, Entry.fact_revision == Fact.revision).exists()
+        Entry.fact_id == Fact.id, Entry.fact_revision == Fact.revision, current_contract).exists()
     unresolved = db.scalar(select(func.count()).select_from(Fact).where(Fact.tenant_id == tenant,
         Fact.kind == 'finance', Fact.day >= since, Fact.day <= until, ~mapped))
     return {'since': str(since), 'until': str(until), 'articles': totals, 'unclassified': unresolved,
             'known_net': str(sum((Decimal(v) for v in totals.values()), Decimal(0))),
-            'profit': None, 'profit_reason': 'Классификация операций не подтверждает полноту себестоимости, расходов и сверки периода',
+            'math_version': WB_MATH_VERSION, 'profit': None, 'profit_reason': 'Классификация операций не подтверждает полноту себестоимости, расходов и сверки периода',
             'as_of': now().isoformat()}

@@ -7,7 +7,7 @@ from sqlalchemy import JSON, create_engine, inspect
 from scripts.migrate_sqlite_to_postgres import update_digest, _head
 
 
-def manifest(url):
+def manifest(url, snapshot_id=None):
     engine = create_engine(url)
     try:
         with engine.connect() as db:
@@ -20,6 +20,8 @@ def manifest(url):
             pg = raw.driver_connection
             with pg.transaction():
                 pg.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+                if snapshot_id is not None:
+                    pg.execute(sql.SQL('SET TRANSACTION SNAPSHOT {}').format(sql.Literal(snapshot_id)))
                 pg.execute('SET LOCAL timezone TO UTC')
                 for name in tables:
                     if not keys[name]: raise RuntimeError('Manifest requires a primary key: ' + name)

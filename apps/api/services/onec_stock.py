@@ -85,7 +85,7 @@ def xml(data):
     except ET.ParseError: raise StockError('Повреждённый XLSX') from None
 
 
-def xlsx_rows(data):
+def xlsx_rows(data, *, max_rows=MAX_ROWS, preserve_columns=False, reject_formulas=False):
     """Cell values of the first sheet. Values only: formulas give their saved result."""
     try: archive = ZipFile(io.BytesIO(data))
     except BadZipFile: raise StockError('Повреждённый XLSX') from None
@@ -117,6 +117,7 @@ def xlsx_rows(data):
     for row in root.iter(f'{{{SML}}}row'):
         cells = []
         for cell in row.findall(f'{{{SML}}}c'):
+            if reject_formulas and cell.find(f'{{{SML}}}f') is not None: raise StockError('Формулы в финансовом источнике не поддерживаются')
             kind, value = cell.get('t', 'n'), cell.findtext(f'{{{SML}}}v')
             if kind == 's':
                 try: value = shared[int(value)]
@@ -127,8 +128,15 @@ def xlsx_rows(data):
             column = 0
             for letter in (match[1] if match else ''): column = column*26+ord(letter)-64
             cells.append((column or len(cells)+1, value))
-        result.append([v for _, v in sorted(cells, key=lambda c: c[0])])
-        if len(result) > MAX_ROWS: raise StockError(f'Максимум {MAX_ROWS} строк')
+        if preserve_columns:
+            width=max((column for column, _ in cells), default=0)
+            if width > 250: raise StockError('Слишком много столбцов')
+            values=[None]*width
+            for column, value in cells: values[column-1]=value
+            result.append(values)
+        else:
+            result.append([v for _, v in sorted(cells, key=lambda c: c[0])])
+        if len(result) > max_rows: raise StockError(f'Максимум {max_rows} строк')
     return result
 
 

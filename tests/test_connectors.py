@@ -13,3 +13,25 @@ def test_connector_preview_never_writes():
     assert asyncio.run(registry.execute('test',change))['dry_run'] is True
     with pytest.raises(PermissionError):
         asyncio.run(registry.execute('test',change,dry_run=False))
+
+
+def test_successful_wb_response_preserves_only_safe_pacing_and_context():
+    import httpx
+    from apps.api.connectors.http import SafeHTTPClient, LocalLimiter, Method, capture_pacing, safe_rate_headers
+    assert safe_rate_headers({'X-Ratelimit-Reset':'NaN', 'X-Ratelimit-Retry':'-1', 'Authorization':'private'}) == {}
+    async def run():
+        events=[]
+        async def metadata(event): events.append(event)
+        client=SafeHTTPClient(account_key='synthetic',base_url='https://example.test',headers={},
+            limiter=LocalLimiter(0),metadata_hook=metadata,attempts=1,
+            transport=httpx.MockTransport(lambda _:httpx.Response(200,json=[],headers={
+                'X-Ratelimit-Remaining':'0','X-Ratelimit-Reset':'7200','Authorization':'private'})))
+        try:
+            with capture_pacing() as budget:
+                await client.request(Method('wb.finance','POST','/synthetic','finance'))
+            assert budget == {'wait_seconds':7200}
+            with capture_pacing() as other:
+                assert other == {}
+            assert 'private' not in str(events)
+        finally: await client.close()
+    asyncio.run(run())

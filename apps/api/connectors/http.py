@@ -6,11 +6,39 @@ enabled. A limiter is injected so deployments can share state across workers.
 import asyncio
 import random
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Awaitable, Callable, Protocol
 import httpx
+
+
+_response_pacing: ContextVar[dict | None] = ContextVar('marketplace_response_pacing', default=None)
+
+
+@contextmanager
+def capture_pacing():
+    """Per-await context; concurrent sellers cannot exchange quota metadata."""
+    budget = {}
+    token = _response_pacing.set(budget)
+    try:
+        yield budget
+    finally:
+        _response_pacing.reset(token)
+
+
+def safe_rate_headers(headers):
+    # Only documented WB numeric quota fields. Never retain arbitrary headers.
+    result = {}
+    for key in ('Remaining', 'Retry', 'Reset', 'Limit'):
+        value = headers.get('X-Ratelimit-'+key)
+        if isinstance(value, str) and value.isascii() and value.isdigit() and len(value) <= 8:
+            number = int(value)
+            if 0 <= number <= 86400:
+                result[key.lower()] = number
+    return result
 
 
 class ConnectorError(Exception):
@@ -86,6 +114,10 @@ class SafeHTTPClient:
                 if attempt + 1 == self.attempts: raise TransientError('network_unavailable') from None
                 await self.sleeper(retry_delay({}, attempt))
                 continue
+            quota = safe_rate_headers(response.headers) if method.code.startswith('wb.') else {}
+            budget = _response_pacing.get()
+            if budget is not None and 200 <= status < 300 and quota.get('remaining') == 0:
+                budget['wait_seconds'] = max(budget.get('wait_seconds', 0), quota.get('reset', 0), quota.get('retry', 0))
             await self.metadata_hook({'account': self.account_key, 'method': method.code, 'status': status, 'attempt': attempt + 1, 'duration_ms': round((time.monotonic() - started)*1000), 'response_bytes': len(response.content)})
             if status in (401, 403): raise AuthError('authentication_or_scope_failed', status)
             if status == 404: raise NotFoundError('method_not_found_check_version', status)

@@ -18,6 +18,7 @@ def main():
     parser.add_argument('--pg-bin', type=Path, required=True)
     parser.add_argument('--pg-share', type=Path)
     parser.add_argument('--library-path', type=Path)
+    parser.add_argument('--test-timeout', type=int, default=600, choices=range(60, 7201), metavar='SECONDS')
     parser.add_argument('tests', nargs='*', default=[
         'tests/test_finance_mapping_frozen.py',
         'tests/test_finance_mapping_migration.py',
@@ -89,9 +90,15 @@ def main():
         print(f"Owned PostgreSQL started: {report['version']}; reports: {run}", flush=True)
         report['pytest_exit'] = command([sys.executable, '-m', 'pytest', '-q', '-rs',
             '--basetemp=' + str(run / 'pytest-tmp'),
-            '--junitxml=' + str(run / 'pytest.xml'), *args.tests], 'pytest.log', check=False)
+            '--junitxml=' + str(run / 'pytest.xml'), *args.tests], 'pytest.log', timeout=args.test_timeout, check=False)
         report['roundtrip_exit'] = command([sys.executable, '-m', 'scripts.check_postgres_roundtrip'],
                                           'roundtrip.log', check=False)
+        control_url = url.rsplit('/', 1)[0] + '/postgres'
+        restore_env = dict(env, TEST_DATABASE_URL=control_url, PG_BIN=str(binary))
+        with (run / 'restore.log').open('w') as output:
+            restore = subprocess.run([sys.executable, '-m', 'scripts.check_postgres_restore'],
+                cwd=root, env=restore_env, stdout=output, stderr=subprocess.STDOUT, timeout=600)
+        report['restore_exit'] = restore.returncode
         import psycopg
         with psycopg.connect(host='127.0.0.1', port=port, user=username,
                              password=password, dbname='foodautoteam_test') as conn:
@@ -102,7 +109,7 @@ def main():
                 report['remaining_test_schemas'] = [row[0] for row in cursor.fetchall()]
                 cursor.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")
                 report['public_tables'] = cursor.fetchone()[0]
-        report['passed'] = not (report['pytest_exit'] or report['roundtrip_exit'] or
+        report['passed'] = not (report['pytest_exit'] or report['roundtrip_exit'] or report['restore_exit'] or
                                 report['remaining_test_schemas'] or report['public_tables'])
     finally:
         password_file.unlink(missing_ok=True)
