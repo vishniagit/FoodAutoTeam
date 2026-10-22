@@ -17,6 +17,7 @@ export function FinanceAnalytics({data}:{data:FinanceOverview}){
  const [metric,setMetric]=useState<ProductMetric>('profit');
  const summary=financeAnalytics(data),ranked=rankedProducts(data,metric);
  const incomplete=!data.total.complete;
+ const hasProductCost=data.products.some(p=>!p.shared&&p.cost!=null&&Number(p.cost)>0);
  const metricLabel=metric==='revenue'?'Выручка':metric==='loss'?'Убыток':'Прибыль';
  return <section className={styles.analytics} aria-label="Финансовая аналитика">
   <div className={styles.heading}><div><span className={styles.eyebrow}>Обзор периода</span><h2>Финансы в графиках</h2></div><span className={styles.status} data-warning={incomplete}>{incomplete?'Предварительный расчёт':'Данные полные'}</span></div>
@@ -39,14 +40,14 @@ export function FinanceAnalytics({data}:{data:FinanceOverview}){
     <p className={styles.note}>Отрицательные суммы — возврат удержаний.{data.providers.some(p=>p.unknown.length>0)&&' Незагруженные статьи не включены.'}</p>
     {!!summary.fees.length&&<details className={styles.details}><summary>Данные графика</summary><ul>{summary.fees.map(p=><li key={p.name}><span>{p.name}</span><strong>{money(p.amount)}</strong></li>)}</ul></details>}
    </article>
-   <article data-ui="record-card" className={`${styles.card} ${styles.wide}`} aria-labelledby="finance-products-title">
+   {!hasProductCost?<p className={styles.costPrompt}>Для рейтинга товаров нужна себестоимость. <Link className="fat-link" href="/finance/calculations/costs">Заполнить себестоимость</Link></p>:<article data-ui="record-card" className={`${styles.card} ${styles.wide}`} aria-labelledby="finance-products-title">
     <div className={styles.rankingHead}><div className={styles.cardHead}><h3 id="finance-products-title">Товары, которые влияют на результат</h3><p>До 6 товаров · {metric==='loss'?'с наибольшим убытком':metric==='revenue'?'по наибольшей выручке':'по наибольшей прибыли'}</p></div><div className="fat-segmented" role="group" aria-label="Показатель рейтинга товаров">{([['profit','Прибыль'],['revenue','Выручка'],['loss','Убытки']] as const).map(([key,label])=><button className="fat-control" key={key} aria-pressed={metric===key} onClick={()=>setMetric(key)}>{label}</button>)}</div></div>
     {ranked.length?<div className={styles.ranking}>
      <div className={styles.chart} style={{height:Math.max(220,ranked.length*42+32)}}><ResponsiveContainer width="100%" height="100%"><BarChart layout="vertical" data={ranked} margin={{top:12,right:16,left:0,bottom:8}}><CartesianGrid horizontal={false} stroke="var(--ds-border)"/><XAxis type="number" tickFormatter={compact} tickLine={false} axisLine={false} fontSize={11}/><YAxis type="category" dataKey="name" tickFormatter={short} tickLine={false} axisLine={false} fontSize={11} width={116}/><Tooltip formatter={(v)=>money(Number(v))} contentStyle={tooltipStyle} cursor={{fill:'var(--ds-surface-soft)'}}/><ReferenceLine x={0} stroke="var(--ds-border-strong)"/><Bar dataKey="value" name={metricLabel} radius={4} maxBarSize={22} isAnimationActive={false}>{ranked.map((p,i)=><Cell key={i} fill={p.value<0?colors.loss:metric==='revenue'?colors.revenue:colors.payout}/>)}</Bar></BarChart></ResponsiveContainer></div>
      <ol className={styles.productList}>{ranked.map((p,i)=><li key={p.id??p.code+i}><span className={styles.rank}>{i+1}</span><div>{p.id?<Link className="fat-link" href={'/products/'+p.id}>{p.name}</Link>:<strong>{p.name}</strong>}<small>{p.code||'Без артикула'}</small></div><strong data-negative={p.value<0}>{money(p.value)}</strong></li>)}</ol>
     </div>:<p className={styles.empty}>{metric==='loss'?'Среди товаров с рассчитанной прибылью убытков нет.':metric==='profit'?'Нет товаров с рассчитанной ненулевой прибылью. Укажите себестоимость в таблице ниже.':'За выбранный период нет товаров с выручкой.'}</p>}
     <p className={styles.note}>Общие расходы площадок не входят в рейтинг товаров.{metric!=='revenue'&&' Товары без себестоимости не включены.'}{incomplete&&' Прибыль предварительная: часть данных не загружена.'}</p>
-   </article>
+   </article>}
   </div>
  </section>;
 }

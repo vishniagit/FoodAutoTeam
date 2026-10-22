@@ -43,6 +43,7 @@ export function SupplierPayments({order}:{order?:string}={}){const client=useQue
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;
+ if((d.pagination?.total??d.items.length)===0)return <>{header}<EmptyState title="Согласованных заказов нет" description="Графики оплат появляются у заказов после согласования руководителем." action={<Link className="fat-button fat-button-secondary" href="/supply/orders">Открыть заказы поставщикам</Link>}/></>;
  const groups:[string,string,(i:Item)=>boolean][]=[['open','К оплате',i=>i.state==='ready'],['setup','Нужен график',i=>i.state==='none'||i.state==='draft'||i.state==='broken'||!!i.plan&&!i.plan.current&&i.state!=='paid'&&i.state!=='cancelled'],['paid','Оплаченные',i=>i.state==='paid'],['all','Все',()=>true]];
  const shown=d.items.filter(groups.find(g=>g[0]===view)![2]).filter(i=>textMatches(search,i.sku_name,i.supplier,i.plan?.source_ref,...(i.plan?.stages.map(s=>s.label)??[])));
  return <>{header}{d.pagination&&<p className="fat-muted">Показатели и фильтры относятся к текущей странице заказов · всего заказов {d.pagination.total}.{order&&<Link className="fat-link" href="/finance/cashflow"> Все платежи →</Link>}</p>}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
