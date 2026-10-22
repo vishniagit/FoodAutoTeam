@@ -52,7 +52,7 @@ export function WbStockPage({period}:{period?:string}){const user=useSession(),p
    <tbody>{shown.map(i=><tr key={i.nm_id}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/stock'}>{i.name}</Link><small>{i.code} · WB {i.nm_id}{i.unit_factor>1?` · в карточке ${i.unit_factor} шт.`:''}</small></div></div></td>
     <td data-label="Что с запасом"><Badge tone={STATUS[i.status].tone}>{STATUS[i.status].name}</Badge>{i.availability_label&&<><br/><small className="fat-muted">оценка WB: {i.availability_label}</small></>}</td>
     <td className="fat-num" data-label="На складах WB">{number(i.stock)}{i.returning?<><br/><small className="fat-muted">+{number(i.returning)} возвращается</small></>:null}</td>
-    <td className="fat-num" data-label="Продано">{number(i.sold_wb)} со складов WB<br/><small className="fat-muted">{number(i.sold_own)} со своего</small></td>
+    <td data-label="Продано">{number(i.sold_wb)} со складов WB<br/><small className="fat-muted">{number(i.sold_own)} со своего</small></td>
     <td data-label="Хватит">{cover(i)}</td>
     <td className="fat-num" data-label="Довезти">{i.ship?<strong>{number(i.ship)} шт.</strong>:<span className="fat-muted">—</span>}</td>
     <td className="fat-num" data-label="Доставка">{ready(i.ready_hours)}</td>
