@@ -1,0 +1,16 @@
+export type CalculationProduct={id:string;code:string;name:string;category:string;status:string;cost_version:number;cost:string|null;planned_cost:string|null;unit:string|null;source_ref:string|null;legacy_cost:string|null;channels:string[]};
+export type CalculationOverview={as_of:string;items:CalculationProduct[];total:number;missing:number;can_write:boolean};
+export type SourceRow={id:string;import_id:string;kind:string;sheet:string;source_line:number;payload:{name:string;code?:string;cost?:string|null;unit?:string|null;effective_on?:string|null;provider?:'wb'|'ozon';raw:Record<string,string|null>;suggestions?:{id:string;code:string;name:string}[]};issues:string[];sku_id:string|null;status:string;version:number;resolution:Record<string,string>};
+export type ImportPayload={name:string;source_ref:string;metadata:Record<string,unknown>;rows:Record<string,unknown>[]};
+export type ImportBatch={id:string;name:string;source_ref:string;metadata:{rows:number;kinds:Record<string,number>};created_at:string};
+export type CostLine={label:string;kind:'product'|'component'|'packaging'|'assembly'|'freight'|'other';quantity:string;unit_price:string;unit:string;source_ref:string;component_sku_id?:string|null};
+export type CostVersion={id:string;version:number;effective_on:string;state:'planned'|'confirmed';unit:string;unit_cost:string;source_ref:string;lines:(CostLine&{amount:string})[];source_row_id:string|null;snapshot:{dependencies:{sku_id:string;version:number;unit:string}[]};created_at:string};
+export type CalculationKind='economics'|'procurement'|'launch';
+export type CalculationPreview={kind:CalculationKind;inputs:Record<string,unknown>;preview_hash:string;cost_is_plan:boolean|null;cost:CostVersion|null;result:{state:string;reasons?:string[];profit?:string|null;margin_pct?:string;minimum_price?:string|null;break_even_price?:string|null;maximum_discount_pct?:string|null;period_contribution?:string;period_after_overhead?:string;breakdown?:{label:string;amount:string}[];quantity?:number;budget_required?:string|null;eligible_inbound?:number;demand?:string;days_of_stock?:string|null;days_without_stock_risk?:{day:string;missing_units:string}[];shelf_capacity?:string;investment?:string;purchase?:string;monthly_contribution?:string;payback_months?:string|null;sell_through_months?:string|null;tasting?:Record<string,{score_pct:string;count:number}>}};
+export type SavedCalculation={id:string;kind:CalculationKind;snapshot:CalculationPreview;created_at:string};
+export const calculationRoot='/calculation-center';
+export const currency=(value:string|number|null|undefined)=>value==null?'Нет данных':Number(value).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽';
+export const decimal=(value:string)=>value.trim().replaceAll('\u00a0','').replaceAll(' ','').replace(',','.');
+export function sixPlaces(value:string){const raw=decimal(value);if(!/^\d+(\.\d+)?$/.test(raw))return raw;const [whole,fraction='']=raw.split('.');const micros=BigInt(whole)*1000000n+BigInt((fraction+'000000').slice(0,6))+(Number(fraction[6]??0)>=5?1n:0n);return (micros/1000000n)+'.'+(micros%1000000n).toString().padStart(6,'0')}
+export const inputInteger=(value:string)=>/^\d+$/.test(value)?Number(value):Number.NaN;
+export const currentDay=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'});

@@ -1,0 +1,17 @@
+'use client';
+import Link from 'next/link';
+import {useQuery} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {ErrorState,Skeleton} from '../../ui';
+import {currency,currentDay} from './calculations';
+import s from './CalculationCenter.module.css';
+type Report={since:string;until:string;complete:boolean;matrix:Record<string,number>;groups:{grade:string;revenue:string;products:number;share:string}[];items:{id:string|null;code:string;name:string;grade:string;xyz:string|null;revenue:string;stock:{provider:string;out:boolean;days:number|null}[]}[]};
+export function CalculationAssortment({asOf}:{asOf:string}){
+ const query=useQuery({queryKey:['calculation-abc-current'],enabled:asOf===currentDay(),queryFn:()=>api<Report>('/v2/sales/abc?days=90')});
+ if(asOf!==currentDay())return null;
+ return <section className={s.panel}><h2>Приоритеты ассортимента по фактическим продажам</h2>{query.isPending?<Skeleton/>:query.error?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:query.data&&<>
+  <p className={s.muted}>{query.data.since} — {query.data.until}. ABC — доля выручки; XYZ — вариация недельных продаж за 8 недель.</p>{!query.data.complete&&<p className={s.warning}>Период загружен не полностью. Классы и суммы требуют сверки источников.</p>}
+  <div className={s.grid}>{query.data.groups.map(group=><div className={s.metric} key={group.grade}><span>Группа {group.grade}: {group.products} товаров · {group.share}% выручки</span><strong>{currency(group.revenue)}</strong></div>)}</div>
+  <div className={s.tableWrap}><table className={s.table}><thead><tr><th>Товар</th><th>ABC / XYZ</th><th>Выручка</th><th>Запас и действие</th></tr></thead><tbody>{query.data.items.slice(0,12).map((row,i)=><tr key={row.id??row.code+':'+i}><td>{row.name}<small>{row.code}</small></td><td>{row.grade}{row.xyz??' · мало истории'}</td><td>{currency(row.revenue)}</td><td>{row.stock.map((stock,j)=><small key={j}>{stock.provider.toUpperCase()}: {stock.out?'нет запаса':stock.days+' дней'}</small>)}{row.id&&<Link href={'/finance/calculations/procurement?sku='+encodeURIComponent(row.id)+'&as_of='+asOf}>Рассчитать пополнение</Link>}</td></tr>)}</tbody></table></div>
+ </>}</section>;
+}

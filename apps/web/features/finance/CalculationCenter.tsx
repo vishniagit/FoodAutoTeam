@@ -1,0 +1,42 @@
+'use client';
+import Link from 'next/link';
+import {useRouter,useSearchParams} from 'next/navigation';
+import {useState} from 'react';
+import {useQuery} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {ErrorState,Skeleton} from '../../ui';
+import {PageHeader} from '../../ui/PageHeader';
+import {useWorkspaceNavigation} from '../../ui/WorkspaceNavigationContext';
+import {useSession} from '../workspace/AppShell';
+import {CalculationSources} from './CalculationSources';
+import {CalculationCosts} from './CalculationCosts';
+import {CalculationScenario} from './CalculationScenario';
+import {CalculationBudget} from './CalculationBudget';
+import {CalculationAssortment} from './CalculationAssortment';
+import {calculationRoot,currentDay,currency,type CalculationOverview} from './calculations';
+import s from './CalculationCenter.module.css';
+
+export type CalculationTab='overview'|'sources'|'costs'|'economics'|'procurement'|'launch'|'budget';
+const titles:Record<CalculationTab,string>={overview:'Расчётный центр',sources:'Документы и сверка',costs:'Расчёт себестоимости',economics:'Экономика товара',procurement:'Расчёт закупки',launch:'Экономика новинки',budget:'Бюджет и ДДС'};
+const paths:Record<CalculationTab,string>={overview:'/finance/calculations',sources:'/finance/calculations/sources',costs:'/finance/calculations/costs',economics:'/finance/calculations/economics',procurement:'/finance/calculations/procurement',launch:'/finance/calculations/launch',budget:'/finance/calculations/budget'};
+export function CalculationCenter({tab='overview'}:{tab?:CalculationTab}){
+ const params=useSearchParams(),router=useRouter(),session=useSession(),shell=useWorkspaceNavigation();
+ const sku=params.get('sku')??'',asOf=params.get('as_of')??currentDay();
+ const query=useQuery({queryKey:['calculation-overview',asOf],queryFn:()=>api<CalculationOverview>(calculationRoot+'?as_of='+asOf)});
+ const [search,setSearch]=useState('');
+ function context(key:string,value:string){const next=new URLSearchParams(params.toString());if(value)next.set(key,value);else next.delete(key);if(key==='sku')next.delete('source_row');router.replace(paths[tab]+'?'+next.toString())}
+ const product=query.data?.items.find(p=>p.id===sku),write=session.permissions.includes('finance.write');
+ const scope=params.toString()?'?'+params.toString():'';
+ return <div className={s.workspace}><PageHeader title={titles[tab]} subtitle="Источники → стоимость → прибыль → запас и бюджет"/>
+  {!shell&&<nav className={s.links} aria-label="Блоки расчётного центра">{(Object.keys(paths) as CalculationTab[]).map(key=><Link key={key} href={paths[key]+scope} aria-current={tab===key?'page':undefined}>{titles[key]}</Link>)}</nav>}
+  {query.isPending?<Skeleton/>:!query.data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:<>
+   <div className={s.toolbar}><label>Товар<select value={sku} onChange={e=>context('sku',e.target.value)}><option value="">Выберите товар</option>{query.data.items.map(p=><option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</select></label><label>Дата расчёта<input type="date" value={asOf} required onChange={e=>{if(e.target.value)context('as_of',e.target.value)}}/></label></div>
+   {product&&<div className={s.notice}><strong>{product.name}</strong> · {product.code} · подтверждённая стоимость: {currency(product.cost)}{product.unit?' / '+product.unit:''}</div>}
+   {tab==='overview'?<>
+    <div className={s.grid}><div className={s.metric}><span>Активных товаров</span><strong>{query.data.total}</strong></div><div className={s.metric}><span>Стоимость подтверждена на дату</span><strong>{query.data.total-query.data.missing}</strong></div><div className={s.metric}><span>Требуют стоимости</span><strong className={s.negative}>{query.data.missing}</strong></div></div>
+    <section className={s.panel}><div className={s.toolbar}><h2>Готовность расчётов</h2><label>Поиск по ассортименту<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Артикул или название"/></label></div><div className={s.tableWrap}><table className={s.table}><thead><tr><th>Товар</th><th>Подтверждённая стоимость</th><th>Плановая стоимость</th><th>Основание</th><th>Действие</th></tr></thead><tbody>{query.data.items.filter(p=>(p.name+' '+p.code).toLowerCase().includes(search.toLowerCase())).map(p=><tr key={p.id}><td>{p.name}<small>{p.code}</small></td><td>{currency(p.cost)}</td><td>{currency(p.planned_cost)}</td><td>{p.source_ref??'Нужен источник'}<small>{p.unit??'Единица не подтверждена'}</small></td><td><Link href={paths.costs+'?sku='+encodeURIComponent(p.id)+'&as_of='+asOf}>Рассчитать</Link></td></tr>)}</tbody></table></div></section>
+    <CalculationAssortment asOf={asOf}/>
+   </>:tab==='sources'?<CalculationSources products={query.data.items} write={write}/>:tab==='budget'?<CalculationBudget key={asOf} asOf={asOf} write={write}/>:!product?<div className={s.empty}>Выберите товар, чтобы открыть {titles[tab].toLowerCase()}.</div>:tab==='costs'?<CalculationCosts key={sku+':'+asOf+':'+(params.get('source_row')??'')} product={product} asOf={asOf} sourceRow={params.get('source_row')??undefined} write={write}/>:<CalculationScenario key={sku+':'+asOf+':'+tab} kind={tab} product={product} asOf={asOf} write={write} sourceRow={params.get('source_row')??undefined}/>}
+  </>}
+ </div>;
+}

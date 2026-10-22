@@ -138,6 +138,7 @@ from .domains.price_economics import router as price_economics_router
 from .domains.supply_risk import router as supply_risk_router
 from .domains.catalog_quality import router as catalog_quality_router
 from .domains.catalog_extended_export import router as catalog_extended_export_router
+from .domains.calculation_center import router as calculation_center_router
 from .services.task_presenter import task_dict as present_task
 from .services.task_visibility import query_visible_tasks
 from .workspace_models import Employee
@@ -231,6 +232,7 @@ app.include_router(price_economics_router)
 app.include_router(supply_risk_router)
 app.include_router(catalog_quality_router)
 app.include_router(catalog_extended_export_router)
+app.include_router(calculation_center_router)
 app.include_router(process_uat_router)
 app.include_router(employee_options_router)
 app.include_router(supplier_options_router)
