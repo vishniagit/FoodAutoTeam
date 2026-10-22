@@ -89,6 +89,11 @@ def claims_actor(claims):
     return {'id': claims['sub'], 'roles': sorted(roles), 'tenant_id': tenant, 'demo': False}
 
 def enabled_actor(db, user):
+    if user['id'].startswith('local:'):
+        from .local_account_models import LocalAccount
+        local = db.scalar(select(LocalAccount).where(LocalAccount.id == user['id'][6:], LocalAccount.tenant_id == user['tenant_id']))
+        if local is None or not local.active or not local.password_hash:
+            raise HTTPException(403, 'Личная учётная запись деактивирована')
     from .workspace_models import Employee
     employee = db.scalar(select(Employee).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id']))
     if employee and not employee.active:

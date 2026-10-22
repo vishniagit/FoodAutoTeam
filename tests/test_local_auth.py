@@ -183,3 +183,15 @@ def test_offline_cli_writes_only_a_private_fragment_file(client, tmp_path, monke
     assert invitation['url'] not in capsys.readouterr().out
     with pytest.raises(SystemExit):
         main()
+
+
+def test_deactivation_blocks_an_existing_local_session_immediately(client):
+    client, engine = client
+    entry = invitation(engine)
+    assert client.post('/auth/local/setup', json={'token': entry['token'], 'password': PASSWORD}).status_code == 200
+    assert client.get('/me').status_code == 200
+    with Session(engine) as db:
+        db.scalar(select(LocalAccount)).active = False
+        db.commit()
+    assert client.get('/me').status_code == 403
+    assert client.post('/auth/local/login', json={'login': 'administrator', 'password': PASSWORD}).status_code == 401
