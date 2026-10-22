@@ -7,6 +7,7 @@ import {PagedEmployeePicker,type EmployeeSelection} from './PagedEmployeePicker'
 import styles from './TaskDialogs.module.css';
 import {useFormGuard} from '../ui/FormGuard';
 import {Select} from '../ui';
+import Link from 'next/link';
 
 type Common={user:User;online:boolean;onClose:()=>void;onSaved:()=>void};
 export type AssignmentTask={id:string;title:string;role:string;version:number;assignee_id:string|null};
@@ -35,7 +36,7 @@ function CreateSession({user,online,initialRole,onClose,onSaved}:Common&{initial
   guard.begin();setBusy(true);setError('');
   try{await api('/tasks','POST',{title:title.trim(),role,priority,due_days:Number(days),assignee_id:employee?.id??null});if(guard.current())onSaved();}catch(error){if(guard.current()){setError(error instanceof Error?error.message:'Не удалось создать задачу');const status=(error as {status?:number})?.status;if(!status||status===408||status>=500)setUncertain(true);}}finally{if(guard.current()){guard.finish();setBusy(false);}}
  }
- return <Frame title="Создать задачу" busy={busy} onClose={()=>{if(checkClose())onClose()}}><form id={formId} className={styles.fields} onSubmit={event=>{event.preventDefault();void save();}}>
+ return <Frame title="Создать задачу" busy={busy} onClose={()=>{if(checkClose())onClose()}}>{user.permissions.includes('finance.write')&&<p><Link className="fat-button fat-button-secondary" href="/finance/expenses?quick=1" onClick={onClose}>Добавить расход</Link></p>}<form id={formId} className={styles.fields} onSubmit={event=>{event.preventDefault();void save();}}>
  <fieldset className={styles.fieldGroup}><legend>Содержание задачи</legend><label>Что нужно сделать<input required minLength={3} maxLength={200} value={title} disabled={busy} onChange={event=>setTitle(event.target.value)} placeholder="Например, проверить новую поставку"/></label></fieldset><fieldset className={styles.fieldGroup}><legend>Ответственность</legend>
  <Select label="Ответственная роль" value={role} disabled={busy} onChange={event=>{setRole(event.target.value);setEmployee(null);}}>{available.map(value=><option key={value} value={value}>{roleNames[value]}</option>)}</Select></fieldset><fieldset className={styles.fieldGroup}><legend>Приоритет и срок</legend>
  <div className="form-row"><Select label="Приоритет" value={priority} disabled={busy} onChange={event=>setPriority(event.target.value)}><option value="normal">Обычный</option><option value="high">Высокий</option></Select><label>Срок, дней<input type="number" min={1} max={365} required value={days} disabled={busy} onChange={event=>setDays(event.target.value)}/></label></div></fieldset></form>

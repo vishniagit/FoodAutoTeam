@@ -14,6 +14,7 @@ import {FinancialChart} from './FinancialChart';
 import {CashOperationForm} from './CashOperationForm';
 import {CashImports} from './CashImports';
 import {CashPayouts} from './CashPayouts';
+import {CashPasteForm,CashRecurringForm} from './CashEntryTools';
 import {CashAdvertisingPolicy} from './CashAdvertisingPolicy';
 import {cashKinds,cashMoney,cashRoot,cashSum,type CashAnalytics,type CashDictionary,type CashJournal,type CashOperation} from './cash';
 import s from './CashWorkspace.module.css';
@@ -23,7 +24,7 @@ export function CashWorkspace({mode,createOpen=false,onCreateClose}:{mode:CashMo
  const user=useSession(),client=useQueryClient(),period=usePeriod(),write=user.permissions.includes('finance.write');
  const scope=JSON.stringify([user.id,user.tenant_id,user.demo,user.permissions]);
  const dictionary=useQuery({queryKey:['cash',scope,'dictionary'],queryFn:()=>api<CashDictionary>(cashRoot+'/dictionary')});
- const [dialog,setDialog]=useState<'expense'|CashOperation|null>(null),[notice,setNotice]=useState('');
+ const [dialog,setDialog]=useState<'expense'|'recurring'|'paste'|CashOperation|null>(null),[notice,setNotice]=useState('');
  const refresh=()=>{void client.invalidateQueries({queryKey:['cash']});void client.invalidateQueries({queryKey:['finance-overview']})};
  const close=()=>{setDialog(null);onCreateClose?.();refresh()};
  const done=()=>{setNotice('Данные сохранены.');close();refresh()};
@@ -31,7 +32,7 @@ export function CashWorkspace({mode,createOpen=false,onCreateClose}:{mode:CashMo
  if(dictionary.error||!dictionary.data)return <ErrorState error={dictionary.error} retry={()=>void dictionary.refetch()}/>;
  const d=dictionary.data;
  return <div className={s.workspace} data-sensitive="bank-ledger">
-  {write&&<div className={s.actions}><Button onClick={()=>setDialog('expense')}>Добавить операцию</Button></div>}
+  {write&&<div className={s.actions}><Button onClick={()=>setDialog('expense')}>Добавить операцию</Button><Button variant="secondary" onClick={()=>setDialog('recurring')}>Повторяющийся платёж</Button><Button variant="secondary" onClick={()=>setDialog('paste')}>Вставить из Excel</Button></div>}
   {!d.payroll_access&&<p className={s.muted}>Зарплатные операции доступны по отдельному личному допуску.</p>}
   {notice&&<p role="status">{notice}</p>}
   {(mode==='journal'||mode==='review')&&<Journal key={mode+scope} review={mode==='review'} dictionary={d} period={period} scope={scope} write={write} edit={setDialog} refresh={refresh}/>}
@@ -39,8 +40,8 @@ export function CashWorkspace({mode,createOpen=false,onCreateClose}:{mode:CashMo
   {(mode==='matrix'||mode==='cashflow')&&<CashAdvertisingPolicy scope={scope}/>}
   {mode==='imports'&&<CashImports scope={scope} write={write} dictionary={d} onApplied={refresh}/>}
   {mode==='payouts'&&<CashPayouts scope={scope} write={write} onDone={refresh}/>}
-  <GuardedDialog open={write&&(!!dialog||createOpen)} onOpenChange={open=>{if(!open)close()}} title={dialog&&typeof dialog==='object'?'Редактирование операции':'Быстрый расход'}>
-   {write&&(!!dialog||createOpen)?<CashOperationForm key={typeof dialog==='object'&&dialog?dialog.id:'new'} dictionary={d} operation={typeof dialog==='object'&&dialog?dialog:undefined} onDone={done}/>:null}
+  <GuardedDialog open={write&&(!!dialog||createOpen)} onOpenChange={open=>{if(!open)close()}} title={dialog==='recurring'?'Повторяющийся платёж':dialog==='paste'?'Вставка операций из Excel':dialog&&typeof dialog==='object'?'Редактирование операции':'Быстрый расход'}>
+   {dialog==='recurring'?<CashRecurringForm dictionary={d} onDone={done}/>:dialog==='paste'?<CashPasteForm dictionary={d} onDone={done}/>:write&&(!!dialog||createOpen)?<CashOperationForm key={typeof dialog==='object'&&dialog?dialog.id:'new'} dictionary={d} operation={typeof dialog==='object'&&dialog?dialog:undefined} onDone={done}/>:null}
   </GuardedDialog>
  </div>;
 }

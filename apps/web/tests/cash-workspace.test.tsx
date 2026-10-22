@@ -48,6 +48,15 @@ it('does not automatically apply a statement preview',async()=>{
  await screen.findByRole('button',{name:'Применить проверенные операции'});expect(vi.mocked(api).mock.calls.some(([path])=>path.endsWith('/apply'))).toBe(false);
  fireEvent.click(screen.getByRole('button',{name:'Применить проверенные операции'}));await screen.findByText(/Добавлено операций: 2/);expect(api).toHaveBeenCalledWith(cashRoot+'/imports/import/apply','POST',{version:2});
 });
+it('inserts only valid Excel rows after explicit preview and uses stable row identities',async()=>{
+ vi.mocked(api).mockImplementation(async(path,method)=>path===cashRoot+'/paste/preview'?{items:[{line:1,operation:{paid_on:'2026-10-10',period:'2026-10-01',amount:'123.45',category_code:'services',kind:'opex',counterparty:'Synthetic',note:''},errors:[]},{line:2,operation:null,errors:['Не распознана дата']}]}:path===cashRoot&&method==='POST'?row:base(path));
+ mount();fireEvent.click(await screen.findByRole('button',{name:'Вставить из Excel'}));fireEvent.change(screen.getByLabelText('Строки из Excel'),{target:{value:'10.10.2026\t123,45\tуслуги\tSynthetic\nunknown\t10\tуслуги'}});fireEvent.click(screen.getByRole('button',{name:'Проверить вставленные строки'}));
+ fireEvent.click(await screen.findByRole('button',{name:'Сохранить проверенные строки · 1'}));await screen.findByText('Данные сохранены.');const writes=vi.mocked(api).mock.calls.filter(([path,method])=>path===cashRoot&&method==='POST');expect(writes).toHaveLength(1);expect(writes[0][2]).toMatchObject({amount:'123.45',account:'synthetic-bank',direction:'out'});
+});
+it('creates a recurring plan with a stable identity and leaves it planned',async()=>{
+ vi.mocked(api).mockImplementation(async(path,method)=>path===cashRoot+'/recurring'&&method==='POST'?{id:'recurring',created:1}:base(path));
+ mount();fireEvent.click(await screen.findByRole('button',{name:'Повторяющийся платёж'}));fireEvent.change(screen.getByLabelText('Сумма регулярного платежа, ₽'),{target:{value:'100,01'}});fireEvent.click(screen.getByRole('button',{name:'Создать плановые платежи'}));await screen.findByText('Данные сохранены.');const body=vi.mocked(api).mock.calls.find(([path,method])=>path===cashRoot+'/recurring'&&method==='POST')?.[2];expect(body).toMatchObject({amount:'100.01',category_code:'rent',kind:'opex'});expect(body).toHaveProperty('id');
+});
 it('keeps unconfirmed cash balances unknown and explains missing coverage',async()=>{
  mount('cashflow');await screen.findByText('Входящий остаток не подтверждён. Суммы платежей видны, итоговый баланс пока неизвестен.');
  expect(screen.getAllByText('Не подтверждён')).toHaveLength(2);expect(screen.getByText(/Не завершена проверка 2 строк/)).toBeTruthy();
