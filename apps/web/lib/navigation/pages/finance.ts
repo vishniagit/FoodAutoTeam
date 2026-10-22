@@ -230,6 +230,13 @@ export const financePages:PageDefinition[]=[
     }
   },
   {
+    href:'/finance/cashflow',label:'Оплаты поставщикам',permission:'procurement.read',
+    redirectTo:'/finance/supplier-payments',order:73.1,workspace:'finance',group:'payments',
+    guide:{purpose:'Прежний адрес раздела оплат поставщикам; открывает актуальный платёжный журнал.',
+      steps:['Перейдите к оплатам поставщикам','Проверьте этапы, суммы и сроки','Откройте план или факт оплаты']},
+    knowledge:{code:'guide-finance',section:'supplier-payments'},
+  },
+  {
     "href": "/finance/lot-costs",
     "label": "Себестоимость партий",
     "permission": "finance.read",
