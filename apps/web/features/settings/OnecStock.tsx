@@ -7,6 +7,7 @@ import {number,timestamp} from '../../lib/format';
 import {Badge,Button,EntityHeader,ErrorState,Skeleton} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import own from './Calendar.module.css';
+import styles from './OnecStock.module.css';
 type Data={path:string;key:{prefix:string;created_by:string;created_at:string;last_used_at:string|null}|null;last_load:{as_of:string;loaded_at:string;rows:number}|null};
 const EXAMPLE=`{
   "as_of": "2026-10-16",
@@ -38,14 +39,14 @@ export function OnecStock(){const user=useSession(),client=useQueryClient();cons
     :<p className="fat-muted">Выпускать ключ может тот, кто управляет подключениями.</p>}
    {(issue.error||revoke.error)&&<ErrorState error={(issue.error??revoke.error) as Error}/>}
   </section>
-  <section data-ui="panel" className={own.panel} aria-label="Как отправлять остатки"><h2>Как отправлять остатки из 1С</h2>
+  <section data-ui="panel" className={`${own.panel} ${styles.instructions}`} aria-label="Как отправлять остатки"><h2>Как отправлять остатки из 1С</h2>
    <ol style={{margin:0,paddingLeft:20,listStyle:'decimal',display:'grid',gap:4}}>
     <li>Адрес: <code>POST {url}</code>, тело в JSON (UTF-8).</li>
     <li>Заголовки: <code>Content-Type: application/json</code> и <code>X-Integration-Key: &lt;ключ&gt;</code>.</li>
     <li>В одном запросе — все склады и все артикулы с остатком на дату <code>as_of</code>, до 20 000 строк. Поля строки: <code>warehouse</code> — склад, <code>code</code> — артикул (обязательно), <code>name</code> — наименование, <code>quantity</code> — конечный остаток, шт. (обязательно).</li>
     <li>Сначала отправьте с <code>&quot;dry_run&quot;: true</code> — система вернёт отчёт и ничего не запишет. Затем тот же запрос без <code>dry_run</code>.</li>
    </ol>
-   <pre tabIndex={0} className="fat-code-block">{EXAMPLE}</pre>
+   <pre tabIndex={0} className={`fat-code-block ${styles.sample}`} role="region" aria-label="Пример запроса остатков из 1С">{EXAMPLE}</pre>
    <p>Ответ 200 — отчёт: <code>matched</code> (найдено товаров), <code>unmatched</code> (артикулов нет в справочнике), <code>changes</code> (у каких товаров меняется остаток: было → стало), <code>zeroed</code>, <code>warnings</code>, <code>unchanged</code>.</p>
    <ul style={{margin:0,paddingLeft:20,listStyle:'disc',display:'grid',gap:4}}>
     <li>Каждый запрос — полный снимок: товар, которого нет в новом снимке, получает остаток 0. Остаток товара — сумма по всем складам.</li>
