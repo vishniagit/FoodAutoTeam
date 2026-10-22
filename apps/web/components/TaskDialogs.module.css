@@ -6,3 +6,4 @@
 .fieldGroup{display:grid;gap:16px;min-width:0;margin:0;padding:16px;border:1px solid var(--md-outline-variant,var(--ds-border-strong));border-radius:12px;background:var(--ds-surface)}.fieldGroup legend{padding:0 8px;font-size:14px;line-height:20px;font-weight:600;color:var(--md-on-surface-variant,var(--ds-muted))}.fieldGroup label{margin-bottom:0}.fieldGroup .form-row{min-width:0}@media(max-width:480px){.fieldGroup{padding:12px}.fieldGroup:global(.form-row){flex-direction:column;gap:16px}}
 
 .dialog>:global(.primary){position:sticky;bottom:0;z-index:1;margin-top:16px;box-shadow:0 0 0 8px var(--md-surface,var(--ds-canvas))}
+@media(max-width:600px){.dialog :global(.adaptive-dialog-body)>:global(.primary){position:static;box-shadow:none}}

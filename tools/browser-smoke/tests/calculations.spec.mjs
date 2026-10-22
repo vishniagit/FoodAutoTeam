@@ -83,5 +83,7 @@ test('section picker, full-width filters and task action stay usable',async({pag
   await (await acceptDialog).accept();await acceptNavigation;
   for(const label of ['Документ','Блок','Состояние']){const control=page.getByRole('combobox',{name:label,exact:true});await expect(control).toBeVisible();expect((await control.boundingBox()).width).toBeGreaterThan(width-64)}
  }
- await page.getByRole('button',{name:'Создать',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('button',{name:'Закрыть',exact:true}).click();
+ await page.getByRole('button',{name:'Создать',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();
+ if(width<=600){const submit=page.getByRole('dialog').getByRole('button',{name:'Создать задачу',exact:true});await expect(submit).toHaveCSS('position','static');await submit.scrollIntoViewIfNeeded();await expect(submit).toBeInViewport()}
+ await page.getByRole('button',{name:'Закрыть',exact:true}).click();
 });
