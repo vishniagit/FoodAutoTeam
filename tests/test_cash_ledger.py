@@ -192,14 +192,22 @@ def test_bank_advertising_replaces_marketplace_ads_once_and_months_must_match(cl
     from test_opex import finance_fixture
     from apps.api.opex_models import CashPolicy
     login(client); params = finance_fixture(client, Decimal('20'))
+    from apps.api.marketplace_work_models import MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceJob as Job
+    from apps.api.models import now
+    with Session(app.state.engine) as db:
+        account = db.scalar(select(Offer.account_id).where(Offer.tenant_id == 'demo', Offer.external_sku == '123'))
+        job = Job(tenant_id='demo', account_id=account, stream_id='synthetic', kind='ads', since=date(2026, 1, 1),
+                  until=date(2026, 1, 31), status='done', next_attempt_at=now()); db.add(job); db.flush()
+        db.add(Fact(tenant_id='demo', account_id=account, kind='ads', source_id='synthetic-ad', external_sku='123',
+            day=date(2026, 1, 31), category='11', amount=Decimal('6.00'), quantity=1, raw={}, payload_hash='0'*64, job_id=job.id)); db.commit()
     create(client, paid_on='2026-02-03', period='2026-01-01', amount='10.00')
     create(client, paid_on='2026-02-03', period='2026-01-01', amount='7.00', category_code='ads')
     base = client.get('/v2/finance/overview', params=params).json()['total']
-    assert base['profit_after_opex'] == '50.00' and base['bank_ads'] == '7.00'
+    assert base['profit_after_opex'] == '44.00' and base['bank_ads'] == '7.00' and base['marketplace_ads'] == '6.00'
     with Session(app.state.engine) as db:
         db.add(CashPolicy(tenant_id='demo', ads_source='bank')); db.commit()
     result = client.get('/v2/finance/overview', params=params).json()['total']
-    assert result['profit_after_opex'] == '43.00' and result['ads_source'] == 'bank'
+    assert result['profit_after_opex'] == '43.00' and result['ads_source'] == 'bank' and result['ads_adjustment'] == '6.00'
     partial = client.get('/v2/finance/overview?since=2026-01-15&until=2026-01-31').json()['total']
     assert partial['profit_after_opex'] is None and not partial['accrual_compatible_window']
     assert client.put(URL+'/policy', json={'version': 1, 'ads_source': 'marketplace'}).status_code == 403
