@@ -6,7 +6,7 @@ import {Prices} from '../features/sales/Prices';
 import {Finance} from '../features/finance/Finance';
 import {api} from '../lib/api';
 vi.mock('../lib/api',()=>({api:vi.fn()}));
-vi.mock('next/navigation',()=>({usePathname:()=>'/finance',useSearchParams:()=>new URLSearchParams()}));
+vi.mock('next/navigation',()=>({usePathname:()=>'/finance',useSearchParams:()=>new URLSearchParams(),useRouter:()=>({push:vi.fn()})}));
 vi.mock('../features/workspace/AppShell',()=>({useSession:()=>({roles:[],permissions:['finance.read','sales.read']})}));
 vi.mock('../ui/PeriodPicker',()=>({usePeriod:()=>'&since=2026-10-01&until=2026-10-22',PeriodPicker:()=>null}));
 vi.mock('../features/finance/FinanceAnalytics',()=>({FinanceAnalytics:()=>null}));

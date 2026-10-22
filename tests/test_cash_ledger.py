@@ -239,3 +239,29 @@ def test_opening_balance_requires_personal_grant_cas_and_private_basis(client):
     assert account['version'] == 2 and account['opening_balance'] == '10.01'
     with Session(app.state.engine) as db:
         assert 'Synthetic basis' not in str(list(db.scalars(select(Audit.detail).where(Audit.action == 'cash.account_opening_confirmed'))))
+
+
+def test_future_payment_is_a_plan_and_unreviewed_plan_does_not_enter_forecast(client):
+    from datetime import timedelta
+    from apps.api.models import now
+    login(client)
+    tomorrow = now().date()+timedelta(days=2)
+    assert client.post(URL, json=payload(paid_on=str(tomorrow))).status_code == 422
+    planned = create(client, paid_on=str(tomorrow), period=str(tomorrow.replace(day=1)), planned=True)
+    assert planned['planned'] is True
+    assert client.post(URL+'/accounts', json={'code': 'future-bank', 'name': 'Synthetic bank', 'opening_on': str(now().date()), 'opening_balance': '100.00'}).status_code == 201
+    with Session(app.state.engine) as db:
+        db.add(OpexEntry(tenant_id='demo', day=tomorrow, period=tomorrow.replace(day=1), account='future-bank',
+            amount=Decimal('20.00'), category='На проверке', kind='opex', category_code='rent', planned=True, review=True,
+            created_by='synthetic')); db.commit()
+    report = client.get(URL+'/analytics', params={'since':str(now().date()), 'until':str(now().date())}).json()
+    account = next(a for a in report['cashflow'] if a['code']=='future-bank')
+    assert account['planned_30']=='0.00' and account['forecast']['closing_cash']=='100.00'
+
+
+def test_unknown_opening_keeps_known_monthly_movements_without_inventing_balances(client):
+    login(client); create(client, paid_on='2026-02-03', amount='12.34')
+    report = client.get(URL+'/analytics?since=2026-02-01&until=2026-02-28').json()
+    manual = next(a for a in report['cashflow'] if a['code']=='manual')
+    assert manual['opening'] is None and manual['closing'] is None and manual['forecast'] is None
+    assert manual['months'] == [{'period': '2026-02-01', 'income': '0.00', 'payments': '12.34', 'opening': None, 'closing': None}]

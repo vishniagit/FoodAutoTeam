@@ -41,11 +41,14 @@ def main():
                 Source.sheet.in_(['затраты факт', 'план затрат', 'ДДС'])).order_by(Source.sheet, Source.source_line))
             sheets = defaultdict(list)
             for row in rows:
-                sheets[row.sheet].append({'r': row.source_line, 'cells': [{'cell': col+str(row.source_line), 'v': value}
+                formulas = row.payload.get('formulas', {})
+                sheets[row.sheet].append({'r': row.source_line, 'cells': [{'cell': col+str(row.source_line), 'v': value,
+                    **({'formula': formulas[col+str(row.source_line)]} if col+str(row.source_line) in formulas else {})}
                     for col, value in row.payload.get('raw', {}).items()]})
             parsed = cash_import.parse_statement({'sheets': [{'name': name, 'rows': values} for name, values in sheets.items()]}, identity)
             report = {'applied': args.apply, 'actual_operations': sum(not o.get('planned') for o in parsed['operations']),
-                'monthly_plans': sum(bool(o.get('planned')) for o in parsed['operations']), 'issue_rows': len(parsed['issues']),
+                'monthly_plans': sum(bool(o.get('planned')) and not o.get('paid_on') for o in parsed['operations']),
+                'dated_plans': sum(bool(o.get('planned')) and bool(o.get('paid_on')) for o in parsed['operations']), 'issue_rows': len(parsed['issues']),
                 'balance_differences': len(parsed['balances']), 'accounts': [{'code': a['code'], 'opening_verified': a.get('opening_verified', True)} for a in parsed['accounts']]}
             if args.apply:
                 preview = cash_ledger.save_preview(db, user, 'Выписка из документов команды', parsed)

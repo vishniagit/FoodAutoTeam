@@ -4,7 +4,7 @@ import {beforeEach,expect,it,vi} from 'vitest';
 import {Finance,type FinanceOverview} from '../features/finance/Finance';
 import {api} from '../lib/api';
 vi.mock('../lib/api',()=>({api:vi.fn()}));
-vi.mock('next/navigation',()=>({usePathname:()=>'/finance',useSearchParams:()=>new URLSearchParams()}));
+vi.mock('next/navigation',()=>({usePathname:()=>'/finance',useSearchParams:()=>new URLSearchParams(),useRouter:()=>({push:vi.fn()})}));
 vi.mock('../features/workspace/AppShell',()=>({useSession:()=>({roles:['head'],permissions:['finance.read']})}));
 vi.mock('../features/finance/FinanceAnalytics',()=>({FinanceAnalytics:()=>null}));
 vi.mock('../ui/PeriodPicker',()=>({usePeriod:()=>'&since=2026-01-01&until=2026-01-31',PeriodPicker:()=>null}));

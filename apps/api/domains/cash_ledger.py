@@ -210,7 +210,9 @@ def source_preview(body: Source, user=Depends(require('finance.write')), db=Depe
     sheets = defaultdict(list)
     for r in rows:
         raw = r.payload.get('raw', {})
-        sheets[r.sheet].append({'r': r.source_line, 'cells': [{'cell': col+str(r.source_line), 'v': v} for col, v in raw.items()]})
+        formulas = r.payload.get('formulas', {})
+        sheets[r.sheet].append({'r': r.source_line, 'cells': [{'cell': col+str(r.source_line), 'v': v,
+            **({'formula': formulas[col+str(r.source_line)]} if col+str(r.source_line) in formulas else {})} for col, v in raw.items()]})
     parsed = reader.parse_statement({'sheets': [{'name': name, 'rows': items} for name, items in sheets.items()]}, body.import_id)
     row = service.save_preview(db, user, 'Выписка из документов команды', parsed); commit(db)
     return service.preview_summary(db, user, row)

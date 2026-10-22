@@ -58,6 +58,9 @@ def present(row):
 
 
 def validate(db, user, values):
+    from zoneinfo import ZoneInfo
+    if values.get('day') and values['day'] > now().astimezone(ZoneInfo('Europe/Moscow')).date() and not values.get('planned'):
+        raise HTTPException(422, 'Будущая дата платежа требует плановой операции')
     if values['kind'] == 'salary' or values.get('category_code') == 'salary': payroll_required(db, user)
     if values['kind'] == 'salary' and values.get('category_code') != 'salary':
         raise HTTPException(422, 'Для зарплаты выберите статью Зарплата')
@@ -237,7 +240,8 @@ def cashflow(db, user, since, until):
         for period, values in sorted(monthly.items()):
             before = balance; balance += values['income'] - values['payments']
             items.append({'period': period, 'opening': money(before), **{k: money(v) for k, v in values.items()}, 'closing': money(balance)})
-        planned = [r for r in rows if r.account == a.code and r.planned and until < r.day <= until + timedelta(days=60) and not r.links.get('settled_by')]
+        planned = [r for r in rows if r.account == a.code and r.planned and not r.review and until < r.day <= until + timedelta(days=60) and not r.links.get('settled_by')]
+        if a.code == 'manual' and not a.opening_verified and not actual and not planned: continue
         from types import SimpleNamespace
         from .calculation_math import budget
         scenario = SimpleNamespace(opening_cash=balance, lines=[SimpleNamespace(day=r.day, direction=r.direction,
@@ -246,7 +250,8 @@ def cashflow(db, user, since, until):
         complete = a.opening_verified and not incomplete[a.code]
         result.append({'code': a.code, 'name': a.name, 'opening': money(opening) if a.opening_verified else None,
                        'closing': money(balance) if complete else None, 'calculated_closing': money(balance) if a.opening_verified else None,
-                       'opening_verified': a.opening_verified, 'movement_coverage_complete': complete, 'unresolved_rows': incomplete[a.code], 'months': items if a.opening_verified else [],
+                       'opening_verified': a.opening_verified, 'movement_coverage_complete': complete, 'unresolved_rows': incomplete[a.code],
+                       'months': items if a.opening_verified else [{**item, 'opening': None, 'closing': None} for item in items],
                        'planned_30': money(sum((r.amount for r in planned if r.day <= until+timedelta(days=30) and r.direction == 'out'), Decimal(0))),
                        'planned_60': money(sum((r.amount for r in planned if r.direction == 'out'), Decimal(0))), 'forecast': forecast if complete else None})
     return result
