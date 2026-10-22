@@ -1,5 +1,8 @@
 """Publish a verified commit snapshot and record every switch in the release journal."""
 import argparse
+from contextlib import contextmanager
+import fcntl
+import os
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -11,6 +14,19 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / '.tools/public-demo'
 WEB = 'slimteam-demo-web.service'
+
+
+@contextmanager
+def publication_lock(directory=None):
+    """One switch at a time, including validation of the predecessor build."""
+    path=(directory or BASE)/'publication.lock'
+    descriptor=os.open(path,os.O_CREAT|os.O_RDWR|getattr(os,'O_NOFOLLOW',0),0o600)
+    try:
+        try: fcntl.flock(descriptor,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError: raise RuntimeError('Другая публикация уже выполняется; дождитесь её завершения.') from None
+        try: yield
+        finally: fcntl.flock(descriptor,fcntl.LOCK_UN)
+    finally: os.close(descriptor)
 
 
 def service(action, *units):
@@ -48,6 +64,11 @@ def main():
     parser.add_argument('candidate', type=Path)
     parser.add_argument('--restart-api', action='store_true')
     args = parser.parse_args()
+    with publication_lock():
+        publish(args)
+
+
+def publish(args):
     candidate = args.candidate.resolve()
     if candidate.parent != BASE.resolve() or not candidate.name.startswith('candidate-'):
         raise ValueError('Candidate must be a dedicated directory inside .tools/public-demo')
@@ -72,6 +93,9 @@ def main():
             if not target.exists():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, target)
+    # Source files may have changed while old static assets were copied.
+    subprocess.run(['git','diff','--exit-code',commit,'--','apps/api','apps/worker'],cwd=ROOT,check=True)
+    assert (live/'apps/web/.next/BUILD_ID').read_text().strip()==old_build, 'Public release changed before switch'
     swapped = api_restarted = False
     try:
         service('stop', WEB)
