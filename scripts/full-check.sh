@@ -36,6 +36,7 @@ step preflight 1 scripts/preflight.sh
 step drift     0 scripts/release-drift.sh
 if curl -sf -o /dev/null "${BASE:-http://127.0.0.1:3000}/login"; then
   step overflow 1 bash tools/ui-check/run.sh overflow $paths
+  step overlap  1 bash tools/ui-check/run.sh overlap $paths
   step axe      1 bash tools/ui-check/run.sh axe $paths
   step errors   1 bash tools/ui-check/run.sh errors $paths
   [ $quick = 1 ] || PHASE=audit-$stamp step shots 0 bash tools/ui-check/run.sh shots $paths

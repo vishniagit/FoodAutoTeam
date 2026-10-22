@@ -37,7 +37,7 @@ const name=p=>(p==='/'?'home':p.replace(/^\//,'').replace(/[^\w-]+/g,'_'));
  }
  fs.writeFileSync(path.join(out,'console.txt'),warnings.join('\n'));
  fs.writeFileSync(path.join(out,`computed.json`),JSON.stringify(computed,null,1));
- const summary=Object.entries(computed).map(([k,v])=>`${k}: height ${v._page.scrollHeight} width ${v._page.scrollWidth} h1@${v._page.h1Top} h1s ${v._page.h1Count} selects ${v._page.selects} native ${v._page.nativeSelects}`).join('\n');
+ const summary=Object.entries(computed).map(([k,v])=>`${k}: height ${v._page.scrollHeight} width ${v._page.scrollWidth} h1@${v._page.h1Top} h1s ${v._page.h1Count} selects ${v._page.selects} native ${v._page.nativeSelects}${k.startsWith('390 ')&&v._page.scrollHeight>10000?' WARNING: mobile page exceeds 10000px':''}`).join('\n');
  fs.writeFileSync(path.join(out,'summary.txt'),summary);
  console.log(summary); console.log('warnings',warnings.length);
 })();
