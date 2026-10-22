@@ -103,6 +103,7 @@ from .domains.change_reviews import router as change_reviews_router
 from .domains.review_analysis import router as review_analysis_router
 from .domains.data_marts import router as data_marts_router
 from .domains.sessions import router as sessions_router
+from .domains.local_auth import router as local_auth_router
 from .domains.streams import router as streams_router
 from .domains.onboarding import router as onboarding_router
 from .domains.effort import router as effort_router
@@ -255,6 +256,7 @@ app.include_router(development_options_router)
 app.include_router(approvals_router)
 app.include_router(notifications_router)
 app.include_router(discussions_router)
+app.include_router(local_auth_router)
 for domain_router in (finance_router, master_data_router, supply_router, growth_router, platform_router, team_router, crm_router, design_router, samples_router, workload_router, planning_router, radar_router, task_types_router, contracts_router, quarantine_router, notification_settings_router, disposal_router, business_calendar_router, food_specs_router, approval_policies_router, time_norms_router, attachments_router, packaging_router, content_quality_router, forecast_decisions_router, lot_costs_router, content_experiments_router, change_reviews_router, review_analysis_router, data_marts_router, sessions_router, streams_router, onboarding_router, effort_router, prompts_router, ai_gateway_router, queue_health_router, knowledge_router, retention_router, assistant_tools_router, rfq_router, quality_expiry_router, warehouse_stock_router):
     app.include_router(domain_router)
 

@@ -22,6 +22,7 @@ from apps.api import lifecycle_models
 from apps.api import marketplace_report_models
 from apps.api import autopilot_models, opex_models
 from apps.api import calculation_models
+from apps.api import local_account_models
 
 config = context.config
 target_metadata = Base.metadata
