@@ -4,6 +4,11 @@ import {catalogHref,scopedHref,selectedProduct} from './productContext';
 type Params={get:(key:string)=>string|null};
 /** The sidebar and page tabs carry exactly the same product and task context. */
 export function workspaceHref(target:string,path:string,params:Params){
+ if(path.startsWith('/finance/calculations')&&target.startsWith('/finance/calculations')){
+  const query=new URLSearchParams();
+  for(const key of ['sku','as_of']){const value=params.get(key);if(value)query.set(key,value)}
+  return target+(query.size?'?'+query:'');
+ }
  const sales=salesHref(target,path,params);if(sales!==target)return sales;
  if((path==='/finance/wb'||path.startsWith('/finance/wb/'))&&(target==='/finance/wb'||target.startsWith('/finance/wb/'))){
   const query=new URLSearchParams();

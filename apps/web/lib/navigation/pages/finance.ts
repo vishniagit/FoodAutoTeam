@@ -1,6 +1,17 @@
 import type {PageDefinition} from '../model';
 
 export const financePages:PageDefinition[]=[
+  ...([
+    ['', 'Расчётный центр', 'Проверьте источники и выберите товар для расчёта.'],
+    ['/sources', 'Документы и сверка', 'Загрузите документ и подтвердите связи строк с товарами.'],
+    ['/costs', 'Расчёт себестоимости', 'Составьте стоимость из закупки, компонентов и упаковки.'],
+    ['/economics', 'Экономика товара', 'Сравните затраты, прибыль и минимальную цену на площадке.'],
+    ['/procurement', 'Расчёт закупки', 'Проверьте спрос, запас, поставки, срок годности и бюджет.'],
+    ['/launch', 'Экономика новинки', 'Оцените бюджет запуска, окупаемость и дегустации.'],
+    ['/budget', 'Бюджет и ДДС', 'Сопоставьте плановые поступления и платежи с доступными деньгами.'],
+  ] as const).map(([suffix,label,purpose],i):PageDefinition=>({href:'/finance/calculations'+suffix,label,permission:'finance.read',
+    order:75+i/10,workspace:'finance',group:'costs',...(i===0?{menuOrder:3,objectLabel:'Расчётный центр',objectOrder:8}:{}),objectHref:'/finance/calculations',tabOrder:i,
+    guide:{purpose,steps:['Выберите товар и дату','Проверьте единицы и источники','Рассчитайте и сохраните результат']},knowledge:{code:'guide-finance',section:'calculations'}})),
   {
     "href": "/finance",
     "label": "Финансы",

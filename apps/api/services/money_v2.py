@@ -224,17 +224,25 @@ def finance(db, user, since, until, *, include_daily=False):
     accounts = accounts_of(db, tenant)
     offers, skus, photos = catalog(db, tenant)
     providers, products = [], {}
+    from .product_cost_history import DatedCosts
+    dated = DatedCosts(db, tenant, skus.keys())
+    cost_flow = defaultdict(lambda: {'value': ZERO, 'complete': True})
     timeline = defaultdict(lambda: {'revenue': ZERO, 'payout': ZERO, 'cogs': ZERO, 'cost_complete': True})
 
     def record(day, account, external, revenue=ZERO, payout=ZERO, units=0):
-        if not include_daily: return
         row = timeline[day]
         row['revenue'] += revenue; row['payout'] += payout
         if units:
             offer = offers.get((account.id, external))
             sku = skus.get(offer.sku_id) if offer else None
-            if not sku or not sku.cost or sku.cost <= 0: row['cost_complete'] = False
-            else: row['cogs'] += sku.cost*units
+            cost = dated.value(sku, day, returned=units < 0)
+            flow = cost_flow[row_key(offers, skus, account, external)]
+            if cost is None:
+                row['cost_complete'] = False
+                flow['complete'] = False
+            else:
+                row['cogs'] += cost*units
+                flow['value'] += cost*units
 
 
     def product(account, external):
@@ -308,11 +316,19 @@ def finance(db, user, since, until, *, include_daily=False):
         item['version'] = sku.version if sku else None
         revenue_total += item['revenue']
         if item.get('shared'): item['cogs'] = None
+        elif sku and dated.rows.get(sku.id):
+            flow = cost_flow[sku.id]
+            item['cogs'] = flow['value'] if flow['complete'] else None
+            item['cost'] = str((flow['value']/units).quantize(Decimal('.000001'))) if flow['complete'] and units else None
+            if item['cogs'] is not None:
+                cogs += item['cogs']; covered_revenue += item['revenue']
+            else: cost_missing.append(sku.id)
+            item['cost_basis'] = 'dated_costs_return_basis_required'
         elif cost is not None:
             item['cogs'] = cost*units; cogs += item['cogs']; covered_revenue += item['revenue']
         else:
             item['cogs'] = None
-            if item['revenue'] > 0 and sku: cost_missing.append(sku.id)
+            if item['revenue'] != 0 or units: cost_missing.append(sku.id if sku else item['code'] or 'unmapped')
         item['profit'] = item['payout'] if item.get('shared') else item['payout']-item['cogs'] if item['cogs'] is not None else None
         item['margin'] = str((item['profit']*100/item['revenue']).quantize(Decimal('.1'))) if item['profit'] is not None and item['revenue'] > 0 else None
         for k in ('revenue', 'fees', 'payout', 'cogs', 'profit'):

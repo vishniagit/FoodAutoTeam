@@ -127,6 +127,8 @@ def report_data(db, user, since=None, until=None, report=None, currency='RUB', a
     result, accounts, done, headers, start, end = context(db, user, since, until, report, currency, account_id)
     if not result['ready']: return result, []
     offers, skus, photos = money_v2.catalog(db, user['tenant_id'])
+    from .product_cost_history import DatedCosts
+    dated = DatedCosts(db, user['tenant_id'], skus.keys())
     total, daily, weeks, products, reports = blank(), {}, {}, {}, {}
     journal, issues, shared = [], set(), ZERO
     rows = db.execute(select(Fact.account_id, Fact.source_id, Fact.day, Fact.raw).where(
@@ -151,7 +153,7 @@ def report_data(db, user, since=None, until=None, report=None, currency='RUB', a
         offer = offers.get((account_id, external))
         sku = skus.get(offer.sku_id) if offer else None
         factor = offer.unit_factor if offer and offer.unit_factor else 1
-        cost = sku.cost if sku and sku.cost and sku.cost > 0 and result['currency'] == 'RUB' else None
+        cost = dated.value(sku, day, returned=bool(row['returns'])) if result['currency'] == 'RUB' else None
         product_key = money_v2.row_key(offers, skus, accounts[account_id], external) if external else 'shared:'+account_id
         if external and product_key not in products:
             products[product_key] = {'key': product_key, **money_v2.row_head(product_key, offers, skus, photos, accounts[account_id], external), **blank()}

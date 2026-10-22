@@ -92,6 +92,8 @@ def edit_cost(
         before = sku.cost
         claim(db, sku, body.version)
         sku.cost = body.cost
+        from ..services.product_cost_history import record_legacy_edit
+        record_legacy_edit(db, user, sku)
         invalidate_approvals(db, sku, user)
         log(
             db,
