@@ -1,44 +1,55 @@
 'use client';
 import Link from 'next/link';
-import {useState} from 'react';
-import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
+import {useSearchParams} from 'next/navigation';
+import {useEffect,useState} from 'react';
+import {useInfiniteQuery,useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Button,ErrorState,Skeleton} from '../../ui';
+import {Button,ErrorState,Skeleton,Select} from '../../ui';
 import {GuardedDialog,GuardedForm} from '../../ui/FormGuard';
 import {useSession} from '../workspace/AppShell';
 import {calculationRoot,currency,type CalculationProduct,type ImportBatch,type ImportPayload,type SourceRow} from './calculations';
 import s from './CalculationCenter.module.css';
 
 const kinds:Record<string,string>={cost:'Себестоимость',procurement:'Пополнение',candidate:'Кандидаты',launch:'План запуска',portfolio:'Портфель',analytics:'Аналитика',budget:'Бюджет и ДДС',evidence:'Другие сведения'};
+// Proposals from the team document review; selecting one still requires an explicit CAS decision.
+const reviewedCodes:Record<string,string>={'1201019135':'1201019142','1205011106':'1205011105','1201010226':'1201010233','201008141':'1201008141','201008142':'1201008142','1204010209':'1214010203','1204010207':'1214010201','1204010208':'1214010202'};
 const states:Record<string,string>={review:'Нужна сверка',linked:'Связь подтверждена',applied:'Стоимость сохранена',rejected:'Отклонено',development:'В разработке'};
 export function CalculationSources({products,write}:{products:CalculationProduct[];write:boolean}){
- const client=useQueryClient(),session=useSession();
- const [batch,setBatch]=useState(''),[kind,setKind]=useState('cost'),[status,setStatus]=useState(''),[search,setSearch]=useState(''),[offset,setOffset]=useState(0),[upload,setUpload]=useState(false),[selected,setSelected]=useState<SourceRow|null>(null),[notice,setNotice]=useState('');
+ const client=useQueryClient(),session=useSession(),navigation=useSearchParams();
+ const [batch,setBatch]=useState(''),[kind,setKind]=useState('cost'),[status,setStatus]=useState(''),[search,setSearch]=useState(''),[unmatched,setUnmatched]=useState(navigation.get('unmatched')==='1'),[upload,setUpload]=useState(false),[selected,setSelected]=useState<SourceRow|null>(null),[notice,setNotice]=useState('');
+ const linkedRow=navigation.get('source_row');
+ const requested=useQuery({queryKey:['calculation-requested-row',linkedRow],enabled:!!linkedRow&&write,queryFn:()=>api<SourceRow>(calculationRoot+'/rows/'+encodeURIComponent(linkedRow!))});
+ useEffect(()=>{if(requested.data)setSelected(requested.data)},[requested.data]);
  const imports=useQuery({queryKey:['calculation-imports'],queryFn:()=>api<{items:ImportBatch[]}>(calculationRoot+'/imports')});
- const params=new URLSearchParams({kind,q:search,offset:String(offset),...(batch?{import_id:batch}:{}),...(status?{status}:{} )});
- const rows=useQuery({queryKey:['calculation-source-rows',params.toString()],queryFn:()=>api<{total:number;items:SourceRow[]}>(calculationRoot+'/rows?'+params)});
+ const params=new URLSearchParams({kind,q:search,limit:'15',...(unmatched?{unmatched_codes:'true'}:{}),...(batch?{import_id:batch}:{}),...(status?{status}:{} )});
+ type Page={total:number;offset:number;limit:number;issues_summary?:{issue:string;count:number}[];items:SourceRow[]};
+ const rows=useInfiniteQuery({queryKey:['calculation-source-rows',params.toString()],initialPageParam:0,queryFn:({pageParam})=>api<Page>(calculationRoot+'/rows?'+params+'&offset='+pageParam),getNextPageParam:last=>{const next=(last.offset??0)+(last.limit??15);return next<last.total?next:undefined}});
+ const page=rows.data?.pages[0],items=rows.data?.pages.flatMap(item=>item.items)??[];
+ const common=page?.issues_summary?.filter(item=>item.count>1)??[],commonNames=new Set(common.map(item=>item.issue));
  const refresh=()=>{void client.invalidateQueries({queryKey:['calculation-source-rows']});void client.invalidateQueries({queryKey:['calculation-imports']})};
  return <div className={s.workspace}>
   <div className={s.actions}>{write&&<Button onClick={()=>setUpload(true)}>Загрузить XLSX / CSV</Button>}<span className={s.muted}>Исходная строка сохраняется вместе с листом, номером и результатом сверки.</span></div>
   {notice&&<p role="status" className={s.notice}>{notice}</p>}
+  {requested.error&&<ErrorState error={requested.error}/>}
   {imports.error&&<ErrorState error={imports.error} retry={()=>void imports.refetch()}/>}
-  <div className={s.grid+' '+s.documents}>{imports.data?.items.map(item=><button className={s.metric} key={item.id} onClick={()=>{setBatch(item.id);setOffset(0)}} aria-pressed={batch===item.id}><span>{item.name}</span><strong>{item.metadata.rows}</strong><span>строк · {new Date(item.created_at).toLocaleDateString('ru-RU')}</span></button>)}</div>
+  <div className={s.grid+' '+s.documents}>{imports.data?.items.map(item=><button className={s.metric} key={item.id} onClick={()=>{setBatch(item.id)}} aria-pressed={batch===item.id}><span>{item.name}</span><strong>{item.metadata.rows}</strong><span>строк · {new Date(item.created_at).toLocaleDateString('ru-RU')}</span></button>)}</div>
   <section className={s.panel}><div className={s.toolbar}>
-   <label>Документ<select value={batch} onChange={e=>{setBatch(e.target.value);setOffset(0)}}><option value="">Все документы</option>{imports.data?.items.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-   <label>Блок<select value={kind} onChange={e=>{setKind(e.target.value);setOffset(0)}}>{Object.entries(kinds).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-   <label>Состояние<select value={status} onChange={e=>{setStatus(e.target.value);setOffset(0)}}><option value="">Все</option>{Object.entries(states).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-   <label>Найти строку<input value={search} onChange={e=>{setSearch(e.target.value);setOffset(0)}} placeholder="Код или название"/></label>
-  </div></section>
+   <Select label="Документ" value={batch} onChange={e=>{setBatch(e.target.value)}}><option value="">Все документы</option>{imports.data?.items.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</Select>
+   <Select label="Блок" value={kind} onChange={e=>{setKind(e.target.value)}}>{Object.entries(kinds).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select>
+   <Select label="Состояние" value={status} onChange={e=>{setStatus(e.target.value)}}><option value="">Все</option>{Object.entries(states).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select>
+   <label>Найти строку<input value={search} onChange={e=>{setSearch(e.target.value)}} placeholder="Код или название"/></label>
+  </div><label className={s.check}><input type="checkbox" checked={unmatched} onChange={event=>setUnmatched(event.target.checked)}/>Только несопоставленные коды</label></section>
   {rows.isPending?<Skeleton/>:rows.error?<ErrorState error={rows.error} retry={()=>void rows.refetch()}/>:<>
-   <p className={s.muted}>Найдено строк: {rows.data?.total??0}</p><div className={s.rowList}>{rows.data?.items.map(row=><article className={s.source} key={row.id}>
+   <p className={s.muted}>Показано {items.length} из {page?.total??0} строк</p>{!!common.length&&<div className={s.warning}><strong>Общие вопросы сверки</strong><ul className={s.issue}>{common.map(item=><li key={item.issue}>{item.issue} — {item.count} строк</li>)}</ul></div>}<div className={s.rowList}>{items.map(row=><article className={s.source} key={row.id} data-ui="record-card">
     <div className={s.sourceHead}><div><strong>{row.payload.name||'Без названия'}</strong><p className={s.muted}>{row.sheet} · строка {row.source_line} · {row.payload.code||'Без кода'}</p></div><span className={s.badge}>{states[row.status]??row.status}</span></div>
     {row.kind==='cost'&&<span>Стоимость источника: <b>{currency(row.payload.cost)}</b></span>}
-    {!!row.issues.length&&<ul className={s.issue}>{row.issues.map((issue,i)=><li key={i}>{issue}</li>)}</ul>}
+    {!!row.issues.filter(issue=>!commonNames.has(issue)).length&&<ul className={s.issue}>{row.issues.filter(issue=>!commonNames.has(issue)).map((issue,i)=><li key={i}>{issue}</li>)}</ul>}
     <div className={s.actions}>{write&&<Button variant="secondary" onClick={()=>setSelected(row)}>Сверить строку</Button>}{row.status==='linked'&&row.sku_id&&row.kind==='cost'&&<Link className="fat-button fat-button-secondary" href={'/finance/calculations/costs?sku='+encodeURIComponent(row.sku_id)+'&source_row='+row.id}>Составить стоимость</Link>}{row.status==='linked'&&row.sku_id&&row.kind==='procurement'&&<Link className="fat-button fat-button-secondary" href={'/finance/calculations/procurement?sku='+encodeURIComponent(row.sku_id)+'&source_row='+row.id}>Рассчитать по снимку</Link>}{row.status==='development'&&<Link href="/products/development">Открыть разработку</Link>}</div>
     <details><summary>Исходные ячейки и решение</summary><pre className={s.raw} tabIndex={0} role="region" aria-label="Исходные данные строки">{JSON.stringify({ячейки:row.payload.raw,решение:row.resolution},null,2)}</pre></details>
    </article>)}</div>
-   {!rows.data?.items.length&&<p className={s.empty}>Строк с такими фильтрами нет. Выберите другой блок или загрузите документ.</p>}
-   <nav className={s.pager} aria-label="Страницы источников"><Button variant="secondary" disabled={offset===0||rows.isFetching} onClick={()=>setOffset(Math.max(0,offset-50))}>Назад</Button><span>Страница {Math.floor(offset/50)+1}</span><Button variant="secondary" disabled={offset+50>=(rows.data?.total??0)||rows.isFetching} onClick={()=>setOffset(offset+50)}>Далее</Button></nav>
+   {!items.length&&<p className={s.empty}>Строк с такими фильтрами нет. Выберите другой блок или загрузите документ.</p>}
+   {rows.hasNextPage&&<Button variant="secondary" disabled={rows.isFetchingNextPage} onClick={()=>void rows.fetchNextPage()}>{rows.isFetchingNextPage?'Загружаем…':'Показать ещё 15'}</Button>}
+
   </>}
   {write&&<GuardedDialog open={upload} onOpenChange={setUpload} title="Загрузка документов команды">{upload&&<ImportForm done={()=>{setUpload(false);setNotice('Документ загружен в очередь сверки. Стоимость товаров пока не изменена.');refresh()}}/>}</GuardedDialog>}
   {selected&&<GuardedDialog open onOpenChange={open=>{if(!open)setSelected(null)}} title="Сверка строки источника"><ResolveForm key={selected.id+':'+selected.version} row={selected} products={products} promote={session.permissions.includes('ideas.write')} done={()=>{setSelected(null);setNotice('Решение по строке сохранено.');refresh()}}/></GuardedDialog>}
@@ -67,13 +78,21 @@ function ImportForm({done}:{done:()=>void}){
 
 function ResolveForm({row,products,promote,done}:{row:SourceRow;products:CalculationProduct[];promote:boolean;done:()=>void}){
  const [sku,setSku]=useState(row.sku_id??''),[note,setNote]=useState('');
+ const proposed=products.find(product=>product.code===reviewedCodes[row.payload.code??'']);
  const save=useMutation({mutationFn:(action:'link'|'reject')=>api(calculationRoot+'/rows/'+row.id+'/resolve','POST',{version:row.version,sku_id:sku||null,action,note}),onSuccess:done});
  const develop=useMutation({mutationFn:()=>api(calculationRoot+'/rows/'+row.id+'/development','POST',{version:row.version,note}),onSuccess:done});
+ const comparison=useQuery({queryKey:['calculation-identity-comparison',row.id,sku],enabled:!!sku,queryFn:()=>api<{source:IdentityFacts;catalog:IdentityFacts}>(calculationRoot+'/rows/'+row.id+'/comparison?sku_id='+encodeURIComponent(sku))});
  const closed=['applied','development'].includes(row.status),busy=save.isPending||develop.isPending,conflict=(save.error as {status?:number})?.status===409;
  return <GuardedForm draft={{sku,note}} busy={busy} error={save.error??develop.error} className={s.form} onSubmit={e=>{e.preventDefault();return save.mutateAsync('link')}}>
   <p>{row.payload.name} · {row.sheet}, строка {row.source_line}</p><ul className={s.issue}>{row.issues.map((issue,i)=><li key={i}>{issue}</li>)}</ul>
-  <fieldset disabled={busy||closed||conflict}><label>Товар каталога<select value={sku} onChange={e=>setSku(e.target.value)}><option value="">Не выбран</option>{products.map(p=><option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</select></label>{sku&&<p className={s.selection}>{products.find(product=>product.id===sku)?.name}</p>}{!!row.payload.suggestions?.length&&<p className={s.muted}>Возможные совпадения по названию: {row.payload.suggestions.map(p=>p.code+' — '+p.name).join('; ')}. Проверьте вес, вкус и состав набора.</p>}<label>Основание решения<textarea required minLength={3} maxLength={1000} value={note} onChange={e=>setNote(e.target.value)} placeholder="Что сверено: код, вес, вкус, число упаковок, источник"/></label></fieldset>
+  {proposed&&<div className={s.warning}>Предложенная связь: {row.payload.code} → {proposed.code} · {proposed.name}. Это предложение для сверки.<Button type="button" variant="secondary" disabled={busy||closed||conflict} onClick={()=>setSku(proposed.id)}>Проверить предложенный товар</Button></div>}
+  <fieldset disabled={busy||closed||conflict}><Select label="Товар каталога" value={sku} onChange={e=>setSku(e.target.value)}><option value="">Не выбран</option>{products.map(p=><option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</Select>{sku&&<p className={s.selection}>{products.find(product=>product.id===sku)?.name}</p>}{!!row.payload.suggestions?.length&&<p className={s.muted}>Возможные совпадения по названию: {row.payload.suggestions.map(p=>p.code+' — '+p.name).join('; ')}. Проверьте вес, вкус и состав набора.</p>}<label>Основание решения<textarea required minLength={3} maxLength={1000} value={note} onChange={e=>setNote(e.target.value)} placeholder="Что сверено: код, вес, вкус, число упаковок, источник"/></label></fieldset>
+  {sku&&<div>{comparison.isPending?<Skeleton/>:comparison.error?<ErrorState error={comparison.error}/>:comparison.data&&<div className={s.comparison}><IdentityCard title="Источник" facts={comparison.data.source}/><IdentityCard title="Каталог" facts={comparison.data.catalog}/></div>}</div>}
   {(save.error||develop.error)&&<ErrorState error={save.error??develop.error}/>}
-  {!closed&&<div className={s.actions}><Button type="submit" disabled={!sku||note.trim().length<3||busy||conflict}>Подтвердить связь</Button><Button type="button" variant="secondary" disabled={note.trim().length<3||busy||conflict} onClick={()=>save.mutate('reject')}>Отклонить строку</Button>{promote&&['candidate','portfolio','launch'].includes(row.kind)&&<Button type="button" variant="secondary" disabled={note.trim().length<3||busy} onClick={()=>develop.mutate()}>Создать разработку новинки</Button>}</div>}
+  {!closed&&<div className={s.actions}><Button type="submit" disabled={!sku||!comparison.data||!!comparison.error||note.trim().length<3||busy||conflict}>Подтвердить связь</Button><Button type="button" variant="secondary" disabled={note.trim().length<3||busy||conflict} onClick={()=>save.mutate('reject')}>Отклонить строку</Button>{promote&&['candidate','portfolio','launch'].includes(row.kind)&&<Button type="button" variant="secondary" disabled={note.trim().length<3||busy} onClick={()=>develop.mutate()}>Создать разработку новинки</Button>}</div>}
  </GuardedForm>;
 }
+
+
+type IdentityFacts={name:string|null;code:string|null;ingredients:string|null;weight:string|null;barcodes:string[]};
+function IdentityCard({title,facts}:{title:string;facts:IdentityFacts}){return <div><strong>{title}</strong><p>{facts.name} · {facts.code||'Код не указан'}</p><p>Состав: {facts.ingredients||'Нет в источнике'}</p><p>Вес, г: {facts.weight??'Нет в источнике'}</p><p>Штрихкод: {facts.barcodes.length?facts.barcodes.join(', '):'Нет в источнике'}</p></div>}
