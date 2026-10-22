@@ -161,7 +161,12 @@ def sales(db, user, since, until):
         p['revenue'], p['previous_revenue'] = str(p['revenue']), str(p['previous_revenue'])
         for c in p['channels'].values(): c['revenue'] = str(c['revenue'])
     items.sort(key=lambda p: -Decimal(p['revenue']))
-    return {'since': str(since), 'until': str(until), 'previous': {'since': str(prev_since), 'until': str(prev_until)},
+    return {'since': str(since), 'until': str(until),
+            'revenue_basis': {'key': 'operational_sales_net_returns', 'label': 'Выручка по продажам',
+                              'description': 'Оперативные продажи минус возвраты по дате продажи площадки; календарные дни МСК, включая выбранный последний день.',
+                              'timezone': 'Europe/Moscow'},
+            'units_basis': 'sold_marketplace_units_before_returns',
+            'previous': {'since': str(prev_since), 'until': str(prev_until)},
             'complete': all(p['complete'] for p in providers), 'previous_complete': all(p['previous_complete'] for p in providers),
             'total': {'current': view(sums['current']), 'previous': view(sums['previous'])},
             'providers': providers, 'daily': days, 'products': items, 'updated_at': updated}
@@ -355,6 +360,9 @@ def finance(db, user, since, until, *, include_daily=False):
     opex_count, opex_amount = opex_totals(db, tenant, since, until)
     profit = payout-cogs if not cost_missing else None
     result = {'since': str(since), 'until': str(until), 'providers': providers,
+            'revenue_basis': {'key': 'marketplace_accruals_net_returns', 'label': 'Выручка по начислениям',
+                              'description': 'Продажи минус возвраты по дате финансовой операции площадки. Без полного отчёта WB используется оценка из продаж; источник указан у каждой площадки.',
+                              'timezone': 'Europe/Moscow'},
             'total': {'revenue': str(revenue), 'fees': str(payout-revenue), 'payout': str(payout), 'cogs': str(cogs),
                       'cost_coverage': str(coverage_share) if coverage_share is not None else None,
                       'profit': str(profit) if profit is not None else None,

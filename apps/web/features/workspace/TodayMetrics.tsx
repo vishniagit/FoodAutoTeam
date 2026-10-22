@@ -24,11 +24,11 @@ export function TodayMetrics({day}:{day:Day}){
  const failed=query.error?'Не удалось загрузить показатель':undefined;
  if(can('marketplace_reports.read')){
   const value=report?.revenue;
-  items.push({label:'Выручка за 30 дней',value:value?.value!=null?money(value.value):'—',icon:Wallet,href:'/sales',delta:delta(value?.delta),deltaTone:Number(value?.delta)>=0?'success':'danger',trend:trend(value?.daily),note:failed??(!value?'Загружаем продажи':!value.complete?'Данные загружены не полностью':'За вычетом возвратов'),hint:period+'. Фактическая дневная выручка; неполные дни не соединяются на графике.'});
+  items.push({label:'Выручка за 30 закрытых дней',value:value?.value!=null?money(value.value):'—',icon:Wallet,href:report?'/sales?from='+report.since+'&to='+report.until:'/sales',delta:delta(value?.delta),deltaTone:Number(value?.delta)>=0?'success':'danger',trend:trend(value?.daily),note:failed??(!value?'Загружаем продажи':period+' · после возвратов'+(!value.complete?' · неполные данные':'')),hint:'Оперативные продажи. '+period+' по МСК, до вчерашнего дня включительно. На «Продажах» по умолчанию включён сегодняшний день. Переход откроет тот же период.'});
  }
  if(can('sales.read')){
   const value=report?.orders;
-  items.push({label:'Заказано за 30 дней',value:value?.value!=null?number(value.value):'—',icon:ShoppingBag,href:value?.complete?'/sales/funnel':'/settings/integrations',delta:delta(value?.delta),deltaTone:Number(value?.delta)>=0?'success':'danger',trend:trend(value?.daily),note:failed??(value?.complete?'Единиц продажи, без отмен':'История заказов ещё загружается'),hint:period+'. WB и Ozon, FBO и FBS. Считаем единицы товара в заказах; выкупы и отмены не подменяют заказы.'});
+  items.push({label:'Заказано за 30 закрытых дней',value:value?.value!=null?number(value.value):'—',icon:ShoppingBag,href:value?.complete?'/sales/funnel':'/settings/integrations',delta:delta(value?.delta),deltaTone:Number(value?.delta)>=0?'success':'danger',trend:trend(value?.daily),note:failed??(value?.complete?'Единицы в заказах, без отмен · '+period:'История заказов ещё загружается'),hint:period+'. WB и Ozon, FBO и FBS. Заказы считаются по дате заказа; «Продано» на экране продаж — по дате продажи, поэтому показатели различаются.'});
  }
  if(can('catalog.read')){
   const previous=report?.stock?.previous,difference=low&&previous!=null?Number(low.value)-previous:null;

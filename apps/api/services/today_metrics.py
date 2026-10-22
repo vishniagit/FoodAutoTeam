@@ -111,6 +111,7 @@ def report(db, user, until):
         sales = money_v2.sales(db, user, since, until)
         ok = bool(accounts) and sales['complete']; old_ok = bool(accounts) and sales['previous_complete']
         result['revenue'] = {'value': sales['total']['current']['net'] if accounts else None, 'complete': ok,
+            'basis': sales['revenue_basis'], 'period_kind': 'complete_moscow_days',
             'delta': comparison(sales['total']['current']['net'], sales['total']['previous']['net']) if ok and old_ok else None,
             'daily': [{'day': row['day'], 'value': str(sum((Decimal(v) for k, v in row.items() if k != 'day'), Decimal(0))) if ok else None} for row in sales['daily']]}
     if 'finance.read' in allowed:

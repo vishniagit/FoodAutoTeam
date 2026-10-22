@@ -50,6 +50,31 @@ def test_sales_overview_compares_periods_and_keeps_unlinked_offers(client):
     assert client.get('/v2/sales/overview?since=2026-01-02&until=2026-01-01').status_code==422
 
 
+def test_revenue_contract_explains_windows_accruals_and_orders(client):
+    """The home link opens the same sales period; accruals retain their source."""
+    end=moscow_today()-timedelta(days=1);start=end-timedelta(days=29)
+    posting={'total_amount':money(630),'posting':{'products':[{'sku':456,'quantity':1,
+        'commission':{'sale_amount':money(700),'sale_commission':money(-70)}}]}}
+    seed([('wb','sales','123',end,'sale',Decimal(1000),2,{'forPay':800}),
+          ('wb','sales','123',end,'return',Decimal(-200),-1,{'forPay':-160}),
+          ('ozon','sales','456',end,'sale',Decimal(500),1,{}),
+          ('ozon','finance','',end,'unclassified',None,None,posting)],start-timedelta(days=30),end)
+    login(client)
+    params={'since':str(start),'until':str(end)}
+    sales=client.get('/v2/sales/overview',params=params).json()
+    home=client.get('/v2/me/metrics',params={'until':str(end)}).json()
+    finance=client.get('/v2/finance/overview',params=params).json()
+    assert Decimal(home['revenue']['value'])==Decimal(sales['total']['current']['net'])==1300
+    assert home['since']==sales['since'] and home['until']==sales['until']
+    assert home['revenue']['basis']==sales['revenue_basis']
+    assert home['revenue']['period_kind']=='complete_moscow_days'
+    assert Decimal(finance['total']['revenue'])==1500
+    assert finance['revenue_basis']['key']=='marketplace_accruals_net_returns'
+    assert sales['revenue_basis']['key']=='operational_sales_net_returns'
+    assert sales['units_basis']=='sold_marketplace_units_before_returns'
+    assert home['orders']['unit']=='ordered_marketplace_units'
+
+
 def test_finance_breaks_down_ozon_fees_and_marks_wb_gaps(client):
     end=moscow_today();start=end-timedelta(days=29)
     posting={'accrual_id':1,'date':str(end),'total_amount':money('1105'),'accrued_category':'POSTING','posting':{'products':[{'sku':456,'quantity':2,
