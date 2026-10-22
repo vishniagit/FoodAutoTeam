@@ -1,7 +1,7 @@
-export type SupplyProduct={name:string;quantity:number|null;days_stock:string|null;lead_days:number;supplier_id:string|null};
+export type SupplyProduct={name:string;quantity:number|null;days_stock:string|null;lead_days:number|null;supplier_id:string|null};
 export function supplyAnalytics(items:SupplyProduct[]){
  const needed=items.filter(p=>p.quantity!==null&&p.quantity>0);
- const known=needed.filter(p=>p.days_stock!==null);
+ const known=needed.filter((p):p is SupplyProduct&{lead_days:number}=>p.days_stock!==null&&p.lead_days!==null);
  return {quantity:needed.reduce((s,p)=>s+p.quantity!,0),urgent:known.filter(p=>Number(p.days_stock)<=p.lead_days).length,noSupplier:needed.filter(p=>!p.supplier_id).length,
   ranking:[...known].sort((a,b)=>(Number(a.days_stock)-a.lead_days)-(Number(b.days_stock)-b.lead_days)).slice(0,6).map(p=>({name:p.name,value:Number(p.days_stock),comparison:p.lead_days,color:Number(p.days_stock)<=p.lead_days?'#bd5267':'#6d5ac7'}))};
 }

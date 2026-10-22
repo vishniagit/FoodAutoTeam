@@ -153,7 +153,9 @@ def test_recommendation_uses_channels_with_known_stock(client):
     login(client)
     item=next(i for i in client.get('/v2/supply/recommendations').json()['items'] if i['id']==sku)
     # Ozon only: 30 sold, 5 in stock, 21 days of cover from rule S1.
-    assert item['reason'] is None and item['stock']==5 and item['quantity']==16
+    assert item['reason']=='Заполните параметры закупки' and item['stock']==5 and item['quantity'] is None
+    assert item['estimate_quantity']==16 and not item['parameters_complete']
+    assert item['lead_days'] is None and item['moq'] is None
     assert item['note']=='Без учёта WB: нет данных'
 
 

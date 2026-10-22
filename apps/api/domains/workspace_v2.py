@@ -716,9 +716,13 @@ def supply_line(p,basis):
     conditions,suppliers,target,default_lead=basis
     condition=conditions.get(p['id']);supplier=suppliers.get(condition.supplier_id) if condition else None
     current=bool(supplier and condition.sku_version==p['version'] and condition.supplier_version==supplier.version)
+    missing_parameters=[]
+    if not current:missing_parameters.append('supplier')
+    if not current or condition.lead_days is None:missing_parameters.append('lead_days')
+    if not current or condition.moq is None:missing_parameters.append('moq')
     lead=(condition.lead_days if condition.lead_days is not None else supplier.lead_days) if current else default_lead
     moq=max(supplier.moq,condition.moq or 1) if current else 1
-    pack=supplier.pack_size if current else 1
+    pack=(condition.pack_units or supplier.pack_size) if current else 1
     threshold=target+lead
     # Stock cannot move between marketplaces: each channel with complete
     # sales and a known stock is calculated on its own; others are named.
@@ -739,9 +743,13 @@ def supply_line(p,basis):
     if not reason and not enough:
         raw=sum((max(Decimal(0),Decimal(c['units'])*threshold/30-Decimal(c['stock'])) for c in usable.values()),Decimal(0))
         needed=int((max(raw,Decimal(moq))/pack).to_integral_value(rounding=ROUND_CEILING))*pack if raw>0 else 0
+    estimate=0 if enough else needed
     return {**{k:p[k] for k in ('id','code','name','version')},'stock':stock,'days_stock':str(days) if days is not None else None,
-        'quantity':0 if enough else needed,'reason':reason,'note':'Без учёта '+', '.join(missing)+': нет данных' if missing and usable else None,'supplier_id':supplier.id if current else None,'supplier_name':supplier.name if current else None,'supplier_version':supplier.version if current else None,'lead_days':lead,'moq':moq,'pack_size':pack,
-        'enough':enough,'idle':idle,'units_30':units if usable else None,'target_days':target,'primary_outdated':bool(condition and supplier and not current)}
+        'quantity':estimate if not missing_parameters else None,'estimate_quantity':estimate,
+        'parameters_complete':not missing_parameters,'missing_parameters':missing_parameters,
+        'reason':'Заполните параметры закупки' if missing_parameters else reason,
+        'note':'Без учёта '+', '.join(missing)+': нет данных' if missing and usable else None,'supplier_id':supplier.id if current else None,'supplier_name':supplier.name if current else None,'supplier_version':supplier.version if current else None,'lead_days':lead if current and condition.lead_days is not None else None,'moq':moq if current and condition.moq is not None else None,'pack_size':pack if current else None,
+        'enough':enough and not missing_parameters,'idle':idle,'units_30':units if usable else None,'target_days':target,'primary_outdated':bool(condition and supplier and not current)}
 
 @router.get('/supply/recommendations')
 def recommendations(user=Depends(require('procurement.read')),db=Depends(db_session)):
