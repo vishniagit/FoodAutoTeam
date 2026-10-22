@@ -1,5 +1,6 @@
 'use client';
 import {useState} from 'react';
+import {ChartCategoryTick} from '../../ui/AnalyticsBarChart';
 import {Area,Bar,BarChart,CartesianGrid,Cell,ComposedChart,Line,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
 import type {WbOverview} from './wbFinance';
 import {wbDay,wbMoney} from './wbFinance';
@@ -13,7 +14,7 @@ export function WbFinanceCharts({data}:{data:WbOverview}){
  return <div className={styles.charts}>
   <section className="fat-panel" aria-label="Динамика финансов WB"><div className={styles.panelTitle}><div><h2>Динамика денег</h2><p className="fat-muted">По дате операции в отчёте WB</p></div><div className="fat-chips" role="group" aria-label="Линии графика">{(['revenue','payout'] as const).map(key=><button key={key} className="fat-control" aria-pressed={series[key]} onClick={()=>setSeries(previous=>({...previous,[key]:!previous[key]}))}>{key==='revenue'?'Выручка':'Начислено'}</button>)}</div></div>
    <div className={styles.chart}><ResponsiveContainer width="100%" height="100%"><ComposedChart data={points} margin={{left:0,right:12,top:12,bottom:0}}>
-    <CartesianGrid stroke="#e8e5f0" vertical={false}/><XAxis dataKey="day" tickLine={false} axisLine={false} minTickGap={35} fontSize={11}/><YAxis tickFormatter={compact} width={52} tickLine={false} axisLine={false} fontSize={11}/>
+    <CartesianGrid stroke="#e8e5f0" vertical={false}/><XAxis dataKey="day" tickLine={false} axisLine={false} minTickGap={35} fontSize={12}/><YAxis tickFormatter={compact} width={52} tickLine={false} axisLine={false} fontSize={12}/>
     <Tooltip formatter={(value)=>wbMoney(value==null?null:Number(value),data.currency)}/>
     {series.revenue&&<Area name="Выручка" dataKey="revenue" type="monotone" fill="#ede9fe" stroke="#7c62df" strokeWidth={2} isAnimationActive={false}/>}
     {series.payout&&<Line name="Начислено к выплате" dataKey="payout" type="monotone" stroke="#178675" strokeWidth={2.5} dot={false} isAnimationActive={false}/>}
@@ -21,7 +22,7 @@ export function WbFinanceCharts({data}:{data:WbOverview}){
   </section>
   <section className="fat-panel" aria-label="Структура удержаний WB"><h2>На что ушли деньги</h2><p className="fat-muted">Отрицательная сумма — возврат удержания</p>
    {fees.length?<div className={styles.chart}><ResponsiveContainer width="100%" height="100%"><BarChart data={fees} layout="vertical" margin={{left:0,right:16,top:12,bottom:0}}>
-    <CartesianGrid horizontal={false} stroke="#e8e5f0"/><XAxis type="number" tickFormatter={compact} fontSize={11} tickLine={false} axisLine={false}/><YAxis type="category" dataKey="name" width={132} fontSize={11} tickLine={false} axisLine={false}/><Tooltip formatter={(value)=>wbMoney(value==null?null:Number(value),data.currency)}/>
+    <CartesianGrid horizontal={false} stroke="#e8e5f0"/><XAxis type="number" tickFormatter={compact} fontSize={12} tickLine={false} axisLine={false}/><YAxis type="category" dataKey="name" width={132} tick={<ChartCategoryTick width={124}/>} interval={0} tickLine={false} axisLine={false}/><Tooltip formatter={(value)=>wbMoney(value==null?null:Number(value),data.currency)}/>
     <Bar dataKey="value" name="Удержано" radius={[0,4,4,0]} isAnimationActive={false}>{fees.map(row=><Cell key={row.name} fill={row.value<0?'#178675':'#7c62df'}/>)}</Bar>
    </BarChart></ResponsiveContainer></div>:<p className={styles.noFees}>В полностью загруженном периоде удержаний нет.</p>}
   </section>
