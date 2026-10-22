@@ -45,7 +45,7 @@ for(const [tab,title] of tabs)test('visual and actions: '+(tab||'overview'),asyn
  if(tab==='sources'){
   await page.getByRole('button',{name:'Сверить строку'}).click();await page.getByLabel('Основание решения').fill('Сверены вкус и набор из 6 штук');await page.getByRole('button',{name:'Подтвердить связь',exact:true}).click();await expect(page.getByText('Решение по строке сохранено.')).toBeVisible();
  }else if(tab==='costs'){
-  await fill([['Дата действия',day],['Единица продажи','набор 6 шт.'],['Документ или основание','Сценарий по документам команды'],['Цена за единицу, ₽','280.09']]);await page.getByRole('button',{name:'Сохранить версию стоимости',exact:true}).click();await expect(page.getByText('Версия стоимости сохранена.')).toBeVisible();
+  await fill([['Дата действия',day],['Единица продажи','набор 6 шт.'],['Документ или основание','Сценарий по документам команды'],['Цена за единицу, ₽','280.09']]);await page.getByRole('button',{name:'Сохранить версию стоимости',exact:true}).click();await expect(page.getByText('Версия стоимости сохранена.')).toBeVisible();await page.locator('summary').filter({hasText:'Версия 1'}).first().click();
  }else if(tab==='economics'){
   await fill([['Цена продавца, ₽','1000'],['Удержания, %','30'],['Реклама, %','10'],['Целевая маржа, %','15'],['Логистика площадки / ед., ₽','50'],['Фулфилмент / ед., ₽','20'],['Другие прямые / ед., ₽','0'],['Продажи за период, ед.','100'],['Общие расходы периода, ₽','1000'],['Источник параметров','Сценарий ставок для проверки']]);await page.getByRole('button',{name:'Рассчитать',exact:true}).click();await expect(page.getByText('249,91 ₽',{exact:true})).toBeVisible();
  }else if(tab==='procurement'){
