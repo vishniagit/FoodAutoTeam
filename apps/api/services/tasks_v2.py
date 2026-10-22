@@ -220,7 +220,8 @@ def edits(db, user, task, staff):
             text = 'Изменены название или приоритет'
         else:
             text = 'Исполнитель: '+staff[d['after']].name if d.get('after') in staff else 'Исполнитель снят'
-        result.append({'at': utc(a.created_at).isoformat(), 'from': None, 'to': text, 'how': 'вручную'+(' · '+who if who else '')})
+        how={'team_roles':'по рабочим ролям','signal_grouping':'при объединении сигналов'}.get(d.get('basis'),'вручную')
+        result.append({'at': utc(a.created_at).isoformat(), 'from': None, 'to': text, 'how': how+(' · '+who if who else '')})
     return result
 
 

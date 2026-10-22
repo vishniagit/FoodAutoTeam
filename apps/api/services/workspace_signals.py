@@ -372,6 +372,9 @@ def run(db,rule,instant=None):
                 known.discard(task.object_ref)
                 target=materialized.get(ref)
                 if target is None or task.id==target.id or task.status!='open' or any(i.get('done') for i in task.checklist or []):continue
+                if utc(task.due_at)<utc(target.due_at):
+                    before=utc(target.due_at).date().isoformat();target.due_at=utc(task.due_at);target.version+=1
+                    log(db,{'id':'system:workspace-signals','tenant_id':rule.tenant_id},'task.due_changed',{'id':target.id,'before':before,'after':utc(target.due_at).date().isoformat(),'basis':'signal_grouping'})
                 from .task_transitions import change_status
                 task.sla_snapshot={**(task.sla_snapshot or {}),'grouped_into':target.id}
                 change_status(db,task,task.version,'cancelled',mode='rule',source_kind='signal_grouping')

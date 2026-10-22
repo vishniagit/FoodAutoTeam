@@ -66,6 +66,8 @@ def test_sales_group_keeps_reasons_history_and_work_already_started(client,monke
         result=signals.run(db,r);db.flush();assert result['created']==1
         rows=open_tasks(db,'v2.s3');group=next(t for t in rows if t.object_ref.startswith('week:'))
         assert old.status=='cancelled' and old.sla_snapshot['grouped_into']==group.id
+        from apps.api.services.sla import utc
+        assert utc(group.due_at)==utc(old.due_at)
         assert started.status=='in_progress' and len(rows)==2
         members=group.sla_snapshot['signal_group']['items']
         assert 'no stock' in members[0]['label'] and 'price increased' in members[1]['label']
