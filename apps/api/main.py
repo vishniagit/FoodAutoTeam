@@ -44,6 +44,7 @@ from .domains.marketplace_reports import router as marketplace_reports_router
 from .domains.marketplace_work import router as marketplace_work_router
 from .domains.finance import router as finance_router
 from .domains.opex import router as opex_router
+from .domains.cash_ledger import router as cash_ledger_router
 from .domains.master_data import router as master_data_router
 from .domains.supply import router as supply_router
 from .domains.growth import router as growth_router
@@ -205,6 +206,7 @@ app.include_router(suppliers_parameters_router)
 app.include_router(finance_mapping_router)
 app.include_router(finance_expenses_router)
 app.include_router(opex_router)
+app.include_router(cash_ledger_router)
 app.include_router(buyer_conversations_router)
 app.include_router(shipment_plans_router)
 app.include_router(personal_delivery_router)
@@ -380,9 +382,11 @@ async def oidc_callback(request: Request, code: str, state: str, db=Depends(db_s
     return response
 
 @app.get('/me')
-def me(user=Depends(actor)):
+def me(user=Depends(actor), db=Depends(db_session)):
     result = {key: user[key] for key in ('id', 'roles', 'tenant_id', 'demo') if key in user}
     result.update(permissions=sorted(permissions(user)), role_names=ROLES)
+    from .services.cash_ledger import can_payroll
+    if can_payroll(db, user): result['permissions'].append('finance.payroll')
     context = user.get('_access_context')
     if context is not None:
         result['access_policy'] = {'state': context.policy_state, 'version': context.policy_version,

@@ -21,6 +21,7 @@ EXTENSIONS = {'application/pdf': ('.pdf',), 'image/png': ('.png',),
 
 
 def can_upload(db, user, kind, row):
+    if kind == 'cash_operation': return 'finance.write' in permissions(user)
     if kind == 'quality_document': return False
     if kind == 'content_card': return 'content.write' in permissions(user)
     if SPECS[kind][1] + '.write' not in permissions(user): return False
@@ -32,6 +33,10 @@ def can_upload(db, user, kind, row):
 
 
 def parent(db, user, kind, identity, write=False):
+    if kind == 'cash_operation':
+        from .cash_ledger import owned
+        if 'finance.' + ('write' if write else 'read') not in permissions(user): raise HTTPException(403)
+        return owned(db, user, identity)
     if kind not in SPECS: raise HTTPException(404, 'Тип вложения не найден')
     model, domain = SPECS[kind]
     if domain + ('.write' if write else '.read') not in permissions(user): raise HTTPException(403)
