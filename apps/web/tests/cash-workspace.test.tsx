@@ -8,7 +8,8 @@ import {api} from '../lib/api';
 const session=vi.hoisted(()=>({id:'local:synthetic',tenant_id:'synthetic-tenant',roles:['admin'],permissions:['finance.read','finance.write'],demo:false}));
 vi.mock('../features/workspace/AppShell',()=>({useSession:()=>session}));
 vi.mock('../ui/PeriodPicker',()=>({usePeriod:()=>'&since=2026-10-01&until=2026-10-31'}));
-vi.mock('../features/finance/FinancialChart',()=>({FinancialChart:()=>null}));
+const charts=vi.hoisted(()=>({render:vi.fn(()=>null)}));
+vi.mock('../features/finance/FinancialChart',()=>({FinancialChart:charts.render}));
 vi.mock('../lib/api',()=>({api:vi.fn()}));
 const dictionary={accounts:[{code:'synthetic-bank',name:'Тестовый счёт',version:1}],categories:[{code:'services',name:'Услуги',kind:'opex'},{code:'rent',name:'Аренда',kind:'opex'},{code:'tax',name:'Налоги',kind:'tax'},{code:'income',name:'Поступления',kind:'marketplace_income'}],payroll_access:false};
 const row:CashOperation={id:'operation',version:3,paid_on:'2026-10-10',period:'2026-10-01',amount:'123.45',account:'synthetic-bank',direction:'out',kind:'opex',category_code:'services',category:'Услуги',counterparty:'Синтетический контрагент',note:'Синтетическая операция',vat:null,planned:false,review:false,links:{},source:{}};
@@ -24,7 +25,7 @@ function base(path:string){
  return {};
 }
 function mount(mode:CashMode='journal'){return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})}><CashWorkspace mode={mode}/></QueryClientProvider>)}
-beforeEach(()=>{localStorage.clear();session.permissions=['finance.read','finance.write'];vi.mocked(api).mockReset().mockImplementation(async(path)=>base(path))});
+beforeEach(()=>{charts.render.mockClear();localStorage.clear();session.permissions=['finance.read','finance.write'];vi.mocked(api).mockReset().mockImplementation(async(path)=>base(path))});
 
 it('keeps exact cents in matrix totals beyond Number precision',()=>{expect(cashSum(['1234567890123456.78','0.02','-10.01'])).toBe('1234567890123446.79')});
 it('scopes private queries to the current identity and marks banking content for screenshot redaction',async()=>{
@@ -102,4 +103,8 @@ it('lets the personally permitted owner confirm an opening balance with its orig
  vi.mocked(api).mockImplementation(async(path,method)=>path===cashRoot+'/dictionary'?{...dictionary,payroll_access:true}:path===cashRoot+'/accounts/synthetic-bank'&&method!=='PATCH'?{code:'synthetic-bank',name:'Тестовый счёт',version:5,opening_on:'2026-10-01',opening_balance:'0.00',opening_verified:false}:base(path));
  mount('cashflow');fireEvent.click(await screen.findByRole('button',{name:'Указать входящий остаток'}));await screen.findByLabelText('Входящий остаток, ₽');fireEvent.change(screen.getByLabelText('Входящий остаток, ₽'),{target:{value:'4242,07'}});fireEvent.change(screen.getByLabelText('Основание подтверждения остатка'),{target:{value:'Синтетическая сверка начального остатка'}});fireEvent.click(screen.getByRole('button',{name:'Подтвердить входящий остаток'}));
  await waitFor(()=>expect(api).toHaveBeenCalledWith(cashRoot+'/accounts/synthetic-bank','PATCH',{version:5,opening_on:'2026-10-01',opening_balance:'4242.07',note:'Синтетическая сверка начального остатка'}));
+});
+it('shows known monthly movements while withholding a chart for an unknown opening balance',async()=>{
+ vi.mocked(api).mockImplementation(async path=>{const result=base(path);if(path.startsWith(cashRoot+'/analytics'))return {...result,cashflow:[{code:'synthetic-bank',name:'Тестовый счёт',opening:null,closing:null,opening_verified:false,planned_30:'0.00',planned_60:'0.00',months:[{period:'2026-10-01',opening:null,income:'123.45',payments:'23.45',closing:null}],forecast:null}]};return result});
+ mount('cashflow');fireEvent.click(await screen.findByText('Поступления и платежи по месяцам'));expect(screen.getByText(/Пришло 123,45/)).toBeTruthy();expect(screen.getByText(/Ушло 23,45/)).toBeTruthy();expect(charts.render).not.toHaveBeenCalled();
 });
