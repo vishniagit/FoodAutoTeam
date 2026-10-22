@@ -33,14 +33,14 @@ async function fixtures(page){
 }
 async function login(page,role='head'){
  await page.goto('/login?next='+encodeURIComponent('/finance/calculations?sku='+sku+'&as_of='+day));
- await page.getByLabel('Роль',{exact:true}).selectOption(role);await page.getByRole('button',{name:'Открыть демо',exact:true}).click();
+ await page.getByRole('combobox',{name:'Роль',exact:true}).selectOption(role);await page.getByRole('button',{name:'Открыть демо',exact:true}).click();
  await page.waitForURL('**/finance/calculations?*');
 }
 const tabs=[['','Расчётный центр'],['sources','Документы и сверка'],['costs','Расчёт себестоимости'],['economics','Экономика товара'],['procurement','Расчёт закупки'],['launch','Экономика новинки'],['budget','Бюджет и ДДС']];
 for(const [tab,title] of tabs)test('visual and actions: '+(tab||'overview'),async({page},info)=>{
  const errors=[];page.on('pageerror',error=>errors.push(error.message));await fixtures(page);await login(page);
  await page.goto('/finance/calculations'+(tab?'/'+tab:'')+'?sku='+sku+'&as_of='+day);
- await expect(page.getByRole('heading',{name:title,exact:true,level:1})).toBeVisible();await expect(page.getByLabel('Товар',{exact:true})).toHaveValue(sku);
+ await expect(page.getByRole('heading',{name:title,exact:true,level:1})).toBeVisible();await expect(page.getByRole('combobox',{name:'Товар',exact:true})).toHaveValue(sku);
  const fill=async values=>{for(const [label,value] of values)await page.getByLabel(label,{exact:true}).fill(value)};
  if(tab==='sources'){
   await page.getByRole('button',{name:'Сверить строку'}).click();await page.getByLabel('Основание решения').fill('Сверены вкус и набор из 6 штук');await page.getByRole('button',{name:'Подтвердить связь',exact:true}).click();await expect(page.getByText('Решение по строке сохранено.')).toBeVisible();
