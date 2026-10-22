@@ -12,14 +12,14 @@
 .person[data-active=false] {background:linear-gradient(140deg,#eff1f5,#fff 48%);}
 .personHead {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;}
 .avatar {display:grid;place-items:center;width:48px;height:48px;flex-shrink:0;border-radius:15px;background:#eae2fa;color:var(--fat-primary,var(--ds-brand));font-size:16px;font-weight:600;}
-.profileStatus {display:flex;align-items:center;gap:5px;font-size:10px;padding:5px 8px;border-radius:20px;background:var(--ds-surface-soft);color:var(--ds-muted);}
+.profileStatus {display:flex;align-items:center;gap:5px;font-size:var(--font-12);padding:5px 8px;border-radius:20px;background:var(--ds-surface-soft);color:var(--ds-muted);}
 .person[data-active=false] .profileStatus {background:var(--ds-surface-soft);color:var(--ds-muted);}
 .person h3,.roleCard h3 {font-size:17px;margin:0 0 10px;line-height:1.4;letter-spacing:-.3px;overflow-wrap:anywhere;}
-.self {display:block;color:var(--fat-primary,var(--ds-brand));font-size:11px;margin-bottom:10px;}
+.self {display:block;color:var(--fat-primary,var(--ds-brand));font-size:var(--font-12);margin-bottom:10px;}
 .rolePills {display:flex;flex-wrap:wrap;gap:5px;min-height:32px;margin-bottom:18px;}
-.rolePills>span {font-size:10px;padding:4px 8px;border-radius:8px;background:var(--ds-brand-soft);color:var(--ds-muted);align-self:flex-start;}
+.rolePills>span {font-size:var(--font-12);padding:4px 8px;border-radius:8px;background:var(--ds-brand-soft);color:var(--ds-muted);align-self:flex-start;}
 .personStats {display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px 0;margin:0 0 16px;border-top:1px solid var(--fat-border,var(--ds-border));}
-.personStats dt {display:flex;gap:6px;align-items:center;color:var(--fat-muted,var(--ds-muted));font-size:10px;}
+.personStats dt {display:flex;gap:6px;align-items:center;color:var(--fat-muted,var(--ds-muted));font-size:var(--font-12);}
 .personStats dt svg {flex-shrink:0;}
 .personStats dd {margin:8px 0 0;font-size:14px;font-weight:600;}
 .personStats>div:first-child dd {font-size:26px;line-height:1;}
@@ -29,13 +29,13 @@
 .editButton:disabled {opacity:.5;cursor:wait;}
 .metrics {gap:12px;}
 .metrics>div {padding:18px;border-radius:16px;background:linear-gradient(130deg,#f1ecfb,var(--ds-canvas));border:1px solid var(--fat-border,var(--ds-border));}
-.metrics dt {font-size:11px;color:var(--fat-muted,var(--ds-muted));}
+.metrics dt {font-size:var(--font-12);color:var(--fat-muted,var(--ds-muted));}
 .metrics dd {font-size:28px;font-variant-numeric:tabular-nums;}
 .roleCard {padding:20px;gap:10px;}
 .roleIcon {display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--ds-brand-soft);color:var(--fat-primary,var(--ds-brand));}
 .roleCard h3 {font-size:15px;margin:0;}
 .roleCard dl {display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0;padding-top:14px;border-top:1px solid var(--fat-border,var(--ds-border));}
-.roleCard dt {font-size:10px;color:var(--fat-muted,var(--ds-muted));}
+.roleCard dt {font-size:var(--font-12);color:var(--fat-muted,var(--ds-muted));}
 .roleCard dd {font-size:24px;margin:6px 0 0;font-weight:600;font-variant-numeric:tabular-nums;}
 @media(hover:hover) {.person:hover,.roleCard:hover {transform:translateY(-3px);border-color:#cfc3ec;box-shadow:0 12px 28px #31214d0d;}.editButton:hover {background:#e3d9f5;}}
 @keyframes people-arrive {from {opacity:0;translate:0 12px;}to {opacity:1;translate:0 0;}}

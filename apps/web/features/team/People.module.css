@@ -16,7 +16,7 @@
 .role{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--ds-brand-soft);color:var(--ds-brand);}
 .load{display:flex;gap:18px;margin:0;}
 .load div{display:grid;gap:0;text-align:right;}
-.load dt{font-size:11px;color:var(--fat-muted);}
+.load dt{font-size:var(--font-12);color:var(--fat-muted);}
 .load dd{margin:0;font-weight:600;font-size:16px;}
 .load dd[data-bad=true]{color:var(--ds-danger);}
 .title{margin:20px 0 8px;font-size:17px;}

@@ -13,7 +13,7 @@
 .space:global(input:not([type=checkbox]):not([type=radio]):not([type=file])),.space :global(select),.space :global(textarea) {border-color:var(--fat-border,var(--ds-border));border-radius:10px;color:var(--fat-text,var(--ds-text));max-width:100%;}
 .space:global(.table-scroll) {border:1px solid var(--fat-border,var(--ds-border));border-radius:16px;}
 .space:global(table) {font-size:13px;border-collapse:collapse;}
-.space:global(th) {background:var(--ds-surface-soft);color:var(--fat-muted,var(--ds-muted));font-size:11px;font-weight:500;}
+.space:global(th) {background:var(--ds-surface-soft);color:var(--fat-muted,var(--ds-muted));font-size:var(--font-12);font-weight:500;}
 .space:global(th),.space :global(td) {padding:14px 16px;border-bottom-color:var(--ds-border);}
 .space:global(tbody tr:hover) {background:var(--ds-surface-hover);}
 .space:global(.operation-list) {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px;align-items:stretch;}

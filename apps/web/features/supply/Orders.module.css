@@ -6,4 +6,4 @@
 .tasks a{color:var(--fat-primary);}
 .link{background:none;border:0;padding:0;font:inherit;color:var(--fat-primary);text-decoration:underline;cursor:pointer;}
 .focus{background:color-mix(in srgb,var(--fat-primary) 4%,var(--fat-panel));}
-.flowHelp{margin:10px 0 14px;font-size:11px;color:var(--fat-muted);}.flowHelp summary{cursor:pointer;color:var(--fat-primary);}.flowHelp p{font-size:12px;line-height:1.7;}
+.flowHelp{margin:10px 0 14px;font-size:var(--font-12);color:var(--fat-muted);}.flowHelp summary{cursor:pointer;color:var(--fat-primary);}.flowHelp p{font-size:12px;line-height:1.7;}

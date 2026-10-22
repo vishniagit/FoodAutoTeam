@@ -1,8 +1,8 @@
 .toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:8px;min-width:0;margin:12px 0 6px}
 .toolbar>:global(.fat-search-field){flex:1 1 260px;min-width:180px}
-.toolbar>label{display:grid;gap:4px;font-size:11px;color:var(--ds-muted);min-width:160px;max-width:100%}
+.toolbar>label{display:grid;gap:4px;font-size:var(--font-12);color:var(--ds-muted);min-width:160px;max-width:100%}
 .toolbar select{width:100%;max-width:100%;min-width:0}
-.count{font-size:11px;color:var(--ds-muted);margin:0 0 10px;font-variant-numeric:tabular-nums}
+.count{font-size:var(--font-12);color:var(--ds-muted);margin:0 0 10px;font-variant-numeric:tabular-nums}
 @media(max-width:540px){.toolbar>:global(.fat-search-field){flex-basis:100%;min-width:0}.toolbar>label{flex:1;min-width:0}.count{margin-bottom:8px}}
 
 :global(.fat-flush)>.count{padding:0 20px}
