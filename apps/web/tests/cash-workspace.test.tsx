@@ -1,0 +1,91 @@
+import {fireEvent,render,screen,waitFor,within} from '@testing-library/react';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import {beforeEach,expect,it,vi} from 'vitest';
+import {CashWorkspace,type CashMode} from '../features/finance/CashWorkspace';
+import {cashRoot,cashSum,type CashOperation} from '../features/finance/cash';
+import * as cash from '../features/finance/cash';
+import {api} from '../lib/api';
+const session=vi.hoisted(()=>({id:'local:synthetic',tenant_id:'synthetic-tenant',roles:['admin'],permissions:['finance.read','finance.write'],demo:false}));
+vi.mock('../features/workspace/AppShell',()=>({useSession:()=>session}));
+vi.mock('../ui/PeriodPicker',()=>({usePeriod:()=>'&since=2026-10-01&until=2026-10-31'}));
+vi.mock('../features/finance/FinancialChart',()=>({FinancialChart:()=>null}));
+vi.mock('../lib/api',()=>({api:vi.fn()}));
+const dictionary={accounts:[{code:'synthetic-bank',name:'Тестовый счёт',version:1}],categories:[{code:'services',name:'Услуги',kind:'opex'},{code:'rent',name:'Аренда',kind:'opex'},{code:'tax',name:'Налоги',kind:'tax'},{code:'income',name:'Поступления',kind:'marketplace_income'}],payroll_access:false};
+const row:CashOperation={id:'operation',version:3,paid_on:'2026-10-10',period:'2026-10-01',amount:'123.45',account:'synthetic-bank',direction:'out',kind:'opex',category_code:'services',category:'Услуги',counterparty:'Синтетический контрагент',note:'Синтетическая операция',vat:null,planned:false,review:false,links:{},source:{}};
+const imported={id:'import',version:2,applied:false,name:'Синтетическая выписка',operations:2,needs_classification:1,invalid_rows:1,balance_differences:0,accounts:[{code:'synthetic-bank',name:'Тестовый счёт'}],issues:[],balances:[],reports:[],payroll_access:false};
+function base(path:string){
+ if(path===cashRoot+'/dictionary')return dictionary;
+ if(path.startsWith(cashRoot+'?'))return {items:[row],count:1,offset:0,has_more:false,protected_review_count:2};
+ if(path===cashRoot+'/imports')return {items:[]};
+ if(path==='/calculation-center/imports')return {items:[{id:'source',name:'Тестовый документ'}]};
+ if(path===cashRoot+'/policy')return {version:0,ads_source:'unresolved',can_edit:false};
+ if(path===cashRoot+'/payouts')return {proposals:[],unmatched_receipts:[],unmatched_periods:[]};
+ if(path.startsWith(cashRoot+'/analytics'))return {since:'2026-10-01',until:'2026-10-31',matrix:[],review_count:0,cashflow:[{code:'synthetic-bank',name:'Тестовый счёт',opening:null,closing:null,opening_verified:false,calculated_closing:null,movement_coverage_complete:false,unresolved_rows:2,planned_30:'0.00',planned_60:'123.45',months:[],forecast:null}]};
+ return {};
+}
+function mount(mode:CashMode='journal'){return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})}><CashWorkspace mode={mode}/></QueryClientProvider>)}
+beforeEach(()=>{localStorage.clear();session.permissions=['finance.read','finance.write'];vi.mocked(api).mockReset().mockImplementation(async(path)=>base(path))});
+
+it('keeps exact cents in matrix totals beyond Number precision',()=>{expect(cashSum(['1234567890123456.78','0.02','-10.01'])).toBe('1234567890123446.79')});
+it('scopes private queries to the current identity and marks banking content for screenshot redaction',async()=>{
+ const view=mount();await screen.findByText('Синтетический контрагент');expect(view.container.querySelector('[data-sensitive="bank-ledger"]')).toBeTruthy();
+ expect(screen.getByText(/Владелец должен проверить ещё 2/)).toBeTruthy();
+ expect(screen.queryByRole('option',{name:'Зарплата'})).toBeNull();
+ fireEvent.change(screen.getByLabelText('Счёт операций'),{target:{value:'synthetic-bank'}});
+ await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([path])=>path.includes('account=synthetic-bank')&&path.includes('since=2026-10-01'))).toBe(true));
+});
+it('saves a quick expense with payment and accrual dates and retries the same immutable UUID payload',async()=>{
+ let writes=0;vi.mocked(api).mockImplementation(async(path,method)=>{if(path===cashRoot&&method==='POST'){if(++writes===1)throw Error('Связь прервалась');return row}return base(path)});
+ mount();fireEvent.click(await screen.findByRole('button',{name:'Добавить операцию'}));
+ fireEvent.change(screen.getByLabelText('Сумма, ₽'),{target:{value:'123,45'}});fireEvent.change(screen.getByLabelText('Дата платежа'),{target:{value:'2026-10-15'}});fireEvent.change(screen.getByLabelText('Месяц начисления'),{target:{value:'2026-09'}});
+ fireEvent.submit(screen.getByRole('button',{name:'Сохранить операцию'}).closest('form')!);
+ await screen.findByRole('button',{name:'Повторить сохранение'});fireEvent.click(screen.getByRole('button',{name:'Повторить сохранение'}));
+ await screen.findByText('Данные сохранены.');const calls=vi.mocked(api).mock.calls.filter(([path,method])=>path===cashRoot&&method==='POST');expect(calls).toHaveLength(2);expect(calls[0][2]).toEqual(calls[1][2]);expect(calls[0][2]).toMatchObject({amount:'123.45',paid_on:'2026-10-15',period:'2026-09-01',account:'synthetic-bank',kind:'opex'});
+});
+it('does not automatically apply a statement preview',async()=>{
+ vi.mocked(api).mockImplementation(async(path)=>path===cashRoot+'/imports/source'?imported:path===cashRoot+'/imports/import/apply'?{created:2,invalid:1,unchanged:false}:base(path));
+ mount('imports');await screen.findByRole('option',{name:'Тестовый документ'});fireEvent.change(screen.getByLabelText('Документ выписки'),{target:{value:'source'}});fireEvent.click(screen.getByRole('button',{name:'Проверить документ'}));
+ await screen.findByRole('button',{name:'Применить проверенные операции'});expect(vi.mocked(api).mock.calls.some(([path])=>path.endsWith('/apply'))).toBe(false);
+ fireEvent.click(screen.getByRole('button',{name:'Применить проверенные операции'}));await screen.findByText(/Добавлено операций: 2/);expect(api).toHaveBeenCalledWith(cashRoot+'/imports/import/apply','POST',{version:2});
+});
+it('keeps unconfirmed cash balances unknown and explains missing coverage',async()=>{
+ mount('cashflow');await screen.findByText('Входящий остаток не подтверждён. Суммы платежей видны, итоговый баланс пока неизвестен.');
+ expect(screen.getAllByText('Не подтверждён')).toHaveLength(2);expect(screen.getByText(/Не завершена проверка 2 строк/)).toBeTruthy();
+});
+it('hides creation tools from a reader',async()=>{
+ session.permissions=['finance.read'];mount();await screen.findByText('Синтетический контрагент');expect(screen.queryByRole('button',{name:'Добавить операцию'})).toBeNull();
+ const details=screen.getByText('Подробнее').closest('details')!;details.open=true;expect(within(details).queryByRole('button',{name:'Изменить'})).toBeNull();
+});
+it('retains the original version after an editing conflict',async()=>{
+ vi.mocked(api).mockImplementation(async(path,method)=>{if(method==='PATCH')throw Object.assign(Error('Данные изменились'),{status:409});return base(path)});
+ mount();await screen.findByText('Синтетический контрагент');fireEvent.click(screen.getByText('Подробнее'));fireEvent.click(screen.getByRole('button',{name:'Изменить'}));
+ fireEvent.change(screen.getByLabelText('Сумма, ₽'),{target:{value:'200,01'}});fireEvent.click(screen.getByRole('button',{name:'Сохранить операцию'}));await screen.findByText('Данные изменились');
+ expect(screen.getByLabelText('Сумма, ₽')).toHaveProperty('value','200,01');expect(screen.getByRole('button',{name:'Сохранить операцию'})).toHaveProperty('disabled',true);
+ const body=vi.mocked(api).mock.calls.find(([,method])=>method==='PATCH')?.[2];expect(body).toMatchObject({version:3,amount:'200.01'});
+});
+it('requires an explicit corrected date and month for a skipped statement row',async()=>{
+ vi.mocked(api).mockImplementation(async(path,method)=>path===cashRoot+'/dictionary'?{...dictionary,payroll_access:true}:path===cashRoot+'/imports'?{items:[{...imported,applied:true,payroll_access:true}]}:path===cashRoot+'/imports/import/review'?{id:'import',version:2,items:[{source_key:'synthetic-key',paid_on:null,period:null,amount:'50.00',account:'synthetic-bank',kind:'opex',category_code:'services',counterparty:'Synthetic review',issues:[{code:'invalid_date'}],source:{sheet:'csv',line:3}}]}:path===cashRoot+'/imports/import/review/synthetic-key'&&method==='POST'?row:base(path));
+ mount('imports');fireEvent.click(await screen.findByRole('button',{name:'Проверить результат'}));fireEvent.click(screen.getByRole('button',{name:'Проверить пропущенные строки'}));await screen.findByText('Synthetic review');fireEvent.click(screen.getByText('Подробнее'));fireEvent.click(screen.getByRole('button',{name:'Исправить строку'}));
+ expect(screen.getByLabelText('Дата платежа')).toHaveProperty('value','');expect(screen.getByLabelText('Месяц начисления')).toHaveProperty('value','');
+ fireEvent.change(screen.getByLabelText('Дата платежа'),{target:{value:'2026-10-16'}});fireEvent.change(screen.getByLabelText('Месяц начисления'),{target:{value:'2026-10'}});fireEvent.click(screen.getByRole('button',{name:'Сохранить операцию'}));
+ await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([path,method])=>path.endsWith('/review/synthetic-key')&&method==='POST')).toBe(true));
+ expect(vi.mocked(api).mock.calls.find(([path,method])=>path.endsWith('/review/synthetic-key')&&method==='POST')?.[2]).toMatchObject({paid_on:'2026-10-16',period:'2026-10-01',import_version:2});
+});
+it('confirms a payout proposal only on request and carries both source versions',async()=>{
+ vi.mocked(api).mockImplementation(async(path)=>path===cashRoot+'/payouts'?{proposals:[{receipt:{id:'receipt',version:4,day:'2026-10-10',amount:'100.01',account:'synthetic-bank',channel:'WB'},expected:{id:'expected',version:7,day:'2026-10-09',amount:'100.01',channel:'WB'}}],unmatched_receipts:[],unmatched_periods:[]}:base(path));
+ mount('payouts');const button=await screen.findByRole('button',{name:'Подтвердить сопоставление'});expect(vi.mocked(api).mock.calls.some(([,method])=>method==='POST')).toBe(false);fireEvent.click(button);
+ await screen.findByText('Поступление связано с выплатой площадки.');expect(vi.mocked(api).mock.calls.find(([path])=>path.endsWith('/payouts/confirm'))?.[2]).toMatchObject({operation_id:'receipt',operation_version:4,expected_id:'expected',expected_version:7});
+});
+it('retries a receipt upload without creating the saved expense again',async()=>{
+ const upload=vi.spyOn(cash,'uploadCashReceipt').mockRejectedValueOnce(Error('Не удалось передать чек')).mockResolvedValueOnce(undefined);
+ vi.mocked(api).mockImplementation(async(path,method)=>path===cashRoot&&method==='POST'?row:base(path));
+ mount();fireEvent.click(await screen.findByRole('button',{name:'Добавить операцию'}));fireEvent.change(screen.getByLabelText('Сумма, ₽'),{target:{value:'123,45'}});
+ fireEvent.change(screen.getByLabelText('Фото или PDF чека'),{target:{files:[new File(['%PDF-synthetic'],'receipt.pdf',{type:'application/pdf'})]}});await screen.findByText('Чек подготовлен: receipt.pdf');
+ fireEvent.click(screen.getByRole('button',{name:'Сохранить операцию'}));await screen.findByText('Операция уже сохранена. Не удалось завершить добавление чека.');fireEvent.click(screen.getByRole('button',{name:'Повторить добавление чека'}));await screen.findByText('Данные сохранены.');
+ expect(vi.mocked(api).mock.calls.filter(([path,method])=>path===cashRoot&&method==='POST')).toHaveLength(1);expect(upload).toHaveBeenCalledTimes(2);
+});
+it('leaves the advertising policy unresolved until the owner explicitly confirms a source',async()=>{
+ let policy={version:0,ads_source:'unresolved',can_edit:true};
+ vi.mocked(api).mockImplementation(async(path,method)=>{if(path===cashRoot+'/policy'){if(method==='PUT')policy={version:1,ads_source:'bank',can_edit:true};return policy}return base(path)});
+ mount('cashflow');fireEvent.click(await screen.findByText('Источник рекламы в прибыли'));const select=await screen.findByLabelText('Источник рекламных расходов');expect(select).toHaveProperty('value','unresolved');fireEvent.change(select,{target:{value:'bank'}});expect(vi.mocked(api).mock.calls.some(([,method])=>method==='PUT')).toBe(false);fireEvent.click(screen.getByRole('button',{name:'Подтвердить источник рекламы'}));await waitFor(()=>expect(api).toHaveBeenCalledWith(cashRoot+'/policy','PUT',{version:0,ads_source:'bank'}));
+});

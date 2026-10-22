@@ -1,7 +1,7 @@
 'use client';
 import {ListCount} from '../../ui/ListToolbar';
 import {textMatches} from '../../lib/textSearch';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {ArrowDownLeft,ArrowUpRight,ChartNoAxesCombined,CircleHelp,Info,Plus} from 'lucide-react';
 import {api} from '../../lib/api';
@@ -10,7 +10,8 @@ import {MetricTiles} from '../../ui/OverviewTiles';
 import {PeriodPicker,usePeriod} from '../../ui/PeriodPicker';
 import {SearchInput} from '../../ui/SearchInput';
 import Link from 'next/link';
-import {OpexJournal} from './OpexJournal';
+import {CashWorkspace,type CashMode} from './CashWorkspace';
+import {FinanceMonthPicker} from './FinanceMonthPicker';
 import {useSession} from '../workspace/AppShell';
 import {FinancialChart} from './FinancialChart';
 import s from './FinanceModules.module.css';
@@ -19,15 +20,17 @@ const money=(value:string|number)=>new Intl.NumberFormat('ru-RU',{style:'currenc
 const date=(value:string)=>new Date(value.length===10?value+'T12:00:00':value).toLocaleDateString('ru-RU');
 export function Expenses(){
  const user=useSession(),period=usePeriod();
- const [tab,setTab]=useState('opex'),[search,setSearch]=useState(''),[open,setOpen]=useState(false);
- const q=useQuery({queryKey:['expenses',period],queryFn:()=>api<ExpenseData>('/v2/finance/expenses?'+period.replace(/^&/,'')),enabled:tab!=='opex'});
+ const cashTabs=['journal','matrix','cashflow','review','imports','payouts'];
+ const [tab,setTab]=useState('journal'),[search,setSearch]=useState(''),[open,setOpen]=useState(false);
+ const q=useQuery({queryKey:['expenses',period],queryFn:()=>api<ExpenseData>('/v2/finance/expenses?'+period.replace(/^&/,'')),enabled:!cashTabs.includes(tab)});
  const write=user.permissions.includes('finance.write'),data=q.data;
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);if(params.get('quick')==='1'){queueMicrotask(()=>{setTab('journal');setOpen(true)});params.delete('quick');window.history.replaceState(window.history.state,'',window.location.pathname+(params.size?'?'+params:''))}},[]);
  const changeTab=(value:string)=>{setTab(value);setSearch('')};
  const reports=(data?.imports??[]).filter(r=>textMatches(search,r.source,r.channel,r.account));
- return <><EntityHeader title="Расходы" description="Общие расходы бизнеса и удержания площадок" action={<div className="fat-row"><PeriodPicker/>{write&&<Button onClick={()=>{setTab('opex');setOpen(true)}}><Plus size={16} aria-hidden="true"/> Добавить расход</Button>}</div>}/>
+ return <><EntityHeader title="Расходы" description="Общие расходы бизнеса и удержания площадок" action={<div className="fat-row"><PeriodPicker/><FinanceMonthPicker/>{write&&<Button onClick={()=>{setTab('journal');setOpen(true)}}><Plus size={16} aria-hidden="true"/> Добавить расход</Button>}</div>}/>
  <div className={s.workspace}>
-  <div className={s.toolbar}><div className={s.tabs} role="group" aria-label="Разделы расходов">{[['opex','Операционные'],['overview','Удержания площадок'],['sources','Источники'],['rules','Правила разнесения']].map(([key,label])=><button key={key} type="button" aria-pressed={tab===key} onClick={()=>changeTab(key)}>{label}</button>)}</div>{data&&<span className={s.muted}>{date(data.since)} — {date(data.until)}</span>}</div>
-  {tab==='opex'?<OpexJournal createOpen={open} onCreateClose={()=>setOpen(false)} onAdd={()=>setOpen(true)}/>:q.isPending?<Skeleton/>:q.error?<ErrorState error={q.error} retry={()=>{void q.refetch()}}/>:data&&<>
+  <div className={s.toolbar}><div className={s.tabs} role="group" aria-label="Разделы расходов">{[['journal','Журнал'],['matrix','По статьям'],['cashflow','Движение денег'],['review','На проверке'],['imports','Выписка'],['payouts','Сверка'],['overview','Удержания площадок'],['sources','Источники'],['rules','Правила разнесения']].map(([key,label])=><button key={key} type="button" aria-pressed={tab===key} onClick={()=>changeTab(key)}>{label}</button>)}</div>{data&&<span className={s.muted}>{date(data.since)} — {date(data.until)}</span>}</div>
+  {cashTabs.includes(tab)?<CashWorkspace mode={tab as CashMode} createOpen={open} onCreateClose={()=>setOpen(false)}/>:q.isPending?<Skeleton/>:q.error?<ErrorState error={q.error} retry={()=>{void q.refetch()}}/>:data&&<>
    {tab==='overview'&&<>
     <MetricTiles items={[
      {label:'Списания',value:money(data.summary?.debits??data.articles.reduce((sum,a)=>sum+Math.max(0,-Number(a.amount)),0)),icon:ArrowUpRight,tone:'blue',note:'Все отрицательные операции без выручки'},
@@ -44,7 +47,7 @@ export function Expenses(){
     <ListCount shown={reports.length} total={data.imports.length}/>
     {reports.length?<div className={s.table} role="region" aria-label="Источники расходов" tabIndex={0}><table><thead><tr><th>Документ / отчёт</th><th>Источник</th><th>Строк</th><th>Без статьи</th><th>Загружен</th></tr></thead><tbody>{reports.map(r=><tr key={r.id}><td>{r.source}<small>Версия {r.revision}</small></td><td>{r.channel==='manual'?'Вручную':r.channel}<small>{r.account||'Без счёта'}</small></td><td>{r.rows}</td><td>{r.unmatched?<Badge tone="warning">{r.unmatched}</Badge>:'0'}</td><td>{date(r.updated_at)}</td></tr>)}</tbody></table></div>:<EmptyState title={search?'Источники не найдены':'Загрузок пока нет'} description={search?'Измените запрос или очистите поиск.':'После загрузки операций здесь появится документ источника и версия загрузки.'} action={search?<Button variant="secondary" onClick={()=>setSearch('')}>Сбросить поиск</Button>:undefined}/>}</section>}
    {tab==='rules'&&<><div className={s.notice}><Info size={16} aria-hidden="true"/><span>Правила переводят названия статей источника в статьи приложения. Здесь можно проверить выбранные данные и сохранить отдельный результат разнесения; финансовый реестр автоматически не перезаписывается.</span></div><Link className="fat-button fat-button-secondary" href="/tools/finance-mapping">Открыть правила разнесения</Link></>}
-   <details className={s.panel}><summary>Как работать с расходами</summary><ol><li>Выберите период и проверьте списания, компенсации и итог.</li><li>Общие расходы бизнеса вносите на вкладке «Операционные» — они учитываются отдельно от удержаний площадок.</li><li>В «Источниках» найдите документ и проверьте загрузку; неизвестные статьи разберите в «Правилах разнесения».</li></ol><p className={s.muted}>Эта вкладка использует финансовый реестр. Черновики себестоимости партий и распределения общих счетов сюда автоматически не попадают. Расходы без SKU не распределяются на товары. Это расходы по датам операций, а не календарь денежных платежей.</p></details>
+   <details className={s.panel}><summary>Как работать с расходами</summary><ol><li>Выберите период и проверьте списания, компенсации и итог.</li><li>Общие расходы бизнеса вносите на вкладке «Журнал» — они учитываются отдельно от удержаний площадок.</li><li>В «Источниках» найдите документ и проверьте загрузку; неизвестные статьи разберите в «Правилах разнесения».</li></ol><p className={s.muted}>Эта вкладка использует финансовый реестр. Черновики себестоимости партий и распределения общих счетов сюда автоматически не попадают. Расходы без SKU не распределяются на товары. Это расходы по датам операций, а не календарь денежных платежей.</p></details>
   </>}
  </div></>;
 }

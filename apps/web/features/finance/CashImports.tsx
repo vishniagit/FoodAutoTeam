@@ -1,0 +1,53 @@
+'use client';
+import {useState} from 'react';
+import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {Button,EmptyState,ErrorState,Select,Skeleton} from '../../ui';
+import {GuardedDialog} from '../../ui/FormGuard';
+import {MobileListMore,MobileRecordCard,MobileRecordList,useMobileRows} from '../../ui/MobileList';
+import {CashOperationForm} from './CashOperationForm';
+import {cashMoney,cashRoot,type CashDictionary,type CashImport,type CashOperation} from './cash';
+import s from './CashWorkspace.module.css';
+const problemNames:Record<string,string>={invalid_money:'Текст или неверное число в денежной колонке',invalid_date:'Не распознана дата платежа',invalid_period:'Не распознан месяц начисления',multiple_movements:'Несколько направлений движения в одной строке',negative_movement:'Отрицательная сумма движения'};
+
+export function CashImports({scope,write,dictionary,onApplied}:{scope:string;write:boolean;dictionary:CashDictionary;onApplied:()=>void}){
+ const client=useQueryClient(),[source,setSource]=useState(''),[preview,setPreview]=useState<CashImport|null>(null),[file,setFile]=useState<File|null>(null),[notice,setNotice]=useState('');
+ const imports=useQuery({queryKey:['cash',scope,'imports'],queryFn:()=>api<{items:CashImport[]}>(cashRoot+'/imports')});
+ const sources=useQuery({queryKey:['cash',scope,'calculation-imports'],queryFn:()=>api<{items:{id:string;name:string}[]}>('/calculation-center/imports'),enabled:write});
+ const load=useMutation({mutationFn:async(mode:'source'|'file')=>{
+  if(mode==='source'){if(!source)throw new Error('Выберите документ');return api<CashImport>(cashRoot+'/imports/source','POST',{import_id:source})}
+  if(!file)throw new Error('Выберите XLSX или CSV');
+  if(file.size>10*1024*1024)throw new Error('Выписка не должна превышать 10 МБ');
+  const response=await fetch('/api'+cashRoot+'/imports/file?filename='+encodeURIComponent(file.name),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file,cache:'no-store'});
+  if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(typeof data.detail==='string'?data.detail:'Не удалось прочитать выписку')}
+  return response.json() as Promise<CashImport>;
+ },onSuccess:result=>{setPreview(result);setNotice('Предпросмотр готов. Проверьте проблемы и расхождения перед применением.');void client.invalidateQueries({queryKey:['cash',scope,'imports']})}});
+ const apply=useMutation({mutationFn:(item:CashImport)=>api<{created:number;invalid:number;unchanged:boolean}>(cashRoot+'/imports/'+item.id+'/apply','POST',{version:item.version}),onSuccess:result=>{setNotice(result.unchanged?'Выписка уже применена; повторных операций нет.':`Добавлено операций: ${result.created}. Неоднозначные строки остались в проверке источника.`);setPreview(null);onApplied()}});
+ const selected=preview;
+ return <section className={s.workspace} aria-label="Импорт и проверка выписки">
+  <p className={s.muted}>Сначала создайте предпросмотр, затем явно примените проверенную выписку. Повторная загрузка не создаёт дублей. План затрат остаётся планом, ДДС используется для сверки.</p>
+  {write&&<div className={s.grid}><form className={s.panel+' '+s.form} onSubmit={event=>{event.preventDefault();load.mutate('source')}}><h2>Документ команды</h2><Select label="Документ выписки" value={source} onChange={event=>setSource(event.target.value)} required><option value="">Выберите загруженный документ</option>{sources.data?.items.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</Select><p className={s.muted}>Проверяются листы «затраты факт», «план затрат» и «ДДС».</p>{sources.error&&<ErrorState error={sources.error} retry={()=>void sources.refetch()}/>}<Button type="submit" disabled={load.isPending||!source}>Проверить документ</Button></form>
+   <form className={s.panel+' '+s.form} onSubmit={event=>{event.preventDefault();load.mutate('file')}}><h2>Новая выписка</h2><label>Файл XLSX или CSV до 10 МБ<input type="file" accept=".xlsx,.csv" required onChange={event=>setFile(event.target.files?.[0]??null)}/></label><Button type="submit" disabled={load.isPending||!file}>Проверить файл</Button></form></div>}
+  {load.error&&<ErrorState error={load.error}/>} {apply.error&&<ErrorState error={apply.error}/>}{notice&&<p role="status">{notice}</p>}
+  {selected&&<ImportDetails item={selected} write={write} busy={apply.isPending} apply={()=>apply.mutate(selected)}/>}
+  {selected?.payroll_access&&selected.applied&&<ImportReview item={selected} scope={scope} write={write} dictionary={dictionary} onResolved={onApplied}/>}
+  <section className={s.panel}><h2>Проверенные загрузки</h2>{imports.isPending?<Skeleton/>:imports.error?<ErrorState error={imports.error} retry={()=>void imports.refetch()}/>:!imports.data?.items.length?<EmptyState title="Выписки ещё не проверялись" description="Создайте предпросмотр документа или новой выписки."/>:<ul className={s.months}>{imports.data.items.map(item=><li key={item.id}><div><strong>{item.name}</strong><small>{item.operations} операций · {item.invalid_rows} проблемных строк · {item.applied?'Применена':'Предпросмотр'}</small></div><Button variant="secondary" onClick={()=>{setPreview(item);apply.reset();setNotice('')}}>Проверить результат</Button></li>)}</ul>}</section>
+ </section>;
+}
+type ReviewRow=Omit<Partial<CashOperation>,'paid_on'|'period'>&{source_key:string;paid_on:string|null;period:string|null;issues:{code:string;column?:string}[]};
+function ImportReview({item,scope,write,dictionary,onResolved}:{item:CashImport;scope:string;write:boolean;dictionary:CashDictionary;onResolved:()=>void}){
+ const [open,setOpen]=useState(false),[editing,setEditing]=useState<ReviewRow|null>(null);
+ const query=useQuery({queryKey:['cash',scope,'import-review',item.id],queryFn:()=>api<{id:string;version:number;items:ReviewRow[]}>(cashRoot+'/imports/'+item.id+'/review'),enabled:open});
+ const visible=useMobileRows(query.data?.items??[],item.id);
+ return <section className={s.panel}><Button variant="secondary" onClick={()=>setOpen(!open)}>{open?'Свернуть':'Проверить'} пропущенные строки</Button>{open&&(query.isPending?<Skeleton/>:query.error?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:query.data&&<><p className={s.muted}>Только личный финансовый допуск. Здесь строки с нераспознанными датами и денежными ячейками. Исправление добавит одну операцию с сохранённой ссылкой на источник.</p><MobileRecordList>{visible.rows.map(row=><MobileRecordCard key={row.source_key} title={row.counterparty||'Проблемная строка'} identity={String(row.source?.sheet??'Выписка')+' · строка '+String(row.source?.row??row.source?.line??'—')} metrics={[{label:'Сумма',value:row.amount?cashMoney(row.amount):'Нужно проверить'},{label:'Дата',value:row.paid_on??'Не распознана'},{label:'Проблемы',value:row.issues.map(issue=>problemNames[issue.code]??'Нужна проверка').join('; ')}]}>{row.note&&<p>{row.note}</p>}{write&&<Button variant="secondary" onClick={()=>setEditing(row)}>Исправить строку</Button>}</MobileRecordCard>)}</MobileRecordList><MobileListMore remaining={visible.remaining} onMore={visible.more}/>{!query.data.items.length&&<p role="status">Пропущенных строк с операциями нет.</p>}</>)}
+  <GuardedDialog open={!!editing} onOpenChange={value=>{if(!value)setEditing(null)}} title="Исправить строку выписки">{editing&&<CashOperationForm key={editing.source_key} dictionary={dictionary} initial={{...editing,paid_on:editing.paid_on??undefined,period:editing.period??undefined}} submitOperation={body=>api<CashOperation>(cashRoot+'/imports/'+item.id+'/review/'+editing.source_key,'POST',{...body,import_version:query.data!.version})} onDone={()=>{setEditing(null);void query.refetch();onResolved()}}/>}</GuardedDialog>
+ </section>;
+}
+function ImportDetails({item,write,busy,apply}:{item:CashImport;write:boolean;busy:boolean;apply:()=>void}){
+ return <article className={s.panel} data-ui="record-card"><h2>{item.name}</h2><dl className={s.metrics}>{[['Операций',item.operations],['Без статьи',item.needs_classification],['Проблемных строк',item.invalid_rows],['Расхождений остатков',item.balance_differences]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p className={s.muted}>Счета: {item.accounts.map(a=>a.name).join(', ')||'Не распознаны'}. {item.applied?'Эта загрузка уже применена.':'Операции с неверными датами и денежными ячейками не записываются в журнал.'}</p>
+  {item.issues.length>0&&<details><summary>Проблемы строк · {item.invalid_rows}</summary><ul className={s.months}>{item.issues.map((issue,index)=><li key={index}><strong>{issue.sheet}, строка {issue.line} · {issue.account}</strong><span>{issue.problems.map(p=>(problemNames[p.code]??'Требуется ручная проверка')+(p.column?' · колонка '+p.column:'')).join('; ')}</span></li>)}</ul></details>}
+  {item.balances.length>0?<details><summary>Сверка остатков · {item.balance_differences}</summary><ul className={s.months}>{item.balances.map((b,index)=><li key={index}><strong>{b.sheet}, строка {b.line} · {b.account}</strong><span>Ожидалось {cashMoney(b.expected)}<small>В файле {cashMoney(b.observed)} · разница {cashMoney(b.difference)}</small></span></li>)}</ul></details>:item.balance_differences>0&&<p className={s.muted}>Подробности банковских остатков доступны владельцу с личным финансовым допуском.</p>}
+  {item.reports.length>0&&<p className={s.muted}>Только для сверки: {item.reports.map(r=>r.sheet+' · '+r.rows+' строк').join(', ')}.</p>}
+  {write&&!item.applied&&<Button disabled={busy} onClick={apply}>Применить проверенные операции</Button>}
+ </article>;
+}
