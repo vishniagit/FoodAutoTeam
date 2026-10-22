@@ -1,6 +1,8 @@
 import type {PageDefinition} from '../model';
 
 export const supplyPages:PageDefinition[]=[
+  {href:'/supply/parameters',label:'Параметры закупки',permission:'procurement.read',order:66,workspace:'supply',group:'planning',menuOrder:3,
+   guide:{purpose:'Условия закупки SKU и сверка источников.',steps:['Заполните подтверждённые параметры','Проверьте предложения из документов','Сравните остатки на одинаковую дату']},knowledge:{code:'guide-supply',section:'planning'}},
   {
     "href": "/supply",
     "label": "Пополнение",

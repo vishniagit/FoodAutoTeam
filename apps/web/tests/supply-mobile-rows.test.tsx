@@ -1,0 +1,25 @@
+import {render,screen,fireEvent,within} from '@testing-library/react';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import {afterEach,expect,it,vi} from 'vitest';
+import {Supply} from '../features/workspace/Supply';
+import {api} from '../lib/api';
+vi.mock('../lib/api',()=>({api:vi.fn()}));
+vi.mock('next/navigation',()=>({usePathname:()=>'/supply',useRouter:()=>({push:vi.fn()}),useSearchParams:()=>new URLSearchParams()}));
+vi.mock('../features/workspace/AppShell',()=>({useSession:()=>({id:'synthetic',tenant_id:'demo',roles:['head'],permissions:['procurement.read']})}));
+afterEach(()=>vi.unstubAllGlobals());
+it('shows 15 mobile records, expands by 15 and searches the complete collection',async()=>{
+ vi.stubGlobal('matchMedia',()=>({matches:true,addEventListener:()=>{},removeEventListener:()=>{}}));
+ vi.mocked(api).mockResolvedValue({items:Array.from({length:20},(_,i)=>({id:'p'+i,code:'SYNTH-'+i,name:'Synthetic product '+i,version:1,stock:10,days_stock:'5',quantity:null,estimate_quantity:30,parameters_complete:false,reason:'Заполните параметры закупки',note:null,supplier_id:null,supplier_version:null,supplier_name:null,lead_days:null,moq:null,pack_size:null,enough:false})),suppliers:[]});
+ const view=render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><Supply/></QueryClientProvider>);
+ await screen.findByRole('link',{name:'Synthetic product 0'});
+ expect(view.container.querySelectorAll('[data-ui="record-card"]')).toHaveLength(15);
+ expect(screen.queryByRole('link',{name:'Synthetic product 9'})).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Показать ещё 5'}));
+ expect(view.container.querySelectorAll('[data-ui="record-card"]')).toHaveLength(20);
+ fireEvent.change(screen.getByLabelText('Поиск товара для закупки'),{target:{value:'SYNTH-9'}});
+ expect(view.container.querySelectorAll('[data-ui="record-card"]')).toHaveLength(1);
+ const card=view.container.querySelector('[data-ui="record-card"]')!;
+ expect(within(card as HTMLElement).getByText('Ориентир, шт.')).toBeTruthy();
+ expect(within(card as HTMLElement).getByRole('link',{name:'Synthetic product 9'})).toBeTruthy();
+ expect(screen.queryByRole('button',{name:/Показать ещё/})).toBeNull();
+});

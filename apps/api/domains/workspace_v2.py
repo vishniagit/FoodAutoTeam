@@ -704,25 +704,36 @@ def supply_basis(db,user):
     """Primary supplier terms and the cover target, shared by the order list, the product card and rule S1."""
     from ..supplier_sku_models import SupplierSKUCondition
     from ..workspace_v2_models import WorkspaceSignalRule
+    from ..supplier_sku_models import SKUProcurementParameter
     conditions={c.sku_id:c for c in db.scalars(select(SupplierSKUCondition).where(SupplierSKUCondition.tenant_id==user['tenant_id'],SupplierSKUCondition.assignment=='primary',SupplierSKUCondition.state=='active'))}
     suppliers={s.id:s for s in db.scalars(select(Supplier).where(Supplier.tenant_id==user['tenant_id'],Supplier.status!='blocked'))}
     # The same cover target as automation rule S1, so the task and this list agree.
     rule=db.scalar(select(WorkspaceSignalRule).where(WorkspaceSignalRule.tenant_id==user['tenant_id'],WorkspaceSignalRule.code=='S1'))
-    return conditions,suppliers,(rule.config if rule else {}).get('days',21),(rule.config if rule else {}).get('lead_days',0)
+    parameters={c.sku_id:c for c in db.scalars(select(SKUProcurementParameter).where(SKUProcurementParameter.tenant_id==user['tenant_id'],SKUProcurementParameter.effective_on<=read.period()[1]))}
+    return conditions,suppliers,(rule.config if rule else {}).get('days',21),(rule.config if rule else {}).get('lead_days',0),parameters
 
 def supply_line(p,basis):
     """How much of one product to order now; 'enough' when stock covers the target on every channel."""
     from decimal import ROUND_CEILING
-    conditions,suppliers,target,default_lead=basis
+    conditions,suppliers,target,default_lead=basis[:4]
+    parameters=basis[4].get(p['id']) if len(basis)>4 else None
     condition=conditions.get(p['id']);supplier=suppliers.get(condition.supplier_id) if condition else None
     current=bool(supplier and condition.sku_version==p['version'] and condition.supplier_version==supplier.version)
+    if parameters:
+        supplier=suppliers.get(parameters.supplier_id);current=bool(supplier)
     missing_parameters=[]
     if not current:missing_parameters.append('supplier')
-    if not current or condition.lead_days is None:missing_parameters.append('lead_days')
-    if not current or condition.moq is None:missing_parameters.append('moq')
-    lead=(condition.lead_days if condition.lead_days is not None else supplier.lead_days) if current else default_lead
-    moq=max(supplier.moq,condition.moq or 1) if current else 1
-    pack=(condition.pack_units or supplier.pack_size) if current else 1
+    actual_lead=(parameters.production_days+parameters.delivery_days if parameters.production_days is not None and parameters.delivery_days is not None else None) if parameters else condition.lead_days if current else None
+    actual_moq=parameters.moq if parameters else condition.moq if current else None
+    if actual_lead is None:missing_parameters.append('lead_days')
+    if actual_moq is None:missing_parameters.append('moq')
+    if parameters:
+        for key in ('pack_units','shelf_life_days','safety_days'):
+            if getattr(parameters,key) is None:missing_parameters.append(key)
+        if parameters.safety_days is not None:target=parameters.safety_days
+    lead=actual_lead if actual_lead is not None else default_lead
+    moq=actual_moq or 1
+    pack=(parameters.pack_units or 1) if parameters else (condition.pack_units or supplier.pack_size) if current else 1
     threshold=target+lead
     # Stock cannot move between marketplaces: each channel with complete
     # sales and a known stock is calculated on its own; others are named.
@@ -743,12 +754,15 @@ def supply_line(p,basis):
     if not reason and not enough:
         raw=sum((max(Decimal(0),Decimal(c['units'])*threshold/30-Decimal(c['stock'])) for c in usable.values()),Decimal(0))
         needed=int((max(raw,Decimal(moq))/pack).to_integral_value(rounding=ROUND_CEILING))*pack if raw>0 else 0
+    if parameters and needed and parameters.shelf_life_days is not None and units and Decimal(stock or 0)+needed>Decimal(units)*parameters.shelf_life_days/30:
+        reason='MOQ и запас превышают прогноз продаж до окончания срока годности';needed=None
     estimate=0 if enough else needed
     return {**{k:p[k] for k in ('id','code','name','version')},'stock':stock,'days_stock':str(days) if days is not None else None,
         'quantity':estimate if not missing_parameters else None,'estimate_quantity':estimate,
+        'parameter_version':parameters.version if parameters else None,
         'parameters_complete':not missing_parameters,'missing_parameters':missing_parameters,
         'reason':'Заполните параметры закупки' if missing_parameters else reason,
-        'note':'Без учёта '+', '.join(missing)+': нет данных' if missing and usable else None,'supplier_id':supplier.id if current else None,'supplier_name':supplier.name if current else None,'supplier_version':supplier.version if current else None,'lead_days':lead if current and condition.lead_days is not None else None,'moq':moq if current and condition.moq is not None else None,'pack_size':pack if current else None,
+        'note':'Без учёта '+', '.join(missing)+': нет данных' if missing and usable else None,'supplier_id':supplier.id if current else None,'supplier_name':supplier.name if current else None,'supplier_version':supplier.version if current else None,'lead_days':actual_lead,'moq':actual_moq,'pack_size':pack if current else None,
         'enough':enough and not missing_parameters,'idle':idle,'units_30':units if usable else None,'target_days':target,'primary_outdated':bool(condition and supplier and not current)}
 
 @router.get('/supply/recommendations')
@@ -763,6 +777,7 @@ class OrderLine(BaseModel):
     sku_version:int=Field(ge=1)
     supplier_id:str
     supplier_version:int=Field(ge=1)
+    parameter_version:int|None=Field(default=None,ge=1)
     quantity:int=Field(ge=1,le=10000000)
     unit_cost:Decimal=Field(gt=0,max_digits=18,decimal_places=2)
     expected_on:date
@@ -778,6 +793,7 @@ def order_preview(body:OrderBatch,user=Depends(require('procurement.order.write'
 
 def validate_orders(body,user,db):
     from decimal import Decimal
+    from ..supplier_sku_models import SKUProcurementParameter
     if len({(line.supplier_id,line.sku_id) for line in body.items})!=len(body.items):raise HTTPException(422,'Повтор товара у одного поставщика')
     lines=[];total=Decimal(0)
     for line in body.items:
@@ -785,7 +801,13 @@ def validate_orders(body,user,db):
         supplier=db.scalar(select(Supplier).where(Supplier.id==line.supplier_id,Supplier.tenant_id==user['tenant_id'],Supplier.status!='blocked').with_for_update())
         if not sku or not supplier:raise HTTPException(404,'Товар или поставщик недоступен')
         if sku.version!=line.sku_version or supplier.version!=line.supplier_version:raise HTTPException(409,'Товар или условия поставщика изменились. Обновите заказ')
-        if line.quantity<supplier.moq or line.quantity%supplier.pack_size:raise HTTPException(422,'Количество должно учитывать минимальный заказ и кратность упаковки')
+        parameter=db.scalar(select(SKUProcurementParameter).where(SKUProcurementParameter.tenant_id==user['tenant_id'],SKUProcurementParameter.sku_id==sku.id,SKUProcurementParameter.supplier_id==supplier.id).with_for_update())
+        moq,pack=supplier.moq,supplier.pack_size
+        if parameter:
+            if line.parameter_version!=parameter.version:raise HTTPException(409,'Параметры закупки изменились; обновите рекомендацию')
+            if parameter.moq is None or parameter.pack_units is None:raise HTTPException(422,'Заполните MOQ и кратность товара')
+            moq,pack=parameter.moq,parameter.pack_units
+        if line.quantity<moq or line.quantity%pack:raise HTTPException(422,'Количество должно учитывать минимальный заказ и кратность упаковки')
         if line.expected_on<read.period()[1]:raise HTTPException(422,'Дата поставки не может быть в прошлом')
         amount=line.unit_cost*line.quantity;total+=amount
         lines.append({'sku_id':sku.id,'sku':sku.name,'supplier':supplier.name,'quantity':line.quantity,'unit_cost':str(line.unit_cost),'amount':str(amount),'expected_on':str(line.expected_on),'before':None,'after':'draft'})

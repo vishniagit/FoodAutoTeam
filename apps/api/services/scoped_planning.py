@@ -13,6 +13,21 @@ from .operations import forecast as baseline
 MAX_INVENTORY_ROWS = 5000
 
 
+def registered_parameters(db,tenant,sku_id,supplier_id,today,fallback,overrides):
+    """Read confirmed SKU settings without mutating a forecast or supplier."""
+    from ..supplier_sku_models import SKUProcurementParameter
+    row=db.scalar(select(SKUProcurementParameter).where(SKUProcurementParameter.tenant_id==tenant,
+        SKUProcurementParameter.sku_id==sku_id,SKUProcurementParameter.effective_on<=today))
+    if row is None or row.supplier_id!=supplier_id:return fallback
+    result={'lead_days':row.production_days+row.delivery_days if row.production_days is not None and row.delivery_days is not None else None,
+        'moq':row.moq,'pack_size':row.pack_units,'safety_days':row.safety_days,'shelf_life_days':row.shelf_life_days,
+        'parameter_version':row.version,'parameter_source_ref':row.source_ref}
+    for key in ('lead_days','moq','pack_size'):
+        if overrides.get(key) is not None:result[key]=overrides[key]
+    result['missing_parameters']=[key for key in ('lead_days','moq','pack_size','safety_days','shelf_life_days') if result[key] is None]
+    return result
+
+
 def calendar_zone(db, tenant, lock=False):
     query = select(BusinessCalendar).options(load_only(BusinessCalendar.id,BusinessCalendar.timezone,BusinessCalendar.version,raiseload=True)).where(BusinessCalendar.tenant_id == tenant)
     row = db.scalar(query.with_for_update().execution_options(populate_existing=True) if lock else query)
@@ -80,7 +95,7 @@ def compute(source, scenario, parameters, stock, balance, transit, supplier_bloc
     daily = Decimal(core['forecast']['daily']) if core['forecast']['daily'] is not None else None
     manual = core['forecast']['manual_daily_applied']
     seasonal = scenario['forecast_mode'] == 'seasonal'
-    horizon = parameters['lead_days']+parameters['safety_days'] if parameters['safety_days'] is not None else None
+    horizon = parameters['lead_days']+parameters['safety_days'] if parameters['safety_days'] is not None and parameters['lead_days'] is not None else None
     half = Decimal(parameters['shelf_life_days'])/2 if parameters['shelf_life_days'] is not None else None
     supported = horizon is not None and (not seasonal or manual or horizon <= 84)
     values = [Decimal(row['units']) for row in core['forecast']['daily_forecast']]
@@ -98,7 +113,8 @@ def compute(source, scenario, parameters, stock, balance, transit, supplier_bloc
         'shelf_horizon_capped': seasonal and not manual and half is not None and half > 84,
         'shelf_demand_units': str(shelf_demand) if shelf_demand is not None else None}
     def blocked(code, reason): return {'quantity': 0, 'blocked': True, 'reason_code': code, 'reason': reason}
-    if source.blocker: recommendation = blocked(source.blocker, 'История неполная или превышает предел; частичный расчёт не используется')
+    if parameters.get('missing_parameters'): recommendation = blocked('missing_procurement_parameters','Заполните подтверждённые параметры закупки SKU')
+    elif source.blocker: recommendation = blocked(source.blocker, 'История неполная или превышает предел; частичный расчёт не используется')
     elif balance.get('source_blocker'): recommendation = blocked(balance['source_blocker'], 'Источник общего запаса превышает предел или содержит неподдерживаемые сведения')
     elif parameters['shelf_life_days'] is None: recommendation = blocked('missing_product_policy', 'Заполните срок годности и страховой запас SKU')
     elif not balance['consistent']: recommendation = blocked('inconsistent_inventory', 'Нужна сверка зарегистрированного общего запаса SKU')

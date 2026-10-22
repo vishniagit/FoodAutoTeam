@@ -231,6 +231,7 @@ def scoped_preview(body,user,db):
     parameters={'lead_days':body.lead_days if body.lead_days is not None else supplier.lead_days,
         'moq':body.moq if body.moq is not None else supplier.moq,'pack_size':body.pack_size if body.pack_size is not None else supplier.pack_size,
         'safety_days':policy.safety_days if policy else None,'shelf_life_days':policy.shelf_life_days if policy else None}
+    parameters=scoped_planning.registered_parameters(db,user['tenant_id'],sku.id,body.supplier_id,today,parameters,body.model_dump())
     result=scoped_planning.bounded_compute(source,body.model_dump(mode='json'),parameters,sku.stock,balance,transit,bool(supplier and supplier.status=='blocked'))
     return {**result,'sku_id':sku.id,'read_only':True,'stock':sku.stock,'stock_balance':balance,
         'available_stock':balance['available'] if not balance.get('source_blocker') else None,

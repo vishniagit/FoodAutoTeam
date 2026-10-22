@@ -65,6 +65,7 @@ from .domains.order_payments import router as order_payments_router
 from .domains.payout_reconciliation import router as payout_reconciliation_router
 from .domains.sku_launch import router as sku_launch_router
 from .domains.supplier_sku_conditions import router as supplier_sku_conditions_router
+from .domains.suppliers_parameters import router as suppliers_parameters_router
 from .domains.finance_mapping import router as finance_mapping_router
 from .domains.finance_expenses import router as finance_expenses_router
 from .domains.buyer_conversations import router as buyer_conversations_router
@@ -198,6 +199,7 @@ app.include_router(order_payments_router)
 app.include_router(payout_reconciliation_router)
 app.include_router(sku_launch_router)
 app.include_router(supplier_sku_conditions_router)
+app.include_router(suppliers_parameters_router)
 app.include_router(finance_mapping_router)
 app.include_router(finance_expenses_router)
 app.include_router(opex_router)

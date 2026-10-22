@@ -16,9 +16,9 @@ import {SearchInput} from '../../ui/SearchInput';
 import {useMobileRows,MobileListMore,MobileRecordList,MobileRecordCard} from '../../ui/MobileList';
 import {SupplyAnalytics} from './SupplyAnalytics';
 import styles from './Supply.module.css';
-type Recommendation={enough:boolean;id:string;code:string;name:string;version:number;stock:number|null;days_stock:string|null;quantity:number|null;estimate_quantity?:number|null;parameters_complete?:boolean;missing_parameters?:string[];reason:string|null;note:string|null;supplier_id:string|null;supplier_version:number|null;supplier_name:string|null;lead_days:number|null;moq:number|null;pack_size:number|null};
+type Recommendation={enough:boolean;id:string;code:string;name:string;version:number;parameter_version?:number|null;stock:number|null;days_stock:string|null;quantity:number|null;estimate_quantity?:number|null;parameters_complete?:boolean;missing_parameters?:string[];reason:string|null;note:string|null;supplier_id:string|null;supplier_version:number|null;supplier_name:string|null;lead_days:number|null;moq:number|null;pack_size:number|null};
 type Supplier={id:string;name:string;version:number;moq:number;pack_size:number;lead_days:number};
-type Line={sku_id:string;sku_version:number;supplier_id:string;supplier_version:number;quantity:number;unit_cost:string;expected_on:string};
+type Line={sku_id:string;sku_version:number;parameter_version?:number|null;supplier_id:string;supplier_version:number;quantity:number;unit_cost:string;expected_on:string};
 type Preview={items:{sku:string;supplier:string;quantity:number;unit_cost:string;amount:string;expected_on:string}[];total:string};
 const byUrgency=(a:Recommendation,b:Recommendation)=>Number(a.days_stock??Infinity)-Number(b.days_stock??Infinity)||(b.quantity??0)-(a.quantity??0)||a.name.localeCompare(b.name,'ru');
 type Filter='all'|'order'|'enough'|'unknown';
@@ -66,7 +66,7 @@ export function Supply(){
   <Dialog open={wizard} onOpenChange={setWizard} title="Заказы поставщикам" description="Сначала проверьте состав и условия. После подтверждения будут созданы черновики заказов для согласования.">{wizard&&<OrderWizard products={selectedProducts} suppliers={query.data.suppliers}/>}</Dialog>
  </div>}</>;
 }
-function OrderWizard({products,suppliers}:{products:Recommendation[];suppliers:Supplier[]}){const router=useRouter();const [key]=useState(()=>crypto.randomUUID()),[lines,setLines]=useState<Line[]>(()=>products.map(p=>({sku_id:p.id,sku_version:p.version,supplier_id:p.supplier_id??'',supplier_version:p.supplier_version??0,quantity:p.quantity??1,unit_cost:'',expected_on:new Date(Date.now()+(p.lead_days??0)*86400000).toISOString().slice(0,10)})));const [preview,setPreview]=useState<Preview|null>(null);
+function OrderWizard({products,suppliers}:{products:Recommendation[];suppliers:Supplier[]}){const router=useRouter();const [key]=useState(()=>crypto.randomUUID()),[lines,setLines]=useState<Line[]>(()=>products.map(p=>({sku_id:p.id,sku_version:p.version,parameter_version:p.parameter_version,supplier_id:p.supplier_id??'',supplier_version:p.supplier_version??0,quantity:p.quantity??1,unit_cost:'',expected_on:new Date(Date.now()+(p.lead_days??0)*86400000).toISOString().slice(0,10)})));const [preview,setPreview]=useState<Preview|null>(null);
  const check=useMutation({mutationFn:()=>api<Preview>('/v2/supply/orders/preview','POST',{idempotency_key:key,items:lines}),onSuccess:setPreview});
  const create=useMutation({mutationFn:()=>api<{orders:{id:string}[]}>('/v2/supply/orders','POST',{idempotency_key:key,items:lines}),onSuccess:result=>router.push(result.orders.length===1?'/supply/orders/'+result.orders[0].id:'/supply/orders')});
  const update=(index:number,changes:Partial<Line>)=>{setPreview(null);setLines(lines.map((line,i)=>i===index?{...line,...changes}:line));};

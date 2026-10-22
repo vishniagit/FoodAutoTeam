@@ -1,9 +1,10 @@
 """Independent preparation for explicit operational supplier/SKU conditions."""
 from datetime import date,datetime
-from sqlalchemy import String,Integer,Date,DateTime,JSON,UniqueConstraint,Index,event,text
+from decimal import Decimal
+from sqlalchemy import String,Integer,Date,DateTime,JSON,UniqueConstraint,Index,Numeric,event,text
 from sqlalchemy.orm import DeclarativeBase,Mapped,mapped_column
 
-from .models import Base
+from .models import Base,Entity
 ConditionBase=Base
 
 class SupplierSKUCondition(ConditionBase):
@@ -55,3 +56,33 @@ class SupplierSKUConditionHistory(ConditionBase):
 def immutable(*_):raise ValueError('Supplier/SKU condition history is append-only')
 event.listen(SupplierSKUConditionHistory,'before_update',immutable)
 event.listen(SupplierSKUConditionHistory,'before_delete',immutable)
+
+
+class SKUProcurementParameter(Entity,Base):
+    __tablename__='sku_procurement_parameters'
+    __table_args__=(UniqueConstraint('tenant_id','sku_id'),)
+    sku_id:Mapped[str]=mapped_column(String)
+    version:Mapped[int]=mapped_column(Integer,default=1)
+    supplier_id:Mapped[str|None]=mapped_column(String,nullable=True)
+    unit_price:Mapped[Decimal|None]=mapped_column(Numeric(18,6),nullable=True)
+    production_days:Mapped[int|None]=mapped_column(Integer,nullable=True)
+    delivery_days:Mapped[int|None]=mapped_column(Integer,nullable=True)
+    moq:Mapped[int|None]=mapped_column(Integer,nullable=True)
+    pack_units:Mapped[int|None]=mapped_column(Integer,nullable=True)
+    shelf_life_days:Mapped[int|None]=mapped_column(Integer,nullable=True)
+    safety_days:Mapped[int|None]=mapped_column(Integer,nullable=True)
+    source_ref:Mapped[str]=mapped_column(String(1000))
+    effective_on:Mapped[date]=mapped_column(Date)
+
+
+class SKUProcurementParameterHistory(Entity,Base):
+    __tablename__='sku_procurement_parameter_history'
+    __table_args__=(UniqueConstraint('tenant_id','sku_id','version'),)
+    sku_id:Mapped[str]=mapped_column(String)
+    version:Mapped[int]=mapped_column(Integer)
+    snapshot:Mapped[dict]=mapped_column(JSON)
+    created_by:Mapped[str]=mapped_column(String(200))
+
+
+event.listen(SKUProcurementParameterHistory,'before_update',immutable)
+event.listen(SKUProcurementParameterHistory,'before_delete',immutable)
