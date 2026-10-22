@@ -12,10 +12,7 @@ import type {Instruction,NavItem,PageDefinition,WorkspaceSource} from './model';
 export type {NavItem,PageDefinition,PageGuide,KnowledgeLink,WorkspaceSource} from './model';
 
 /** Keeps command-search ordering stable while definitions live with their workspace. */
-const supplierPayments=financePages.find(page=>page.href==='/finance/supplier-payments');
-// Keep the redirected address registered for guards, guides and old bookmarks.
-const legacyFinancePages:PageDefinition[]=supplierPayments?[{...supplierPayments,href:'/finance/cashflow',redirectTo:supplierPayments.href,menuOrder:undefined,order:73.1}]:[];
-export const pageRegistry:PageDefinition[]=[homePages,tasksPages,productsPages,new_productsPages,contentPages,salesPages,supplyPages,financePages,legacyFinancePages,teamPages,settingsPages].flat().sort((a,b)=>a.order-b.order);
+export const pageRegistry:PageDefinition[]=[homePages,tasksPages,productsPages,new_productsPages,contentPages,salesPages,supplyPages,financePages,teamPages,settingsPages].flat().sort((a,b)=>a.order-b.order);
 
 const taskInstruction:Instruction={
   "code": "guide-tasks",

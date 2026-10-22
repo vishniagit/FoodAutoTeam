@@ -17,7 +17,7 @@ function mount(data=report()){
 }
 beforeEach(()=>{vi.mocked(api).mockReset();session.permissions=['marketplace_reports.read','sales.read','catalog.read','finance.read','procurement.read']});
 it('keeps incomplete sales free of invented declines and charts',async()=>{
- const view=mount();await screen.findByText(/после возвратов · неполные данные/);
+ const view=mount();await screen.findByText(/неполные данные/);
  const revenue=screen.getByText('Выручка за 30 закрытых дней').closest('a')!;
  expect(within(revenue).queryByText(/к прошлому периоду/)).toBeNull();
  expect(view.container.querySelector('[aria-label="Динамика: Выручка за 30 закрытых дней"]')).toBeNull();
@@ -27,6 +27,7 @@ it('uses a measured daily series and the equal previous period',async()=>{
  const view=mount(data);await screen.findByText('-100 % к прошлому периоду');
  expect(view.container.querySelector('[aria-label="Динамика: Выручка за 30 закрытых дней"]')).toBeTruthy();
  expect(vi.mocked(api).mock.calls.map(([path])=>path)).toEqual(['/v2/me/metrics?until=2026-10-19']);
+ expect(screen.getByText('Выручка за 30 закрытых дней').closest('a')?.getAttribute('href')).toBe('/sales?from=2026-09-20&to=2026-10-19');
 });
 it('shows orders for 30 complete Moscow days and leaves unknown margin unfilled',async()=>{
  mount();await screen.findByText('42');
