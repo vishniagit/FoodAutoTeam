@@ -356,9 +356,15 @@ def finance(db, user, since, until, *, include_daily=False):
         if not p['complete']:
             gaps.append({'key': 'period:'+p['provider'], 'title': f'{p["name"]}: данные за период загружены не полностью',
                          'description': 'Часть дней ещё не загружена — суммы могут быть меньше фактических.', 'href': '/settings/integrations'})
-    from .opex import totals as opex_totals, money as opex_money
-    opex_count, opex_amount = opex_totals(db, tenant, since, until)
+    from .opex import money as opex_money
+    from .cash_ledger import accrual_totals
+    expenses = accrual_totals(db, tenant, since, until)
+    opex_count, opex_amount = expenses['count'], Decimal(expenses['opex'])
     profit = payout-cogs if not cost_missing else None
+    marketplace_ads = -sum((Decimal(line['amount']) for p in providers for line in p['lines'] if line['key'] == 'ads'), ZERO)
+    ads_adjustment = marketplace_ads if expenses['ads_source'] == 'bank' else ZERO
+    adjusted_profit = profit+ads_adjustment if profit is not None else None
+    after_opex = adjusted_profit-opex_amount if adjusted_profit is not None and opex_count and expenses['compatible_window'] else None
     result = {'since': str(since), 'until': str(until), 'providers': providers,
             'revenue_basis': {'key': 'marketplace_accruals_net_returns', 'label': 'Выручка по начислениям',
                               'description': 'Продажи минус возвраты по дате финансовой операции площадки. Без полного отчёта WB используется оценка из продаж; источник указан у каждой площадки.',
@@ -367,7 +373,13 @@ def finance(db, user, since, until, *, include_daily=False):
                       'cost_coverage': str(coverage_share) if coverage_share is not None else None,
                       'profit': str(profit) if profit is not None else None,
                       'opex': opex_money(opex_amount) if opex_count else None, 'opex_count': opex_count,
-                      'profit_after_opex': opex_money(profit-opex_amount) if profit is not None and opex_count else None,
+                      'financial_expenses': expenses['financial_expense'], 'bank_ads': expenses['bank_ads'],
+                      'ads_source': expenses['ads_source'],
+                      'marketplace_ads': opex_money(marketplace_ads), 'ads_adjustment': opex_money(ads_adjustment),
+                      'accrual_compatible_window': expenses['compatible_window'],
+                      'opex_accrual_since': expenses['accrual_since'], 'opex_accrual_until': expenses['accrual_until'],
+                      'profit_after_opex': opex_money(after_opex) if after_opex is not None else None,
+                      'profit_after_financing': opex_money(after_opex-Decimal(expenses['financial_expense'])) if after_opex is not None else None,
                       'profit_known': str(sum((Decimal(p['profit']) for p in items if p['profit'] is not None), ZERO)),
                       'complete': not gaps},
             'groups': [{'key': k, 'label': v} for k, v in GROUPS.items()], 'products': items, 'gaps': gaps}

@@ -209,7 +209,7 @@ export const financePages:PageDefinition[]=[
     }
   },
   {
-    "href": "/finance/cashflow",
+    "href": "/finance/supplier-payments",
     "label": "Оплаты поставщикам",
     "permission": "procurement.read",
     "order": 73,
