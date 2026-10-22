@@ -1,5 +1,7 @@
 """Database-only cash history. Snapshot reads must use the payroll-aware owner guard."""
 from hashlib import sha256
+from copy import deepcopy
+from datetime import timezone
 from fastapi import HTTPException
 from sqlalchemy import select
 from ..cash_audit_models import CashEntryRevision
@@ -10,7 +12,10 @@ def save_revision(db,user,row):
     if not isinstance(user.get('id'),str) or not user['id']:raise HTTPException(403,'Нужна подтверждённая личность')
     db.flush()
     from .cash_ledger import present
-    snapshot={**present(row),'deleted_at':row.deleted_at.isoformat() if row.deleted_at else None}
+    deleted=row.deleted_at
+    if deleted is not None:
+        deleted=(deleted.replace(tzinfo=timezone.utc) if deleted.tzinfo is None else deleted).astimezone(timezone.utc).isoformat()
+    snapshot=deepcopy({**present(row),'deleted_at':deleted})
     # A repeated invocation for the same version is safe, but a changed monetary
     # snapshot without a version bump is an error rather than an overwritten fact.
     existing=db.scalar(select(CashEntryRevision).where(CashEntryRevision.tenant_id==user['tenant_id'],

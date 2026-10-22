@@ -38,6 +38,7 @@ def test_revision_preserves_all_monetary_fields_and_idempotent_version(client):
         row.deleted_at=now();row.version+=1
         deleted=save_revision(db,USER,row);db.commit()
         assert deleted.snapshot['deleted_at'] is not None
+        assert save_revision(db,USER,row).id==deleted.id
         assert db.scalar(select(func.count()).select_from(CashEntryRevision).where(CashEntryRevision.entry_id==identity))==3
 
 
@@ -51,6 +52,16 @@ def test_revision_conflicts_and_foreign_tenant_never_write(client):
         row.amount=Decimal('999')
         with pytest.raises(HTTPException) as error:save_revision(db,USER,row)
         assert error.value.status_code==409
+        db.rollback()
+
+
+def test_revision_detaches_nested_source_and_links_before_commit(client):
+    with Session(app.state.engine) as db:
+        row=operation();row.source={'origin':{'line':7}};row.links={'purchase_order_id':'synthetic-order'};db.add(row)
+        revision=save_revision(db,USER,row)
+        row.source['origin']['line']=8;row.links['purchase_order_id']='changed-order'
+        assert revision.snapshot['source']['origin']['line']==7
+        assert revision.snapshot['links']['purchase_order_id']=='synthetic-order'
         db.rollback()
 
 
