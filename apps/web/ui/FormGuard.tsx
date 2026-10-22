@@ -29,8 +29,10 @@ export function useFormGuard(draft:unknown,busy:boolean,clean=false,uncertain=fa
   window.addEventListener('beforeunload',unload);
   // Navigation API also covers browser Back and programmatic Next transitions.
   const navigation=(window as Window&{navigation?:EventTarget}).navigation;
+  let approvedLink:string|undefined;
   const navigate=(event:Event)=>{
    const e=event as Event&{destination?:{sameDocument:boolean;url:string};hashChange?:boolean};
+   if(approvedLink===e.destination?.url){approvedLink=undefined;return}
    if(e.cancelable&&e.destination?.sameDocument&&!e.hashChange&&!check())e.preventDefault();
   };
   const click=(event:MouseEvent)=>{
@@ -40,9 +42,12 @@ export function useFormGuard(draft:unknown,busy:boolean,clean=false,uncertain=fa
    const target=new URL(a.href,location.href),here=new URL(location.href);
    if(target.pathname===here.pathname&&target.search===here.search)return;
    if(!check()){event.preventDefault();event.stopPropagation()}
+   else approvedLink=target.href;
   };
   if(navigation)navigation.addEventListener('navigate',navigate);
-  else document.addEventListener('click',click,true);
+  // Block links before Next changes its rendered route; cancelling only the
+  // Navigation API event can leave history and the visible editor out of sync.
+  document.addEventListener('click',click,true);
   return()=>{window.removeEventListener('beforeunload',unload);navigation?.removeEventListener('navigate',navigate);document.removeEventListener('click',click,true)};
  },[dirty,busy,uncertain,check]);
  return check;

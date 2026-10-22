@@ -75,11 +75,12 @@ test('section picker, full-width filters and task action stay usable',async({pag
  expect(new URL(page.url()).searchParams.get('sku')).toBe(sku);expect(new URL(page.url()).searchParams.get('as_of')).toBe(day);
  if(width<=600){
   const input=page.getByLabel('Наименование',{exact:true});await expect(input).toBeVisible();expect((await input.boundingBox()).width).toBeGreaterThan(width-100);
-  await input.fill('Изменённый черновик товара');page.once('dialog',dialog=>dialog.dismiss());
-  await page.getByRole('combobox',{name:'Раздел: Расчётный центр'}).selectOption({label:'Документы и сверка'});
+  await input.fill('Изменённый черновик товара');
+  const cancelDialog=page.waitForEvent('dialog'),cancelNavigation=page.getByRole('combobox',{name:'Раздел: Расчётный центр'}).selectOption({label:'Документы и сверка'});
+  await (await cancelDialog).dismiss();await cancelNavigation;
   await expect(input).toHaveValue('Изменённый черновик товара');await expect(page.getByRole('heading',{name:'Расчёт себестоимости',level:1})).toBeVisible();
-  page.once('dialog',dialog=>dialog.accept());
-  await page.getByRole('combobox',{name:'Раздел: Расчётный центр'}).selectOption({label:'Документы и сверка'});
+  const acceptDialog=page.waitForEvent('dialog'),acceptNavigation=page.getByRole('combobox',{name:'Раздел: Расчётный центр'}).selectOption({label:'Документы и сверка'});
+  await (await acceptDialog).accept();await acceptNavigation;
   for(const label of ['Документ','Блок','Состояние']){const control=page.getByRole('combobox',{name:label,exact:true});await expect(control).toBeVisible();expect((await control.boundingBox()).width).toBeGreaterThan(width-64)}
  }
  await page.getByRole('button',{name:'Создать',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('button',{name:'Закрыть',exact:true}).click();

@@ -40,6 +40,19 @@ it('keeps conflict drafts and offers a separate view without replacing the edito
  const view=render(<Editor/>);fireEvent.change(screen.getByLabelText('Текст'),{target:{value:'Мой вариант'}});view.rerender(<Editor error={Object.assign(new Error('Версия изменилась'),{status:409})}/>);
  expect(screen.getByLabelText('Текст')).toHaveProperty('value','Мой вариант');expect(screen.getByRole('link',{name:'Просмотреть актуальные данные'})).toHaveProperty('target','_blank');expect(screen.getByRole('link',{name:'Просмотреть актуальные данные'}).getAttribute('href')).toBe('/team/knowledge?doc=test');
 });
+it('cancels links before the client router runs even when Navigation API exists, and confirms once',()=>{
+ const navigation=new EventTarget();Object.defineProperty(window,'navigation',{configurable:true,value:navigation});
+ const route=vi.fn((event:React.MouseEvent)=>event.preventDefault());
+ function Inline(){const [value,setValue]=useState('');return <><GuardedForm draft={value} busy={false} onSubmit={()=>{}}><input aria-label="Черновик" value={value} onChange={event=>setValue(event.target.value)}/></GuardedForm><a href="/tasks" onClick={route}>Перейти к задачам</a></>}
+ const view=render(<Inline/>);
+ try{
+  fireEvent.change(screen.getByLabelText('Черновик'),{target:{value:'Не потерять'}});const link=screen.getByRole('link',{name:'Перейти к задачам'});
+  fireEvent.click(link);expect(route).not.toHaveBeenCalled();expect(screen.getByLabelText('Черновик')).toHaveProperty('value','Не потерять');
+  vi.mocked(window.confirm).mockReturnValue(true);fireEvent.click(link);expect(route).toHaveBeenCalledOnce();
+  const transition=new Event('navigate',{cancelable:true});Object.defineProperty(transition,'destination',{value:{sameDocument:true,url:(link as HTMLAnchorElement).href}});navigation.dispatchEvent(transition);
+  expect(transition.defaultPrevented).toBe(false);expect(window.confirm).toHaveBeenCalledTimes(2);
+ }finally{view.unmount();Reflect.deleteProperty(window,'navigation')}
+});
 it('blocks a second create after an ambiguous response, including attempts with a changed draft',async()=>{
  function Create(){const [error,setError]=useState<Error|null>(null);return <Editor unsafe error={error} save={async()=>{setError(new Error('Ответ потерян'))}}/>}
  render(<Create/>);fireEvent.click(screen.getByRole('button',{name:'Сохранить'}));await screen.findByText(/Повторная отправка остановлена/);expect((screen.getByLabelText('Текст').closest('fieldset') as HTMLFieldSetElement).disabled).toBe(true);
