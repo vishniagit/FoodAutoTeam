@@ -14,7 +14,9 @@ async function fixtures(page){
   let response;
   if(!p)response={as_of:day,total:1,missing:1,can_write:true,items:[product]};
   else if(p==='/imports'&&method==='GET')response={items:['Бюджет и производители','Юнит-экономика','Дегустации','План команды','Витрина WB','Витрина Ozon','Ассортиментный портфель'].map((name,i)=>({id:'batch-'+i,name,source_ref:'Документ команды',metadata:{rows:[5984,1128,123,296,363,424,889][i],kinds:{cost:77}},created_at:day+'T08:00:00Z'}))};
-  else if(p==='/rows')response={total:1,items:[{id:'source-row',import_id:'batch-1',kind:'cost',sheet:'Юнит WB / Ozon',source_line:19,payload:{name:product.name,code:product.code,cost:'281',raw:{B:product.code,O:'281'},suggestions:[]},issues:['Подтвердить число упаковок и дату стоимости'],sku_id:sku,status:resolved?'linked':'review',version:resolved?2:1,resolution:{}}]};
+  else if(p==='/cost-candidates')response={items:[{...product,candidates:[{id:'source-row',version:1,status:'review',sheet:'Юнит WB / Ozon',source_line:19,cost:'281',unit:null,name:product.name,code:product.code,issues:[],source_ref:'Синтетический документ',document:'Расчёт команды',source_group:'batch-1:unit'}],storefronts:[]}],unmatched:[]};
+  else if(p==='/rows')response={total:1,offset:0,limit:15,issues_summary:[],items:[{id:'source-row',import_id:'batch-1',kind:'cost',sheet:'Юнит WB / Ozon',source_line:19,payload:{name:product.name,code:product.code,cost:'281',raw:{B:product.code,O:'281'},suggestions:[]},issues:['Подтвердить число упаковок и дату стоимости'],sku_id:sku,status:resolved?'linked':'review',version:resolved?2:1,resolution:{}}]};
+  else if(p.endsWith('/comparison'))response={source_version:1,source:{name:product.name,code:product.code,ingredients:null,weight:null,barcodes:[]},catalog:{name:product.name,code:product.code,ingredients:'Синтетические ингредиенты',weight:'180',barcodes:['460000000001']}};
   else if(p.endsWith('/resolve')){resolved=true;response={id:'source-row',version:2,status:'linked'}}
   else if(p.endsWith('/costs')&&method==='GET')response={items:costs};
   else if(p.endsWith('/costs')&&method==='POST'){const next={...cost,...body,id:'cost-2',version:2,unit_cost:'280.090000',snapshot:{dependencies:[]},lines:body.lines.map(line=>({...line,amount:line.unit_price}))};costs=[next,...costs];response=next}
@@ -65,6 +67,27 @@ for(const [tab,title] of tabs)test('visual and actions: '+(tab||'overview'),asyn
  expect(violations).toEqual([]);expect(errors).toEqual([]);await page.screenshot({path:path.join(shots,info.project.name+'-'+(tab||'overview')+'.png'),fullPage:true});
 });
 test('viewer cannot read the calculation workspace',async({page})=>{await login(page,'viewer');await expect(page.getByRole('heading',{name:'Недостаточно прав доступа'})).toBeVisible();expect(await page.getByRole('heading',{name:'Готовность расчётов'}).count()).toBe(0)});
+test('large calculation lists stay compact and search their full data',async({page},info)=>{
+ await fixtures(page);
+ await page.route('**/api/calculation-center?**',route=>route.fulfill({json:{as_of:day,total:89,missing:89,can_write:true,items:Array.from({length:89},(_,index)=>({...product,id:'review-'+index,code:'REVIEW-'+index,name:'Синтетический товар '+index}))}}));
+ await page.route('**/api/v2/sales/abc?**',route=>route.fulfill({json:{since:day,until:day,complete:true,matrix:{},groups:[],items:[]}}));
+ await page.route('**/api/calculation-center/rows?**',route=>{
+  const query=new URL(route.request().url()).searchParams,offset=Number(query.get('offset')||0),limit=Number(query.get('limit')||15);
+  return route.fulfill({json:{total:122,offset,limit,issues_summary:[{issue:'Нужно подтвердить дату действия стоимости',count:122}],items:Array.from({length:Math.min(limit,122-offset)},(_,index)=>({id:'synthetic-'+(offset+index),import_id:'batch-1',kind:'cost',sheet:'Синтетическая стоимость',source_line:offset+index+7,payload:{name:'Синтетическая строка '+(offset+index),code:'REVIEW-'+(offset+index),cost:'281',raw:{}},issues:['Нужно подтвердить дату действия стоимости'],sku_id:null,status:'review',version:1,resolution:{}}))}});
+ });
+ await login(page);
+ await expect(page.locator('tr[data-ui=record-card]')).toHaveCount(15);
+ if(page.viewportSize().width===390)expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBeLessThan(8000);
+ await page.getByLabel('Поиск по ассортименту').fill('REVIEW-88');await expect(page.locator('tr[data-ui=record-card]')).toHaveCount(1);await expect(page.getByRole('cell',{name:/Синтетический товар 88/})).toBeVisible();
+ await page.getByLabel('Поиск по ассортименту').fill('');await page.getByRole('button',{name:'Показать ещё 15',exact:true}).click();await expect(page.locator('tr[data-ui=record-card]')).toHaveCount(30);
+ await page.goto('/finance/calculations/sources?as_of='+day);
+ await expect(page.locator('article[data-ui=record-card]')).toHaveCount(15);
+ await expect(page.getByText('Нужно подтвердить дату действия стоимости — 122 строк')).toBeVisible();
+ await expect(page.getByText(/Нужно подтвердить дату действия стоимости/)).toHaveCount(1);
+ await page.getByRole('button',{name:'Показать ещё 15',exact:true}).click();await expect(page.locator('article[data-ui=record-card]')).toHaveCount(30);
+ expect(await page.evaluate(width=>document.documentElement.scrollWidth<=width,page.viewportSize().width)).toBe(true);
+ await page.screenshot({path:path.join(shots,info.project.name+'-large-sources.png'),fullPage:true});
+});
 test('section picker, full-width filters and task action stay usable',async({page})=>{
  await fixtures(page);await login(page);const width=page.viewportSize().width;
  if(width<=600){

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
-import {useEffect,useState} from 'react';
+import {useState} from 'react';
 import {useInfiniteQuery,useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Button,ErrorState,Skeleton,Select} from '../../ui';
@@ -18,8 +18,10 @@ export function CalculationSources({products,write}:{products:CalculationProduct
  const client=useQueryClient(),session=useSession(),navigation=useSearchParams();
  const [batch,setBatch]=useState(''),[kind,setKind]=useState('cost'),[status,setStatus]=useState(''),[search,setSearch]=useState(''),[unmatched,setUnmatched]=useState(navigation.get('unmatched')==='1'),[upload,setUpload]=useState(false),[selected,setSelected]=useState<SourceRow|null>(null),[notice,setNotice]=useState('');
  const linkedRow=navigation.get('source_row');
+ const [dismissed,setDismissed]=useState<string|null>(null);
  const requested=useQuery({queryKey:['calculation-requested-row',linkedRow],enabled:!!linkedRow&&write,queryFn:()=>api<SourceRow>(calculationRoot+'/rows/'+encodeURIComponent(linkedRow!))});
- useEffect(()=>{if(requested.data)setSelected(requested.data)},[requested.data]);
+ const reviewing=selected??(linkedRow!==dismissed&&write?requested.data:null);
+ function closeReview(){setSelected(null);setDismissed(linkedRow)}
  const imports=useQuery({queryKey:['calculation-imports'],queryFn:()=>api<{items:ImportBatch[]}>(calculationRoot+'/imports')});
  const params=new URLSearchParams({kind,q:search,limit:'15',...(unmatched?{unmatched_codes:'true'}:{}),...(batch?{import_id:batch}:{}),...(status?{status}:{} )});
  type Page={total:number;offset:number;limit:number;issues_summary?:{issue:string;count:number}[];items:SourceRow[]};
@@ -52,7 +54,7 @@ export function CalculationSources({products,write}:{products:CalculationProduct
 
   </>}
   {write&&<GuardedDialog open={upload} onOpenChange={setUpload} title="Загрузка документов команды">{upload&&<ImportForm done={()=>{setUpload(false);setNotice('Документ загружен в очередь сверки. Стоимость товаров пока не изменена.');refresh()}}/>}</GuardedDialog>}
-  {selected&&<GuardedDialog open onOpenChange={open=>{if(!open)setSelected(null)}} title="Сверка строки источника"><ResolveForm key={selected.id+':'+selected.version} row={selected} products={products} promote={session.permissions.includes('ideas.write')} done={()=>{setSelected(null);setNotice('Решение по строке сохранено.');refresh()}}/></GuardedDialog>}
+  {reviewing&&<GuardedDialog open onOpenChange={open=>{if(!open)closeReview()}} title="Сверка строки источника"><ResolveForm key={reviewing.id+':'+reviewing.version} row={reviewing} products={products} promote={session.permissions.includes('ideas.write')} done={()=>{closeReview();setNotice('Решение по строке сохранено.');refresh()}}/></GuardedDialog>}
  </div>;
 }
 

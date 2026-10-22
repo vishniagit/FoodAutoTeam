@@ -79,6 +79,29 @@ def test_cost_review_keeps_conflicts_and_does_not_publish(client):
     assert page['issues_summary'] == [{'issue': 'Нужно подтвердить дату действия стоимости', 'count': 2}]
 
 
+def test_legacy_article_only_proposes_history_and_preserves_fractional_evidence(client):
+    first = sku(client)
+    client.post(ROOT+'/imports', json=import_body(rows=[
+        {'kind': 'cost', 'sheet': 'Юнит', 'source_line': 7, 'code': 'CALC-1', 'name': 'Апельсин 6 шт.', 'cost': '281', 'old_article': 'orange', 'raw': {}},
+        {'kind': 'cost', 'sheet': 'Себес', 'source_line': 5, 'name': 'Апельсин 6 шт.', 'cost': '280.091437858', 'old_article': 'orange', 'raw': {}}]))
+    candidate = next(item for item in client.get(ROOT+'/cost-candidates').json()['items'] if item['id'] == first)
+    historical = next(item for item in candidate['candidates'] if item['sheet'] == 'Себес')
+    assert historical['status'] == 'proposed' and historical['identity_confirmed'] is False
+    assert historical['cost'] == '280.091437858'
+    body = {'effective_on': '2026-01-01', 'note': 'Проверен синтетический документ', 'request_key': str(uuid4()),
+            'items': [{'sku_id': first, 'source_row_id': historical['id'], 'source_version': 1, 'expected_version': 0, 'unit': 'набор 6 шт.'}]}
+    assert client.post(ROOT+'/costs/confirm-bulk', json=body).status_code == 409
+    linked = client.post(ROOT+'/rows/'+historical['id']+'/resolve', json={'version': 1, 'action': 'link', 'sku_id': first, 'note': 'Проверены состав и единица'})
+    assert linked.status_code == 200
+    body['items'][0]['source_version'] = linked.json()['version']
+    saved = client.post(ROOT+'/costs/confirm-bulk', json=body)
+    assert saved.status_code == 201, saved.text
+    assert saved.json()['items'][0]['unit_cost'] == '280.091438'
+    with Session(app.state.engine) as db:
+        cost = db.scalar(select(ProductCostVersion))
+        assert cost.snapshot['source_payload']['cost'] == '280.091437858'
+
+
 def test_identity_comparison_uses_only_available_facts_and_is_tenant_scoped(client):
     first, _, body = evidence(client)
     with Session(app.state.engine) as db:
