@@ -11,5 +11,6 @@ export PW=$(ls -d $PWD/node_modules/.pnpm/playwright-core@*/node_modules/playwri
 export AXE=$(ls -d $PWD/node_modules/.pnpm/axe-core@*/node_modules/axe-core | tail -1)/axe.min.js
 export PATHS=${2:-/,/tasks,/products,/products/content,/products/quality,/sales,/sales/signals,/sales/prices,/sales/prices/index,/sales/reviews,/sales/reviews/insights,/sales/reviews/questions,/sales/reviews/templates,/sales/ads,/supply,/supply/parameters,/supply/stock,/supply/ozon,/finance,/finance/unit,/finance/payouts,/finance/calculations,/finance/calculations/sources,/finance/calculations/costs,/finance/calculations/budget,/finance/expenses,/finance/supplier-payments,/finance/wb,/finance/lot-costs,/finance/wb-fees,/team,/team/workload,/settings,/settings/integrations,/settings/automation,/settings/access}
 case "$1" in overlap-self-test) exec .tools/node/bin/node --test tools/ui-check/overlap.test.cjs;; esac
+case "$1" in overflow-self-test) exec .tools/node/bin/node --test tools/ui-check/overflow.test.cjs;; esac
 case "$1" in shots|computed) MODE=$1 exec .tools/node/bin/node tools/ui-check/shots.cjs;; esac
 exec .tools/node/bin/node "tools/ui-check/${1:?overflow or axe}.cjs"
