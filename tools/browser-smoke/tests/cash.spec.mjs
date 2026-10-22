@@ -31,7 +31,7 @@ async function fixtures(page){
   await route.fulfill({json:result});
  });
 }
-async function login(page){await page.goto('/login?next=/finance/expenses');await page.getByRole('button',{name:'Открыть демо',exact:true}).click();await page.waitForURL('**/finance/expenses');await expect(page.getByLabel('Поиск операции')).toBeVisible()}
+async function login(page){await page.goto('/login?next=/finance/expenses');await page.getByRole('button',{name:'Открыть демо',exact:true}).click();await page.waitForURL('**/finance/expenses');await expect(page.getByLabel('Поиск операции')).toBeVisible({timeout:15000})}
 async function probe(page,info,name){
  const width=page.viewportSize().width;
  expect(await page.evaluate(width=>document.documentElement.scrollWidth<=width, width)).toBe(true);

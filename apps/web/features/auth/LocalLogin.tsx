@@ -2,6 +2,7 @@
 import {useEffect,useState,type FormEvent} from 'react';
 import {useRouter,useSearchParams} from 'next/navigation';
 import {api} from '../../lib/api';
+import {localNext} from '../../lib/localNext';
 import {Button,ErrorState} from '../../ui';
 import styles from '../../app/(auth)/login/Login.module.css';
 
@@ -20,7 +21,7 @@ export function LocalLogin(){
   try{
    await api(setup?'/auth/local/setup':'/auth/local/login','POST',setup?{token:setup,password}:{login,password});
    setPassword('');setConfirmation('');setSetup('');
-   const next=params.get('next')??'/';router.replace(next.startsWith('/')&&!next.startsWith('//')&&!next.includes('\\')?next:'/');
+   router.replace(localNext(params.get('next')??'/',window.location.origin));
   }catch(cause){setError(cause as Error)}finally{setBusy(false)}
  }
  return <section className={styles.personal} aria-labelledby="personal-login-title"><h2 id="personal-login-title">{setup?'Задайте пароль администратора':'Личный вход'}</h2><p>{setup?'Логин: administrator. Выберите свой пароль от 12 символов. Ссылка настройки сработает один раз.':'Войдите под своей учётной записью.'}</p>{error&&<ErrorState error={error}/>}<form onSubmit={event=>void submit(event)}>

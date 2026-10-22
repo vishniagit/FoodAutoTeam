@@ -2,10 +2,15 @@ import {fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {beforeEach,expect,it,vi} from 'vitest';
 import {LocalLogin} from '../features/auth/LocalLogin';
 import {api} from '../lib/api';
+import {localNext} from '../lib/localNext';
 const nav=vi.hoisted(()=>({replace:vi.fn(),next:'/'}));
 vi.mock('next/navigation',()=>({useRouter:()=>({replace:nav.replace}),useSearchParams:()=>new URLSearchParams({next:nav.next})}));
 vi.mock('../lib/api',()=>({api:vi.fn(async()=>({ok:true}))}));
 beforeEach(()=>{window.history.replaceState(null,'','/login');nav.replace.mockReset();nav.next='/';vi.mocked(api).mockClear()});
+it('rejects external return paths and normalization tricks',()=>{
+ for(const path of ['//untrusted.test','/\n/untrusted.test','/path/..//untrusted.test','/\\untrusted.test','javascript:alert(1)'])expect(localNext(path,'https://workspace.example.test')).toBe('/');
+ expect(localNext('/finance/expenses?quick=1','https://workspace.example.test')).toBe('/finance/expenses?quick=1');
+});
 it('posts private credentials in the request body and follows only local next URLs',async()=>{
  nav.next='//untrusted.test';render(<LocalLogin/>);
  fireEvent.change(screen.getByLabelText('Логин'),{target:{value:'administrator'}});
