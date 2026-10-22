@@ -599,7 +599,13 @@ def tick(engine):
 
 
 def coverage(jobs, since, until, *, allow_report_only=False):
-    intervals = sorted((max(row.since, since), min(row.until, until)) for row in jobs if (allow_report_only or (getattr(row, 'result', None) or {}).get('coverage_scope') != 'report_only') and row.status == 'done' and row.since <= until and row.until >= since)
+    def complete(row):
+        scoped = (getattr(row, 'result', None) or {}).get('coverage_scope') == 'report_only'
+        if row.status == 'imported':
+            return allow_report_only and scoped
+        return row.status == 'done' and (allow_report_only or not scoped)
+    intervals = sorted((max(row.since, since), min(row.until, until)) for row in jobs
+                       if complete(row) and row.since <= until and row.until >= since)
     cursor = since
     for left, right in intervals:
         if left > cursor: return False

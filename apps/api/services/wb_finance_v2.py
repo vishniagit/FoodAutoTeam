@@ -61,7 +61,7 @@ def context(db, user, since=None, until=None, report=None, currency='RUB', accou
         if account_id not in accounts: raise HTTPException(404, 'Кабинет WB не найден.')
         accounts = {account_id: accounts[account_id]}
     jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id.in_(accounts or ['']), Job.kind == 'finance').order_by(Job.created_at.desc())))
-    done = [job for job in jobs if job.status == 'done']
+    done = [job for job in jobs if job.status == 'done' or (job.status == 'imported' and (job.result or {}).get('coverage_scope') == 'report_only')]
     closed = today()-timedelta(days=1)
     # Default to the latest completed capture, rather than an empty future range.
     end = until or (min(closed, max(job.until for job in done)) if done else closed)

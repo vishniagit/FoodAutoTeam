@@ -123,14 +123,14 @@ def apply(db,user,manifest,content,filename,preview_hash):
     rows,preview=validate(db,user,manifest,content,filename)
     if preview_hash!=preview['preview_hash']: raise HTTPException(409,'Файл или контрольные данные изменились. Повторите проверку.')
     previous=list(db.scalars(select(Job).where(Job.tenant_id==user['tenant_id'],Job.account_id==manifest.account_id,
-        Job.kind=='finance',Job.status=='done')))
+        Job.kind=='finance',Job.status=='imported')))
     for job in previous:
         imported=(job.result or {}).get('cabinet_import')
         if imported and imported.get('report_id')==manifest.report_id:
             if imported['preview_hash']!=preview_hash: raise HTTPException(409,'Уже загружена другая версия этого отчёта; нужна отдельная сверка исправления.')
             return {**preview,'source_file_id':imported.get('source_file_id'),'job_id':job.id,'duplicate':True}
     job=Job(tenant_id=user['tenant_id'],account_id=manifest.account_id,stream_id='cabinet:'+manifest.account_id,
-        kind='finance',since=manifest.since,until=manifest.until,status='done',next_attempt_at=now(),pages=1,
+        kind='finance',since=manifest.since,until=manifest.until,status='imported',next_attempt_at=now(),pages=1,
         checkpoint={'fetched':True},result={'coverage_scope':'report_only','cabinet_import':preview})
     db.add(job);db.flush()
     mime='application/json' if filename.lower().endswith('.json') else 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' if filename.lower().endswith('.xlsx') else 'text/csv'

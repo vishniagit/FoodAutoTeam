@@ -8,7 +8,7 @@ from test_api import client,login
 from test_workspace_v2 import sources
 from test_wb_finance_v2 import row,DAY
 from apps.api.main import app
-from apps.api.marketplace_work_models import MarketplaceFact as Fact,MarketplacePage as Page
+from apps.api.marketplace_work_models import MarketplaceFact as Fact,MarketplacePage as Page,MarketplaceJob as Job
 from apps.api.services.wb_finance_math import MONEY_FIELDS
 
 
@@ -35,6 +35,10 @@ def test_full_report_preview_apply_retry_and_period_scope(client):
     with Session(app.state.engine) as db:
         assert db.scalar(select(func.count()).select_from(Fact))==1
         assert db.scalar(select(func.count()).select_from(Page))==1
+        # Published older consumers select only done finance jobs; a manually
+        # imported report must stay outside whole-account coverage on rollback.
+        assert db.scalar(select(func.count()).select_from(Job).where(Job.kind=='finance',Job.status=='done'))==0
+        assert db.scalar(select(func.count()).select_from(Job).where(Job.status=='imported'))==1
     selected=client.get('/v2/finance/wb',params={'report':account+':101'}).json()
     assert selected['ready'] and Decimal(selected['total']['payout'])==700
     assert selected['source']['origin']=='cabinet' and selected['source']['updated_at']
