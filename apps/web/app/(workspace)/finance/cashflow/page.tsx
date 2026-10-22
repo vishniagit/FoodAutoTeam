@@ -1,2 +1,6 @@
-import {SupplierPayments} from '../../../../features/finance/SupplierPayments';
-export default async function Page({searchParams}:{searchParams:Promise<{order?:string}>}){const q=await searchParams;return <SupplierPayments order={q.order}/>;}
+import {permanentRedirect} from 'next/navigation';
+export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
+ const params=new URLSearchParams();
+ for(const [key,value] of Object.entries(await searchParams)){if(Array.isArray(value))value.forEach(item=>params.append(key,item));else if(value!==undefined)params.set(key,value)}
+ permanentRedirect('/finance/supplier-payments'+(params.size?'?'+params:''));
+}
