@@ -1,0 +1,252 @@
+"""Tenant cash ledger with accrual totals and a separate payroll boundary."""
+from collections import defaultdict
+from datetime import date, timedelta
+from decimal import Decimal
+from hashlib import sha256
+from fastapi import HTTPException
+from sqlalchemy import or_, select
+from ..models import now
+from ..opex_models import OpexEntry as Entry, CashAccount, CashCategory, CashImport, CashPayrollGrant, CashPolicy, CashRule, CashMonthlyPlan
+from .cash_import import CATEGORIES, digest, normalize
+from .opex import money
+from .operations import claim
+from .audit import log
+
+
+def can_payroll(db, user):
+    # Demo roles are public identities. A grant can only name a real login.
+    return not user.get('demo', False) and not user['id'].startswith('demo:') and bool(db.scalar(
+        select(CashPayrollGrant.id).where(CashPayrollGrant.tenant_id == user['tenant_id'],
+        CashPayrollGrant.subject_hash == sha256(user['id'].encode()).hexdigest())))
+
+
+def payroll_required(db, user):
+    if not can_payroll(db, user): raise HTTPException(403, 'Нужно личное право finance.payroll')
+
+
+def seed(db, tenant):
+    existing = set(db.scalars(select(CashCategory.code).where(CashCategory.tenant_id == tenant)))
+    for code, (name, kind, _) in CATEGORIES.items():
+        if code not in existing: db.add(CashCategory(tenant_id=tenant, code=code, name=name, kind=kind))
+    if not db.scalar(select(CashAccount.id).where(CashAccount.tenant_id == tenant, CashAccount.code == 'manual')):
+        db.add(CashAccount(tenant_id=tenant, code='manual', name='Ручной учёт', opening_on=date(2000, 1, 1), opening_balance=0, opening_verified=False))
+    db.flush()
+
+
+def visible_query(db, user, include_deleted=False):
+    q = select(Entry).where(Entry.tenant_id == user['tenant_id'])
+    if not include_deleted: q = q.where(Entry.deleted_at.is_(None))
+    if not can_payroll(db, user):
+        q = q.where(Entry.kind != 'salary', Entry.category_code != 'salary', or_(Entry.source_key.is_(None), Entry.review.is_(False)))
+        from ..cash_audit_models import CashEntryRevision as Revision
+        private_history = select(Revision.id).where(Revision.tenant_id == user['tenant_id'], Revision.entry_id == Entry.id,
+            or_(Revision.snapshot['kind'].as_string() == 'salary', Revision.snapshot['category_code'].as_string() == 'salary')).exists()
+        q = q.where(~private_history)
+    return q
+
+
+def owned(db, user, identity, include_deleted=False):
+    row = db.scalar(visible_query(db, user, include_deleted).where(Entry.id == identity).with_for_update())
+    if row is None: raise HTTPException(404, 'Операция не найдена')
+    return row
+
+
+def present(row):
+    return {'id': row.id, 'version': row.version, 'paid_on': str(row.day), 'period': str(row.period or row.day.replace(day=1)),
+            **{key: getattr(row, key) for key in ('account', 'direction', 'kind', 'category', 'category_code', 'counterparty', 'note', 'planned', 'review', 'source', 'links')},
+            'amount': money(row.amount), 'vat': money(row.vat) if row.vat is not None else None}
+
+
+def validate(db, user, values):
+    if values['kind'] == 'salary' or values.get('category_code') == 'salary': payroll_required(db, user)
+    if values['kind'] == 'salary' and values.get('category_code') != 'salary':
+        raise HTTPException(422, 'Для зарплаты выберите статью Зарплата')
+    if values.get('category_code') == 'salary': values['kind'] = 'salary'
+    account = db.scalar(select(CashAccount).where(CashAccount.tenant_id == user['tenant_id'], CashAccount.code == values['account']))
+    if not account: raise HTTPException(422, 'Выберите существующий счёт')
+    category = db.scalar(select(CashCategory).where(CashCategory.tenant_id == user['tenant_id'], CashCategory.code == values.get('category_code', '')))
+    if category:
+        if values['kind'] != category.kind: raise HTTPException(422, 'Статья не соответствует назначению операции')
+        values['category'] = category.name
+    elif values['kind'] != 'unclassified': raise HTTPException(422, 'Выберите статью из справочника')
+    else: values['category'] = 'Без статьи'
+    values['review'] = values['kind'] == 'unclassified'
+    values['period'] = values['period'].replace(day=1)
+    if values['direction'] == 'in' and values['kind'] in {'opex', 'salary', 'tax', 'financial_expense', 'cogs_payment'}:
+        raise HTTPException(422, 'Для этого назначения нужен расход')
+    for key, identity in values.get('links', {}).items():
+        from ..workspace_models import PurchaseOrder, Receipt
+        models = {'purchase_order_id': PurchaseOrder, 'lot_id': Receipt, 'planned_entry_id': Entry}
+        model = models.get(key)
+        if model is None or not db.scalar(select(model.id).where(model.tenant_id == user['tenant_id'], model.id == identity)):
+            raise HTTPException(422, 'Связанный объект не найден в организации')
+    return values
+
+
+def write(db, user, body, identity=None, source_entry=None):
+    seed(db, user['tenant_id'])
+    values = body.model_dump(exclude={'id', 'version', 'create_rule'}, exclude_unset=False)
+    values['day'] = values.pop('paid_on')
+    values = validate(db, user, values)
+    if source_entry:
+        values.update(source_key=source_entry['source_key'], source={**source_entry['source'], 'resolved_import_issue': True})
+    if identity:
+        row = owned(db, user, identity)
+        from .cash_audit import save_revision
+        save_revision(db, user, row)
+        claim(db, row, body.version)
+        for key, value in values.items(): setattr(row, key, value)
+    else:
+        row = db.scalar(select(Entry).where(Entry.id == str(body.id)))
+        if row:
+            if row.tenant_id != user['tenant_id']: raise HTTPException(404)
+            row = owned(db, user, row.id)
+            if any(getattr(row, k) != v for k, v in values.items()): raise HTTPException(409, 'Ключ операции уже использован')
+            return row
+        row = Entry(id=str(body.id), tenant_id=user['tenant_id'], created_by=user['id'], **values)
+        db.add(row)
+    db.flush()
+    from .cash_audit import save_revision
+    save_revision(db, user, row)
+    # Audit stores references and versions, never personal bank data.
+    log(db, user, 'cash.updated' if identity else 'cash.created', {'id': row.id, 'version': row.version})
+    if getattr(body, 'create_rule', False):
+        match = normalize(row.counterparty)
+        if not match: raise HTTPException(422, 'Для правила нужен контрагент')
+        rule = db.scalar(select(CashRule).where(CashRule.tenant_id == user['tenant_id'], CashRule.match_text == match).with_for_update())
+        if rule: raise HTTPException(409, 'Правило для контрагента уже существует')
+        db.add(CashRule(tenant_id=user['tenant_id'], match_text=match, category_code=row.category_code, kind=row.kind))
+        log(db, user, 'cash.rule_created', {'operation_id': row.id})
+    return row
+
+
+def save_preview(db, user, name, parsed):
+    fingerprint = digest(parsed)
+    row = db.scalar(select(CashImport).where(CashImport.tenant_id == user['tenant_id'], CashImport.fingerprint == fingerprint))
+    if row: return row
+    row = CashImport(tenant_id=user['tenant_id'], name=name, fingerprint=fingerprint, snapshot=parsed, created_by=user['id'])
+    db.add(row); db.flush()
+    log(db, user, 'cash.import_preview', {'id': row.id, 'rows': len(parsed['operations']), 'issues': len(parsed['issues'])})
+    return row
+
+
+def preview_summary(db, user, row):
+    data = row.snapshot
+    return {'id': row.id, 'version': row.version, 'applied': row.applied, 'name': row.name,
+            'operations': len(data['operations']), 'needs_classification': sum(o['kind'] == 'unclassified' for o in data['operations']),
+            'actual_operations': sum(not o.get('planned', False) for o in data['operations']),
+            'monthly_plans': sum(o.get('planned', False) and not o.get('paid_on') for o in data['operations']),
+            'invalid_rows': len(data['issues']), 'balance_differences': len(data['balances']),
+            'accounts': [{**{k: a[k] for k in ('code', 'name')}, 'opening_verified': a.get('opening_verified', True)} for a in data['accounts']],
+            'pending_accounts': data.get('pending_accounts', []),
+            'reports': data.get('reports', []),
+            'issues': [{k: i[k] for k in ('sheet', 'line', 'account', 'problems')} for i in data['issues']],
+            'balances': data['balances'] if can_payroll(db, user) else [],
+            'payroll_access': can_payroll(db, user)}
+
+
+def apply_import(db, user, row, version):
+    if row.version != version: raise HTTPException(409, 'Предпросмотр изменился — обновите')
+    if row.applied: return {'id': row.id, 'unchanged': True, 'created': 0}
+    claim(db, row, version)
+    seed(db, user['tenant_id'])
+    for a in row.snapshot['accounts']:
+        existing = db.scalar(select(CashAccount).where(CashAccount.tenant_id == user['tenant_id'], CashAccount.code == a['code']))
+        if existing is None:
+            db.add(CashAccount(tenant_id=user['tenant_id'], code=a['code'], name=a['name'],
+                              opening_on=date.fromisoformat(a['opening_on']), opening_balance=Decimal(a['opening_balance']),
+                              opening_verified=a.get('opening_verified', True)))
+    db.flush()
+    known = set(db.scalars(select(Entry.source_key).where(Entry.tenant_id == user['tenant_id'], Entry.source_key.is_not(None))))
+    rules = {r.match_text: r for r in db.scalars(select(CashRule).where(CashRule.tenant_id == user['tenant_id']))}
+    created = skipped = 0
+    imported = []
+    monthly_keys = set(db.scalars(select(CashMonthlyPlan.source_key).where(CashMonthlyPlan.tenant_id == user['tenant_id'])))
+    for values in row.snapshot['operations']:
+        if values['source_key'] in known: continue
+        if values.get('planned') and not values.get('paid_on') and values.get('period'):
+            if values['source_key'] not in monthly_keys:
+                db.add(CashMonthlyPlan(tenant_id=user['tenant_id'], period=date.fromisoformat(values['period']),
+                    amount=Decimal(values['amount']), category_code=values.get('category_code', ''), category=values.get('category', ''),
+                    kind=values.get('kind', 'unclassified'), source_key=values['source_key'], source=values['source'], issues=values.get('issues', [])))
+                monthly_keys.add(values['source_key']); created += 1
+            continue
+        if not values.get('paid_on'):
+            skipped += 1; continue
+        v = {k: value for k, value in values.items() if k != 'issues'}
+        v['day'] = date.fromisoformat(v.pop('paid_on')); v['period'] = date.fromisoformat(v['period']) if v.get('period') else None
+        v['amount'] = Decimal(v['amount'])
+        if values.get('issues') or not v['period']:
+            v['review'] = True
+            v['source'] = {**v['source'], 'issues': values.get('issues', [])}
+        rule = rules.get(normalize(v['counterparty']))
+        if rule and v['kind'] == 'unclassified' and not values.get('issues') and v['period']:
+            v.update(kind=rule.kind, category_code=rule.category_code, review=False)
+        entry = Entry(tenant_id=user['tenant_id'], created_by=user['id'], **v)
+        db.add(entry); imported.append(entry)
+        known.add(v['source_key']); created += 1
+    row.applied = True
+    db.flush()
+    from .cash_audit import save_revision
+    for entry in imported: save_revision(db, user, entry)
+    log(db, user, 'cash.import_applied', {'id': row.id, 'created': created, 'invalid': skipped})
+    return {'id': row.id, 'created': created, 'invalid': skipped, 'unchanged': False}
+
+
+def accrual_totals(db, tenant, since, until):
+    """Legacy undated accruals retain their exact payment-day window."""
+    rows = db.scalars(select(Entry).where(Entry.tenant_id == tenant, Entry.deleted_at.is_(None),
+        Entry.planned.is_(False), Entry.review.is_(False), Entry.direction == 'out'))
+    totals = defaultdict(Decimal); count = 0; monthly_accruals = False
+    policy = db.scalar(select(CashPolicy).where(CashPolicy.tenant_id == tenant))
+    ads_source = policy.ads_source if policy else 'unresolved'
+    for row in rows:
+        eligible = (since.replace(day=1) <= row.period <= until.replace(day=1)) if row.period else since <= row.day <= until
+        if not eligible: continue
+        if row.period is not None and row.kind in {'opex', 'salary', 'tax', 'financial_expense'}: monthly_accruals = True
+        if row.category_code == 'ads':
+            totals['bank_ads'] += row.amount
+            if ads_source != 'bank': continue
+        if row.kind in {'opex', 'salary', 'tax'}: totals['opex'] += row.amount; count += 1
+        elif row.kind == 'financial_expense': totals['financial_expense'] += row.amount
+    full_months = since.day == 1 and (until + timedelta(days=1)).day == 1
+    return {'count': count, 'ads_source': ads_source, 'compatible_window': not monthly_accruals or full_months,
+            'accrual_since': str(since.replace(day=1)), 'accrual_until': str(until.replace(day=1)),
+            **{k: money(totals[k]) for k in ('opex', 'financial_expense', 'bank_ads')}}
+
+
+def cashflow(db, user, since, until):
+    accounts = list(db.scalars(select(CashAccount).where(CashAccount.tenant_id == user['tenant_id'])))
+    # Aggregates include private payments without disclosing their rows or names.
+    rows = list(db.scalars(select(Entry).where(Entry.tenant_id == user['tenant_id'], Entry.deleted_at.is_(None))))
+    incomplete = defaultdict(int)
+    for batch in db.scalars(select(CashImport).where(CashImport.tenant_id == user['tenant_id'], CashImport.applied.is_(True))):
+        for issue in batch.snapshot.get('issues', []):
+            if issue.get('account'): incomplete[issue['account']] += 1
+        for mismatch in batch.snapshot.get('balances', []):
+            if mismatch.get('account'): incomplete[mismatch['account']] += 1
+    result = []
+    for a in accounts:
+        actual = [r for r in rows if r.account == a.code and not r.planned and a.opening_on <= r.day <= until]
+        balance = a.opening_balance + sum((r.amount * (1 if r.direction == 'in' else -1) for r in actual if r.day < since), Decimal(0))
+        opening = balance; monthly = defaultdict(lambda: {'income': Decimal(0), 'payments': Decimal(0)})
+        for r in actual:
+            if r.day < since: continue
+            monthly[str(r.day.replace(day=1))]['income' if r.direction == 'in' else 'payments'] += r.amount
+        items = []
+        for period, values in sorted(monthly.items()):
+            before = balance; balance += values['income'] - values['payments']
+            items.append({'period': period, 'opening': money(before), **{k: money(v) for k, v in values.items()}, 'closing': money(balance)})
+        planned = [r for r in rows if r.account == a.code and r.planned and until < r.day <= until + timedelta(days=60) and not r.links.get('settled_by')]
+        from types import SimpleNamespace
+        from .calculation_math import budget
+        scenario = SimpleNamespace(opening_cash=balance, lines=[SimpleNamespace(day=r.day, direction=r.direction,
+            category='opex', amount=r.amount, source_ref='Плановый платёж', external_ref=r.id) for r in planned])
+        forecast = budget(scenario)
+        complete = a.opening_verified and not incomplete[a.code]
+        result.append({'code': a.code, 'name': a.name, 'opening': money(opening) if a.opening_verified else None,
+                       'closing': money(balance) if complete else None, 'calculated_closing': money(balance) if a.opening_verified else None,
+                       'opening_verified': a.opening_verified, 'movement_coverage_complete': complete, 'unresolved_rows': incomplete[a.code], 'months': items if a.opening_verified else [],
+                       'planned_30': money(sum((r.amount for r in planned if r.day <= until+timedelta(days=30) and r.direction == 'out'), Decimal(0))),
+                       'planned_60': money(sum((r.amount for r in planned if r.direction == 'out'), Decimal(0))), 'forecast': forecast if complete else None})
+    return result

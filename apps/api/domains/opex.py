@@ -52,6 +52,11 @@ def active(db, user, identity):
                                         Entry.deleted_at.is_(None)).with_for_update())
     if row is None:
         raise HTTPException(404, 'Расход не найден')
+    if row.kind == 'salary':
+        from ..services.cash_ledger import payroll_required
+        payroll_required(db, user)
+    if row.kind != 'opex' or row.source_key or row.category_code or row.period is not None or row.account != 'manual':
+        raise HTTPException(422, 'Откройте операцию в журнале движения денег')
     return row
 
 
@@ -75,7 +80,7 @@ def journal(since: date | None = None, until: date | None = None, offset: int = 
                   .where(*opex.period_filter(user['tenant_id'], start, end)).group_by(Entry.category)
                   .order_by(func.sum(Entry.amount).desc(), Entry.category))]
     suggestions = list(db.scalars(select(Entry.category).where(Entry.tenant_id == user['tenant_id'],
-                                Entry.deleted_at.is_(None)).distinct().order_by(Entry.category).limit(100)))
+                                Entry.deleted_at.is_(None), Entry.kind == 'opex').distinct().order_by(Entry.category).limit(100)))
     return {'since': str(start), 'until': str(end), 'items': [opex.entry_dict(row) for row in rows[:100]],
             'count': count, 'total': opex.money(total), 'categories': categories, 'suggestions': suggestions,
             'months': (end.year-start.year)*12+end.month-start.month+1,
@@ -85,6 +90,10 @@ def journal(since: date | None = None, until: date | None = None, offset: int = 
 
 @router.post('')
 def create(body: Create, user=Depends(require('finance.write')), db=Depends(db_session)):
+    from ..services.cash_import import classify
+    code, kind = classify(body.category)
+    if kind not in {'opex', 'unclassified'} or code == 'ads':
+        raise HTTPException(422, 'Эту статью вносите в журнале движения денег с назначением операции')
     values = body.model_dump(exclude={'id'})
     identity = str(body.id or uuid4())
     existing = db.get(Entry, identity)
@@ -107,6 +116,10 @@ def create(body: Create, user=Depends(require('finance.write')), db=Depends(db_s
 
 @router.patch('/{identity}')
 def edit(identity: str, body: Patch, user=Depends(require('finance.write')), db=Depends(db_session)):
+    from ..services.cash_import import classify
+    code, kind = classify(body.category) if body.category else ('', 'unclassified')
+    if kind not in {'opex', 'unclassified'} or code == 'ads':
+        raise HTTPException(422, 'Эту статью вносите в журнале движения денег с назначением операции')
     row = active(db, user, identity)
     if row.version != body.version:
         raise HTTPException(409, STALE)

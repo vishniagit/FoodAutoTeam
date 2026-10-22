@@ -12,6 +12,8 @@ def money(value):
 
 def period_filter(tenant, since, until):
     return (OpexEntry.tenant_id == tenant, OpexEntry.deleted_at.is_(None),
+            OpexEntry.kind == 'opex', OpexEntry.direction == 'out',
+            OpexEntry.planned.is_(False), OpexEntry.review.is_(False),
             OpexEntry.day >= since, OpexEntry.day <= until)
 
 

@@ -5,6 +5,9 @@ checking every table, column and index belonging to their frozen revision.
 """
 POST_V60_TABLES = {
     'calculation_imports', 'calculation_source_rows', 'product_cost_versions', 'calculation_records',
+    'cash_accounts', 'cash_categories', 'cash_imports', 'cash_rules', 'cash_recurring',
+    'cash_payroll_grants', 'cash_policies', 'cash_monthly_plans', 'cash_entry_revisions',
+    'sku_procurement_parameters', 'sku_procurement_parameter_history', 'local_accounts',
     'opex_entries',
     'autopilot_controls', 'autopilot_policies', 'autopilot_economics',
     'autopilot_actions', 'autopilot_evidence', 'autopilot_finance_entries',

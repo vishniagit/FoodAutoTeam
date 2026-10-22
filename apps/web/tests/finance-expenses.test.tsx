@@ -2,6 +2,8 @@ import {fireEvent,render,screen,within} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {beforeEach,describe,expect,it,vi} from 'vitest';
 import {Expenses} from '../features/finance/Expenses';
+import {OpexJournal} from '../features/finance/OpexJournal';
+import {useState} from 'react';
 import {opexAmount,opexMoney,type OpexEntry,type OpexReport} from '../features/finance/opex';
 import {api} from '../lib/api';
 const session=vi.hoisted(()=>({permissions:['finance.read','finance.write']}));
@@ -9,11 +11,14 @@ vi.mock('../features/workspace/AppShell',()=>({useSession:()=>session}));
 vi.mock('../features/finance/FinancialChart',()=>({FinancialChart:()=> <div>График расходов</div>}));
 vi.mock('../ui/PeriodPicker',()=>({usePeriod:()=>'',PeriodPicker:()=>null}));
 vi.mock('../lib/api',()=>({api:vi.fn()}));
+vi.mock('../features/finance/CashWorkspace',()=>({CashWorkspace:()=>null}));
+vi.mock('../features/finance/FinanceMonthPicker',()=>({FinanceMonthPicker:()=>null}));
 const entry:OpexEntry={id:'expense',day:'2026-10-17',amount:'123.45',category:'Аренда',note:'Офис',version:3,created_by:'owner'};
 const empty:OpexReport={since:'2026-10-01',until:'2026-10-31',count:0,total:'0.00',months:1,monthly_average:'0.00',categories:[],suggestions:[],items:[],pagination:{offset:0,limit:100,total:0,has_more:false}};
 const report:OpexReport={...empty,count:1,total:'123.45',monthly_average:'123.45',categories:[{category:'Аренда',amount:'123.45',count:1}],suggestions:['Аренда','Сервисы'],items:[entry],pagination:{...empty.pagination,total:1}};
 const ledger={since:'2026-01-01',until:'2026-10-31',total:'-45',summary:{debits:'100',credits:'55',net_expense:'45',operations:3,unmatched:0},articles:[{key:'ads',label:'Реклама',amount:'-60'},{key:'compensation',label:'Компенсации',amount:'15'}],unmatched:0,imports:[{id:'r',source:'Счёт логистики',channel:'WB',account:'Кабинет',rows:1,unmatched:0,revision:1,updated_at:'2026-10-17'}],policies:[]};
-function show(){return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})}><Expenses/></QueryClientProvider>)}
+function LegacyJournal(){const [open,setOpen]=useState(false);return <>{session.permissions.includes('finance.write')&&<button onClick={()=>setOpen(true)}>Добавить расход</button>}<OpexJournal createOpen={open} onCreateClose={()=>setOpen(false)} onAdd={()=>setOpen(true)}/></>}
+function show(page=false){return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})}>{page?<Expenses/>:<LegacyJournal/>}</QueryClientProvider>)}
 beforeEach(()=>{session.permissions=['finance.read','finance.write'];vi.mocked(api).mockReset().mockImplementation(async(path)=>path.startsWith('/v2/finance/opex')?report:ledger)});
 const add=()=>fireEvent.click(screen.getAllByRole('button',{name:'Добавить расход'})[0]);
 function fill(){fireEvent.change(screen.getByLabelText('Дата расхода'),{target:{value:'2026-10-17'}});fireEvent.change(screen.getByLabelText('Сумма, ₽'),{target:{value:'123,45'}});fireEvent.change(screen.getByLabelText('Статья'),{target:{value:' Аренда '}});fireEvent.change(screen.getByLabelText('Комментарий'),{target:{value:'Офис'}})}
@@ -22,8 +27,8 @@ describe('operating expense journal',()=>{
   expect(opexAmount('1234567890123456,79')).toBe('1234567890123456.79');expect(opexMoney('1234567890123456.79').replace(/\s/g,'')).toBe('1234567890123456,79₽');
   for(const value of ['1.001','-10','Infinity','0','1e9','12345678901234567.89'])expect(()=>opexAmount(value)).toThrow();
  });
- it('opens Operating first, shows exact totals, category suggestions and no native article select',async()=>{
-  show();await screen.findByRole('region',{name:'Операционные расходы'});expect(screen.getByRole('button',{name:'Операционные'}).getAttribute('aria-pressed')).toBe('true');expect(api).toHaveBeenCalledWith('/v2/finance/opex?offset=0');expect(vi.mocked(api).mock.calls.some(([path])=>path.includes('/ledger/'))).toBe(false);
+ it('keeps the compatible operating journal with exact totals and category suggestions',async()=>{
+  show();await screen.findByRole('region',{name:'Операционные расходы'});expect(api).toHaveBeenCalledWith('/v2/finance/opex?offset=0');expect(vi.mocked(api).mock.calls.some(([path])=>path.includes('/ledger/'))).toBe(false);
   add();expect(screen.getByLabelText('Статья').tagName).toBe('INPUT');expect(screen.getByLabelText('Статья').getAttribute('required')).not.toBeNull();expect(screen.getByLabelText('Сумма, ₽').getAttribute('inputMode')).toBe('decimal');expect(document.querySelector('datalist option[value=Сервисы]')).toBeTruthy();
  });
  it('creates a comma amount in the new journal, never in the marketplace ledger',async()=>{
@@ -49,6 +54,6 @@ describe('operating expense journal',()=>{
   session.permissions=['finance.read'];show();await screen.findByRole('region',{name:'Операционные расходы'});expect(screen.queryByRole('button',{name:'Добавить расход'})).toBeNull();expect(screen.queryByLabelText('Действия с расходом: Аренда')).toBeNull();
  });
  it('retains the old deductions overview and source search behind its own tabs',async()=>{
-  show();fireEvent.click(screen.getByRole('button',{name:'Удержания площадок'}));await screen.findByText('График расходов');expect(Array.from(document.querySelectorAll('[data-ui=metric-value]')).map(el=>el.textContent?.replace(/\s/g,''))).toEqual(['100₽','55₽','45₽','0']);fireEvent.click(screen.getByRole('button',{name:'Источники'}));await screen.findByText('Счёт логистики');fireEvent.change(screen.getByRole('textbox',{name:'Поиск источника расходов'}),{target:{value:'не существует'}});expect(screen.getByText('Источники не найдены')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Сбросить поиск'}));expect(screen.getByText('Счёт логистики')).toBeTruthy();
+  show(true);fireEvent.click(screen.getByRole('button',{name:'Удержания площадок'}));await screen.findByText('График расходов');expect(Array.from(document.querySelectorAll('[data-ui=metric-value]')).map(el=>el.textContent?.replace(/\s/g,''))).toEqual(['100₽','55₽','45₽','0']);fireEvent.click(screen.getByRole('button',{name:'Источники'}));await screen.findByText('Счёт логистики');fireEvent.change(screen.getByRole('textbox',{name:'Поиск источника расходов'}),{target:{value:'не существует'}});expect(screen.getByText('Источники не найдены')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Сбросить поиск'}));expect(screen.getByText('Счёт логистики')).toBeTruthy();
  });
 });
