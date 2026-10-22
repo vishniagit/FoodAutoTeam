@@ -3,6 +3,7 @@ from datetime import date
 from decimal import Decimal
 import pytest
 from apps.api.services.cash_import import bank_columns, classify, money_cell, month, parse_statement, serial_date, read_statement
+from apps.api.services.calculation_import import normalize as normalize_workbook
 
 
 def row(number, **values):
@@ -135,6 +136,25 @@ def test_incoming_payroll_never_loses_its_private_kind():
     assert all(any(issue['code'] == 'salary_income_requires_review' for issue in operation['issues']) for operation in parsed['operations'])
 
 
+def test_future_payment_is_unconfirmed_plan_without_changing_event_identity():
+    source = book(row(2, A='Октябрь 2026', E='2026-10-01', I='1000'),
+        row(3, B='аренда', E='2026-10-21', F='100', I='900'),
+        row(4, B='аренда', E='2026-10-23', F='200', I='700'))
+    before = parse_statement(source, 'doc', as_of=date(2026, 10, 22))
+    past, future = before['operations']
+    assert not past['planned'] and not past['review']
+    assert future['planned'] and future['review'] and future['paid_on'] == '2026-10-23'
+    assert future['source']['future_payment_needs_confirmation'] is True
+    assert any(issue['code'] == 'future_payment_needs_confirmation' for issue in future['issues'])
+    assert sum(Decimal(item['amount']) for item in before['operations'] if not item['planned'] and not item['review']) == Decimal('100')
+    after = parse_statement(source, 'doc', as_of=date(2026, 10, 24))
+    assert not after['operations'][1]['planned']
+    assert after['operations'][1]['source_key'] == future['source_key']
+    future_only = parse_statement(book(row(2, A='Ноябрь 2026', E='2026-11-01', F='100', I='900')), 'future-doc', as_of=date(2026, 10, 22))
+    account = future_only['accounts'][0]
+    assert account['opening_verified'] is False and account['basis'] == 'future_opening_needs_confirmation'
+
+
 def test_monthly_plan_keeps_only_explicit_periods_never_invents_payment_dates():
     plan = {'name': 'план затрат', 'rows': [
         row(1, B='ФАКТ', C='ПРОГНОЗ', D='ПРОГНОЗ', E='ПРОГНОЗ'),
@@ -155,3 +175,31 @@ def test_monthly_plan_keeps_only_explicit_periods_never_invents_payment_dates():
     codes = {problem['code'] for item in parsed['issues'] for problem in item['problems']}
     assert {'invalid_period', 'suspicious_year', 'payment_day_unknown', 'negative_movement'} <= codes
     assert parsed['reports'][-1]['posting'] is False
+
+
+def test_monthly_plan_yearly_and_horizontal_sums_keep_details_and_reconstruction_preserves_vertical_subtotals():
+    detail = row(3, A='аренда', C='100', D='200', E='300', AF='600')
+    detail['cells'][-1]['formula'] = 'SUM(C3:E3)'  # Annual total outside payment periods.
+    horizontal = row(4, A='услуги', C='40', D='50')
+    horizontal['cells'][1]['formula'] = 'SUM($A4:$B4)'  # A same-row calculation, not a category subtotal.
+    subtotal = row(5, A='Синтетическая группа', C='140', D='250')
+    subtotal['cells'][1]['formula'] = 'SUM($C$3:$C$4)'
+    external = row(6, A='дизайн', C='70')
+    external['cells'][1]['formula'] = "SUM('Other sheet'!C2:C4)"
+    source = {'sheets': [{'name': 'план затрат', 'rows': [
+        row(1, C='ПРОГНОЗ', D='ПРОГНОЗ', E='ПРОГНОЗ'),
+        row(2, A='Статья', C='январь 2026', D='февраль 2026', E='март 2026', AF='Итого за год'),
+        detail, horizontal, subtotal, external]}]}
+    normalized = normalize_workbook(source)
+    rebuilt = {'sheets': [{'name': 'план затрат', 'rows': [
+        {'r': item['source_line'], 'cells': [
+            {'cell': column+str(item['source_line']), 'v': value,
+             **({'formula': item['formulas'][column+str(item['source_line'])]} if column+str(item['source_line']) in item['formulas'] else {})}
+            for column, value in item['raw'].items()]}
+        for item in normalized]}]}
+    original = parse_statement(source, 'doc')
+    restored = parse_statement(rebuilt, 'doc')
+    assert original == restored
+    assert len(original['operations']) == 6
+    assert {operation['source']['line'] for operation in original['operations']} == {3, 4, 6}
+    assert not any(operation['source']['column'] == 'AF' for operation in original['operations'])

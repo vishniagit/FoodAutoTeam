@@ -4,6 +4,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from hashlib import sha256
 import json
 import re
+from zoneinfo import ZoneInfo
 from .calculation_import import read_file
 
 KINDS = {'opex', 'salary', 'tax', 'cogs_payment', 'transfer', 'financing', 'financial_expense', 'marketplace_income', 'other_income', 'unclassified'}
@@ -135,6 +136,28 @@ def statement_money(value, *, balance=False):
     return money_cell(value, balance=balance)
 
 
+def monthly_subtotal(row, periods, sheet_name):
+    """A vertical monthly SUM duplicates detail rows; annual totals do not."""
+    for cell in row.get('cells', []):
+        column = re.sub(r'\d', '', cell['cell'])
+        if column not in periods: continue
+        formula = str(cell.get('formula') or cell.get('f') or '')
+        for expression in re.findall(r'\bSUM\s*\(([^()]*)\)', formula, re.I):
+            # Cross-sheet sums may be the only available source of a payment
+            # plan, so they are not an aggregate of this sheet's detail rows.
+            referenced_sheets = re.findall(r"(?:'([^']+)'|([A-Za-zА-Яа-я_][A-Za-zА-Яа-я_0-9 ]*))!", expression)
+            if any(normalize(quoted or plain) != normalize(sheet_name) for quoted, plain in referenced_sheets):
+                continue
+            clean = re.sub(r"(?:'[^']+'|[A-Za-zА-Яа-я_][A-Za-zА-Яа-я_0-9 ]*)!", '', expression)
+            ranges = re.findall(r'\$?([A-Z]+)\$?(\d+)\s*:\s*\$?([A-Z]+)\$?(\d+)', clean, re.I)
+            if any(first.upper() == column == last.upper() and (int(start) != row['r'] or int(end) != row['r'])
+                   for first, start, last, end in ranges): return True
+            references = re.findall(r'\$?([A-Z]+)\$?(\d+)', clean, re.I)
+            vertical = {int(number) for name, number in references if name.upper() == column}
+            if len(vertical) > 1 and any(number != row['r'] for number in vertical): return True
+    return False
+
+
 def parse_monthly_plan(sheet, document, result):
     rows = sheet['rows']
     if len(rows) < 2: return
@@ -144,7 +167,10 @@ def parse_monthly_plan(sheet, document, result):
     for column, value in header.items():
         if column == 'A' or 'приоритет' in normalize(value): continue
         try: periods[column] = month(value)
-        except ValueError: periods[column] = None
+        except ValueError:
+            # A yearless month is unresolved. An annual total or other report
+            # column is not a payment period and should not become an operation.
+            if any(normalize(value).startswith(name) for name in MONTHS): periods[column] = None
     years = [period.year for period in periods.values() if period]
     baseline = max(set(years), key=years.count) if years else None
     result['reports'].append({'sheet': sheet['name'], 'rows': len(rows), 'posting': 'monthly_plan_only'})
@@ -152,7 +178,7 @@ def parse_monthly_plan(sheet, document, result):
         values = cells(row)
         label = normalize(values.get('A'))
         if not label: continue
-        formula_total = any(re.search(r'\bSUM\s*\(', str(cell.get('formula') or cell.get('f') or ''), re.I) for cell in row.get('cells', []))
+        formula_total = monthly_subtotal(row, periods, sheet['name'])
         if formula_total or any(word in label for word in ('итого', 'всего', 'общая сумма')):
             continue
         base = source_identity(document, sheet['name'], row)
@@ -185,7 +211,8 @@ def parse_monthly_plan(sheet, document, result):
         if row_problems: result['issues'].append({**base, 'account': 'manual', 'problems': row_problems})
 
 
-def parse_statement(book, document):
+def parse_statement(book, document, as_of=None):
+    as_of = as_of or datetime.now(ZoneInfo('Europe/Moscow')).date()
     result = {'operations': [], 'issues': [], 'balances': [], 'accounts': [], 'reports': [], 'pending_accounts': []}
     for sheet in book['sheets']:
         sheet_name = sheet['name']
@@ -245,11 +272,12 @@ def parse_statement(book, document):
                 if code not in recorded and observed is not None:
                     opening_on = paid_on or first_dates.get(code)
                     if opening_on:
-                        verified = code not in uncertain and code not in movement_seen and (not movements or paid_on is not None)
+                        verified = code not in uncertain and code not in movement_seen and opening_on <= as_of and (not movements or paid_on is not None)
                         opening = observed-net if movements and not invalid_movement else observed
                         result['accounts'].append({'code': code, 'name': account['name'], 'opening_on': str(opening_on),
                             'opening_balance': str(opening) if verified else '0.00', 'opening_verified': verified,
-                            'basis': 'statement_opening_balance' if not movements else 'derived_from_first_statement_balance'})
+                            'basis': 'future_opening_needs_confirmation' if opening_on > as_of else
+                                     'statement_opening_balance' if not movements else 'derived_from_first_statement_balance'})
                         recorded.add(code)
                     if previous is None and not invalid_movement: previous = observed-net
                 expected = previous + net if previous is not None and not invalid_movement else None
@@ -260,6 +288,8 @@ def parse_statement(book, document):
                 balances[code] = observed if observed is not None else expected
                 if movements: movement_seen.add(code)
                 category, kind = classify(values.get('B'))
+                future_payment = paid_on is not None and paid_on > as_of
+                if future_payment: problems.append({'code': 'future_payment_needs_confirmation'})
                 if kind == 'salary' and any(direction != 'out' for direction, _ in movements):
                     problems.append({'code': 'salary_income_requires_review'})
                 for direction, amount in movements:
@@ -267,13 +297,17 @@ def parse_statement(book, document):
                     if direction == 'in' and actual_kind in ('opex', 'tax', 'cogs_payment', 'financial_expense'):
                         actual_kind = 'unclassified'
                     source = {**base, 'account': code, 'column': account['credit' if direction == 'credit' else direction]}
+                    # Review status changes with the clock; event identity does
+                    # not. A later reimport cannot duplicate the same payment.
+                    source_key = digest(source)
+                    if future_payment: source = {**source, 'future_payment_needs_confirmation': True}
                     result['operations'].append({'paid_on': str(paid_on) if paid_on else None,
                         'period': str(current_month) if current_month else None, 'account': code,
                         'amount': str(amount), 'direction': 'in' if direction == 'credit' else direction,
                         'category_code': category, 'category': str(values.get('B') or '')[:60], 'kind': actual_kind,
                         'counterparty': str(values.get('D') or '')[:300], 'note': str(values.get('J') or '')[:500],
-                        'planned': False, 'review': bool(problems or actual_kind == 'unclassified'),
-                        'source_key': digest(source), 'source': source, 'issues': problems})
+                        'planned': future_payment, 'review': bool(problems or actual_kind == 'unclassified'),
+                        'source_key': source_key, 'source': source, 'issues': problems})
                 if problems: result['issues'].append({**base, 'account': code, 'problems': problems})
         for account in columns:
             code = account['code']
@@ -286,5 +320,5 @@ def parse_statement(book, document):
     return result
 
 
-def read_statement(content, filename, document):
-    return parse_statement(read_file(content, filename), document)
+def read_statement(content, filename, document, as_of=None):
+    return parse_statement(read_file(content, filename), document, as_of=as_of)
