@@ -16,10 +16,10 @@
  .shell.shell[data-ui=app-shell] :global(.fat-topbar){height:56px;min-height:56px;padding:var(--space-2) var(--space-3);gap:var(--space-2)}
  .shell.shell .mobileBrand{display:grid;place-items:center;flex:none;color:var(--ds-brand)}.shell.shell .section{display:block;flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--font-14);font-weight:600}
  .search{flex:none;width:36px;height:36px;padding:var(--space-2);border:0;background:transparent}.search>span,.search kbd{display:none}
- .shell.shell .create,.shell.shell :global(.fat-profile){display:none}
+ .shell.shell .create{display:inline-flex}.shell.shell .create>span,.shell.shell :global(.fat-profile){display:none}
  .shell.shell[data-ui=app-shell] :global(.fat-topbar)>nav{margin:0;gap:0}.shell.shell[data-ui=app-shell] :global(.fat-topbar)>nav button{min-width:36px;width:36px;padding:var(--space-2)}
  .shell.shell[data-ui=app-shell] :global(.fat-content){padding:var(--space-3) var(--space-3) calc(156px + env(safe-area-inset-bottom,0))}
- .shell.shell [data-ui=quick-add]{bottom:calc(84px + env(safe-area-inset-bottom,0px));right:16px}
+ .shell.shell [data-ui=quick-add]{display:none}
  .shell.shell[data-ui=app-shell] [data-ui=page-header]{gap:var(--space-2)}.shell [data-ui=page-actions]{gap:var(--space-1)}
 }
 

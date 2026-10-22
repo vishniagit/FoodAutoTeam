@@ -6,7 +6,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../..')
 const shots=path.join(root,'artifacts/ui-shots/calculations-preview-20261022');mkdirSync(shots,{recursive:true});
 const day='2026-10-22',sku='calculation-fixture-product';
 const product={id:sku,code:'1201008119',name:'Апельсиновые батончики в шоколаде, 6 штук',category:'Батончики',status:'active',cost_version:1,cost:null,planned_cost:'280.09',unit:'набор 6 шт.',source_ref:null,legacy_cost:null,channels:['WB','Ozon']};
-const cost={id:'cost-1',version:1,effective_on:day,state:'planned',unit:'набор 6 шт.',unit_cost:'280.091438',source_ref:'Сценарий из документов команды, дата и состав требуют сверки',source_row_id:null,snapshot:{dependencies:[]},created_at:day+'T08:00:00Z',lines:[{label:'Закупка набора',kind:'product',quantity:'1',unit_price:'246',unit:'набор',source_ref:'Счёт производителя',amount:'246'},{label:'Короб, плёнка, этикетка',kind:'packaging',quantity:'1',unit_price:'34.091438',unit:'комплект',source_ref:'Расчёт упаковки',amount:'34.091438'}]};
+const cost={id:'cost-1',version:1,effective_on:day,state:'planned',unit:'Единица продажи SKU 1201008119',unit_cost:'280.091438',source_ref:'Сценарий из документов команды, дата и состав требуют сверки',source_row_id:null,snapshot:{dependencies:[]},created_at:day+'T08:00:00Z',lines:[{label:'Закупка набора батончиков Апельсиновое желе в шоколаде, 6 штук',kind:'product',quantity:'1',unit_price:'246',unit:'Единица продажи SKU 1201008119',source_ref:'Счёт производителя и подтверждение состава упаковки',amount:'246'},{label:'Короб, плёнка, этикетка',kind:'packaging',quantity:'1',unit_price:'34.091438',unit:'комплект',source_ref:'Расчёт упаковки',amount:'34.091438'}]};
 async function fixtures(page){
  let resolved=false,costs=[cost],records=[],budgets=[];
  await page.route('**/api/calculation-center**',async route=>{
@@ -43,7 +43,7 @@ for(const [tab,title] of tabs)test('visual and actions: '+(tab||'overview'),asyn
  await expect(page.getByRole('heading',{name:title,exact:true,level:1})).toBeVisible();await expect(page.getByRole('combobox',{name:'Товар',exact:true})).toHaveValue(sku);
  const fill=async values=>{for(const [label,value] of values)await page.getByLabel(label,{exact:true}).fill(value)};
  if(tab==='sources'){
-  await page.getByRole('button',{name:'Сверить строку'}).click();await page.getByLabel('Основание решения').fill('Сверены вкус и набор из 6 штук');await page.getByRole('button',{name:'Подтвердить связь',exact:true}).click();await expect(page.getByText('Решение по строке сохранено.')).toBeVisible();
+  await page.getByRole('button',{name:'Сверить строку'}).click();await page.getByLabel('Основание решения').fill('Сверены вкус и набор из 6 штук');await page.getByRole('button',{name:'Подтвердить связь',exact:true}).click();await expect(page.getByText('Решение по строке сохранено.')).toBeVisible();await page.getByText('Исходные ячейки и решение',{exact:true}).click();
  }else if(tab==='costs'){
   await fill([['Дата действия',day],['Единица продажи','набор 6 шт.'],['Документ или основание','Сценарий по документам команды'],['Цена за единицу, ₽','280.09']]);await page.getByRole('button',{name:'Сохранить версию стоимости',exact:true}).click();await expect(page.getByText('Версия стоимости сохранена.')).toBeVisible();await page.locator('summary').filter({hasText:'Версия 1'}).first().click();
  }else if(tab==='economics'){
@@ -55,9 +55,32 @@ for(const [tab,title] of tabs)test('visual and actions: '+(tab||'overview'),asyn
  }else if(tab==='budget'){
   await fill([['Конец периода','2026-10-31'],['Деньги на начало, ₽','100'],['Основание бюджета','Сценарий выплат октября'],['Сумма, ₽','300'],['Номер платежа или этапа','invoice-1'],['Документ','Счёт поставщика 118']]);await page.getByRole('button',{name:'Рассчитать движение денег'}).click();await expect(page.getByText(/План содержит кассовый разрыв/)).toBeVisible();
  }
- await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+ await expect.poll(()=>page.evaluate(width=>document.documentElement.scrollWidth<=width&&document.body.getBoundingClientRect().width<=width,page.viewportSize().width)).toBe(true);
+ if(page.viewportSize().width<=600){
+  const problems=await page.evaluate(width=>[...document.querySelectorAll('main p,main h1,main h2,main summary,main label,main td')].filter(element=>{const box=element.getBoundingClientRect();return box.width>1&&box.height>1&&(element.scrollWidth>element.clientWidth+2||box.right>width+.5)}).map(element=>({tag:element.tagName,text:element.textContent.slice(0,100)})),page.viewportSize().width);
+  expect(problems).toEqual([]);
+ }
  await page.addScriptTag({path:path.join(root,'node_modules/.pnpm/axe-core@4.13.0/node_modules/axe-core/axe.min.js')});
  const violations=await page.evaluate(async()=>{const results=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});return results.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}))});
  expect(violations).toEqual([]);expect(errors).toEqual([]);await page.screenshot({path:path.join(shots,info.project.name+'-'+(tab||'overview')+'.png'),fullPage:true});
 });
 test('viewer cannot read the calculation workspace',async({page})=>{await login(page,'viewer');await expect(page.getByRole('heading',{name:'Недостаточно прав доступа'})).toBeVisible();expect(await page.getByRole('heading',{name:'Готовность расчётов'}).count()).toBe(0)});
+test('section picker, full-width filters and task action stay usable',async({page})=>{
+ await fixtures(page);await login(page);const width=page.viewportSize().width;
+ if(width<=600){
+  await expect(page.locator('[data-ui=quick-add]')).toBeHidden();
+  await page.getByRole('combobox',{name:'Раздел: Расчётный центр'}).selectOption({label:'Расчёт себестоимости'});
+ }else await page.getByRole('navigation',{name:'Вкладки: Расчётный центр'}).getByRole('link',{name:'Расчёт себестоимости',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Расчёт себестоимости',level:1})).toBeVisible();
+ expect(new URL(page.url()).searchParams.get('sku')).toBe(sku);expect(new URL(page.url()).searchParams.get('as_of')).toBe(day);
+ if(width<=600){
+  const input=page.getByLabel('Наименование',{exact:true});await expect(input).toBeVisible();expect((await input.boundingBox()).width).toBeGreaterThan(width-100);
+  await input.fill('Изменённый черновик товара');page.once('dialog',dialog=>dialog.dismiss());
+  await page.getByRole('combobox',{name:'Раздел: Расчётный центр'}).selectOption({label:'Документы и сверка'});
+  await expect(input).toHaveValue('Изменённый черновик товара');await expect(page.getByRole('heading',{name:'Расчёт себестоимости',level:1})).toBeVisible();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('combobox',{name:'Раздел: Расчётный центр'}).selectOption({label:'Документы и сверка'});
+  for(const label of ['Документ','Блок','Состояние']){const control=page.getByRole('combobox',{name:label,exact:true});await expect(control).toBeVisible();expect((await control.boundingBox()).width).toBeGreaterThan(width-64)}
+ }
+ await page.getByRole('button',{name:'Создать',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('button',{name:'Закрыть',exact:true}).click();
+});

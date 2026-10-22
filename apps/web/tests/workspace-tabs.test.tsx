@@ -1,4 +1,4 @@
-import {render,screen,within} from '@testing-library/react';
+import {fireEvent,render,screen,within} from '@testing-library/react';
 import {beforeEach,describe,expect,it,vi} from 'vitest';
 import {readdirSync} from 'node:fs';
 import {join} from 'node:path';
@@ -38,6 +38,17 @@ describe('workspace structure',()=>{
  });
 });
 describe('shared workspace tabs',()=>{
+ it('keeps product and date in mobile navigation and allows form guards to cancel it',()=>{
+  location.path='/finance/calculations';location.query='sku=sku-a&as_of=2026-10-22';render(<WorkspaceTabs permissions={['finance.read']}/>);
+  const picker=screen.getByRole('combobox',{name:'Раздел: Расчётный центр'});
+  const target=within(screen.getByRole('navigation',{name:'Вкладки: Расчётный центр'})).getByRole('link',{name:'Расчёт закупки'});
+  const navigation=vi.fn((event:Event)=>event.preventDefault());target.addEventListener('click',navigation);
+  const option=within(picker).getByRole('option',{name:'Расчёт закупки'}) as HTMLOptionElement;
+  fireEvent.change(picker,{target:{value:option.value}});
+  expect(navigation).toHaveBeenCalledOnce();
+  expect(target.getAttribute('href')).toBe('/finance/calculations/procurement?sku=sku-a&as_of=2026-10-22');
+  expect((picker as HTMLSelectElement).value).toBe('/finance/calculations?sku=sku-a&as_of=2026-10-22');
+ });
  it.each(['/','/tasks','/products','/finance','/settings'])('omits cross-page tabs on %s',path=>{
   location.path=path;const {container}=render(<WorkspaceTabs permissions={permissions}/>);expect(container.textContent).toBe('');expect(screen.queryByRole('navigation')).toBeNull();
  });

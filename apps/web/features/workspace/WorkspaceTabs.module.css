@@ -6,3 +6,10 @@
 .link[aria-current]{border-bottom-color:var(--ds-brand);color:var(--ds-brand);font-weight:600}
 .arrow{flex:none;display:grid;place-items:center;width:32px;height:36px;border:0;border-radius:var(--radius-sm);background:var(--ds-surface);color:var(--ds-text)}
 .count{font-variant-numeric:tabular-nums}
+.mobile{display:none!important}
+@media(max-width:600px){
+ .navigation{border:0;margin-bottom:var(--space-3)}
+ .row{display:none}
+ .mobile.mobile{display:grid!important;gap:6px;min-width:0;font-size:13px;color:var(--ds-muted)}
+ .mobile select{width:100%;min-width:0;min-height:44px;font:inherit;font-size:16px;color:var(--ds-text);background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--radius-sm)}
+}
