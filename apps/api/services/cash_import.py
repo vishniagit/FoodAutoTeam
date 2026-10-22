@@ -120,9 +120,10 @@ def column_name(index):
 
 def source_identity(document, sheet_name, row):
     values = cells(row)
-    formulas = {cell['cell']: cell.get('formula', cell.get('f')) for cell in row.get('cells', []) if 'formula' in cell or 'f' in cell}
+    # Cached monetary values define the bank event. Calculation-source storage
+    # preserves those values even when workbook formula metadata is unavailable.
     return {'document': document, 'sheet': sheet_name, 'line': row['r'],
-            'hash': digest({'values': values, 'formulas': formulas})}
+            'hash': digest({'values': values})}
 
 
 def statement_money(value, *, balance=False):

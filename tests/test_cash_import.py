@@ -2,7 +2,7 @@
 from datetime import date
 from decimal import Decimal
 import pytest
-from apps.api.services.cash_import import bank_columns, classify, money_cell, month, parse_statement, serial_date
+from apps.api.services.cash_import import bank_columns, classify, money_cell, month, parse_statement, serial_date, read_statement
 
 
 def row(number, **values):
@@ -102,6 +102,21 @@ def test_idempotency_is_stable_for_cell_order_but_tracks_content_document_and_li
     assert parse_statement(original, 'other-doc')['operations'][0]['source_key'] != key
     assert parse_statement(book(row(3, A='Ноябрь 2025', B='услуги', E='2025-11-03', F='100', I='900')), 'doc')['operations'][0]['source_key'] != key
     assert parse_statement(book(row(2, A='Ноябрь 2025', B='услуги', E='2025-11-03', F='101', I='900')), 'doc')['operations'][0]['source_key'] != key
+    original['sheets'][0]['rows'][1]['cells'][-1]['formula'] = '1000-100'
+    assert parse_statement(original, 'doc')['operations'][0]['source_key'] == key
+
+
+def test_csv_file_loader_preserves_serial_dates_and_queues_comments():
+    header_values = {cell['cell'][:-1]: cell['v'] for cell in header()['cells']}
+    column_names = list('ABCDEFGHIJKLMNOPQRST')
+    lines = [';'.join(header_values.get(column, '') for column in column_names)]
+    for values in [{'A': 'Ноябрь 2025', 'B': 'услуги', 'E': '45964', 'F': '100', 'I': '900'},
+                   {'A': 'Ноябрь 2025', 'E': '45965', 'F': 'согласовано'}]:
+        lines.append(';'.join(values.get(column, '') for column in column_names))
+    parsed = read_statement(('\n'.join(lines)).encode('utf-8-sig'), 'synthetic.csv', 'doc')
+    assert parsed['operations'][0]['paid_on'] == '2025-11-03'
+    assert len(parsed['operations']) == 1
+    assert parsed['issues'][0]['problems'][0]['code'] == 'invalid_money'
 
 
 def test_transfer_and_credit_remain_cash_movement_outside_operating_expenses():
