@@ -23,7 +23,8 @@ function draftForm(value:unknown):PackagingForm|null{
  if(![1,2,3].includes(value.variants as number))return null;
  for(const key of ['width_mm','height_mm'])if(value[key]!==null&&(typeof value[key]!=='number'||!Number.isFinite(value[key])||Math.abs(value[key])>1e6))return null;
  if(value.deliverable==='product_card'&&(!['hero','features','lifestyle'].includes(value.card_kind as string)||typeof value.audience!=='string'||value.audience.length>160))return null;
- return Object.fromEntries(Object.keys(value.deliverable==='product_card'?defaultProductCard:defaultPackaging).map(key=>[key,value[key]===null?Number.NaN:value[key]])) as PackagingForm;
+ if(value.keep_brand_logo!==undefined&&typeof value.keep_brand_logo!=='boolean')return null;
+ return {...Object.fromEntries(Object.keys(value.deliverable==='product_card'?defaultProductCard:defaultPackaging).map(key=>[key,value[key]===null?Number.NaN:value[key]])),...(value.keep_brand_logo?{keep_brand_logo:true}:{})} as PackagingForm;
 }
 export function parsePackagingDraft(raw:string,sku:string,kind:CreativeKind='packaging'):PackagingDraft|null{
  try{

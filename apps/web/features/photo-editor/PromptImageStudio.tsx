@@ -5,6 +5,7 @@ import {Sparkles,ImagePlus,Package,ArrowRight,LoaderCircle,X,SlidersHorizontal,R
 import {Button,Dialog} from '../../ui';
 import {api} from '../../lib/api';
 import {CatalogChooser} from './CatalogChooser';
+import {BrandCardPrompts} from '../../ui/BrandCardPrompts';
 import {SourcePhotoPicker,type SourcePhotoPickerProps,type PhotoAsset} from './SourcePhotoPicker';
 import styles from './PromptImageStudio.module.css';
 type Project={id:string;title:string;image_url:string;result_asset_id:string};
@@ -15,6 +16,7 @@ export function PromptImageStudio(props:Props){const [manual,setManual]=useState
 function Studio(props:Props&{onManual:()=>void}){
  const {sku,selection,busy,writable}=props;
  const [mode,setMode]=useState<'create'|'edit'>('create'),[chooser,setChooser]=useState(false),[photos,setPhotos]=useState(false);
+ const [keepLogo,setKeepLogo]=useState(false),[brandBusy,setBrandBusy]=useState(false),[cardKind,setCardKind]=useState<'hero'|'features'|'lifestyle'>('hero');
  const [prompt,setPrompt]=useState(''),[rights,setRights]=useState(''),[status,setStatus]=useState<Status|null>(null),[statusError,setStatusError]=useState(''),[revision,setRevision]=useState(0);
  const [working,setWorking]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[job,setJob]=useState<Job|null>(null),[project,setProject]=useState<Project|null>(null),[history,setHistory]=useState<Project[]>([]),[historyError,setHistoryError]=useState(''),[pollVersion,setPollVersion]=useState(0),[photoError,setPhotoError]=useState('');
  const alive=useRef(true),pending=useRef(false),request=useRef<{key:string;id:string}|null>(null),uploaded=useRef<{file:object;rights:string;asset:PhotoAsset}|null>(null);
@@ -27,22 +29,22 @@ function Studio(props:Props&{onManual:()=>void}){
  useEffect(()=>{finishRef.current=value=>{if(!alive.current)return;setProject(value);setHistory(previous=>[value,...previous.filter(item=>item.id!==value.id)].slice(0,4));setNotice('Готово — изображение сохранено в библиотеке товара.');setError('');setWorking(false);pending.current=false;props.onGenerated(assetFrom(value));request.current=null;};});
  const jobId=job?.request_id;
  useEffect(()=>{if(!jobId)return;let live=true;let timer:ReturnType<typeof setTimeout>|undefined;const controller=new AbortController();const poll=async()=>{let again=true;try{const value=await api<Job>('/design/packaging-ai/codex/requests/'+encodeURIComponent(jobId),'GET',undefined,{signal:controller.signal,timeoutMs:15000});if(!live||!alive.current)return;setJob(value);if(value.status==='completed'&&value.projects[0]){finishRef.current(value.projects[0]);again=false;}else if(value.status==='needs_update'||value.run?.state==='failed'){setError(value.run?.error??'Товар изменился. Выберите его заново и повторите запрос.');setWorking(false);pending.current=false;again=false;}else if(!value.run){setError('Генерация не запустилась. Повторите запуск.');setWorking(false);pending.current=false;again=false;}}catch(error){if(live&&alive.current){if([401,403,404].includes((error as {status?:number}).status??0)){setError(error instanceof Error?error.message:'Запрос недоступен.');setWorking(false);pending.current=false;again=false;}else setNotice('Проверяем состояние генерации. '+(error instanceof Error?error.message:''));}}finally{if(live&&again)timer=setTimeout(()=>void poll(),4000);}};timer=setTimeout(()=>void poll(),1500);return()=>{live=false;controller.abort();if(timer)clearTimeout(timer);};},[jobId,pollVersion]);
- const lock=busy||working;
+ const lock=busy||working||brandBusy;
  const ready=!!status&&(status.configured||!!status.codex_autorun);
  const photo=selection?.kind==='asset'?{url:selection.asset.image_url,name:selection.asset.name}:selection?.kind==='file'?{url:selection.photo.png,name:selection.photo.name}:null;
  async function generate(){
-  if(!sku||sku.status==='archived'||!writable||!ready||pending.current||busy||prompt.trim().length<3||(mode==='edit'&&!selection))return;
-  if(mode==='edit'&&selection?.kind==='file'&&rights.trim().length<3){setError('Укажите права на загруженное фото.');return;}
+  if(!sku||sku.status==='archived'||!writable||!ready||pending.current||lock||prompt.trim().length<3||((mode==='edit'||keepLogo)&&!selection))return;
+  if((mode==='edit'||keepLogo)&&selection?.kind==='file'&&rights.trim().length<3){setError('Укажите права на загруженное фото.');return;}
   pending.current=true;setWorking(true);setJob(null);setError('');setNotice('Создаём изображение. Обычно это занимает несколько минут.');const text=prompt.trim();
   try{
    let reference:PhotoAsset|null=null;
-   if(mode==='edit'&&selection?.kind==='asset')reference=selection.asset;
-   if(mode==='edit'&&selection?.kind==='file'){
+   if((mode==='edit'||keepLogo)&&selection?.kind==='asset')reference=selection.asset;
+   if((mode==='edit'||keepLogo)&&selection?.kind==='file'){
     if(uploaded.current?.file===selection.photo&&uploaded.current.rights===rights.trim())reference=uploaded.current.asset;
     else{const value=await api<{id:string}>('/design/assets','POST',{sku_id:sku.id,name:selection.photo.name.slice(0,190)||'Исходное фото',rights:rights.trim(),png:selection.photo.png},{timeoutMs:60000});if(!alive.current)return;reference={id:value.id,sku_id:sku.id,name:selection.photo.name,image_url:'/api/design/assets/'+encodeURIComponent(value.id)+'/image',width:selection.photo.width,height:selection.photo.height};uploaded.current={file:selection.photo,rights:rights.trim(),asset:reference};}
    }
    if(!alive.current)return;
-   const params={sku_id:sku.id,sku_version:sku.version,source_asset_ids:reference?[reference.id]:[],mode:mode==='edit'?'refine':'create',instructions:text,custom_prompt:mode==='edit'?'Отредактируй приложенное изображение по запросу. Сохрани детали, которые не просили менять.\n'+text:text,deliverable:'product_card',variants:1};
+   const params={sku_id:sku.id,sku_version:sku.version,source_asset_ids:reference?[reference.id]:[],mode:mode==='edit'?'refine':'create',instructions:text,custom_prompt:mode==='edit'?'Отредактируй приложенное изображение по запросу. Сохрани детали, которые не просили менять.\n'+text:text,deliverable:'product_card',card_kind:cardKind,variants:1,...(keepLogo?{keep_brand_logo:true}:{})};
    const key=JSON.stringify(params);if(request.current?.key!==key)request.current={key,id:crypto.randomUUID()};
    const endpoint=status!.configured?'/design/packaging-ai/generate':'/design/packaging-ai/codex/requests';
    const value=await api<Job&{projects:Project[]}>(endpoint,'POST',{...params,request_id:request.current.id},{timeoutMs:status!.configured?210000:30000});
@@ -58,11 +60,12 @@ function Studio(props:Props&{onManual:()=>void}){
   <div className={styles.columns}>
    <section data-ui="panel" className={styles.composer} aria-label="Генерация изображений"><div className={styles.modes} role="group" aria-label="Что сделать с изображением"><Button variant={mode==='create'?'primary':'ghost'} disabled={lock} aria-pressed={mode==='create'} onClick={()=>{setMode('create');setError('');}}>Создать картинку</Button><Button variant={mode==='edit'?'primary':'ghost'} disabled={lock} aria-pressed={mode==='edit'} onClick={()=>{setMode('edit');setError('');}}>Изменить фото</Button></div>
     <h2>{mode==='create'?'Опишите, что нарисовать':'Что изменить на фотографии?'}</h2>
-    {mode==='edit'&&<div className={styles.reference}>{photo?<><Image unoptimized src={photo.url} width={64} height={64} alt="Фото для ИИ-редактирования"/><strong>{photo.name}</strong><Button size="small" variant="secondary" disabled={lock||!sku} onClick={()=>setPhotos(true)}>Заменить</Button></>:<Button variant="secondary" disabled={lock||!sku} onClick={()=>setPhotos(true)}><ImagePlus size={18}/>Добавить фото</Button>}</div>}
+    {(mode==='edit'||keepLogo)&&<div className={styles.reference}>{photo?<><Image unoptimized src={photo.url} width={64} height={64} alt="Фото для ИИ-редактирования"/><strong>{photo.name}</strong><Button size="small" variant="secondary" disabled={lock||!sku} onClick={()=>setPhotos(true)}>Заменить</Button></>:<Button variant="secondary" disabled={lock||!sku} onClick={()=>setPhotos(true)}><ImagePlus size={18}/>Добавить фото</Button>}</div>}
+    {sku&&<BrandCardPrompts sku={sku} disabled={lock||!writable||sku.status==='archived'} referenceCount={selection?1:0} keepLogo={keepLogo} onKeepLogo={setKeepLogo} onApply={preset=>{setPrompt(preset.text);setCardKind(preset.kind);setKeepLogo(true);setError('');}} onReference={asset=>{props.onSelect({...asset,sku_id:sku.id,image_url:asset.image_url!});setKeepLogo(true);setRights('');props.onRefresh();}} onChooseReference={()=>setPhotos(true)} onBusy={setBrandBusy}/>}
     <label className={styles.promptLabel}><span>{mode==='create'?'Ваш промпт':'Описание изменений'}</span><textarea aria-label="Промпт для изображения" maxLength={1600} rows={7} value={prompt} disabled={lock} placeholder={mode==='create'?'Например: кедровые орехи на светлой керамической тарелке, мягкий дневной свет, минималистичный фон':'Например: замени фон на белый, добавь мягкую тень, сохрани товар и надписи'} onChange={event=>setPrompt(event.target.value)}/></label>
     {!prompt&&<div className={styles.examples} aria-label="Примеры промптов">{(mode==='create'?['Предметное фото: '+(sku?.name??'продукт')+'. Светлый фон, мягкий свет','Продукт: '+(sku?.name??'еда')+'. На кухонном столе в утреннем свете']:['Замени фон на белый и добавь мягкую тень','Сделай освещение мягче, сохрани товар и надписи']).map(text=><button key={text} type="button" disabled={lock} onClick={()=>setPrompt(text)}>{text}<ArrowRight size={13}/></button>)}</div>}
-    {mode==='edit'&&selection?.kind==='file'&&<label className={styles.rights}>Права на фото<input value={rights} maxLength={2000} disabled={lock} placeholder="Например: собственная фотография" onChange={event=>setRights(event.target.value)}/></label>}
-    <div className={styles.generateRow}><Button disabled={lock||!sku||sku.status==='archived'||!writable||!ready||prompt.trim().length<3||(mode==='edit'&&!selection)||(mode==='edit'&&selection?.kind==='file'&&rights.trim().length<3)} onClick={()=>void generate()}>{working?<LoaderCircle size={18} className={styles.spin}/>:<Sparkles size={18}/>} {working?'Создаём…':mode==='create'?'Создать изображение':'Применить изменения'}</Button><span>1 изображение · вертикальный формат</span></div>
+    {(mode==='edit'||keepLogo)&&selection?.kind==='file'&&<label className={styles.rights}>Права на фото<input value={rights} maxLength={2000} disabled={lock} placeholder="Например: собственная фотография" onChange={event=>setRights(event.target.value)}/></label>}
+    <div className={styles.generateRow}><Button disabled={lock||!sku||sku.status==='archived'||!writable||!ready||prompt.trim().length<3||((mode==='edit'||keepLogo)&&!selection)||((mode==='edit'||keepLogo)&&selection?.kind==='file'&&rights.trim().length<3)} onClick={()=>void generate()}>{working?<LoaderCircle size={18} className={styles.spin}/>:<Sparkles size={18}/>} {working?'Создаём…':mode==='create'?'Создать изображение':'Применить изменения'}</Button><span>1 изображение · вертикальный формат</span></div>
     {!sku&&<p className={styles.hint}>Выберите товар выше, чтобы сохранить готовое изображение в его библиотеку.</p>}
     {sku?.status==='archived'&&<p className={styles.hint}>Товар находится в архиве. Выберите другой товар для генерации.</p>}{!writable&&<p className={styles.hint}>Для создания изображений требуется право на изменение дизайна.</p>}
     {statusError?<p role="alert" className={styles.error}>Не удалось проверить ИИ: {statusError} <Button size="small" variant="secondary" onClick={()=>setRevision(value=>value+1)}>Повторить</Button></p>:status&&!ready?<p role="status" className={styles.hint}>Генерация временно недоступна. Ручной редактор доступен ниже.</p>:!status?<p role="status" className={styles.hint}>Проверяем доступность генерации…</p>:null}
