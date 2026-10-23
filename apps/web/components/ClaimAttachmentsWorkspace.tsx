@@ -4,6 +4,7 @@ import {api} from '../lib/api';
 import {User} from '../lib/types';
 import {AttachmentsWorkspace} from './AttachmentsWorkspace';
 import {Select} from '../ui';
+import {HelpHeading} from '../ui/ContextHelp';
 
 type Task={id:string;title:string;source:string;version:number};
 type TaskPage={items:Task[];next_cursor:string|null;has_more:boolean};
@@ -35,7 +36,7 @@ function ClaimAttachmentsSession({user,onChange,restart}:Props&{restart:()=>void
   finally{if(alive.current){pending.current=false;setLoadingMore(false);}}
  }
  async function uploaded(version:number){if(!alive.current)return;setSelection(null);setNotice('Вложение сохранено. Актуальная версия претензии: '+version+'. Выберите претензию снова после обновления списка.');await onChange();}
- return <section className="panel evidence-panel"><h2>Материалы претензий по качеству</h2><p>Фото и документы привязываются к доступной вам задаче претензии и её версии. После обновления выберите актуальную версию из загруженного списка.</p>
+ return <section className="panel evidence-panel" data-help-anchor><HelpHeading as="h2" help={{id:'claim-attachments-workspace.9416a30e'}}>Материалы претензий по качеству</HelpHeading><p>Фото и документы привязываются к доступной вам задаче претензии и её версии. После обновления выберите актуальную версию из загруженного списка.</p>
  {error&&<p className="error" role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
  {!page&&!error&&<p role="status">Загрузка претензий…</p>}
  {page&&<><p className="panel-note">Загружено претензий: {claims.length}{page.has_more?' · есть следующая страница':''}.</p><Select label="Претензия" value={stale?'':selection?.id||''} onChange={event=>{const row=claims.find(row=>row.id===event.target.value);setSelection(row?{id:row.id,version:row.version}:null);setNotice('');}}><option value="">Выберите претензию</option>{claims.map(row=><option key={row.id} value={row.id}>{row.title} · v{row.version}</option>)}</Select>

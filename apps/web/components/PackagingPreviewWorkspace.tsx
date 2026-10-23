@@ -4,6 +4,7 @@ import {api} from '../lib/api';
 import type {SKU,User} from '../lib/types';
 import type {CatalogOption} from './PagedCatalogPicker';
 import {CatalogProductPicker} from './CatalogProductPicker';
+import {HelpHeading} from '../ui/ContextHelp';
 
 type Unit=number|string;
 type Point=[Unit,Unit];
@@ -40,7 +41,7 @@ export function PackagingPreviewWorkspace(props:Props){
 function PreviewSelection({user,revision}:Props){
  const [selected,setSelected]=useState<CatalogOption|null>(null);
  if(!user.permissions.includes('design.read'))return <p>Нет доступа к предпросмотру упаковки.</p>;
- return <div className="packaging-preview"><section className="panel"><h2>Параметрический прототип коробки</h2><p>Внутренний черновик · не для печати. Производство проверяет конструкцию и допуски. PDF содержит векторный макет в миллиметрах; утверждение этикетки выполняется отдельно.</p><CatalogProductPicker user={user} value={selected} onChange={setSelected} label="Товар для развёртки"/></section>{selected?<PackagingPreviewSession key={selected.id+':'+selected.version+':'+(revision||0)} user={user} sku={selected}/>:<p>Выберите товар явно для построения развёртки.</p>}</div>;
+ return <div className="packaging-preview"><section className="panel" data-help-anchor><HelpHeading as="h2" help={{id:'packaging-preview-workspace.0e6fe611'}}>Параметрический прототип коробки</HelpHeading><p>Внутренний черновик · не для печати. Производство проверяет конструкцию и допуски. PDF содержит векторный макет в миллиметрах; утверждение этикетки выполняется отдельно.</p><CatalogProductPicker user={user} value={selected} onChange={setSelected} label="Товар для развёртки"/></section>{selected?<PackagingPreviewSession key={selected.id+':'+selected.version+':'+(revision||0)} user={user} sku={selected}/>:<p>Выберите товар явно для построения развёртки.</p>}</div>;
 }
 function PackagingPreviewSession({user,sku}:{user:User;sku:CatalogOption}){
  const [parameters,setParameters]=useState<Parameters>(()=>Object.fromEntries(Object.entries(fields).map(([key,value])=>[key,String(value[1])])) as Parameters);

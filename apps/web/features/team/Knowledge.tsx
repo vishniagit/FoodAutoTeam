@@ -9,6 +9,7 @@ import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,DateInput} from
 import styles from './Knowledge.module.css';
 import {loadKnowledge,type KnowledgeSection as Section,type KnowledgeDocument as Doc,type KnowledgeData as Data} from '../../lib/knowledge';
 import {KnowledgeHome} from './KnowledgeHome';
+import {ContextHelp} from '../../ui/ContextHelp';
 type Old={revision:number;title:string;owner:string;source_ref:string;effective_from:string;review_on:string;sections:Section[]};
 const day=(x:string)=>new Date(x.slice(0,10)+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
 const plus=(d:string,n:number)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10);};
@@ -61,8 +62,8 @@ function KnowledgeView({link}:{link?:string}){const client=useQueryClient();cons
     <KnowledgeAnchor id={current.id} sections={shown.sections}/>
     {old&&old.id===current.id&&<p className={styles.banner}>Старая версия {old.data.revision}. <button className="fat-link-button" onClick={()=>setOld(null)}>Вернуться к текущей</button></p>}
     <div className={styles.head}><h2>{shown.title}</h2>{!old&&current.archived?<Badge tone="neutral">В архиве</Badge>:!old&&current.review!=='ok'?<Badge tone={current.review==='stale'?'error':'warning'}>{REVIEW[current.review]}</Badge>:null}{!old&&current.upcoming&&<Badge tone="warning">Действует с {day(current.effective_from)}</Badge>}</div>
-    <dl className={styles.meta}><div><dt>Отвечает</dt><dd>{shown.owner}</dd></div><div><dt>Действует с</dt><dd>{day(shown.effective_from)}</dd></div><div><dt>Перепроверить до</dt><dd>{day(shown.review_on)}</dd></div>
-     <div><dt>Основание</dt><dd>{shown.source_ref}</dd></div><div><dt>Видят</dt><dd>{current.access_roles.map(r=>d.roles[r]??r).join(', ')}</dd></div></dl>
+    <dl className={styles.meta}><div><dt>Отвечает<ContextHelp help={{id:'team-knowledge.5f977805'}}/></dt><dd>{shown.owner}</dd></div><div><dt>Действует с<ContextHelp help={{id:'team-knowledge.f91ef8ab'}}/></dt><dd>{day(shown.effective_from)}</dd></div><div><dt>Перепроверить до<ContextHelp help={{id:'team-knowledge.8cc5541a'}}/></dt><dd>{day(shown.review_on)}</dd></div>
+     <div><dt>Основание<ContextHelp help={{id:'team-knowledge.481d8f73'}}/></dt><dd>{shown.source_ref}</dd></div><div><dt>Видят<ContextHelp help={{id:'team-knowledge.2d3c7d70'}}/></dt><dd>{current.access_roles.map(r=>d.roles[r]??r).join(', ')}</dd></div></dl>
     {shown.sections.length>1&&<nav className={styles.toc} aria-label="Разделы">{shown.sections.map(s=><a className="fat-link" key={s.key} href={'#kb-'+s.key}>{s.title}</a>)}</nav>}
     {shown.sections.map(s=><section key={s.key} id={'kb-'+s.key} className={styles.section} tabIndex={-1}><h3>{s.title}</h3><p>{s.text}</p></section>)}
     {!current.readable&&<p className="fat-muted">Ваших ролей нет среди тех, кто видит документ: вы видите его как редактор.</p>}

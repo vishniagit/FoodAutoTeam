@@ -9,6 +9,7 @@ import {SearchInput} from '../../ui/SearchInput';
 import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,DateInput} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import styles from './SalesReport.module.css';
+import {HelpHeading} from '../../ui/ContextHelp';
 type Totals={sales_quantity:number;returns_quantity:number;sales_amount:string;returns_amount:string;net_quantity:number;net_amount:string};
 type Row=Totals&{sku:string;article:string;name:string;product_id?:string|null};
 type Report={provider:string;since:string;until:string;updated_at:string;notes:string;totals:Totals;operation_count:number;daily:(Totals&{day:string})[];products:Row[]};
@@ -77,10 +78,10 @@ function ReportWorkspace(){const user=useSession(),client=useQueryClient();const
    {sync.error&&<ErrorState error={sync.error}/>}</div>}
   {source?.next_retry_at&&<p className="fat-muted">{NAMES[source.provider]} просит подождать до {when(source.next_retry_at)} — после этого загрузку можно повторить.</p>}
   {report?<>
-   {report.daily.length>1&&<section data-ui="panel" className={styles.days} aria-label="По дням"><h2>По дням · {NAMES[source.provider]}</h2><ol tabIndex={0} aria-label={`Дневные продажи · ${NAMES[source.provider]}`}>{report.daily.map(x=>{const v=Number(x.net_amount);return <li key={x.day} title={`${day(x.day)}: ${rub(v)}`}>
+   {report.daily.length>1&&<section data-ui="panel" className={styles.days} aria-label="По дням" data-help-anchor><HelpHeading as="h2" help={{id:'sales-sales-report.9a5f19d0'}}>По дням · {NAMES[source.provider]}</HelpHeading><ol tabIndex={0} aria-label={`Дневные продажи · ${NAMES[source.provider]}`}>{report.daily.map(x=>{const v=Number(x.net_amount);return <li key={x.day} title={`${day(x.day)}: ${rub(v)}`}>
     <span className={styles.barBox}><span className={v<0?styles.neg:styles.pos} style={{height:Math.max(2,Math.round(Math.abs(v)*100/peak))+'%'}}/></span><small>{new Date(x.day+'T12:00:00').getDate()}</small></li>;})}</ol>
     <p className="fat-muted">Высота — продажи за вычетом возвратов за день. Наведите на столбик, чтобы увидеть сумму.</p></section>}
-   <section className={styles.products}><div className={styles.tableHead}><h2>Товары · {NAMES[source.provider]} · {report.products.length}</h2>
+   <section className={styles.products} data-help-anchor><div className={styles.tableHead}><HelpHeading as="h2" help={{id:'sales-sales-report.5179979d'}}>Товары · {NAMES[source.provider]} · {report.products.length}</HelpHeading>
     <SearchInput type="search" value={q} onValueChange={setQ} placeholder="Название, артикул или SKU" label="Поиск товара"/>
     <a className="fat-button fat-button-secondary" href={'/api/marketplace-reports/csv?'+new URLSearchParams({since:d.since,until:d.until,provider:source.provider})}>Скачать CSV</a></div>
     {rows.length?<><div className="fat-table-wrap" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Отчёт о продажах"><table className={"fat-table "+styles.table}><thead><tr>{head('name','Товар',false)}{head('sales_quantity','Продано, шт.')}{head('returns_quantity','Возвраты, шт.')}{head('returns_share','Доля возвратов')}{head('net_amount','Итог, ₽')}</tr></thead>

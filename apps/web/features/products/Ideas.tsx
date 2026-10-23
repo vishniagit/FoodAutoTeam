@@ -13,6 +13,7 @@ import {useSession} from '../workspace/AppShell';
 import {SearchInput} from '../../ui/SearchInput';
 import {productWorkspaceScope} from './productWorkspace';
 import ops from './ProductOperations.module.css';
+import {ContextHelp} from '../../ui/ContextHelp';
 type Factor={key:string;label:string;weight:number;value:string;points:string};
 type Idea={id:string;title:string;concept:string;status:string;status_label:string;reason:string;version:number;price:string;cost:string;fees_pct:string;min_margin_pct:string;
  margin:string;profit:string;margin_ok:boolean;score:string;factors:Factor[];launch:string|null;sku_id:string|null;rejected_before:number};
@@ -59,7 +60,7 @@ function IdeasWorkspace(){const user=useSession(),pending=useRef(false),[sort,se
    <div className={list.body}>
     <div className={ops.head}><div><strong>{i.title}</strong><Badge tone={TONE[i.status]??'neutral'}>{i.status_label}</Badge></div><span className={ops.score}>Оценка {n(i.score)}</span></div>
     <p className={ops.concept}>{i.concept}</p>
-    <dl className={ops.economics}><div><dt>Цена</dt><dd>{n(i.price)} ₽</dd></div><div><dt>Себестоимость</dt><dd>{n(i.cost)} ₽</dd></div><div><dt>Комиссия</dt><dd>{n(i.fees_pct)} %</dd></div><div data-low={!i.margin_ok}><dt>Маржа · порог {n(i.min_margin_pct)} %</dt><dd>{n(i.margin)} %</dd></div><div><dt>Прибыль с единицы</dt><dd>{n(i.profit)} ₽</dd></div></dl>
+    <dl className={ops.economics}><div><dt>Цена<ContextHelp help={{id:'products-ideas.367e2792'}}/></dt><dd>{n(i.price)} ₽</dd></div><div><dt>Себестоимость<ContextHelp help={{id:'products-ideas.24993fca'}}/></dt><dd>{n(i.cost)} ₽</dd></div><div><dt>Комиссия<ContextHelp help={{id:'products-ideas.ad692ce4'}}/></dt><dd>{n(i.fees_pct)} %</dd></div><div data-low={!i.margin_ok}><dt>Маржа · порог {n(i.min_margin_pct)} %<ContextHelp help={{id:'products-ideas.15ec06f7'}}/></dt><dd>{n(i.margin)} %</dd></div><div><dt>Прибыль с единицы<ContextHelp help={{id:'products-ideas.c3f31765'}}/></dt><dd>{n(i.profit)} ₽</dd></div></dl>
     {i.status==='rejected'&&i.reason&&<p className={styles.reason}>Причина отказа: {i.reason}</p>}
     {i.launch&&<p className={styles.reason}>Запуск: {i.launch}</p>}
     {i.rejected_before>0&&<p className={styles.warn}>Идею с таким названием уже отклоняли{i.rejected_before>1?` (${i.rejected_before} раза)`:''} — посмотрите причину в отклонённых.</p>}

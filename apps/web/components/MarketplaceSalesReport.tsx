@@ -5,6 +5,7 @@ import {ArrowRight, BarChart3, CalendarDays, ChevronLeft, ChevronRight, Clock, D
 import {api} from '../lib/api';
 import type {User} from '../lib/types';
 import styles from './MarketplaceSalesReport.module.css';
+import {ContextHelp,HelpHeading} from '../ui/ContextHelp';
 
 type Provider = 'wb' | 'ozon';
 type Totals = {sales_quantity:number; returns_quantity:number; sales_amount:string; returns_amount:string; net_quantity:number; net_amount:string};
@@ -98,7 +99,7 @@ export function MarketplaceSalesReport({user,initialPeriod,onPeriod}:{user:User;
 
   return <div className={styles.workspace} data-provider={provider}>
     <header className={styles.hero}>
-      <div><span className={styles.eyebrow}><BarChart3 size={15}/> ДАННЫЕ WB / OZON</span><h2>Продажи на маркетплейсах</h2><p>Продажи и возвраты из API ваших кабинетов.</p></div>
+      <div><span className={styles.eyebrow}><BarChart3 size={15}/> ДАННЫЕ WB / OZON</span><HelpHeading as="h2" help={{id:'marketplace-sales-report.8eb91911'}}>Продажи на маркетплейсах</HelpHeading><p>Продажи и возвраты из API ваших кабинетов.</p></div>
       <div className={styles.heroPeriod}><CalendarDays size={18}/><span>{periodText(since,until)}<small>{since.slice(0,4)} · {since===today&&until===today?'сегодняшний день ещё идёт':'выбранный период'}</small></span></div>
     </header>
 
@@ -121,7 +122,7 @@ export function MarketplaceSalesReport({user,initialPeriod,onPeriod}:{user:User;
     {running&&<div className={styles.notice} role="status">{waiting?<Clock size={17}/>:<RefreshCw size={17} className={styles.spinning}/>}<span><strong>{waiting?'Ожидаем следующего запроса':'Обновляем отчёт'}</strong>{waiting&&job?.next_attempt_at?`Продолжим автоматически после ${new Date(job.next_attempt_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})} мск, ${shortDay(todayAt(Date.parse(job.next_attempt_at)))}. Осталось ${Math.max(1,Math.ceil((Date.parse(job.next_attempt_at)-clock)/60000))} мин. Сохранено страниц: ${job.pages??0}.`:`${job?.progress||'Запускаем загрузку'} · Загрузка продолжается в фоне; приложение можно закрыть.`}</span></div>}
     {job&&!running&&<div className={styles.notice} role="status"><Info size={17}/><span>{job.status==='done'?'Данные обновлены.':job.status==='partial'?'Обновлена часть данных.':'Обновление не завершено.'}</span></div>}
 
-    {providers.map(item=><section key={item} hidden={provider!==item} id={'report-panel-'+item} role="tabpanel" aria-labelledby={'report-tab-'+item}>
+    {providers.map(item=><section key={item} hidden={provider!==item} id={'report-panel-'+item} role="tabpanel" aria-labelledby={'report-tab-'+item} data-help-anchor>
       {provider===item&&<>
         <div className={styles.sourceNote}><span className={styles.realBadge}><i/>Реальные данные {names[item]}</span><span>{report?'Сохранённый отчёт · '+periodText(report.since,report.until):'Данные за период ещё не загружены'}</span></div><div className={styles.sheetHeading}>
           <div className={styles.sheetTitle}><Brand provider={item} small/><div><h2>{names[item]}</h2><p>{item==='wb'?'По дате продажи и возврата':'По дате товарного начисления'} · До комиссий и удержаний</p></div></div>
@@ -133,7 +134,7 @@ export function MarketplaceSalesReport({user,initialPeriod,onPeriod}:{user:User;
         {!loading&&source&&!source.configured&&<div className={styles.error} role="alert"><Info size={18}/>Ключ API не заполнен на сервере.</div>}
         {cooldown&&source?.next_retry_at&&<div className={styles.cooldown} role="status"><Clock size={18}/><span><strong>Следующее обновление — после {new Date(source.next_retry_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})} мск, {shortDay(todayAt(Date.parse(source.next_retry_at)))}</strong>Площадка ограничила частоту запросов. Сохранённые данные доступны для просмотра и скачивания.</span></div>}
         {job?.results[item]?.error&&<div className={styles.error} role="alert"><Info size={18}/>{job.results[item]?.error}</div>}
-        {loading?<ReportSkeleton/>:report?<ReportDashboard key={item+'|'+report.updated_at} report={report}/>:!error&&<div className={styles.empty}><BarChart3 size={36}/><h3>За этот период пока нет отчёта</h3><p>Выберите другой период или обновите данные {names[item]}.{cooldown?' Новая загрузка будет доступна после окончания ограничения.':''}</p></div>}
+        {loading?<ReportSkeleton/>:report?<ReportDashboard key={item+'|'+report.updated_at} report={report}/>:!error&&<div className={styles.empty}><BarChart3 size={36}/><HelpHeading as="h3" help={{id:'marketplace-sales-report.12400df6'}}>За этот период пока нет отчёта</HelpHeading><p>Выберите другой период или обновите данные {names[item]}.{cooldown?' Новая загрузка будет доступна после окончания ограничения.':''}</p></div>}
       </>}
     </section>)}
     <p className={styles.disclaimer}><Info size={14}/> Суммы указаны в ценах продавца. Это выручка до удержаний, а не прибыль или выплата. Даты учёта WB и Ozon различаются.</p>
@@ -203,8 +204,8 @@ function DailyChart({report}:{report:Report}) {
   const slot=plotWidth/days.length,barWidth=Math.min(30,slot*0.3),height=(value:number)=>value/maximum*(bottom-top);
   const tickEvery=Math.max(1,Math.ceil(days.length/(width<440?4:7)));
   const chartValue=(value:number)=>metric==='money'?rub(value):number(value)+' шт.';
-  return <article className={styles.chartCard}>
-    <div className={styles.cardHeading}><div><h3>Динамика продаж</h3><p>{periodText(report.since,report.until)} · По дням</p></div><div className={styles.metricSwitch} aria-label="Показатель графика"><button className="fat-control" type="button" aria-pressed={metric==='money'} onClick={()=>setMetric('money')} aria-label="Суммы на графике">₽</button><button className="fat-control" type="button" aria-pressed={metric==='quantity'} onClick={()=>setMetric('quantity')} aria-label="Количество на графике">шт.</button></div></div>
+  return <article className={styles.chartCard} data-help-anchor>
+    <div className={styles.cardHeading}><div><HelpHeading as="h3" help={{id:'marketplace-sales-report.5c245422'}}>Динамика продаж</HelpHeading><p>{periodText(report.since,report.until)} · По дням</p></div><div className={styles.metricSwitch} aria-label="Показатель графика"><button className="fat-control" type="button" aria-pressed={metric==='money'} onClick={()=>setMetric('money')} aria-label="Суммы на графике">₽</button><button className="fat-control" type="button" aria-pressed={metric==='quantity'} onClick={()=>setMetric('quantity')} aria-label="Количество на графике">шт.</button></div></div>
     <div className={styles.legend}><span><i/>Продажи</span><span><i/>Возвраты</span><small>{metric==='money'?'Рубли':'Товары, шт.'}</small></div>
     {report.daily.length?<>
       <div className={styles.chartCanvas} ref={container}>
@@ -230,8 +231,8 @@ function DailyChart({report}:{report:Report}) {
 function TopProducts({report}:{report:Report}) {
   const products=[...report.products].sort((a,b)=>Number(b.sales_amount)-Number(a.sales_amount)).filter(product=>product.sales_quantity>0).slice(0,5);
   const peak=Math.max(1,...products.map(product=>Number(product.sales_amount)));
-  return <article className={styles.chartCard}>
-    <div className={styles.cardHeading}><div><h3>Товары-лидеры</h3><p>По сумме продаж, до возвратов</p></div><span className={styles.smallBadge}>ТОП {products.length||'—'}</span></div>
+  return <article className={styles.chartCard} data-help-anchor>
+    <div className={styles.cardHeading}><div><HelpHeading as="h3" help={{id:'marketplace-sales-report.3f7015b9'}}>Товары-лидеры</HelpHeading><p>По сумме продаж, до возвратов</p></div><span className={styles.smallBadge}>ТОП {products.length||'—'}</span></div>
     <ol className={styles.leaders}>{products.map((product,index)=><li key={product.sku}>
       <span className={styles.rank}>{String(index+1).padStart(2,'0')}</span><div className={styles.leaderBody}>
         <div className={styles.leaderName}><strong title={product.name||product.article||product.sku}>{product.name||product.article||'Название недоступно'}</strong><b>{rub(product.sales_amount)}</b></div>
@@ -252,12 +253,12 @@ function DetailsTable({report}:{report:Report}) {
   const rows=view==='days'?report.daily:products;
   const selected=rows.slice(page*20,(page+1)*20);
   return <section className={styles.tableCard} aria-label="Расшифровка отчёта">
-    <div className={styles.tableHeading}><div><h3>Расшифровка</h3><p>{view==='products'?`${number(rows.length)} товаров`:`${number(rows.length)} дней с операциями`} · {periodText(report.since,report.until)}</p></div><div className={styles.tableTabs}><button className="fat-control" type="button" aria-pressed={view==='products'} onClick={()=>{setView('products');setPage(0);}}>По товарам</button><button className="fat-control" type="button" aria-pressed={view==='days'} onClick={()=>{setView('days');setPage(0);}}>По дням</button></div></div>
+    <div className={styles.tableHeading}><div><HelpHeading as="h3" help={{id:'marketplace-sales-report.e617cd3f'}}>Расшифровка</HelpHeading><p>{view==='products'?`${number(rows.length)} товаров`:`${number(rows.length)} дней с операциями`} · {periodText(report.since,report.until)}</p></div><div className={styles.tableTabs}><button className="fat-control" type="button" aria-pressed={view==='products'} onClick={()=>{setView('products');setPage(0);}}>По товарам</button><button className="fat-control" type="button" aria-pressed={view==='days'} onClick={()=>{setView('days');setPage(0);}}>По дням</button></div></div>
     {view==='products'&&<form className={styles.tableFilters} onSubmit={event=>event.preventDefault()} aria-label="Фильтры товаров">
       <label className={styles.search} htmlFor={searchId}><Search size={17}/><input id={searchId} type="search" aria-label="Поиск товара в отчёте" placeholder="Артикул или название" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/></label>
       <label className={styles.sort}>Сортировка<select aria-label="Сортировка товаров отчёта" value={sort} onChange={event=>{setSort(event.target.value);setPage(0);}}><option value="net">По выручке после возвратов</option><option value="sales">По сумме продаж</option><option value="quantity">По количеству продаж</option></select></label>
     </form>}
-    <div className={styles.tableScroll}><AdaptiveTable><thead><tr><th>{view==='days'?'Дата':'Товар / артикул'}</th><th>Продано, шт.</th><th>Продажи, ₽</th><th>Возвраты, шт.</th><th>Возвраты, ₽</th><th>После возвратов, ₽</th></tr></thead><tbody>{selected.map(row=><tr key={'day' in row?row.day:row.sku}>
+    <div className={styles.tableScroll}><AdaptiveTable><thead><tr><th>{view==='days'?'Дата':'Товар / артикул'}</th><th>Продано, шт.<ContextHelp help={{id:'marketplace-sales-report.b3c7955d'}}/></th><th>Продажи, ₽<ContextHelp help={{id:'marketplace-sales-report.aa6a1f8c'}}/></th><th>Возвраты, шт.<ContextHelp help={{id:'marketplace-sales-report.e3a11a6c'}}/></th><th>Возвраты, ₽<ContextHelp help={{id:'marketplace-sales-report.10283211'}}/></th><th>После возвратов, ₽<ContextHelp help={{id:'marketplace-sales-report.7f1eec16'}}/></th></tr></thead><tbody>{selected.map(row=><tr key={'day' in row?row.day:row.sku}>
       <td>{'day' in row?<strong>{shortDay(row.day)}</strong>:<><strong>{row.name||row.article||'Название недоступно'}</strong><small>Артикул {row.sku}{row.article&&row.name?' · Артикул '+row.article:''}</small></>}</td>
       <td>{number(row.sales_quantity)}</td><td>{rub(row.sales_amount)}</td><td>{number(row.returns_quantity)}</td><td>{rub(row.returns_amount)}</td><td className={styles.netCell}>{rub(row.net_amount)}</td>
     </tr>)}</tbody></AdaptiveTable></div>

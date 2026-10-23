@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
 import {date,type User} from '../lib/types';
 import {BrowserEANScanner} from './BrowserEANScanner';
+import {HelpHeading} from '../ui/ContextHelp';
 
 type Context={receipt_id:string;receipt_version:number;sku_version:number;sku_name:string;registered_ean:string;lot:string;received:number;defective:number;remaining:number;expires_on:string};
 type Evidence={id:string;attachment_id:string|null;note:string;created_at:string;snapshot:Context&{barcode:string|null;barcode_verified:boolean}};
@@ -51,7 +52,7 @@ function Session({user,receiptId,notify}:Props){
  }
  if(!allowed)return <p>Нет доступа к доказательствам приёмки.</p>;
  const canWrite=writer&&data?.can_record;
- return <section className="panel receipt-evidence-workspace" aria-label="Доказательства акта приёмки"><h3>Фото и EAN-13 акта приёмки</h3><p className="panel-note">Фото и введённый код проверяются вручную. Проверка сверяет контрольную цифру EAN-13 и сохранённый артикул. Камера может локально считать EAN-13 в поддерживаемом браузере; сервер отдельно сверяет код с артикулом. DataMatrix и внешняя проверка не подключены. Остатки не изменяются.</p>
+ return <section className="panel receipt-evidence-workspace" aria-label="Доказательства акта приёмки" data-help-anchor><HelpHeading as="h3" help={{id:'receipt-evidence-workspace.a8d102a1'}}>Фото и EAN-13 акта приёмки</HelpHeading><p className="panel-note">Фото и введённый код проверяются вручную. Проверка сверяет контрольную цифру EAN-13 и сохранённый артикул. Камера может локально считать EAN-13 в поддерживаемом браузере; сервер отдельно сверяет код с артикулом. DataMatrix и внешняя проверка не подключены. Остатки не изменяются.</p>
  <button type="button" className="fat-button fat-button-secondary secondary" disabled={busy||cameraActive} onClick={refresh}>Обновить исходные данные</button>{error&&<p role="alert" className="error">{error}</p>}
  {saved&&<p role="status">Сохранён снимок версии {saved.snapshot.receipt_version}.</p>}
  {data&&<><p>Товар: {data.context.sku_name} · партия {data.context.lot} · версия акта {data.context.receipt_version}, версия товара {data.context.sku_version}</p><p>Текущий акт: принято {data.context.received}, брак {data.context.defective}, остаток {data.context.remaining}. Годен до {data.context.expires_on}.</p><p>Зарегистрированный EAN-13: {data.context.registered_ean||'Не указан'}</p>

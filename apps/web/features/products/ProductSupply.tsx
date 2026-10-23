@@ -5,6 +5,7 @@ import {api} from '../../lib/api';
 import {number} from '../../lib/format';
 import {Badge,ErrorState,Skeleton} from '../../ui';
 import {useSession} from '../workspace/AppShell';
+import {HelpHeading} from '../../ui/ContextHelp';
 type Binding={supplier_id:string;supplier:string;supplier_blocked:boolean;assignment:'primary'|'reserve'|'unassigned';role:string;state:'active'|'suspended';lead_days:number|null;moq:number|null;pack_units:number|null;price:string|null};
 type Sourcing={items:{sku_id:string;state_name:string;bindings:Binding[]}[];suppliers:{id:string;name:string;lead_days:number;moq:number;pack_size:number}[]};
 type Line={stock:number|null;days_stock:string|null;quantity:number|null;reason:string|null;note:string|null;supplier_id:string|null;supplier_name:string|null;lead_days:number|null;moq:number|null;pack_size:number|null;parameters_complete?:boolean;estimate_quantity?:number|null;
@@ -22,12 +23,12 @@ export function ProductSupply({id}:{id:string}){const user=useSession();const ca
  const item=sourcing.data?.items.find(i=>i.sku_id===id);
  const primary=item?.bindings.find(b=>b.assignment==='primary'&&b.state==='active'&&!b.supplier_blocked);
  const line=useQuery({queryKey:['product-supply',id],enabled:can,queryFn:()=>api<Line>('/v2/products/'+id+'/supply')});
- if(!can&&!sees)return <section className="fat-panel"><h2>Закупка</h2><p className="fat-muted">Закупки и поставщики вам не видны.</p></section>;
+ if(!can&&!sees)return <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'products-product-supply.c651ee47'}}>Закупка</HelpHeading><p className="fat-muted">Закупки и поставщики вам не видны.</p></section>;
  return <>
-  {can&&<section className="fat-panel"><h2>Сколько заказать</h2>
+  {can&&<section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'products-product-supply.2a1348c0'}}>Сколько заказать</HelpHeading>
    {line.isPending?<Skeleton/>:line.error||!line.data?<ErrorState error={line.error} retry={()=>void line.refetch()}/>:<Advice l={line.data} id={id} assign={sees&&!primary}/>}
   </section>}
-  {sees&&<section className="fat-panel"><h2>Кто поставляет</h2>{sourcing.isPending?<Skeleton/>:sourcing.error?<ErrorState error={sourcing.error} retry={()=>void sourcing.refetch()}/>
+  {sees&&<section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'products-product-supply.f0a58f67'}}>Кто поставляет</HelpHeading>{sourcing.isPending?<Skeleton/>:sourcing.error?<ErrorState error={sourcing.error} retry={()=>void sourcing.refetch()}/>
    :item&&item.bindings.length?<ul className="fat-list">{item.bindings.map(b=>{const s=sourcing.data!.suppliers.find(x=>x.id===b.supplier_id);const lead=b.lead_days??s?.lead_days;
     return <li key={b.supplier_id}><Link className="fat-link" href={'/supply/suppliers/'+b.supplier_id}>{b.supplier}</Link><small>{b.role}{b.state!=='active'?' · приостановлен':''}{b.supplier_blocked?' · заблокирован':''}{lead!=null?` · ${lead} дн.`:''}{b.price?` · по КП ${Number(b.price).toLocaleString('ru-RU')} ₽/шт.`:''}</small></li>;})}</ul>
    :<p className="fat-muted">Поставщики не назначены.</p>}

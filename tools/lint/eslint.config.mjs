@@ -9,5 +9,5 @@ export default defineConfig([
  ...nextTypeScript,
  {plugins:{architecture},rules:{'architecture/boundaries':'error'}},
  {settings:{next:{rootDir:fileURLToPath(new URL('../../apps/web/',import.meta.url))}}},
- globalIgnores(['.next/**','.next-dev/**','out/**','build/**','next-env.d.ts','node_modules/**','public/vendor/photocraft/photocraft-web-*.js']),
+ globalIgnores(['.next/**','.next-dev/**','.next-context-help/**','out/**','build/**','next-env.d.ts','node_modules/**','public/vendor/photocraft/photocraft-web-*.js']),
 ]);

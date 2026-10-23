@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
 import {type SKU,type User} from '../lib/types';
 import {PagedCatalogPicker,type CatalogOption} from './PagedCatalogPicker';
+import {HelpHeading} from '../ui/ContextHelp';
 
 const textFields={ingredients:'Состав',storage:'Условия хранения',manufacturer_name:'Название изготовителя',manufacturer_address:'Адрес изготовителя',source_note:'Источник сведений / примечание'};
 const numericFields={energy_kcal:'Энергия, ккал / 100 г',protein_g:'Белки, г / 100 г',fat_g:'Жиры, г / 100 г',carbs_g:'Углеводы, г / 100 г',net_weight_g:'Масса нетто, г',shelf_life_days:'Срок годности, дней'};
@@ -15,7 +16,7 @@ export function FoodSpecsWorkspace(props:Props){const [identity,setIdentity]=use
 function FoodSelection({user,notify}:Props){
  const [selected,setSelected]=useState<CatalogOption|null>(null),[revision,setRevision]=useState(0);
  if(!user.permissions.includes('catalog.read'))return <p>Нет доступа к спецификации товара.</p>;
- return <div className="food-specs-workspace"><section className="panel"><h2>Техническая спецификация пищевого товара</h2><PagedCatalogPicker user={user} value={selected} onChange={setSelected} label="Товар спецификации"/></section>{selected?<FoodSpecsWorkspaceSession key={selected.id+'|'+selected.version+'|'+revision} user={user} notify={notify} selected={selected} onRefresh={()=>setRevision(value=>value+1)}/>:<section className="panel"><p className="empty">Выберите товар для просмотра спецификации.</p></section>}</div>;
+ return <div className="food-specs-workspace"><section className="panel" data-help-anchor><HelpHeading as="h2" help={{id:'food-specs-workspace.aaf8134b'}}>Техническая спецификация пищевого товара</HelpHeading><PagedCatalogPicker user={user} value={selected} onChange={setSelected} label="Товар спецификации"/></section>{selected?<FoodSpecsWorkspaceSession key={selected.id+'|'+selected.version+'|'+revision} user={user} notify={notify} selected={selected} onRefresh={()=>setRevision(value=>value+1)}/>:<section className="panel"><p className="empty">Выберите товар для просмотра спецификации.</p></section>}</div>;
 }
 function FoodSpecsWorkspaceSession({user,notify,selected,onRefresh}:{user:User;notify?:(message:string)=>void;selected:CatalogOption;onRefresh:()=>void}){
   const skuId=selected.id;
@@ -39,6 +40,6 @@ function FoodSpecsWorkspaceSession({user,notify,selected,onRefresh}:{user:User;n
         {draft.sku_status==='archived'&&<p className="panel-note">Архивный товар доступен для просмотра.</p>}
       </form>}
     </section>
-    {saved&&<section className="panel"><div className="panel-heading"><h2>Заполненность сохранённых данных</h2><span className={'tag '+(saved.technical_complete?'green':'orange')}>{saved.technical_complete?'Технические поля заполнены':'Есть пропуски'}</span></div>{saved.missing_fields.length>0?<ul>{saved.missing_fields.map(key=><li key={key}>{names[key]||key}</li>)}</ul>:<p>Технические поля заполнены и подтверждены пользователем.</p>}<p className="panel-note">Срок годности здесь — факт для будущего макета упаковки. Параметр срока годности в политике закупок задаётся отдельно и не меняется автоматически.</p></section>}
+    {saved&&<section className="panel" data-help-anchor><div className="panel-heading"><HelpHeading as="h2" help={{id:'food-specs-workspace.83e88eee'}}>Заполненность сохранённых данных</HelpHeading><span className={'tag '+(saved.technical_complete?'green':'orange')}>{saved.technical_complete?'Технические поля заполнены':'Есть пропуски'}</span></div>{saved.missing_fields.length>0?<ul>{saved.missing_fields.map(key=><li key={key}>{names[key]||key}</li>)}</ul>:<p>Технические поля заполнены и подтверждены пользователем.</p>}<p className="panel-note">Срок годности здесь — факт для будущего макета упаковки. Параметр срока годности в политике закупок задаётся отдельно и не меняется автоматически.</p></section>}
   </div>;
 }

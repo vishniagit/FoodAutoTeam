@@ -10,6 +10,8 @@ import {api} from '../../lib/api';
 import {EntityHeader,Tabs,Button,ErrorState,Skeleton} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
+import {HelpHeading} from '../../ui/ContextHelp';
+import {responseHelpContext} from '../../lib/contextHelp';
 type Item={role:string;role_name:string;people:number;day:string|null;text:string;
  attention:{key:string;title:string;href:string}[];tasks:{open:number;overdue:number;today:number;items:{id:string;title:string;href:string;overdue:boolean}[]}};
 type Data={items:Item[];channel:string|null};
@@ -25,12 +27,12 @@ export function Notifications(){const user=useSession(),path=usePathname();
  return <div className={styles.workspace}>{header}<Tabs active={path} items={tabs}/>
  {!d.channel&&<p className="fat-notice">Канал рассылки ещё не выбран (Telegram или Битрикс24), поэтому сводки никуда не отправляются. Ниже — какой она была бы сегодня утром: собрана из тех же данных, что «Мой день». Канал выбирается в <Link className="fat-link" href="/tools/notification-settings">настройках уведомлений</Link>.</p>}
  {current&&<>{d.items.length>1&&<div className="fat-chips" role="group" aria-label="Роль">{d.items.map(i=><button className="fat-control" key={i.role} aria-pressed={i.role===current.role} onClick={()=>setRole(i.role)}>{i.role_name}</button>)}</div>}
- <MetricTiles label="Сводка уведомлений роли" items={[{label:'Сотрудников с ролью',value:current.people,icon:Users,featured:true},{label:'Открытых задач',value:current.tasks.open,icon:ListTodo,tone:'blue',note:`На сегодня — ${current.tasks.today}`},{label:'Просрочено',value:current.tasks.overdue,icon:Clock3,tone:current.tasks.overdue?'rose':'mint'}]}/>
- <section className="fat-panel"><h2>{current.role_name}</h2>
+ <MetricTiles label="Сводка уведомлений роли" items={[{label:'Сотрудников с ролью',help:{id:'settings-notifications.fea44352'} as const,value:current.people,icon:Users,featured:true},{label:'Открытых задач',help:{id:'settings-notifications.0f4f4fb7'} as const,value:current.tasks.open,icon:ListTodo,tone:'blue',note:`На сегодня — ${current.tasks.today}`},{label:'Просрочено',help:{id:'settings-notifications.e978d577'} as const,value:current.tasks.overdue,icon:Clock3,tone:current.tasks.overdue?'rose':'mint'}]} help={{id:'settings-notifications.block',context:responseHelpContext(d)}}/>
+ <section className="fat-panel" data-help-anchor><h2>{current.role_name}</h2>
   <p className="fat-muted">{current.people?`Получат сотрудники с этой ролью: ${current.people}.`:'Эта роль пока никому не назначена — сводку некому получать. Назначить: «Команда → Сотрудники».'}</p>
   <div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',background:'var(--fat-bg)',border:'1px solid var(--fat-border)',borderRadius:'var(--fat-radius)',padding:'12px 16px',maxWidth:640,lineHeight:1.5}} aria-label="Текст сводки">{current.text}</div>
   <p><Button variant="secondary" onClick={copy}>{copied?'Скопировано':'Скопировать текст'}</Button></p>
-  {(current.attention.length>0||current.tasks.items.length>0)&&<><h3>Ссылки из сводки</h3><ul className="fat-list">
+  {(current.attention.length>0||current.tasks.items.length>0)&&<><HelpHeading as="h3" help={{id:'settings-notifications.661c1695'}}>Ссылки из сводки</HelpHeading><ul className="fat-list">
    {current.attention.map(a=><li key={a.key}><Link className="fat-link" href={a.href}>{a.title}</Link></li>)}
    {current.tasks.items.map(t=><li key={t.id}><Link className="fat-link" href={t.href}>{t.title}</Link><small>{t.overdue?'просрочена':'срок сегодня'}</small></li>)}
   </ul></>}

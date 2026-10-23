@@ -4,6 +4,7 @@ import {useMutation,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Button,ErrorState} from '../../ui';
 import styles from './Tasks.module.css';
+import {HelpHeading} from '../../ui/ContextHelp';
 type Step={key:string|null;label:string;done:boolean};
 export type Checkable={id:string;version:number;checklist:Step[];checklist_fixed:boolean;can_update:boolean;status:string};
 /** Steps of the task: ticked, added and removed by the person doing it. */
@@ -16,7 +17,7 @@ export function TaskChecklist({task,writable}:{task:Checkable;writable:boolean})
  const steps=pending??task.checklist;
  if(!steps.length&&!edit)return null;
  const done=steps.filter(s=>s.done).length;
- return <div className={styles.checklist}><h3>Шаги{steps.length>0&&<span> · {done} из {steps.length}</span>}</h3>
+ return <div className={styles.checklist}><HelpHeading as="h3" help={{id:'tasks-task-checklist.e2d16a37'}}>Шаги{steps.length>0&&<span> · {done} из {steps.length}</span>}</HelpHeading>
   {steps.length>0&&<ul>{steps.map((s,i)=><li key={s.key??i}><label><input type="checkbox" checked={s.done} disabled={!edit||save.isPending} onChange={()=>void run(steps.map((x,j)=>j===i?{...x,done:!x.done}:x))}/><span data-done={s.done}>{s.label}</span></label>
    {edit&&!task.checklist_fixed&&<button type="button" className={`fat-icon-button fat-icon-button-danger ${styles.remove}`} aria-label={'Удалить шаг «'+s.label+'»'} disabled={save.isPending} onClick={()=>void run(steps.filter((_,j)=>j!==i))}>×</button>}</li>)}</ul>}
   {edit&&!task.checklist_fixed&&steps.length<30&&<form className={styles.addStep} onSubmit={e=>{e.preventDefault();const label=draft.trim();if(label&&!lock.current)void run([...steps,{key:null,label,done:false}]);}}>

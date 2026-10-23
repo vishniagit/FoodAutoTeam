@@ -7,6 +7,7 @@ import {Button,ErrorState,Select,Skeleton} from '../../ui';
 import {GuardedForm} from '../../ui/FormGuard';
 import {calculationRoot,currency,sixPlaces,type CostReview} from './calculations';
 import s from './CalculationCenter.module.css';
+import {HelpHeading} from '../../ui/ContextHelp';
 
 type Selection={source_row_id:string;source_version:number;expected_version:number;unit:string};
 type Payload={effective_on:string;note:string;request_key:string;items:(Selection&{sku_id:string})[]};
@@ -25,7 +26,7 @@ export function CalculationBulkCosts({asOf,write}:{asOf:string;write:boolean}){
  function select(sku:string,rowId:string){const product=items.find(item=>item.id===sku),row=product?.candidates.find(candidate=>candidate.id===rowId);setChosen(previous=>{const next={...previous};if(!row||!product)delete next[sku];else next[sku]={source_row_id:row.id,source_version:row.version,expected_version:product.cost_version,unit:row.unit??''};return next});setChecked(false)}
  function chooseGroup(){const next={...chosen};for(const item of filtered){const candidates=item.candidates.filter(row=>row.source_group===group&&['review','linked'].includes(row.status)&&Number(row.cost)>0);if(candidates.length===1){const row=candidates[0];next[item.id]={source_row_id:row.id,source_version:row.version,expected_version:item.cost_version,unit:row.unit??''}}}setChosen(next);setChecked(false)}
  const ready=Object.keys(chosen).length>0&&Object.values(chosen).every(row=>row.unit.trim())&&effective&&note.trim().length>=3&&checked;
- return <section className={s.panel}><h2>Подтверждение стоимости группой</h2><p className={s.muted}>Сравните источники, выберите по одному для каждого товара и подтвердите единицы продажи. Дата и основание общие для группы. До подтверждения каталог не меняется.</p>
+ return <section className={s.panel} data-help-anchor><HelpHeading as="h2" help={{id:'finance-calculation-bulk-costs.0f9ef76a'}}>Подтверждение стоимости группой</HelpHeading><p className={s.muted}>Сравните источники, выберите по одному для каждого товара и подтвердите единицы продажи. Дата и основание общие для группы. До подтверждения каталог не меняется.</p>
   {!!review.data.unmatched.length&&<p className={s.warning}>Нет подтверждённой связи у {review.data.unmatched.length} строк стоимости. <Link href="/finance/calculations/sources?unmatched=1">Сверить коды и комплектацию</Link></p>}
   <GuardedForm draft={{chosen,effective,note,checked}} busy={save.isPending} error={save.error} uncertainResult={!!attempt&&!!save.error} className={s.form} onSubmit={event=>{event.preventDefault();if(!ready&&!attempt)return;const body=attempt??{effective_on:effective,note,request_key:crypto.randomUUID(),items:Object.entries(chosen).map(([sku_id,row])=>({sku_id,...row}))};setAttempt(body);return save.mutateAsync(body)}}>
    <fieldset disabled={locked}><div className={s.toolbar}><label>Поиск в группе<input value={search} onChange={event=>{setSearch(event.target.value);setVisible(15)}}/></label><Select label="Источник для группы" value={group} onChange={event=>setGroup(event.target.value)}><option value="">Выберите документ и лист</option>{Array.from(groups,([key,label])=><option key={key} value={key}>{label}</option>)}</Select><Button type="button" variant="secondary" disabled={!group||!write} onClick={chooseGroup}>Выбрать источник для найденных</Button></div>

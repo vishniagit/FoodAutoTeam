@@ -10,6 +10,7 @@ import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui
 import styles from './People.module.css';
 import {SearchInput} from '../../ui/SearchInput';
 import {TeamSetup} from './TeamSetup';
+import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
 type Person={id:string;version:number;name:string;roles:string[];role_names:string[];active:boolean;linked:boolean;is_self:boolean;open:number;overdue:number;done_30:number;open_by_role:Record<string,number>;subject?:string|null};
 type Role={key:string;name:string;changes:string[];sees:string[];approves:boolean;people:string[];open:number;free:number};
 type Data={items:Person[];roles:Role[];uncovered:string[];active:number;can:{write:boolean}};
@@ -43,11 +44,11 @@ export function People(){const client=useQueryClient();const [view,setView]=useS
    <div className={styles.who}><span className={styles.avatar} aria-hidden>{p.name.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase()}</span>
     <div><strong data-ui="record-title">{p.name}</strong>{p.is_self&&<small> · это вы</small>}
      <div className={styles.badges}>{p.role_names.map(r=><span key={r} className={styles.role}>{r}</span>)}{!p.active&&<Badge tone="error">Отключён</Badge>}{p.active&&!p.linked&&<Badge tone="warning">Не входит в систему</Badge>}</div></div></div>
-   <dl className={styles.load}><div><dt>В работе</dt><dd>{p.open}</dd></div><div><dt>Просрочено</dt><dd data-bad={p.overdue>0}>{p.overdue}</dd></div><div><dt>Сделано за 30 дней</dt><dd>{p.done_30}</dd></div></dl>
+   <dl className={styles.load}><div><dt>В работе<ContextHelp help={{id:'team-people.9db2ea4b'}}/></dt><dd>{p.open}</dd></div><div><dt>Просрочено<ContextHelp help={{id:'team-people.e978d577'}}/></dt><dd data-bad={p.overdue>0}>{p.overdue}</dd></div><div><dt>Сделано за 30 дней<ContextHelp help={{id:'team-people.ad53386b'}}/></dt><dd>{p.done_30}</dd></div></dl>
    {d.can.write&&<Button variant="secondary" onClick={()=>{setNote('');setEdit(p);}}>Изменить</Button>}
   </li>)}</ul>:<EmptyState title={d.items.length?'Никого не нашли':'Сотрудников пока нет'} description={d.items.length?'Попробуйте другое имя или роль.':'Добавьте сотрудников и их роли — тогда задачи ролей будут приходить конкретным людям.'} action={d.items.length?<Button variant="secondary" onClick={()=>{setQ('');setView('all');}}>Показать сотрудников</Button>:d.can.write?<Button onClick={()=>{setNote('');setEdit('new');}}>Добавить первого сотрудника</Button>:undefined}/>}
   <p className="fat-muted">Кто чем загружен по срокам, видно на странице <Link className="fat-link" href="/team/workload">«Нагрузка»</Link>.</p>
-  <h2 className={styles.title}>Что может каждая роль</h2>
+  <HelpHeading as="h2" help={{id:'team-people.5a818e60'}} className={styles.title}>Что может каждая роль</HelpHeading>
   <ul className={styles.roles}>{d.roles.map(r=><li key={r.key}><div className={styles.roleHead}><strong>{r.name}</strong>{r.open>0&&<Link className="fat-link" href={'/tasks?role='+r.key}>{r.open} {plural(r.open,'задача','задачи','задач')}{r.free?`, ${r.free} без исполнителя`:''}</Link>}</div>
    <div><b>Меняет:</b> {r.changes.length?r.changes.join(', '):'только свои задачи'}{r.approves&&'; согласует заказы, цены и решения'}</div>
    {r.sees.length>0&&<div><b>Видит также:</b> {r.sees.join(', ')}</div>}

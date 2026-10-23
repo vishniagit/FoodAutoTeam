@@ -32,16 +32,16 @@ export function ProductLayout({id,children}:{id:string;children:ReactNode}){
  if(query.isPending)return <Skeleton/>;
  if(!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
  const p=query.data,finance=user.permissions.includes('finance.read');
- const metrics:KpiItem[]=[{label:'Продажи, шт.',value:number(p.units),icon:ShoppingBag,href:productHref(id,params,'sales'),note:!p.sales_complete?'Период загружен не полностью':'За выбранный период'},
-  ...(finance?[{label:'Выручка',value:money(p.revenue),icon:Wallet,href:productHref(id,params,'sales')}]:[{label:'Запас, шт.',value:number(p.stock),icon:Boxes,href:productHref(id,params,'stock')}]),
-  {label:'Дней запаса',value:number(p.days_stock),icon:CalendarDays,href:productHref(id,params,'stock'),note:number(p.stock)+' шт. · '+(!p.stock_complete?'источники неполны или устарели':'по остаткам площадок')},
-  ...(finance?[{label:'Маржа по базовой цене',value:percent(p.margin),icon:Percent,href:productHref(id,params,'economics'),note:'При указанной себестоимости'}]:[])];
+ const metrics:KpiItem[]=[{label:'Продажи, шт.',help:{id:'products-product-card.6738f365',context:{value:p.units,unit:'number'}} as const,value:number(p.units),icon:ShoppingBag,href:productHref(id,params,'sales'),note:!p.sales_complete?'Период загружен не полностью':'За выбранный период'},
+  ...(finance?[{label:'Выручка',help:{id:'products-product-card.84a44d44',context:{value:p.revenue,unit:'money',rounding:true}} as const,value:money(p.revenue),icon:Wallet,href:productHref(id,params,'sales')}]:[{label:'Запас, шт.',help:{id:'products-product-card.e61a21e2',context:{value:p.stock,unit:'number'}} as const,value:number(p.stock),icon:Boxes,href:productHref(id,params,'stock')}]),
+  {label:'Дней запаса',help:{id:'products-product-card.0d0c8853',context:{value:p.days_stock,unit:'number'}} as const,value:number(p.days_stock),icon:CalendarDays,href:productHref(id,params,'stock'),note:number(p.stock)+' шт. · '+(!p.stock_complete?'источники неполны или устарели':'по остаткам площадок')},
+  ...(finance?[{label:'Маржа по базовой цене',help:{id:'products-product-card.20ca552c',context:{value:p.margin,unit:'percent'}} as const,value:percent(p.margin),icon:Percent,href:productHref(id,params,'economics'),note:'При указанной себестоимости'}]:[])];
  return <ProductContext.Provider key={id} value={p}>
   {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   <div data-ui="product-header" className={styles.header}>
    <EntityHeader title={p.name} description={p.code+(p.brand?' · '+p.brand:'')} period={<PeriodPicker/>} menu={<Link className="fat-link" href={catalogHref(params)}>Товары</Link>}/>
    <section className={styles.hero} aria-label="Товар"><div className={styles.photo}>{p.photo_url?<Image src={p.photo_url} alt="" width={64} height={64} unoptimized/>:<Package size={28} aria-hidden="true"/>}</div><div className={styles.identity}><div className={styles.badges}><Badge tone={p.status==='active'?'success':'neutral'}>{p.status==='active'?'В работе':p.status==='archived'?'Архив':'Черновик'}</Badge>{Object.keys(p.channels).map(provider=><Badge key={provider} tone={provider}>{provider==='wb'?'WB':'Ozon'}</Badge>)}</div><small className={styles.updated} role="status">{query.isFetching?'Обновляем показатели выбранного периода…':'Обновлено: '+timestamp(p.updated_at)}</small></div></section>
-   <KpiRow items={metrics} label="Показатели товара"/>
+   <KpiRow items={metrics} label="Показатели товара" help={{id:'products-product-card.block'}}/>
   </div>
   <Tabs active={path} items={PRODUCT_TABS.filter(([tab])=>tab!=='content'||user.permissions.includes('content.read')).map(([tab,label])=>({label,href:productHref(id,params,tab)}))}/>
   {!p.sales_complete&&<div className="fat-notice">Продажи {Object.entries(p.channels).filter(([,channel])=>!channel.sales_complete).map(([provider])=>provider==='wb'?'WB':'Ozon').join(', ')} за период ещё загружаются; цифры ниже — по остальным площадкам. <Link className="fat-link" href="/settings/integrations">Состояние загрузок</Link></div>}

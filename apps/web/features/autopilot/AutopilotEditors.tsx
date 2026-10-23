@@ -7,17 +7,18 @@ import {Button,Badge,Skeleton,ErrorState,Select} from '../../ui';
 import {GuardedForm} from '../../ui/FormGuard';
 import {type Kind,type Provider,type Mode,type Settings,type Policy,type Control,type Status,type Product,type Action,labels,states,defaults,explain} from './model';
 import styles from '../discovery/Research.module.css';
+import {HelpHeading} from '../../ui/ContextHelp';
 
 export function Budget({control,done}:{control:Control;done:()=>void}){
  const [budget,setBudget]=useState(control.daily_budget??'0');
  const save=useMutation({mutationFn:()=>api('/v2/autopilot/pause','POST',{version:control.version,paused:control.paused,daily_budget:budget}),onSuccess:done});
- return <GuardedForm draft={budget} clean={budget===(control.daily_budget??'0')} busy={save.isPending} error={save.error} reviewHref="/operations/autopilot" onSubmit={event=>{event.preventDefault();return save.mutateAsync()}} className={styles.form}><h3>Общий дневной бюджет</h3><label>Лимит обязательств, ₽<input required inputMode="decimal" value={budget} onChange={event=>setBudget(event.target.value)}/></label><p className={styles.muted}>Бюджет общий для всех направлений и кабинетов. Неопределённый результат сохраняет резерв до сверки.</p><Button type="submit" disabled={save.isPending}>Сохранить общий бюджет</Button>{save.error&&<ErrorState error={save.error}/>}</GuardedForm>;
+ return <GuardedForm draft={budget} clean={budget===(control.daily_budget??'0')} busy={save.isPending} error={save.error} reviewHref="/operations/autopilot" onSubmit={event=>{event.preventDefault();return save.mutateAsync()}} className={styles.form}><HelpHeading as="h3" help={{id:'autopilot-autopilot-editors.76fb01d5'}}>Общий дневной бюджет</HelpHeading><label>Лимит обязательств, ₽<input required inputMode="decimal" value={budget} onChange={event=>setBudget(event.target.value)}/></label><p className={styles.muted}>Бюджет общий для всех направлений и кабинетов. Неопределённый результат сохраняет резерв до сверки.</p><Button type="submit" disabled={save.isPending}>Сохранить общий бюджет</Button>{save.error&&<ErrorState error={save.error}/>}</GuardedForm>;
 }
 
 export function PolicyEditor({policies,capabilities,done}:{policies:Policy[];capabilities:Status['capabilities'];done:()=>void}){
  const [kind,setKind]=useState<Kind>('price'),[provider,setProvider]=useState<Provider>('wb');
  const current=policies.find(p=>p.kind===kind&&p.provider===provider);
- return <div className={styles.form}><h3>Правило направления</h3><div className={styles.pair}><Select label="Направление" value={kind} onChange={event=>setKind(event.target.value as Kind)}>{Object.entries(labels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select><Select label="Площадка" value={provider} onChange={event=>setProvider(event.target.value as Provider)}><option value="wb">WB</option><option value="ozon">Ozon</option></Select></div><RuleForm key={kind+provider+(current?.version??0)} kind={kind} provider={provider} policy={current} capability={capabilities.find(c=>c.kind===kind&&c.provider===provider)} done={done}/></div>;
+ return <div className={styles.form}><HelpHeading as="h3" help={{id:'autopilot-autopilot-editors.f0442873'}}>Правило направления</HelpHeading><div className={styles.pair}><Select label="Направление" value={kind} onChange={event=>setKind(event.target.value as Kind)}>{Object.entries(labels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select><Select label="Площадка" value={provider} onChange={event=>setProvider(event.target.value as Provider)}><option value="wb">WB</option><option value="ozon">Ozon</option></Select></div><RuleForm key={kind+provider+(current?.version??0)} kind={kind} provider={provider} policy={current} capability={capabilities.find(c=>c.kind===kind&&c.provider===provider)} done={done}/></div>;
 }
 
 function RuleForm({kind,provider,policy,capability,done}:{kind:Kind;provider:Provider;policy?:Policy;capability?:Status['capabilities'][number];done:()=>void}){

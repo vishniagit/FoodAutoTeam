@@ -10,6 +10,7 @@ import {EntityHeader,Tabs,ErrorState,EmptyState} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from './AppShell';
 import styles from './Team.module.css';
+import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
 
 type Role={role:string;name:string;open:number;overdue:number;automatic:number;people:string[]};
 type Filter='all'|'overdue'|'unassigned';
@@ -32,10 +33,10 @@ export function TeamRoles(){
  return <>{header}<Tabs active={path} items={tabs}/><div className={styles.workspace}>
   <section data-ui="panel" className={styles.summary} aria-label="Сводка команды">
    <div className={styles.summaryIntro}><span className={styles.eyebrow}>ОБЗОР КОМАНДЫ</span><strong data-ui="section-title">Каждая роль на виду</strong><span>Следите за задачами и распределением ответственности</span></div>
-   {[{label:'Сотрудников',value:d.people,icon:Users},{label:'Открытых задач',value:open,icon:ListTodo},{label:'Просрочено',value:overdue,icon:Clock3}].map(item=><div className={styles.summaryMetric} key={item.label}><item.icon size={18} aria-hidden="true"/><strong data-ui="metric-value">{number(item.value)}</strong><span>{item.label}</span></div>)}
+   {[{label:'Сотрудников',help:{id:'workspace-team.91eaf70d'} as const,value:d.people,icon:Users},{label:'Открытых задач',help:{id:'workspace-team.0f4f4fb7'} as const,value:open,icon:ListTodo},{label:'Просрочено',help:{id:'workspace-team.e978d577'} as const,value:overdue,icon:Clock3}].map(item=><div className={styles.summaryMetric} key={item.label}><item.icon size={18} aria-hidden="true"/><strong data-ui="metric-value">{number(item.value)}</strong><span>{item.label}</span></div>)}
   </section>
   {uncovered.length>0&&<section className={styles.notice}><span className={styles.noticeIcon}><UserPlus size={20} aria-hidden="true"/></span><div><h2>{d.people?'Есть задачи без исполнителя':'Добавьте первых сотрудников'}</h2><p>Ролей с задачами без исполнителя: {number(uncovered.length)}. Закрепите сотрудников за ролями, чтобы они получали уведомления.</p></div>{d.can_manage&&<Link className="fat-button fat-button-secondary" href="/team/people">Назначить сотрудников <ArrowUpRight size={16} aria-hidden="true"/></Link>}</section>}
-  <div className={styles.toolbar}><h2 id="team-roles-title">Роли и ответственность</h2><div className={styles.filters} role="group" aria-label="Фильтр ролей">{filters.map(item=><button className="fat-control" key={item.value} type="button" aria-pressed={filter===item.value} onClick={()=>setFilter(item.value)}>{item.label}<span>{number(item.count)}</span></button>)}</div></div>
+  <div className={styles.toolbar}><HelpHeading as="h2" help={{id:'workspace-team.8e265679'}} id="team-roles-title">Роли и ответственность</HelpHeading><div className={styles.filters} role="group" aria-label="Фильтр ролей">{filters.map(item=><button className="fat-control" key={item.value} type="button" aria-pressed={filter===item.value} onClick={()=>setFilter(item.value)}>{item.label}<span>{number(item.count)}</span></button>)}</div></div>
   <section className={styles.grid} aria-labelledby="team-roles-title">{visible.map((r,index)=>{
    const Icon=icons[r.role]??Briefcase,tone=tones[r.role]??'slate';
    const status=r.overdue?'overdue':r.open&&!r.people.length?'unassigned':r.people.length?'assigned':'empty';
@@ -43,7 +44,7 @@ export function TeamRoles(){
     <div className={styles.tileHead}><span className={styles.icon}><Icon size={23} strokeWidth={1.8} aria-hidden="true"/></span><span className={styles.status} data-status={status}><i aria-hidden="true"/>{status==='overdue'?'Есть просрочки':status==='unassigned'?'Нужен исполнитель':status==='assigned'?'Роль назначена':'Не назначена'}</span></div>
     <h3 className={styles.roleName}>{r.name}</h3>
     <div className={styles.people}>{r.people.length?<><div className={styles.avatars} aria-hidden="true">{r.people.slice(0,3).map((name,i)=><span key={i}>{initials(name)}</span>)}{r.people.length>3&&<span>+{r.people.length-3}</span>}</div><span className={styles.peopleNames}>{r.people.join(', ')}</span></>:<><span className={styles.emptyAvatar}><Users size={16} aria-hidden="true"/></span><span>Сотрудники пока не назначены</span></>}</div>
-    <dl className={styles.taskMetrics}><div><dt>Открытых задач</dt><dd>{number(r.open)}</dd></div><div data-alert={r.overdue>0}><dt>Просрочено</dt><dd>{number(r.overdue)}</dd></div></dl>
+    <dl className={styles.taskMetrics}><div><dt>Открытых задач<ContextHelp help={{id:'workspace-team.0f4f4fb7'}}/></dt><dd>{number(r.open)}</dd></div><div data-alert={r.overdue>0}><dt>Просрочено<ContextHelp help={{id:'workspace-team.e978d577'}}/></dt><dd>{number(r.overdue)}</dd></div></dl>
     <div className={styles.automatic}><Bot size={15} aria-hidden="true"/><span>Автоматических задач</span><strong>{number(r.automatic)}</strong></div>
     <Link href={'/tasks?role='+encodeURIComponent(r.role)} className={`fat-button fat-button-secondary ${styles.tileLink}`} aria-label={`Открыть задачи: ${r.name}`}><span>Открыть задачи</span><ArrowUpRight size={18} aria-hidden="true"/></Link>
    </article>;

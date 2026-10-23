@@ -10,6 +10,7 @@ import {useSession} from '../workspace/AppShell';
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
+import {HelpHeading} from '../../ui/ContextHelp';
 type Owner={owner_role?:string;next_step?:string};
 type Setting=Owner&{key:string;title:string;description:string;state:'ready'|'missing'|'incomplete';counts:Record<string,number|string[]>};
 type Check=Owner&{key:string;title:string;description:string;status:'pending'|'confirmed'|'rejected'|'expired';version:number;observed_on:string|null;expires_on:string|null;source_note?:string;evidence_note?:string};
@@ -46,11 +47,11 @@ export function Launch(){const user=useSession(),client=useQueryClient();const [
   {d.demo_session&&<p className="fat-notice">Вы в демо-режиме: сотрудники с демо-входом не считаются настоящими.</p>}
   <div data-ui="metrics" className={own.tiles}><article data-warn={s.configuration_ready<s.configuration_total}><span>Настроено</span><strong data-ui="metric-value">{s.configuration_ready} из {s.configuration_total}</strong></article>
    <article data-warn={s.human_confirmed<s.human_total}><span>Проверено командой</span><strong data-ui="metric-value">{s.human_confirmed} из {s.human_total}</strong></article><article data-bad={s.remaining>0}><span>Осталось</span><strong data-ui="metric-value">{s.remaining}</strong></article></div>
-  <section className="fat-panel"><h2>Настройки</h2><p className="fat-muted">Система проверяет это сама по сохранённым данным.</p>
+  <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'settings-launch.7f17c7c6'}}>Настройки</HelpHeading><p className="fat-muted">Система проверяет это сама по сохранённым данным.</p>
    <ul className={list.list}>{[...d.configuration].sort((a,b)=>Number(a.state==='ready')-Number(b.state==='ready')).map(x=>{const [label,tone]=STATE[x.state];return <li key={x.key} className={list.item}><div className={list.body}>
     <div className={list.head}><strong>{x.title}</strong><Badge tone={tone}>{label}</Badge></div><small className={list.meta}><span>{facts(x)}</span></small></div>
     <p className={list.next}>Следующий шаг: {x.next_step??x.description} Роль ответственного: {roleNames[x.owner_role??'head']??x.owner_role}.</p><div className={list.actions}>{x.state!=='ready'&&link(x.key)}</div></li>;})}</ul></section>
-  <section className="fat-panel"><h2>Проверки командой</h2><p className="fat-muted">Это система проверить не может: руководитель отмечает, кто проверил, что получилось и до какого числа это верно.</p>
+  <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'settings-launch.f5f86fc1'}}>Проверки командой</HelpHeading><p className="fat-muted">Это система проверить не может: руководитель отмечает, кто проверил, что получилось и до какого числа это верно.</p>
    <ul className={list.list}>{[...d.confirmations].sort((a,b)=>Number(a.status==='confirmed')-Number(b.status==='confirmed')).map(x=>{const [label,tone]=STATUS[x.status];return <li key={x.key} className={list.item}><div className={list.body}>
     <div className={list.head}><strong>{x.title}</strong><Badge tone={tone}>{label}</Badge></div>
     <small className={list.meta}><span>{x.description}</span><span>Роль ответственного: {roleNames[x.owner_role??'head']??x.owner_role}</span>{x.observed_on&&<span>проверено {day(x.observed_on)}</span>}{x.expires_on&&<span>действует до {day(x.expires_on)}</span>}</small>

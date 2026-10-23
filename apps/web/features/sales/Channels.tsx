@@ -10,6 +10,8 @@ import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} fr
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download} from '../../lib/csv';
+import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {responseHelpContext} from '../../lib/contextHelp';
 export type ChannelStatus='no_card'|'no_stock'|'weaker'|'even'|'few';
 export type Side={provider:string;name:string;card:boolean;units:number;revenue:string;price:string|null;buyer_price:string|null;stock:number|null;out:boolean};
 export type ChannelItem={id:string;code:string;name:string;photo_url:string|null;status:ChannelStatus;lead:string;lag:string;ratio:number|null;gap_units:number;gap_revenue:string;dearer:number|null;channels:Side[]};
@@ -48,14 +50,14 @@ export function SalesChannels(){const user=useSession(),path=usePathname();const
   <KpiRow items={[
    ...MAIN.map(k=>({label:names[k],value:k==='no_card'&&count[k]?<span className="fat-negative">{number(count[k])}</span>:number(count[k]),note:NOTE[k]})),
    {label:`Разрыв за ${d.weeks} недели`,value:money(d.gap_revenue),note:'недостающие штуки на отстающей площадке по её цене'},
-  ]}/>
-  <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Товары · {list.length}</h2><div className="fat-row">
+  ]} help={{id:'sales-channels.block',context:responseHelpContext(d)}}/>
+  <section className="fat-panel fat-flush"><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'sales-channels.5179979d'}}>Товары · {list.length}</HelpHeading><div className="fat-row">
     <div className="fat-chips" role="group" aria-label="Сравнение площадок"><button className="fat-control" aria-pressed={shown==='main'} onClick={()=>setShown('main')}>Заметные</button>{MAIN.filter(k=>count[k]).map(k=><button key={k} className="fat-control" aria-pressed={shown===k} onClick={()=>setShown(k)}>{names[k]} · {count[k]}</button>)}<button className="fat-control" aria-pressed={shown==='all'} onClick={()=>setShown('all')}>Все · {d.items.length}</button></div>
     <Button variant="secondary" onClick={()=>download('sales-channels.csv',channelRows(list,d.providers,names))}>Скачать CSV</Button></div></div>
-   {list.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Продажи по площадкам"><table className="fat-table fat-sales"><thead><tr><th>Товар</th>{d.providers.map(p=><th key={p.key}>{p.name}</th>)}<th className="fat-num">Разрыв</th></tr></thead>
+   {list.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Продажи по площадкам"><table className="fat-table fat-sales"><thead><tr><th>Товар<ContextHelp help={{id:'sales-channels.638867d5'}}/></th>{d.providers.map(p=><th key={p.key}>{p.name}</th>)}<th className="fat-num">Разрыв<ContextHelp help={{id:'sales-channels.3fa8b3cd'}}/></th></tr></thead>
    <tbody>{list.map(i=>{const note=channelNote(i);return <tr key={i.id}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small><Badge tone={TONE[i.status]}>{names[i.status]}</Badge>{note&&<> {note}</>}</small></div></div></td>
     {d.providers.map(p=>{const c=i.channels.find(x=>x.provider===p.key);return <td key={p.key} data-label={p.name}>{c?<span className={c.provider===i.lag&&MAIN.includes(i.status)?'fat-negative':undefined}>{sideLine(c)}</span>:'—'}</td>;})}
-    <td className="fat-num" data-label="Разрыв">{i.gap_units?<>{number(i.gap_units)} шт.<br/><small className="fat-muted">{money(i.gap_revenue)}</small></>:'—'}</td></tr>;})}</tbody></table></div>
+    <td className="fat-num" data-label="Разрыв">{i.gap_units?<>{number(i.gap_units)} шт.<br/><small className="fat-muted">{money(i.gap_revenue)}</small></>:'—'}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-channels.3fa8b3cd'}}/></span></td></tr>;})}</tbody></table></div>
    :<p className="fat-muted fat-pad">Под этот отбор товаров нет.</p>}</section>
   <p className="fat-muted fat-footnote">Проданные штуки с {day(d.since)} по {day(d.until)} — {d.weeks} полные недели. Цена — сколько в среднем заплатил покупатель за штуку. Запас — сейчас, на складах площадки; товар, который продаётся со своего склада, не считается оставшимся без запаса. «Продаётся хуже» — на другой площадке продаж в {d.ratio} раза больше или ещё сильнее, от {d.min_units} шт.; цена отмечена, если на отстающей площадке она выше на {d.dearer} % и больше. Разрыв в рублях — недостающие штуки по цене продавца на отстающей площадке. Аудитории площадок разные, продажи двигают реклама, акции и рейтинг — это подсказка, а не обещание.</p>
  </>;}

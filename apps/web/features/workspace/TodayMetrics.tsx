@@ -7,6 +7,7 @@ import {KpiRow,type KpiItem} from '../../ui';
 import {useSession} from './AppShell';
 import type {Day} from './MyDay';
 import styles from './MyDay.module.css';
+import {responseHelpContext} from '../../lib/contextHelp';
 type Point={day:string;value:number|string|null};
 type Metric={value:number|string|null;delta?:string|null;complete?:boolean;daily:Point[]};
 export type TodayReport={since:string;until:string;revenue?:Metric;orders?:Metric&{providers:string[]};stock?:{previous:number|null;daily:Point[]};margin?:Metric&{gaps:{title:string}[]}};
@@ -24,19 +25,19 @@ export function TodayMetrics({day}:{day:Day}){
  const failed=query.error?'Не удалось загрузить показатель':undefined;
  if(can('marketplace_reports.read')){
   const value=report?.revenue;
-  items.push({label:'Выручка за 30 закрытых дней',value:value?.value!=null?money(value.value):'—',icon:Wallet,href:report?'/sales?from='+report.since+'&to='+report.until:'/sales',delta:delta(value?.delta),deltaTone:Number(value?.delta)>=0?'success':'danger',trend:trend(value?.daily),note:failed??(!value?'Загружаем продажи':period+' · после возвратов'+(!value.complete?' · неполные данные':'')),hint:'Оперативные продажи. '+period+' по МСК, до вчерашнего дня включительно. На «Продажах» по умолчанию включён сегодняшний день. Переход откроет тот же период.'});
+  items.push({label:'Выручка за 30 закрытых дней',help:{id:'workspace-today-metrics.20243ff4',context:{value:value?.value,unit:'money',since:report?.since,until:report?.until,source:'WB и Ozon · загруженная история',complete:value?.complete}} as const,value:value?.value!=null?money(value.value):'—',icon:Wallet,href:report?'/sales?from='+report.since+'&to='+report.until:'/sales',delta:delta(value?.delta),deltaTone:Number(value?.delta)>=0?'success':'danger',trend:trend(value?.daily),note:failed??(!value?'Загружаем продажи':period+' · после возвратов'+(!value.complete?' · неполные данные':'')),hint:'Оперативные продажи. '+period+' по МСК, до вчерашнего дня включительно. На «Продажах» по умолчанию включён сегодняшний день. Переход откроет тот же период.'});
  }
  if(can('sales.read')){
   const value=report?.orders;
-  items.push({label:'Заказано за 30 закрытых дней',value:value?.value!=null?number(value.value):'—',icon:ShoppingBag,href:value?.complete?'/sales/funnel':'/settings/integrations',delta:delta(value?.delta),deltaTone:Number(value?.delta)>=0?'success':'danger',trend:trend(value?.daily),note:failed??(value?.complete?'Единицы в заказах, без отмен · '+period:'История заказов ещё загружается'),hint:period+'. WB и Ozon, FBO и FBS. Заказы считаются по дате заказа; «Продано» на экране продаж — по дате продажи, поэтому показатели различаются.'});
+  items.push({label:'Заказано за 30 закрытых дней',help:{id:'workspace-today-metrics.f12d78fd',context:{value:value?.value,unit:'number',since:report?.since,until:report?.until,source:'WB и Ozon · загруженная история',complete:value?.complete}} as const,value:value?.value!=null?number(value.value):'—',icon:ShoppingBag,href:value?.complete?'/sales/funnel':'/settings/integrations',delta:delta(value?.delta),deltaTone:Number(value?.delta)>=0?'success':'danger',trend:trend(value?.daily),note:failed??(value?.complete?'Единицы в заказах, без отмен · '+period:'История заказов ещё загружается'),hint:period+'. WB и Ozon, FBO и FBS. Заказы считаются по дате заказа; «Продано» на экране продаж — по дате продажи, поэтому показатели различаются.'});
  }
  if(can('catalog.read')){
   const previous=report?.stock?.previous,difference=low&&previous!=null?Number(low.value)-previous:null;
-  items.push({label:'Риск нехватки товара',value:low?number(low.value):'—',icon:Boxes,href:can('procurement.read')?'/supply':'/products',delta:difference===null?undefined:(difference>0?'+':'')+number(difference)+' к началу периода',deltaTone:difference===null?'neutral':difference<=0?'success':'danger',trend:trend(report?.stock?.daily),note:'Сейчас · запас меньше 21 дня',hint:'История за '+period+'. По сохранённым остаткам каждого дня и продажам за предыдущие 30 дней. Используются текущие связи товаров и коэффициенты упаковки; дни без источников пропущены.'});
+  items.push({label:'Риск нехватки товара',help:{id:'workspace-today-metrics.d99cfccc'} as const,value:low?number(low.value):'—',icon:Boxes,href:can('procurement.read')?'/supply':'/products',delta:difference===null?undefined:(difference>0?'+':'')+number(difference)+' к началу периода',deltaTone:difference===null?'neutral':difference<=0?'success':'danger',trend:trend(report?.stock?.daily),note:'Сейчас · запас меньше 21 дня',hint:'История за '+period+'. По сохранённым остаткам каждого дня и продажам за предыдущие 30 дней. Используются текущие связи товаров и коэффициенты упаковки; дни без источников пропущены.'});
  }
  if(can('finance.read')){
   const value=report?.margin;
-  items.push({label:'Маржа за 30 дней',value:percent(value?.value==null?null:Number(value.value)),icon:Percent,href:'/finance',delta:delta(value?.delta,'п. п.'),deltaTone:Number(value?.delta)>=0?'success':'danger',trend:trend(value?.daily),note:failed??(value?.value==null?'Нужны полные расходы и себестоимость':'Прибыль / выручка'),hint:period+'. Ежедневная маржа рассчитывается только по полным источникам и указанной себестоимости. '+(value?.gaps?.map(gap=>gap.title).join('; ')??'')});
+  items.push({label:'Маржа за 30 дней',help:{id:'workspace-today-metrics.23015c41',context:{value:value?.value,unit:'percent',since:report?.since,until:report?.until,source:'WB и Ozon · загруженная история',complete:value?.complete}} as const,value:percent(value?.value==null?null:Number(value.value)),icon:Percent,href:'/finance',delta:delta(value?.delta,'п. п.'),deltaTone:Number(value?.delta)>=0?'success':'danger',trend:trend(value?.daily),note:failed??(value?.value==null?'Нужны полные расходы и себестоимость':'Прибыль / выручка'),hint:period+'. Ежедневная маржа рассчитывается только по полным источникам и указанной себестоимости. '+(value?.gaps?.map(gap=>gap.title).join('; ')??'')});
  }
- return <><KpiRow items={items} label="Показатели за 30 дней"/>{query.error&&<p className={styles.note}>Не удалось обновить показатели. <button className="fat-link-button" onClick={()=>void query.refetch()}>Повторить</button></p>}</>;
+ return <><KpiRow items={items} label="Показатели за 30 дней" help={{id:'workspace-today-metrics.block',context:responseHelpContext(report)}}/>{query.error&&<p className={styles.note}>Не удалось обновить показатели. <button className="fat-link-button" onClick={()=>void query.refetch()}>Повторить</button></p>}</>;
 }

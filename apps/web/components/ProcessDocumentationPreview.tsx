@@ -3,6 +3,7 @@ import {AdaptiveTable} from './AdaptiveTable';
 import {useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
 import {roleNames,type User} from '../lib/types';
+import {ContextHelp} from '../ui/ContextHelp';
 
 type Row={node_id:string;name:string;kind:string;lanes:{id:string;name:string}[];raci:{R:string[];A:string[];C:string[];I:string[]};task_type_code:string|null;prompt_family_id:string|null;prompt_family_version:number|null;immutable_prompt_version_id:null};
 type Document={map_id:string;version_id:string;number:number;source_sha256:string;document_hash:string;created_at:string;status:string;executable:boolean;company_accepted:boolean;traceability:Row[];issues:{code:string;id?:string|null;kind?:string|null}[];flows:{id:string;source:string;target:string;name:string}[]};
@@ -40,7 +41,7 @@ function PreviewSession({user,identity,number}:{user:User;identity:string;number
    <details><summary>Версия и контрольные суммы источника</summary><p>ID версии: {document.version_id}</p><p>SHA-256 XML: {document.source_sha256}</p><p>SHA-256 описания: {document.document_hash}</p></details>
    <p><a className="fat-button fat-button-secondary secondary" href={`/api${endpoint}/markdown`} download="process-draft.md">Скачать черновик Markdown</a></p>
    <p className="panel-note">Семейство промпта и его сохранённая версия не являются ID неизменяемой версии промпта. Условия шлюзов и эскалации не интерпретируются.</p>
-   <div className="table-scroll"><AdaptiveTable mobileLayout="table"><caption>Связи шагов и черновик RACI</caption><thead><tr><th>Шаг</th><th>Тип</th><th>Дорожка</th><th>R</th><th>A / C / I</th><th>Тип задачи</th><th>Семейство промпта</th></tr></thead><tbody>{rows.map(row=><tr key={row.node_id}>
+   <div className="table-scroll"><AdaptiveTable mobileLayout="table"><caption>Связи шагов и черновик RACI</caption><thead><tr><th>Шаг<ContextHelp help={{id:'process-documentation-preview.ee899dd5'}}/></th><th>Тип<ContextHelp help={{id:'process-documentation-preview.d25691ca'}}/></th><th>Дорожка<ContextHelp help={{id:'process-documentation-preview.59fc0d5e'}}/></th><th>R</th><th>A / C / I<ContextHelp help={{id:'process-documentation-preview.f57f4091'}}/></th><th>Тип задачи<ContextHelp help={{id:'process-documentation-preview.f02382e8'}}/></th><th>Семейство промпта<ContextHelp help={{id:'process-documentation-preview.e030e4c8'}}/></th></tr></thead><tbody>{rows.map(row=><tr key={row.node_id}>
     <td>{row.name||row.node_id}<details><summary>ID шага</summary>{row.node_id}</details></td><td>{row.kind}</td><td>{row.lanes.map(lane=>lane.name||lane.id).join('; ')||'Нет дорожки'}</td>
     <td>{row.raci.R.map(role=>roleNames[role]||role).join(', ')||'Не назначен'}</td><td>Не назначены</td><td>{row.task_type_code||'Нет связи'}</td>
     <td>{row.prompt_family_id?`${row.prompt_family_id} · версия семейства ${row.prompt_family_version}`:'Нет связи'}</td>

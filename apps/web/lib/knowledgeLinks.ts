@@ -10,7 +10,9 @@ export function knowledgeLink(path:string){
 }
 /** Never link an archived document, an inaccessible document or an absent section. */
 export function instructionHref(path:string,documents:Pick<KnowledgeDocument,'id'|'code'|'archived'|'readable'|'sections'>[]){
- const link=knowledgeLink(path);if(!link)return;
+ const link=knowledgeLink(path);return link?knowledgeSectionHref(link,documents):undefined;
+}
+export function knowledgeSectionHref(link:KnowledgeLink,documents:Pick<KnowledgeDocument,'id'|'code'|'archived'|'readable'|'sections'>[]){
  const document=documents.find(document=>document.code===link.code&&!document.archived&&document.readable&&document.sections.some(section=>section.key===link.section));
  return document?'/team/knowledge?doc='+encodeURIComponent(document.code)+'#kb-'+link.section:undefined;
 }

@@ -14,8 +14,8 @@ export function mappedArticles(items:Result['items']){
 export function ExpenseAnalytics({result}:{result:Result}){
  if(!result.totals)return null;
  return <><MetricTiles label="Сводка разнесения выбранных источников" items={[
-  {label:'Зарегистрировано',value:money(result.totals.registered),icon:Receipt,tone:'blue',note:'Сумма выбранных финансовых строк со знаком'},
-  {label:'Разнесено',value:money(result.totals.mapped),icon:CheckCheck,tone:'mint',note:`${result.items.length} строк по явным правилам`},
-  {label:'Без разнесения',value:money(result.totals.unmatched_registered),icon:CircleHelp,tone:result.unmatched.length?'amber':'mint',note:`${result.unmatched.length} строк требуют проверки`},
- ]}/><FinancialChart title="Разнесённые суммы по статьям" description="Предпросмотр по выбранным источникам и периоду" rows={mappedArticles(result.items)} empty="В выбранных источниках нет разнесённых статей." note="Суммы показаны со знаком источника: отрицательные — списания и возвраты выручки, положительные — начисления. Это предпросмотр; полнота расходов компании не подтверждена."/></>;
+  {label:'Зарегистрировано',help:{id:'finance-expense-analytics.b55f5a2f',context:{value:result.totals.registered,unit:'money',rounding:true}} as const,value:money(result.totals.registered),icon:Receipt,tone:'blue',note:'Сумма выбранных финансовых строк со знаком'},
+  {label:'Разнесено',help:{id:'finance-expense-analytics.b95e15ab',context:{value:result.totals.mapped,unit:'money',rounding:true}} as const,value:money(result.totals.mapped),icon:CheckCheck,tone:'mint',note:`${result.items.length} строк по явным правилам`},
+  {label:'Без разнесения',help:{id:'finance-expense-analytics.12ecb434',context:{value:result.totals.unmatched_registered,unit:'money',rounding:true}} as const,value:money(result.totals.unmatched_registered),icon:CircleHelp,tone:result.unmatched.length?'amber':'mint',note:`${result.unmatched.length} строк требуют проверки`},
+ ]} help={{id:'finance-expense-analytics.block'}}/><FinancialChart title="Разнесённые суммы по статьям" description="Предпросмотр по выбранным источникам и периоду" rows={mappedArticles(result.items)} empty="В выбранных источниках нет разнесённых статей." note="Суммы показаны со знаком источника: отрицательные — списания и возвраты выручки, положительные — начисления. Это предпросмотр; полнота расходов компании не подтверждена." help={{id:'finance-expense-analytics.7d8ffd93'}}/></>;
 }

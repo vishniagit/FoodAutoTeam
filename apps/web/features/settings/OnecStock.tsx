@@ -8,6 +8,7 @@ import {Badge,Button,EntityHeader,ErrorState,Skeleton} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import own from './Calendar.module.css';
 import styles from './OnecStock.module.css';
+import {HelpHeading} from '../../ui/ContextHelp';
 type Data={path:string;key:{prefix:string;created_by:string;created_at:string;last_used_at:string|null}|null;last_load:{as_of:string;loaded_at:string;rows:number}|null};
 const EXAMPLE=`{
   "as_of": "2026-10-16",
@@ -29,7 +30,7 @@ export function OnecStock(){const user=useSession(),client=useQueryClient();cons
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,url=(typeof window==='undefined'?'':window.location.origin)+d.path;
  return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
-  <section data-ui="panel" className={own.panel} aria-label="Ключ интеграции"><h2>Ключ интеграции</h2>
+  <section data-ui="panel" className={own.panel} aria-label="Ключ интеграции" data-help-anchor><HelpHeading as="h2" help={{id:'settings-onec-stock.3be6f5d1'}}>Ключ интеграции</HelpHeading>
    {d.key?<p><Badge tone="success">Действует</Badge> Ключ <code>{d.key.prefix}…</code> выпущен {timestamp(d.key.created_at)}. {d.key.last_used_at?`Последний запрос из 1С: ${timestamp(d.key.last_used_at)}.`:'1С им ещё не пользовалась.'}</p>
     :<p><Badge>Не выпущен</Badge> Пока ключа нет, адрес для 1С выключен.</p>}
    {d.last_load&&<p className="fat-muted">Последняя загрузка из 1С: остатки на {new Date(d.last_load.as_of+'T00:00:00').toLocaleDateString('ru-RU')}, {number(d.last_load.rows)} строк, {timestamp(d.last_load.loaded_at)}. <Link className="fat-link" href="/supply/warehouse">Свой склад (1С)</Link></p>}
@@ -39,7 +40,7 @@ export function OnecStock(){const user=useSession(),client=useQueryClient();cons
     :<p className="fat-muted">Выпускать ключ может тот, кто управляет подключениями.</p>}
    {(issue.error||revoke.error)&&<ErrorState error={(issue.error??revoke.error) as Error}/>}
   </section>
-  <section data-ui="panel" className={`${own.panel} ${styles.instructions}`} aria-label="Как отправлять остатки"><h2>Как отправлять остатки из 1С</h2>
+  <section data-ui="panel" className={`${own.panel} ${styles.instructions}`} aria-label="Как отправлять остатки" data-help-anchor><HelpHeading as="h2" help={{id:'settings-onec-stock.828848a6'}}>Как отправлять остатки из 1С</HelpHeading>
    <ol style={{margin:0,paddingLeft:20,listStyle:'decimal',display:'grid',gap:4}}>
     <li>Адрес: <code>POST {url}</code>, тело в JSON (UTF-8).</li>
     <li>Заголовки: <code>Content-Type: application/json</code> и <code>X-Integration-Key: &lt;ключ&gt;</code>.</li>

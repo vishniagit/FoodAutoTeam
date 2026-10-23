@@ -7,6 +7,7 @@ import {useFormGuard} from '../../ui/FormGuard';
 import {money,number} from '../../lib/format';
 import {Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import styles from './Fill.module.css';
+import {HelpHeading} from '../../ui/ContextHelp';
 type Row={id:string;code:string;name:string;ean:string|null;version:number;cost:string|null;units:number;revenue:string;price:string|null};
 type Data={items:Row[];missing:number;since:string;until:string;can_edit:boolean};
 export const amount=(text:string)=>{const v=text.replace(/[\s₽р.]+$/i,'').replace(/\s/g,'').replace(',','.');return /^\d+(\.\d{1,2})?$/.test(v)&&Number(v)>0&&Number(v)<=1e7?v:null;};
@@ -40,7 +41,7 @@ export function Costs(){const client=useQueryClient();
   catch(e){if(alive.current)setError(e as Error);}finally{pending.current=false;if(alive.current)setBusy(false);}};
  const shown=rows.filter(r=>all||r.cost===null||drafts[r.id]!==undefined);
  return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
-  {d.can_edit&&<section className="fat-panel" style={{marginTop:16}}><h2>Вставить из таблицы</h2>
+  {d.can_edit&&<section className="fat-panel" style={{marginTop:16}} data-help-anchor><HelpHeading as="h2" help={{id:'products-costs.60585ce8'}}>Вставить из таблицы</HelpHeading>
    <label>Строки «артикул — себестоимость» (из Excel: два столбца; можно через точку с запятой)<textarea rows={4} disabled={busy} value={paste} placeholder={'1201010201\t85,50\n1203010202\t120'} onChange={e=>setPaste(e.target.value)}/></label>
    {parsed&&<p className="fat-muted">Найдено товаров: {Object.keys(parsed.found).length}{parsed.unknown.length>0&&<> · нет в каталоге: {parsed.unknown.slice(0,5).join(', ')}{parsed.unknown.length>5?` и ещё ${parsed.unknown.length-5}`:''}</>}{parsed.bad.length>0&&<> · не разобрано строк: {parsed.bad.length}</>}</p>}
    <Button variant="secondary" disabled={busy||!parsed||!Object.keys(parsed.found).length} onClick={()=>{if(parsed&&!pending.current){setBasis(s=>({...s,...Object.fromEntries(rows.filter(r=>parsed.found[r.id]&&!s[r.id]).map(r=>[r.id,r]))}));setDrafts(s=>({...s,...parsed.found}));setPaste('');setResult(`Подставлено в список: ${Object.keys(parsed.found).length}. Проверьте и сохраните.`);}}}>Подставить в список</Button>

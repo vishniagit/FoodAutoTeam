@@ -13,6 +13,8 @@ import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {change,Delta} from './Sales';
 import {download,decimal} from '../../lib/csv';
+import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {responseHelpContext} from '../../lib/contextHelp';
 export type Step={openCount:number;cartCount:number;orderCount:number;orderSum:number;buyoutCount:number;to_cart:number|null;to_order:number|null;ready_hours?:number};
 type Period={start:string;end:string}|null|undefined;
 export type Flag='cart'|'order'|'delivery';
@@ -52,25 +54,25 @@ export function SalesFunnel(){const user=useSession(),path=usePathname();const [
  return <>{header}<Tabs active={path} items={tabs}/>
   {d.period&&<p className="fat-muted">Неделя {span(d.period.now)} в сравнении с {span(d.period.before)}</p>}
   <KpiRow items={[
-   {label:'Открыли карточки',value:number(t.now.openCount),note:<><Delta value={change(t.now.openCount,t.before.openCount)}/> к прошлой неделе</>},
-   {label:'Положили в корзину',value:pct(t.now.to_cart),note:<>{number(t.now.cartCount)} шт. · <Trend now={t.now.to_cart} before={t.before.to_cart}/></>},
-   {label:'Заказали из корзины',value:pct(t.now.to_order),note:<>{number(t.now.orderCount)} заказов · <Trend now={t.now.to_order} before={t.before.to_order}/></>},
-   {label:'Заказано на',value:money(t.now.orderSum),note:<><Delta value={change(t.now.orderSum,t.before.orderSum)}/> к прошлой неделе</>},
-  ]}/>
-  {flagged.length>0&&<section className="fat-panel"><h2>Где теряются покупатели</h2>
+   {label:'Открыли карточки',help:{id:'sales-funnel.7978666a',context:{value:t.now.openCount,unit:'number'}} as const,value:number(t.now.openCount),note:<><Delta value={change(t.now.openCount,t.before.openCount)}/> к прошлой неделе</>},
+   {label:'Положили в корзину',help:{id:'sales-funnel.38ab158a'} as const,value:pct(t.now.to_cart),note:<>{number(t.now.cartCount)} шт. · <Trend now={t.now.to_cart} before={t.before.to_cart}/></>},
+   {label:'Заказали из корзины',help:{id:'sales-funnel.bdee4fc2'} as const,value:pct(t.now.to_order),note:<>{number(t.now.orderCount)} заказов · <Trend now={t.now.to_order} before={t.before.to_order}/></>},
+   {label:'Заказано на',help:{id:'sales-funnel.8e8e72e8',context:{value:t.now.orderSum,unit:'money',rounding:true}} as const,value:money(t.now.orderSum),note:<><Delta value={change(t.now.orderSum,t.before.orderSum)}/> к прошлой неделе</>},
+  ]} help={{id:'sales-funnel.block',context:responseHelpContext(d)}}/>
+  {flagged.length>0&&<section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'sales-funnel.8f9f970d'}}>Где теряются покупатели</HelpHeading>
    <p className="fat-muted">Среди карточек, которые открыли хотя бы {d.min_opens} раз, обычно кладут в корзину {pct(d.norm.to_cart)} открывших, а заказывают {pct(d.norm.to_order)} положивших{d.norm.ready_hours?`; заказ доходит до пункта выдачи за ${ready(d.norm.ready_hours)}`:''}. Ниже — карточки заметно хуже этого.</p>
    {(['cart','order','delivery'] as const).map(f=>{const list=flagged.filter(i=>i.flags.includes(f));return list.length>0&&<div key={f}><h3>{FLAG[f].name} · {list.length}</h3><p className="fat-muted">{FLAG[f].why}</p>
     <ul className="fat-list fat-compact">{list.map(i=><li key={i.id}><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small>{f==='cart'?`${pct(i.now.to_cart)} в корзину при ${number(i.now.openCount)} открытиях`:f==='order'?`${pct(i.now.to_order)} из корзины в заказ · в корзине ${number(i.now.cartCount)} шт.${i.flags.includes('delivery')?' · доставка '+ready(i.now.ready_hours):''}`:`доставка ${ready(i.now.ready_hours)} · из корзины в заказ ${pct(i.now.to_order)}`}</small></li>)}</ul></div>;})}
   </section>}
-  <section className="fat-panel fat-flush"><div className={`fat-panel-head ${styles.toolbar}`}><h2>Карточки · {shown.length}</h2><div className={`fat-row ${styles.controls}`}><div className="fat-chips" role="group" aria-label="Отбор">{FILTERS.map(([k,label])=><button key={k} className="fat-control" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{label}</button>)}</div>
+  <section className="fat-panel fat-flush"><div className={`fat-panel-head ${styles.toolbar}`}><HelpHeading as="h2" help={{id:'sales-funnel.a0d17d23'}}>Карточки · {shown.length}</HelpHeading><div className={`fat-row ${styles.controls}`}><div className="fat-chips" role="group" aria-label="Отбор">{FILTERS.map(([k,label])=><button key={k} className="fat-control" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{label}</button>)}</div>
     <Button variant="secondary" onClick={()=>download(`${provider}-funnel-${d.period?.now?.start??''}.csv`,funnelRows(shown))}>Скачать CSV</Button></div></div>
-   {shown.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Воронка по карточкам"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th className="fat-num">Открыли</th><th className="fat-num">В корзину</th><th className="fat-num">Из корзины в заказ</th><th className="fat-num">Заказы</th><th className="fat-num">Заказано на</th><th className="fat-num">Доставка</th></tr></thead>
+   {shown.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Воронка по карточкам"><table className="fat-table fat-sales"><thead><tr><th>Товар<ContextHelp help={{id:'sales-funnel.638867d5'}}/></th><th className="fat-num">Открыли<ContextHelp help={{id:'sales-funnel.75df1081'}}/></th><th className="fat-num">В корзину<ContextHelp help={{id:'sales-funnel.f8b39dea'}}/></th><th className="fat-num">Из корзины в заказ<ContextHelp help={{id:'sales-funnel.a709c4ce'}}/></th><th className="fat-num">Заказы<ContextHelp help={{id:'sales-funnel.22ac8458'}}/></th><th className="fat-num">Заказано на<ContextHelp help={{id:'sales-funnel.8e8e72e8'}}/></th><th className="fat-num">Доставка<ContextHelp help={{id:'sales-funnel.dcbcbc1d'}}/></th></tr></thead>
    <tbody>{shown.map(i=><tr key={i.id}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small>{i.code}{i.rating!==null?' · рейтинг карточки '+String(i.rating).replace('.',',')+' из 10':''}</small>
      {(i.flags.length>0||i.causes.length>0)&&<div className="fat-row">{i.flags.map(f=><Badge key={f} tone="warning">{FLAG[f].name}</Badge>)}{i.causes.length>0&&<Badge tone="error">Хуже прошлой недели</Badge>}</div>}</div></div></td>
-    <td className="fat-num" data-label="Открыли">{number(i.now.openCount)}<br/><Delta value={change(i.now.openCount,i.before.openCount)}/></td>
-    <td className="fat-num" data-label="В корзину">{pct(i.now.to_cart)}<br/><Trend now={i.now.to_cart} before={i.before.to_cart}/></td>
-    <td className="fat-num" data-label="Из корзины в заказ">{pct(i.now.to_order)}<br/><Trend now={i.now.to_order} before={i.before.to_order}/></td>
-    <td className="fat-num" data-label="Заказы">{number(i.now.orderCount)}</td><td className="fat-num" data-label="Заказано на">{money(i.now.orderSum)}</td><td className="fat-num" data-label="Доставка">{ready(i.now.ready_hours)}</td></tr>)}</tbody></table></div>
+    <td className="fat-num" data-label="Открыли">{number(i.now.openCount)}<br/><Delta value={change(i.now.openCount,i.before.openCount)}/><span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-funnel.75df1081'}}/></span></td>
+    <td className="fat-num" data-label="В корзину">{pct(i.now.to_cart)}<br/><Trend now={i.now.to_cart} before={i.before.to_cart}/><span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-funnel.f8b39dea'}}/></span></td>
+    <td className="fat-num" data-label="Из корзины в заказ">{pct(i.now.to_order)}<br/><Trend now={i.now.to_order} before={i.before.to_order}/><span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-funnel.a709c4ce'}}/></span></td>
+    <td className="fat-num" data-label="Заказы">{number(i.now.orderCount)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-funnel.22ac8458'}}/></span></td><td className="fat-num" data-label="Заказано на">{money(i.now.orderSum)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-funnel.8e8e72e8'}}/></span></td><td className="fat-num" data-label="Доставка">{ready(i.now.ready_hours)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-funnel.dcbcbc1d'}}/></span></td></tr>)}</tbody></table></div>
    :<p className="fat-muted fat-pad">Под этот отбор карточек нет.</p>}</section>
   <p className="fat-muted fat-footnote">Сравниваются две полные недели по данным выбранной площадки: открытия карточки, добавления в корзину и заказы. Срок доставки показывается при наличии у источника. «Хуже прошлой недели» — карточку открыли на 20 % реже или конверсия упала на пятую часть и больше.{d.unlinked>0?` Карточек без связи с товаром: ${d.unlinked} — их здесь нет.`:''}</p>
  </>;}

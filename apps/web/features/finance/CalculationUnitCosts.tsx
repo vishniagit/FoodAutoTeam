@@ -6,6 +6,7 @@ import {Button,ErrorState,Select,Skeleton} from '../../ui';
 import {GuardedForm} from '../../ui/FormGuard';
 import {calculationRoot,currency} from './calculations';
 import s from './CalculationCenter.module.css';
+import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
 
 type FileRow={line:number;code:string;name:string;status:string;cost:string|null;source_cost:string|null};
 type Sheet={name:string;header_line:number;columns:Record<string,string>;rows:FileRow[]};
@@ -42,7 +43,7 @@ export function CalculationUnitCosts({write}:{write:boolean}){
  const shown=items.filter(item=>filter==='all'||(filter==='apply'?applicable(item):!applicable(item)&&item.state!=='same'));
  const locked=save.isPending||!!attempt;
  function toggle(code:string){setSkipped(previous=>{const next=new Set(previous);if(next.has(code))next.delete(code);else next.add(code);return next})}
- return <section className={s.panel}><h2>Себестоимость из файла юнит-экономики</h2>
+ return <section className={s.panel}><HelpHeading as="h2" help={{id:'finance-calculation-unit-costs.5c3c4bc8'}}>Себестоимость из файла юнит-экономики</HelpHeading>
   <p className={s.muted}>Загрузите таблицу юнит-экономики или её исправленную копию: лист с колонками «Код SKU» и «Себестоимость». Перед сохранением видно, что изменится. Подтверждённая себестоимость сразу попадает в прибыль, карточку товара и расчёты. Прежние значения остаются в истории версий.</p>
   {!write?<p className={s.warning}>Загрузка доступна сотрудникам с правом изменения финансов.</p>:<>
   <div className={s.fieldGrid}><label>Файл XLSX или CSV<input type="file" accept=".xlsx,.csv" disabled={reading||locked} onChange={event=>{const input=event.target.files?.[0];if(input)void read(input)}}/></label>
@@ -63,11 +64,11 @@ export function CalculationUnitCosts({write}:{write:boolean}){
    {report.isPending?<Skeleton/>:report.error?<ErrorState error={report.error} retry={()=>void report.refetch()}/>:report.data&&<>
     <div className={s.grid}>{(['new','changed','same'] as State[]).map(state=><div className={s.metric} key={state}><span>{labels[state]}</span><strong>{report.data.summary[state]??0}</strong></div>)}<div className={s.metric}><span>Требуют внимания</span><strong className={items.some(item=>!applicable(item)&&item.state!=='same')?s.negative:undefined}>{items.filter(item=>!applicable(item)&&item.state!=='same').length}</strong></div></div>
     <div className={s.toolbar}><Select label="Показать" value={filter} onChange={event=>{setFilter(event.target.value as typeof filter);setVisible(15)}}><option value="apply">К применению</option><option value="attention">Требуют внимания</option><option value="all">Все строки файла</option></Select><p className={s.muted}>Показано {Math.min(visible,shown.length)} из {shown.length} · выбрано к сохранению {chosen.length}</p></div>
-    <div className={s.tableWrap} tabIndex={0} role="region" aria-label="Себестоимость из файла"><table className={s.table}><thead><tr><th>Товар</th><th>В файле</th><th>Сейчас</th><th>Статус</th></tr></thead><tbody>{shown.slice(0,visible).map(item=><tr key={item.line} data-ui="record-card">
-     <td data-label="Товар">{applicable(item)?<label className={s.check}><input type="checkbox" disabled={locked} checked={!skipped.has(item.code)} onChange={()=>toggle(item.code)} aria-label={'Сохранить себестоимость '+item.code}/>{item.sku_name??item.name}</label>:<>{item.sku_name??(item.name||'Без названия')}</>}<small>{item.code} · строка {item.line}{item.sku_status==='archived'?' · товар в архиве':''}</small></td>
-     <td data-label="В файле">{currency(item.cost)}</td>
-     <td data-label="Сейчас">{item.current?currency(item.current):'Не подтверждена'}{change(item)&&item.state==='changed'&&<small>{change(item)}</small>}</td>
-     <td data-label="Статус">{labels[item.state]}{item.state==='unmatched'&&<small>Сверьте код в каталоге или на вкладке «Документы и сверка»</small>}{item.state==='conflict'&&<small>Оставьте в файле одну цену для кода</small>}{item.later.map(later=><small key={later.effective_on}>С {day(later.effective_on)} действует {currency(later.cost)}: после этой даты останется она</small>)}</td>
+    <div className={s.tableWrap} tabIndex={0} role="region" aria-label="Себестоимость из файла"><table className={s.table}><thead><tr><th>Товар<ContextHelp help={{id:'finance-calculation-unit-costs.638867d5'}}/></th><th>В файле<ContextHelp help={{id:'finance-calculation-unit-costs.b5962758'}}/></th><th>Сейчас<ContextHelp help={{id:'finance-calculation-unit-costs.88be20fd'}}/></th><th>Статус<ContextHelp help={{id:'finance-calculation-unit-costs.f7f293b5'}}/></th></tr></thead><tbody>{shown.slice(0,visible).map(item=><tr key={item.line} data-ui="record-card">
+     <td data-label="Товар">{applicable(item)?<label className={s.check}><input type="checkbox" disabled={locked} checked={!skipped.has(item.code)} onChange={()=>toggle(item.code)} aria-label={'Сохранить себестоимость '+item.code}/>{item.sku_name??item.name}</label>:<>{item.sku_name??(item.name||'Без названия')}</>}<small>{item.code} · строка {item.line}{item.sku_status==='archived'?' · товар в архиве':''}</small><span className="fat-mobile-column-help"><ContextHelp help={{id:'finance-calculation-unit-costs.638867d5'}}/></span></td>
+     <td data-label="В файле">{currency(item.cost)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'finance-calculation-unit-costs.b5962758'}}/></span></td>
+     <td data-label="Сейчас">{item.current?currency(item.current):'Не подтверждена'}{change(item)&&item.state==='changed'&&<small>{change(item)}</small>}<span className="fat-mobile-column-help"><ContextHelp help={{id:'finance-calculation-unit-costs.88be20fd'}}/></span></td>
+     <td data-label="Статус">{labels[item.state]}{item.state==='unmatched'&&<small>Сверьте код в каталоге или на вкладке «Документы и сверка»</small>}{item.state==='conflict'&&<small>Оставьте в файле одну цену для кода</small>}{item.later.map(later=><small key={later.effective_on}>С {day(later.effective_on)} действует {currency(later.cost)}: после этой даты останется она</small>)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'finance-calculation-unit-costs.f7f293b5'}}/></span></td>
     </tr>)}</tbody></table></div>
     {shown.length>visible&&<Button type="button" variant="secondary" onClick={()=>setVisible(count=>count+15)}>Показать ещё 15</Button>}
     {!shown.length&&<p className={s.empty}>{filter==='apply'?'Нет новых или изменённых цен: себестоимость уже совпадает с файлом.':'Строк с таким статусом нет.'}</p>}

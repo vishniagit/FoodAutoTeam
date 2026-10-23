@@ -6,6 +6,7 @@ import {GuardedForm} from '../../ui/FormGuard';
 import {number} from '../../lib/format';
 import {Badge,Button,ErrorState,Skeleton} from '../../ui';
 import styles from './System.module.css';
+import {HelpHeading} from '../../ui/ContextHelp';
 type Bucket={upper_bound_ms:number|null;count:number};
 type Series={method:string;route_template:string;status_class:string;count:number;latency_mean_ms:number};
 type Metrics={since:string;no_data:boolean;recorded_requests:number;latency_mean_ms:number|null;latency_buckets:Bucket[];series:Series[]};
@@ -24,7 +25,7 @@ export function speed(m:Metrics){const slow=m.latency_buckets.filter(b=>b.upper_
  return {slow,server,slowest};}
 const when=(x:string)=>new Date(x.endsWith('Z')||x.includes('+')?x:x+'Z').toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 export function Speed(){const query=useQuery({queryKey:['request-metrics'],queryFn:()=>api<Metrics>('/request-metrics')});
- return <section data-ui="panel" className={styles.panel}><h2>Скорость ответов</h2>
+ return <section data-ui="panel" className={styles.panel} data-help-anchor><HelpHeading as="h2" help={{id:'settings-system-extras.a2cd1f72'}}>Скорость ответов</HelpHeading>
   {query.isPending?<Skeleton/>:query.error||!query.data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:query.data.no_data?<p className="fat-muted">С последнего перезапуска запросов ещё не было.</p>:(()=>{const m=query.data,s=speed(m);
    return <><p>С {when(m.since)} обработано {number(m.recorded_requests)} запросов, в среднем за {ms(m.latency_mean_ms??0)}. {s.slow?`Дольше секунды — ${number(s.slow)}.`:'Дольше секунды не было ни одного.'}</p>
     {s.server>0?<p><Badge tone="error">Сбои сервера: {number(s.server)}</Badge> Это ошибки на нашей стороне — их стоит разобрать по журналу сервера.</p>:<p className="fat-muted">Сбоев на сервере не было.</p>}
@@ -37,7 +38,7 @@ export function Cleanup({write}:{write:boolean}){const client=useQueryClient();c
  const look=useMutation({mutationFn:()=>api<Plan>('/retention/preview','POST'),onSuccess:p=>{setPlan(p);setDone(null);setKey(crypto.randomUUID());}});
  const run=useMutation({mutationFn:()=>api<{deleted_count:number}>('/retention/plans/'+plan!.id+'/execute','POST',{version:plan!.version,policy_version:plan!.policy_version,idempotency_key:key}),
   onSuccess:r=>{setDone(r.deleted_count);setPlan(null);void client.invalidateQueries({queryKey:['retention']});void client.invalidateQueries({queryKey:['queue-health']});}});
- return <section data-ui="panel" className={styles.panel}><h2>Служебная история</h2>{query.error&&query.data&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
+ return <section data-ui="panel" className={styles.panel} data-help-anchor><HelpHeading as="h2" help={{id:'settings-system-extras.0cccf20f'}}>Служебная история</HelpHeading>{query.error&&query.data&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   {query.isPending?<Skeleton/>:!query.data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:(()=>{const p=query.data.policy;
    return <><p>Фоновая обработка записывает каждый свой цикл. Записи старше {p.days} дн. можно удалить — на работу системы это не влияет, журнал действий сотрудников не затрагивается.</p>
     {!p.enabled&&<p className="fat-muted">Удаление выключено — включите его в настройках ниже.</p>}

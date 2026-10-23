@@ -8,6 +8,7 @@ import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
 import moduleStyles from './FinanceModules.module.css';
+import {HelpHeading} from '../../ui/ContextHelp';
 type Basis={receipt_id:string;receipt_version:number;lot:string;order_version:number;sku_name:string;received:number;unit_purchase_cost:string;existing_cost_id:string|null};
 type Method='quantity'|'purchase_value'|'manual_weight';
 type Charge={charge_id:string;kind:'freight'|'duty'|'tax'|'certification';method:Method;amount:string;source_ref:string};
@@ -89,9 +90,9 @@ export function LotSplit({lots,done}:{lots:Basis[];done:()=>void}){const today=n
   <Button type="submit" disabled={!ready||count.isPending||save.isPending}>{count.isPending?'Расчёт…':save.isPending?'Сохранение…':save.error?'Повторить сохранение':preview?'Сохранить расчёт':'Рассчитать доли'}</Button></GuardedForm>;}
 /** Shared bills recorded earlier. */
 export function SplitHistory({write=false,done=()=>{}}:{write?:boolean;done?:()=>void}={}){const [selected,setSelected]=useState<string|null>(null);const q=useQuery({queryKey:['lot-allocations'],queryFn:()=>api<{items:Saved[]}>('/lot-allocations?limit=10')});
- if(q.error&&!q.data)return <section className={moduleStyles.panel}><h2>Общие счета</h2><ErrorState error={q.error} retry={()=>{void q.refetch()}}/></section>;
+ if(q.error&&!q.data)return <section className={moduleStyles.panel} data-help-anchor><HelpHeading as="h2" help={{id:'finance-lot-split.62cce3af'}}>Общие счета</HelpHeading><ErrorState error={q.error} retry={()=>{void q.refetch()}}/></section>;
  if(!q.data?.items.length)return null;
- return <section className={moduleStyles.panel} data-ui="panel"><h2>Общие счета</h2><p className={moduleStyles.muted}>Последние 10 распределений. Откройте счёт, чтобы проверить доли или продолжить перенос в черновики.</p><ul className={moduleStyles.breakdown}>{q.data.items.map(item=><li key={item.id}><span>{new Date(item.effective_on+'T12:00:00').toLocaleDateString('ru-RU')} · {rub(item.totals.additional_cost)}<small>Партий: {item.receipt_count} · статей: {item.charge_count}</small></span><Button size="small" variant="secondary" onClick={()=>setSelected(item.id)}>Открыть счёт</Button></li>)}</ul><Dialog open={!!selected} onOpenChange={open=>{if(!open)setSelected(null)}} title="Распределение общего счёта">{selected&&<SavedSplit identity={selected} write={write} done={done}/>}</Dialog></section>;}
+ return <section className={moduleStyles.panel} data-ui="panel" data-help-anchor><HelpHeading as="h2" help={{id:'finance-lot-split.62cce3af'}}>Общие счета</HelpHeading><p className={moduleStyles.muted}>Последние 10 распределений. Откройте счёт, чтобы проверить доли или продолжить перенос в черновики.</p><ul className={moduleStyles.breakdown}>{q.data.items.map(item=><li key={item.id}><span>{new Date(item.effective_on+'T12:00:00').toLocaleDateString('ru-RU')} · {rub(item.totals.additional_cost)}<small>Партий: {item.receipt_count} · статей: {item.charge_count}</small></span><Button size="small" variant="secondary" onClick={()=>setSelected(item.id)}>Открыть счёт</Button></li>)}</ul><Dialog open={!!selected} onOpenChange={open=>{if(!open)setSelected(null)}} title="Распределение общего счёта">{selected&&<SavedSplit identity={selected} write={write} done={done}/>}</Dialog></section>;}
 function SavedSplit({identity,write,done}:{identity:string;write:boolean;done:()=>void}){
  const [outcome,setOutcome]=useState<Transfer|null>(null);const transferAbort=useRef<AbortController|null>(null),transferLock=useRef(false);
  useEffect(()=>()=>transferAbort.current?.abort(),[]);

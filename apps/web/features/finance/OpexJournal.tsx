@@ -6,8 +6,11 @@ import {ActionMenu,Button,DateInput,EmptyState,ErrorState,KpiRow,Skeleton} from 
 import {GuardedDialog,GuardedForm} from '../../ui/FormGuard';
 import {usePeriod} from '../../ui/PeriodPicker';
 import {useSession} from '../workspace/AppShell';
+import {opexMetricHelp} from './contextHelp';
 import {opexAmount,opexMoney,type OpexEntry,type OpexReport} from './opex';
 import s from './OpexJournal.module.css';
+import {HelpHeading} from '../../ui/ContextHelp';
+import {responseHelpContext} from '../../lib/contextHelp';
 type Props={createOpen:boolean;onAdd:()=>void;onCreateClose:()=>void};
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'});
 const day=(value:string)=>new Date(value+'T12:00:00+03:00').toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'short',year:'numeric'});
@@ -24,9 +27,9 @@ function Journal({period,createOpen,onAdd,onCreateClose}:Props&{period:string}){
   {notice&&<p role="status" className={s.notice}>{notice}</p>}
   {query.isPending?<Skeleton/>:!data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:<>
    {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
-   {data.count>0&&<><KpiRow label="Операционные расходы" items={[{label:'Расходы за период',value:opexMoney(data.total),note:day(data.since)+' — '+day(data.until)},{label:'В среднем за месяц',value:opexMoney(data.monthly_average),note:'Календарных месяцев: '+data.months+' · включая неполные'}]}/>
-    <section className={s.panel} aria-label="Расходы по статьям"><h2>По статьям</h2><dl className={s.categories}>{data.categories.map(item=><div key={item.category}><dt>{item.category}</dt><dd>{opexMoney(item.amount)}</dd></div>)}</dl></section></>}
-   <section aria-label="Журнал операционных расходов"><div className={s.heading}><h2>Записи расходов</h2><Button variant="ghost" disabled={query.isFetching} onClick={()=>void query.refetch()}>Обновить</Button></div>
+   {data.count>0&&<><KpiRow label="Операционные расходы" items={[{label:'Расходы за период',help:opexMetricHelp(data,'total'),value:opexMoney(data.total),note:day(data.since)+' — '+day(data.until)},{label:'В среднем за месяц',help:opexMetricHelp(data,'monthly_average'),value:opexMoney(data.monthly_average),note:'Календарных месяцев: '+data.months+' · включая неполные'}]} help={{id:'finance-opex-journal.block',context:responseHelpContext(data)}}/>
+    <section className={s.panel} aria-label="Расходы по статьям" data-help-anchor><HelpHeading as="h2" help={{id:'finance-opex-journal.8141517e'}}>По статьям</HelpHeading><dl className={s.categories}>{data.categories.map(item=><div key={item.category}><dt>{item.category}</dt><dd>{opexMoney(item.amount)}</dd></div>)}</dl></section></>}
+   <section aria-label="Журнал операционных расходов" data-help-anchor><div className={s.heading}><HelpHeading as="h2" help={{id:'finance-opex-journal.4f5d60fa'}}>Записи расходов</HelpHeading><Button variant="ghost" disabled={query.isFetching} onClick={()=>void query.refetch()}>Обновить</Button></div>
     {data.items.length?<><p className={s.muted}>Показано {offset+1}–{offset+data.items.length} из {data.count}</p><ul className={s.entries}>{data.items.map(entry=><li key={entry.id}><article className={s.entry}><div><h3>{entry.category}</h3><time dateTime={entry.day}>{day(entry.day)}</time>{entry.note&&<p>{entry.note}</p>}</div><strong className={s.amount}>{opexMoney(entry.amount)}</strong>{write&&<ActionMenu label="Действия" ariaLabel={'Действия с расходом: '+entry.category} items={[{key:'edit',label:'Изменить',onSelect:()=>setSelected(entry)},{key:'delete',label:'Удалить',onSelect:()=>setRemoving(entry)}]}/>}</article></li>)}</ul></>:data.count?<EmptyState title="На этой странице записей нет" description="Вернитесь к началу списка или обновите записи." action={<Button variant="secondary" onClick={()=>setOffset(0)}>К началу списка</Button>}/>:<EmptyState title="Операционных расходов пока нет" description="Внесите аренду, зарплату, бухгалтерию или сервисы за выбранный период." action={write?<Button variant="secondary" onClick={onAdd}>Добавить расход</Button>:undefined}/>}
     {(offset>0||data.pagination.has_more)&&<nav className={s.pager} aria-label="Страницы расходов"><Button variant="secondary" disabled={!offset||query.isFetching} onClick={()=>setOffset(value=>Math.max(0,value-100))}>Назад</Button><span>Страница {Math.floor(offset/100)+1}</span><Button variant="secondary" disabled={!data.pagination.has_more||query.isFetching} onClick={()=>setOffset(value=>value+100)}>Далее</Button></nav>}
    </section>

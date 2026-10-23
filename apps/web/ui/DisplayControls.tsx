@@ -1,6 +1,8 @@
 'use client';
 import {Children,useId,useMemo,useState,useSyncExternalStore,type ReactNode} from 'react';
 import {ChevronDown,SlidersHorizontal} from 'lucide-react';
+import {ContextHelp} from './ContextHelp';
+import type {HelpReference} from '../lib/contextHelp';
 
 type Preferences=Record<string,boolean>;
 const OPEN={open:true};
@@ -45,10 +47,10 @@ export function DisplayOptions({options,values,onChange,onReset}:{options:{key:s
  </details>;
 }
 
-export function CollapsiblePanel({title,children,storageKey,count,action,className=''}:{title:string;children:ReactNode;storageKey:string;count?:number;action?:ReactNode;className?:string}){
+export function CollapsiblePanel({title,children,storageKey,count,action,className='',help}:{title:string;children:ReactNode;storageKey:string;count?:number;action?:ReactNode;className?:string;help?:HelpReference}){
  const id=useId(),{values,setOption}=useDisplayPreferences(storageKey,OPEN);
  return <section className={`fat-panel fat-collapsible ${className}`}>
-  <div className="fat-collapsible-head"><h2><button className="fat-disclosure-toggle" type="button" aria-expanded={values.open} aria-controls={id} onClick={()=>setOption('open',!values.open)}><ChevronDown size={18} aria-hidden="true"/><span>{title}</span>{' '}{count!==undefined&&<span className="fat-badge fat-neutral">{count}</span>}</button></h2>{action}</div>
+  <div className="fat-collapsible-head"><h2><button className="fat-disclosure-toggle" type="button" aria-expanded={values.open} aria-controls={id} onClick={()=>setOption('open',!values.open)}><ChevronDown size={18} aria-hidden="true"/><span>{title}</span>{' '}{count!==undefined&&<span className="fat-badge fat-neutral">{count}</span>}</button>{help&&<ContextHelp help={help}/>}</h2>{action}</div>
   <div id={id} hidden={!values.open} className="fat-collapsible-body">{children}</div>
  </section>;
 }
@@ -58,7 +60,7 @@ export function ExpandableList({children,limit=5,className='fat-list'}:{children
  return <><ul id={id} className={className}>{expanded?items:items.slice(0,limit)}</ul>{items.length>limit&&<button type="button" className="fat-button fat-button-secondary fat-list-toggle" aria-expanded={expanded} aria-controls={id} onClick={()=>setExpanded(value=>!value)}>{expanded?'Свернуть список':`Показать ещё ${items.length-limit}`}<ChevronDown size={16} aria-hidden="true"/></button>}</>;
 }
 
-export function InlineDisclosure({title,children,storageKey,count,defaultOpen=false}:{title:string;children:ReactNode;storageKey:string;count?:number;defaultOpen?:boolean}){
+export function InlineDisclosure({title,children,storageKey,count,defaultOpen=false,help}:{title:string;children:ReactNode;storageKey:string;count?:number;defaultOpen?:boolean;help?:HelpReference}){
  const id=useId(),{values,setOption}=useDisplayPreferences(storageKey,defaultOpen?OPEN:CLOSED);
- return <div className="fat-inner-disclosure"><h3><button className="fat-disclosure-toggle" type="button" aria-expanded={values.open} aria-controls={id} onClick={()=>setOption('open',!values.open)}><ChevronDown size={16} aria-hidden="true"/><span>{title}</span>{' '}{count!==undefined&&<span className="fat-badge fat-neutral">{count}</span>}</button></h3><div className="fat-inner-body" id={id} hidden={!values.open}>{children}</div></div>;
+ return <div className="fat-inner-disclosure"><h3><button className="fat-disclosure-toggle" type="button" aria-expanded={values.open} aria-controls={id} onClick={()=>setOption('open',!values.open)}><ChevronDown size={16} aria-hidden="true"/><span>{title}</span>{' '}{count!==undefined&&<span className="fat-badge fat-neutral">{count}</span>}</button>{help&&<ContextHelp help={help}/>}</h3><div className="fat-inner-body" id={id} hidden={!values.open}>{children}</div></div>;
 }

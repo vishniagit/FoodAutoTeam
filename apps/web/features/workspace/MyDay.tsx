@@ -9,6 +9,7 @@ import {useSession} from './AppShell';
 import {TodayMetrics} from './TodayMetrics';
 import {NearestTasks,type DayTask} from './DayTasks';
 import styles from './MyDay.module.css';
+import {HelpHeading} from '../../ui/ContextHelp';
 export type Day={team_setup?:{eligible_people:number;unassigned:number;has_profile:boolean};approvals:{id:string;title:string}[];tasks:DayTask[];signals:DayTask[];decisions:DayTask[];generated_at:string;kpis:{label:string;value:string;href:string;format?:string;complete?:boolean}[];integrations:{id:string;provider:string;kind:string;status:string;last_success_at:string|null}[]};
 type Attention={total:number;kinds:{key:string;count:number}[]};
 type Queue={items:DayTask[];total:number};
@@ -39,7 +40,7 @@ export function MyDay(){
  return <div className={styles.workspace}>
   <PageHeader title={'Сегодня, '+date} subtitle={greeting+'! Вот что требует вашего внимания.'}/>
   {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
-  <section className={styles.decisions} aria-labelledby="today-decisions" data-ui="today-decisions"><div className={styles.sectionHead}><h2 id="today-decisions">Нужно решить</h2><Link className="fat-link" href="/operations">Все сигналы · {number(day.signals.length)}{day.tasks.length===100?'+':''}</Link></div>
+  <section className={styles.decisions} aria-labelledby="today-decisions" data-ui="today-decisions" data-help-anchor><div className={styles.sectionHead}><HelpHeading as="h2" help={{id:'workspace-my-day.7d5aef44'}} id="today-decisions">Нужно решить</HelpHeading><Link className="fat-link" href="/operations">Все сигналы · {number(day.signals.length)}{day.tasks.length===100?'+':''}</Link></div>
    {cards.length?<div className={styles.cards}>{cards.map(card=><article className={styles.card} data-tone={card.tone} key={card.key}><card.icon size={20} aria-hidden="true"/><div className={styles.cardText}><h3 title={card.title}>{card.title}</h3><p>{card.note}</p></div><span className={styles.mobileCount} aria-hidden="true">{number(card.count)}</span><Link className="fat-button fat-button-secondary" href={card.href}>{card.action}</Link></article>)}</div>:<p className={styles.calm}><CheckCheck size={20} aria-hidden="true"/>Срочных решений нет. Можно заняться запланированными задачами.</p>}
    {attention.error&&<p className={styles.note}>Не удалось проверить заполнение товаров. <button className="fat-link-button" onClick={()=>void attention.refetch()}>Повторить</button></p>}
   </section>

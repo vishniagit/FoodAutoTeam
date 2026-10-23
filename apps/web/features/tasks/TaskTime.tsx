@@ -7,6 +7,7 @@ import {api} from '../../lib/api';
 import {Button,ErrorState,Skeleton,DateInput} from '../../ui';
 import styles from './Tasks.module.css';
 import own from './TaskTime.module.css';
+import {HelpHeading} from '../../ui/ContextHelp';
 type Entry={id:string;version:number;worked_on:string;minutes:number;note:string;who:string;mine:boolean;final:boolean;can_void:boolean};
 type Time={items:Entry[];total:number;final:boolean;scope:'all'|'own';today:string;from:string;can_add:boolean;task_version:number;task_done:boolean};
 /** Minutes in words: 75 → «1 ч 15 мин». */
@@ -19,10 +20,10 @@ const day=(x:string)=>new Date(x+'T12:00:00').toLocaleDateString('ru-RU',{day:'n
 export function TaskTime({id}:{id:string}){const client=useQueryClient();const [open,setOpen]=useState<Time|null>(null);const [drop,setDrop]=useState<Entry|null>(null);
  const query=useQuery({queryKey:['task-time',id],queryFn:()=>api<Time>('/v2/tasks/'+id+'/time')});
  const done=()=>{setOpen(null);setDrop(null);void client.invalidateQueries({queryKey:['task-time',id]});void client.invalidateQueries({queryKey:['team-time']});};
- if(query.isPending)return <section className="fat-panel"><h2>Время</h2><Skeleton/></section>;
- if(!query.data)return <section className="fat-panel"><h2>Время</h2><ErrorState error={query.error} retry={()=>void query.refetch()}/></section>;
+ if(query.isPending)return <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'tasks-task-time.c80d7e81'}}>Время</HelpHeading><Skeleton/></section>;
+ if(!query.data)return <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'tasks-task-time.c80d7e81'}}>Время</HelpHeading><ErrorState error={query.error} retry={()=>void query.refetch()}/></section>;
  const d=query.data;
- return <section className="fat-panel"><h2>Время</h2>{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
+ return <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'tasks-task-time.c80d7e81'}}>Время</HelpHeading>{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   {d.items.length?<p>{d.scope==='own'?'Вы потратили':'Потрачено'} <b>{hm(d.total)}</b>{d.final?' — это всё время по задаче':''}.</p>
    :<p className="fat-muted">{d.scope==='own'?'Вы ещё не записали время по этой задаче.':'Время по задаче ещё не записано.'} Запись помогает увидеть, на что уходят часы команды.</p>}
   {d.items.length>0&&<ul className="fat-list">{d.items.map(e=><li key={e.id}><span>{hm(e.minutes)} · {e.note}</span>

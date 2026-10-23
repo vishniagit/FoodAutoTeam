@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
 import {date,roleNames,User} from '../lib/types';
 import {Select} from '../ui';
+import {HelpHeading} from '../ui/ContextHelp';
 
 type Settings={version:number;enabled:boolean;kinds:string[];timezone:'Europe/Moscow'|'UTC';quiet_start:number|null;quiet_end:number|null};
 type Counts={unresolved:number;unread:number};
@@ -27,7 +28,7 @@ function NotificationSettingsWorkspaceSession({onRead,navigate,days,setDays}:{us
         <section className="panel"><small>Не прочитаны ролью</small><strong>{report.summary.unread}</strong></section>
         <section className="panel"><small>Выделены в сводке</small><strong>{report.summary.highlighted_unread}</strong></section>
       </div>
-      <div className="notification-preference-grid"><section className="panel"><div className="panel-heading"><h2>Мои настройки</h2><span className="tag gray">Версия {draft.version}</span></div>
+      <div className="notification-preference-grid"><section className="panel" data-help-anchor><div className="panel-heading"><HelpHeading as="h2" help={{id:'notification-settings-workspace.b3b20a8a'}}>Мои настройки</HelpHeading><span className="tag gray">Версия {draft.version}</span></div>
         <form className="notification-preference-form" onSubmit={e=>{e.preventDefault();save();}}>
           <label className="notification-checkbox"><input type="checkbox" checked={draft.enabled} onChange={e=>setDraft({...draft,enabled:e.target.checked})}/>Выделять обычные уведомления</label>
           <fieldset><legend>Категории для выделения</legend>{Object.entries(names).map(([kind,label])=><label className="notification-checkbox" key={kind}><input type="checkbox" checked={draft.kinds.includes(kind)} onChange={e=>setDraft({...draft,kinds:e.target.checked?[...draft.kinds,kind]:draft.kinds.filter(k=>k!==kind)})}/>{label}</label>)}</fieldset>
@@ -37,14 +38,14 @@ function NotificationSettingsWorkspaceSession({onRead,navigate,days,setDays}:{us
           <p className="panel-note">Укажите обе границы. Интервал может переходить через полночь; конец не входит в него.</p>
           <button className="fat-button fat-button-primary primary" disabled={busy}>{busy?'Сохранение…':'Сохранить настройки'}</button>
         </form></section>
-        <section className="panel"><div className="panel-heading"><h2>Категории и роли</h2><span className={'tag '+(report.quiet_now?'gray':'green')}>{report.quiet_now?'Тихое время':'Обычное выделение'}</span></div>
+        <section className="panel" data-help-anchor><div className="panel-heading"><HelpHeading as="h2" help={{id:'notification-settings-workspace.3bb1885b'}}>Категории и роли</HelpHeading><span className={'tag '+(report.quiet_now?'gray':'green')}>{report.quiet_now?'Тихое время':'Обычное выделение'}</span></div>
           <div className="notification-counts">{report.by_kind.map(group=><div key={group.kind}><span>{names[group.kind]||group.kind}</span><strong>{group.unread} / {group.unresolved}</strong></div>)}</div>
           <p className="panel-note">Не прочитаны / нерешённые</p>
           <div className="notification-counts">{report.by_role.map(group=><div key={group.role}><span>{roleNames[group.role]||group.role}</span><strong>{group.unread} / {group.unresolved}</strong></div>)}</div>
           <Select label="Недавние события за" value={days} onChange={e=>setDays(Number(e.target.value))}><option value={7}>7 дней</option><option value={30}>30 дней</option><option value={90}>90 дней</option></Select>
           <p>{report.recent_count} уведомлений за выбранный период</p><small>Старые нерешённые уведомления остаются в сводке независимо от периода.</small>
         </section></div>
-      <section className="panel"><div className="panel-heading"><h2>Нерешённые уведомления</h2><small>Сводка на {date(report.as_of)}</small></div>
+      <section className="panel" data-help-anchor><div className="panel-heading"><HelpHeading as="h2" help={{id:'notification-settings-workspace.d5481815'}}>Нерешённые уведомления</HelpHeading><small>Сводка на {date(report.as_of)}</small></div>
         <div className="notification-digest-list">{report.rows.map(row=><article key={row.id} className={row.highlighted?'highlighted':''}><div><strong>{row.title}</strong>{row.event_count>1&&<span className="tag gray">×{row.event_count}</span>}<small>{roleNames[row.role]||row.role} · {names[row.kind]||row.kind} · {date(row.created_at)}</small><span className={'tag '+(row.mandatory?'orange':'gray')}>{row.mandatory?'Обязательное':row.highlighted?'Выделено':'Без выделения'}</span>{row.read_at&&<span className="tag gray">Прочитано ролью</span>}</div><div className="notification-actions">{navigate&&<button className="fat-button fat-button-secondary" onClick={()=>navigate(row.kind.startsWith('approval.')?'approvals':'tasks')}>Открыть</button>}{!row.read_at&&<button className="fat-button fat-button-secondary" disabled={busy} onClick={()=>read(row.id)}>Прочитано</button>}</div></article>)}{!report.rows.length&&<div className="empty">Нет нерешённых уведомлений</div>}</div>
         {report.truncated&&<p className="panel-note">Показаны последние 100 нерешённых уведомлений. Счётчики учитывают все доступные записи.</p>}
       </section>

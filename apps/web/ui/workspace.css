@@ -845,3 +845,8 @@ body {background:var(--ds-canvas);color:var(--ds-text);font-family:var(--font-wo
 .fat .fat-upload {display:grid;gap:6px;justify-items:start;}
 .fat .fat-upload>.fat-button {cursor:pointer;}
 .fat .fat-upload:focus-within>.fat-button {outline:3px solid var(--ds-brand);outline-offset:3px;}
+
+/* Context help is a sibling of every primary card link. */
+.fat-menu-card-link{color:inherit;text-decoration:none}.fat-menu-card-link::after{content:'';position:absolute;inset:0;border-radius:inherit}.fat-menu-card-link:focus-visible::after{outline:2px solid var(--ds-brand);outline-offset:2px}.fat-menu-help{position:absolute;top:8px;right:8px;z-index:1}.fat-menu-tile:has(.fat-menu-help) .fat-menu-tile-head{padding-right:24px}
+.fat-mobile-column-help{display:none}
+@media(max-width:700px){.fat-mobile-column-help{display:inline-flex;align-self:start}}

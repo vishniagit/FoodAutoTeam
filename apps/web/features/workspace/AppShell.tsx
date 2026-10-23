@@ -23,6 +23,7 @@ import {WorkspaceSidebar} from './WorkspaceSidebar';
 import {primaryNavigationActive,workspaceNavigation} from '../../lib/workspaceNavigation';
 import {WorkspaceNavigationProvider} from '../../ui/WorkspaceNavigationContext';
 import {PageTools,PageOptions} from '../../ui/PageTools';
+import {pageHelp} from '../../lib/contextHelp';
 import {getPageGuide} from '../../lib/pageGuides';
 import {notificationHref} from '../../lib/notificationHref';
 const VIEW_DEFAULTS={compact:true};
@@ -64,7 +65,7 @@ function WorkspaceShell({user,logout,children}:{user:User;logout:()=>Promise<voi
    <nav aria-label="Действия">{user.permissions.includes('tasks.write')&&<Button className={styles.create} aria-label="Создать" title="Создать задачу" onClick={()=>setQuick(true)}><Plus size={17} aria-hidden="true"/><span>Создать</span></Button>}{user.permissions.includes('notifications.read')&&<Button variant="secondary" aria-label="Уведомления" onClick={()=>setNotifications(true)}><Bell size={18} aria-hidden="true"/></Button>}<span className="fat-profile" title={user.roles.map(r=>user.role_names[r]).join(', ')}>{user.role_names[user.roles[0]]}</span></nav>
   </header><main id="fat-main" className="fat-content" tabIndex={-1}>
    {permitted&&<PageTools path={pageHref} permissions={user.permissions}/>}
-   {permitted?<WorkspaceNavigationProvider pageTitle={tool||routes.some(item=>item.href===path)?getPageGuide(pageHref).title:undefined} pageActions={<PageOptions path={pageHref} compact={view.values.compact} onCompact={value=>view.setOption('compact',value)}/>} pageMenu={extras=><PageOptions path={pageHref} compact={view.values.compact} onCompact={value=>view.setOption('compact',value)}>{extras}</PageOptions>} pageTabs={<WorkspaceTabs permissions={user.permissions} roles={user.roles}/>} >{children}</WorkspaceNavigationProvider>:<ErrorState error={Object.assign(new Error('Для этого раздела нужны дополнительные права'),{status:403})}/>}
+   {permitted?<WorkspaceNavigationProvider pageHelp={pageHelp(pageHref)} pageTitle={tool||routes.some(item=>item.href===path)?getPageGuide(pageHref).title:undefined} pageActions={<PageOptions path={pageHref} compact={view.values.compact} onCompact={value=>view.setOption('compact',value)}/>} pageMenu={extras=><PageOptions path={pageHref} compact={view.values.compact} onCompact={value=>view.setOption('compact',value)}>{extras}</PageOptions>} pageTabs={<WorkspaceTabs permissions={user.permissions} roles={user.roles}/>} >{children}</WorkspaceNavigationProvider>:<ErrorState error={Object.assign(new Error('Для этого раздела нужны дополнительные права'),{status:403})}/>}
   </main></div>
   <nav className="fat-mobile" aria-label="Мобильная навигация">{nav({href:'/',label:'Главная'})}{user.permissions.includes('catalog.read')&&nav({href:'/products',label:'Товары'})}{user.permissions.includes('tasks.read')&&<>{nav({href:'/tasks?scope=mine',label:'Мои задачи'})}{nav({href:'/tasks/calendar',label:'Календарь'})}</>}<button className="fat-nav-button" aria-current={activeRoot&&!['/','/products'].includes(activeRoot)&&!(path==='/tasks'&&params.get('scope')==='mine')&&path!=='/tasks/calendar'?'page':undefined} onClick={()=>setMore(true)}><Menu size={19} aria-hidden="true"/><span>Ещё</span></button></nav>
   <QuickTaskCreate open={quick} onOpenChange={setQuick}/><CommandPalette open={search} onOpenChange={setSearch}/>

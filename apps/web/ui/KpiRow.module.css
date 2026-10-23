@@ -6,3 +6,4 @@
 @container(max-width:650px){.row.row:has(>:last-child:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:420px){.tile{--ui-metric:var(--font-20)}}
 .tile strong{min-width:0;overflow-wrap:anywhere}
+.withHelp{position:relative}.withHelp :global(.fat-kpi-head){padding-right:28px}.cardLink{color:inherit;text-decoration:none}.cardLink::after{content:'';position:absolute;inset:0;border-radius:inherit}.cardLink:focus-visible{outline:2px solid var(--ds-brand);outline-offset:4px}.help{position:absolute;top:8px;right:8px;z-index:1}

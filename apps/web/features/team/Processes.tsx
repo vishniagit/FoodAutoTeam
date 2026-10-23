@@ -6,6 +6,7 @@ import {api} from '../../lib/api';
 import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {Badge,Button,EntityHeader,ErrorState,Skeleton,EmptyState,Select,DateInput} from '../../ui';
 import styles from './Processes.module.css';
+import {HelpHeading} from '../../ui/ContextHelp';
 type Step={key:string;title:string;role:string;days:number;note:string;checklist:string[];doc?:string};
 type RunStep={key:string;title:string;role:string;role_name:string;due_on:string;task_id:string|null;status:string;status_name:string;late:boolean};
 type Run={id:string;version:number;title:string;started_on:string;state:'running'|'done'|'cancelled';done:number;total:number;current:number|null;late:boolean;steps:RunStep[]};
@@ -44,10 +45,10 @@ export function Processes(){const client=useQueryClient();const [edit,setEdit]=u
  const d=query.data,running=d.items.flatMap(p=>p.running.map(r=>({run:r,process:p})));
  const ask=(r:Run)=>{if(window.confirm(`Остановить «${r.title}»? Невыполненные задачи этого запуска будут отменены.`))stop.mutate(r);};
  return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
-  {running.length>0&&<section className={styles.block} aria-labelledby="runs-title"><h2 id="runs-title">Идут сейчас · {running.length}</h2>
+  {running.length>0&&<section className={styles.block} aria-labelledby="runs-title" data-help-anchor><HelpHeading as="h2" help={{id:'team-processes.0a0b830a'}} id="runs-title">Идут сейчас · {running.length}</HelpHeading>
    <ul className={styles.runs}>{running.map(({run,process})=><RunRow key={run.id} run={run} process={process.title} stop={process.can_launch?()=>ask(run):undefined}/>)}</ul>
    {stop.error&&<ErrorState error={stop.error}/>}</section>}
-  {d.items.length?<section className={styles.block} aria-labelledby="processes-title"><h2 id="processes-title">Процессы · {d.items.length}</h2>
+  {d.items.length?<section className={styles.block} aria-labelledby="processes-title" data-help-anchor><HelpHeading as="h2" help={{id:'team-processes.ae8d8352'}} id="processes-title">Процессы · {d.items.length}</HelpHeading>
    <ul className={styles.processes}>{d.items.map(p=><li key={p.id} className={styles.process} data-active={p.active}>
     <div className={styles.head}><h3>{p.title}</h3>{!p.active&&<Badge tone="neutral">Выключен</Badge>}</div>
     {p.purpose&&<p className={styles.purpose}>{p.purpose}</p>}

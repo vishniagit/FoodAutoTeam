@@ -1,0 +1,3827 @@
+{
+  "pages": [
+    {
+      "href": "/",
+      "permission": "tasks.read",
+      "knowledge": {
+        "code": "guide-tasks",
+        "section": "home"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/tasks",
+      "permission": "tasks.read",
+      "knowledge": {
+        "code": "guide-tasks",
+        "section": "tasks"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/tasks?scope=mine",
+      "permission": "tasks.read",
+      "knowledge": {
+        "code": "guide-tasks",
+        "section": "tasks"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/tasks?scope=team",
+      "permission": "tasks.read",
+      "knowledge": {
+        "code": "guide-tasks",
+        "section": "tasks"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/tasks/calendar",
+      "permission": "tasks.read",
+      "knowledge": {
+        "code": "guide-tasks",
+        "section": "calendar"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products",
+      "permission": "catalog.read",
+      "knowledge": {
+        "code": "guide-products",
+        "section": "catalog"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/new",
+      "permission": "ideas.read",
+      "knowledge": {
+        "code": "guide-new-products",
+        "section": "pipeline"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/content",
+      "anyPermissions": [
+        "content.read",
+        "design.read"
+      ],
+      "knowledge": {
+        "code": "guide-content",
+        "section": "purpose"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales",
+      "permission": "marketplace_reports.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "summary"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/supply",
+      "permission": "procurement.read",
+      "knowledge": {
+        "code": "guide-supply",
+        "section": "planning"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "overview"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/team",
+      "permission": "team.read",
+      "knowledge": {
+        "code": "guide-team",
+        "section": "workload"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/settings",
+      "permission": "integrations.read",
+      "knowledge": {
+        "code": "guide-settings",
+        "section": "purpose"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/design",
+      "permission": "design.read",
+      "knowledge": {
+        "code": "guide-content",
+        "section": "packaging"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/cards",
+      "permission": "design.read",
+      "knowledge": {
+        "code": "guide-content",
+        "section": "cards-ai"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/editor",
+      "permission": "design.read",
+      "knowledge": {
+        "code": "guide-content",
+        "section": "editor"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/settings/tools",
+      "knowledge": {
+        "code": "guide-settings",
+        "section": "tools"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/designer",
+      "permission": "design.read",
+      "knowledge": {
+        "code": "guide-content",
+        "section": "designer"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/ideas",
+      "permission": "ideas.read",
+      "knowledge": {
+        "code": "guide-new-products",
+        "section": "ideas"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/discovery",
+      "permission": "ideas.read",
+      "knowledge": {
+        "code": "guide-new-products",
+        "section": "discovery"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/operations",
+      "permission": "tasks.read",
+      "knowledge": {
+        "code": "guide-tasks",
+        "section": "control"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/operations/autopilot",
+      "permission": "autopilot.read",
+      "knowledge": {
+        "code": "guide-tasks",
+        "section": "autopilot"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/b2b",
+      "permission": "crm.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "b2b"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/development",
+      "permission": "development.read",
+      "knowledge": {
+        "code": "guide-new-products",
+        "section": "development"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/samples",
+      "permission": "samples.read",
+      "knowledge": {
+        "code": "guide-new-products",
+        "section": "samples"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/content",
+      "permission": "content.read",
+      "knowledge": {
+        "code": "guide-content",
+        "section": "materials"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/quality",
+      "permission": "catalog.read",
+      "knowledge": {
+        "code": "guide-products",
+        "section": "mapping"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/readiness",
+      "permission": "catalog.read",
+      "knowledge": {
+        "code": "guide-products",
+        "section": "readiness"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/documents",
+      "permission": "compliance.read",
+      "knowledge": {
+        "code": "guide-products",
+        "section": "documents"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/specs",
+      "permission": "catalog.read",
+      "knowledge": {
+        "code": "guide-products",
+        "section": "specs"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/attributes",
+      "permission": "catalog.read",
+      "knowledge": {
+        "code": "guide-products",
+        "section": "attributes"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/import",
+      "permission": "catalog.write",
+      "knowledge": {
+        "code": "guide-products",
+        "section": "import"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/fill",
+      "permission": "catalog.read",
+      "knowledge": {
+        "code": "guide-products",
+        "section": "fill"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/products/costs",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "costs"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/signals",
+      "permission": "sales.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "summary"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/prices",
+      "permission": "sales.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "prices"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/prices/index",
+      "permission": "sales.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "prices"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/prices/preview",
+      "permission": "sales.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "prices"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/prices/promos",
+      "permission": "sales.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "prices"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/reviews",
+      "permission": "reviews.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "reviews"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/reviews/drafts",
+      "permission": "reviews.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "reviews"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/reviews/questions",
+      "permission": "reviews.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "reviews"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/reviews/templates",
+      "permission": "reviews.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "reviews"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/reviews/insights",
+      "permission": "reviews.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "reviews"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/ads",
+      "permission": "sales.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "ads"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/report",
+      "permission": "marketplace_reports.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "analytics"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/focus",
+      "permission": "sales.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "summary"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/month",
+      "permission": "marketplace_reports.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "summary"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/trends",
+      "permission": "sales.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "analytics"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/channels",
+      "permission": "sales.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "analytics"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/abc",
+      "permission": "marketplace_reports.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "analytics"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/geo",
+      "permission": "marketplace_reports.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "analytics"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/funnel",
+      "permission": "sales.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "analytics"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/price-effect",
+      "permission": "sales.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "prices"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/sales/clients",
+      "permission": "crm.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "b2b"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/supply/orders",
+      "permission": "procurement.read",
+      "knowledge": {
+        "code": "guide-supply",
+        "section": "orders"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/supply/stock",
+      "permission": "catalog.read",
+      "knowledge": {
+        "code": "guide-supply",
+        "section": "stock"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/supply/warehouse",
+      "permission": "catalog.read",
+      "knowledge": {
+        "code": "guide-supply",
+        "section": "stock"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/supply/stuck",
+      "permission": "catalog.read",
+      "knowledge": {
+        "code": "guide-supply",
+        "section": "stock"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/supply/wb",
+      "permission": "catalog.read",
+      "knowledge": {
+        "code": "guide-supply",
+        "section": "stock"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/supply/turnover",
+      "permission": "catalog.read",
+      "knowledge": {
+        "code": "guide-supply",
+        "section": "planning"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/supply/ozon",
+      "permission": "catalog.read",
+      "knowledge": {
+        "code": "guide-supply",
+        "section": "planning"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/supply/shipments",
+      "permission": "procurement.read",
+      "knowledge": {
+        "code": "guide-supply",
+        "section": "orders"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/supply/suppliers",
+      "permission": "suppliers.read",
+      "knowledge": {
+        "code": "guide-supply",
+        "section": "suppliers"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/supply/rfq",
+      "permission": "suppliers.read",
+      "knowledge": {
+        "code": "guide-supply",
+        "section": "suppliers"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/supply/sourcing",
+      "permission": "suppliers.read",
+      "knowledge": {
+        "code": "guide-supply",
+        "section": "suppliers"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/supply/parameters",
+      "permission": "procurement.read",
+      "knowledge": {
+        "code": "guide-supply",
+        "section": "planning"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/supply/contracts",
+      "permission": "suppliers.read",
+      "knowledge": {
+        "code": "guide-supply",
+        "section": "suppliers"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/supply/lots",
+      "permission": "procurement.read",
+      "knowledge": {
+        "code": "guide-supply",
+        "section": "stock"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/unit",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "unit"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/ozon-fees",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "ozon-fees"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/wb",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "wb-fees"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/wb/reports",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "wb-fees"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/wb/products",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "wb-fees"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/wb/operations",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "wb-fees"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/wb-fees",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "wb-fees"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/payouts",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "payouts"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/payouts/register",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "payouts"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/expenses",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "expenses"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/supplier-payments",
+      "permission": "procurement.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "supplier-payments"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/cashflow",
+      "permission": "procurement.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "supplier-payments"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/lot-costs",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "costs"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/calculations",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "calculations"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/team/workload",
+      "permission": "tasks.read",
+      "knowledge": {
+        "code": "guide-team",
+        "section": "workload"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/calculations/sources",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "calculations"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/calculations/costs",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "calculations"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/calculations/economics",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "calculations"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/calculations/procurement",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "calculations"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/calculations/launch",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "calculations"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/finance/calculations/budget",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "calculations"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/team/time",
+      "permission": "tasks.read",
+      "knowledge": {
+        "code": "guide-team",
+        "section": "workload"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/team/rules",
+      "permission": "tasks.read",
+      "knowledge": {
+        "code": "guide-tasks",
+        "section": "setup"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/team/processes",
+      "permission": "tasks.read",
+      "knowledge": {
+        "code": "guide-team",
+        "section": "processes"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/team/knowledge",
+      "permission": "tasks.read",
+      "knowledge": {
+        "code": "guide-team",
+        "section": "knowledge"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/team/people",
+      "permission": "team.read",
+      "knowledge": {
+        "code": "guide-team",
+        "section": "people"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/settings/integrations",
+      "permission": "integrations.read",
+      "knowledge": {
+        "code": "guide-settings",
+        "section": "integrations"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/settings/onec",
+      "permission": "integrations.read",
+      "knowledge": {
+        "code": "guide-settings",
+        "section": "onec"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/settings/automation",
+      "permission": "automation.write",
+      "knowledge": {
+        "code": "guide-settings",
+        "section": "automation"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/settings/access",
+      "permission": "team.write",
+      "knowledge": {
+        "code": "guide-settings",
+        "section": "rules"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/settings/notifications",
+      "permission": "notifications.read",
+      "knowledge": {
+        "code": "guide-settings",
+        "section": "rules"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/settings/system",
+      "permission": "audit.read",
+      "knowledge": {
+        "code": "guide-settings",
+        "section": "control"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/settings/calendar",
+      "permission": "tasks.read",
+      "knowledge": {
+        "code": "guide-settings",
+        "section": "rules"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/settings/launch",
+      "permission": "team.read",
+      "knowledge": {
+        "code": "guide-settings",
+        "section": "launch"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/settings/audit",
+      "permission": "audit.read",
+      "knowledge": {
+        "code": "guide-settings",
+        "section": "control"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/settings/sessions",
+      "permission": "tasks.read",
+      "knowledge": {
+        "code": "guide-settings",
+        "section": "control"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/tasks/approvals",
+      "permission": "approvals.read",
+      "knowledge": {
+        "code": "guide-tasks",
+        "section": "approvals"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/tasks/recurring",
+      "permission": "tasks.read",
+      "knowledge": {
+        "code": "guide-tasks",
+        "section": "setup"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    },
+    {
+      "href": "/tasks/templates",
+      "permission": "tasks.read",
+      "knowledge": {
+        "code": "guide-tasks",
+        "section": "setup"
+      },
+      "entry": "PageHeader via WorkspaceNavigationProvider"
+    }
+  ],
+  "tools": [
+    {
+      "href": "/tools/personal-delivery",
+      "permission": "notifications.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/overview",
+      "permission": "tasks.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/notifications",
+      "permission": "notifications.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/team-digests",
+      "permission": "notifications.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/tasks",
+      "permission": "tasks.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/task-types",
+      "permission": "tasks.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/approvals",
+      "permission": "approvals.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/calendar",
+      "permission": "tasks.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/task-transitions",
+      "permission": "tasks.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/marketplace-offers",
+      "permission": "catalog.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/catalog",
+      "permission": "catalog.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/sku-matrix",
+      "permission": "catalog.write",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/import-defects",
+      "permission": "quality.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/quality-expiry",
+      "permission": "compliance.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/food-specs",
+      "permission": "catalog.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/sku-attributes",
+      "permission": "catalog.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/core-field-provenance",
+      "permission": "catalog.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/compliance",
+      "permission": "compliance.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/quality",
+      "permission": "quality.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/catalog-quality",
+      "permission": "quality.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/catalog-extended-export",
+      "permission": "catalog.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/sku-launch",
+      "permission": "ideas.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/samples",
+      "permission": "samples.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/content-experiments",
+      "permission": "content.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/packaging",
+      "permission": "design.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/content-quality",
+      "permission": "content.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/new-products",
+      "permission": "design.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/designer",
+      "permission": "design.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/content",
+      "permission": "content.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/ideas",
+      "permission": "ideas.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/radar",
+      "permission": "ideas.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/marketplace-sales",
+      "permission": "marketplace_reports.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/buyer-conversations",
+      "permission": "reviews.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/price-economics",
+      "permission": "finance.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/change-reviews",
+      "permission": "sales.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/review-analysis",
+      "permission": "reviews.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/data-marts",
+      "permission": "catalog.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/sales-signals",
+      "permission": "sales.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/sales",
+      "permission": "sales.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/crm",
+      "permission": "crm.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/reviews",
+      "permission": "reviews.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/marketplace-stocks",
+      "permission": "catalog.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/shipment-plans",
+      "permission": "procurement.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/supplier-sku-conditions",
+      "permission": "catalog.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/rfqs",
+      "permission": "suppliers.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/suppliers",
+      "permission": "suppliers.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/contracts",
+      "permission": "suppliers.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/procurement",
+      "permission": "procurement.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/supply-risk",
+      "permission": "procurement.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/disposal",
+      "permission": "procurement.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/quarantine",
+      "permission": "procurement.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/forecast-decisions",
+      "permission": "procurement.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/forecast-quality",
+      "permission": "procurement.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/forecast-automation",
+      "permission": "procurement.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/planning",
+      "permission": "procurement.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/management-profit",
+      "permission": "finance.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/finance-mapping",
+      "permission": "finance.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/order-payments",
+      "permission": "procurement.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/payout-reconciliation",
+      "permission": "finance.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/finance",
+      "permission": "finance.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/lot-costs",
+      "permission": "finance.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/lot-allocations",
+      "permission": "finance.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/automatic-capture",
+      "permission": "tasks.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/process-maps",
+      "permission": "tasks.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/process-uat",
+      "permission": "tasks.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/team",
+      "permission": "team.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/workload",
+      "permission": "tasks.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/effort",
+      "permission": "tasks.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/monthly-adoption",
+      "permission": "tasks.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/knowledge",
+      "permission": "tasks.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/marketplace-sources",
+      "permission": "integrations.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/pii-lifecycle",
+      "permission": "reviews.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/access-policies",
+      "permission": "team.write",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/notification-settings",
+      "permission": "notifications.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/automation",
+      "permission": "automation.write",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/request-metrics",
+      "permission": "audit.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/queue-health",
+      "permission": "audit.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/retention",
+      "permission": "audit.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/assistant-tools",
+      "permission": "tasks.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/ai-gateway",
+      "permission": "notifications.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/prompts",
+      "permission": "tasks.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/onboarding",
+      "permission": "team.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/sessions",
+      "permission": "tasks.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/streams",
+      "permission": "integrations.read",
+      "retained": true,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/integrations",
+      "permission": "integrations.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    },
+    {
+      "href": "/tools/audit",
+      "permission": "audit.read",
+      "retained": false,
+      "entry": "PageHeader and source blocks"
+    }
+  ],
+  "productTabs": [
+    "overview",
+    "sales",
+    "economics",
+    "content",
+    "stock",
+    "supply",
+    "documents",
+    "history"
+  ],
+  "definitions": 1452,
+  "sources": [
+    {
+      "file": "apps/web/features/autopilot/Autopilot.tsx",
+      "ids": [
+        "autopilot-autopilot.block",
+        "autopilot-autopilot.9978ac34"
+      ]
+    },
+    {
+      "file": "apps/web/features/autopilot/AutopilotEditors.tsx",
+      "ids": [
+        "autopilot-autopilot-editors.76fb01d5",
+        "autopilot-autopilot-editors.f0442873"
+      ]
+    },
+    {
+      "file": "apps/web/features/autopilot/AutopilotReadiness.tsx",
+      "ids": [
+        "autopilot-autopilot-readiness.b8800735",
+        "autopilot-autopilot-readiness.638867d5",
+        "autopilot-autopilot-readiness.c13a87fc",
+        "autopilot-autopilot-readiness.73613bbd",
+        "autopilot-autopilot-readiness.f6aedd80",
+        "autopilot-autopilot-readiness.bf4f87eb",
+        "autopilot-autopilot-readiness.22159730"
+      ]
+    },
+    {
+      "file": "apps/web/features/discovery/Development.tsx",
+      "ids": [
+        "discovery-development.d01ba53d",
+        "discovery-development.367e2792",
+        "discovery-development.94f8c60d",
+        "discovery-development.24c05e16",
+        "discovery-development.481d8f73",
+        "discovery-development.fcb7c4a0",
+        "discovery-development.475d7850",
+        "discovery-development.1adc242a"
+      ]
+    },
+    {
+      "file": "apps/web/features/discovery/ManufacturerProfile.tsx",
+      "ids": [
+        "discovery-manufacturer-profile.b23152e2"
+      ]
+    },
+    {
+      "file": "apps/web/features/discovery/Operations.tsx",
+      "ids": [
+        "discovery-operations.1a25c7b2",
+        "discovery-operations.66830789",
+        "discovery-operations.ed9ce11c",
+        "discovery-operations.block",
+        "discovery-operations.ca81d3ac"
+      ]
+    },
+    {
+      "file": "apps/web/features/discovery/Research.tsx",
+      "ids": [
+        "discovery-research.75006d9d",
+        "discovery-research.0db49b55",
+        "discovery-research.adaa11e0"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/CalculationAssortment.tsx",
+      "ids": [
+        "finance-calculation-assortment.638867d5",
+        "finance-calculation-assortment.f1e296ab",
+        "finance-calculation-assortment.84a44d44",
+        "finance-calculation-assortment.4016fbd3",
+        "finance-calculation-assortment.3230c899"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/CalculationBudget.tsx",
+      "ids": [
+        "finance-calculation-budget.5424b971",
+        "finance-calculation-budget.22bb5f0d",
+        "finance-calculation-budget.d2cae0c0",
+        "finance-calculation-budget.80cf1323",
+        "finance-calculation-budget.99d74083",
+        "finance-calculation-budget.c13a87fc"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/CalculationBulkCosts.tsx",
+      "ids": [
+        "finance-calculation-bulk-costs.0f9ef76a"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/CalculationCenter.tsx",
+      "ids": [
+        "finance-calculation-center.de76534d",
+        "finance-calculation-center.638867d5",
+        "finance-calculation-center.ababd18c",
+        "finance-calculation-center.25c14133",
+        "finance-calculation-center.481d8f73",
+        "finance-calculation-center.4fe9c067"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/CalculationCosts.tsx",
+      "ids": [
+        "finance-calculation-costs.29b96735",
+        "finance-calculation-costs.7413708d",
+        "finance-calculation-costs.7fd6de20",
+        "finance-calculation-costs.2b944228",
+        "finance-calculation-costs.367e2792",
+        "finance-calculation-costs.99d74083"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/CalculationForecast.tsx",
+      "ids": [
+        "finance-calculation-forecast.a7e9540f"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/CalculationScenario.tsx",
+      "ids": [
+        "finance-calculation-scenario.3027ac44",
+        "finance-calculation-scenario.6181103b",
+        "finance-calculation-scenario.9fa227c5",
+        "finance-calculation-scenario.0b67ae74",
+        "finance-calculation-scenario.53a7bbe2",
+        "finance-calculation-scenario.b8828feb"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/CalculationUnitCosts.tsx",
+      "ids": [
+        "finance-calculation-unit-costs.5c3c4bc8",
+        "finance-calculation-unit-costs.638867d5",
+        "finance-calculation-unit-costs.b5962758",
+        "finance-calculation-unit-costs.88be20fd",
+        "finance-calculation-unit-costs.f7f293b5"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/CashImports.tsx",
+      "ids": [
+        "finance-cash-imports.48d80968",
+        "finance-cash-imports.1fba6fee",
+        "finance-cash-imports.1eaa151e"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/CashWorkspace.tsx",
+      "ids": [
+        "finance-cash-workspace.block",
+        "finance-cash-workspace.7fd6de20",
+        "finance-cash-workspace.e41e90e3",
+        "finance-cash-workspace.3b514390"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/ExpenseAnalytics.tsx",
+      "ids": [
+        "finance-expense-analytics.b55f5a2f",
+        "finance-expense-analytics.b95e15ab",
+        "finance-expense-analytics.12ecb434",
+        "finance-expense-analytics.block",
+        "finance-expense-analytics.7d8ffd93"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/Expenses.tsx",
+      "ids": [
+        "finance-expenses.e087cc81",
+        "finance-expenses.05fe8bbf",
+        "finance-expenses.9e8ca89e",
+        "finance-expenses.ee49a678",
+        "finance-expenses.block",
+        "finance-expenses.d9a2c4ce",
+        "finance-expenses.0241734b",
+        "finance-expenses.bf757825",
+        "finance-expenses.ca6983b8",
+        "finance-expenses.8290a3db",
+        "finance-expenses.8593c9fe",
+        "finance-expenses.6f4584d5",
+        "finance-expenses.3ba57366"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/Finance.tsx",
+      "ids": [
+        "finance-finance.block",
+        "finance-finance.9c0f9e3c",
+        "finance-finance.3ad39814",
+        "finance-finance.7fd6de20",
+        "finance-finance.3b514390",
+        "finance-finance.5801d57a",
+        "finance-finance.22e96f18",
+        "finance-finance.638867d5",
+        "finance-finance.43f162bc",
+        "finance-finance.84a44d44",
+        "finance-finance.76b3ac76",
+        "finance-finance.ba594dc9",
+        "finance-finance.93f70e81",
+        "finance-finance.539b7009",
+        "finance-finance.24c05e16"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/FinanceAnalytics.tsx",
+      "ids": [
+        "finance-finance-analytics.096d7e6a",
+        "finance-finance-analytics.4f629932",
+        "finance-finance-analytics.db731f78",
+        "finance-finance-analytics.2225fe82",
+        "finance-finance-analytics.e3cf6841",
+        "finance-finance-analytics.1e2db204",
+        "finance-finance-analytics.3ad39814",
+        "finance-finance-analytics.daf8930e"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/LotCosts.tsx",
+      "ids": [
+        "finance-lot-costs.f9247bf7",
+        "finance-lot-costs.6349aef3",
+        "finance-lot-costs.36d535dc",
+        "finance-lot-costs.084416b6",
+        "finance-lot-costs.block",
+        "finance-lot-costs.0566082c",
+        "finance-lot-costs.5d0c3ac3",
+        "finance-lot-costs.c970277b",
+        "finance-lot-costs.3aaf35d6"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/LotSplit.tsx",
+      "ids": [
+        "finance-lot-split.62cce3af"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/OpexJournal.tsx",
+      "ids": [
+        "finance-opex-journal.block",
+        "finance-opex-journal.8141517e",
+        "finance-opex-journal.4f5d60fa"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/OzonFees.tsx",
+      "ids": [
+        "finance-ozon-fees.fb958572",
+        "finance-ozon-fees.ba594dc9",
+        "finance-ozon-fees.ad692ce4",
+        "finance-ozon-fees.4345b9cf",
+        "finance-ozon-fees.0a05d887",
+        "finance-ozon-fees.block",
+        "finance-ozon-fees.a7b8f7da",
+        "finance-ozon-fees.7fd6de20",
+        "finance-ozon-fees.99d74083",
+        "finance-ozon-fees.496dafb6",
+        "finance-ozon-fees.0ff6279a",
+        "finance-ozon-fees.5179979d",
+        "finance-ozon-fees.638867d5",
+        "finance-ozon-fees.43f162bc",
+        "finance-ozon-fees.2dceb12b",
+        "finance-ozon-fees.35f4518c",
+        "finance-ozon-fees.2ade33f3"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/Payouts.tsx",
+      "ids": [
+        "finance-payouts.f0b750b3",
+        "finance-payouts.f48fea83",
+        "finance-payouts.block",
+        "finance-payouts.8c047f04",
+        "finance-payouts.a61927de",
+        "finance-payouts.c2973998",
+        "finance-payouts.b2822e2b",
+        "finance-payouts.bf4f87eb",
+        "finance-payouts.ba594dc9",
+        "finance-payouts.9cf0de93",
+        "finance-payouts.f7f293b5"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/UnitAnalytics.tsx",
+      "ids": [
+        "finance-unit-analytics.7a9a8ea3",
+        "finance-unit-analytics.f7905e57",
+        "finance-unit-analytics.84f0d11b",
+        "finance-unit-analytics.block",
+        "finance-unit-analytics.0a83ad00"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/WbFinance.tsx",
+      "ids": [
+        "finance-wb-finance.77cc9b39",
+        "finance-wb-finance.58f12fbb",
+        "finance-wb-finance.block",
+        "finance-wb-finance.7b4aaf06",
+        "finance-wb-finance.209b8be0",
+        "finance-wb-finance.0e343a29",
+        "finance-wb-finance.e1ebc66d",
+        "finance-wb-finance.8a7c91a3",
+        "finance-wb-finance.3ad39814",
+        "finance-wb-finance.7fd6de20",
+        "finance-wb-finance.c63a0921",
+        "finance-wb-finance.496dafb6",
+        "finance-wb-finance.362a9520",
+        "finance-wb-finance.b2822e2b",
+        "finance-wb-finance.84a44d44",
+        "finance-wb-finance.76b3ac76",
+        "finance-wb-finance.a3621bef",
+        "finance-wb-finance.0f20fe39"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/WbFinanceCharts.tsx",
+      "ids": [
+        "finance-wb-finance-charts.7a4db633",
+        "finance-wb-finance-charts.d3500651"
+      ]
+    },
+    {
+      "file": "apps/web/features/finance/WbFinanceTables.tsx",
+      "ids": [
+        "finance-wb-finance-tables.c2f79af8",
+        "finance-wb-finance-tables.b534b44f",
+        "finance-wb-finance-tables.46c7be08",
+        "finance-wb-finance-tables.9cf0de93",
+        "finance-wb-finance-tables.84a44d44",
+        "finance-wb-finance-tables.76b3ac76",
+        "finance-wb-finance-tables.8a7c91a3",
+        "finance-wb-finance-tables.a3621bef",
+        "finance-wb-finance-tables.9a74825e",
+        "finance-wb-finance-tables.638867d5",
+        "finance-wb-finance-tables.2a7096cf",
+        "finance-wb-finance-tables.24993fca",
+        "finance-wb-finance-tables.0f20fe39",
+        "finance-wb-finance-tables.590fd154",
+        "finance-wb-finance-tables.356b4e6d",
+        "finance-wb-finance-tables.33ba2227",
+        "finance-wb-finance-tables.576698c4"
+      ]
+    },
+    {
+      "file": "apps/web/features/packaging/PackagingStudio.tsx",
+      "ids": [
+        "packaging-packaging-studio.9fa227c5",
+        "packaging-packaging-studio.c290adf8"
+      ]
+    },
+    {
+      "file": "apps/web/features/photo-editor/PhotoEditor.tsx",
+      "ids": [
+        "photo-editor-photo-editor.05ead821",
+        "photo-editor-photo-editor.45513a89",
+        "photo-editor-photo-editor.8f1d6e23"
+      ]
+    },
+    {
+      "file": "apps/web/features/photo-editor/PromptImageStudio.tsx",
+      "ids": [
+        "photo-editor-prompt-image-studio.9fa227c5",
+        "photo-editor-prompt-image-studio.23602b41"
+      ]
+    },
+    {
+      "file": "apps/web/features/photo-editor/SourcePhotoPicker.tsx",
+      "ids": [
+        "photo-editor-source-photo-picker.e651a5d9",
+        "photo-editor-source-photo-picker.05aeec47",
+        "photo-editor-source-photo-picker.5d092ca8"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/ContentAudit.tsx",
+      "ids": [
+        "products-content-audit.9434eb9c",
+        "products-content-audit.0c10beb4",
+        "products-content-audit.3ca25fbc",
+        "products-content-audit.73f9a7e8",
+        "products-content-audit.d9273e82",
+        "products-content-audit.block",
+        "products-content-audit.76f080ee",
+        "products-content-audit.85ef6e43",
+        "products-content-audit.b62b971d",
+        "products-content-audit.fb8ffc73",
+        "products-content-audit.28637259",
+        "products-content-audit.eeecaf61",
+        "products-content-audit.34715540",
+        "products-content-audit.71bc38fc",
+        "products-content-audit.f5441f6a"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/ContentWorkspace.tsx",
+      "ids": [
+        "products-content-workspace.690e1ec1",
+        "products-content-workspace.3122e341"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/Costs.tsx",
+      "ids": [
+        "products-costs.60585ce8"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/Duplicates.tsx",
+      "ids": [
+        "products-duplicates.8f874f0d"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/Ideas.tsx",
+      "ids": [
+        "products-ideas.367e2792",
+        "products-ideas.24993fca",
+        "products-ideas.ad692ce4",
+        "products-ideas.15ec06f7",
+        "products-ideas.c3f31765"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/Import.tsx",
+      "ids": [
+        "products-import.df2e2690",
+        "products-import.a4a2a7ef",
+        "products-import.9f0ad4c8",
+        "products-import.3f52e67b",
+        "products-import.08767f69"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/ProductCard.tsx",
+      "ids": [
+        "products-product-card.6738f365",
+        "products-product-card.84a44d44",
+        "products-product-card.e61a21e2",
+        "products-product-card.0d0c8853",
+        "products-product-card.20ca552c",
+        "products-product-card.block"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/ProductChanges.tsx",
+      "ids": [
+        "products-product-changes.e7743438"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/ProductContent.tsx",
+      "ids": [
+        "products-product-content.34715540",
+        "products-product-content.e4cca66e",
+        "products-product-content.a74cad4a",
+        "products-product-content.e4bf066e",
+        "products-product-content.31be9d5c",
+        "products-product-content.d388df2a",
+        "products-product-content.1bb3d154",
+        "products-product-content.2733f3b5",
+        "products-product-content.1e19a6d3",
+        "products-product-content.57a88ca0",
+        "products-product-content.a0d17d23",
+        "products-product-content.5f402718"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/ProductDetails.tsx",
+      "ids": [
+        "products-product-details.935d0321",
+        "products-product-details.057d1674",
+        "products-product-details.d1d7fbf8"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/ProductEditors.tsx",
+      "ids": [
+        "products-product-editors.4e935f6e"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/ProductFocus.tsx",
+      "ids": [
+        "products-product-focus.16cdb4a5"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/ProductRegistry.tsx",
+      "ids": [
+        "products-product-registry.638867d5",
+        "products-product-registry.c7397f0b",
+        "products-product-registry.6738f365",
+        "products-product-registry.e61a21e2",
+        "products-product-registry.0d0c8853",
+        "products-product-registry.84a44d44",
+        "products-product-registry.cd93c207"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/ProductSupply.tsx",
+      "ids": [
+        "products-product-supply.c651ee47",
+        "products-product-supply.2a1348c0",
+        "products-product-supply.f0a58f67"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/ProductTabs.tsx",
+      "ids": [
+        "products-product-tabs.5d25e71c",
+        "products-product-tabs.b8779710",
+        "products-product-tabs.9207563d",
+        "products-product-tabs.ecc3859d",
+        "products-product-tabs.05934804",
+        "products-product-tabs.74a7af05",
+        "products-product-tabs.84a44d44",
+        "products-product-tabs.60ab12fd",
+        "products-product-tabs.64cddf71",
+        "products-product-tabs.86eb4960",
+        "products-product-tabs.833b14c0",
+        "products-product-tabs.2afabe3e",
+        "products-product-tabs.99c34a4c",
+        "products-product-tabs.07e8876d",
+        "products-product-tabs.2dc6fbed",
+        "products-product-tabs.ceebe88f",
+        "products-product-tabs.e8f4049e",
+        "products-product-tabs.24993fca",
+        "products-product-tabs.8b437ed3",
+        "products-product-tabs.90f38f43",
+        "products-product-tabs.9d622ce2",
+        "products-product-tabs.71de6c2e",
+        "products-product-tabs.7ca09211",
+        "products-product-tabs.fee22b3e",
+        "products-product-tabs.606a0131",
+        "products-product-tabs.85305065"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/QualityDocs.tsx",
+      "ids": [
+        "products-quality-docs.340af0f9"
+      ]
+    },
+    {
+      "file": "apps/web/features/products/Specs.tsx",
+      "ids": [
+        "products-specs.b987be21",
+        "products-specs.2205618a",
+        "products-specs.3d1e69ec"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/Abc.tsx",
+      "ids": [
+        "sales-abc.block",
+        "sales-abc.6809c7cf",
+        "sales-abc.ae8ad7b5",
+        "sales-abc.c748891b",
+        "sales-abc.82e183d6",
+        "sales-abc.fcdfb8fd",
+        "sales-abc.8a4fb460",
+        "sales-abc.9c25c987",
+        "sales-abc.5179979d",
+        "sales-abc.638867d5",
+        "sales-abc.c820f314",
+        "sales-abc.84a44d44",
+        "sales-abc.4afa2a08",
+        "sales-abc.7a02a0f9",
+        "sales-abc.07a7ef92",
+        "sales-abc.b3c7955d",
+        "sales-abc.702bb11f"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/Ads.tsx",
+      "ids": [
+        "sales-ads.e9a8240a",
+        "sales-ads.84521ad9",
+        "sales-ads.c1a805f2",
+        "sales-ads.cea39585",
+        "sales-ads.block",
+        "sales-ads.a0dc162e",
+        "sales-ads.a470ac24",
+        "sales-ads.22ac8458",
+        "sales-ads.51e3b2fa",
+        "sales-ads.638867d5",
+        "sales-ads.f673f97c",
+        "sales-ads.01d5c8de",
+        "sales-ads.df96ffb8",
+        "sales-ads.8cfe1414",
+        "sales-ads.07dfd500",
+        "sales-ads.97c80432",
+        "sales-ads.8d112fb5",
+        "sales-ads.267e726b",
+        "sales-ads.07e2b83b",
+        "sales-ads.5bf6ffab",
+        "sales-ads.ca7154f5"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/Channels.tsx",
+      "ids": [
+        "sales-channels.block",
+        "sales-channels.5179979d",
+        "sales-channels.638867d5",
+        "sales-channels.3fa8b3cd"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/Funnel.tsx",
+      "ids": [
+        "sales-funnel.7978666a",
+        "sales-funnel.38ab158a",
+        "sales-funnel.bdee4fc2",
+        "sales-funnel.8e8e72e8",
+        "sales-funnel.block",
+        "sales-funnel.8f9f970d",
+        "sales-funnel.a0d17d23",
+        "sales-funnel.638867d5",
+        "sales-funnel.75df1081",
+        "sales-funnel.f8b39dea",
+        "sales-funnel.a709c4ce",
+        "sales-funnel.22ac8458",
+        "sales-funnel.dcbcbc1d"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/Geo.tsx",
+      "ids": [
+        "sales-geo.1803c328",
+        "sales-geo.b3c7955d",
+        "sales-geo.4afa2a08",
+        "sales-geo.07a7ef92",
+        "sales-geo.84a44d44",
+        "sales-geo.74a7af05",
+        "sales-geo.43746757",
+        "sales-geo.8ee068eb",
+        "sales-geo.ed68493c",
+        "sales-geo.block",
+        "sales-geo.231b3f51",
+        "sales-geo.f9041702",
+        "sales-geo.eaa46ff4"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/Month.tsx",
+      "ids": [
+        "sales-month.dc4a5f14",
+        "sales-month.8557a263",
+        "sales-month.block",
+        "sales-month.d656e70b",
+        "sales-month.b55ce06a",
+        "sales-month.bf4f87eb",
+        "sales-month.8b5bcc56",
+        "sales-month.94682d7c",
+        "sales-month.ca0e16ab",
+        "sales-month.5d932aa7"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/PriceEffect.tsx",
+      "ids": [
+        "sales-price-effect.2dddcd41",
+        "sales-price-effect.72f78db0",
+        "sales-price-effect.c5f835b8",
+        "sales-price-effect.017fb42a",
+        "sales-price-effect.block",
+        "sales-price-effect.a211f43d",
+        "sales-price-effect.b928b03b",
+        "sales-price-effect.638867d5",
+        "sales-price-effect.9207563d",
+        "sales-price-effect.367e2792",
+        "sales-price-effect.8c12c8ed",
+        "sales-price-effect.bc09d62e",
+        "sales-price-effect.bf4f87eb",
+        "sales-price-effect.7590ada3",
+        "sales-price-effect.3f290e3d",
+        "sales-price-effect.b3c7955d",
+        "sales-price-effect.2afabe3e",
+        "sales-price-effect.37d07c6a"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/PriceIndex.tsx",
+      "ids": [
+        "sales-price-index.b0f386fb",
+        "sales-price-index.3bbc40b6",
+        "sales-price-index.9ed52688",
+        "sales-price-index.54ca0276",
+        "sales-price-index.block",
+        "sales-price-index.638867d5",
+        "sales-price-index.449f00eb",
+        "sales-price-index.788607ec",
+        "sales-price-index.5ef29162",
+        "sales-price-index.131838c1",
+        "sales-price-index.66c87a25"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/PricePreview.tsx",
+      "ids": [
+        "sales-price-preview.bcfdb554",
+        "sales-price-preview.638867d5",
+        "sales-price-preview.c7397f0b",
+        "sales-price-preview.b62b971d",
+        "sales-price-preview.2dc6fbed",
+        "sales-price-preview.e8f4049e",
+        "sales-price-preview.8b437ed3",
+        "sales-price-preview.aeca4670",
+        "sales-price-preview.07e8876d",
+        "sales-price-preview.84ef3d4c",
+        "sales-price-preview.3f290e3d",
+        "sales-price-preview.9207563d",
+        "sales-price-preview.5482af08"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/Prices.tsx",
+      "ids": [
+        "sales-prices.e14524a8",
+        "sales-prices.aea939e6",
+        "sales-prices.62163778",
+        "sales-prices.block",
+        "sales-prices.5179979d",
+        "sales-prices.638867d5",
+        "sales-prices.b62b971d",
+        "sales-prices.2afabe3e",
+        "sales-prices.8ed60891",
+        "sales-prices.2dc6fbed",
+        "sales-prices.1c4f7e19",
+        "sales-prices.e8f4049e",
+        "sales-prices.93f70e81",
+        "sales-prices.8b437ed3",
+        "sales-prices.24c05e16"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/ProductReach.tsx",
+      "ids": [
+        "sales-product-reach.d2836786"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/Promos.tsx",
+      "ids": [
+        "sales-promos.6aaf74c4",
+        "sales-promos.b8ca2792",
+        "sales-promos.5c423249",
+        "sales-promos.0a0b830a",
+        "sales-promos.06739c9f",
+        "sales-promos.4b5c76c5",
+        "sales-promos.block"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/Questions.tsx",
+      "ids": [
+        "sales-questions.30671367",
+        "sales-questions.84b447e7",
+        "sales-questions.block",
+        "sales-questions.75f20fc6",
+        "sales-questions.16d7eb35"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/ReviewInsights.tsx",
+      "ids": [
+        "sales-review-insights.21ca2ee6",
+        "sales-review-insights.da899b74",
+        "sales-review-insights.5d946219",
+        "sales-review-insights.block",
+        "sales-review-insights.7aacc500",
+        "sales-review-insights.75f30778",
+        "sales-review-insights.638867d5",
+        "sales-review-insights.ee130e9a",
+        "sales-review-insights.6dc4e7b6",
+        "sales-review-insights.d39221a9",
+        "sales-review-insights.94377f74",
+        "sales-review-insights.af02b03f",
+        "sales-review-insights.7278be70"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/Reviews.tsx",
+      "ids": [
+        "sales-reviews.4361d127",
+        "sales-reviews.3b14bdba",
+        "sales-reviews.c64a0256",
+        "sales-reviews.block",
+        "sales-reviews.638867d5",
+        "sales-reviews.32b9d804",
+        "sales-reviews.21ca2ee6",
+        "sales-reviews.94377f74"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/Sales.tsx",
+      "ids": [
+        "sales-sales.c4433a25",
+        "sales-sales.43f162bc",
+        "sales-sales.2b44680f",
+        "sales-sales.74a7af05",
+        "sales-sales.block",
+        "sales-sales.c7397f0b",
+        "sales-sales.c07aefbd",
+        "sales-sales.9a5f19d0",
+        "sales-sales.5179979d",
+        "sales-sales.638867d5"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/SalesAnalytics.tsx",
+      "ids": [
+        "sales-sales-analytics.8557a263",
+        "sales-sales-analytics.17edf85a",
+        "sales-sales-analytics.5fb17176",
+        "sales-sales-analytics.block",
+        "sales-sales-analytics.955ef428",
+        "sales-sales-analytics.99ee136e"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/SalesReport.tsx",
+      "ids": [
+        "sales-sales-report.9a5f19d0",
+        "sales-sales-report.5179979d"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/SalesSignals.tsx",
+      "ids": [
+        "sales-sales-signals.e445ffd8",
+        "sales-sales-signals.71bc38fc",
+        "sales-sales-signals.360f9172",
+        "sales-sales-signals.51975c88",
+        "sales-sales-signals.44fb78a7",
+        "sales-sales-signals.6fe6b7c4",
+        "sales-sales-signals.248c0487",
+        "sales-sales-signals.68fc95f2",
+        "sales-sales-signals.5a71ce72",
+        "sales-sales-signals.block",
+        "sales-sales-signals.43aa8738",
+        "sales-sales-signals.319cd280",
+        "sales-sales-signals.60c1b4b8"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/Trends.tsx",
+      "ids": [
+        "sales-trends.block",
+        "sales-trends.f9b31857",
+        "sales-trends.5179979d",
+        "sales-trends.638867d5",
+        "sales-trends.d61ce25c",
+        "sales-trends.4c4d30f4",
+        "sales-trends.be7d6215",
+        "sales-trends.8ed60891",
+        "sales-trends.462a2154"
+      ]
+    },
+    {
+      "file": "apps/web/features/sales/TrendsChart.tsx",
+      "ids": [
+        "sales-trends-chart.373d1176",
+        "sales-trends-chart.a5b49d2e"
+      ]
+    },
+    {
+      "file": "apps/web/features/settings/Access.tsx",
+      "ids": [
+        "settings-access.ffed1653",
+        "settings-access.05fbb159",
+        "settings-access.29ccf96f",
+        "settings-access.block",
+        "settings-access.88840f8f",
+        "settings-access.99d406ee"
+      ]
+    },
+    {
+      "file": "apps/web/features/settings/AccessSetup.tsx",
+      "ids": [
+        "settings-access-setup.0c5505af"
+      ]
+    },
+    {
+      "file": "apps/web/features/settings/Calendar.tsx",
+      "ids": [
+        "settings-calendar.b4807e15",
+        "settings-calendar.a22618fe"
+      ]
+    },
+    {
+      "file": "apps/web/features/settings/DeploymentPreparation.tsx",
+      "ids": [
+        "settings-deployment-preparation.b16b385c",
+        "settings-deployment-preparation.55806aee",
+        "settings-deployment-preparation.38eb86d6",
+        "settings-deployment-preparation.3dc0e74e"
+      ]
+    },
+    {
+      "file": "apps/web/features/settings/Launch.tsx",
+      "ids": [
+        "settings-launch.7f17c7c6",
+        "settings-launch.f5f86fc1"
+      ]
+    },
+    {
+      "file": "apps/web/features/settings/Notifications.tsx",
+      "ids": [
+        "settings-notifications.fea44352",
+        "settings-notifications.0f4f4fb7",
+        "settings-notifications.e978d577",
+        "settings-notifications.block",
+        "settings-notifications.661c1695"
+      ]
+    },
+    {
+      "file": "apps/web/features/settings/OnecStock.tsx",
+      "ids": [
+        "settings-onec-stock.3be6f5d1",
+        "settings-onec-stock.828848a6"
+      ]
+    },
+    {
+      "file": "apps/web/features/settings/System.tsx",
+      "ids": [
+        "settings-system.307429dd",
+        "settings-system.0c700b77",
+        "settings-system.f85ac3bf",
+        "settings-system.ca301e7c",
+        "settings-system.647ac796",
+        "settings-system.9024ff42"
+      ]
+    },
+    {
+      "file": "apps/web/features/settings/SystemExtras.tsx",
+      "ids": [
+        "settings-system-extras.a2cd1f72",
+        "settings-system-extras.0cccf20f"
+      ]
+    },
+    {
+      "file": "apps/web/features/supply/ProcurementParameters.tsx",
+      "ids": [
+        "supply-procurement-parameters.638867d5",
+        "supply-procurement-parameters.62086dd9",
+        "supply-procurement-parameters.0fd26103",
+        "supply-procurement-parameters.016aa557",
+        "supply-procurement-parameters.81b49c80"
+      ]
+    },
+    {
+      "file": "apps/web/features/supply/Stuck.tsx",
+      "ids": [
+        "supply-stuck.block",
+        "supply-stuck.d7b9db3a",
+        "supply-stuck.5179979d",
+        "supply-stuck.638867d5",
+        "supply-stuck.1037d3f4",
+        "supply-stuck.abe71dea",
+        "supply-stuck.ca042ac9",
+        "supply-stuck.7ba78d68",
+        "supply-stuck.988f33cc"
+      ]
+    },
+    {
+      "file": "apps/web/features/supply/Suppliers.tsx",
+      "ids": [
+        "supply-suppliers.638867d5",
+        "supply-suppliers.f52b7237",
+        "supply-suppliers.367e2792",
+        "supply-suppliers.78638dc5",
+        "supply-suppliers.8290a3db"
+      ]
+    },
+    {
+      "file": "apps/web/features/supply/Turnover.tsx",
+      "ids": [
+        "supply-turnover.456ebe1a",
+        "supply-turnover.block",
+        "supply-turnover.50e0cff9",
+        "supply-turnover.5179979d",
+        "supply-turnover.638867d5",
+        "supply-turnover.bf4f87eb",
+        "supply-turnover.702bb11f",
+        "supply-turnover.fef8e683",
+        "supply-turnover.5cb43d6b",
+        "supply-turnover.09625bf0",
+        "supply-turnover.7ba78d68"
+      ]
+    },
+    {
+      "file": "apps/web/features/supply/WbStock.tsx",
+      "ids": [
+        "supply-wb-stock.e5078da4",
+        "supply-wb-stock.71df79c3",
+        "supply-wb-stock.fd7009db",
+        "supply-wb-stock.7b05e239",
+        "supply-wb-stock.block",
+        "supply-wb-stock.7b2e15f0",
+        "supply-wb-stock.a0d17d23",
+        "supply-wb-stock.638867d5",
+        "supply-wb-stock.1037d3f4",
+        "supply-wb-stock.5f1770bd",
+        "supply-wb-stock.5cb43d6b",
+        "supply-wb-stock.938f2f9d",
+        "supply-wb-stock.dcbcbc1d",
+        "supply-wb-stock.7ba78d68",
+        "supply-wb-stock.038c4015"
+      ]
+    },
+    {
+      "file": "apps/web/features/tasks/TaskChecklist.tsx",
+      "ids": [
+        "tasks-task-checklist.e2d16a37"
+      ]
+    },
+    {
+      "file": "apps/web/features/tasks/TaskDetail.tsx",
+      "ids": [
+        "tasks-task-detail.ab51a3ac",
+        "tasks-task-detail.71e1ea68",
+        "tasks-task-detail.b17b142c",
+        "tasks-task-detail.2ca3cb47",
+        "tasks-task-detail.638867d5",
+        "tasks-task-detail.b5b6ddbf",
+        "tasks-task-detail.1206b02c",
+        "tasks-task-detail.d5fec747",
+        "tasks-task-detail.8fdd5693",
+        "tasks-task-detail.2edd9235"
+      ]
+    },
+    {
+      "file": "apps/web/features/tasks/TaskTime.tsx",
+      "ids": [
+        "tasks-task-time.c80d7e81"
+      ]
+    },
+    {
+      "file": "apps/web/features/team/Knowledge.tsx",
+      "ids": [
+        "team-knowledge.5f977805",
+        "team-knowledge.f91ef8ab",
+        "team-knowledge.8cc5541a",
+        "team-knowledge.481d8f73",
+        "team-knowledge.2d3c7d70"
+      ]
+    },
+    {
+      "file": "apps/web/features/team/KnowledgeHome.tsx",
+      "ids": [
+        "team-knowledge-home.2794f368",
+        "team-knowledge-home.df8bae30"
+      ]
+    },
+    {
+      "file": "apps/web/features/team/People.tsx",
+      "ids": [
+        "team-people.9db2ea4b",
+        "team-people.e978d577",
+        "team-people.ad53386b",
+        "team-people.5a818e60"
+      ]
+    },
+    {
+      "file": "apps/web/features/team/Processes.tsx",
+      "ids": [
+        "team-processes.0a0b830a",
+        "team-processes.ae8d8352"
+      ]
+    },
+    {
+      "file": "apps/web/features/team/TaskRules.tsx",
+      "ids": [
+        "team-task-rules.7ef16413",
+        "team-task-rules.e978d577",
+        "team-task-rules.5428dcb6",
+        "team-task-rules.block",
+        "team-task-rules.34715540",
+        "team-task-rules.667d8b44",
+        "team-task-rules.7a34d10f",
+        "team-task-rules.5ca7ec7c",
+        "team-task-rules.8ee7d78a",
+        "team-task-rules.03e1cc48",
+        "team-task-rules.3f4b3f62"
+      ]
+    },
+    {
+      "file": "apps/web/features/team/TeamSetup.tsx",
+      "ids": [
+        "team-team-setup.dceefd9d",
+        "team-team-setup.bf3c06e0",
+        "team-team-setup.d1325b19",
+        "team-team-setup.52b80c34",
+        "team-team-setup.block",
+        "team-team-setup.86facf54"
+      ]
+    },
+    {
+      "file": "apps/web/features/team/TeamTime.tsx",
+      "ids": [
+        "team-team-time.c80d7e81",
+        "team-team-time.4afa2a08",
+        "team-team-time.56c9e82e",
+        "team-team-time.2102be94",
+        "team-team-time.c11d65c1",
+        "team-team-time.block",
+        "team-team-time.680deaa8",
+        "team-team-time.840676cf",
+        "team-team-time.a5316506",
+        "team-team-time.d86dafea"
+      ]
+    },
+    {
+      "file": "apps/web/features/team/Workload.tsx",
+      "ids": [
+        "team-workload.8ee7d78a",
+        "team-workload.e978d577",
+        "team-workload.9de3c6c4",
+        "team-workload.95f75574",
+        "team-workload.3778e52c",
+        "team-workload.4ae7eefe",
+        "team-workload.92da3729",
+        "team-workload.fc98a6f2",
+        "team-workload.block",
+        "team-workload.0275571b",
+        "team-workload.4ea40d6d"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/Automation.tsx",
+      "ids": [
+        "workspace-automation.0da3f201",
+        "workspace-automation.f1b9247f",
+        "workspace-automation.d47275c0",
+        "workspace-automation.3f0213b5",
+        "workspace-automation.990cd5c1"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/Brief.tsx",
+      "ids": [
+        "workspace-brief.925c5165"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/DayTasks.tsx",
+      "ids": [
+        "workspace-day-tasks.block",
+        "workspace-day-tasks.a47c14c1"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/Integrations.tsx",
+      "ids": [
+        "workspace-integrations.8d9b56e9",
+        "workspace-integrations.7f732d27",
+        "workspace-integrations.d3c2ce5c"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/MainMenu.tsx",
+      "ids": [
+        "workspace-main-menu.5179979d",
+        "workspace-main-menu.9e14ed9f",
+        "workspace-main-menu.b7fa7ac6",
+        "workspace-main-menu.17945298",
+        "workspace-main-menu.a5d2e9d6",
+        "workspace-main-menu.61dcf3af",
+        "workspace-main-menu.0fe2342c",
+        "workspace-main-menu.7f17c7c6",
+        "workspace-main-menu.a47c14c1",
+        "workspace-main-menu.6f40c8bb"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/MyDay.tsx",
+      "ids": [
+        "workspace-my-day.7d5aef44"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/OrderSummary.tsx",
+      "ids": [
+        "workspace-order-summary.19fa1a2c",
+        "workspace-order-summary.b2830d39",
+        "workspace-order-summary.cd08828d",
+        "workspace-order-summary.block"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/OzonPlan.tsx",
+      "ids": [
+        "workspace-ozon-plan.f4a0d064",
+        "workspace-ozon-plan.b398c299",
+        "workspace-ozon-plan.b8a5a1f8",
+        "workspace-ozon-plan.block",
+        "workspace-ozon-plan.22f9036e",
+        "workspace-ozon-plan.b14248ec",
+        "workspace-ozon-plan.638867d5",
+        "workspace-ozon-plan.94682d7c",
+        "workspace-ozon-plan.7eef4f41",
+        "workspace-ozon-plan.2d990c62",
+        "workspace-ozon-plan.c39c1a1d",
+        "workspace-ozon-plan.d27a4757",
+        "workspace-ozon-plan.76dcf737"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/SettingsHome.tsx",
+      "ids": [
+        "workspace-settings-home.5a675151",
+        "workspace-settings-home.1e60897b",
+        "workspace-settings-home.a1cfd894",
+        "workspace-settings-home.d91fd59b",
+        "workspace-settings-home.block",
+        "workspace-settings-home.652693c4",
+        "workspace-settings-home.484f3ba9",
+        "workspace-settings-home.db500150",
+        "workspace-settings-home.5e8630a3",
+        "workspace-settings-home.21da57f4"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/Supply.tsx",
+      "ids": [
+        "workspace-supply.92597326",
+        "workspace-supply.1aaad9ee",
+        "workspace-supply.d0dd940c",
+        "workspace-supply.c0bb527f",
+        "workspace-supply.e61a21e2",
+        "workspace-supply.74fdc5cd"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/SupplyAnalytics.tsx",
+      "ids": [
+        "workspace-supply-analytics.3cd9c5f3",
+        "workspace-supply-analytics.3cd9ccf2",
+        "workspace-supply-analytics.7de0fa24",
+        "workspace-supply-analytics.block",
+        "workspace-supply-analytics.3498feaf"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/SupplyStock.tsx",
+      "ids": [
+        "workspace-supply-stock.360f9172",
+        "workspace-supply-stock.58a0edde",
+        "workspace-supply-stock.1a25c7b2",
+        "workspace-supply-stock.block",
+        "workspace-supply-stock.136b9b2b",
+        "workspace-supply-stock.51975c88",
+        "workspace-supply-stock.74fdc5cd"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/Team.tsx",
+      "ids": [
+        "workspace-team.91eaf70d",
+        "workspace-team.0f4f4fb7",
+        "workspace-team.e978d577",
+        "workspace-team.8e265679"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/TodayMetrics.tsx",
+      "ids": [
+        "workspace-today-metrics.20243ff4",
+        "workspace-today-metrics.f12d78fd",
+        "workspace-today-metrics.d99cfccc",
+        "workspace-today-metrics.23015c41",
+        "workspace-today-metrics.block"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/ToolDirectory.tsx",
+      "ids": [
+        "workspace-tool-directory.98c0bce8"
+      ]
+    },
+    {
+      "file": "apps/web/features/workspace/WarehouseStock.tsx",
+      "ids": [
+        "workspace-warehouse-stock.0ad260e6",
+        "workspace-warehouse-stock.05934804",
+        "workspace-warehouse-stock.6447196a",
+        "workspace-warehouse-stock.5ccbb508",
+        "workspace-warehouse-stock.5179979d",
+        "workspace-warehouse-stock.049d1a26",
+        "workspace-warehouse-stock.15040777",
+        "workspace-warehouse-stock.a6520961",
+        "workspace-warehouse-stock.d27a4757"
+      ]
+    },
+    {
+      "file": "apps/web/components/AIGatewayWorkspace.tsx",
+      "ids": [
+        "a-i-gateway-workspace.174ef02b",
+        "a-i-gateway-workspace.d3b20347",
+        "a-i-gateway-workspace.bb427b4c",
+        "a-i-gateway-workspace.5d02635f",
+        "a-i-gateway-workspace.4608069b"
+      ]
+    },
+    {
+      "file": "apps/web/components/AccessPolicyWorkspace.tsx",
+      "ids": [
+        "access-policy-workspace.9ebd235f",
+        "access-policy-workspace.4e2e3cda",
+        "access-policy-workspace.adc4fa40",
+        "access-policy-workspace.e98e9af8"
+      ]
+    },
+    {
+      "file": "apps/web/components/ApprovalPoliciesWorkspace.tsx",
+      "ids": [
+        "approval-policies-workspace.7a34d10f"
+      ]
+    },
+    {
+      "file": "apps/web/components/AssistantToolsWorkspace.tsx",
+      "ids": [
+        "assistant-tools-workspace.d453bc82",
+        "assistant-tools-workspace.154741f5",
+        "assistant-tools-workspace.0f4f4fb7",
+        "assistant-tools-workspace.6e2ad2d3",
+        "assistant-tools-workspace.block",
+        "assistant-tools-workspace.09c70342",
+        "assistant-tools-workspace.78a2fbcf"
+      ]
+    },
+    {
+      "file": "apps/web/components/AttachmentsWorkspace.tsx",
+      "ids": [
+        "attachments-workspace.bac10f46"
+      ]
+    },
+    {
+      "file": "apps/web/components/AutomaticCaptureWorkspace.tsx",
+      "ids": [
+        "automatic-capture-workspace.eeafb839",
+        "automatic-capture-workspace.b246264d",
+        "automatic-capture-workspace.e1924490",
+        "automatic-capture-workspace.22c4072a",
+        "automatic-capture-workspace.97e28e2a",
+        "automatic-capture-workspace.9ffa48bb"
+      ]
+    },
+    {
+      "file": "apps/web/components/BusinessCalendarWorkspace.tsx",
+      "ids": [
+        "business-calendar-workspace.f04bd0a0",
+        "business-calendar-workspace.3fbf92c4",
+        "business-calendar-workspace.018e1d96"
+      ]
+    },
+    {
+      "file": "apps/web/components/BuyerConversationsWorkspace.tsx",
+      "ids": [
+        "buyer-conversations-workspace.dbbdb0ba",
+        "buyer-conversations-workspace.5265ea98",
+        "buyer-conversations-workspace.36102503",
+        "buyer-conversations-workspace.1c23ba2b",
+        "buyer-conversations-workspace.12420ca7",
+        "buyer-conversations-workspace.98e6ef93"
+      ]
+    },
+    {
+      "file": "apps/web/components/CRMWorkspace.tsx",
+      "ids": [
+        "c-r-m-workspace.b1609ea0",
+        "c-r-m-workspace.efa98aff",
+        "c-r-m-workspace.1d1e8dc2",
+        "c-r-m-workspace.190a9bec",
+        "c-r-m-workspace.d8f9fefa",
+        "c-r-m-workspace.f7f293b5",
+        "c-r-m-workspace.97c248cb",
+        "c-r-m-workspace.9978ac34",
+        "c-r-m-workspace.406e41cb",
+        "c-r-m-workspace.86019125",
+        "c-r-m-workspace.14cd74b9",
+        "c-r-m-workspace.99d74083",
+        "c-r-m-workspace.46c1c6b4",
+        "c-r-m-workspace.8c3f0b7a",
+        "c-r-m-workspace.66630df8"
+      ]
+    },
+    {
+      "file": "apps/web/components/Catalog.tsx",
+      "ids": [
+        "catalog.ced779f1",
+        "catalog.3de1af4c",
+        "catalog.638867d5",
+        "catalog.f7f293b5",
+        "catalog.c7397f0b",
+        "catalog.367e2792",
+        "catalog.c13a87fc",
+        "catalog.9978ac34"
+      ]
+    },
+    {
+      "file": "apps/web/components/CatalogQualityWorkspace.tsx",
+      "ids": [
+        "catalog-quality-workspace.40dd1841",
+        "catalog-quality-workspace.46dc5eb7",
+        "catalog-quality-workspace.d671c75e",
+        "catalog-quality-workspace.4dad755f",
+        "catalog-quality-workspace.eb366f39",
+        "catalog-quality-workspace.481d8f73",
+        "catalog-quality-workspace.079e408e",
+        "catalog-quality-workspace.4d7c091c",
+        "catalog-quality-workspace.576698c4",
+        "catalog-quality-workspace.39544422",
+        "catalog-quality-workspace.b8779710",
+        "catalog-quality-workspace.fadc43aa",
+        "catalog-quality-workspace.f70b576f"
+      ]
+    },
+    {
+      "file": "apps/web/components/ChangeReviewsWorkspace.tsx",
+      "ids": [
+        "change-reviews-workspace.e9f82593",
+        "change-reviews-workspace.312ea6f9",
+        "change-reviews-workspace.bd446421"
+      ]
+    },
+    {
+      "file": "apps/web/components/ClaimAttachmentsWorkspace.tsx",
+      "ids": [
+        "claim-attachments-workspace.9416a30e"
+      ]
+    },
+    {
+      "file": "apps/web/components/ContentExperimentsWorkspace.tsx",
+      "ids": [
+        "content-experiments-workspace.4ed23586",
+        "content-experiments-workspace.794e06ab",
+        "content-experiments-workspace.85ef6e43",
+        "content-experiments-workspace.8d112fb5",
+        "content-experiments-workspace.07e2b83b",
+        "content-experiments-workspace.22ac8458",
+        "content-experiments-workspace.f9c744e8",
+        "content-experiments-workspace.0a9aff1b",
+        "content-experiments-workspace.6a2a636a",
+        "content-experiments-workspace.476ac422"
+      ]
+    },
+    {
+      "file": "apps/web/components/ContentQualityWorkspace.tsx",
+      "ids": [
+        "content-quality-workspace.500130f6",
+        "content-quality-workspace.1e32d485",
+        "content-quality-workspace.50feae1e",
+        "content-quality-workspace.cd39c82b"
+      ]
+    },
+    {
+      "file": "apps/web/components/ContractsWorkspace.tsx",
+      "ids": [
+        "contracts-workspace.2852212b",
+        "contracts-workspace.d5fec747",
+        "contracts-workspace.91ade9f4"
+      ]
+    },
+    {
+      "file": "apps/web/components/CoreFieldProvenanceWorkspace.tsx",
+      "ids": [
+        "core-field-provenance-workspace.00d24aa0",
+        "core-field-provenance-workspace.4ba8ae3f"
+      ]
+    },
+    {
+      "file": "apps/web/components/DashboardHistoryWorkspace.tsx",
+      "ids": [
+        "dashboard-history-workspace.e518cfef",
+        "dashboard-history-workspace.5686bfe6",
+        "dashboard-history-workspace.3d765ec7",
+        "dashboard-history-workspace.5338f9a4",
+        "dashboard-history-workspace.378e0456",
+        "dashboard-history-workspace.8290a3db"
+      ]
+    },
+    {
+      "file": "apps/web/components/DataMartsWorkspace.tsx",
+      "ids": [
+        "data-marts-workspace.c1e1fa06",
+        "data-marts-workspace.a5b90848",
+        "data-marts-workspace.4af6ee31",
+        "data-marts-workspace.9846e901",
+        "data-marts-workspace.93c75266",
+        "data-marts-workspace.992e74f6",
+        "data-marts-workspace.4ff56f15"
+      ]
+    },
+    {
+      "file": "apps/web/components/DataWorkspace.tsx",
+      "ids": [
+        "data-workspace.0cfe40d4",
+        "data-workspace.dcc55006",
+        "data-workspace.11a2c1c5",
+        "data-workspace.block",
+        "data-workspace.d0e0dcee",
+        "data-workspace.eaaec623",
+        "data-workspace.638867d5",
+        "data-workspace.553c8736",
+        "data-workspace.4678cc9a",
+        "data-workspace.f7f293b5",
+        "data-workspace.3e8c9087",
+        "data-workspace.60fd510d",
+        "data-workspace.8290a3db",
+        "data-workspace.97c248cb",
+        "data-workspace.8593c9fe",
+        "data-workspace.484f3ba9"
+      ]
+    },
+    {
+      "file": "apps/web/components/DesignRevisionHistory.tsx",
+      "ids": [
+        "design-revision-history.cfd3d456",
+        "design-revision-history.42ee66a9",
+        "design-revision-history.99dc4e1f",
+        "design-revision-history.1bf56a46",
+        "design-revision-history.f545d83b",
+        "design-revision-history.a5dcf372",
+        "design-revision-history.7bd54e89",
+        "design-revision-history.0e98a509",
+        "design-revision-history.4072550c",
+        "design-revision-history.bb92633b",
+        "design-revision-history.829038c9"
+      ]
+    },
+    {
+      "file": "apps/web/components/DesignerWorkspace.tsx",
+      "ids": [
+        "designer-workspace.8b7e5dd8",
+        "designer-workspace.5d092ca8",
+        "designer-workspace.537fab2f",
+        "designer-workspace.1b46cea7",
+        "designer-workspace.320882c8",
+        "designer-workspace.98713e88",
+        "designer-workspace.e58d9163"
+      ]
+    },
+    {
+      "file": "apps/web/components/DiscussionThread.tsx",
+      "ids": [
+        "discussion-thread.8fdd5693"
+      ]
+    },
+    {
+      "file": "apps/web/components/DisposalWorkspace.tsx",
+      "ids": [
+        "disposal-workspace.d9b376ab",
+        "disposal-workspace.a6393f09",
+        "disposal-workspace.14a05e79",
+        "disposal-workspace.576698c4",
+        "disposal-workspace.481d8f73",
+        "disposal-workspace.81e4bb36",
+        "disposal-workspace.9978ac34"
+      ]
+    },
+    {
+      "file": "apps/web/components/EffortBoundedWorkspace.tsx",
+      "ids": [
+        "effort-bounded-workspace.573c7ee9",
+        "effort-bounded-workspace.c951c32d",
+        "effort-bounded-workspace.bef44a43",
+        "effort-bounded-workspace.0f47f931",
+        "effort-bounded-workspace.82a1592b",
+        "effort-bounded-workspace.d56e5446",
+        "effort-bounded-workspace.12c60de8"
+      ]
+    },
+    {
+      "file": "apps/web/components/ExtendedCatalogExportWorkspace.tsx",
+      "ids": [
+        "extended-catalog-export-workspace.ee8a405b",
+        "extended-catalog-export-workspace.a480f59d"
+      ]
+    },
+    {
+      "file": "apps/web/components/FinanceMappingWorkspace.tsx",
+      "ids": [
+        "finance-mapping-workspace.07bc00e1",
+        "finance-mapping-workspace.0eed2119",
+        "finance-mapping-workspace.0ae2013b"
+      ]
+    },
+    {
+      "file": "apps/web/components/FinanceWorkspace.tsx",
+      "ids": [
+        "finance-workspace.0dfc6dd4",
+        "finance-workspace.84a44d44",
+        "finance-workspace.98bbf623",
+        "finance-workspace.76bd9b3e",
+        "finance-workspace.block",
+        "finance-workspace.ba936f94",
+        "finance-workspace.638867d5",
+        "finance-workspace.a55f4ae8",
+        "finance-workspace.a5b49d2e",
+        "finance-workspace.539b7009",
+        "finance-workspace.24c05e16",
+        "finance-workspace.24993fca",
+        "finance-workspace.dd31cd17",
+        "finance-workspace.d686e61e",
+        "finance-workspace.8823c7b1",
+        "finance-workspace.c13a87fc",
+        "finance-workspace.c0964eff",
+        "finance-workspace.cb3f1a32",
+        "finance-workspace.23f1e5f0"
+      ]
+    },
+    {
+      "file": "apps/web/components/FoodSpecsWorkspace.tsx",
+      "ids": [
+        "food-specs-workspace.aaf8134b",
+        "food-specs-workspace.83e88eee"
+      ]
+    },
+    {
+      "file": "apps/web/components/ForecastDecisionsWorkspace.tsx",
+      "ids": [
+        "forecast-decisions-workspace.aac5594d",
+        "forecast-decisions-workspace.a39eac84"
+      ]
+    },
+    {
+      "file": "apps/web/components/ForecastQualityAutomationWorkspace.tsx",
+      "ids": [
+        "forecast-quality-automation-workspace.20d07c0c",
+        "forecast-quality-automation-workspace.55ba06b1",
+        "forecast-quality-automation-workspace.c07767d9",
+        "forecast-quality-automation-workspace.78d0a40b",
+        "forecast-quality-automation-workspace.998e2f6c",
+        "forecast-quality-automation-workspace.64d57ee4",
+        "forecast-quality-automation-workspace.58e8e22c",
+        "forecast-quality-automation-workspace.8322f54a"
+      ]
+    },
+    {
+      "file": "apps/web/components/ForecastQualityWorkspace.tsx",
+      "ids": [
+        "forecast-quality-workspace.be237381",
+        "forecast-quality-workspace.c27888e4",
+        "forecast-quality-workspace.994cc91b",
+        "forecast-quality-workspace.69a49fd4",
+        "forecast-quality-workspace.7687bf0e",
+        "forecast-quality-workspace.c6d9ec94",
+        "forecast-quality-workspace.77dfe357",
+        "forecast-quality-workspace.d6e2ea8c",
+        "forecast-quality-workspace.1c43a4e4",
+        "forecast-quality-workspace.block",
+        "forecast-quality-workspace.8091591e"
+      ]
+    },
+    {
+      "file": "apps/web/components/ForecastScopeControls.tsx",
+      "ids": [
+        "forecast-scope-controls.e3b81c78",
+        "forecast-scope-controls.9ed54df0"
+      ]
+    },
+    {
+      "file": "apps/web/components/GrowthBoundedWorkspaces.tsx",
+      "ids": [
+        "growth-bounded-workspaces.3565c9f5",
+        "growth-bounded-workspaces.b543bd83",
+        "growth-bounded-workspaces.b2d419d5"
+      ]
+    },
+    {
+      "file": "apps/web/components/ImportDefectsWorkspace.tsx",
+      "ids": [
+        "import-defects-workspace.429f3cdc",
+        "import-defects-workspace.68267ddb",
+        "import-defects-workspace.73f8dcdd"
+      ]
+    },
+    {
+      "file": "apps/web/components/KnowledgeWorkspace.tsx",
+      "ids": [
+        "knowledge-workspace.fd332907",
+        "knowledge-workspace.b69238bd",
+        "knowledge-workspace.4078c3f4",
+        "knowledge-workspace.block",
+        "knowledge-workspace.e3c74b7c",
+        "knowledge-workspace.db752a32"
+      ]
+    },
+    {
+      "file": "apps/web/components/LotAllocationsWorkspace.tsx",
+      "ids": [
+        "lot-allocations-workspace.2115a3cd",
+        "lot-allocations-workspace.c7e1db5c",
+        "lot-allocations-workspace.42698939",
+        "lot-allocations-workspace.f52b7237",
+        "lot-allocations-workspace.c651ee47",
+        "lot-allocations-workspace.977300d9",
+        "lot-allocations-workspace.53d55db3",
+        "lot-allocations-workspace.5fa98d07",
+        "lot-allocations-workspace.46dab507",
+        "lot-allocations-workspace.62471a13"
+      ]
+    },
+    {
+      "file": "apps/web/components/LotCostsWorkspace.tsx",
+      "ids": [
+        "lot-costs-workspace.5d0c3ac3"
+      ]
+    },
+    {
+      "file": "apps/web/components/MarketplaceOperationsWorkspace.tsx",
+      "ids": [
+        "marketplace-operations-workspace.3beddbf4",
+        "marketplace-operations-workspace.84a0457f",
+        "marketplace-operations-workspace.084fef64",
+        "marketplace-operations-workspace.d029427f",
+        "marketplace-operations-workspace.638867d5",
+        "marketplace-operations-workspace.d82dbbfd",
+        "marketplace-operations-workspace.f7f293b5",
+        "marketplace-operations-workspace.576698c4",
+        "marketplace-operations-workspace.484f3ba9",
+        "marketplace-operations-workspace.590ad2b1",
+        "marketplace-operations-workspace.14959ad2",
+        "marketplace-operations-workspace.02858d3f",
+        "marketplace-operations-workspace.d89b9e9a",
+        "marketplace-operations-workspace.84a44d44",
+        "marketplace-operations-workspace.977300d9",
+        "marketplace-operations-workspace.231a7cfa",
+        "marketplace-operations-workspace.d561f82a",
+        "marketplace-operations-workspace.a5b49d2e",
+        "marketplace-operations-workspace.7fd6de20",
+        "marketplace-operations-workspace.99d74083",
+        "marketplace-operations-workspace.b576c831",
+        "marketplace-operations-workspace.9ec0a6ee"
+      ]
+    },
+    {
+      "file": "apps/web/components/MarketplaceSalesReport.tsx",
+      "ids": [
+        "marketplace-sales-report.8eb91911",
+        "marketplace-sales-report.12400df6",
+        "marketplace-sales-report.5c245422",
+        "marketplace-sales-report.3f7015b9",
+        "marketplace-sales-report.e617cd3f",
+        "marketplace-sales-report.b3c7955d",
+        "marketplace-sales-report.aa6a1f8c",
+        "marketplace-sales-report.e3a11a6c",
+        "marketplace-sales-report.10283211",
+        "marketplace-sales-report.7f1eec16"
+      ]
+    },
+    {
+      "file": "apps/web/components/MonthlyAdoptionWorkspace.tsx",
+      "ids": [
+        "monthly-adoption-workspace.15b68c41",
+        "monthly-adoption-workspace.a60f6291",
+        "monthly-adoption-workspace.1be17731",
+        "monthly-adoption-workspace.fc7ff4d4",
+        "monthly-adoption-workspace.72e4690f",
+        "monthly-adoption-workspace.481d8f73",
+        "monthly-adoption-workspace.829038c9",
+        "monthly-adoption-workspace.3cc589ab",
+        "monthly-adoption-workspace.964a71ca",
+        "monthly-adoption-workspace.5bd784b8",
+        "monthly-adoption-workspace.ab51a3ac",
+        "monthly-adoption-workspace.b5a5d38d",
+        "monthly-adoption-workspace.3b4e1132",
+        "monthly-adoption-workspace.48666a7d",
+        "monthly-adoption-workspace.c2af6921",
+        "monthly-adoption-workspace.3cee6cdf",
+        "monthly-adoption-workspace.d9033788"
+      ]
+    },
+    {
+      "file": "apps/web/components/NotificationSettingsWorkspace.tsx",
+      "ids": [
+        "notification-settings-workspace.b3b20a8a",
+        "notification-settings-workspace.3bb1885b",
+        "notification-settings-workspace.d5481815"
+      ]
+    },
+    {
+      "file": "apps/web/components/OnboardingWorkspace.tsx",
+      "ids": [
+        "onboarding-workspace.dfcb0d91",
+        "onboarding-workspace.d5d3cfc2",
+        "onboarding-workspace.0933078c"
+      ]
+    },
+    {
+      "file": "apps/web/components/Operations.tsx",
+      "ids": [
+        "operations.9978ac34"
+      ]
+    },
+    {
+      "file": "apps/web/components/OrderPaymentsWorkspace.tsx",
+      "ids": [
+        "order-payments-workspace.cfe5aacd",
+        "order-payments-workspace.0443cbaf",
+        "order-payments-workspace.73557e69",
+        "order-payments-workspace.a5b49d2e",
+        "order-payments-workspace.ac6b2c29",
+        "order-payments-workspace.25afaee0",
+        "order-payments-workspace.deb169c7",
+        "order-payments-workspace.5851e303",
+        "order-payments-workspace.9207563d",
+        "order-payments-workspace.5cf09db1",
+        "order-payments-workspace.a3a67339",
+        "order-payments-workspace.3fa8b3cd"
+      ]
+    },
+    {
+      "file": "apps/web/components/PIILifecycleWorkspace.tsx",
+      "ids": [
+        "p-i-i-lifecycle-workspace.fdf67559",
+        "p-i-i-lifecycle-workspace.93d1ada3",
+        "p-i-i-lifecycle-workspace.754cbaf5",
+        "p-i-i-lifecycle-workspace.2733f3b5",
+        "p-i-i-lifecycle-workspace.d5fec747"
+      ]
+    },
+    {
+      "file": "apps/web/components/PackagingAIWorkspace.tsx",
+      "ids": [
+        "packaging-a-i-workspace.638867d5",
+        "packaging-a-i-workspace.00f0203b",
+        "packaging-a-i-workspace.9fa227c5",
+        "packaging-a-i-workspace.09638575"
+      ]
+    },
+    {
+      "file": "apps/web/components/PackagingPreviewWorkspace.tsx",
+      "ids": [
+        "packaging-preview-workspace.0e6fe611"
+      ]
+    },
+    {
+      "file": "apps/web/components/PackagingWorkspace.tsx",
+      "ids": [
+        "packaging-workspace.d7f5ca9b",
+        "packaging-workspace.47ba8305"
+      ]
+    },
+    {
+      "file": "apps/web/components/PagedCustomerPicker.tsx",
+      "ids": [
+        "paged-customer-picker.5c57cd82"
+      ]
+    },
+    {
+      "file": "apps/web/components/PagedTasksWorkspace.tsx",
+      "ids": [
+        "paged-tasks-workspace.4a19af34",
+        "paged-tasks-workspace.f7f293b5",
+        "paged-tasks-workspace.04a94ab5",
+        "paged-tasks-workspace.71e1ea68",
+        "paged-tasks-workspace.b5b6ddbf",
+        "paged-tasks-workspace.8f921256"
+      ]
+    },
+    {
+      "file": "apps/web/components/PagedTeamWorkspace.tsx",
+      "ids": [
+        "paged-team-workspace.0f2ccd0f",
+        "paged-team-workspace.80bad65e",
+        "paged-team-workspace.07205a06",
+        "paged-team-workspace.06d0599f",
+        "paged-team-workspace.1936fdfd",
+        "paged-team-workspace.296f7398",
+        "paged-team-workspace.29e05330",
+        "paged-team-workspace.bb56298f",
+        "paged-team-workspace.65c16b70"
+      ]
+    },
+    {
+      "file": "apps/web/components/PayoutReconciliationWorkspace.tsx",
+      "ids": [
+        "payout-reconciliation-workspace.3bbff4a7",
+        "payout-reconciliation-workspace.6aa07055",
+        "payout-reconciliation-workspace.19b62228",
+        "payout-reconciliation-workspace.98e6ef93"
+      ]
+    },
+    {
+      "file": "apps/web/components/PersonalDeliveryWorkspace.tsx",
+      "ids": [
+        "personal-delivery-workspace.e0905095",
+        "personal-delivery-workspace.85c69909",
+        "personal-delivery-workspace.0c4fee5a",
+        "personal-delivery-workspace.d5a590a1"
+      ]
+    },
+    {
+      "file": "apps/web/components/PlanningWorkspace.tsx",
+      "ids": [
+        "planning-workspace.45ae1b98",
+        "planning-workspace.ec2571b0",
+        "planning-workspace.3dcda00f",
+        "planning-workspace.dd7d0c3c",
+        "planning-workspace.09bd2117",
+        "planning-workspace.f3e66367",
+        "planning-workspace.77dfe357",
+        "planning-workspace.eac07bf7",
+        "planning-workspace.block",
+        "planning-workspace.3e05ed62",
+        "planning-workspace.6d0639ae",
+        "planning-workspace.cc52c777",
+        "planning-workspace.a5b49d2e",
+        "planning-workspace.6738f365",
+        "planning-workspace.03854c14"
+      ]
+    },
+    {
+      "file": "apps/web/components/PriceEconomicsWorkspace.tsx",
+      "ids": [
+        "price-economics-workspace.8ac473ca",
+        "price-economics-workspace.79edb31d",
+        "price-economics-workspace.0951324b",
+        "price-economics-workspace.4c8d928d"
+      ]
+    },
+    {
+      "file": "apps/web/components/ProcessDocumentationPreview.tsx",
+      "ids": [
+        "process-documentation-preview.ee899dd5",
+        "process-documentation-preview.d25691ca",
+        "process-documentation-preview.59fc0d5e",
+        "process-documentation-preview.f57f4091",
+        "process-documentation-preview.f02382e8",
+        "process-documentation-preview.e030e4c8"
+      ]
+    },
+    {
+      "file": "apps/web/components/ProcessMapsWorkspace.tsx",
+      "ids": [
+        "process-maps-workspace.0297b2a0",
+        "process-maps-workspace.2988c59c",
+        "process-maps-workspace.ee899dd5",
+        "process-maps-workspace.d25691ca",
+        "process-maps-workspace.6deb6259"
+      ]
+    },
+    {
+      "file": "apps/web/components/ProcessRACIWorkspace.tsx",
+      "ids": [
+        "process-r-a-c-i-workspace.660b9959",
+        "process-r-a-c-i-workspace.950b43a0",
+        "process-r-a-c-i-workspace.27c6823c"
+      ]
+    },
+    {
+      "file": "apps/web/components/ProcessUATWorkspace.tsx",
+      "ids": [
+        "process-u-a-t-workspace.fd39d9ff",
+        "process-u-a-t-workspace.1a192591",
+        "process-u-a-t-workspace.a2e53eeb"
+      ]
+    },
+    {
+      "file": "apps/web/components/ProcurementWorkspace.tsx",
+      "ids": [
+        "procurement-workspace.6896ec63"
+      ]
+    },
+    {
+      "file": "apps/web/components/PromptWorkspace.tsx",
+      "ids": [
+        "prompt-workspace.97c248cb",
+        "prompt-workspace.785675d4"
+      ]
+    },
+    {
+      "file": "apps/web/components/QualityExpiryWorkspace.tsx",
+      "ids": [
+        "quality-expiry-workspace.0179b503",
+        "quality-expiry-workspace.e3049c81"
+      ]
+    },
+    {
+      "file": "apps/web/components/QuarantineWorkspace.tsx",
+      "ids": [
+        "quarantine-workspace.f6e821c6",
+        "quarantine-workspace.001b264b",
+        "quarantine-workspace.c13a87fc",
+        "quarantine-workspace.61da98ba",
+        "quarantine-workspace.81e4bb36",
+        "quarantine-workspace.5f4d4f67",
+        "quarantine-workspace.9978ac34"
+      ]
+    },
+    {
+      "file": "apps/web/components/QueueHealthWorkspace.tsx",
+      "ids": [
+        "queue-health-workspace.7ab77f7b",
+        "queue-health-workspace.debd2d6d",
+        "queue-health-workspace.5e656553",
+        "queue-health-workspace.e0f8a003",
+        "queue-health-workspace.bc90ad48",
+        "queue-health-workspace.block",
+        "queue-health-workspace.fb2b3f75",
+        "queue-health-workspace.8788253b",
+        "queue-health-workspace.7aa5ab0a"
+      ]
+    },
+    {
+      "file": "apps/web/components/RFQWorkspace.tsx",
+      "ids": [
+        "r-f-q-workspace.5e9fc278",
+        "r-f-q-workspace.916740d0",
+        "r-f-q-workspace.576698c4",
+        "r-f-q-workspace.ce13f69d",
+        "r-f-q-workspace.81e4bb36",
+        "r-f-q-workspace.04de75d3",
+        "r-f-q-workspace.609d98cd"
+      ]
+    },
+    {
+      "file": "apps/web/components/RadarWorkspace.tsx",
+      "ids": [
+        "radar-workspace.9a52845d",
+        "radar-workspace.8a4d6383",
+        "radar-workspace.38348dbd",
+        "radar-workspace.4a4833eb",
+        "radar-workspace.2fc30571",
+        "radar-workspace.f003ad7c",
+        "radar-workspace.8e2fe025",
+        "radar-workspace.e914a83d",
+        "radar-workspace.f7f293b5",
+        "radar-workspace.92337914",
+        "radar-workspace.d8e5fd81",
+        "radar-workspace.bdfb0398",
+        "radar-workspace.2405abf8",
+        "radar-workspace.b954d0a5",
+        "radar-workspace.a0a1a865",
+        "radar-workspace.7b98cef2",
+        "radar-workspace.0a34051d"
+      ]
+    },
+    {
+      "file": "apps/web/components/ReceiptEvidenceWorkspace.tsx",
+      "ids": [
+        "receipt-evidence-workspace.a8d102a1"
+      ]
+    },
+    {
+      "file": "apps/web/components/RequestMetricsWorkspace.tsx",
+      "ids": [
+        "request-metrics-workspace.5b88b7c0",
+        "request-metrics-workspace.20f7ed24",
+        "request-metrics-workspace.461681e8",
+        "request-metrics-workspace.abcef05e",
+        "request-metrics-workspace.2eb6d517",
+        "request-metrics-workspace.block",
+        "request-metrics-workspace.e808c24b",
+        "request-metrics-workspace.bfa96730",
+        "request-metrics-workspace.5f8e0e29",
+        "request-metrics-workspace.1f1effde",
+        "request-metrics-workspace.41b6da27",
+        "request-metrics-workspace.e9d7bdd8",
+        "request-metrics-workspace.576698c4",
+        "request-metrics-workspace.681b5ae3",
+        "request-metrics-workspace.75988f5a",
+        "request-metrics-workspace.df0b697c"
+      ]
+    },
+    {
+      "file": "apps/web/components/RetentionWorkspace.tsx",
+      "ids": [
+        "retention-workspace.63240140",
+        "retention-workspace.63ec73e4",
+        "retention-workspace.ac2a122f",
+        "retention-workspace.7a4ca54d"
+      ]
+    },
+    {
+      "file": "apps/web/components/ReviewAnalysisWorkspace.tsx",
+      "ids": [
+        "review-analysis-workspace.2279a29a",
+        "review-analysis-workspace.39544422",
+        "review-analysis-workspace.916866f1"
+      ]
+    },
+    {
+      "file": "apps/web/components/RoleDashboardWorkspace.tsx",
+      "ids": [
+        "role-dashboard-workspace.519aff86",
+        "role-dashboard-workspace.6b1ba518",
+        "role-dashboard-workspace.e933f3e0",
+        "role-dashboard-workspace.f7f293b5",
+        "role-dashboard-workspace.4a19af34",
+        "role-dashboard-workspace.ab51a3ac",
+        "role-dashboard-workspace.71e1ea68",
+        "role-dashboard-workspace.37165f05",
+        "role-dashboard-workspace.e024d43e",
+        "role-dashboard-workspace.23b3488e",
+        "role-dashboard-workspace.4c87eae9"
+      ]
+    },
+    {
+      "file": "apps/web/components/RuleConfigWorkspace.tsx",
+      "ids": [
+        "rule-config-workspace.2dd16aba",
+        "rule-config-workspace.b39108a4",
+        "rule-config-workspace.1382e2e4"
+      ]
+    },
+    {
+      "file": "apps/web/components/SKUAttributeWorkspace.tsx",
+      "ids": [
+        "s-k-u-attribute-workspace.c5fd1d78",
+        "s-k-u-attribute-workspace.632c1793"
+      ]
+    },
+    {
+      "file": "apps/web/components/SKULaunchWorkspace.tsx",
+      "ids": [
+        "s-k-u-launch-workspace.627a4b22",
+        "s-k-u-launch-workspace.59b230c7",
+        "s-k-u-launch-workspace.be11d717",
+        "s-k-u-launch-workspace.c348c753",
+        "s-k-u-launch-workspace.bd865c8a",
+        "s-k-u-launch-workspace.d9950c1a",
+        "s-k-u-launch-workspace.4760c0e3",
+        "s-k-u-launch-workspace.3de49828",
+        "s-k-u-launch-workspace.19c85838",
+        "s-k-u-launch-workspace.643354c8",
+        "s-k-u-launch-workspace.057d1674",
+        "s-k-u-launch-workspace.c7397f0b",
+        "s-k-u-launch-workspace.2eb94eb0",
+        "s-k-u-launch-workspace.c902a6b0"
+      ]
+    },
+    {
+      "file": "apps/web/components/SalesOverview.tsx",
+      "ids": [
+        "sales-overview.b81372a5",
+        "sales-overview.d153d0fe",
+        "sales-overview.06e55d22",
+        "sales-overview.367e2792",
+        "sales-overview.9b0bc0a3",
+        "sales-overview.4aa6b70d",
+        "sales-overview.97c80432",
+        "sales-overview.484f3ba9"
+      ]
+    },
+    {
+      "file": "apps/web/components/SalesSignalsWorkspace.tsx",
+      "ids": [
+        "sales-signals-workspace.ce4d2e19",
+        "sales-signals-workspace.2ccabb02",
+        "sales-signals-workspace.a5b49d2e",
+        "sales-signals-workspace.07e2b83b",
+        "sales-signals-workspace.924a1df0",
+        "sales-signals-workspace.99eaaca9",
+        "sales-signals-workspace.1cf6437e",
+        "sales-signals-workspace.3b9c08a5"
+      ]
+    },
+    {
+      "file": "apps/web/components/SamplesWorkspace.tsx",
+      "ids": [
+        "samples-workspace.70738e02"
+      ]
+    },
+    {
+      "file": "apps/web/components/SeasonalForecastReport.tsx",
+      "ids": [
+        "seasonal-forecast-report.872ec653",
+        "seasonal-forecast-report.e558fb6e",
+        "seasonal-forecast-report.0503b961",
+        "seasonal-forecast-report.84b1d94f",
+        "seasonal-forecast-report.457999d2"
+      ]
+    },
+    {
+      "file": "apps/web/components/SessionWorkspace.tsx",
+      "ids": [
+        "session-workspace.d61c0b75",
+        "session-workspace.f9bfc83a",
+        "session-workspace.07205a06",
+        "session-workspace.265068a5",
+        "session-workspace.793c3c0c",
+        "session-workspace.4fe9c067"
+      ]
+    },
+    {
+      "file": "apps/web/components/ShipmentPlansWorkspace.tsx",
+      "ids": [
+        "shipment-plans-workspace.7ac30028",
+        "shipment-plans-workspace.3146141c",
+        "shipment-plans-workspace.c0d8816a",
+        "shipment-plans-workspace.c1c56032",
+        "shipment-plans-workspace.81e4bb36"
+      ]
+    },
+    {
+      "file": "apps/web/components/SkuMatrixWorkspace.tsx",
+      "ids": [
+        "sku-matrix-workspace.487174be",
+        "sku-matrix-workspace.402b9c7f"
+      ]
+    },
+    {
+      "file": "apps/web/components/StreamWorkspace.tsx",
+      "ids": [
+        "stream-workspace.6ccbbac7"
+      ]
+    },
+    {
+      "file": "apps/web/components/SupplierDirectoryWorkspace.tsx",
+      "ids": [
+        "supplier-directory-workspace.8ce4f656",
+        "supplier-directory-workspace.b9cb50d5",
+        "supplier-directory-workspace.ee35448e",
+        "supplier-directory-workspace.dbb993b2",
+        "supplier-directory-workspace.881efd87"
+      ]
+    },
+    {
+      "file": "apps/web/components/SupplierSKUConditionsWorkspace.tsx",
+      "ids": [
+        "supplier-s-k-u-conditions-workspace.2f7bbd56",
+        "supplier-s-k-u-conditions-workspace.d6a42ab4",
+        "supplier-s-k-u-conditions-workspace.fb0a97c4",
+        "supplier-s-k-u-conditions-workspace.3a3901a6",
+        "supplier-s-k-u-conditions-workspace.5b1c65c0",
+        "supplier-s-k-u-conditions-workspace.8290a3db",
+        "supplier-s-k-u-conditions-workspace.040874c7"
+      ]
+    },
+    {
+      "file": "apps/web/components/SupplyRiskWorkspace.tsx",
+      "ids": [
+        "supply-risk-workspace.8b3fb471",
+        "supply-risk-workspace.52b9c171",
+        "supply-risk-workspace.a5b49d2e",
+        "supply-risk-workspace.cc56a093",
+        "supply-risk-workspace.45bfb3f8",
+        "supply-risk-workspace.c820f314",
+        "supply-risk-workspace.d2db2885",
+        "supply-risk-workspace.3eb9d40b",
+        "supply-risk-workspace.718cfde4"
+      ]
+    },
+    {
+      "file": "apps/web/components/TaskTransitionWorkspace.tsx",
+      "ids": [
+        "task-transition-workspace.9b1624fd",
+        "task-transition-workspace.5518a20a",
+        "task-transition-workspace.db20ea2d",
+        "task-transition-workspace.fe1aec46",
+        "task-transition-workspace.aa3f58b7"
+      ]
+    },
+    {
+      "file": "apps/web/components/TaskTypesWorkspace.tsx",
+      "ids": [
+        "task-types-workspace.27c077f6"
+      ]
+    },
+    {
+      "file": "apps/web/components/TeamDigestsWorkspace.tsx",
+      "ids": [
+        "team-digests-workspace.a72549d4",
+        "team-digests-workspace.d57d4715"
+      ]
+    },
+    {
+      "file": "apps/web/components/TeamTaskMessenger.tsx",
+      "ids": [
+        "team-task-messenger.250ad5be"
+      ]
+    },
+    {
+      "file": "apps/web/components/TimeNormsWorkspace.tsx",
+      "ids": [
+        "time-norms-workspace.8b317cfd"
+      ]
+    },
+    {
+      "file": "apps/web/components/WorkloadWorkspace.tsx",
+      "ids": [
+        "workload-workspace.bf568422",
+        "workload-workspace.a691622e",
+        "workload-workspace.ae8ad7b5",
+        "workload-workspace.75bcc804",
+        "workload-workspace.9db2ea4b",
+        "workload-workspace.9cf13148",
+        "workload-workspace.d4e48c34",
+        "workload-workspace.9c9add92",
+        "workload-workspace.eaf1e863",
+        "workload-workspace.31cd4a03",
+        "workload-workspace.30a93aa7",
+        "workload-workspace.4a19af34",
+        "workload-workspace.fc2ed234",
+        "workload-workspace.f7f293b5",
+        "workload-workspace.71e1ea68",
+        "workload-workspace.37165f05"
+      ]
+    },
+    {
+      "file": "apps/web/components/Workspace.tsx",
+      "ids": [
+        "workspace.4de81844"
+      ]
+    },
+    {
+      "file": "apps/web/components/WorkspaceSectionDirectory.tsx",
+      "ids": [
+        "workspace-section-directory.ad6b5670"
+      ]
+    }
+  ]
+}

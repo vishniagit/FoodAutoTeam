@@ -14,8 +14,8 @@ export function unitSummary(items:UnitRow[]){
 export function UnitAnalytics({items}:{items:UnitRow[]}){
  const s=unitSummary(items);
  return <><MetricTiles label="Рентабельность товаров по фильтру" items={[
-  {label:'Прибыльные предложения',value:number(s.profitable),icon:ChartNoAxesCombined,tone:'mint',note:`из ${s.known.length} с рассчитанной прибылью · ${s.unknown} без расчёта`},
-  {label:'Убыточные предложения',value:number(s.losses),icon:TrendingDown,tone:s.losses?'rose':'mint',note:'Прибыль с одной единицы ниже нуля'},
-  {label:'Маржа ниже 10 %',value:number(s.lowMargin),icon:Percent,tone:s.lowMargin?'amber':'mint',note:'Включая убыточные предложения'},
- ]}/><FinancialChart title="Товары с самой низкой маржой" description="До 6 предложений по возрастанию маржи · на графике прибыль с одной единицы, ₽" rows={s.ranking} empty="Нет предложений с рассчитанной маржой. Укажите себестоимость и загрузите продажи." note={'Показатели учитывают фильтр площадки и поиск ниже. Один товар на разных площадках — отдельные предложения.'+(items.some(p=>!p.includes_logistics)?' Для части предложений логистика не загружена; прибыль предварительная.':'')}/></>;
+  {label:'Прибыльные предложения',help:{id:'finance-unit-analytics.7a9a8ea3',context:{value:s.profitable,unit:'number'}} as const,value:number(s.profitable),icon:ChartNoAxesCombined,tone:'mint',note:`из ${s.known.length} с рассчитанной прибылью · ${s.unknown} без расчёта`},
+  {label:'Убыточные предложения',help:{id:'finance-unit-analytics.f7905e57',context:{value:s.losses,unit:'number'}} as const,value:number(s.losses),icon:TrendingDown,tone:s.losses?'rose':'mint',note:'Прибыль с одной единицы ниже нуля'},
+  {label:'Маржа ниже 10 %',help:{id:'finance-unit-analytics.84f0d11b',context:{value:s.lowMargin,unit:'number'}} as const,value:number(s.lowMargin),icon:Percent,tone:s.lowMargin?'amber':'mint',note:'Включая убыточные предложения'},
+ ]} help={{id:'finance-unit-analytics.block'}}/><FinancialChart title="Товары с самой низкой маржой" description="До 6 предложений по возрастанию маржи · на графике прибыль с одной единицы, ₽" rows={s.ranking} empty="Нет предложений с рассчитанной маржой. Укажите себестоимость и загрузите продажи." note={'Показатели учитывают фильтр площадки и поиск ниже. Один товар на разных площадках — отдельные предложения.'+(items.some(p=>!p.includes_logistics)?' Для части предложений логистика не загружена; прибыль предварительная.':'')} help={{id:'finance-unit-analytics.0a83ad00'}}/></>;
 }

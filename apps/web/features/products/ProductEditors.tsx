@@ -7,6 +7,7 @@ import {GuardedDialog,GuardedForm} from '../../ui/FormGuard';
 import {CatalogField,type CatalogValue} from '../../ui/CatalogField';
 import {useSession} from '../workspace/AppShell';
 import type {Product} from './types';
+import {HelpHeading} from '../../ui/ContextHelp';
 function refresh(client:QueryClient,id:string){for(const key of [['product',id],['product-tab',id],['products'],['products-attention'],['products-fill'],['readiness'],['supply-recommendations']])void client.invalidateQueries({queryKey:key})}
 export function EditProduct({product}:{product:Product}){
  const user=useSession(),[record,setRecord]=useState<Product|null>(null),fetching=useIsFetching({queryKey:['product',product.id]});
@@ -49,7 +50,7 @@ export function BundleEditor({product,components}:{product:Product;components:Co
  const user=useSession(),[record,setRecord]=useState<{product:Product;components:Component[]}|null>(null);
  const fetching=useIsFetching({queryKey:['product',product.id]})+useIsFetching({queryKey:['product-tab',product.id]});
  const writable=user.permissions.includes('catalog.write')&&product.status!=='archived';
- return <section className="fat-panel"><h2>Состав комплекта <Badge>{components.length}</Badge></h2>
+ return <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'products-product-editors.4e935f6e'}}>Состав комплекта <Badge>{components.length}</Badge></HelpHeading>
   {components.length?<ul className="fat-list">{components.map(r=><li key={r.component_id}><strong>{r.name}</strong><span>{r.quantity} шт.</span></li>)}</ul>:<p className="fat-muted">Компоненты не заданы. Добавьте их, если этот товар продаётся как комплект.</p>}
   {writable&&<Button variant="secondary" disabled={fetching>0} onClick={()=>setRecord({product,components})}>{components.length?'Изменить состав':'Настроить комплект'}</Button>}
   <GuardedDialog open={!!record} onOpenChange={open=>{if(!open)setRecord(null)}} title="Состав комплекта">{record&&<BundleForm product={record.product} components={record.components} done={()=>setRecord(null)}/>}</GuardedDialog>

@@ -10,6 +10,7 @@ import type {User} from '../lib/types';
 import {PagedCatalogPicker,type CatalogOption} from './PagedCatalogPicker';
 import {Button,Dialog,Select} from '../ui';
 import styles from './PackagingAIWorkspace.module.css';
+import {ContextHelp,HelpHeading} from '../ui/ContextHelp';
 
 type Asset={id:string;name:string;image_url:string|null;width:number;height:number};
 type Page={items:Asset[];has_more:boolean;next_cursor:string|null};
@@ -118,8 +119,8 @@ function Session({user,notify,cardStudio=false}:{user:User;notify:(message:strin
   {!writable&&<p className="fat-notice">Можно просматривать и скачивать результаты. Для генерации нужны права дизайнера или продакт-менеджера.</p>}
   <div className={styles.workbench}>
    <div className={styles.main}>
-    <section className="fat-panel" aria-labelledby="ai-product">
-     <div className={styles.sectionHead}><h2 id="ai-product"><span className={styles.num} data-ready={!!sku}>{sku?<Check size={14} aria-hidden="true"/>:'1'}</span>Товар</h2>{sku&&<Button variant="ghost" size="small" disabled={busy} onClick={()=>setPickerOpen(value=>!value)}>{pickerOpen?'Свернуть':'Сменить товар'}</Button>}</div>
+    <section className="fat-panel" aria-labelledby="ai-product" data-help-anchor>
+     <div className={styles.sectionHead}><HelpHeading as="h2" help={{id:'packaging-a-i-workspace.638867d5'}} id="ai-product"><span className={styles.num} data-ready={!!sku}>{sku?<Check size={14} aria-hidden="true"/>:'1'}</span>Товар</HelpHeading>{sku&&<Button variant="ghost" size="small" disabled={busy} onClick={()=>setPickerOpen(value=>!value)}>{pickerOpen?'Свернуть':'Сменить товар'}</Button>}</div>
      {sku&&<div className={styles.product}><div><strong>{sku.name}</strong><small>{sku.code} · версия {sku.version}</small></div></div>}
      {archived&&<p className={styles.warning}>Товар в архиве — для него нельзя создать карточку или макет. Выберите активный товар.</p>}
      <div hidden={!pickerOpen&&!!sku}><PagedCatalogPicker label={cardStudio?'Товар для карточки':'Товар для нового дизайна'} user={user} value={sku} onChange={choose} disabled={busy||!writable}/></div>
@@ -168,7 +169,7 @@ function Session({user,notify,cardStudio=false}:{user:User;notify:(message:strin
     </section>
    </div>
    <aside className={styles.summary} aria-label="Промт и запуск">
-    <div className={styles.sectionHead}><h2><span className={styles.num} data-ready={promptReady}>4</span>Промт</h2>{ready&&<span className={styles.tag} data-edited={promptEdited}>{briefLoading&&!promptEdited?'обновляется…':promptEdited?'изменён вручную':'собран автоматически'}</span>}</div>
+    <div className={styles.sectionHead}><HelpHeading as="h2" help={{id:'packaging-a-i-workspace.00f0203b'}}><span className={styles.num} data-ready={promptReady}>4</span>Промт</HelpHeading>{ready&&<span className={styles.tag} data-edited={promptEdited}>{briefLoading&&!promptEdited?'обновляется…':promptEdited?'изменён вручную':'собран автоматически'}</span>}</div>
     {!ready&&<p className={styles.hint}>{missing}. Промт соберётся из товара и настроек.</p>}
     {ready&&<>
      <textarea className={styles.prompt} aria-label="Промт для генерации" value={promptValue} maxLength={3000} rows={14} disabled={busy||!writable} placeholder={briefLoading?'Собираем промт…':''} onChange={e=>editPrompt(e.target.value)}/>
@@ -177,7 +178,7 @@ function Session({user,notify,cardStudio=false}:{user:User;notify:(message:strin
      {briefError&&<p className="fat-error-state" role="alert">{briefError}</p>}
      {brief?.warnings.map(warning=><p key={warning} className={styles.warning}>{warning}</p>)}
     </>}
-    <dl className={styles.facts}><dt>Результат</dt><dd>{kindLabel} · {cardStudio?'1200 × 1500 px':dimensionsReady?widthMm+' × '+heightMm+' мм':'—'}</dd><dt>Генератор</dt><dd>{codexAvailable&&configured?<select aria-label="Способ генерации" value={engine} onChange={e=>{changed();setEngine(e.target.value as 'api'|'codex');}}><option value="api">OpenAI API</option><option value="codex">Codex</option></select>:engine==='codex'?(codexAutorun?'Создаётся автоматически':'Codex · вручную в чате'):configured?'OpenAI API':'не подключён'}</dd></dl>
+    <dl className={styles.facts}><dt>Результат<ContextHelp help={{id:'packaging-a-i-workspace.9fa227c5'}}/></dt><dd>{kindLabel} · {cardStudio?'1200 × 1500 px':dimensionsReady?widthMm+' × '+heightMm+' мм':'—'}</dd><dt>Генератор<ContextHelp help={{id:'packaging-a-i-workspace.09638575'}}/></dt><dd>{codexAvailable&&configured?<select aria-label="Способ генерации" value={engine} onChange={e=>{changed();setEngine(e.target.value as 'api'|'codex');}}><option value="api">OpenAI API</option><option value="codex">Codex</option></select>:engine==='codex'?(codexAutorun?'Создаётся автоматически':'Codex · вручную в чате'):configured?'OpenAI API':'не подключён'}</dd></dl>
     <Button className={styles.aiAction} disabled={busy||generating||!ready||!promptReady||!engineReady||!writable} aria-busy={generating} onClick={()=>void generate()}>{generating?<LoaderCircle className={styles.spinner} size={17} aria-hidden="true"/>:<Sparkles size={17} aria-hidden="true"/>}{actionLabel}</Button>
     {missing&&ready&&<p className={styles.hint}>{missing}</p>}
     {progress&&<p role="status" className={styles.hint}>{progress} · {clock(elapsed)}</p>}

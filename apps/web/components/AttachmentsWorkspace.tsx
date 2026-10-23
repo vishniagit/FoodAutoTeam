@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
 import {User,date} from '../lib/types';
+import {HelpHeading} from '../ui/ContextHelp';
 
 type Kind='sample'|'contract'|'quality_claim';
 type Attachment={id:string;file_name:string;mime_type:string;size:number;sha256:string;note:string;creator:string;created_at:string;object_version:number};
@@ -43,8 +44,8 @@ function AttachmentsWorkspaceSession({user,objectType,objectId,objectVersion,onC
   if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(typeof body.detail==='string'?body.detail:'Не удалось скачать вложение');}
   const blob=await response.blob();if(!alive.current)return;const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=file.file_name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }catch(e){setError((e as Error).message);}}
- return <section aria-label="Вложения объекта">
-  <h3>Вложения</h3><p className="muted">Фото, документы и протоколы хранятся с контрольной суммой и версией объекта. Загруженный файл сохраняется в истории.</p>
+ return <section aria-label="Вложения объекта" data-help-anchor>
+  <HelpHeading as="h3" help={{id:'attachments-workspace.bac10f46'}}>Вложения</HelpHeading><p className="muted">Фото, документы и протоколы хранятся с контрольной суммой и версией объекта. Загруженный файл сохраняется в истории.</p>
   {error&&<div role="alert" className="error">{error}</div>}
   {notice&&<p role="status">{notice}</p>}
   {files.length===0?<p className="muted">Вложений пока нет.</p>:<ul>{files.map(file=><li key={file.id}><button className="fat-button fat-button-secondary" type="button" onClick={()=>download(file)}>{file.file_name}</button> · {Math.ceil(file.size/1024)} КБ · версия {file.object_version} · {date(file.created_at)}{file.note&&<p>{file.note}</p>}<small title={file.sha256}>SHA-256: {file.sha256.slice(0,16)}… · {file.creator}</small></li>)}</ul>}

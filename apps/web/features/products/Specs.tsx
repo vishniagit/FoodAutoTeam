@@ -15,6 +15,7 @@ import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select} from '.
 import list from './Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
+import {HelpHeading} from '../../ui/ContextHelp';
 type Values={ingredients:string|null;allergens:string[]|null;energy_kcal:string|null;protein_g:string|null;fat_g:string|null;carbs_g:string|null;net_weight_g:string|null;shelf_life_days:number|null;
  storage:string|null;manufacturer_name:string|null;manufacturer_address:string|null;source_note:string|null;facts_confirmed:boolean};
 type Item=Values&{sku_id:string;name:string;code:string;category:string;version:number;state:'empty'|'partial'|'unconfirmed'|'complete';missing:string[];missing_names:string[];energy_gap:number|null};
@@ -82,7 +83,7 @@ function Editor({item,data,done}:{item:Item;data:Data;done:()=>void}){
  return <GuardedForm draft={{v,other}} busy={save.isPending} error={save.error} reviewHref={"/products/specs?sku="+item.sku_id} className={own.form} onSubmit={e=>{e.preventDefault();if(!badNumbers)return save.mutateAsync();}}>
   {donors.length>0&&<div className={own.tools}><Select label="Скопировать с товара" value={other} onChange={e=>setOther(e.target.value)}><option value="">Выберите похожий товар</option>{donors.map(i=><option key={i.sku_id} value={i.sku_id}>{i.name}</option>)}</Select>
    <Button type="button" variant="secondary" disabled={!other} onClick={()=>{const src=data.items.find(i=>i.sku_id===other);if(src)setV({...from(src),net_weight_g:v.net_weight_g||text(src.net_weight_g),facts_confirmed:false});}}>Скопировать</Button></div>}
-  <h3>Состав и аллергены</h3><label>Состав<textarea rows={3} value={v.ingredients} onChange={set('ingredients')} maxLength={4000} placeholder="Как на упаковке, по убыванию доли"/></label>
+  <HelpHeading as="h3" help={{id:'products-specs.b987be21'}}>Состав и аллергены</HelpHeading><label>Состав<textarea rows={3} value={v.ingredients} onChange={set('ingredients')} maxLength={4000} placeholder="Как на упаковке, по убыванию доли"/></label>
   <fieldset className={own.part}><legend>Аллергены</legend><div className={own.chipsRow}>{[...COMMON,...extra].map(a=><label key={a} className={own.check}><input type="checkbox" checked={v.allergens.includes(a)} onChange={()=>toggle(a)}/>{a}</label>)}</div>
    <label className={own.check}><input type="checkbox" checked={v.none} onChange={e=>setV({...v,none:e.target.checked,allergens:e.target.checked?[]:v.allergens,facts_confirmed:false})}/>Аллергенов нет</label></fieldset>
   <fieldset className={own.part}><legend>На 100 г продукта</legend><div className={own.four}>
@@ -90,9 +91,9 @@ function Editor({item,data,done}:{item:Item;data:Data;done:()=>void}){
    <label>Жиры, г<input inputMode="decimal" value={v.fat_g} onChange={set('fat_g')}/></label><label>Углеводы, г<input inputMode="decimal" value={v.carbs_g} onChange={set('carbs_g')}/></label></div>
    {calc!==null&&<p className="fat-muted">По БЖУ получается {calc} ккал. {!v.energy_kcal&&<button type="button" className={"fat-link-button "+(own.link)} onClick={()=>setV({...v,energy_kcal:String(calc),facts_confirmed:false})}>Подставить</button>}</p>}</fieldset>
   {warn.map(w=><p key={w} className={own.warn}>{w}</p>)}
-  <h3>Упаковка и хранение</h3><div className={styles.pair}><label>Вес нетто, г<input inputMode="decimal" value={v.net_weight_g} onChange={set('net_weight_g')}/></label><label>Срок годности, дней<input type="number" min={1} max={3650} value={v.shelf_life_days} onChange={set('shelf_life_days')}/></label></div>
+  <HelpHeading as="h3" help={{id:'products-specs.2205618a'}}>Упаковка и хранение</HelpHeading><div className={styles.pair}><label>Вес нетто, г<input inputMode="decimal" value={v.net_weight_g} onChange={set('net_weight_g')}/></label><label>Срок годности, дней<input type="number" min={1} max={3650} value={v.shelf_life_days} onChange={set('shelf_life_days')}/></label></div>
   <label>Условия хранения<input value={v.storage} onChange={set('storage')} maxLength={2000} placeholder="Например: при температуре от +5 до +25 °C"/></label>
-  <h3>Производитель и подтверждение</h3><div className={styles.pair}><label>Производитель<input value={v.manufacturer_name} onChange={set('manufacturer_name')} maxLength={300}/></label><label>Адрес производителя<input value={v.manufacturer_address} onChange={set('manufacturer_address')} maxLength={1000}/></label></div>
+  <HelpHeading as="h3" help={{id:'products-specs.3d1e69ec'}}>Производитель и подтверждение</HelpHeading><div className={styles.pair}><label>Производитель<input value={v.manufacturer_name} onChange={set('manufacturer_name')} maxLength={300}/></label><label>Адрес производителя<input value={v.manufacturer_address} onChange={set('manufacturer_address')} maxLength={1000}/></label></div>
   <label>Откуда данные<input value={v.source_note} onChange={set('source_note')} maxLength={2000} placeholder="Например: ТУ производителя, фото упаковки от 10.10"/></label>
   {Object.values(numericErrors).map(message=><p key={message} className={own.warn} role="alert">{message}</p>)}{missing.length>0&&<p className="fat-muted">Для подтверждения заполните: {missing.join(', ')}. Сейчас можно сохранить черновик.</p>}<label className={own.check}><input type="checkbox" checked={v.facts_confirmed} disabled={!v.facts_confirmed&&!canConfirm} onChange={e=>{if(!e.target.checked||canConfirm)setV({...v,facts_confirmed:e.target.checked})}}/>Подтверждаю: лично сверил данные с указанным источником</label>
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||badNumbers}>Сохранить{v.facts_confirmed?' и подтвердить':' черновик'}</Button></GuardedForm>;}

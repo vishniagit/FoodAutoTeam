@@ -3,10 +3,11 @@ import Link from 'next/link';
 import {ArrowUpRight,type LucideIcon} from 'lucide-react';
 import styles from './OverviewTiles.module.css';
 import {KpiRow,type KpiItem} from './KpiRow';
+import type {HelpReference} from '../lib/contextHelp';
 export type TileTone='violet'|'blue'|'mint'|'amber'|'rose'|'slate';
 export type Metric=KpiItem&{icon:LucideIcon;featured?:boolean};
-export function MetricTiles({items,label='Ключевые показатели'}:{items:Metric[];label?:string}){
- return <KpiRow items={items} label={label}/>;
+export function MetricTiles({items,label='Ключевые показатели',help}:{items:Metric[];label?:string;help?:HelpReference}){
+ return <KpiRow items={items} label={label} help={help}/>;
 }
 
 export function ActionTiles({items,label='Инструменты раздела'}:{items:{href:string;label:string;note:string;icon:LucideIcon;tone?:TileTone}[];label?:string}){
