@@ -101,7 +101,7 @@ def report(db, user, since=None, until=None):
         totals[key] += 1
         items.append({'id': sku_id, 'code': sku.code, 'name': sku.name, 'photo_url': photos.get(sku_id), 'status': key,
             'units': p['units'], 'before': before, 'after': after, 'change': change(before, after),
-            'revenue_before': str(p['revenue_before'].quantize(Decimal('1'))), 'revenue_after': str(p['revenue_after'].quantize(Decimal('1'))),
+            'revenue_before': str(p['revenue_before']), 'revenue_after': str(p['revenue_after']),
             'channels': channels, 'short': short, 'out_of_stock': out})
     items.sort(key=lambda i: (ORDER.index(i['status']), -abs(i['after']-i['before']), i['name']))
     providers = [{'key': provider, 'name': NAMES[provider], 'complete': coverage.complete(provider, since, until),

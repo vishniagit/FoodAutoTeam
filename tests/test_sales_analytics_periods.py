@@ -58,6 +58,14 @@ def test_missing_days_are_not_zero_sales_or_confirmed_stoppage(client):
     assert all(p['values']['ozon']['units']==0 for p in missing['timeline'])
 
 
+def test_graph_and_product_revenue_preserve_kopecks(client):
+    seed([], [('wb',1,3,{'priceWithDisc':'1000.25'})]);login(client)
+    day=str(moscow_today()-timedelta(days=1))
+    data=client.get('/v2/sales/trends',params={'since':day,'until':day}).json()
+    assert data['items'][0]['revenue_after']=='3000.75'
+    assert data['timeline'][0]['values']['wb']['revenue']=='3000.75'
+
+
 @pytest.mark.parametrize('case',['reverse','future','too_long','invalid'])
 def test_period_validation_and_read_permissions(client,case):
     login(client);today=moscow_today();since=until=today
