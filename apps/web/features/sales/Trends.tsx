@@ -21,7 +21,6 @@ export type TrendItem={id:string;code:string;name:string;photo_url:string|null;s
 export type Trends={previous?:{since:string;until:string};days?:number;stop_days?:number;complete?:boolean;previous_complete?:boolean;active_only?:boolean;providers?:{key:string;name:string;complete:boolean;previous_complete:boolean}[];timeline?:{day:string;values:Record<string,{units:number|null;revenue:string|null}>}[];since:string;until:string;weeks:string[];half:number;step:number;min_units:number;short_days:number;statuses:{key:TrendStatus;name:string;count:number}[];short:number;items:TrendItem[]};
 export const TONE:Record<TrendStatus,string>={stopped:'error',down:'warning',up:'success',new:'info',steady:'neutral',few:'neutral'};
 const MAIN:TrendStatus[]=['stopped','down','up','new'];
-const day=(v:string)=>v.slice(8,10)+'.'+v.slice(5,7);
 /** A change in percent with a true minus; none for a product that did not sell before. */
 export const signed=(v:number|null)=>v===null?'новый':(v>0?'+':v<0?'−':'')+number(Math.abs(v))+'\u00a0%';
 /** Stock on each marketplace's warehouses now, in words. */
