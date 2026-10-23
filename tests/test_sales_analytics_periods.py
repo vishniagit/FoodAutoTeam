@@ -66,6 +66,14 @@ def test_graph_and_product_revenue_preserve_kopecks(client):
     assert data['timeline'][0]['values']['wb']['revenue']=='3000.75'
 
 
+def test_current_day_is_preliminary_even_if_a_job_already_finished(client):
+    seed([], [('wb',0,3,WB)]);login(client);day=str(moscow_today())
+    data=client.get('/v2/sales/trends',params={'since':day,'until':day}).json()
+    assert not data['complete'] and data['previous_complete']
+    assert data['timeline'][0]['values']['wb']['units']==3
+    assert data['timeline'][0]['values']['ozon']['units'] is None
+
+
 @pytest.mark.parametrize('case',['reverse','future','too_long','invalid'])
 def test_period_validation_and_read_permissions(client,case):
     login(client);today=moscow_today();since=until=today

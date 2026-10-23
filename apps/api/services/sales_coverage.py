@@ -2,6 +2,7 @@
 from sqlalchemy import select
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceJob as Job
 from .marketplace_work import coverage
+from .marketplace_reports import today as moscow_today
 
 
 class SalesCoverage:
@@ -15,5 +16,6 @@ class SalesCoverage:
         self.providers = sorted(set(self.accounts.values()))
 
     def complete(self, provider, since, until):
+        if until >= moscow_today(): return False
         identities = [key for key, value in self.accounts.items() if value == provider]
         return bool(identities) and all(coverage(self.jobs[key], since, until) for key in identities)
