@@ -55,7 +55,7 @@ export function SalesTrends(){const user=useSession(),path=usePathname(),params=
  return <>{top}
   {(d.complete===false||d.previous_complete===false)&&<p className="fat-notice">Текущий или предыдущий период загружен не полностью. Динамика предварительная; пропуски на графике не означают отсутствие продаж.</p>}
   <p className="fat-muted">Период: {d.since} — {d.until}{d.previous&&<> · сравнение: {d.previous.since} — {d.previous.until}</>}</p>
-  <KpiRow items={MAIN.map(k=>({label:names[k],value:k==='stopped'&&count[k]?<span className="fat-negative">{number(count[k])}</span>:number(count[k]),note:NOTE[k]}))} help={{id:'sales-trends.block'}}/>
+  <KpiRow items={MAIN.map(k=>({label:names[k],value:k==='stopped'&&count[k]?<span className="fat-negative">{number(count[k])}</span>:number(count[k]),note:NOTE[k]}))}/>
   <TrendsChart data={d}/>
   {short.length>0&&<section className="fat-panel"><h2>Растут быстрее запаса</h2><p>Продажи выросли, а запаса на складах площадок при темпе последних {d.stop_days??14} дней выбранного периода хватит меньше чем на {d.short_days} дней. Проверьте, есть ли товар на своём складе и в пути.</p>
    <ul className="fat-list fat-compact">{short.slice(0,5).map(i=><li key={i.id}><Link className="fat-link" href={'/products/'+i.id+'/stock'}>{i.name}</Link><small>{signed(i.change)} · {trendNote(i,d.short_days)}</small></li>)}</ul>
