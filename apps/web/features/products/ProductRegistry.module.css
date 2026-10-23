@@ -47,4 +47,4 @@
 
 /* Native sibling links keep card navigation beneath independent help controls. */
 .productCard .salesTrend,.productCard .stockCover,.productCard .issueLine,.productCard .revenue{position:relative;z-index:2}.metricLink{position:absolute;inset:0;z-index:1}.productCard :global([data-context-help]){position:relative;z-index:2}.trendGraphic,.delta{position:relative;z-index:2}.trendGraphic{display:flex;align-items:center;width:110px;min-width:0}.trendGraphic>svg{min-width:0;flex:1;height:34px}.trendGraphic>button{flex:none}
-@media(max-width:800px){.salesTrend>.trendGraphic{display:none}}
+@media(max-width:800px){.salesTrend>.trendGraphic{display:none}.salesValue>span{white-space:normal}}

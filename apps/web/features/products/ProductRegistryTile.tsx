@@ -47,7 +47,7 @@ export function ProductActions({product,href}:{product:Product;href:string}){
 export const productChannels=(product:Product)=>(['wb','ozon'] as const).filter(provider=>!!product.channels[provider]);
 export function ProductIssue({product,href}:{product:Product;href?:string}){
  const issues=product.attention??[],issue=issues.find(item=>item.tone==='error')??issues.find(item=>item.tone==='warning')??issues[0];
- return issue?<p className={own.issueLine} data-help-anchor data-tone={issue.tone} title={issues.map(item=>item.label).join(' · ')}>{href&&<MetricLink href={href}/>}<TriangleAlert size={14} aria-hidden="true"/><span>{issue.label}<ContextHelp help={{id:'product.issues',context:{warnings:issues.map(item=>item.detail||item.label)}}}/></span>{issues.length>1&&<small>+{issues.length-1}</small>}</p>:<p className={own.clearLine}>Без замечаний по загруженным данным</p>;
+ return issue?<p className={own.issueLine} data-help-anchor data-tone={issue.tone} title={issues.map(item=>item.label).join(' · ')}>{href&&<MetricLink href={href}/>}<TriangleAlert size={14} aria-hidden="true"/><span>{issue.label}</span><ContextHelp help={{id:'product.issues',context:{warnings:issues.map(item=>item.detail||item.label)}}}/>{issues.length>1&&<small>+{issues.length-1}</small>}</p>:<p className={own.clearLine}>Без замечаний по загруженным данным</p>;
 }
 export function ProductTile({product:p,href,range,selectable,selected,onSelected,finance}:{product:Product;href:string;range:Range;selectable:boolean;selected:boolean;onSelected:(selected:boolean)=>void;finance:boolean}){
  const coverage=p.days_stock===null?'unknown':Number(p.days_stock)<14?'low':Number(p.days_stock)<21?'medium':'high';
