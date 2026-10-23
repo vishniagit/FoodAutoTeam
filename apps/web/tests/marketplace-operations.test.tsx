@@ -53,7 +53,7 @@ describe('Marketplace operating workspaces',()=>{
    if(path.includes('/operations?'))return {items:[{id:'operation',source_id:'synthetic',day:'2026-10-07',external_sku:path.includes('offset=25')?'999':'123',category:'sale',amount:'100.00',quantity:1,revision:1}],has_more:!path.includes('offset=25')};
    return report;
   });
-  view('profit');fireEvent.click(await screen.findByRole('button',{name:/Выручка после возвратов/}));
+  view('profit');fireEvent.click(await screen.findByRole('button',{name:/^Выручка после возвратов/}));
   fireEvent.click(await screen.findByRole('button',{name:'Следующие операции'}));
   expect(await screen.findByText(/товар площадки 999/)).toBeTruthy();
   expect((screen.getByRole('button',{name:'Следующие операции'}) as HTMLButtonElement).disabled).toBe(true);

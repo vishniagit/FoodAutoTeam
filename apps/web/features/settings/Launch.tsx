@@ -1,4 +1,6 @@
 'use client';
+
+import {responseHelpContext} from '../../lib/contextHelp';
 import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
@@ -10,7 +12,7 @@ import {useSession} from '../workspace/AppShell';
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
-import {HelpHeading} from '../../ui/ContextHelp';
+import {HelpHeading,ContextHelp} from '../../ui/ContextHelp';
 type Owner={owner_role?:string;next_step?:string};
 type Setting=Owner&{key:string;title:string;description:string;state:'ready'|'missing'|'incomplete';counts:Record<string,number|string[]>};
 type Check=Owner&{key:string;title:string;description:string;status:'pending'|'confirmed'|'rejected'|'expired';version:number;observed_on:string|null;expires_on:string|null;source_note?:string;evidence_note?:string};
@@ -45,8 +47,8 @@ export function Launch(){const user=useSession(),client=useQueryClient();const [
  const d=query.data,s=d.summary;const link=(key:string)=>WHERE[key]&&<Link className="fat-button fat-button-secondary" href={WHERE[key][0]}>{WHERE[key][1]}</Link>;
  return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   {d.demo_session&&<p className="fat-notice">Вы в демо-режиме: сотрудники с демо-входом не считаются настоящими.</p>}
-  <div data-ui="metrics" className={own.tiles}><article data-warn={s.configuration_ready<s.configuration_total}><span>Настроено</span><strong data-ui="metric-value">{s.configuration_ready} из {s.configuration_total}</strong></article>
-   <article data-warn={s.human_confirmed<s.human_total}><span>Проверено командой</span><strong data-ui="metric-value">{s.human_confirmed} из {s.human_total}</strong></article><article data-bad={s.remaining>0}><span>Осталось</span><strong data-ui="metric-value">{s.remaining}</strong></article></div>
+  <div data-ui="metrics" className={own.tiles}><article data-warn={s.configuration_ready<s.configuration_total} data-help-anchor><span>Настроено<ContextHelp help={{id:'settings-launch.fact-90435f3d',context:{...responseHelpContext(d),value:s.configuration_ready,unit:'number'}}}/></span><strong data-ui="metric-value">{s.configuration_ready} из {s.configuration_total}</strong></article>
+   <article data-warn={s.human_confirmed<s.human_total} data-help-anchor><span>Проверено командой<ContextHelp help={{id:'settings-launch.fact-5e89b575',context:{...responseHelpContext(d),value:s.human_confirmed,unit:'number'}}}/></span><strong data-ui="metric-value">{s.human_confirmed} из {s.human_total}</strong></article><article data-bad={s.remaining>0} data-help-anchor><span>Осталось<ContextHelp help={{id:'settings-launch.fact-76a8eb13',context:{...responseHelpContext(d),value:s.remaining,unit:'number'}}}/></span><strong data-ui="metric-value">{s.remaining}</strong></article></div>
   <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'settings-launch.7f17c7c6'}}>Настройки</HelpHeading><p className="fat-muted">Система проверяет это сама по сохранённым данным.</p>
    <ul className={list.list}>{[...d.configuration].sort((a,b)=>Number(a.state==='ready')-Number(b.state==='ready')).map(x=>{const [label,tone]=STATE[x.state];return <li key={x.key} className={list.item}><div className={list.body}>
     <div className={list.head}><strong>{x.title}</strong><Badge tone={tone}>{label}</Badge></div><small className={list.meta}><span>{facts(x)}</span></small></div>

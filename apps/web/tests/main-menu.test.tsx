@@ -18,14 +18,14 @@ it('only shows sections allowed to the current role and avoids restricted data r
 });
 it('uses the actual team summary when the role can read it',async()=>{
  session.permissions.push('team.read');vi.mocked(api).mockResolvedValue({people:12,roles:[{open:2},{open:0}]});
- mount();const tile=screen.getByRole('link',{name:'Открыть раздел: Команда'});
+ mount();const tile=screen.getByRole('link',{name:'Открыть раздел: Команда'}).closest('article')!;
  await waitFor(()=>expect(tile.querySelector('.fat-menu-value')?.textContent).toBe('12'));
  expect(tile.textContent).toContain('Ролей с задачами: 1');
 });
 it('marks incomplete sales rather than presenting them as a complete result',()=>{
  session.permissions.push('marketplace_reports.read');
  mount({...day,kpis:[...day.kpis,{href:'/sales',label:'Выручка за 30 дней',value:'0',format:'money',complete:false}]});
- expect(screen.getByRole('link',{name:'Открыть раздел: Продажи'}).textContent).toContain('Данные неполные');
+ expect(screen.getByRole('link',{name:'Открыть раздел: Продажи'}).closest('article')!.textContent).toContain('Данные неполные');
 });
 it('opens the new-product pipeline when ideas are available',()=>{
  session.permissions.push('ideas.read','design.read');mount();

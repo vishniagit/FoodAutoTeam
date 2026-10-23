@@ -1,4 +1,6 @@
 'use client';
+
+import {responseHelpContext} from '../../lib/contextHelp';
 import {useState,type CSSProperties} from 'react';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
@@ -45,7 +47,7 @@ export function TeamRoles(){
     <h3 className={styles.roleName}>{r.name}</h3>
     <div className={styles.people}>{r.people.length?<><div className={styles.avatars} aria-hidden="true">{r.people.slice(0,3).map((name,i)=><span key={i}>{initials(name)}</span>)}{r.people.length>3&&<span>+{r.people.length-3}</span>}</div><span className={styles.peopleNames}>{r.people.join(', ')}</span></>:<><span className={styles.emptyAvatar}><Users size={16} aria-hidden="true"/></span><span>Сотрудники пока не назначены</span></>}</div>
     <dl className={styles.taskMetrics}><div><dt>Открытых задач<ContextHelp help={{id:'workspace-team.0f4f4fb7'}}/></dt><dd>{number(r.open)}</dd></div><div data-alert={r.overdue>0}><dt>Просрочено<ContextHelp help={{id:'workspace-team.e978d577'}}/></dt><dd>{number(r.overdue)}</dd></div></dl>
-    <div className={styles.automatic}><Bot size={15} aria-hidden="true"/><span>Автоматических задач</span><strong>{number(r.automatic)}</strong></div>
+    <div className={styles.automatic} data-help-anchor><Bot size={15} aria-hidden="true"/><span>Автоматических задач<ContextHelp help={{id:'workspace-team.fact-c6d16d49',context:{...responseHelpContext(d),value:r.automatic,unit:'number'}}}/></span><strong>{number(r.automatic)}</strong></div>
     <Link href={'/tasks?role='+encodeURIComponent(r.role)} className={`fat-button fat-button-secondary ${styles.tileLink}`} aria-label={`Открыть задачи: ${r.name}`}><span>Открыть задачи</span><ArrowUpRight size={18} aria-hidden="true"/></Link>
    </article>;
   })}</section>

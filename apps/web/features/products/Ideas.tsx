@@ -1,4 +1,6 @@
 'use client';
+
+import {responseHelpContext} from '../../lib/contextHelp';
 import {ProductGuide} from './ProductGuide';
 import {useRef,useState} from 'react';
 import Link from 'next/link';
@@ -49,7 +51,7 @@ function IdeasWorkspace(){const user=useSession(),pending=useRef(false),[sort,se
   if(i.status==='approved')return i.sku_id&&user.permissions.includes('catalog.read')?<Link className="fat-button fat-button-secondary" href={'/products/'+i.sku_id}>Карточка товара</Link>:i.launch?<Link className="fat-button fat-button-secondary" href="/products/new">Открыть заявку на запуск</Link>:user.permissions.includes('catalog.write')?<Button variant="secondary" onClick={()=>setLaunch(i)}>Создать заявку на запуск</Button>:null;
   return null;};
  return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}<ProductGuide section="ideas"/>
-  <div className={ops.summary} data-ui="metrics"><article><span>Всего идей</span><strong data-ui="metric-value">{d.items.length}</strong></article><article data-tone="warning"><span>На комитете</span><strong data-ui="metric-value">{d.items.filter(i=>i.status==='committee').length}</strong></article><article data-tone="success"><span>Утверждены</span><strong data-ui="metric-value">{d.items.filter(i=>i.status==='approved').length}</strong></article></div>
+  <div className={ops.summary} data-ui="metrics"><article data-help-anchor><span>Всего идей<ContextHelp help={{id:'products-ideas.fact-77f35aed',context:{...responseHelpContext(d),value:d.items.length,unit:'number'}}}/></span><strong data-ui="metric-value">{d.items.length}</strong></article><article data-tone="warning" data-help-anchor><span>На комитете<ContextHelp help={{id:'products-ideas.fact-8429de2b',context:{...responseHelpContext(d),value:d.items.filter(i=>i.status==='committee').length,unit:'number'}}}/></span><strong data-ui="metric-value">{d.items.filter(i=>i.status==='committee').length}</strong></article><article data-tone="success" data-help-anchor><span>Утверждены<ContextHelp help={{id:'products-ideas.fact-0ac833d4',context:{...responseHelpContext(d),value:d.items.filter(i=>i.status==='approved').length,unit:'number'}}}/></span><strong data-ui="metric-value">{d.items.filter(i=>i.status==='approved').length}</strong></article></div>
   <div className={styles.filters}>
    <div className="fat-chips" role="group" aria-label="Статус идеи"><button className="fat-control" aria-pressed={!status} onClick={()=>setStatus('')}>Все · {d.items.length}</button>
     {STATUSES.map(([k,label])=><button className="fat-control" key={k} aria-pressed={status===k} onClick={()=>setStatus(k)}>{label} · {d.items.filter(i=>i.status===k).length}</button>)}</div>

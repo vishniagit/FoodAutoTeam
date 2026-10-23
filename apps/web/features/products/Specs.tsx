@@ -1,4 +1,6 @@
 'use client';
+
+import {responseHelpContext} from '../../lib/contextHelp';
 import {invalidateProductFacts} from '../../lib/productQueries';
 import {ListToolbar} from '../../ui/ListToolbar';
 import {textMatches} from '../../lib/textSearch';
@@ -15,7 +17,7 @@ import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select} from '.
 import list from './Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
-import {HelpHeading} from '../../ui/ContextHelp';
+import {HelpHeading,ContextHelp} from '../../ui/ContextHelp';
 type Values={ingredients:string|null;allergens:string[]|null;energy_kcal:string|null;protein_g:string|null;fat_g:string|null;carbs_g:string|null;net_weight_g:string|null;shelf_life_days:number|null;
  storage:string|null;manufacturer_name:string|null;manufacturer_address:string|null;source_note:string|null;facts_confirmed:boolean};
 type Item=Values&{sku_id:string;name:string;code:string;category:string;version:number;state:'empty'|'partial'|'unconfirmed'|'complete';missing:string[];missing_names:string[];energy_gap:number|null};
@@ -50,8 +52,8 @@ function SpecsWorkspace({sku}:{sku?:string}={}){const client=useQueryClient();co
  const groups:[string,string,(i:Item)=>boolean][]=[['attention','Нужно дозаполнить',i=>i.state!=='complete'],['complete','Заполнено',i=>i.state==='complete'],['all','Все',()=>true]];
  const shown=d.items.filter(i=>!sku||i.sku_id===sku).filter(groups.find(g=>g[0]===view)![2]).filter(i=>textMatches(q,i.name,i.code,i.category,(i.allergens??[]).join(' ')));
  return <>{header}{sku&&<ProductScope sku={sku}/>}{!sku&&<ProductGuide section="specs"/>}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
-  <div data-ui="metrics" className={workspace.metrics}><article data-bad={s.empty>0}><span>Не заполнено</span><strong data-ui="metric-value">{s.empty}</strong></article><article data-warn={s.partial>0}><span>Частично</span><strong data-ui="metric-value">{s.partial}</strong></article>
-   <article data-warn={s.unconfirmed>0}><span>Ждёт подтверждения</span><strong data-ui="metric-value">{s.unconfirmed}</strong></article><article><span>Заполнено</span><strong data-ui="metric-value">{s.complete}</strong></article></div>
+  <div data-ui="metrics" className={workspace.metrics}><article data-bad={s.empty>0} data-help-anchor><span>Не заполнено<ContextHelp help={{id:'products-specs.fact-c280c40d',context:{...responseHelpContext(d),value:s.empty,unit:'number'}}}/></span><strong data-ui="metric-value">{s.empty}</strong></article><article data-warn={s.partial>0} data-help-anchor><span>Частично<ContextHelp help={{id:'products-specs.fact-804e2540',context:{...responseHelpContext(d),value:s.partial,unit:'number'}}}/></span><strong data-ui="metric-value">{s.partial}</strong></article>
+   <article data-warn={s.unconfirmed>0} data-help-anchor><span>Ждёт подтверждения<ContextHelp help={{id:'products-specs.fact-7ac8761f',context:{...responseHelpContext(d),value:s.unconfirmed,unit:'number'}}}/></span><strong data-ui="metric-value">{s.unconfirmed}</strong></article><article data-help-anchor><span>Заполнено<ContextHelp help={{id:'products-specs.fact-0a8462df',context:{...responseHelpContext(d),value:s.complete,unit:'number'}}}/></span><strong data-ui="metric-value">{s.complete}</strong></article></div>
   <ListToolbar label="Поиск товара" placeholder="Товар, артикул, категория или аллерген" search={q} onSearch={setQ} view={view} onView={setView} views={groups.map(([key,title,match])=>[key,title,d.items.filter(match).length])} shown={shown.length} total={d.items.length} initialView={sku?'all':'attention'} reset={()=>{setQ('');setView(sku?'all':'attention')}}/>
   {sku&&<p className="fat-muted">Показан один товар · <Link className="fat-link" href="/products/specs">все товары</Link></p>}
   <p className="fat-muted">Данные берите с упаковки или из технических условий производителя. «Подтверждаю» ставит тот, кто сверил данные с источником, — без этого информация считается черновой.</p>

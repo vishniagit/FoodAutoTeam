@@ -1,8 +1,9 @@
 import {act,fireEvent,render,screen,within} from '@testing-library/react';
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
-import {ContextHelp} from '../ui/ContextHelp';
+import {ContextHelp,HelpAction} from '../ui/ContextHelp';
 import {KpiTile} from '../ui/KpiRow';
+import {Dialog} from '../ui';
 import {api} from '../lib/api';
 import type {KnowledgeData} from '../lib/knowledge';
 vi.mock('../lib/api',()=>({api:vi.fn()}));
@@ -49,4 +50,35 @@ describe('context help interactions',()=>{
   vi.mocked(api).mockImplementation(()=>new Promise(()=>{}));const {button,client}=mount();fireEvent.click(button);expect(screen.getByRole('dialog').textContent).toContain('Валовая прибыль');expect(screen.getByRole('status').textContent).toContain('Проверяем');
   fireEvent.click(button);fireEvent.click(button);await tick(0);expect(api).toHaveBeenCalledOnce();client.clear();
  });
+});
+
+it('keeps help interactive inside a modal and Escape closes only the help window',async()=>{
+ const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+ render(<QueryClientProvider client={client}><Dialog open onOpenChange={()=>{}} title="Расчёт"><ContextHelp help={reference}/></Dialog></QueryClientProvider>);
+ fireEvent.click(screen.getByRole('button',{name:'Пояснение: Валовая прибыль'}));await tick(0);
+ const help=screen.getByRole('dialog',{name:'Валовая прибыль'}),link=within(help).getByRole('link',{name:/Подробнее/});
+ act(()=>link.focus());expect(document.activeElement).toBe(link);fireEvent.keyDown(document,{key:'Escape'});
+ expect(screen.queryByRole('dialog',{name:'Валовая прибыль'})).toBeNull();expect(screen.getByRole('dialog',{name:'Расчёт'})).toBeTruthy();
+});
+
+it('allows a fresh tap immediately after a hold that did not emit a compatibility click',async()=>{
+ const {block}=mount(true),link=within(block).getByRole('link'),navigate=vi.fn((event:Event)=>event.preventDefault());link.addEventListener('click',navigate);
+ fireEvent.pointerDown(link,{pointerType:'touch',pointerId:1,clientX:10,clientY:10});await tick(600);fireEvent.pointerUp(window);fireEvent.keyDown(document,{key:'Escape'});
+ fireEvent.pointerDown(link,{pointerType:'touch',pointerId:2,clientX:10,clientY:10});fireEvent.pointerUp(window);fireEvent.click(link);
+ expect(navigate).toHaveBeenCalledOnce();
+});
+
+it('keeps an existing financial button independent from its sibling help control',async()=>{
+ const action=vi.fn(),client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+ render(<QueryClientProvider client={client}><HelpAction help={reference}><button type="button" onClick={action}>Исходные операции</button></HelpAction></QueryClientProvider>);
+ fireEvent.click(screen.getByRole('button',{name:'Пояснение: Валовая прибыль'}));await tick(0);expect(action).not.toHaveBeenCalled();
+ fireEvent.keyDown(document,{key:'Escape'});fireEvent.click(screen.getByRole('button',{name:'Исходные операции'}));expect(action).toHaveBeenCalledOnce();
+ expect(document.querySelector('button button,a button,button a')).toBeNull();
+});
+
+it('uses the nearest metric when a touch hold occurs inside a larger help block',async()=>{
+ const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+ render(<QueryClientProvider client={client}><section data-help-anchor><ContextHelp help={{id:'finance-finance.b702d6de'}}/><div data-help-anchor><a href="/finance">Деталь</a><ContextHelp help={reference}/></div></section></QueryClientProvider>);
+ fireEvent.pointerDown(screen.getByRole('link',{name:'Деталь'}),{pointerType:'touch',pointerId:1,clientX:10,clientY:10});await tick(600);
+ expect(screen.getByRole('dialog',{name:'Валовая прибыль'})).toBeTruthy();expect(screen.queryByRole('dialog',{name:'Выручка по начислениям'})).toBeNull();fireEvent.pointerUp(window);
 });

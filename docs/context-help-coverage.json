@@ -1503,7 +1503,7 @@
     "documents",
     "history"
   ],
-  "definitions": 1452,
+  "definitions": 1507,
   "sources": [
     {
       "file": "apps/web/features/autopilot/Autopilot.tsx",
@@ -1598,6 +1598,9 @@
     {
       "file": "apps/web/features/finance/CalculationCenter.tsx",
       "ids": [
+        "finance-calculation-center.fact-15f9bbbd",
+        "finance-calculation-center.fact-77d11ff5",
+        "finance-calculation-center.fact-418b1f4d",
         "finance-calculation-center.de76534d",
         "finance-calculation-center.638867d5",
         "finance-calculation-center.ababd18c",
@@ -1638,6 +1641,7 @@
       "file": "apps/web/features/finance/CalculationUnitCosts.tsx",
       "ids": [
         "finance-calculation-unit-costs.5c3c4bc8",
+        "finance-calculation-unit-costs.fact-1a25c7b2",
         "finance-calculation-unit-costs.638867d5",
         "finance-calculation-unit-costs.b5962758",
         "finance-calculation-unit-costs.88be20fd",
@@ -1733,7 +1737,11 @@
         "finance-lot-costs.0566082c",
         "finance-lot-costs.5d0c3ac3",
         "finance-lot-costs.c970277b",
-        "finance-lot-costs.3aaf35d6"
+        "finance-lot-costs.3aaf35d6",
+        "finance-lot-costs.fact-c970277b",
+        "finance-lot-costs.fact-984f9433",
+        "finance-lot-costs.fact-32274481",
+        "finance-lot-costs.fact-c651ee47"
       ]
     },
     {
@@ -1897,12 +1905,16 @@
         "products-content-audit.eeecaf61",
         "products-content-audit.34715540",
         "products-content-audit.71bc38fc",
-        "products-content-audit.f5441f6a"
+        "products-content-audit.f5441f6a",
+        "products-content-audit.fact-eeecaf61"
       ]
     },
     {
       "file": "apps/web/features/products/ContentWorkspace.tsx",
       "ids": [
+        "products-content-workspace.fact-e400a531",
+        "products-content-workspace.fact-92d89ba4",
+        "products-content-workspace.fact-fe8066c9",
         "products-content-workspace.690e1ec1",
         "products-content-workspace.3122e341"
       ]
@@ -1922,6 +1934,9 @@
     {
       "file": "apps/web/features/products/Ideas.tsx",
       "ids": [
+        "products-ideas.fact-77f35aed",
+        "products-ideas.fact-8429de2b",
+        "products-ideas.fact-0ac833d4",
         "products-ideas.367e2792",
         "products-ideas.24993fca",
         "products-ideas.ad692ce4",
@@ -2047,12 +2062,19 @@
     {
       "file": "apps/web/features/products/QualityDocs.tsx",
       "ids": [
-        "products-quality-docs.340af0f9"
+        "products-quality-docs.340af0f9",
+        "products-quality-docs.fact-15da5dce",
+        "products-quality-docs.fact-76b518e6",
+        "products-quality-docs.fact-d0a5abb1"
       ]
     },
     {
       "file": "apps/web/features/products/Specs.tsx",
       "ids": [
+        "products-specs.fact-c280c40d",
+        "products-specs.fact-804e2540",
+        "products-specs.fact-7ac8761f",
+        "products-specs.fact-0a8462df",
         "products-specs.b987be21",
         "products-specs.2205618a",
         "products-specs.3d1e69ec"
@@ -2091,7 +2113,17 @@
         "sales-ads.a0dc162e",
         "sales-ads.a470ac24",
         "sales-ads.22ac8458",
+        "sales-ads.fact-8cfe1414",
+        "sales-ads.fact-07dfd500",
+        "sales-ads.fact-8d112fb5",
+        "sales-ads.fact-f9c744e8",
+        "sales-ads.fact-07e2b83b",
+        "sales-ads.fact-a4552ad6",
+        "sales-ads.fact-5569abb8",
+        "sales-ads.fact-cf645a44",
         "sales-ads.51e3b2fa",
+        "sales-ads.fact-ca7154f5",
+        "sales-ads.fact-5bf6ffab",
         "sales-ads.638867d5",
         "sales-ads.f673f97c",
         "sales-ads.01d5c8de",
@@ -2240,7 +2272,12 @@
         "sales-prices.e8f4049e",
         "sales-prices.93f70e81",
         "sales-prices.8b437ed3",
-        "sales-prices.24c05e16"
+        "sales-prices.24c05e16",
+        "sales-prices.fact-b62b971d",
+        "sales-prices.fact-b7352404",
+        "sales-prices.fact-50261bb5",
+        "sales-prices.fact-bd46bd07",
+        "sales-prices.fact-ad692ce4"
       ]
     },
     {
@@ -2342,6 +2379,7 @@
         "sales-sales-signals.71bc38fc",
         "sales-sales-signals.360f9172",
         "sales-sales-signals.51975c88",
+        "sales-sales-signals.fact-2500ac41",
         "sales-sales-signals.44fb78a7",
         "sales-sales-signals.6fe6b7c4",
         "sales-sales-signals.248c0487",
@@ -2410,6 +2448,9 @@
     {
       "file": "apps/web/features/settings/Launch.tsx",
       "ids": [
+        "settings-launch.fact-90435f3d",
+        "settings-launch.fact-5e89b575",
+        "settings-launch.fact-76a8eb13",
         "settings-launch.7f17c7c6",
         "settings-launch.f5f86fc1"
       ]
@@ -2631,6 +2672,8 @@
         "team-workload.3778e52c",
         "team-workload.4ae7eefe",
         "team-workload.92da3729",
+        "team-workload.fact-bde19498",
+        "team-workload.fact-92da3729",
         "team-workload.fc98a6f2",
         "team-workload.block",
         "team-workload.0275571b",
@@ -2713,7 +2756,9 @@
         "workspace-ozon-plan.2d990c62",
         "workspace-ozon-plan.c39c1a1d",
         "workspace-ozon-plan.d27a4757",
-        "workspace-ozon-plan.76dcf737"
+        "workspace-ozon-plan.76dcf737",
+        "workspace-ozon-plan.fact-51975c88",
+        "workspace-ozon-plan.fact-11a606d6"
       ]
     },
     {
@@ -2761,7 +2806,10 @@
         "workspace-supply-stock.block",
         "workspace-supply-stock.136b9b2b",
         "workspace-supply-stock.51975c88",
-        "workspace-supply-stock.74fdc5cd"
+        "workspace-supply-stock.74fdc5cd",
+        "workspace-supply-stock.fact-2500ac41",
+        "workspace-supply-stock.fact-f4b4d43c",
+        "workspace-supply-stock.fact-aa2dc295"
       ]
     },
     {
@@ -2770,7 +2818,8 @@
         "workspace-team.91eaf70d",
         "workspace-team.0f4f4fb7",
         "workspace-team.e978d577",
-        "workspace-team.8e265679"
+        "workspace-team.8e265679",
+        "workspace-team.fact-c6d16d49"
       ]
     },
     {
@@ -2880,6 +2929,9 @@
       "file": "apps/web/components/CRMWorkspace.tsx",
       "ids": [
         "c-r-m-workspace.b1609ea0",
+        "c-r-m-workspace.fact-dd611883",
+        "c-r-m-workspace.fact-bdd90869",
+        "c-r-m-workspace.fact-70ee4cc6",
         "c-r-m-workspace.efa98aff",
         "c-r-m-workspace.1d1e8dc2",
         "c-r-m-workspace.190a9bec",
@@ -3233,6 +3285,9 @@
         "marketplace-operations-workspace.484f3ba9",
         "marketplace-operations-workspace.590ad2b1",
         "marketplace-operations-workspace.14959ad2",
+        "marketplace-operations-workspace.fact-209b8be0",
+        "marketplace-operations-workspace.fact-12dca79f",
+        "marketplace-operations-workspace.fact-1d64a437",
         "marketplace-operations-workspace.02858d3f",
         "marketplace-operations-workspace.d89b9e9a",
         "marketplace-operations-workspace.84a44d44",

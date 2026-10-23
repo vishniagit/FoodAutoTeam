@@ -1,4 +1,6 @@
 'use client';
+
+import {responseHelpContext} from '../../lib/contextHelp';
 import {CatalogField,type CatalogValue} from '../../ui/CatalogField';
 import {invalidateProductFacts} from '../../lib/productQueries';
 import {ListToolbar} from '../../ui/ListToolbar';
@@ -18,7 +20,7 @@ import {useSession} from '../workspace/AppShell';
 import list from './Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
-import {HelpHeading} from '../../ui/ContextHelp';
+import {HelpHeading,ContextHelp} from '../../ui/ContextHelp';
 type Doc={revision:string;id:string;kind:string;kind_name:string;number:string;valid_from:string;valid_until:string;file_ref:string;current:boolean};
 type Item={sku_id:string;name:string;code:string;state:'missing'|'expired'|'soon'|'valid'|'future';state_name:string;until:string|null;days_left:number|null;documents:Doc[]};
 type Data={items:Item[];summary:Record<Item['state'],number>;kinds:Record<string,string>;soon_days:number;today:string;can:{write:boolean}};
@@ -42,8 +44,8 @@ function QualityDocsWorkspace({doc,sku,embedded=false}:{doc?:string;sku?:string;
  const groups:[string,string,(i:Item)=>boolean][]=[['attention','Требуют внимания',i=>i.state!=='valid'],['valid','Действуют',i=>i.state==='valid'],['all','Все',()=>true]];
  const shown=d.items.filter(i=>!doc||i.documents.some(x=>x.id===doc)).filter(i=>!sku||i.sku_id===sku).filter(groups.find(g=>g[0]===view)![2]).filter(i=>textMatches(q,i.name,i.code,...i.documents.map(x=>x.number+' '+x.kind_name)));
  return <>{header}{!embedded&&(selectedSku&&<ProductScope sku={selectedSku}/>)}{!embedded&&!selectedSku&&<ProductGuide section="documents"/>}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
-  {!embedded&&<div data-ui="metrics" className={workspace.metrics}><article data-bad={s.missing>0}><span>Нет документа</span><strong data-ui="metric-value">{s.missing}</strong></article><article data-bad={s.expired>0}><span>Истёк</span><strong data-ui="metric-value">{s.expired}</strong></article>
-   <article data-warn={s.soon>0}><span>Истекает за {d.soon_days} дней</span><strong data-ui="metric-value">{s.soon}</strong></article><article><span>Действует</span><strong data-ui="metric-value">{s.valid}</strong></article></div>}
+  {!embedded&&<div data-ui="metrics" className={workspace.metrics}><article data-bad={s.missing>0} data-help-anchor><span>Нет документа<ContextHelp help={{id:'products-quality-docs.fact-15da5dce',context:{...responseHelpContext(d),value:s.missing,unit:'number'}}}/></span><strong data-ui="metric-value">{s.missing}</strong></article><article data-bad={s.expired>0} data-help-anchor><span>Истёк<ContextHelp help={{id:'products-quality-docs.fact-76b518e6',context:{...responseHelpContext(d),value:s.expired,unit:'number'}}}/></span><strong data-ui="metric-value">{s.expired}</strong></article>
+   <article data-warn={s.soon>0}><span>Истекает за {d.soon_days} дней</span><strong data-ui="metric-value">{s.soon}</strong></article><article data-help-anchor><span>Действует<ContextHelp help={{id:'products-quality-docs.fact-d0a5abb1',context:{...responseHelpContext(d),value:s.valid,unit:'number'}}}/></span><strong data-ui="metric-value">{s.valid}</strong></article></div>}
   {!embedded&&(doc||sku)&&<p className="fat-muted">{doc?'Показан товар документа из задачи':'Показан один товар'} · <Link className="fat-link" href="/products/documents">все товары</Link></p>}
   {!embedded&&<ListToolbar label="Поиск документа" placeholder="Товар, артикул, вид или номер документа" search={q} onSearch={setQ} view={view} onView={setView} views={groups.map(([key,title,match])=>[key,title,d.items.filter(match).length])} shown={shown.length} total={d.items.length} initialView={doc||sku?'all':'attention'} reset={()=>{setQ('');setView(doc||sku?'all':'attention')}}/>}
   <p className="fat-muted">Карточку товара согласуют к публикации только при действующей декларации или сертификате. Протокол испытаний хранится рядом, но его одного недостаточно.</p>

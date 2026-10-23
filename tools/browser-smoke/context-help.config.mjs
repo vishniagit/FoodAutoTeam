@@ -3,7 +3,10 @@ import path from 'node:path';
 import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 const libraries=fileURLToPath(new URL('../../.tools/browser-libs/root/usr/lib/x86_64-linux-gnu',import.meta.url));
-const launchOptions=existsSync(libraries)?{env:{...process.env,LD_LIBRARY_PATH:libraries+(process.env.LD_LIBRARY_PATH?path.delimiter+process.env.LD_LIBRARY_PATH:'')}}:undefined;
+const browser=fileURLToPath(new URL('../../.tools/browsers/chromium-1243/chrome-linux64/chrome',import.meta.url));
+const systemLibraries=fileURLToPath(new URL('../../.tools/browser-libs/root/lib/x86_64-linux-gnu',import.meta.url));
+const fonts=fileURLToPath(new URL('../../.tools/browser-libs/fonts.conf',import.meta.url));
+const launchOptions=existsSync(libraries)?{...(existsSync(browser)?{executablePath:browser}:{}),env:{...process.env,LD_LIBRARY_PATH:[libraries,systemLibraries,process.env.LD_LIBRARY_PATH].filter(Boolean).join(path.delimiter),FONTCONFIG_FILE:fonts}}:undefined;
 export default defineConfig({testDir:'./tests',testMatch:'context-help.spec.mjs',fullyParallel:false,workers:1,timeout:60000,retries:0,
  outputDir:'../../artifacts/context-help-browser',reporter:[['list'],['json',{outputFile:'../../artifacts/context-help-browser/report.json'}]],
  use:{launchOptions,baseURL:'http://127.0.0.1:3971',trace:'retain-on-failure',screenshot:'only-on-failure'},

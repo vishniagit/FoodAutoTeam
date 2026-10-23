@@ -3,6 +3,7 @@ import {useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode,type Comp
 import {createPortal} from 'react-dom';
 import {useQuery} from '@tanstack/react-query';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
+import {Info} from 'lucide-react';
 import {loadKnowledge} from '../lib/knowledge';
 import {knowledgeSectionHref} from '../lib/knowledgeLinks';
 import {helpValue,resolveHelp,type HelpDefinition,type HelpReference} from '../lib/contextHelp';
@@ -13,6 +14,10 @@ type Mode='closed'|'peek'|'pinned';
 let activeHelp:{id:string;mode:Mode;close:()=>void}|undefined;
 export function HelpLabel({help,children}:{help:HelpReference;children:ReactNode}){
  return <span className={styles.label}>{children}<ContextHelp help={help}/></span>;
+}
+/** An existing card action and its help remain separate controls. */
+export function HelpAction({help,children}:{help:HelpReference;children:ReactNode}){
+ return <div className={styles.action} data-help-anchor>{children}<span className={styles.actionInfo}><ContextHelp help={help}/></span></div>;
 }
 /** Keep the heading's accessible name separate from its interactive help control. */
 export function HelpHeading({as:Heading='h2',help,children,...props}:ComponentPropsWithRef<'h2'>&{as?:'h2'|'h3';help:HelpReference}){
@@ -53,7 +58,10 @@ export function ContextHelp({help,definition}:{help?:HelpReference;definition?:H
   const leave=()=>{hover.current.anchor=false;scheduleClose()};
   const cancel=()=>{touch.current=null;clearTimer('hold');window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',cancel)};
   const down=(event:PointerEvent)=>{
+   // A fresh gesture is independent of the compatibility click following a hold.
+   if(!touch.current)suppressedUntil.current=0;
    if(event.pointerType!=='touch'||button.contains(event.target as Node)||hiddenMobileLabel())return;
+   if(event.target instanceof Element&&event.target.closest('[data-help-anchor]')!==anchor&&anchor.hasAttribute('data-help-anchor'))return;
    cancel();touch.current={x:event.clientX,y:event.clientY,id:event.pointerId};
    window.addEventListener('pointermove',move,{passive:true});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',cancel);
    timers.current.hold=setTimeout(()=>{suppressedUntil.current=Date.now()+1500;show('pinned')},600);
@@ -79,7 +87,7 @@ export function ContextHelp({help,definition}:{help?:HelpReference;definition?:H
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[visible]);
  if(!resolved)return null;
- return <><button ref={trigger} type="button" className={styles.trigger} data-context-help={help?.id??'page'} aria-label={'Пояснение: '+resolved.title} aria-haspopup="dialog" aria-expanded={visible!=='closed'} aria-controls={visible!=='closed'?id:undefined} aria-keyshortcuts="Shift+F1" onFocus={()=>{if(mode.current==='closed')show('peek',true)}} onBlur={scheduleClose} onClick={event=>{event.stopPropagation();show(mode.current==='pinned'?'closed':'pinned')}}/>{visible!=='closed'&&createPortal(<HelpWindow id={id} definition={resolved} context={help?.context} trigger={trigger} panel={panel} close={close} onEnter={()=>{hover.current.panel=true;clearTimer('close')}} onLeave={()=>{hover.current.panel=false;scheduleClose()}} onBlur={scheduleClose}/>,document.body)}</>;
+ return <><button ref={trigger} type="button" className={styles.trigger} data-context-help={help?.id??'page'} aria-label={'Пояснение: '+resolved.title} aria-haspopup="dialog" aria-expanded={visible!=='closed'} aria-controls={visible!=='closed'?id:undefined} aria-keyshortcuts="Shift+F1" onFocus={()=>{if(mode.current==='closed')show('peek',true)}} onBlur={scheduleClose} onClick={event=>{event.stopPropagation();show(mode.current==='pinned'?'closed':'pinned')}}><Info size={16} aria-hidden="true"/></button>{visible!=='closed'&&createPortal(<HelpWindow id={id} definition={resolved} context={help?.context} trigger={trigger} panel={panel} close={close} onEnter={()=>{hover.current.panel=true;clearTimer('close')}} onLeave={()=>{hover.current.panel=false;scheduleClose()}} onBlur={scheduleClose}/>,document.body)}</>;
 }
 function HelpWindow({id,definition,context,trigger,panel,close,onEnter,onLeave,onBlur}:{id:string;definition:HelpDefinition;context?:HelpReference['context'];trigger:React.RefObject<HTMLButtonElement|null>;panel:React.RefObject<HTMLDivElement|null>;close:()=>void;onEnter:()=>void;onLeave:()=>void;onBlur:()=>void}){
  const density=useDensity();
@@ -108,7 +116,7 @@ function HelpWindow({id,definition,context,trigger,panel,close,onEnter,onLeave,o
   <p className={styles.caveat}>{definition.caveat}</p>
   {context?.complete===false&&<p className={styles.caveat}>Данные загружены не полностью; результат предварительный.</p>}
   {context?.warnings?.filter(Boolean).map((warning,index)=><p className={styles.caveat} key={index}>{warning}</p>)}
-  {context?.rounding&&<p className={styles.meta}>В карточке сумма округлена; здесь показаны копейки.</p>}
+  {context?.rounding&&<p className={styles.meta}>Карточка может округлять сумму; расшифровка сохраняет точность полученных данных.</p>}
   <div className={styles.footer}>{href?<a data-help-detail href={href} target="_blank" rel="noopener noreferrer">Подробнее<span className="fat-sr"> — в новой вкладке</span></a>:<span role="status" className={styles.meta}>{query.isPending?'Проверяем статью…':query.isError?'Статья временно недоступна':'Раздел статьи недоступен'}</span>}<kbd>Shift+F1</kbd></div>
  </div></DialogPrimitive.Content></DialogPrimitive.Root>;
 }

@@ -42,3 +42,12 @@ it('uses the calendar month count returned by the API and updates with the respo
  const context=opexMetricHelp(report,'monthly_average').context!;expect(context.calculation).toContain('/ 2 календарных месяцев');expect(context.calculation).toContain('1\u00a0500,00');
  expect(opexMetricHelp({...report,until:'2026-03-01',months:3,monthly_average:'1000.00'},'monthly_average').context!.until).toBe('2026-03-01');
 });
+
+it('keeps money, percentages and counts distinct for source-specific metrics',()=>{
+ const ozon=contextHelpRegistry['finance-ozon-fees.ba594dc9'];expect(ozon.formula).toContain('× 100 %');expect(ozon.description).toContain('процент');
+ expect(contextHelpRegistry['finance-ozon-fees.fb958572'].description).toContain('Денежная сумма');
+ const effect=Object.entries(contextHelpRegistry).find(([id,entry])=>id.startsWith('sales-price-effect.')&&entry.title==='Выручка хуже площадки')![1];expect(effect.description).toContain('Количество изменений');
+ const month=Object.entries(contextHelpRegistry).find(([id,entry])=>id.startsWith('sales-month.')&&entry.title==='Выручка в день')![1];expect(month.description).toContain('14 дней');
+ const daily=Object.entries(contextHelpRegistry).find(([id,entry])=>id.startsWith('sales-sales-analytics.')&&entry.title==='Выручка в день')![1];expect('formula' in daily?daily.formula:undefined).toContain('календарных дней');
+ expect(contextHelpRegistry['finance-workspace.23f1e5f0'].description).toContain('Максимальная доля рекламы');
+});

@@ -1,4 +1,5 @@
 "use client";
+import {responseHelpContext} from '../lib/contextHelp';
 import {AdaptiveTable} from './AdaptiveTable';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
@@ -51,9 +52,9 @@ function Totals({current}:{current:()=>boolean}){
  return <section className={overview.summary} data-help-anchor><ReadState {...read}/>{data&&<>
   <p className={overview.scope}>Сводка по всем сделкам организации, без фильтров страниц · {date(data.as_of)}.</p>
   <div className={overview.metrics}>
-   <article><span className={overview.metricLabel}>Открытая воронка</span><strong>{rub(data.open_amount)}</strong><small>Сумма открытых сделок</small></article>
-   <article><span className={overview.metricLabel}>Сумма выигранных сделок</span><strong>{rub(data.won_amount)}</strong><small>Выигранные сделки; не банковские поступления</small></article>
-   <article><span className={overview.metricLabel}>Всего сделок</span><strong>{data.total}</strong><small>Все зарегистрированные стадии</small></article>
+   <article data-help-anchor><span className={overview.metricLabel}>Открытая воронка<ContextHelp help={{id:'c-r-m-workspace.fact-dd611883',context:{...responseHelpContext(data),value:data.open_amount,unit:'money'}}}/></span><strong>{rub(data.open_amount)}</strong><small>Сумма открытых сделок</small></article>
+   <article data-help-anchor><span className={overview.metricLabel}>Сумма выигранных сделок<ContextHelp help={{id:'c-r-m-workspace.fact-bdd90869',context:{...responseHelpContext(data),value:data.won_amount,unit:'money'}}}/></span><strong>{rub(data.won_amount)}</strong><small>Выигранные сделки; не банковские поступления</small></article>
+   <article data-help-anchor><span className={overview.metricLabel}>Всего сделок<ContextHelp help={{id:'c-r-m-workspace.fact-70ee4cc6',context:{...responseHelpContext(data),value:data.total,unit:'number'}}}/></span><strong>{data.total}</strong><small>Все зарегистрированные стадии</small></article>
   </div>
   <section className={overview.distribution} aria-label="Аналитика сделок" data-help-anchor><div className={overview.chartHeading}><HelpHeading as="h3" help={{id:'c-r-m-workspace.efa98aff'}}>Распределение сделок по стадиям</HelpHeading><span>Текущие количества · не конверсия</span></div>
    {!complete&&<p className={overview.note}>Счётчики стадий не позволяют построить согласованное распределение.</p>}

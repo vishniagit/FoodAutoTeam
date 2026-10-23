@@ -18,7 +18,7 @@ function mount(data=report()){
 beforeEach(()=>{vi.mocked(api).mockReset();session.permissions=['marketplace_reports.read','sales.read','catalog.read','finance.read','procurement.read']});
 it('keeps incomplete sales free of invented declines and charts',async()=>{
  const view=mount();await screen.findByText(/неполные данные/);
- const revenue=screen.getByText('Выручка за 30 закрытых дней').closest('a')!;
+ const revenue=screen.getByText('Выручка за 30 закрытых дней').closest('article')!;
  expect(within(revenue).queryByText(/к прошлому периоду/)).toBeNull();
  expect(view.container.querySelector('[aria-label="Динамика: Выручка за 30 закрытых дней"]')).toBeNull();
 });
@@ -33,10 +33,10 @@ it('shows orders for 30 complete Moscow days and leaves unknown margin unfilled'
  mount();await screen.findByText('42');
  expect(screen.getByText(/Единицы в заказах, без отмен/)).toBeTruthy();
  expect(screen.queryByText('Последняя полная неделя WB')).toBeNull();
- const margin=screen.getByText('Маржа за 30 дней').closest('a')!;
+ const margin=screen.getByText('Маржа за 30 дней').closest('article')!;
  expect(within(margin).getByText('—')).toBeTruthy();
  expect(within(margin).queryByText('0 %')).toBeNull();
- expect(screen.getByText('Риск нехватки товара').closest('a')!.textContent).toContain('9');
+ expect(screen.getByText('Риск нехватки товара').closest('article')!.textContent).toContain('9');
 });
 it('compares weighted margin and stock only when both values are known',async()=>{
  const data=report();data.margin={value:'25',delta:'5.5',daily:points,gaps:[]};data.stock={previous:12,daily:points};mount(data);
