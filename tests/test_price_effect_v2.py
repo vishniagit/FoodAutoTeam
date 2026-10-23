@@ -67,6 +67,13 @@ def test_price_effect_report_and_product_series(client):
     assert wb['provider']=='wb' and len(wb['weeks'])==WEEKS and wb['weeks'][5]=={'start':str(start+timedelta(days=35)),'end':str(start+timedelta(days=41)),'units':7,'seller':'100','buyer':'80'}
     assert wb['weeks'][0]['seller'] is None and one['items'][0]['id']==sku
     assert client.get('/v2/sales/price-effect?sku=nope').status_code==404
+    assert m['conclusion']['demand']=='up' and m['conclusion']['revenue']=='up'
+    with Session(app.state.engine) as db:
+        from apps.api.models import SKU
+        db.get(SKU,sku).status='archived';db.commit()
+    active=client.get('/v2/sales/price-effect').json()
+    assert active['active_only'] and active['items']==[]
+    assert client.get('/v2/sales/price-effect?sku='+sku).json()['items'][0]['id']==sku
 
 
 def test_long_delivery_is_flagged_and_a_slower_week_is_a_cause(client):

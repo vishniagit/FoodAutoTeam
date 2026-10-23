@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import {usePathname} from 'next/navigation';
+import {usePathname,useSearchParams,useRouter} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
@@ -10,10 +10,13 @@ import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} fr
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download} from '../../lib/csv';
+import {DateRangeForm} from '../../ui/DateRangeForm';
+import {MobileListMore,useMobileRows} from '../../ui/MobileList';
+import {TrendsChart} from './TrendsChart';
 export type TrendStatus='stopped'|'down'|'up'|'new'|'steady'|'few';
 export type TrendChannel={provider:'wb'|'ozon';name:string;before:number;after:number;change:number|null;status:TrendStatus;stock:number|null;days:number|null;out:boolean};
 export type TrendItem={id:string;code:string;name:string;photo_url:string|null;status:TrendStatus;units:number[];before:number;after:number;change:number|null;revenue_before:string;revenue_after:string;channels:TrendChannel[];short:boolean;out_of_stock:boolean};
-export type Trends={since:string;until:string;weeks:string[];half:number;step:number;min_units:number;short_days:number;statuses:{key:TrendStatus;name:string;count:number}[];short:number;items:TrendItem[]};
+export type Trends={previous?:{since:string;until:string};days?:number;stop_days?:number;complete?:boolean;previous_complete?:boolean;active_only?:boolean;providers?:{key:string;name:string;complete:boolean;previous_complete:boolean}[];timeline?:{day:string;values:Record<string,{units:number|null;revenue:string|null}>}[];since:string;until:string;weeks:string[];half:number;step:number;min_units:number;short_days:number;statuses:{key:TrendStatus;name:string;count:number}[];short:number;items:TrendItem[]};
 export const TONE:Record<TrendStatus,string>={stopped:'error',down:'warning',up:'success',new:'info',steady:'neutral',few:'neutral'};
 const MAIN:TrendStatus[]=['stopped','down','up','new'];
 const day=(v:string)=>v.slice(8,10)+'.'+v.slice(5,7);
@@ -29,37 +32,44 @@ export function trendNote(i:Pick<TrendItem,'status'|'channels'|'short'|'out_of_s
  return '';}
 /** Weekly units as small bars; the earlier half lighter. */
 function Spark({units,half}:{units:number[];half:number}){const top=Math.max(1,...units);
- return <svg width={units.length*7} height={24} role="img" aria-label={'По неделям: '+units.join(', ')}>{units.map((u,k)=><rect key={k} x={k*7} y={24-Math.max(1,Math.round(u*22/top))} width={5} height={Math.max(1,Math.round(u*22/top))} rx={1} fill={k<half?'#c7bfe8':'#5b44c2'}/>)}</svg>;}
+ return <svg width={84} height={24} viewBox={'0 0 '+Math.max(1,units.length*7)+' 24'} role="img" aria-label={'По интервалам: '+units.join(', ')}>{units.map((u,k)=><rect key={k} x={k*7} y={24-Math.max(1,Math.round(u*22/top))} width={5} height={Math.max(1,Math.round(u*22/top))} rx={1} fill={k<half?'#c7bfe8':'#5b44c2'}/>)}</svg>;}
 /** The list as CSV rows. */
-export function trendRows(items:TrendItem[],weeks:string[],names:Record<string,string>){return [['Артикул','Товар','Динамика',...weeks.map(w=>'Неделя с '+day(w)),'4 недели до, шт.','4 недели после, шт.','Изменение, %','Запас на складах площадок','Что проверить'],
+export function trendRows(items:TrendItem[],weeks:string[],names:Record<string,string>){return [['Артикул','Товар','Динамика',...weeks.map(w=>'Интервал с '+day(w)),'Предыдущий период, шт.','Выбранный период, шт.','Изменение, %','Запас на складах площадок','Что проверить'],
  ...items.map(i=>[i.code,i.name,names[i.status],...i.units.map(String),String(i.before),String(i.after),i.change===null?'':String(i.change),stockLine(i),trendNote(i)])];}
 /** Products growing, falling, new or no longer selling: the last 4 weeks against the 4 before. */
-export function SalesTrends(){const user=useSession(),path=usePathname();const [shown,setShown]=useState<TrendStatus|'main'|'all'>('main');
- const query=useQuery({queryKey:['sales-trends'],queryFn:()=>api<Trends>('/v2/sales/trends')});
+export function SalesTrends(){const user=useSession(),path=usePathname(),params=useSearchParams(),router=useRouter();const [shown,setShown]=useState<TrendStatus|'main'|'all'>('main');
+ const dates=new URLSearchParams();if(params?.get('from'))dates.set('since',params.get('from')!);if(params?.get('to'))dates.set('until',params.get('to')!);
+ const dateQuery=dates.toString(),query=useQuery({queryKey:['sales-trends',user.tenant_id,user.id,user.roles,user.permissions,dateQuery],queryFn:()=>api<Trends>('/v2/sales/trends'+(dateQuery?'?'+dateQuery:''))});
+ const filtered=(query.data?.items??[]).filter(i=>shown==='all'||(shown==='main'?MAIN.includes(i.status):i.status===shown)),mobileRows=useMobileRows(filtered,dateQuery+'|'+shown);
+ const applyPeriod=(since:string,until:string)=>{const next=new URLSearchParams(params?.toString()??'');next.set('from',since);next.set('to',until);next.delete('period');router.push((path??'/sales/trends')+'?'+next.toString(),{scroll:false});};
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
- const header=<EntityHeader title="Динамика продаж" description="Какие товары растут, падают, появились или перестали продаваться: последние 4 недели против 4 предыдущих"/>;
- if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
- if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ const header=<EntityHeader title="Динамика продаж" description="Продажи активных товаров: выбранный период против предыдущего периода такой же длины"/>;
+ const top=<>{header}<Tabs active={path} items={tabs}/><DateRangeForm since={params?.get('from')??query.data?.since??''} until={params?.get('to')??query.data?.until??''} max={new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'})} pending={query.isFetching} onApply={applyPeriod}/></>;
+ if(query.isPending)return <>{top}<Skeleton/></>;
+ if(query.error||!query.data)return <>{top}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data;
- if(!d.items.length)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Продаж за 8 недель нет" description="Продажи WB и Ozon не загружены или товары не связаны с карточками площадок." href="/settings/integrations" label="Подключения"/></>;
+ if(!d.items.length)return <>{top}<EmptyState title="Продаж активных товаров за выбранные периоды нет" description="Продажи WB и Ozon не загружены или товары не связаны с карточками площадок." href="/settings/integrations" label="Подключения"/></>;
  const names=Object.fromEntries(d.statuses.map(s=>[s.key,s.name])) as Record<TrendStatus,string>,count=Object.fromEntries(d.statuses.map(s=>[s.key,s.count])) as Record<TrendStatus,number>;
- const list=d.items.filter(i=>shown==='all'||(shown==='main'?MAIN.includes(i.status):i.status===shown)),short=d.items.filter(i=>i.short);
- const NOTE:Record<string,string>={stopped:'продавались, а последние 2 недели — ни одной продажи',down:`продажи упали на ${d.step} % и больше`,up:`продажи выросли на ${d.step} % и больше`,new:'не продавались, теперь продаются'};
- return <>{header}<Tabs active={path} items={tabs}/>
-  <KpiRow items={MAIN.map(k=>({label:names[k],value:k==='stopped'&&count[k]?<span className="fat-negative">{number(count[k])}</span>:number(count[k]),note:NOTE[k]}))}/>
-  {short.length>0&&<section className="fat-panel"><h2>Растут быстрее запаса</h2><p>Продажи выросли, а запаса на складах площадок при темпе последних 2 недель хватит меньше чем на {d.short_days} дней. Проверьте, есть ли товар на своём складе и в пути.</p>
-   <ul className="fat-list fat-compact">{short.map(i=><li key={i.id}><Link className="fat-link" href={'/products/'+i.id+'/stock'}>{i.name}</Link><small>{signed(i.change)} · {trendNote(i,d.short_days)}</small></li>)}</ul>
+ const list=filtered,short=d.items.filter(i=>i.short);
+ const NOTE:Record<string,string>={stopped:`в последние ${d.stop_days??14} дней периода — ни одной продажи`,down:`продажи упали на ${d.step} % и больше`,up:`продажи выросли на ${d.step} % и больше`,new:'не продавались, теперь продаются'};
+ return <>{top}
+  {(d.complete===false||d.previous_complete===false)&&<p className="fat-notice">Текущий или предыдущий период загружен не полностью. Динамика предварительная; пропуски на графике не означают отсутствие продаж.</p>}
+  <p className="fat-muted">Период: {d.since} — {d.until}{d.previous&&<> · сравнение: {d.previous.since} — {d.previous.until}</>}</p>
+  <KpiRow items={MAIN.map(k=>({label:names[k],value:k==='stopped'&&count[k]?<span className="fat-negative">{number(count[k])}</span>:number(count[k]),note:NOTE[k]}))} help={{id:'sales-trends.block'}}/>
+  <TrendsChart data={d}/>
+  {short.length>0&&<section className="fat-panel"><h2>Растут быстрее запаса</h2><p>Продажи выросли, а запаса на складах площадок при темпе последних {d.stop_days??14} дней выбранного периода хватит меньше чем на {d.short_days} дней. Проверьте, есть ли товар на своём складе и в пути.</p>
+   <ul className="fat-list fat-compact">{short.slice(0,5).map(i=><li key={i.id}><Link className="fat-link" href={'/products/'+i.id+'/stock'}>{i.name}</Link><small>{signed(i.change)} · {trendNote(i,d.short_days)}</small></li>)}</ul>
    <p><Link className="fat-link" href="/supply/ozon">Распределение Ozon по регионам →</Link> <Link className="fat-link" href="/supply/wb">Запас на складах WB →</Link></p></section>}
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><h2>Товары · {list.length}</h2><div className="fat-row">
-    <div className="fat-chips" role="group" aria-label="Динамика"><button className="fat-control" aria-pressed={shown==='main'} onClick={()=>setShown('main')}>Заметные</button>{MAIN.filter(k=>count[k]).map(k=><button key={k} className="fat-control" aria-pressed={shown===k} onClick={()=>setShown(k)}>{names[k]} · {count[k]}</button>)}<button className="fat-control" aria-pressed={shown==='all'} onClick={()=>setShown('all')}>Все · {d.items.length}</button></div>
-    <Button variant="secondary" onClick={()=>download('sales-trends.csv',trendRows(list,d.weeks,names))}>Скачать CSV</Button></div></div>
-   {list.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Динамика по товарам"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th>По неделям</th><th className="fat-num">4 недели до</th><th className="fat-num">4 недели после</th><th className="fat-num">Изменение</th><th>Запас на складах</th></tr></thead>
-   <tbody>{list.map(i=>{const note=trendNote(i,d.short_days);return <tr key={i.id}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small><Badge tone={TONE[i.status]}>{names[i.status]}</Badge>{note&&<> {note}</>}</small></div></div></td>
-    <td data-label="По неделям"><Spark units={i.units} half={d.half}/></td>
-    <td className="fat-num" data-label="4 недели до">{number(i.before)} шт.<br/><small className="fat-muted">{money(i.revenue_before)}</small></td>
-    <td className="fat-num" data-label="4 недели после">{number(i.after)} шт.<br/><small className="fat-muted">{money(i.revenue_after)}</small></td>
+    <div className="fat-chips" role="group" aria-label="Динамика"><button className="fat-control" aria-pressed={shown==='main'} onClick={()=>setShown('main')}>Заметные</button>{MAIN.filter(k=>count[k]).map(k=><button key={k} className="fat-control" aria-pressed={shown===k} onClick={()=>setShown(k)}>{names[k]} · {count[k]}</button>)}<button className="fat-control" aria-pressed={shown==='all'} onClick={()=>setShown('all')}>Все активные · {d.items.length}</button></div>
+    <Button variant="secondary" onClick={()=>download('sales-trends-'+d.since+'-'+d.until+'.csv',trendRows(list,d.weeks,names))}>Скачать CSV</Button></div></div>
+   {list.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Динамика по товарам"><table className="fat-table fat-sales"><thead><tr><th>Товар</th><th>По интервалам</th><th className="fat-num">Предыдущий период</th><th className="fat-num">Выбранный период</th><th className="fat-num">Изменение</th><th>Запас на складах</th></tr></thead>
+   <tbody>{mobileRows.rows.map(i=>{const note=trendNote(i,d.short_days);return <tr key={i.id}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small><Badge tone={TONE[i.status]}>{names[i.status]}</Badge>{note&&<> {note}</>}</small></div></div></td>
+    <td data-label="По интервалам"><Spark units={i.units} half={d.half}/></td>
+    <td className="fat-num" data-label="Предыдущий период">{number(i.before)} шт.<br/><small className="fat-muted">{money(i.revenue_before)}</small></td>
+    <td className="fat-num" data-label="Выбранный период">{number(i.after)} шт.<br/><small className="fat-muted">{money(i.revenue_after)}</small></td>
     <td className="fat-num" data-label="Изменение"><strong className={i.change!==null&&i.change<0?'fat-negative':undefined}>{signed(i.change)}</strong>{i.channels.length>1&&<><br/><small className="fat-muted">{i.channels.map(c=>`${c.name} ${signed(c.change)}`).join(' · ')}</small></>}</td>
     <td data-label="Запас на складах">{stockLine(i)}</td></tr>;})}</tbody></table></div>
-   :<p className="fat-muted fat-pad">Под этот отбор товаров нет.</p>}</section>
-  <p className="fat-muted fat-footnote">Проданные штуки по неделям с понедельника по воскресенье, с {day(d.since)} по {day(d.until)}, WB и Ozon вместе. «Растёт» и «Падает» — изменение на {d.step} % и больше за последние {d.half} недели против {d.half} предыдущих, от {d.min_units} шт. за 8 недель. Запас — сейчас, только на складах площадок: своего склада в системе нет. Динамику двигают и акции, реклама, сезон — это подсказка, а не вывод.</p>
+   :<p className="fat-muted fat-pad">Под этот отбор товаров нет.</p>}<MobileListMore remaining={mobileRows.remaining} onMore={mobileRows.more}/></section>
+  <p className="fat-muted fat-footnote">Показаны только активные товары. «Растёт» и «Падает» — изменение на {d.step} % и больше между равными периодами, от {d.min_units} проданных штук суммарно. Малые столбики — интервалы до 7 дней; граница разделяет периоды. Выручка по цене продавца, без вычета возвратов. Запас — сейчас, на складах площадки; его темп оценивается по последним {d.stop_days??14} дням выбранного периода. Акции, реклама и наличие также влияют на продажи.</p>
  </>;}

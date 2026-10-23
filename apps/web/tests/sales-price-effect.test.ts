@@ -19,8 +19,8 @@ describe('price and sales',()=>{
   expect(choose(items,'down','').map(m=>m.id)).toEqual(['b']);
   expect(choose(items,'','better').map(m=>m.id)).toEqual(['b']);
   const rows=effectRows([items[0]]);
-  expect(rows[0]).toHaveLength(17);
-  expect(rows[1]).toEqual(['120100','Бульон','Ozon','2026-08-27','1218','1291','6','','','28,5','16,0','-43,9','34713','20656','-39,7','-21,7','Выручка хуже площадки']);
+  expect(rows[0]).toHaveLength(19);
+  expect(rows[1]).toEqual(['120100','Бульон','Ozon','2026-08-27','1218','1291','6','','','28,5','16,0','-43,9','34713','20656','-39,7','-21,7','Выручка хуже площадки','',story(items[0])]);
  });
 });
 

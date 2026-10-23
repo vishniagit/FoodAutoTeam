@@ -931,9 +931,10 @@ def sales_price_effect(sku:str|None=Query(None,max_length=128),user=Depends(requ
     return cached(db,user,'price-effect',lambda:price_effect_v2.report(db,user,sku),sku)
 
 @router.get('/sales/trends')
-def sales_trends(user=Depends(require('sales.read')),db=Depends(db_session)):
+def sales_trends(since:date|None=None,until:date|None=None,user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import trends_v2
-    return cached(db,user,'trends',lambda:trends_v2.report(db,user))
+    start,end=trends_v2.period(since,until)
+    return cached(db,user,'trends',lambda:trends_v2.report(db,user,start,end),str(start),str(end))
 
 @router.get('/sales/channels')
 def sales_channels(user=Depends(require('sales.read')),db=Depends(db_session)):

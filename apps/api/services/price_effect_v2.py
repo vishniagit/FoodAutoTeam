@@ -29,6 +29,8 @@ from ..marketplace_work_models import MarketplaceAccount as Account, Marketplace
 from .money_v2 import catalog, PROVIDERS
 from .prices_v2 import ozon_units
 from .marketplace_reports import today as moscow_today
+from .sales_coverage import SalesCoverage
+from .price_effect_conclusions import conclusion
 
 WEEKS = 13
 STEP = Decimal('0.05')
@@ -38,16 +40,20 @@ MIN_UNITS = 5
 ZERO = Decimal(0)
 
 
-def weekly(db, tenant, until, weeks=WEEKS, sku_id=None):
-    """{(sku_id, provider): [[units, seller sum, buyer sum] per week]} for full weeks ending at until."""
-    start = until-timedelta(days=7*weeks-1)
+def sales_days(db, tenant, start, until, sku_id=None, active_only=False):
+    """Observed sales by product, marketplace and day; account-specific links."""
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
     offers, skus, _ = catalog(db, tenant)
     out = {}
     query = select(Fact.account_id, Fact.external_sku, Fact.day, Fact.quantity, Fact.raw).where(
         Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.day >= start, Fact.day <= until)
-    if sku_id:
-        query = query.where(Fact.external_sku.in_([e for (a, e), o in offers.items() if o.sku_id == sku_id] or ['']))
+    allowed = {key for key, offer in offers.items() if offer.sku_id in skus and
+               (not sku_id or offer.sku_id == sku_id) and
+               (not active_only or skus[offer.sku_id].status == 'active')}
+    if not allowed:
+        return {}
+    from sqlalchemy import tuple_
+    query = query.where(tuple_(Fact.account_id, Fact.external_sku).in_(allowed))
     for account_id, external, day, quantity, raw in db.execute(query):
         account, offer = accounts.get(account_id), offers.get((account_id, external))
         if not account or not offer or offer.sku_id not in skus: continue
@@ -59,8 +65,20 @@ def weekly(db, tenant, until, weeks=WEEKS, sku_id=None):
         else:
             units, seller, buyer, _ = ozon_units(raw, external)
         if not units or not seller: continue
-        week = out.setdefault((offer.sku_id, account.provider), [[0, ZERO, ZERO] for _ in range(weeks)])[(day-start).days//7]
-        week[0] += units; week[1] += seller; week[2] += buyer
+        bucket = out.setdefault((offer.sku_id, account.provider), {}).setdefault(day, [0, ZERO, ZERO])
+        bucket[0] += units; bucket[1] += seller; bucket[2] += buyer
+    return out
+
+
+def weekly(db, tenant, until, weeks=WEEKS, sku_id=None, active_only=False):
+    """{(sku_id, provider): [[units, seller sum, buyer sum] per week]}."""
+    start = until-timedelta(days=7*weeks-1)
+    out = {}
+    for key, days in sales_days(db, tenant, start, until, sku_id, active_only).items():
+        rows = out.setdefault(key, [[0, ZERO, ZERO] for _ in range(weeks)])
+        for day, values in days.items():
+            bucket = rows[(day-start).days//7]
+            for i, value in enumerate(values): bucket[i] += value
     return out, start
 
 
@@ -139,10 +157,11 @@ def verdict(c, versus):
 def report(db, user, sku_id=None):
     tenant = user['tenant_id']
     until = moscow_today()-timedelta(days=1)
-    data, start = weekly(db, tenant, until, sku_id=sku_id)
+    data, start = weekly(db, tenant, until, sku_id=sku_id, active_only=not sku_id)
     _, skus, photos = catalog(db, tenant)
     # The marketplace's revenue per week, from every sale on it (not only the product asked for).
     market = market_weeks(db, tenant, start, until)
+    coverage = SalesCoverage(db, tenant, start, until)
     items = []
     for (sku, provider), weeks in data.items():
         s = skus[sku]
@@ -154,7 +173,7 @@ def report(db, user, sku_id=None):
             versus = relative(ours, theirs)
             begin = start+timedelta(days=7*c['week'])
             q = lambda v: str(v.quantize(Decimal('1'))) if v is not None else None
-            items.append({'id': sku, 'code': s.code, 'name': s.name, 'photo_url': photos.get(sku), 'provider': provider,
+            item = {'id': sku, 'code': s.code, 'name': s.name, 'photo_url': photos.get(sku), 'provider': provider,
                           'channel': PROVIDERS.get(provider, provider), 'week': str(begin), 'week_end': str(begin+timedelta(days=6)),
                           'price_before': q(c['before']), 'price_after': q(c['after']), 'price_change': change(c['after'], c['before']),
                           'buyer_before': q(c['buyer_before']), 'buyer_after': q(c['buyer_after']), 'buyer_change': change(c['buyer_after'], c['buyer_before']),
@@ -162,9 +181,14 @@ def report(db, user, sku_id=None):
                           'units_after': str(c['units_after'].quantize(Decimal('.1'))) if c['units_after'] is not None else None,
                           'units_change': change(c['units_after'], c['units_before']),
                           'revenue_before': q(c['revenue_before']), 'revenue_after': q(c['revenue_after']),
-                          'revenue_change': ours, 'market_change': theirs, 'versus_market': versus, 'verdict': verdict(c, versus)})
+                          'revenue_change': ours, 'market_change': theirs, 'versus_market': versus, 'verdict': verdict(c, versus)}
+            complete = bool(c['side'] and c['later']) and all(coverage.complete(provider,
+                start+timedelta(days=7*min(indices)), start+timedelta(days=7*max(indices)+6))
+                for indices in (c['side'], c['later']))
+            item['conclusion'] = conclusion(item, len(c['side']), len(c['later']), complete)
+            items.append(item)
     items.sort(key=lambda i: (i['week'], i['name'], i['provider']), reverse=True)
-    out = {'since': str(start), 'until': str(until), 'weeks': WEEKS, 'step': int(STEP*100), 'min_units': MIN_UNITS, 'items': items,
+    out = {'since': str(start), 'until': str(until), 'weeks': WEEKS, 'step': int(STEP*100), 'min_units': MIN_UNITS, 'items': items, 'active_only': not bool(sku_id),
            'counts': {v: sum(1 for i in items if i['verdict'] == v) for v in ('better', 'same', 'worse', 'early')}}
     if sku_id:
         out['series'] = [{'provider': p, 'channel': PROVIDERS.get(p, p), 'weeks': series(w, start)} for (s, p), w in sorted(data.items(), key=lambda kv: kv[0][1]) if s == sku_id]
