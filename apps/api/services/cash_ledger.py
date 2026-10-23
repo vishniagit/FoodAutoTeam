@@ -1,10 +1,11 @@
 """Tenant cash ledger with accrual totals and a separate payroll boundary."""
 from collections import defaultdict
 from datetime import date, timedelta
+from calendar import monthrange
 from decimal import Decimal
 from hashlib import sha256
 from fastapi import HTTPException
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from ..models import now
 from ..opex_models import OpexEntry as Entry, CashAccount, CashCategory, CashImport, CashPayrollGrant, CashPolicy, CashRule, CashMonthlyPlan
 from .cash_import import CATEGORIES, digest, normalize
@@ -214,26 +215,52 @@ def apply_import(db, user, row, version):
     return {'id': row.id, 'created': created, 'invalid': skipped, 'unchanged': False}
 
 
+def accrual_rows(db, tenant, since, until):
+    """One accrual selection for totals, quality and the category read model."""
+    return list(db.scalars(select(Entry).where(Entry.tenant_id == tenant, Entry.deleted_at.is_(None),
+        Entry.planned.is_(False), Entry.direction == 'out', or_(
+            and_(Entry.period.is_not(None), Entry.period >= since.replace(day=1), Entry.period <= until.replace(day=1)),
+            and_(Entry.period.is_(None), Entry.day >= since, Entry.day <= until)))))
+
+
 def accrual_totals(db, tenant, since, until):
     """Legacy undated accruals retain their exact payment-day window."""
-    rows = db.scalars(select(Entry).where(Entry.tenant_id == tenant, Entry.deleted_at.is_(None),
-        Entry.planned.is_(False), Entry.review.is_(False), Entry.direction == 'out'))
-    totals = defaultdict(Decimal); count = 0; monthly_accruals = False
+    rows = accrual_rows(db, tenant, since, until)
+    totals = defaultdict(Decimal); count = 0; monthly_accruals = False; prorated = Decimal(0)
     policy = db.scalar(select(CashPolicy).where(CashPolicy.tenant_id == tenant))
     ads_source = policy.ads_source if policy else 'unresolved'
     for row in rows:
-        eligible = (since.replace(day=1) <= row.period <= until.replace(day=1)) if row.period else since <= row.day <= until
-        if not eligible: continue
+        if row.kind == 'unclassified': totals['unclassified_out'] += row.amount
+        if row.review or row.kind == 'unclassified': continue
         if row.period is not None and row.kind in {'opex', 'salary', 'tax', 'financial_expense'}: monthly_accruals = True
         if row.category_code == 'ads':
             totals['bank_ads'] += row.amount
             if ads_source != 'bank': continue
-        if row.kind in {'opex', 'salary', 'tax'}: totals['opex'] += row.amount; count += 1
+        if row.kind in {'opex', 'salary', 'tax'}:
+            totals['opex'] += row.amount; count += 1
+            if row.period:
+                last = row.period.replace(day=monthrange(row.period.year, row.period.month)[1])
+                prorated += row.amount * Decimal((min(until, last)-max(since, row.period)).days+1) / Decimal(last.day)
+            else: prorated += row.amount
         elif row.kind == 'financial_expense': totals['financial_expense'] += row.amount
     full_months = since.day == 1 and (until + timedelta(days=1)).day == 1
+    unresolved = [r for r in rows if r.review or r.kind == 'unclassified']
     return {'count': count, 'ads_source': ads_source, 'compatible_window': not monthly_accruals or full_months,
+            'opex_prorated': money(prorated) if count and monthly_accruals and not full_months else None,
+            'unclassified_out': {'amount': money(totals['unclassified_out']), 'count': sum(r.kind == 'unclassified' for r in rows)},
+            'review_count': sum(r.review for r in rows),
+            'unresolved_out': {'amount': money(sum((r.amount for r in unresolved), Decimal(0))), 'count': len(unresolved)},
             'accrual_since': str(since.replace(day=1)), 'accrual_until': str(until.replace(day=1)),
             **{k: money(totals[k]) for k in ('opex', 'financial_expense', 'bank_ads')}}
+
+
+def accrual_by_category(db, tenant, since, until):
+    """Aggregates only; payroll row identities and payment text never leave here."""
+    categories = defaultdict(Decimal)
+    for row in accrual_rows(db, tenant, since, until):
+        if not row.review and row.kind in {'opex', 'salary', 'tax', 'financial_expense'}:
+            categories[row.category_code or row.kind] += row.amount
+    return {key: money(value) for key, value in categories.items()}
 
 
 def cashflow(db, user, since, until):

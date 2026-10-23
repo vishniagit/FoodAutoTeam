@@ -15,7 +15,6 @@ import {CashOperationForm} from './CashOperationForm';
 import {CashImports} from './CashImports';
 import {CashPayouts} from './CashPayouts';
 import {CashPasteForm,CashRecurringForm} from './CashEntryTools';
-import {CashAdvertisingPolicy} from './CashAdvertisingPolicy';
 import {CashOpeningBalance} from './CashOpeningBalance';
 import {cashKinds,cashMoney,cashRoot,cashSum,type CashAnalytics,type CashDictionary,type CashJournal,type CashOperation} from './cash';
 import s from './CashWorkspace.module.css';
@@ -41,7 +40,6 @@ export function CashWorkspace({mode,createOpen=false,onCreateClose}:{mode:CashMo
   {mode==='review'&&<HelpHeading as="h2" help={{id:'cash.review'}}>Операции на проверке</HelpHeading>}
   {(mode==='journal'||mode==='review')&&<Journal key={mode+scope} review={mode==='review'} dictionary={d} period={period} scope={scope} write={write} edit={setDialog} refresh={refresh}/>}
   {(mode==='matrix'||mode==='cashflow')&&<Analytics mode={mode} period={period} scope={scope} canConfirm={write&&d.payroll_access}/>}
-  {(mode==='matrix'||mode==='cashflow')&&<CashAdvertisingPolicy scope={scope}/>}
   {mode==='imports'&&<CashImports scope={scope} write={write} dictionary={d} onApplied={refresh}/>}
   {mode==='payouts'&&<CashPayouts scope={scope} write={write} onDone={refresh}/>}
   <GuardedDialog open={write&&(!!dialog||createOpen)} onOpenChange={open=>{if(!open)close()}} title={dialog==='recurring'?'Повторяющийся платёж':dialog==='paste'?'Вставка операций из Excel':dialog&&typeof dialog==='object'?'Редактирование операции':'Быстрый расход'}>

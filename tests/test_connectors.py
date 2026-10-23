@@ -35,3 +35,20 @@ def test_successful_wb_response_preserves_only_safe_pacing_and_context():
             assert 'private' not in str(events)
         finally: await client.close()
     asyncio.run(run())
+
+
+@pytest.mark.parametrize('seconds', [61, 6661, 43140])
+def test_wb_retry_header_is_seconds_not_minutes(seconds):
+    import httpx
+    from apps.api.connectors.http import SafeHTTPClient, LocalLimiter, Method, RateLimitError
+    async def run():
+        async def metadata(_): pass
+        client = SafeHTTPClient(account_key='synthetic', base_url='https://example.test', headers={},
+            limiter=LocalLimiter(0), metadata_hook=metadata, attempts=1,
+            transport=httpx.MockTransport(lambda _: httpx.Response(429, headers={'X-Ratelimit-Retry': str(seconds)})))
+        try:
+            with pytest.raises(RateLimitError) as failure:
+                await client.request(Method('wb.finance', 'POST', '/synthetic', 'finance'))
+            assert failure.value.retry_after == seconds
+        finally: await client.close()
+    asyncio.run(run())

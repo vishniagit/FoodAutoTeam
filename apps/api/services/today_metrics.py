@@ -123,8 +123,15 @@ def report(db, user, until):
             profit = sum((Decimal(r['profit']) for r in rows), Decimal(0))
             return str((profit*100/revenue).quantize(Decimal('.1'))) if revenue > 0 else None
         current, previous = margin(series[30:]), margin(series[:30])
+        current_finance = money_v2.finance(db, user, since, until)
+        total = current_finance['total']
+        known = (str((Decimal(total['profit_known'])*100/Decimal(total['revenue'])).quantize(Decimal('.1')))
+                 if Decimal(total['revenue']) > 0 and any(p['cogs'] is not None for p in current_finance['products']) else None)
         result['margin'] = {'value': current, 'previous': previous,
+            'known': known, 'complete': current is not None, 'cost_coverage': total['cost_coverage'],
+            'cost_missing_count': total['cost_missing_count'],
+            'cost_missing_revenue_share': total['cost_missing_revenue_share'],
             'delta': str(Decimal(current)-Decimal(previous)) if current is not None and previous is not None else None,
             'daily': [{'day': row['day'], 'value': row['margin']} for row in series[30:]],
-            'gaps': finance['gaps']}
+            'gaps': current_finance['gaps']}
     return result

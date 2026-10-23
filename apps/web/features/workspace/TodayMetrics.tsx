@@ -10,7 +10,7 @@ import styles from './MyDay.module.css';
 import {responseHelpContext} from '../../lib/contextHelp';
 type Point={day:string;value:number|string|null};
 type Metric={value:number|string|null;delta?:string|null;complete?:boolean;daily:Point[]};
-export type TodayReport={since:string;until:string;revenue?:Metric;orders?:Metric&{providers:string[]};stock?:{previous:number|null;daily:Point[]};margin?:Metric&{gaps:{title:string}[]}};
+export type TodayReport={since:string;until:string;revenue?:Metric;orders?:Metric&{providers:string[]};stock?:{previous:number|null;daily:Point[]};margin?:Metric&{known?:string|null;cost_coverage?:string|null;cost_missing_count?:number;cost_missing_revenue_share?:string|null;gaps:{title:string}[]}};
 const unavailable=(error:unknown)=>typeof error==='object'&&error!==null&&'status' in error&&(error.status===404||error.status===501);
 const date=(at:Date)=>at.toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'});
 const trend=(points:Point[]|undefined)=>points?.map(point=>point.value===null?null:Number(point.value));
@@ -36,8 +36,8 @@ export function TodayMetrics({day}:{day:Day}){
   items.push({label:'Риск нехватки товара',help:{id:'workspace-today-metrics.d99cfccc'} as const,value:low?number(low.value):'—',icon:Boxes,href:can('procurement.read')?'/supply':'/products',delta:difference===null?undefined:(difference>0?'+':'')+number(difference)+' к началу периода',deltaTone:difference===null?'neutral':difference<=0?'success':'danger',trend:trend(report?.stock?.daily),note:'Сейчас · запас меньше 21 дня',hint:'История за '+period+'. По сохранённым остаткам каждого дня и продажам за предыдущие 30 дней. Используются текущие связи товаров и коэффициенты упаковки; дни без источников пропущены.'});
  }
  if(can('finance.read')){
-  const value=report?.margin;
-  items.push({label:'Маржа за 30 дней',help:{id:'workspace-today-metrics.23015c41',context:{value:value?.value,unit:'percent',since:report?.since,until:report?.until,source:'WB и Ozon · загруженная история',complete:value?.complete}} as const,value:percent(value?.value==null?null:Number(value.value)),icon:Percent,href:'/finance',delta:delta(value?.delta,'п. п.'),deltaTone:Number(value?.delta)>=0?'success':'danger',trend:trend(value?.daily),note:failed??(value?.value==null?'Нужны полные расходы и себестоимость':'Прибыль / выручка'),hint:period+'. Ежедневная маржа рассчитывается только по полным источникам и указанной себестоимости. '+(value?.gaps?.map(gap=>gap.title).join('; ')??'')});
+  const value=report?.margin,shown=value?.value??value?.known,partial=value?.value==null&&value?.known!=null;
+  items.push({label:'Маржа за 30 дней',help:{id:'workspace-today-metrics.23015c41',context:{value:shown,unit:'percent',since:report?.since,until:report?.until,source:'WB и Ozon · загруженная история',complete:value?.complete}} as const,value:percent(shown==null?null:Number(shown)),icon:Percent,href:'/finance',delta:delta(value?.delta,'п. п.'),deltaTone:Number(value?.delta)>=0?'success':'danger',trend:trend(value?.daily),note:failed??(partial?(value?.cost_missing_count===0?'Неполная: источники загружены не полностью':`Неполная: без ${value?.cost_missing_count??'части'} товаров без себестоимости · ${value?.cost_missing_revenue_share!=null?number(value.cost_missing_revenue_share)+' % выручки':'покрытие '+(value?.cost_coverage??'неизвестно')+' % выручки'}`):value?.value==null?'Нужны полные расходы и себестоимость':'Прибыль / выручка'),hint:period+'. Ежедневная маржа рассчитывается только по полным источникам и указанной себестоимости. '+(value?.gaps?.map(gap=>gap.title).join('; ')??'')});
  }
  return <><KpiRow items={items} label="Показатели за 30 дней" help={{id:'workspace-today-metrics.block',context:responseHelpContext(report)}}/>{query.error&&<p className={styles.note}>Не удалось обновить показатели. <button className="fat-link-button" onClick={()=>void query.refetch()}>Повторить</button></p>}</>;
 }

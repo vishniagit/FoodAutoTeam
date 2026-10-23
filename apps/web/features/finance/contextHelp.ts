@@ -20,7 +20,12 @@ export function financeMetricHelp(data:FinanceOverview,metric:keyof typeof finan
    ...(t.opex_accrual_since?['Месяцы начисления расходов: '+t.opex_accrual_since+' — '+t.opex_accrual_until+'.']:[]),
    ...(t.accrual_compatible_window===false?['Для сопоставимой прибыли выберите полный календарный месяц.']:[]),
    ...(t.opex==null?['Операционные расходы не внесены; это не нулевые расходы.']:[])];
-  if(metric==='afterOpex'&&t.ads_adjustment!=null)context.calculation=helpMoney(t.profit)+' валовой прибыли + '+helpMoney(t.ads_adjustment)+' корректировки рекламы − '+helpMoney(t.opex)+' расходов = '+helpMoney(t.profit_after_opex)+'.';
+  if(metric==='afterOpex'&&t.ads_adjustment!=null&&(t.profit_after_opex??t.profit_after_opex_known)!=null){
+   const partial=t.profit_after_opex==null;
+   context.value=t.profit_after_opex??t.profit_after_opex_known;
+   context.calculation=helpMoney(partial?t.profit_known:t.profit)+(partial?' известной части валовой прибыли':' валовой прибыли')+' + '+helpMoney(t.ads_adjustment)+' корректировки рекламы − '+helpMoney(t.opex)+' расходов = '+helpMoney(context.value)+'.';
+   if(partial){context.complete=false;context.warnings=[...context.warnings??[],'Неполная прибыль: товары без себестоимости исключены, все общие расходы вычтены.'];}
+  }
  }
  return {id:financeIds[metric],context};
 }

@@ -91,7 +91,7 @@ def test_finance_breaks_down_ozon_fees_and_marks_wb_gaps(client):
     assert lines=={'commission':-800,'logistics':-100,'acquiring':-20,'ads':-50,'other':5}
     assert Decimal(ozon['revenue'])==2000 and Decimal(ozon['payout'])==1035 and Decimal(ozon['revenue'])+sum(lines.values())==Decimal(ozon['payout'])
     assert Decimal(wb['payout'])==700 and {u['key'] for u in wb['unknown']}=={'logistics','storage','ads','penalties'}
-    assert data['total']['profit'] is None and {g['key'] for g in data['gaps']}=={'cost','access:wb'}
+    assert data['total']['profit'] is None and {g['key'] for g in data['gaps']}=={'cost','access:wb','ads_source'}
     row=next(p for p in data['products'] if p['id']==sku)
     assert row['units']==3 and Decimal(row['payout'])==1785 and row['profit'] is None
     assert Decimal(next(p for p in data['products'] if p.get('shared'))['payout'])==-50
@@ -116,11 +116,11 @@ def test_finance_counts_wb_ad_spend_once_ads_are_loaded(client):
     login(client);data=client.get('/v2/finance/overview').json()
     wb=next(p for p in data['providers'] if p['provider']=='wb')
     # Ad spend is an expense line of WB and of the product; logistics stay unknown.
-    assert {l['key']:Decimal(l['amount']) for l in wb['lines']}=={'commission':-300,'ads':-200} and Decimal(wb['payout'])==500
+    assert {l['key']:Decimal(l['amount']) for l in wb['lines']}=={'wb_estimate':-300,'ads':-200} and Decimal(wb['payout'])==500
     assert {u['key'] for u in wb['unknown']}=={'logistics','storage','penalties'} and 'реклам' in wb['source']
     assert Decimal(next(p for p in data['products'] if p['id']==sku)['payout'])==500
     gap=next(g for g in data['gaps'] if g['key']=='access:wb')
-    assert gap['title']=='Wildberries: нет финансового отчёта' and gap['description'].endswith('Пока учтены комиссия из продаж и реклама.')
+    assert gap['title']=='Wildberries: нет финансового отчёта' and 'Пока учтены совокупные удержания из продаж и реклама.' in gap['description']
 
 def test_payout_periods_half_month_for_ozon_and_weeks_for_wb(client):
     from apps.api.services.payouts_v2 import period_of

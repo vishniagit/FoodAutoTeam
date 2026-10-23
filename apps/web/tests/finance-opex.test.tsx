@@ -1,4 +1,4 @@
-import {render,screen,within} from '@testing-library/react';
+import {fireEvent,render,screen,within} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {beforeEach,expect,it,vi} from 'vitest';
 import {Finance,type FinanceOverview} from '../features/finance/Finance';
@@ -19,4 +19,22 @@ it('does not display an empty journal as zero or invent a profit after expenses'
 });
 it('keeps unknown profit unknown while showing the entered expenses',async()=>{
  const section=within(await show({profit:null,profit_after_opex:null}));expect(section.getByText('30,33 ₽')).toBeTruthy();expect(section.getByText('—')).toBeTruthy();expect(section.getByText('Для прибыли после расходов сначала укажите себестоимость товаров.')).toBeTruthy();
+});
+it('shows the server supplied known profit including exact cents and marks missing goods',async()=>{
+ const section=within(await show({profit:null,profit_after_opex:null,profit_after_opex_known:'-10.12',cost_missing_count:1,cost_missing_revenue_share:'1.4'}));
+ expect(section.getByText('−10,12 ₽')).toBeTruthy();expect(section.getByText(/Неполная: без 1 товаров без себестоимости \(1,4 % выручки\)/)).toBeTruthy();
+ expect(section.queryByText('Для прибыли после расходов сначала укажите себестоимость товаров.')).toBeNull();
+});
+it('shows prorated expenses only as a server supplied estimate with a full month link',async()=>{
+ const section=within(await show({accrual_compatible_window:false,opex_prorated:'20.55',profit_after_opex:null}));
+ expect(section.getByText(/Пропорционально дням: 20,55 ₽/)).toBeTruthy();expect(section.getByText('оценка')).toBeTruthy();
+ expect(section.getByRole('link',{name:'Показать полный месяц'}).getAttribute('href')).toBe('/finance?period=month&from=2026-01-01&to=2026-01-31');
+});
+it('opens advertising choice from the profit quality list without saving on selection',async()=>{
+ vi.mocked(api).mockImplementation(async path=>path.endsWith('/policy')?{version:0,ads_source:'unresolved',can_edit:true}:{...base,gaps:[{key:'ads_source',title:'Источник рекламы не выбран',description:'Нужно решение владельца'}]});
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><Finance/></QueryClientProvider>);
+ fireEvent.click(await screen.findByRole('button',{name:'Выбрать источник рекламы'}));
+ const select=await screen.findByLabelText('Источник рекламных расходов');expect(select).toHaveProperty('value','unresolved');
+ fireEvent.change(select,{target:{value:'bank'}});
+ expect(vi.mocked(api).mock.calls.some(([,method])=>method==='PUT')).toBe(false);
 });

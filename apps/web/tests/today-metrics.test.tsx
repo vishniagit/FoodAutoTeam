@@ -42,6 +42,13 @@ it('compares weighted margin and stock only when both values are known',async()=
  const data=report();data.margin={value:'25',delta:'5.5',daily:points,gaps:[]};data.stock={previous:12,daily:points};mount(data);
  await screen.findByText('+5,5 п. п. к прошлому периоду');expect(screen.getByText('-3 к началу периода')).toBeTruthy();
 });
+it('shows known margin without inventing a comparison or complete daily series',async()=>{
+ const data=report();data.margin={...data.margin!,known:'12.3',cost_coverage:'98',cost_missing_count:1,cost_missing_revenue_share:'1.5'};
+ mount(data);await screen.findByText(/Неполная: без 1 товаров/);
+ const tile=screen.getByText('Маржа за 30 дней').closest('article')!;
+ expect(tile.textContent).toContain('12,3');expect(tile.textContent).toContain('1,5 % выручки');
+ expect(within(tile).queryByText(/к прошлому периоду/)).toBeNull();
+});
 it('does not expose financial tiles to a role without financial reads',async()=>{
  session.permissions=['catalog.read'];mount();await screen.findByText('9');
  expect(screen.queryByText('Выручка за 30 закрытых дней')).toBeNull();expect(screen.queryByText('Маржа за 30 дней')).toBeNull();expect(screen.queryByText('Заказано за 30 закрытых дней')).toBeNull();

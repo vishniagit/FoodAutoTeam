@@ -1,3 +1,4 @@
+import {CashAdvertisingPolicy} from '../features/finance/CashAdvertisingPolicy';
 import {fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {beforeEach,expect,it,vi} from 'vitest';
@@ -97,7 +98,7 @@ it('retries a receipt upload without creating the saved expense again',async()=>
 it('leaves the advertising policy unresolved until the owner explicitly confirms a source',async()=>{
  let policy={version:0,ads_source:'unresolved',can_edit:true};
  vi.mocked(api).mockImplementation(async(path,method)=>{if(path===cashRoot+'/policy'){if(method==='PUT')policy={version:1,ads_source:'bank',can_edit:true};return policy}return base(path)});
- mount('cashflow');fireEvent.click(await screen.findByText('Источник рекламы в прибыли'));const select=await screen.findByLabelText('Источник рекламных расходов');expect(select).toHaveProperty('value','unresolved');fireEvent.change(select,{target:{value:'bank'}});expect(vi.mocked(api).mock.calls.some(([,method])=>method==='PUT')).toBe(false);fireEvent.click(screen.getByRole('button',{name:'Подтвердить источник рекламы'}));await waitFor(()=>expect(api).toHaveBeenCalledWith(cashRoot+'/policy','PUT',{version:0,ads_source:'bank'}));
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><CashAdvertisingPolicy scope="synthetic" open/></QueryClientProvider>);const select=await screen.findByLabelText('Источник рекламных расходов');expect(select).toHaveProperty('value','unresolved');fireEvent.change(select,{target:{value:'bank'}});expect(vi.mocked(api).mock.calls.some(([,method])=>method==='PUT')).toBe(false);fireEvent.click(screen.getByRole('button',{name:'Подтвердить источник рекламы'}));await waitFor(()=>expect(api).toHaveBeenCalledWith(cashRoot+'/policy','PUT',{version:0,ads_source:'bank'}));
 });
 it('lets the personally permitted owner confirm an opening balance with its original version and basis',async()=>{
  vi.mocked(api).mockImplementation(async(path,method)=>path===cashRoot+'/dictionary'?{...dictionary,payroll_access:true}:path===cashRoot+'/accounts/synthetic-bank'&&method!=='PATCH'?{code:'synthetic-bank',name:'Тестовый счёт',version:5,opening_on:'2026-10-01',opening_balance:'0.00',opening_verified:false}:base(path));

@@ -26,7 +26,7 @@ export function Expenses(){
  const [tab,setTab]=useState('journal'),[search,setSearch]=useState(''),[open,setOpen]=useState(false);
  const q=useQuery({queryKey:['expenses',period],queryFn:()=>api<ExpenseData>('/v2/finance/expenses?'+period.replace(/^&/,'')),enabled:!cashTabs.includes(tab)});
  const write=user.permissions.includes('finance.write'),data=q.data;
- useEffect(()=>{const params=new URLSearchParams(window.location.search);if(params.get('quick')==='1'){queueMicrotask(()=>{setTab('journal');setOpen(true)});params.delete('quick');window.history.replaceState(window.history.state,'',window.location.pathname+(params.size?'?'+params:''))}},[]);
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);const requested=params.get('tab');if(requested&&['journal','matrix','cashflow','review','imports','payouts'].includes(requested))queueMicrotask(()=>setTab(requested));if(params.get('quick')==='1'){queueMicrotask(()=>{setTab('journal');setOpen(true)});params.delete('quick');window.history.replaceState(window.history.state,'',window.location.pathname+(params.size?'?'+params:''))}},[]);
  const changeTab=(value:string)=>{setTab(value);setSearch('')};
  const reports=(data?.imports??[]).filter(r=>textMatches(search,r.source,r.channel,r.account));
  return <><EntityHeader title="Расходы" description="Общие расходы бизнеса и удержания площадок" action={<div className="fat-row"><PeriodPicker/><FinanceMonthPicker/>{write&&<Button onClick={()=>{setTab('journal');setOpen(true)}}><Plus size={16} aria-hidden="true"/> Добавить расход</Button>}</div>}/>

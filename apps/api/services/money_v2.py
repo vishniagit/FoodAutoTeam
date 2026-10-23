@@ -18,6 +18,7 @@ GROUPS = {
     'commission': 'Комиссия площадки', 'logistics': 'Логистика и доставка', 'storage': 'Хранение и размещение',
     'ads': 'Реклама и продвижение', 'acquiring': 'Эквайринг', 'services': 'Подписки и сервисы',
     'penalties': 'Штрафы', 'compensation': 'Компенсации', 'other': 'Прочее',
+    'wb_estimate': 'Удержания WB из продаж (комиссия, логистика и хранение вместе)',
 }
 # Ozon accrual type ids (/v1/finance/accrual/types) grouped into report lines.
 OZON_TYPES = {
@@ -241,9 +242,12 @@ def finance(db, user, since, until, *, include_daily=False):
     dated = DatedCosts(db, tenant, skus.keys())
     cost_flow = defaultdict(lambda: {'value': ZERO, 'complete': True})
     timeline = defaultdict(lambda: {'revenue': ZERO, 'payout': ZERO, 'cogs': ZERO, 'cost_complete': True})
+    daily_products = defaultdict(lambda: {'payout': ZERO, 'cogs': ZERO, 'complete': True})
 
     def record(day, account, external, revenue=ZERO, payout=ZERO, units=0):
         row = timeline[day]
+        part = daily_products[day, row_key(offers, skus, account, external) if external else 'shared:'+account.id]
+        part['payout'] += payout
         row['revenue'] += revenue; row['payout'] += payout
         if units:
             offer = offers.get((account.id, external))
@@ -251,10 +255,12 @@ def finance(db, user, since, until, *, include_daily=False):
             cost = dated.value(sku, day, returned=units < 0)
             flow = cost_flow[row_key(offers, skus, account, external)]
             if cost is None:
+                part['complete'] = False
                 row['cost_complete'] = False
                 flow['complete'] = False
                 if units < 0 and sku is not None and dated.rows.get(sku.id): flow['return_basis'] = True
             else:
+                part['cogs'] += cost*units
                 row['cogs'] += cost*units
                 flow['value'] += cost*units
 
@@ -301,7 +307,7 @@ def finance(db, user, since, until, *, include_daily=False):
                 item = product(account, external)
                 item['units'] += sign*abs(quantity or 0)*factor(account, external); item['revenue'] += gross; item['payout'] += paid
                 item['fees'] += paid-gross; item['fees_complete'] = False
-                revenue += gross; payout += paid; lines['commission'] += paid-gross
+                revenue += gross; payout += paid; lines['wb_estimate'] += paid-gross
                 record(day, account, external, revenue=gross, payout=paid, units=sign*abs(quantity or 0)*factor(account, external))
             # Ad spend from the ads stream, once it has loaded: an expense of the product.
             if db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.account_id == account.id, Job.kind == 'ads', Job.status == 'done').limit(1)):
@@ -316,7 +322,7 @@ def finance(db, user, since, until, *, include_daily=False):
                     record(day, account, external, payout=-spend)
         ok = complete(db, tenant, account.id, kind, since, until)
         providers.append({'provider': account.provider, 'label': account.label, 'name': PROVIDERS.get(account.provider, account.provider),
-                          'source': source, 'complete': ok, 'revenue': str(revenue), 'payout': str(payout), 'fees': str(payout-revenue),
+                          'source': source, 'complete': ok, 'estimate': kind == 'sales', 'revenue': str(revenue), 'payout': str(payout), 'fees': str(payout-revenue),
                           'lines': [{'key': k, 'label': GROUPS[k], 'amount': str(lines[k])} for k in GROUPS if lines.get(k)],
                           'unknown': [{'key': k, 'label': GROUPS[k]} for k in unknown]})
 
@@ -365,16 +371,20 @@ def finance(db, user, since, until, *, include_daily=False):
     for p in providers:
         if p['unknown'] and p['provider'] == 'wb' and (through := max((loaded_through(db, tenant, a.id, 'finance', since, until) for a in accounts.values() if a.provider == 'wb'), default=None, key=lambda d: d or since)):
             gaps.append({'key': 'access:wb', 'title': f'Wildberries: финансовый отчёт загружен по {through:%d.%m.%Y}',
-                         'description': f'WB присылает отчёт с задержкой, поэтому за период по {until:%d.%m.%Y} он неполный. Пока по WB учтены комиссия из продаж'+(' и реклама' if 'реклам' in p['source'] else '')+'; '+', '.join(u['label'].lower() for u in p['unknown'])+' не учтены. Чтобы увидеть полный расчёт, выберите период до {through:%d.%m.%Y}.',
+                         'description': f'WB присылает отчёт с задержкой, поэтому за период по {until:%d.%m.%Y} он неполный. Пока по WB учтены совокупные удержания из продаж'+(' и реклама' if 'реклам' in p['source'] else '')+'; отдельная разбивка: '+', '.join(u['label'].lower() for u in p['unknown'])+' не загружена. Чтобы увидеть полный расчёт, выберите период до {through:%d.%m.%Y}.',
                          'href': f'/finance?period=custom&from={since.isoformat()}&to={through.isoformat()}', 'action': f'Показать по {through:%d.%m}'})
         elif p['unknown']:
             loading = p['provider'] == 'wb' and any(a.provider == 'wb' and db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.account_id == a.id, Job.kind == 'finance', Job.status != 'failed').limit(1)) for a in accounts.values())
             gaps.append({'key': 'access:'+p['provider'], 'title': f'{p["name"]}: '+('финансовый отчёт за период ещё загружается' if loading else 'нет финансового отчёта'),
-                         'description': ', '.join(u['label'] for u in p['unknown']).capitalize()+(' появятся, когда финансовый отчёт WB загрузится за весь период.' if loading else ' не загружены — ключу WB не хватает категории «Финансы».')+' Пока учтены комиссия из продаж'+(' и реклама.' if 'реклам' in p['source'] else '.'), 'href': '/settings/integrations'})
+                         'description': ', '.join(u['label'] for u in p['unknown']).capitalize()+(' появятся отдельно, когда финансовый отчёт WB загрузится за весь период.' if loading else ' не загружены отдельно: проверьте историю и доступ ключа к категории «Финансы».')+' Пока учтены совокупные удержания из продаж'+(' и реклама.' if 'реклам' in p['source'] else '.'), 'href': '/settings/integrations'})
         if not p['complete']:
             gaps.append({'key': 'period:'+p['provider'], 'title': f'{p["name"]}: данные за период загружены не полностью',
                          'description': 'Часть дней ещё не загружена — суммы могут быть меньше фактических.', 'href': '/settings/integrations'})
     from .opex import money as opex_money
+    for gap in gaps:
+        if gap['key'] == 'access:wb':
+            gap['import_href'] = '/finance/wb'
+            gap['description'] += ' Если API не возвращает историю, загрузите недельные отчёты из кабинета в разделе «Финансы WB»; их можно сверить там отдельно.'
     from .cash_ledger import accrual_totals
     expenses = accrual_totals(db, tenant, since, until)
     opex_count, opex_amount = expenses['count'], Decimal(expenses['opex'])
@@ -382,13 +392,25 @@ def finance(db, user, since, until, *, include_daily=False):
     marketplace_ads = -sum((Decimal(line['amount']) for p in providers for line in p['lines'] if line['key'] == 'ads'), ZERO)
     ads_adjustment = marketplace_ads if expenses['ads_source'] == 'bank' else ZERO
     adjusted_profit = profit+ads_adjustment if profit is not None else None
+    profit_known = sum((Decimal(p['profit']) for p in items if p['profit'] is not None), ZERO)
     after_opex = adjusted_profit-opex_amount if adjusted_profit is not None and opex_count and expenses['compatible_window'] else None
+    after_opex_known = profit_known+ads_adjustment-opex_amount if opex_count and expenses['compatible_window'] and any(p['cogs'] is not None for p in items) else None
+    if expenses['ads_source'] == 'unresolved':
+        gaps.append({'key': 'ads_source', 'title': 'Источник рекламы не выбран',
+                     'description': 'Выберите удержания площадок или выписку. До решения владельца банковская реклама исключена из прибыли, результат предварительный.',
+                     'action': 'Выбрать источник рекламы'})
+    unresolved = expenses['unresolved_out']
+    if unresolved['count']:
+        gaps.append({'key': 'unclassified', 'title': f'Не разнесено {unresolved["count"]} платежей на {unresolved["amount"]} ₽ — расходы могут быть занижены',
+                     'description': 'Исходящие операции на проверке и без статьи не включены в прибыль. Суммы не дублируются, если строка имеет оба признака.',
+                     'count': unresolved['count'], 'href': f'/finance/expenses?tab=review&from={since}&to={until}', 'action': 'На проверке'})
     result = {'since': str(since), 'until': str(until), 'providers': providers,
             'revenue_basis': {'key': 'marketplace_accruals_net_returns', 'label': 'Выручка по начислениям',
                               'description': 'Продажи минус возвраты по дате финансовой операции площадки. Без полного отчёта WB используется оценка из продаж; источник указан у каждой площадки.',
                               'timezone': 'Europe/Moscow'},
             'total': {'revenue': str(revenue), 'fees': str(payout-revenue), 'payout': str(payout), 'cogs': str(cogs),
                       'cost_coverage': str(coverage_share) if coverage_share is not None else None,
+                      'cost_missing_revenue_share': str(((revenue_total-covered_revenue)*100/revenue_total).quantize(Decimal('.1'))) if revenue_total > 0 else None,
                       'profit': str(profit) if profit is not None else None,
                       'opex': opex_money(opex_amount) if opex_count else None, 'opex_count': opex_count,
                       'financial_expenses': expenses['financial_expense'], 'bank_ads': expenses['bank_ads'],
@@ -397,8 +419,12 @@ def finance(db, user, since, until, *, include_daily=False):
                       'accrual_compatible_window': expenses['compatible_window'],
                       'opex_accrual_since': expenses['accrual_since'], 'opex_accrual_until': expenses['accrual_until'],
                       'profit_after_opex': opex_money(after_opex) if after_opex is not None else None,
+                      'profit_after_opex_known': opex_money(after_opex_known) if after_opex_known is not None else None,
+                      'opex_prorated': expenses['opex_prorated'],
+                      'unclassified_out': expenses['unclassified_out'], 'review_count': expenses['review_count'],
+                      'unresolved_out': unresolved, 'cost_missing_count': len(cost_missing)+len(return_basis),
                       'profit_after_financing': opex_money(after_opex-Decimal(expenses['financial_expense'])) if after_opex is not None else None,
-                      'profit_known': str(sum((Decimal(p['profit']) for p in items if p['profit'] is not None), ZERO)),
+                      'profit_known': str(profit_known),
                       'complete': not gaps},
             'groups': [{'key': k, 'label': v} for k, v in GROUPS.items()], 'products': items, 'gaps': gaps}
 
@@ -415,6 +441,7 @@ def finance(db, user, since, until, *, include_daily=False):
             profit = row['payout']-row['cogs'] if ok else None
             result['daily'].append({'day': str(cursor), 'revenue': str(row['revenue']),
                 'profit': str(profit) if profit is not None else None, 'complete': ok,
+                'profit_known': str(sum((p['payout']-p['cogs'] for (day, _), p in daily_products.items() if day == cursor and p['complete']), ZERO)),
                 'margin': str((profit*100/row['revenue']).quantize(Decimal('.1'))) if profit is not None and row['revenue'] > 0 else None})
             cursor += timedelta(days=1)
     return result
