@@ -1,5 +1,6 @@
 """Real-assortment boundaries use synthetic identities and isolated databases."""
-from datetime import timedelta
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
 from decimal import Decimal
 from uuid import uuid4
 import pytest
@@ -125,14 +126,17 @@ def test_observe_dedupe_and_close_only_confirmed_signal(client):
 
 def test_stockout_is_one_task_per_product_and_marketplace(client):
     sku,a,b=facts(client)
+    # All confirmations need the same covered Moscow day, even near midnight.
+    at=datetime.combine(moscow_today(),time(12),tzinfo=ZoneInfo('Europe/Moscow'))
     with Session(app.state.engine) as db:
+        db.execute(update(Fact).where(Fact.kind=='stocks').values(updated_at=at))
         db.execute(update(Fact).where(Fact.kind=='stocks',Fact.account_id==b).values(quantity=0))
         # A second empty Ozon warehouse must not raise a second task.
-        db.add(Fact(tenant_id='demo',account_id=b,kind='stocks',source_id='stock2',external_sku='456',day=moscow_today(),category='available_stock_count',amount=None,quantity=0,warehouse='Other',raw={},payload_hash='0'*64,job_id='x'))
+        db.add(Fact(tenant_id='demo',account_id=b,kind='stocks',source_id='stock2',external_sku='456',day=moscow_today(),category='available_stock_count',amount=None,quantity=0,warehouse='Other',raw={},payload_hash='0'*64,job_id='x',updated_at=at))
         old=Task(tenant_id='demo',source='v2.s2',object_ref=b+':456:Warehouse',title='old',role='logistician',priority='high',due_at=now())
         db.add(old);db.flush()
         r=db.scalar(select(Rule).where(Rule.tenant_id=='demo',Rule.code=='S2'));r.mode='active'
-        at=now();checks=0
+        checks=0
         def check():
             nonlocal checks
             result=run(db,r,at+timedelta(minutes=checks*6));checks+=1;db.flush();return result
@@ -141,7 +145,7 @@ def test_stockout_is_one_task_per_product_and_marketplace(client):
         assert result['signals']==1 and result['created']==1 and result['closed']==1
         task=db.scalar(select(Task).where(Task.source=='v2.s2',Task.status!='done'))
         assert task.object_ref==sku+':'+b and 'Гранола' in task.title and '30 шт.' in task.title
-        assert run(db,r)['created']==0
+        assert run(db,r,at+timedelta(minutes=6))['created']==0
         # Below the monthly sales threshold the task closes.
         r.config={'min_sold':31};db.flush();assert check()['closed']==0;assert check()['closed']==1
         r.config={};db.flush();assert check()['created']==0;assert check()['created']==1

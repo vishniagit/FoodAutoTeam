@@ -18,7 +18,7 @@ async function login(page,compact,partial=false,target){
  await page.route('**/api/v2/finance/cash-ledger/policy',route=>route.fulfill({json:{version:0,ads_source:'unresolved',can_edit:true}}));
  await page.goto('/login?next='+encodeURIComponent(target??'/finance?from=2026-01-01&to='+(partial?'2026-01-21':'2026-01-31')));
  await page.getByRole('button',{name:'Открыть демо',exact:true}).click();
- if(target?.startsWith('/finance/structure'))await expect(page.getByRole('heading',{name:'Структура расходов',exact:true})).toBeVisible();
+ if(target?.startsWith('/finance/structure'))await expect(page.getByRole('heading',{name:'Структура',exact:true})).toBeVisible();
  else await expect(page.getByRole('region',{name:'Общие расходы и прибыль'})).toBeVisible();
 }
 async function fits(page){
@@ -36,7 +36,9 @@ async function fits(page){
 async function clickVisible(locator){
  const point=await locator.evaluate(node=>{
   node.scrollIntoView({block:'center',behavior:'instant'});
-  const box=node.getBoundingClientRect(),x=box.x+box.width/2,y=box.y+box.height/2;
+  const boxes=Array.from(node.getClientRects());
+  const box=boxes.find(box=>node.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))??node.getBoundingClientRect();
+  const x=box.x+box.width/2,y=box.y+box.height/2;
   return {x,y,receivesPointer:node.contains(document.elementFromPoint(x,y))};
  });
  expect(point.receivesPointer).toBe(true);

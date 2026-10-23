@@ -7,7 +7,7 @@ async function login(page,compact=true,role='head',next='/finance'){
  await page.addInitScript(value=>localStorage.setItem('foodautoteam:workspace-view',JSON.stringify({compact:value})),compact);
  await page.route('**/api/v2/finance/overview?*',route=>route.fulfill({json:financial}));
  await page.goto('/login?next='+encodeURIComponent(next));await page.getByRole('combobox',{name:'Роль',exact:true}).selectOption(role);await page.getByRole('button',{name:'Открыть демо',exact:true}).click();
- if(role==='head'&&next==='/finance')await expect(page.getByRole('heading',{name:'Финансы',exact:true})).toBeVisible();
+ if(role==='head'&&next==='/finance')await expect(page.getByRole('heading',{name:'Прибыль',exact:true})).toBeVisible();
 }
 async function fits(page,dialog){
  const box=await dialog.boundingBox(),viewport=page.viewportSize();expect(box.x).toBeGreaterThanOrEqual(7);expect(box.y).toBeGreaterThanOrEqual(7);expect(box.x+box.width).toBeLessThanOrEqual(viewport.width-7);expect(box.y+box.height).toBeLessThanOrEqual(viewport.height-7);
