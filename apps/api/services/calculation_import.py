@@ -76,7 +76,9 @@ def read_file(content, filename):
                         v, f = cell.find(NS + 'v'), cell.find(NS + 'f')
                         value = v.text if v is not None else None
                         if cell.get('t') == 's' and value is not None: value = shared[int(value)]
-                        if cell.get('t') == 'inlineStr': value = ''.join(cell.find(NS + 'is').itertext())
+                        if cell.get('t') == 'inlineStr':
+                            inline = cell.find(NS + 'is')
+                            value = ''.join(inline.itertext()) if inline is not None else None
                         if value is None and f is None: continue
                         if value is not None and len(str(value)) > 2000: raise ValueError('Ячейка превышает 2000 символов; разделите документ')
                         item = {'cell': cell.get('r'), 'v': str(value) if value is not None else None}

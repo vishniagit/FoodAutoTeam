@@ -1,5 +1,7 @@
 """Unit economics upload: one reviewed file publishes dated confirmed COGS."""
 from datetime import date
+from io import BytesIO
+from zipfile import ZipFile
 from decimal import Decimal
 from uuid import uuid4
 from sqlalchemy import select
@@ -10,6 +12,7 @@ from apps.api.main import app
 from apps.api.models import SKU
 from apps.api.calculation_models import ProductCostVersion
 from apps.api.services.product_cost_history import DatedCosts
+from apps.api.services.calculation_import import NS, read_file
 
 CSV = ('Код SKU;Наименование;Себестоимость\n'
        'CALC-1;Апельсин 6 шт.;281,5\n'
@@ -108,3 +111,17 @@ def test_history_mode_and_role_boundaries(client):
     assert apply(client, sheet, report, ['CALC-1']).status_code == 403
     app.dependency_overrides.clear(); login(client)
     with Session(app.state.engine) as db: assert not list(db.scalars(select(ProductCostVersion)))
+
+
+def test_empty_inline_text_cells_from_spreadsheet_writers_are_blank():
+    sml, rel = NS.strip('{}'), 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+    out = BytesIO()
+    with ZipFile(out, 'w') as z:
+        z.writestr('xl/workbook.xml', f'<workbook xmlns="{sml}" xmlns:r="{rel}"><sheets><sheet name="Себестоимость" sheetId="1" r:id="rId1"/></sheets></workbook>')
+        z.writestr('xl/_rels/workbook.xml.rels', f'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="{rel}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>')
+        z.writestr('xl/worksheets/sheet1.xml', f'<worksheet xmlns="{sml}"><sheetData>'
+            '<row r="1"><c r="A1" t="inlineStr"><is><t>Код SKU</t></is></c><c r="B1" t="inlineStr"><is><t>Себестоимость</t></is></c><c r="C1" t="inlineStr"><is><t>Подсказка</t></is></c></row>'
+            '<row r="2"><c r="A2" t="inlineStr"><is><t>CALC-1</t></is></c><c r="B2"><v>281.5</v></c><c r="C2" t="inlineStr"/></row>'
+            '</sheetData></worksheet>')
+    sheet = read_file(out.getvalue(), 'unit.xlsx')['sheets'][0]
+    assert [c['cell'] for c in sheet['rows'][1]['cells']] == ['A2', 'B2']
