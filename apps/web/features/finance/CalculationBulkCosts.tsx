@@ -7,7 +7,7 @@ import {Button,ErrorState,Select,Skeleton} from '../../ui';
 import {GuardedForm} from '../../ui/FormGuard';
 import {calculationRoot,currency,sixPlaces,type CostReview} from './calculations';
 import s from './CalculationCenter.module.css';
-import {HelpHeading} from '../../ui/ContextHelp';
+import {HelpHeading,HelpField} from '../../ui/ContextHelp';
 
 type Selection={source_row_id:string;source_version:number;expected_version:number;unit:string};
 type Payload={effective_on:string;note:string;request_key:string;items:(Selection&{sku_id:string})[]};
@@ -38,7 +38,7 @@ export function CalculationBulkCosts({asOf,write}:{asOf:string;write:boolean}){
     </article>)}</div>
     {filtered.length>visible&&<Button type="button" variant="secondary" onClick={()=>setVisible(count=>count+15)}>Показать ещё 15 товаров</Button>}
     {!filtered.length&&<p className={s.empty}>Подходящих строк стоимости нет.</p>}
-    {write&&<><div className={s.fieldGrid}><label>Дата действия группы<input type="date" required max={asOf} value={effective} onChange={event=>{setEffective(event.target.value);setChecked(false)}}/></label><label>Основание подтверждения группы<input required minLength={3} maxLength={1000} value={note} onChange={event=>{setNote(event.target.value);setChecked(false)}} placeholder="Документ, проверенные даты и единицы"/></label></div><label className={s.check}><input type="checkbox" checked={checked} onChange={event=>setChecked(event.target.checked)}/>Источники, комплектация и дата выбранных товаров проверены</label></>}
+    {write&&<><div className={s.fieldGrid}><HelpField help={{id:'calculation.effective'}}>Дата действия группы<input type="date" required max={asOf} value={effective} onChange={event=>{setEffective(event.target.value);setChecked(false)}}/></HelpField><HelpField help={{id:'calculation.source-ref'}}>Основание подтверждения группы<input required minLength={3} maxLength={1000} value={note} onChange={event=>{setNote(event.target.value);setChecked(false)}} placeholder="Документ, проверенные даты и единицы"/></HelpField></div><HelpField help={{id:'calculation.cost-state'}} className={s.check}><input type="checkbox" checked={checked} onChange={event=>setChecked(event.target.checked)}/>Источники, комплектация и дата выбранных товаров проверены</HelpField></>}
    </fieldset>
    {save.error&&<ErrorState error={save.error}/>}
    {save.isSuccess?<p role="status" className={s.notice}>Подтверждено товаров: {save.data.total}. Стоимость сохранена с источниками и датой.</p>:write&&<Button type="submit" disabled={save.isPending||(!ready&&!attempt)}>{save.isPending?'Сохраняем группу…':attempt?'Повторить тот же запрос':'Подтвердить выбранные'}</Button>}

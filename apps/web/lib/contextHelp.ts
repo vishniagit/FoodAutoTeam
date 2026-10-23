@@ -4,7 +4,7 @@ import type {KnowledgeLink} from './knowledgeLinks';
 import {contextHelpEntries} from './contextHelpContent';
 
 export type HelpContext={
- value?:string|number|null;unit?:'money'|'number'|'percent';currency?:string;
+ value?:string|number|null;unit?:'money'|'number'|'percent';currency?:string;precision?:2|6;
  since?:string;until?:string;source?:string;provider?:string;complete?:boolean;
  calculation?:string;warnings?:readonly string[];rounding?:boolean;
 };
@@ -30,17 +30,17 @@ export function resolveHelp(reference:HelpReference){
  const definition:HelpDefinition=contextHelpRegistry[reference.id],context=reference.context;
  return {...definition,context};
 }
-export function helpMoney(value:string|number|null|undefined,currency='RUB'){
+export function helpMoney(value:string|number|null|undefined,currency='RUB',precision:2|6=2){
  if(value==null||String(value).trim()===''||!Number.isFinite(Number(value)))return 'неизвестно';
- if(currency==='RUB'&&typeof value==='string'&&/^-?\d+(\.\d{1,2})?$/.test(value)){
+ if(currency==='RUB'&&typeof value==='string'&&new RegExp('^-?\\d+(\\.\\d{1,'+precision+'})?$').test(value)){
   const negative=value.startsWith('-'),[whole,fraction='']=value.replace(/^-/,'').split('.');
   return (negative?'−':'')+new Intl.NumberFormat('ru-RU').format(BigInt(whole))+','+fraction.padEnd(2,'0')+'\u00a0₽';
  }
- return new Intl.NumberFormat('ru-RU',{style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(value));
+ return new Intl.NumberFormat('ru-RU',{style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:precision}).format(Number(value));
 }
 export function helpValue(context:HelpContext){
  if(context.value==null||String(context.value).trim()===''||!Number.isFinite(Number(context.value)))return 'неизвестно';
- return context.unit==='money'?helpMoney(context.value,context.currency):new Intl.NumberFormat('ru-RU',{maximumFractionDigits:4}).format(Number(context.value))+(context.unit==='percent'?' %':'');
+ return context.unit==='money'?helpMoney(context.value,context.currency,context.precision):new Intl.NumberFormat('ru-RU',{maximumFractionDigits:4}).format(Number(context.value))+(context.unit==='percent'?' %':'');
 }
 
 /** The page registry already owns the explicit article target and purpose for every route. */
@@ -51,6 +51,6 @@ export function pageHelp(path:string):HelpDefinition|undefined{
  const tool=retainedTools.find(tool=>'/tools/'+tool.id===pathname);
  if(tool)return {title:tool.label,description:'Инструмент раздела «'+tool.spaceLabel+'». Результаты относятся к выбранному объекту и сохранённым источникам.',knowledge:{code:'guide-settings',section:'tools'},caveat:'Доступность операций и данных определяется правами вашей роли. Открытие справки не выполняет операции инструмента.'};
  // Product tabs have a dynamic SKU in the route and stable tab keys.
- const tab=pathname.match(/^\/products\/[^/]+(?:\/(sales|economics|content|stock|supply|documents|history))?$/);
- if(tab)return {title:tab[1]?({sales:'Продажи товара',economics:'Экономика товара',content:'Контент товара',stock:'Остатки товара',supply:'Поставки товара',documents:'Документы товара',history:'История товара'}[tab[1]]??'Товар'):'Карточка товара',description:'Данные выбранного товара и связанных предложений площадок. Вкладка сохраняет контекст товара.',knowledge:{code:'guide-products',section:'catalog'},caveat:'Непривязанные предложения и неполные источники могут менять состав показателей. Доступ к финансовым данным зависит от роли.'};
+ const tab=pathname.match(/^\/products\/[^/]+(?:\/(data|sales|economics|content|stock|supply|channels|documents|history))?$/);
+ if(tab)return {title:tab[1]?({data:'Данные товара',sales:'Продажи товара',economics:'Экономика товара',content:'Контент товара',stock:'Остатки товара',supply:'Поставки товара',channels:'Связи с площадками',documents:'Документы товара',history:'История товара'}[tab[1]]??'Товар'):'Карточка товара',description:'Данные выбранного товара и связанных предложений площадок. Вкладка сохраняет контекст товара.',knowledge:{code:'guide-products',section:tab[1]==='documents'?'documents':tab[1]==='channels'||tab[1]==='data'?'mapping':'catalog'},caveat:'Непривязанные предложения и неполные источники могут менять состав показателей. Доступ к финансовым данным зависит от роли.'};
 }

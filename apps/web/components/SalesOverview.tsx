@@ -6,7 +6,7 @@ import type {User} from '../lib/types';
 import {formatDashboardMoney} from './roleDashboardCharts';
 import styles from './CommerceDashboard.module.css';
 import {Select} from '../ui';
-import {ContextHelp,HelpHeading} from '../ui/ContextHelp';
+import {ContextHelp,HelpHeading,HelpAction} from '../ui/ContextHelp';
 
 type Row=Record<string,unknown>;
 const numeric=(value:unknown)=>value===null||value===undefined||value===''?null:Number.isFinite(Number(value))?Number(value):null;
@@ -21,7 +21,7 @@ export function SalesOverview({rows,user,loading,busy,onAdd,onPrice,onRefresh}:{
   {user.permissions.includes('marketplace_reports.read')&&<a className={"fat-link "+(styles.reportLink)} href="/reports/marketplaces"><span className={styles.reportBrands}><b>WB</b><b>O</b></span><span><strong>Отчёт по продажам WB и Ozon</strong><small>Выручка, возвраты, графики по дням и выгрузка CSV</small></span><ArrowUpRight size={22}/></a>}
   {loading?<div className={styles.loading} role="status">Загружаем показатели продаж…</div>:<>
    <div className={styles.metrics}>
-    {[{label:'Товаров в мониторинге',count:rows.length,icon:Package,filter:'all',note:'Все товары в этом списке'},{label:'Риск дефицита',count:risky,icon:ShieldAlert,filter:'stock',note:'Запас ниже заданного порога'},{label:'Превышение ДРР',count:ads,icon:TrendingUp,filter:'ads',note:'Превышен три дня подряд'},{label:'Нет расчёта покрытия',count:missing,icon:BarChart3,filter:'missing',note:'Нет данных для расчёта'}].map(card=><button type="button" key={card.filter} className={"fat-record-option "+(styles.metric)} data-tone={card.filter} aria-pressed={filter===card.filter} onClick={()=>setFilter(card.filter)}><span><card.icon size={17}/>{card.label}</span><strong>{card.count}</strong><small>{card.note}</small></button>)}
+    {[{help:'monitor.total' as const,label:'Товаров в мониторинге',count:rows.length,icon:Package,filter:'all',note:'Все товары в этом списке'},{help:'monitor.stock' as const,label:'Риск дефицита',count:risky,icon:ShieldAlert,filter:'stock',note:'Запас ниже заданного порога'},{help:'monitor.ads' as const,label:'Превышение ДРР',count:ads,icon:TrendingUp,filter:'ads',note:'Превышен три дня подряд'},{help:'monitor.missing' as const,label:'Нет расчёта покрытия',count:missing,icon:BarChart3,filter:'missing',note:'Нет данных для расчёта'}].map(card=><HelpAction key={card.filter} help={{id:card.help,context:{value:card.count,unit:'number'}}}><button type="button" className={"fat-record-option "+(styles.metric)} data-tone={card.filter} aria-pressed={filter===card.filter} onClick={()=>setFilter(card.filter)}><span><card.icon size={17}/>{card.label}</span><strong>{card.count}</strong><small>{card.note}</small></button></HelpAction>)}
    </div>
    <div className={styles.charts}><MonitorChart rows={rows} kind="cover"/><MonitorChart rows={rows} kind="drr"/></div>
    <section className={styles.panel}><div className={styles.panelHeading}><div><HelpHeading as="h3" help={{id:'sales-overview.d153d0fe'}}>Показатели по товарам</HelpHeading><p>Найдено {matching.length} из {rows.length} товаров</p></div></div>
@@ -37,7 +37,7 @@ function MonitorChart({rows,kind}:{rows:Row[];kind:'cover'|'drr'}) {
  const field=kind==='cover'?'cover_days':'drr_pct';
  const records=rows.filter(row=>numeric(row[field])!==null).sort((a,b)=>kind==='cover'?Number(a[field])-Number(b[field]):Number(b[field])-Number(a[field])).slice(0,6);
  const maximum=Math.max(1,...records.map(row=>Number(row[field])));
- return <article className={styles.chart}><div className={styles.panelHeading}><div><h3>{kind==='cover'?'Покрытие запасом':'Расходы на рекламу'}</h3><p>{kind==='cover'?'Товары с наименьшим покрытием · дни':'Наибольший ДРР · доля расходов от выручки'}</p></div><span className={styles.chartTag}>ТОП {records.length||'—'}</span></div>
+ return <article className={styles.chart}><div className={styles.panelHeading}><div><HelpHeading as="h3" help={{id:kind==='cover'?'monitor.stock':'monitor.ads'}}>{kind==='cover'?'Покрытие запасом':'Расходы на рекламу'}</HelpHeading><p>{kind==='cover'?'Товары с наименьшим покрытием · дни':'Наибольший ДРР · доля расходов от выручки'}</p></div><span className={styles.chartTag}>ТОП {records.length||'—'}</span></div>
   {records.length?<ul className={styles.barList}>{records.map(row=><li key={text(row.sku_id)}><div><span title={text(row.name)}>{text(row.name)}</span><strong>{quantity(row[field])}{kind==='drr'?'%':' дн.'}</strong></div><svg viewBox="0 0 400 10" role="img" aria-label={text(row.name)+': '+quantity(row[field])+(kind==='drr'?'%':' дней')}><rect width="400" height="10" rx="5" fill="#f0f2f7"/><rect width={Math.max(0,Number(row[field]))/maximum*400} height="10" rx="5" fill={kind==='cover'?(row.stock_risk?'#eda276':'#8470df'):(row.drr_exceeded_3_days?'#eda276':'#5596e8')}/></svg></li>)}</ul>:<div className={styles.chartEmpty}><BarChart3 size={30}/><p>Нет данных для построения графика</p><small>Добавьте ежедневные наблюдения</small></div>}
  </article>;
 }

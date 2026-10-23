@@ -36,7 +36,7 @@ export function TeamTime({period:asked}:{period?:string}){const user=useSession(
  return <>{header}<Tabs active={path} items={tabs}/>{period}
   {own&&<p className="fat-notice">Здесь только ваше время. Время всей команды видят руководитель и администратор.</p>}
   <KpiRow items={[
-   {label:`Записано за ${d.days} дней`,value:hm(d.total),note:`≈ ${hm(Math.round(d.total/d.days))} в день`},
+   {label:`Записано за ${d.days} дней`,help:{id:'team.measured',context:{value:d.total,unit:'number',source:'Минуты зарегистрированной работы'}} as const,value:hm(d.total),note:`≈ ${hm(Math.round(d.total/d.days))} в день`},
    {label:'Задач',help:{id:'team-team-time.56c9e82e',context:{value:d.tasks,unit:'number'}} as const,value:number(d.tasks),note:`в среднем ${hm(Math.round(d.total/d.tasks))} на задачу`},
    {label:'Записей',help:{id:'team-team-time.c11d65c1',context:{value:d.entries,unit:'number'}} as const,value:number(d.entries),note:own?'ваших':`от ${d.people.length} сотрудников`},
   ]} help={{id:'team-team-time.block',context:responseHelpContext(d)}}/>

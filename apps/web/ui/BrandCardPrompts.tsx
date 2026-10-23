@@ -32,7 +32,7 @@ function BrandCardSession({sku,disabled,referenceCount,keepLogo,onKeepLogo,onApp
  return <section className={styles.panel} aria-label="Базовые промпты SlimTeam">
   <h3>Базовые промпты SlimTeam</h3><p className={styles.hint}>Выберите основу задания. Логотип, его цвета и пропорции сохраняются по фотографии товара.</p>
   <div className={styles.templates}>{brandPrompts.map(preset=><button key={preset.kind} type="button" aria-label={'Шаблон SlimTeam: '+preset.title} disabled={disabled} onClick={()=>onApply(preset)}><strong>{preset.title}</strong><span>{preset.description}</span></button>)}</div>
-  <label className={styles.logo}><input type="checkbox" checked={keepLogo} disabled={disabled} onChange={event=>onKeepLogo(event.target.checked)}/><span>Сохранять логотип SlimTeam с референса</span></label>
+  <HelpField help={{id:'design.logo'}} className={styles.logo}><input type="checkbox" checked={keepLogo} disabled={disabled} onChange={event=>onKeepLogo(event.target.checked)}/><span>Сохранять логотип SlimTeam с референса</span></HelpField>
   {card.available&&card.photo_url?<div className={styles.base}><Image unoptimized src={card.photo_url} width={64} height={80} alt="Базовая карточка SlimTeam из каталога"/><div><strong>Базовая карточка из каталога</strong><span>Товар, упаковка и логотип для ИИ</span><Button size="small" variant="secondary" disabled={disabled||referenceCount>=3} onClick={()=>void addBase()}>{busy?'Загружаем…':'Добавить базовую карточку'}</Button></div></div>:<p className={styles.hint}>В каталоге нет базового фото. Выберите карточку с логотипом из библиотеки или загрузите своё изображение.</p>}
   <Button size="small" variant="ghost" disabled={disabled} onClick={onChooseReference}>Выбрать другое фото с логотипом</Button>
   {keepLogo&&referenceCount===0&&<p className={styles.hint}>Добавьте базовую карточку или своё фото с логотипом перед запуском.</p>}
@@ -40,3 +40,5 @@ function BrandCardSession({sku,disabled,referenceCount,keepLogo,onKeepLogo,onApp
   {error&&<p className={styles.error} role="alert">{error}</p>}
  </section>;
 }
+
+import {HelpField} from './ContextHelp';

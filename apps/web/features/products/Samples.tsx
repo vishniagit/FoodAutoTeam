@@ -56,7 +56,7 @@ function SamplesWorkspace({sku}:{sku:string}){const client=useQueryClient();cons
     <small className={list.meta}><span>{s.sku_code}</span><span>Поставщик: {s.supplier_name}</span><span>{s.quantity} шт.</span>
      <span className={s.late?styles.late:undefined}>{OPEN.slice(0,3).includes(s.status)?(s.late?'Просрочен: ждали к '+date(s.due_on):'Ждём к '+date(s.due_on)):'Срок был '+date(s.due_on)}</span>
      {s.tracking&&<span>Трек: {s.tracking}</span>}{s.assignee_name&&<span>Ведёт: {s.assignee_name}</span>}</small>
-    {s.scores.length?<details className={styles.scores}><summary>Оценка {s.average?.toLocaleString('ru-RU')} из 5 · {s.summary}</summary><ul>{s.scores.map(x=><li key={x.criterion}><span>{x.criterion}</span><b>{x.score}</b><small>{x.comment}</small></li>)}</ul></details>
+    {s.scores.length?<details className={styles.scores}><summary>Оценка {s.average?.toLocaleString('ru-RU')} из 5 · {s.summary}</summary><ContextHelp help={{id:'sample.result'}}/><ul>{s.scores.map(x=><li key={x.criterion}><span>{x.criterion}</span><b>{x.score}</b><small>{x.comment}</small></li>)}</ul></details>
      :<small className={list.meta}><span>Критерии: {s.criteria.join(', ')}</span></small>}
     {s.decision&&<p className={styles.line}>Решение: {s.decision}</p>}
     {s.next&&<p className={list.next}>Дальше: {s.next}</p>}
@@ -84,7 +84,7 @@ function RequestForm({data,sku,done}:{data:Data;sku:string;done:()=>void}){const
   <Select label="Поставщик" value={v.supplier_id} onChange={set('supplier_id')} required><option value="">Выберите поставщика</option>{data.suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</Select>
   <div className={styles.pair}><label>Сколько штук<input type="number" min={1} max={10000} value={v.quantity} onChange={set('quantity')} required/></label>
    <DateInput label="Ждём к" min={today} value={v.due_on} onChange={set('due_on')} required/></div>
-  <label>Что проверить при получении — по строке на критерий<textarea rows={4} value={v.criteria} onChange={set('criteria')} required/></label>
+  <HelpField help={{id:'sample.result'}}>Что проверить при получении — по строке на критерий<textarea rows={4} value={v.criteria} onChange={set('criteria')} required/></HelpField>
   <label>Комментарий для закупщика<textarea rows={2} value={v.note} maxLength={4000} onChange={set('note')}/></label>
   <p className="fat-muted">Закупщик получит задачу запросить образец. Критерии фиксируются: по ним же образец оценят после получения.</p>
   {criteriaBad&&<p className="fat-muted">Нужно от 1 до 20 критериев по 3–200 символов.</p>}{save.error&&<ErrorState error={save.error}/>}</fieldset>{uncertain&&<p role="status">Сервер мог сохранить заявку. Поля заблокированы, повтор отправляет тот же запрос и ключ.</p>}<Button type="submit" disabled={save.isPending||!valid&&!uncertain}>{uncertain?'Повторить запрос образца':'Запросить'}</Button></GuardedForm>;}
@@ -97,7 +97,9 @@ function EvaluateForm({sample,done}:{sample:Sample;done:()=>void}){const [scores
  const ready=reason.trim().length>=3&&scores.length>0&&scores.every(s=>s.score!==''&&Number.isInteger(Number(s.score))&&Number(s.score)>=1&&Number(s.score)<=5&&s.comment.trim().length>=3);
  return <GuardedForm draft={{scores,reason}} busy={save.isPending} error={save.error} reviewHref={"/products/samples?sku="+sample.sku_id} onSubmit={e=>{e.preventDefault();if(ready)return save.mutateAsync();}}><p className="fat-muted">{sample.sku_name} · {sample.supplier_name}. Оценка от 1 до 5 и что заметили — по каждому критерию.</p>
   {scores.map((s,i)=><fieldset key={s.criterion} className={styles.criterion}><legend>{s.criterion}</legend>
-   <Select label="Оценка" required value={s.score} onChange={e=>setScores(scores.map((x,j)=>j===i?{...x,score:e.target.value}:x))}><option value="">Выберите оценку</option>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n}</option>)}</Select>
+   <Select help={{id:'sample.result'}} label="Оценка" required value={s.score} onChange={e=>setScores(scores.map((x,j)=>j===i?{...x,score:e.target.value}:x))}><option value="">Выберите оценку</option>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n}</option>)}</Select>
    <label>Что заметили<input value={s.comment} maxLength={2000} onChange={e=>setScores(scores.map((x,j)=>j===i?{...x,comment:e.target.value}:x))} required/></label></fieldset>)}
-  <label>Итог для продакта<textarea rows={2} value={reason} maxLength={2000} onChange={e=>setReason(e.target.value)} required/></label>
+  <HelpField help={{id:'sample.result'}}>Итог для продакта<textarea rows={2} value={reason} maxLength={2000} onChange={e=>setReason(e.target.value)} required/></HelpField>
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||!ready}>Сохранить оценку</Button></GuardedForm>;}
+
+import {ContextHelp,HelpField} from '../../ui/ContextHelp';

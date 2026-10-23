@@ -128,13 +128,15 @@ function ActForm({order:o,kind,today,cost,done}:Ask&{today:string;cost:boolean;d
   {kind==='cancel'&&<p className="fat-muted">Связанные задачи на согласование, оплату и перенос закроются. Запись останется в истории.</p>}
   {kind==='reschedule'&&<><DateInput label="Новая дата" value={v.date} onChange={set('date')} required/>
    {v.date>o.expected_on&&<><p className={ship.warn}>Поставка сдвигается позже — закупщику будет поставлена задача разобрать перенос, а прогноз запаса пересчитается.</p><RiskNote o={o} date={v.date} today={today}/></>}</>}
-  {kind==='receive'&&<><div className={styles.pair}><label>Получено всего, включая брак, шт.<input type="number" step={1} min={1} max={o.outstanding} value={v.received} onChange={set('received')} required/></label>
-    <label>Из них брак, шт.<input type="number" step={1} min={0} max={received||0} value={v.defective} onChange={set('defective')}/></label></div>
+  {kind==='receive'&&<><div className={styles.pair}><HelpField help={{id:'receipt.received'}}>Получено всего, включая брак, шт.<input type="number" step={1} min={1} max={o.outstanding} value={v.received} onChange={set('received')} required/></HelpField>
+    <HelpField help={{id:'receipt.defective'}}>Из них брак, шт.<input type="number" step={1} min={0} max={received||0} value={v.defective} onChange={set('defective')}/></HelpField></div>
    <div className={styles.pair}><label>Партия<input value={v.lot} onChange={set('lot')} required maxLength={120} placeholder="Номер партии с упаковки"/></label>
-    <DateInput label="Годен до" min={plus(today,1)} value={v.expires} onChange={set('expires')} required/></div>
-   <label className={ship.check}><input type="checkbox" checked={close} onChange={e=>setV({...v,close:e.target.checked})} disabled={received>=o.outstanding}/>Заказ закрыт, больше по нему ничего не придёт</label>
+    <DateInput help={{id:'receipt.expires'}} label="Годен до" min={plus(today,1)} value={v.expires} onChange={set('expires')} required/></div>
+   <HelpField help={{id:'receipt.close-order'}} className={ship.check}><input type="checkbox" checked={close} onChange={e=>setV({...v,close:e.target.checked})} disabled={received>=o.outstanding}/>Заказ закрыт, больше по нему ничего не придёт</HelpField>
    {received>0&&<p className="fat-muted">На склад добавится {Math.max(0,received-defective)} годных шт.</p>}
    {short&&<p className={ship.warn}>Принято меньше заказанного на {o.outstanding-received} шт. Логисту будет поставлена задача сверить недостачу.</p>}
    {defective>0&&<p className={ship.warn}>Закупщику будет поставлена задача подготовить претензию по браку.</p>}</>}
   <label>{kind==='reschedule'?'Причина переноса':'Комментарий'}<textarea rows={2} value={v.note} onChange={set('note')} maxLength={2000} required={kind==='reschedule'||kind==='cancel'} minLength={kind==='reschedule'||kind==='cancel'?3:undefined}/></label>
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>{kind==='cancel'?'Отменить заказ':kind==='receive'?'Принять на склад':LABELS[kind]}</Button></GuardedForm>;}
+
+import {HelpField} from '../../ui/ContextHelp';

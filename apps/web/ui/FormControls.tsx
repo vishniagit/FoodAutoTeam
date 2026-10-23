@@ -2,17 +2,23 @@
 import {useEffect,useId,useRef,type InputHTMLAttributes,type KeyboardEvent,type ReactNode,type SelectHTMLAttributes} from 'react';
 import {CalendarDays,ChevronDown,Clock} from 'lucide-react';
 import styles from './FormControls.module.css';
+import {HelpField} from './ContextHelp';
+import type {HelpReference} from '../lib/contextHelp';
 
 /** A labelled native select with the app's arrow; sizes and radii come from the shell rules. */
-export function Select({label,hideLabel,className,children,id,...props}:SelectHTMLAttributes<HTMLSelectElement>&{label:string;hideLabel?:boolean}){
+export function Select({label,hideLabel,className,children,id,help,...props}:SelectHTMLAttributes<HTMLSelectElement>&{label:string;hideLabel?:boolean;help?:HelpReference}){
  const auto=useId(),sid=id??auto;
- return <label className={`fat-field ${styles.field}${className?' '+className:''}`} htmlFor={sid}><span className={hideLabel?'fat-sr':undefined}>{label}</span><span className={`fat-select ${styles.control}`}><select id={sid} {...props}>{children}</select><ChevronDown size={14} aria-hidden="true"/></span></label>;
+ const fields=[<span key="label" className={hideLabel&&!help?'fat-sr':undefined}>{label}</span>,<span key="control" className={`fat-select ${styles.control}`}><select id={sid} {...props}>{children}</select><ChevronDown size={14} aria-hidden="true"/></span>];
+ const fieldClass=`fat-field ${styles.field}${className?' '+className:''}`;
+ return help?<HelpField help={help} className={fieldClass} htmlFor={sid}>{fields}</HelpField>:<label className={fieldClass} htmlFor={sid}>{fields}</label>;
 }
 
 /** A labelled native date or time input; the browser picker stays, the icon is ours. */
-export function DateInput({label,hideLabel,className,type='date',id,...props}:Omit<InputHTMLAttributes<HTMLInputElement>,'type'>&{label:string;hideLabel?:boolean;type?:'date'|'time'|'datetime-local'|'month'}){
+export function DateInput({label,hideLabel,className,type='date',id,help,...props}:Omit<InputHTMLAttributes<HTMLInputElement>,'type'>&{label:string;hideLabel?:boolean;type?:'date'|'time'|'datetime-local'|'month';help?:HelpReference}){
  const auto=useId(),iid=id??auto,Icon=type==='time'?Clock:CalendarDays;
- return <label className={`fat-field ${styles.field}${className?' '+className:''}`} htmlFor={iid}><span className={hideLabel?'fat-sr':undefined}>{label}</span><span className={`fat-select fat-date ${styles.control} ${styles.date}`}><input id={iid} type={type} {...props}/><Icon size={14} aria-hidden="true"/></span></label>;
+ const fields=[<span key="label" className={hideLabel&&!help?'fat-sr':undefined}>{label}</span>,<span key="control" className={`fat-select fat-date ${styles.control} ${styles.date}`}><input id={iid} type={type} {...props}/><Icon size={14} aria-hidden="true"/></span>];
+ const fieldClass=`fat-field ${styles.field}${className?' '+className:''}`;
+ return help?<HelpField help={help} className={fieldClass} htmlFor={iid}>{fields}</HelpField>:<label className={fieldClass} htmlFor={iid}>{fields}</label>;
 }
 
 export type ActionMenuItem={key:string;label:ReactNode;onSelect:()=>void;disabled?:boolean};

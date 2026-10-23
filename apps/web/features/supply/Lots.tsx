@@ -84,12 +84,12 @@ function Evidence({lot}:{lot:Lot}){const scope=useSupplyScope(),client=useQueryC
    {i.snapshot?.barcode?.state&&<> · {STATES[i.snapshot.barcode.state]??i.snapshot.barcode.state}</>}{photo(i.attachment_id)&&<> · <a className="fat-link" href={'/api/receipt-evidence/'+lot.id+'/photos/'+i.attachment_id+'/download'}>фото</a></>}</li>)}</ul>
    :<p className="fat-muted">Подтверждений приёмки ещё нет.</p>}
   {d.can_record&&<form className={own.form} onSubmit={e=>{e.preventDefault();if(!save.isPending&&!reading){setOk('');save.mutate();}}}><fieldset className={list.fields} disabled={save.isPending}>
-   <div className={own.tools}><label>Штрихкод с упаковки<input value={v.barcode} inputMode="numeric" maxLength={13} onChange={e=>{setV({...v,barcode:e.target.value});setCheck(null);}} placeholder="13 цифр"/></label>
+   <div className={own.tools}><HelpField help={{id:'receipt.evidence'}}>Штрихкод с упаковки<input value={v.barcode} inputMode="numeric" maxLength={13} onChange={e=>{setV({...v,barcode:e.target.value});setCheck(null);}} placeholder="13 цифр"/></HelpField>
     <Button type="button" variant="secondary" disabled={!v.barcode.trim()||preview.isPending} onClick={()=>preview.mutate()}>Проверить</Button></div>
    {preview.error&&<ErrorState error={preview.error}/>}{check&&<p className={check==='matched'?own.okLine:own.warn}>{STATES[check]??check}</p>}
-   <label className="fat-upload">Фото акта или упаковки<span className="fat-button fat-button-secondary"><Upload size={16} aria-hidden="true"/>Выбрать файл</span><input className="fat-sr" type="file" accept="image/png,image/jpeg" disabled={reading||save.isPending} onChange={e=>{pick(e.target.files?.[0]);e.target.value='';}}/></label>
+   <HelpField help={{id:'receipt.evidence'}} className="fat-upload">Фото акта или упаковки<span className="fat-button fat-button-secondary"><Upload size={16} aria-hidden="true"/>Выбрать файл</span><input className="fat-sr" type="file" accept="image/png,image/jpeg" disabled={reading||save.isPending} onChange={e=>{pick(e.target.files?.[0]);e.target.value='';}}/></HelpField>
    {reading&&<p role="status">Читаем файл…</p>}{fileError&&<p role="alert" className={own.warn}>{fileError}</p>}{v.file&&<div className="fat-row"><span className={own.fileNote}>Выбрано: {v.file.name}</span><Button type="button" variant="ghost" onClick={()=>setV({...v,file:null})}>Убрать файл</Button></div>}
-   <label>Что подтверждаем<textarea rows={2} value={v.note} onChange={e=>setV({...v,note:e.target.value})} required minLength={3} maxLength={2000} placeholder="Например: пересчитали коробки, упаковка целая"/></label>
+   <HelpField help={{id:'receipt.evidence'}}>Что подтверждаем<textarea rows={2} value={v.note} onChange={e=>setV({...v,note:e.target.value})} required minLength={3} maxLength={2000} placeholder="Например: пересчитали коробки, упаковка целая"/></HelpField>
    {!v.barcode.trim()&&!v.file&&<p className="fat-muted">Нужен штрихкод или фото.</p>}
    {save.error&&<ErrorState error={save.error}/>}{ok&&<p className={own.okLine} role="status">{ok}</p>}
    <Button type="submit" disabled={save.isPending||reading||(!v.barcode.trim()&&!v.file)}>Сохранить подтверждение</Button></fieldset></form>}
@@ -105,11 +105,13 @@ function Form({ask,today,done}:{ask:Ask;today:string;done:()=>void}){const l=ask
  return <form onSubmit={e=>{e.preventDefault();if(!save.isPending)save.mutate();}}><fieldset className={list.fields} disabled={save.isPending}>
   <p><b>{l.sku_name}</b> · партия {l.lot} · остаток {l.remaining} шт. · годен до {day(l.expires_on)}</p>
   {ask.kind==='quarantine'&&<p className="fat-muted">Партию нельзя будет отгружать, закупщику придёт задача разобраться.</p>}
-  {ask.kind==='dispose'&&<><div className={styles.pair}><label>Сколько списать, шт.<input type="number" min={1} max={max} value={v.quantity} onChange={e=>setV({...v,quantity:e.target.value})} required/></label>
+  {ask.kind==='dispose'&&<><div className={styles.pair}><HelpField help={{id:'receipt.writeoff'}}>Сколько списать, шт.<input type="number" min={1} max={max} value={v.quantity} onChange={e=>setV({...v,quantity:e.target.value})} required/></HelpField>
    <Select label="Как" value={v.way} onChange={e=>setV({...v,way:e.target.value})}><option value="destruction">Уничтожение</option><option value="supplier_return">Возврат поставщику</option><option value="other">Другое</option></Select></div>
    <p className="fat-muted">Руководитель получит задачу согласовать списание. Остаток уменьшится, когда списание проведут.</p></>}
   {'disposal' in ask&&<p>Заявка {ask.disposal.reference}: {ask.disposal.way.toLowerCase()} {ask.disposal.quantity} шт. — {ask.disposal.reason}</p>}
-  {ask.kind==='execute'&&<label>Подтверждающий документ<input value={v.doc} onChange={e=>setV({...v,doc:e.target.value})} required minLength={3} maxLength={200} placeholder="Например: акт уничтожения 12"/></label>}
+  {ask.kind==='execute'&&<HelpField help={{id:'receipt.writeoff'}}>Подтверждающий документ<input value={v.doc} onChange={e=>setV({...v,doc:e.target.value})} required minLength={3} maxLength={200} placeholder="Например: акт уничтожения 12"/></HelpField>}
   <label>{ask.kind==='quarantine'?'Почему на карантин':ask.kind==='release'?'Почему партия годная':ask.kind==='dispose'?'Причина списания':'Комментарий'}<textarea rows={2} value={v.reason} onChange={e=>setV({...v,reason:e.target.value})} required minLength={3} maxLength={2000}/></label>
   {save.error&&<ErrorState error={save.error}/>}
   <Button type="submit" disabled={save.isPending}>{{quarantine:'Перевести на карантин',release:'Вернуть в запас',dispose:'Создать заявку',approve:'Согласовать',reject:'Отклонить',execute:'Провести списание'}[ask.kind]}</Button></fieldset></form>;}
+
+import {HelpField} from '../../ui/ContextHelp';

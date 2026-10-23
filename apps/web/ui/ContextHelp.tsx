@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode,type ComponentPropsWithRef} from 'react';
+import {Children,isValidElement,useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode,type ComponentPropsWithRef} from 'react';
 import {createPortal} from 'react-dom';
 import {useQuery} from '@tanstack/react-query';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
@@ -14,6 +14,11 @@ type Mode='closed'|'peek'|'pinned';
 let activeHelp:{id:string;mode:Mode;close:()=>void}|undefined;
 export function HelpLabel({help,children}:{help:HelpReference;children:ReactNode}){
  return <span className={styles.label}>{children}<ContextHelp help={help}/></span>;
+}
+/** Keep the info button outside the label, so the input keeps its native name and activation. */
+export function HelpField({help,children,...props}:ComponentPropsWithRef<'label'>&{help:HelpReference}){
+ const parts=Children.toArray(children),control=parts.findIndex(child=>isValidElement(child)&&['input','textarea','select'].includes(String(child.type)));
+ return <div className={styles.field} data-help-anchor><label {...props}>{control>0?<><span className={styles.fieldCaption}>{parts.slice(0,control)}</span>{parts.slice(control)}</>:control===0?<>{parts[0]}<span className={styles.fieldCaption}>{parts.slice(1)}</span></>:<><span className={styles.fieldCaption}>{parts[0]}</span>{parts.slice(1)}</>}</label><span className={styles.fieldInfo}><ContextHelp help={help}/></span></div>;
 }
 /** An existing card action and its help remain separate controls. */
 export function HelpAction({help,children}:{help:HelpReference;children:ReactNode}){

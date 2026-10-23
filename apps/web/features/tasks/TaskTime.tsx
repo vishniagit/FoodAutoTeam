@@ -7,7 +7,7 @@ import {api} from '../../lib/api';
 import {Button,ErrorState,Skeleton,DateInput} from '../../ui';
 import styles from './Tasks.module.css';
 import own from './TaskTime.module.css';
-import {HelpHeading} from '../../ui/ContextHelp';
+import {HelpHeading,HelpField} from '../../ui/ContextHelp';
 type Entry={id:string;version:number;worked_on:string;minutes:number;note:string;who:string;mine:boolean;final:boolean;can_void:boolean};
 type Time={items:Entry[];total:number;final:boolean;scope:'all'|'own';today:string;from:string;can_add:boolean;task_version:number;task_done:boolean};
 /** Minutes in words: 75 → «1 ч 15 мин». */
@@ -41,11 +41,11 @@ function AddTime({id,d,done}:{id:string;d:Time;done:()=>void}){const [v,setV]=us
  const status=(save.error as {status?:number}|null)?.status,uncertain=!!save.error&&(!status||status===408||status>=500);
  const retry=async()=>{if(retrying.current)return;retrying.current=true;try{await save.mutateAsync()}catch{/* Keep frozen request for the next replay. */}finally{retrying.current=false}};
  return <GuardedForm draft={v} busy={save.isPending} error={save.error} uncertainResult={uncertain} reviewHref={'/tasks/'+id} className={own.form} onSubmit={e=>{e.preventDefault();if(!uncertain&&total!==null&&v.note.trim().length>=3)return save.mutateAsync();}}><fieldset disabled={uncertain} style={{border:0,padding:0,minWidth:0}}>
-  <div className={own.pair}><label>Часов<input inputMode="decimal" value={v.h} onChange={e=>setV({...v,h:e.target.value})} placeholder="0"/></label>
-   <label>Минут<input type="number" min={0} max={59} value={v.m} onChange={e=>setV({...v,m:e.target.value})} placeholder="0"/></label></div>
+  <div className={own.pair}><HelpField help={{id:'tasks.time-entry'}}>Часов<input inputMode="decimal" value={v.h} onChange={e=>setV({...v,h:e.target.value})} placeholder="0"/></HelpField>
+   <HelpField help={{id:'tasks.time-entry'}}>Минут<input type="number" min={0} max={59} value={v.m} onChange={e=>setV({...v,m:e.target.value})} placeholder="0"/></HelpField></div>
   <DateInput label="Когда" min={d.from} max={d.today} value={v.on} onChange={e=>setV({...v,on:e.target.value})} required/>
   <label>Что делали<input value={v.note} onChange={e=>setV({...v,note:e.target.value})} required minLength={3} maxLength={2000} placeholder="Например: сверил этикетки с документами"/></label>
-  {d.task_done&&<label className={own.check}><input type="checkbox" checked={v.final} onChange={e=>setV({...v,final:e.target.checked})}/>Это последняя запись — больше времени на задачу не уйдёт</label>}
+  {d.task_done&&<HelpField help={{id:'tasks.last-time'}} className={own.check}><input type="checkbox" checked={v.final} onChange={e=>setV({...v,final:e.target.checked})}/>Это последняя запись — больше времени на задачу не уйдёт</HelpField>}
   {(v.h||v.m)&&total===null&&<p className="fat-negative">Укажите от 1 минуты до 24 часов.</p>}
   {save.error&&<ErrorState error={save.error}/>}
   <Button type="submit" disabled={total===null||v.note.trim().length<3||save.isPending}>Сохранить</Button></fieldset>{uncertain&&<div role="status"><p>Сервер мог сохранить время. Правки заблокированы; повтор отправляет тот же запрос и ключ.</p><Button type="button" onClick={()=>void retry()}>Повторить запись времени</Button></div>}</GuardedForm>;}

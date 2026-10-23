@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
-const shots='../../artifacts/context-help-browser/screenshots';mkdirSync(shots,{recursive:true});
+import {fileURLToPath} from 'node:url';
+const shots=fileURLToPath(new URL('../../../artifacts/context-help-browser/screenshots',import.meta.url));mkdirSync(shots,{recursive:true});
 const financial={since:'2026-10-01',until:'2026-10-31',providers:[{provider:'wb',label:'WB',name:'WB',source:'проверяемый финансовый отчёт',complete:false,revenue:'1000.99',fees:'-200.49',payout:'800.50',lines:[],unknown:[]}],total:{revenue:'1000.99',fees:'-200.49',payout:'800.50',cogs:'300.09',profit:'500.41',profit_known:'500.41',complete:false,cost_coverage:'95',opex:'100.10',opex_count:1,profit_after_opex:'450.31',ads_adjustment:'50.00',ads_source:'bank',opex_accrual_since:'2026-10-01',opex_accrual_until:'2026-10-31'},products:[],gaps:[{key:'period',title:'Неполный отчёт WB',description:'Не все дни загружены'}],groups:[]};
 async function login(page,compact=true,role='head',next='/finance'){
  await page.addInitScript(value=>localStorage.setItem('foodautoteam:workspace-view',JSON.stringify({compact:value})),compact);
@@ -51,4 +52,34 @@ test('custom advertising card facts show their own formula and source period',as
  await page.route('**/api/v2/sales/ads',route=>{reads++;return route.fulfill({json:{since:'2026-10-01',until:'2026-10-07',enabled:true,updated_at:'2026-10-08T08:00:00Z',error:null,next_request_at:null,limitation:'Проверочная статистика',items:[{id:'fixture',name:'Проверочный товар',code:'FIXTURE',photo_url:null,nm_ids:['1'],spend:'100.00',spend_before:'0.00',views:1000,clicks:20,ctr:'2',cpc:'5.00',orders:2,cpo:'50.00',ads_revenue:'1000.00',revenue:'1200.00',drr:'8.33',campaigns:['1']}],campaigns:[],days:[{day:'2026-10-07',spend:'100.00',orders:2}],summary:{spend:'100.00',spend_before:'0.00',revenue:'1200.00',drr:'8.33',orders:2,campaigns:1}}})});
  await login(page,true,'head','/sales/ads');await page.getByRole('button',{name:'Пояснение: За заказ',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'За заказ',exact:true});await expect(dialog).toContainText(/100,00.*рекламы \/ 2 заказов = 50,00/);await expect(dialog).toContainText('50,00');await expect(dialog).toContainText('2026-10-01');await fits(page,dialog);expect(reads).toBe(1);
+});
+
+const auditedProduct={id:'help-sku',code:'HELP',name:'Проверочный товар',category:'Еда',brand:'Демо',ean:'4601234567890',status:'active',version:1,is_bundle:false,photo_url:null,units:12,returns:1,revenue:'1234.56',stock:26,days_stock:'13',cost:'100.01',price:'200.00',margin:'25',stock_complete:false,sales_complete:false,unit_factor_confirmed:false,updated_at:'2026-10-23T10:00:00Z',channels:{wb:{sales_complete:false}},attention:[{key:'data',label:'Нужна проверка',detail:'Подтвердите упаковку',tone:'warning',count:1}]};
+async function noNestedControls(page){expect(await page.locator('label button,button button,a button,button a').count()).toBe(0)}
+for(const compact of [true,false])test('audited catalog tiles explain stock and exact revenue at density '+compact,async({page},info)=>{
+ await page.route('**/api/v2/products?*',route=>route.fulfill({json:{items:[auditedProduct],total:1,since:'2026-10-01',until:'2026-10-20'}}));
+ await login(page,compact,'head','/products?view=tiles');const card=page.locator('[data-ui="record-card"]').first();await expect(card).toBeVisible();expect(await card.locator('[data-context-help]').count()).toBeGreaterThanOrEqual(4);
+ let writes=0;page.on('request',r=>{if(!['GET','HEAD'].includes(r.method()))writes++});
+ await card.getByRole('button',{name:'Пояснение: Запас в днях'}).click();let dialog=page.getByRole('dialog',{name:'Запас в днях',exact:true});await expect(dialog).toContainText('меньше 14');await expect(dialog).toContainText('30 дней');await fits(page,dialog);await page.keyboard.press('Escape');
+ const revenue=card.getByRole('button',{name:'Пояснение: Выручка товара'});if(await revenue.isVisible()){await revenue.click();dialog=page.getByRole('dialog',{name:'Выручка товара',exact:true});await expect(dialog).toContainText(/1\s234,56/)}else{await card.getByRole('button',{name:'Пояснение: Продажи товара'}).click();dialog=page.getByRole('dialog',{name:'Продажи товара',exact:true});await expect(dialog).toContainText('12')}await expect(dialog).toContainText('не полностью');await fits(page,dialog);await noNestedControls(page);expect(writes).toBe(0);
+ await page.screenshot({path:shots+'/'+info.project.name+'-audited-tiles-'+compact+'.png'});
+ await page.keyboard.press('Escape');await card.locator('[data-coverage] a[aria-hidden=true]').click();await expect(page).toHaveURL(/\/products\/help-sku\?view=tiles/);
+});
+test('all procurement columns and mobile fields have usable help without changing inputs',async({page},info)=>{
+ const row={sku_id:'help-sku',name:'Проверочный товар',code:'HELP',version:1,supplier_id:'supplier',unit_price:'10.09',production_days:5,delivery_days:3,moq:100,pack_units:12,shelf_life_days:180,safety_days:7,source_ref:'Договор для теста',effective_on:'2026-10-01'};
+ await page.route('**/api/v2/supply/parameters',route=>route.fulfill({json:{today:'2026-10-23',can_write:true,items:[row],suppliers:[{id:'supplier',name:'Тестовый поставщик'}]}}));
+ await page.route('**/api/v2/supply/parameters/suggestions',route=>route.fulfill({json:{items:[],note:'Нет предложений'}}));await page.route('**/api/v2/supply/parameters/stock-check',route=>route.fulfill({json:{items:[],summary:{mismatch:0,unknown:0},note:'Нет расхождений'}}));
+ await login(page,true,'head','/supply/parameters');
+ if(['width-320','width-390'].includes(info.project.name))await page.locator('[data-ui="record-card"]').first().getByText('Подробнее',{exact:true}).click();
+ const trigger=page.locator('[data-context-help="procurement.moq"]').filter({visible:true}).last();await trigger.focus();const dialog=page.getByRole('dialog',{name:'MOQ — минимальная партия'});await expect(dialog).toBeVisible();await expect(dialog).toContainText('кратность');await fits(page,dialog);await page.keyboard.press('Escape');
+ for(const id of ['unit-price','production-days','delivery-days','moq','pack-units','shelf-life','safety-days'])await expect(page.locator('[data-context-help="procurement.'+id+'"]').filter({visible:true}).first()).toBeVisible();
+ await expect(page.getByRole('spinbutton',{name:'MOQ, шт. HELP',exact:true})).toHaveValue('100');await noNestedControls(page);expect(await page.locator('body').evaluate(n=>n.scrollWidth<=innerWidth)).toBe(true);
+});
+test('payout summary and signed difference preserve bank registration actions',async({page})=>{
+ await page.route('**/api/v2/finance/payouts/register',route=>route.fulfill({json:{today:'2026-10-23',banks:['Тестовый банк'],can:{write:true},summary:{waiting:1,mismatch:0,expected_open:'700.09'},items:[{key:'wb-test',provider:'wb',channel:'WB',since:'2026-10-01',until:'2026-10-07',amount:'800.50',report_amount:'800.50',complete:false,without:['логистика'],received:'100.41',difference:'-700.09',state:'partial',state_name:'Частично',task:false,receipts:[{on:'2026-10-08',amount:'100.41',bank_account:'Тестовый банк',document:'Учебная платёжка'}]}]}}));
+ await login(page,true,'head','/finance/payouts/register');await page.getByRole('button',{name:'Пояснение: Разница выплаты'}).click();const dialog=page.getByRole('dialog',{name:'Разница выплаты'});await expect(dialog).toContainText('100,41');await expect(dialog).toContainText('800,50');await expect(dialog).toContainText(/[−-]700,09/);await fits(page,dialog);await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Пришли деньги',exact:true})).toBeVisible();for(const id of ['waiting','open','mismatch'])await expect(page.locator('[data-context-help="payout-register.'+id+'"]').first()).toBeVisible();await noNestedControls(page);
+});
+test('readiness explains restricted checks without treating inaccessible content as passed',async({page})=>{
+ await page.route('**/api/v2/products/readiness',route=>route.fulfill({json:{limited_checks:['Документы'],ready:0,checks:[{key:'identity',label:'Данные',missing:1}],items:[{sku_id:'help-sku',name:'Проверочный товар',code:'HELP',content_ready:null,done:0,total:1,checks:[{key:'identity',ok:false,note:'Нужны данные',href:'/products/fill'}]}]}}));
+ await login(page,true,'head','/products/readiness');await page.getByRole('button',{name:'Пояснение: Пройдены проверки'}).click();const dialog=page.getByRole('dialog',{name:'Пройдены проверки'});await expect(dialog).toContainText('Ограниченная роль');await expect(dialog).toContainText('Недоступны проверки: Документы');await fits(page,dialog);await noNestedControls(page);
 });

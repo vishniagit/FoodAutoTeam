@@ -27,6 +27,8 @@ export function CreateTask({onCreated}:{onCreated:()=>void}){const user=useSessi
   {template&&<div className="fat-muted"><strong>Шаги из шаблона</strong><ol style={{margin:'4px 0 0',paddingLeft:20}}>{template.checklist.map(s=><li key={s.key}>{s.label}</li>)}</ol></div>}
   <label>Название<input {...form.register('title')} maxLength={200}/></label>{form.formState.errors.title&&<p role="alert">{form.formState.errors.title.message}</p>}
   <Select label="Исполнитель по роли" {...form.register('role')}>{roles.filter(([key])=>!template||key===template.role).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select>
-  <label>Срок, дней<input type="number" {...form.register('due_days',{valueAsNumber:true})} min={1} max={365}/></label>
+  <HelpField help={{id:'tasks.duration'}}>Срок, дней<input type="number" {...form.register('due_days',{valueAsNumber:true})} min={1} max={365}/></HelpField>
   {!template&&<Select label="Приоритет" {...form.register('priority')}><option value="normal">Обычный</option><option value="high">Высокий</option></Select>}
   {mutation.error&&<ErrorState error={mutation.error}/>}<Button disabled={mutation.isPending} type="submit">Создать</Button></GuardedForm>;}
+
+import {HelpField} from '../../ui/ContextHelp';

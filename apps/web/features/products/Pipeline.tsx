@@ -54,7 +54,7 @@ export function Pipeline(){const user=useSession();const client=useQueryClient()
   if(i.kind==='draft')return <><Link className="fat-button fat-button-secondary" href={'/products/'+i.id}>Карточка товара</Link>{i.done===i.total&&!i.approval&&<Link className="fat-button fat-button-secondary" href="/tasks/approvals">Согласования</Link>}</>;
   return null;};
  return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}<ProductGuide section="new"/>
-  <div className="fat-chips" role="group" aria-label="Стадии"><button className="fat-control" aria-pressed={!stage} onClick={()=>setStage('')}>Все · {d.items.length}</button>{d.stages.map(s=><button className="fat-control" key={s.key} aria-pressed={stage===s.key} onClick={()=>setStage(s.key)}>{s.label} · {s.count}</button>)}</div>
+  <div className="fat-chips" role="group" aria-label="Стадии" data-help-anchor><ContextHelp help={{id:'pipeline.stage'}}/><button className="fat-control" aria-pressed={!stage} onClick={()=>setStage('')}>Все · {d.items.length}</button>{d.stages.map(s=><button className="fat-control" key={s.key} aria-pressed={stage===s.key} onClick={()=>setStage(s.key)}>{s.label} · {s.count}</button>)}</div>
   {funnelNote(d)&&<p className="fat-notice">{funnelNote(d)}</p>}
   <p className="fat-muted">Запущено из идей: {d.launched} · отклонено идей: {d.rejected} · <Link className="fat-link" href="/products/ideas">реестр идей с оценками</Link> · <Link className="fat-link" href="/products/samples">образцы от поставщиков</Link></p>
   {act.error&&<ErrorState error={act.error}/>}
@@ -65,7 +65,7 @@ export function Pipeline(){const user=useSession();const client=useQueryClient()
     {i.facts&&<small className={styles.meta}>{i.facts.map(f=><span key={f.label}>{f.label}: {f.value}</span>)}{i.idea_title&&i.idea_title!==i.title&&<span>идея «{i.idea_title}»</span>}</small>}
     {i.checks&&<><small className={styles.meta}><span>Готово {i.done} из {i.total}</span>{i.approval&&<span>согласование: {i.approval==='pending'?'идёт':i.approval==='approved'?'утверждено':'отклонено'}</span>}</small>
      <ul className={styles.checks}>{i.checks.map(c=><li key={c.label} data-done={c.done}><span aria-hidden="true">{c.done?<CircleCheck size={15} strokeWidth={1.8}/>:<Circle size={15} strokeWidth={1.8}/>}</span>{c.href==='/products/costs'&&!user.permissions.includes('finance.read')?<span title="Заполняет финансист или руководитель">{c.label} · финансисту</span>:<Link className="fat-link" href={checkHref(i,c.href)}>{c.label}</Link>}<small>{c.value}</small></li>)}</ul></>}
-    <p className={styles.next}>Дальше: {i.next}</p>
+    <p className={styles.next}><ContextHelp help={{id:i.kind==='launch'?'pipeline.launch-state':i.stale?'pipeline.stale':'pipeline.facts',context:{source:'Стадия: '+i.stage}}}/>Дальше: {i.next}</p>
    </div>
    <div className={styles.actions}>{buttons(i)}</div>
   </li>)}</ul>:<EmptyState title={stage?'На этой стадии новинок нет':'Новинок пока нет'} description="Новинка начинается с идеи: название, концепция, ожидаемая цена и себестоимость."/>}
@@ -82,8 +82,8 @@ export function IdeaForm({done}:{done:()=>void}){const identity=useRequestIdenti
  return <GuardedForm draft={v} busy={save.isPending} error={save.error} reviewHref={"/products/ideas"} onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
   <label>Название<input value={v.title} onChange={set('title')} required minLength={3} maxLength={200} placeholder="Например: пастила яблочная без сахара"/></label>
   <label>Концепция<textarea rows={3} value={v.concept} onChange={set('concept')} required minLength={3} maxLength={4000} placeholder="Для кого, чем отличается, формат и упаковка"/></label>
-  <label>Ожидаемая цена продажи, ₽<input inputMode="decimal" value={v.price} onChange={set('price')} required/></label>
-  <label>Ожидаемая себестоимость, ₽<input inputMode="decimal" value={v.cost} onChange={set('cost')} required/></label>
+  <HelpField help={{id:'pipeline.idea-margin'}}>Ожидаемая цена продажи, ₽<input inputMode="decimal" value={v.price} onChange={set('price')} required/></HelpField>
+  <HelpField help={{id:'pipeline.idea-margin'}}>Ожидаемая себестоимость, ₽<input inputMode="decimal" value={v.cost} onChange={set('cost')} required/></HelpField>
   <p className="fat-muted">Маржа считается с комиссией площадки 30 %; на комитет идея уходит при марже от 20 %. Подробная оценка — в реестре идей.</p>
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>Создать идею</Button></GuardedForm>;}
 const CHANNELS=['WB','Ozon','Яндекс Маркет'];
@@ -106,3 +106,5 @@ export function LaunchForm({idea,done}:{idea:Pick<Item,'id'|'title'|'version'|'p
   <label>Откуда цена<input value={v.price_ref} onChange={set('price_ref')} required minLength={3} maxLength={500}/></label>
   <label>Откуда себестоимость<input value={v.cost_ref} onChange={set('cost_ref')} required minLength={3} maxLength={500}/></label>
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>Отправить заявку</Button></GuardedForm>;}
+
+import {HelpField,ContextHelp} from '../../ui/ContextHelp';

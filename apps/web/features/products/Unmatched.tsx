@@ -27,10 +27,12 @@ function LinkForm({offer,done}:{offer:Offer;done:()=>void}){
  return <GuardedForm draft={{sku,factor,packaging}} busy={mutation.isPending} error={mutation.error} reviewHref="/products/quality" onSubmit={e=>{e.preventDefault();if(sku&&valid&&validCount)return mutation.mutateAsync()}}>
   <p><Badge tone={offer.provider}>{offer.provider==='wb'?'WB':'Ozon'}</Badge> <strong>{offer.name||offer.article}</strong></p><p className="fat-muted">Артикул: {offer.article||'не указан'} · SKU: {offer.external_sku}</p>
   {offer.suggestions.length>0&&<details className="fat-disclosure"><summary>Похожие товары · {offer.suggestions.length}</summary><p className="fat-muted">Проверьте товар перед выбором. Совпадение названия не подтверждает упаковку.</p>{offer.suggestions.map(s=><p key={s.id}><Button type="button" variant="secondary" size="small" onClick={()=>setSku(s)}>{s.code} · {s.name}</Button></p>)}</details>}
-  <CatalogField label="Внутренний товар" value={sku} onChange={setSku} onValidityChange={setValid}/>
-  <label>Единиц товара в предложении<input aria-label="Единиц товара в предложении" required type="number" min={1} max={10000} step={1} value={factor} onChange={e=>setFactor(e.target.value)}/><small className="fat-muted">Например, набор из 3 упаковок соответствует 3 единицам внутреннего товара.</small></label>
-  <Select label="Упаковка" value={packaging} onChange={e=>setPackaging(e.target.value)}><option value="single">Штука</option><option value="pack">Упаковка</option><option value="bundle">Комплект</option></Select>
+  <ContextHelp help={{id:'product.mapping'}}/><CatalogField label="Внутренний товар" value={sku} onChange={setSku} onValidityChange={setValid}/>
+  <HelpField help={{id:'product.unit-factor'}}>Единиц товара в предложении<input aria-label="Единиц товара в предложении" required type="number" min={1} max={10000} step={1} value={factor} onChange={e=>setFactor(e.target.value)}/><small className="fat-muted">Например, набор из 3 упаковок соответствует 3 единицам внутреннего товара.</small></HelpField>
+  <Select help={{id:'product.packaging'}} label="Упаковка" value={packaging} onChange={e=>setPackaging(e.target.value)}><option value="single">Штука</option><option value="pack">Упаковка</option><option value="bundle">Комплект</option></Select>
   {mutation.error&&<ErrorState error={mutation.error}/>}
   <div className="fat-block-actions"><Button type="submit" disabled={!sku||!valid||!validCount||mutation.isPending}>Подтвердить связь</Button><Link className="fat-link" href="/products" target="_blank">Проверить каталог</Link></div>
  </GuardedForm>;
 }
+
+import {ContextHelp,HelpField} from '../../ui/ContextHelp';

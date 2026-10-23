@@ -46,7 +46,7 @@ function AttributesWorkspace({sku}:{sku?:string}={}){const client=useQueryClient
  const current=groups.find(g=>g[0]===view)??groups[3];
  const items=d.items.filter(i=>!sku||i.sku_id===sku).filter(current[2]).filter(i=>textMatches(q,i.name,i.code,i.category,...Object.values(i.values).map(v=>String(v.value))));
  return <>{header}{sku&&<ProductScope sku={sku}/>}{!sku&&<ProductGuide section="attributes"/>}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
-  <div data-ui="metrics" className={workspace.metrics}><article data-warn={s.stale>0}><span>Товар изменился после записи</span><strong data-ui="metric-value">{s.stale}</strong></article><article><span>Заполнено</span><strong data-ui="metric-value">{s.filled}</strong></article><article><span>Нет данных</span><strong data-ui="metric-value">{s.empty}</strong></article></div>
+  <div data-ui="metrics" className={workspace.metrics}><article data-help-anchor data-warn={s.stale>0}><span>Товар изменился после записи<ContextHelp help={{id:'readiness.verified'}}/></span><strong data-ui="metric-value">{s.stale}</strong></article><article data-help-anchor><span>Заполнено<ContextHelp help={{id:'readiness.verified'}}/></span><strong data-ui="metric-value">{s.filled}</strong></article><article data-help-anchor><span>Нет данных<ContextHelp help={{id:'readiness.verified'}}/></span><strong data-ui="metric-value">{s.empty}</strong></article></div>
   <ListToolbar label="Поиск товара" placeholder="Товар, артикул, категория или особенность" search={q} onSearch={setQ} view={view} onView={setView} views={groups.map(([key,title,match])=>[key,title,d.items.filter(match).length])} shown={items.length} total={d.items.length} initialView="all" reset={()=>{setQ('');setView('all')}}/>
   {sku&&<p className="fat-muted">Показан один товар · <Link className="fat-link" href="/products/attributes">все товары</Link></p>}
   <p className="fat-muted">Каждое поле заполняет своя роль — закупщик, логист, дизайнер или менеджер; руководитель может всё. «Проверить» значит, что карточку товара меняли после записи и значение стоит сверить.</p>
@@ -83,13 +83,15 @@ function Editor({item,data,done}:{item:Item;data:Data;done:()=>void}){
      :<label>{k.label}<textarea rows={2} maxLength={500} value={v[k.key]} disabled={!k.may_write} onChange={e=>setV({...v,[k.key]:e.target.value})}/></label>}
     {errors[k.key]&&<p className={own.warn}>{errors[k.key]}</p>}
     {(hint||cur)&&<small className="fat-muted">{[hint,cur&&`${cur.source}: ${cur.source_ref}, с ${new Date(cur.effective_on+'T12:00:00').toLocaleDateString('ru-RU')}`].filter(Boolean).join(' · ')}</small>}
-    {confirm.includes(k)&&<label className={own.check}><input type="checkbox" checked={check.includes(k.key)} onChange={e=>setCheck(e.target.checked?[...check,k.key]:check.filter(x=>x!==k.key))}/>Сверено — значение верное</label>}
+    {confirm.includes(k)&&<HelpField help={{id:'readiness.verified'}} className={own.check}><input type="checkbox" checked={check.includes(k.key)} onChange={e=>setCheck(e.target.checked?[...check,k.key]:check.filter(x=>x!==k.key))}/>Сверено — значение верное</HelpField>}
    </div>;})}</div></fieldset>)}
   {data.keys.every(k=>!k.may_write)&&<p className="fat-muted">Изменять эти поля может только их владелец или руководитель.</p>}
   <fieldset className={own.part}><legend>Откуда данные</legend>
    <div className={styles.pair}><Select label="Источник" value={src.kind} onChange={e=>setSrc({...src,kind:e.target.value})}>{data.sources.map(x=><option key={x.code} value={x.code}>{x.label}</option>)}</Select>
     <DateInput label="Действует с" max={today} value={src.on} onChange={e=>setSrc({...src,on:e.target.value})}/></div>
-   <label>Документ или основание<input value={src.ref} maxLength={200} onChange={e=>setSrc({...src,ref:e.target.value})} placeholder="Например: письмо поставщика от 10.10"/></label>
+   <HelpField help={{id:'calculation.source-ref'}}>Документ или основание<input value={src.ref} maxLength={200} onChange={e=>setSrc({...src,ref:e.target.value})} placeholder="Например: письмо поставщика от 10.10"/></HelpField>
    {refError&&src.ref&&<p className={own.warn}>{refError}</p>}</fieldset>
   {save.error&&<ErrorState error={save.error}/>}
   <Button type="submit" disabled={save.isPending||bad||!sending.length}>{sending.length?`Сохранить${sending.length>1?' · полей: '+sending.length:''}`:'Нет изменений'}</Button></GuardedForm>;}
+
+import {ContextHelp,HelpField} from '../../ui/ContextHelp';

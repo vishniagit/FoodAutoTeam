@@ -47,5 +47,7 @@ function Start({t}:{t:Template}){const user=useSession(),[employee,setEmployee]=
   <p className="fat-muted">Исполнитель — {roleNames[t.role]??t.role}. Шаги появятся в задаче чек-листом.</p>
   <p className="fat-muted">Будет создана одна задача: {v.title.trim()||'без названия'} · {employee?.name??'очередь роли'} · календарный срок {days||'—'} дн. · шагов {t.checklist.length}.</p>
   <label>Название<input value={v.title} onChange={e=>setV({...v,title:e.target.value})} required minLength={3} maxLength={200} placeholder="Например: с указанием товара или поставщика"/></label>
-  <label>Срок, дней<input type="number" min={1} max={365} value={v.days} onChange={e=>setV({...v,days:e.target.value})} required/></label>
+  <HelpField help={{id:'tasks.duration'}}>Срок, дней<input type="number" min={1} max={365} value={v.days} onChange={e=>setV({...v,days:e.target.value})} required/></HelpField>
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={!ok||save.isPending}>Поставить</Button></GuardedForm>{user.permissions.includes('team.read')&&<PagedEmployeePicker user={user} role={t.role} value={employee} onChange={setEmployee} label="Исполнитель типовой задачи" scopeKey={t.code} disabled={locked}/>}<p className="fat-muted">Шаблон создаёт задачу без связи с товаром. Для регулярной работы по SKU настройте <Link className="fat-link" href="/tasks/recurring">повторение с товаром</Link>.</p></>;}
+
+import {HelpField} from '../../ui/ContextHelp';
