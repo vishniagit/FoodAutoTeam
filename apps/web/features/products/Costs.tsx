@@ -8,8 +8,11 @@ import {money,number} from '../../lib/format';
 import {Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import styles from './Fill.module.css';
 import {HelpHeading} from '../../ui/ContextHelp';
-type Row={id:string;code:string;name:string;ean:string|null;version:number;cost:string|null;units:number;revenue:string;price:string|null};
-type Data={items:Row[];missing:number;since:string;until:string;can_edit:boolean};
+type Row={id:string;code:string;name:string;ean:string|null;version:number;cost:string|null;units:number;revenue:string;price:string|null;dated?:boolean;cost_since?:string|null};
+type Data={items:Row[];missing:number;since:string;until:string;today?:string;can_edit:boolean};
+const day=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-RU');
+/** Which sales an edit here changes: dated costs keep the past, a plain cost is the whole history. */
+export const reach=(row:Pick<Row,'dated'|'cost_since'>,today?:string)=>row.dated?`${row.cost_since?'Действует с '+day(row.cost_since)+'. ':''}Новая цена — с ${today?day(today):'сегодняшнего дня'}, прошлые продажи останутся по прежней.`:'Цена применится ко всем продажам, в том числе прошлым.';
 export const amount=(text:string)=>{const v=text.replace(/[\s₽р.]+$/i,'').replace(/\s/g,'').replace(',','.');return /^\d+(\.\d{1,2})?$/.test(v)&&Number(v)>0&&Number(v)<=1e7?v:null;};
 /** Paste «code — cost» lines copied from Excel or 1C. */
 export function parse(text:string,rows:Pick<Row,'id'|'code'|'ean'>[]){const by=new Map<string,{id:string}|null>();const add=(key:string,row:{id:string})=>{by.set(key,by.has(key)&&by.get(key)?.id!==row.id?null:row)};for(const r of rows){add(r.code.toUpperCase(),r);if(r.ean)add(r.ean,r);}
@@ -24,7 +27,7 @@ export function Costs(){const client=useQueryClient();
  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[]);const [paste,setPaste]=useState('');const [all,setAll]=useState(false);
  const [busy,setBusy]=useState(false);const [result,setResult]=useState('');const [error,setError]=useState<Error|null>(null);
  useFormGuard({drafts,paste},busy);
- const header=<><EntityHeader title="Себестоимость товаров" description="Без себестоимости нет прибыли по товару. Введите её в списке или вставьте из Excel или 1С: артикул и себестоимость за штуку, по строке."/><Link className="fat-button fat-button-secondary" href="/products?problem=cost">← Товары без себестоимости</Link></>;
+ const header=<><EntityHeader title="Себестоимость товаров" description="Без себестоимости нет прибыли по товару. Введите её в списке или вставьте из Excel или 1С: артикул и себестоимость за штуку, по строке. У каждого товара указано, к каким продажам применится цена; изменить цену с прошлой даты можно в «Расчёты → Себестоимость»."/><Link className="fat-button fat-button-secondary" href="/finance/calculations/costs">Расчёты → Себестоимость</Link><Link className="fat-button fat-button-secondary" href="/products?problem=cost">← Товары без себестоимости</Link></>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,rows=[...d.items.map(r=>basis[r.id]??r),...Object.values(basis).filter(r=>!d.items.some(current=>current.id===r.id))];
@@ -53,6 +56,6 @@ export function Costs(){const client=useQueryClient();
   {!d.can_edit&&<p className="fat-muted">Менять себестоимость может финансист или менеджер каталога.</p>}
   {shown.length?<ul className={styles.list}>{shown.map(r=><li key={r.id} className={styles.item}>
    <div className={styles.head}><Link className="fat-link" href={'/products/'+r.id}>{r.name}</Link><small>{r.code} · продано {number(r.units)} шт. за период{Number(r.revenue)>0?' на '+money(r.revenue):''}</small></div>
-   <div className={styles.fields}><label>Себестоимость за штуку, ₽<input inputMode="decimal" value={drafts[r.id]??(r.cost===null?'':String(Number(r.cost)).replace('.',','))} disabled={!d.can_edit||busy} placeholder="не указана" onChange={e=>{setBasis(s=>s[r.id]?s:{...s,[r.id]:r});setDrafts(s=>({...s,[r.id]:e.target.value}))}}/></label></div>
+   <div className={styles.fields}><label>Себестоимость за штуку, ₽<input inputMode="decimal" value={drafts[r.id]??(r.cost===null?'':String(Number(r.cost)).replace('.',','))} disabled={!d.can_edit||busy} placeholder="не указана" onChange={e=>{setBasis(s=>s[r.id]?s:{...s,[r.id]:r});setDrafts(s=>({...s,[r.id]:e.target.value}))}}/></label><small className="fat-muted">{reach(r,d.today)}</small></div>
   </li>)}</ul>:<EmptyState title="Себестоимость указана у всех товаров" description="Прибыль считается по всем товарам."/>}
  </>;}

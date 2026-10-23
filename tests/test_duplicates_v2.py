@@ -120,6 +120,7 @@ def test_costs_for_many_products(client):
     login(client);r=client.get('/v2/products/costs');assert r.status_code==200,r.text
     data=r.json();rows={i['id']:i for i in data['items']}
     assert rows[ids[0]]['cost'] is None and data['missing']>=2 and data['can_edit']
+    assert rows[ids[0]]['dated'] is False and rows[ids[0]]['cost_since'] is None and data['today']
     # A draft (a new product) is listed too; products without cost come first.
     assert all(i['cost'] is None for i in data['items'][:data['missing']])
     r=client.post('/v2/products/costs',json={'items':[{'id':ids[0],'version':rows[ids[0]]['version'],'cost':'41.5'},

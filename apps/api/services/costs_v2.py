@@ -17,10 +17,17 @@ def listing(db, user):
     start, end = read.period()
     # Drafts too: a new product needs its cost before it sells.
     items = [p for p in read.products(db, user, start, end, q='', status='', offset=0, limit=1000)['items'] if p['code'] not in DEMO_CODES and p['status'] != 'archived']
+    from .calculation_center import business_today
+    from .product_cost_history import DatedCosts
+    today = business_today(db, user['tenant_id'])
+    dated = DatedCosts(db, user['tenant_id'], [p['id'] for p in items]).rows
+    # With dated versions an edit here starts today; without them it is the
+    # cost of the whole sales history (see DatedCosts.value).
+    since = lambda identity: next((r.effective_on.isoformat() for r in reversed(dated.get(identity, [])) if r.effective_on <= today), None)
     rows = [{'id': p['id'], 'code': p['code'], 'name': p['name'], 'ean': p.get('ean'), 'version': p['version'], 'cost': p['cost'],
-             'units': p['units'], 'revenue': p['revenue'], 'price': p['price']} for p in items]
+             'units': p['units'], 'revenue': p['revenue'], 'price': p['price'], 'dated': bool(dated.get(p['id'])), 'cost_since': since(p['id'])} for p in items]
     rows.sort(key=lambda r: (r['cost'] is not None, -r['units'], r['name']))
-    return {'items': rows, 'missing': sum(1 for r in rows if r['cost'] is None), 'since': start.isoformat(), 'until': end.isoformat(), 'can_edit': can_edit(user)}
+    return {'items': rows, 'missing': sum(1 for r in rows if r['cost'] is None), 'since': start.isoformat(), 'until': end.isoformat(), 'today': today.isoformat(), 'can_edit': can_edit(user)}
 
 
 def save(db, user, items):

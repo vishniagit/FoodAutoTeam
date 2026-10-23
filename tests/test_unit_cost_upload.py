@@ -76,6 +76,9 @@ def test_applied_costs_reach_past_profit_and_replay_is_idempotent(client):
         dated = DatedCosts(db, 'demo', [first])
         assert dated.value(product, date(2026, 2, 1)) == Decimal('281.5')
         assert dated.value(product, date(2025, 12, 31)) is None
+    # The quick editor says an edit there starts today, not for past sales.
+    listed = next(i for i in client.get('/v2/products/costs').json()['items'] if i['id'] == first)
+    assert listed['dated'] and listed['cost_since'] == '2026-01-01'
     # The same file again is a no-op; a corrected file is a new version.
     assert preview(client, sheet)['items'][0]['state'] == 'same'
     corrected = read(client, 'Код SKU;Себестоимость\nCALC-1;300\n')

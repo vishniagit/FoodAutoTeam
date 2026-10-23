@@ -75,6 +75,14 @@ def complete(db, tenant, account_id, kind, since, until):
     return coverage(list(jobs), since, until)
 
 
+def loaded_through(db, tenant, account_id, kind, since, until):
+    """The last day up to which the period is covered without gaps, or None."""
+    jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id == account_id, Job.kind == kind, Job.status == 'done',
+                                             Job.since <= until, Job.until >= since)))
+    ends = sorted({min(job.until, until) for job in jobs if job.until >= since}, reverse=True)
+    return next((end for end in ends if coverage(jobs, since, end)), None)
+
+
 def catalog(db, tenant):
     """Offer → product link and product fields used by both reports."""
     offers = {(o.account_id, o.external_sku): o for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant))}
@@ -352,9 +360,14 @@ def finance(db, user, since, until, *, include_daily=False):
                      'description': 'Без неё прибыль считается только по товарам с себестоимостью. Укажите закупочную цену за единицу в таблице ниже.', 'count': len(cost_missing)})
     if return_basis:
         gaps.append({'key': 'cost_returns', 'title': f'Возвраты без цены закупки у {len(return_basis)} товаров',
-                     'description': 'Себестоимость указана, но менялась, а площадка не сообщает дату исходной продажи возврата. Прибыль по этим товарам не посчитана, чтобы не угадывать цену. Проверьте даты версий себестоимости в расчётах.', 'count': len(return_basis)})
+                     'description': 'Себестоимость указана, но менялась, а площадка не сообщает дату исходной продажи возврата. Прибыль по этим товарам не посчитана, чтобы не угадывать цену. Проверьте даты версий себестоимости в расчётах.', 'count': len(return_basis),
+                     'href': '/finance/calculations/costs', 'action': 'Открыть расчёты'})
     for p in providers:
-        if p['unknown']:
+        if p['unknown'] and p['provider'] == 'wb' and (through := max((loaded_through(db, tenant, a.id, 'finance', since, until) for a in accounts.values() if a.provider == 'wb'), default=None, key=lambda d: d or since)):
+            gaps.append({'key': 'access:wb', 'title': f'Wildberries: финансовый отчёт загружен по {through:%d.%m.%Y}',
+                         'description': f'WB присылает отчёт с задержкой, поэтому за период по {until:%d.%m.%Y} он неполный. Пока по WB учтены комиссия из продаж'+(' и реклама' if 'реклам' in p['source'] else '')+'; '+', '.join(u['label'].lower() for u in p['unknown'])+' не учтены. Чтобы увидеть полный расчёт, выберите период до {through:%d.%m.%Y}.',
+                         'href': f'/finance?period=custom&from={since.isoformat()}&to={through.isoformat()}', 'action': f'Показать по {through:%d.%m}'})
+        elif p['unknown']:
             loading = p['provider'] == 'wb' and any(a.provider == 'wb' and db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.account_id == a.id, Job.kind == 'finance', Job.status != 'failed').limit(1)) for a in accounts.values())
             gaps.append({'key': 'access:'+p['provider'], 'title': f'{p["name"]}: '+('финансовый отчёт за период ещё загружается' if loading else 'нет финансового отчёта'),
                          'description': ', '.join(u['label'] for u in p['unknown']).capitalize()+(' появятся, когда финансовый отчёт WB загрузится за весь период.' if loading else ' не загружены — ключу WB не хватает категории «Финансы».')+' Пока учтены комиссия из продаж'+(' и реклама.' if 'реклам' in p['source'] else '.'), 'href': '/settings/integrations'})

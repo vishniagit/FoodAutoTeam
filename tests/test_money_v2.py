@@ -219,3 +219,19 @@ def test_returns_use_the_dated_cost_only_when_it_is_unambiguous(client):
     row=next(p for p in data['products'] if p['id']==sku)
     assert row['cogs'] is None and data['total']['profit'] is None
     assert {g['key'] for g in data['gaps']}&{'cost','cost_returns'}=={'cost_returns'}
+
+
+def test_wb_report_that_lags_the_period_says_how_far_it_is_loaded(client):
+    end=moscow_today();start=end-timedelta(days=29);through=end-timedelta(days=2)
+    seed(wb_rows(through)+[('wb','sales','123',end,'sale',Decimal(1000),1,{'forPay':700})],start,end,wb_finance=True)
+    with Session(app.state.engine) as db:
+        job=db.scalar(select(Job).where(Job.kind=='finance',Job.stream_id=='synthetic',Job.until==end,Job.account_id.in_(select(Fact.account_id).where(Fact.kind=='finance'))))
+        job.until=through;db.commit()
+    login(client);data=client.get('/v2/finance/overview').json()
+    gap=next(g for g in data['gaps'] if g['key']=='access:wb')
+    assert gap['title']==f'Wildberries: финансовый отчёт загружен по {through:%d.%m.%Y}'
+    assert gap['href']==f'/finance?period=custom&from={start}&to={through}' and gap['action']==f'Показать по {through:%d.%m}'
+    # The suggested period is covered by the report.
+    data=client.get(f'/v2/finance/overview?since={start}&until={through}').json()
+    assert next(p for p in data['providers'] if p['provider']=='wb')['source']=='финансовый отчёт WB'
+    assert not any(g['key']=='access:wb' for g in data['gaps'])
