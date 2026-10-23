@@ -353,3 +353,4 @@ API в этих выпусках не перезапускался (работа
 | 2026-10-23 10:17 UTC | `eVTnkAGrfuiaUNCJLy_m7` | `5f502866017e3c2977f56d730338822c996478eb` | `release-before-20261023-brand-card-locks` | перезапущены | опубликован |
 | 2026-10-23 13:48 UTC | `yZcF-eLMGDHNoAePFR5lv` | `1b14e46c5801a4363e732691ee9cb485ee2022b3` | `release-before-20261023-sales-analytics` | перезапущены | опубликован |
 | 2026-10-23 13:58 UTC | `yLqM8zrzY1qJ8gAvLLBfV` | `8c325cc3e1ccc33f96cb5ac90534a3ace78a9962` | `release-before-20261023-sales-analytics-mobile` | без перезапуска | опубликован |
+| 2026-10-23 14:12 UTC | `2vZfHTs28uPcQhCqwX-_8` | `722f7b44927912bea1ca0f75d3f5c44fd420e014` | `release-before-20261023-context-help-layout` | без перезапуска | опубликован |
