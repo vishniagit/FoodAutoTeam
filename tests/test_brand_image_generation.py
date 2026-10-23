@@ -178,3 +178,25 @@ def test_deactivated_personal_account_cannot_run_queued_generation(client, monke
     monkeypatch.setattr(codex_runner, 'generate', generate)
     codex_runner.main('demo', str(body.request_id))
     assert codex_runner.state('demo', body.request_id)['state'] == 'failed'
+
+
+def test_base_download_releases_database_before_network_and_rechecks_concurrent_edit(client, monkeypatch):
+    from apps.api.main import app
+    from apps.api.security import db_session
+    login(client); source = source_card(client); active = {}
+    def session():
+        with Session(client.app.state.engine) as db:
+            active['db'] = db
+            yield db
+    app.dependency_overrides[db_session] = session
+    async def download(url):
+        assert not active['db'].in_transaction(), 'A CDN request must not hold catalog locks'
+        with Session(client.app.state.engine) as writer:
+            writer.get(SKU, source['sku_id']).version += 1
+            writer.commit()
+        return base64.b64decode(png(64, 96).split(',')[1])
+    monkeypatch.setattr(brand_card, 'download', download)
+    response = client.post('/design/packaging-ai/base-card', json={'sku_id': source['sku_id'], 'sku_version': 1})
+    assert response.status_code == 409
+    with Session(client.app.state.engine) as db:
+        assert db.scalar(select(func.count()).select_from(DesignAsset).where(DesignAsset.name.like('Базовая карточка%'))) == 0
