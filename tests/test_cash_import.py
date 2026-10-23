@@ -177,6 +177,27 @@ def test_monthly_plan_keeps_only_explicit_periods_never_invents_payment_dates():
     assert parsed['reports'][-1]['posting'] is False
 
 
+def test_article_titles_from_the_fill_in_template_classify_like_their_aliases():
+    assert classify('Фулфилмент') == classify('ФФ') == ('fulfillment', 'opex')
+    assert classify('Логистика до склада') == ('delivery', 'opex')
+    assert classify('Проценты и комиссии кредита') == ('interest', 'financial_expense')
+    assert classify('Производство и сырьё') == ('production', 'cogs_payment')
+    assert classify('▸ Офис и сервисы') == ('', 'unclassified')
+
+
+def test_plan_across_new_year_is_not_a_suspicious_year_but_a_jump_is():
+    plan = {'name': 'План затрат', 'rows': [
+        row(1, B='факт', C='план', D='план', E='план', F='план'),
+        row(2, A='Статья', B='Факт, в среднем за месяц', C='Ноябрь 2026', D='Декабрь 2026', E='Январь 2027', F='Ноябрь 2029'),
+        row(3, A='Аренда', B='5', C='10', D='10', E='10', F='10'),
+    ]}
+    parsed = parse_statement({'sheets': [plan]}, 'synthetic-plan')
+    assert [o['period'] for o in parsed['operations']] == ['2026-11-01', '2026-12-01', '2027-01-01', '2029-11-01']
+    assert all(o['category_code'] == 'rent' for o in parsed['operations'])
+    flagged = [o['period'] for o in parsed['operations'] if any(i['code'] == 'suspicious_year' for i in o['issues'])]
+    assert flagged == ['2029-11-01']
+
+
 def test_monthly_plan_yearly_and_horizontal_sums_keep_details_and_reconstruction_preserves_vertical_subtotals():
     detail = row(3, A='аренда', C='100', D='200', E='300', AF='600')
     detail['cells'][-1]['formula'] = 'SUM(C3:E3)'  # Annual total outside payment periods.

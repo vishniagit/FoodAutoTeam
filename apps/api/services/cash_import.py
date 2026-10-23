@@ -39,8 +39,9 @@ def digest(value):
 
 def classify(label):
     label = normalize(label)
-    for code, (_, kind, aliases) in CATEGORIES.items():
-        if label in aliases: return code, kind
+    for code, (name, kind, aliases) in CATEGORIES.items():
+        # The fill-in template names rows by the application's own article titles.
+        if label in aliases or label == normalize(name): return code, kind
     return '', 'unclassified'
 
 
@@ -173,6 +174,12 @@ def parse_monthly_plan(sheet, document, result):
             if any(normalize(value).startswith(name) for name in MONTHS): periods[column] = None
     years = [period.year for period in periods.values() if period]
     baseline = max(set(years), key=years.count) if years else None
+    # A plan spanning New Year has two years; only a year that also breaks the
+    # month sequence with both neighbouring columns looks like a typo.
+    ordered = [(column, periods[column]) for column in sorted(periods, key=column_index) if periods[column]]
+    def follows(earlier, later): return 0 < (later.year-earlier.year)*12+later.month-earlier.month <= 12
+    suspicious = {column for i, (column, period) in enumerate(ordered) if baseline and period.year != baseline
+                  and not (i and follows(ordered[i-1][1], period)) and not (i+1 < len(ordered) and follows(period, ordered[i+1][1]))}
     result['reports'].append({'sheet': sheet['name'], 'rows': len(rows), 'posting': 'monthly_plan_only'})
     for row in rows[2:]:
         values = cells(row)
@@ -200,7 +207,7 @@ def parse_monthly_plan(sheet, document, result):
             if period is None:
                 row_problems.append({'column': column, 'code': 'invalid_period'})
                 continue
-            if baseline and period.year != baseline: problems.append({'column': column, 'code': 'suspicious_year'})
+            if column in suspicious: problems.append({'column': column, 'code': 'suspicious_year'})
             source = {**base, 'account': 'manual', 'column': column, 'date_precision': 'month'}
             result['operations'].append({'paid_on': None, 'period': str(period), 'account': 'manual',
                 'amount': str(amount), 'direction': 'out', 'category_code': category,
