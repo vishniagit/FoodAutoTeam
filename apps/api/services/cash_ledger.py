@@ -254,12 +254,19 @@ def accrual_totals(db, tenant, since, until):
             **{k: money(totals[k]) for k in ('opex', 'financial_expense', 'bank_ads')}}
 
 
-def accrual_by_category(db, tenant, since, until):
+def accrual_by_category(db, tenant, since, until, *, hide_payroll=False):
     """Aggregates only; payroll row identities and payment text never leave here."""
     categories = defaultdict(Decimal)
+    private_history = set()
+    if hide_payroll:
+        from ..cash_audit_models import CashEntryRevision as Revision
+        private_history = set(db.scalars(select(Revision.entry_id).where(Revision.tenant_id == tenant,
+            or_(Revision.snapshot['kind'].as_string() == 'salary', Revision.snapshot['category_code'].as_string() == 'salary'))))
     for row in accrual_rows(db, tenant, since, until):
         if not row.review and row.kind in {'opex', 'salary', 'tax', 'financial_expense'}:
-            categories[row.category_code or row.kind] += row.amount
+            key = '_private' if hide_payroll and (row.id in private_history or row.kind == 'salary' or row.category_code == 'salary') else row.category_code or row.kind
+            if key == '_private' and row.category_code == 'ads': key = '_private_ads'
+            categories[key] += row.amount
     return {key: money(value) for key, value in categories.items()}
 
 

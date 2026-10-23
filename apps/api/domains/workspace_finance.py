@@ -64,6 +64,19 @@ def finance_overview(
     return money_v2.finance(db, user, start, end)
 
 
+@router.get('/finance/structure')
+def finance_structure(
+    since: date | None = None, until: date | None = None,
+    months: int | None = Query(None, ge=1, le=12),
+    user=Depends(require('finance.read')), db=Depends(db_session),
+):
+    from ..services import expense_structure
+    start, end = read.period(since, until)
+    if start.year < 2:
+        raise HTTPException(422, 'Для сравнения нужен доступный предыдущий период')
+    return expense_structure.report(db, user, start, end, months)
+
+
 class CostEdit(BaseModel):
     version: int = Field(ge=1)
     cost: Decimal = Field(gt=0, le=10000000, max_digits=18, decimal_places=2)
