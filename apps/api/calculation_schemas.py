@@ -227,3 +227,38 @@ class ForecastRecordInput(ExactInput):
     inputs: ForecastInput
     preview_hash: str = Field(pattern=r'^[a-f0-9]{64}$')
     request_key: UUID
+
+
+class UnitCostRow(ExactInput):
+    line: int = Field(ge=1, le=1000000, strict=True)
+    code: str = Field(min_length=3, max_length=64, pattern=r'^[0-9A-Za-zА-Яа-я._-]+$')
+    name: str = Field(default='', max_length=500)
+    status: str = Field(default='', max_length=100)
+    cost: str | None = Field(default=None, max_length=40)
+    source_cost: str | None = Field(default=None, max_length=40)
+
+
+class UnitCostPreviewInput(ExactInput):
+    sheet: str = Field(min_length=1, max_length=200)
+    rows: list[UnitCostRow] = Field(min_length=1, max_length=5000)
+    # None: from the first marketplace sale, so past profit gets the cost too.
+    effective_on: date | None = None
+
+    @model_validator(mode='after')
+    def unique_lines(self):
+        if len({row.line for row in self.rows}) != len(self.rows): raise ValueError('Повтор номера строки файла')
+        return self
+
+
+class UnitCostApplyInput(UnitCostPreviewInput):
+    name: str = Field(min_length=1, max_length=200)
+    source_ref: str = Field(min_length=3, max_length=1000)
+    note: str = Field(default='', max_length=1000)
+    fingerprint: str = Field(min_length=64, max_length=64)
+    request_key: UUID
+    codes: list[str] = Field(min_length=1, max_length=5000)
+
+    @model_validator(mode='after')
+    def unique_codes(self):
+        if len(set(self.codes)) != len(self.codes): raise ValueError('Повтор кода в выборе')
+        return self

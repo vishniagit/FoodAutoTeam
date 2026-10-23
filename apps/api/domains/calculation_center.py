@@ -8,9 +8,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from ..calculation_models import CalculationImport as Batch, CalculationSourceRow as Row, CalculationRecord as Record
-from ..calculation_schemas import CalculationCostInput, CalculationRecordInput, BudgetInput, BudgetRecordInput, ForecastInput, ForecastRecordInput, CalculationOrderInput, BulkCostInput
+from ..calculation_schemas import CalculationCostInput, CalculationRecordInput, BudgetInput, BudgetRecordInput, ForecastInput, ForecastRecordInput, CalculationOrderInput, BulkCostInput, UnitCostPreviewInput, UnitCostApplyInput
 from ..security import db_session, require
-from ..services import calculation_center as service, calculation_import as reader
+from ..services import calculation_center as service, calculation_import as reader, unit_cost_upload as unit_costs
 
 router = APIRouter(prefix='/calculation-center', tags=['calculation-center'])
 
@@ -142,6 +142,27 @@ def cost_candidates(as_of: date | None = None, user=Depends(require('finance.rea
 @router.post('/costs/confirm-bulk', status_code=201)
 def confirm_bulk(body: BulkCostInput, user=Depends(require('finance.write')), db=Depends(db_session)):
     result = service.save_bulk_costs(db, user, body)
+    commit(db)
+    return result
+
+
+@router.post('/unit-costs/read-file')
+async def read_unit_costs(request: Request, filename: str = Query(min_length=1, max_length=200),
+                          user=Depends(require('finance.write'))):
+    service.whole_workspace(user)
+    try: sheets = unit_costs.detect(reader.read_file(await request.body(), filename))
+    except (ValueError, UnicodeError) as exc: raise HTTPException(422, str(exc)) from None
+    return {'name': filename, 'sheets': sheets}
+
+
+@router.post('/unit-costs/preview')
+def preview_unit_costs(body: UnitCostPreviewInput, user=Depends(require('finance.write')), db=Depends(db_session)):
+    return unit_costs.preview(db, user, body)
+
+
+@router.post('/unit-costs', status_code=201)
+def apply_unit_costs(body: UnitCostApplyInput, user=Depends(require('finance.write')), db=Depends(db_session)):
+    result = unit_costs.apply(db, user, body)
     commit(db)
     return result
 
