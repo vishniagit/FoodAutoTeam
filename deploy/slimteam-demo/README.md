@@ -349,3 +349,5 @@ API в этих выпусках не перезапускался (работа
 | 2026-10-22 13:12 UTC | `nx1R4A5jkjFXLS6g9SAPE` | `af46109c6bc07d6e785206e1739752c5d69f2661` | `release-before-20261022-site-review-wb-wrap` | без перезапуска | опубликован |
 | 2026-10-22 14:40 UTC | `HshwzTCf1jhxnWUfqgME8` | `6136af8726a9086e58189905700f4cc89b861548` | `release-before-20261022-team-automation` | перезапущены | опубликован |
 | 2026-10-22 14:52 UTC | `HshwzTCf1jhxnWUfqgME8` | `ca68b93beeb9c9305f14a7795bc2e35cd6616248` | `release-before-20261022-team-deadlines` | перезапущены | опубликован |
+| 2026-10-23 10:03 UTC | `eVTnkAGrfuiaUNCJLy_m7` | `12da0f05d84b40ffa739b0582fa07c37075bc3bd` | `release-before-20261023-brand-images` | перезапущены | опубликован |
+| 2026-10-23 10:17 UTC | `eVTnkAGrfuiaUNCJLy_m7` | `5f502866017e3c2977f56d730338822c996478eb` | `release-before-20261023-brand-card-locks` | перезапущены | опубликован |
