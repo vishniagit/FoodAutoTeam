@@ -79,12 +79,18 @@ for(const compact of [true,false])test('structure tables, monthly values and acc
  const errors=[],writes=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/api/v2/finance/structure?*',route=>route.fulfill({json:structure()}));
  await login(page,compact,false,'/finance/structure?from=2026-01-01&to=2026-01-31');page.on('request',r=>{if(!['GET','HEAD'].includes(r.method()))writes.push(r.url())});
  await expect(page.getByRole('region',{name:'Доли расходов и прибыли'})).toBeVisible();
+ await clickVisible(page.getByRole('button',{name:'Пояснение: Площадкам',exact:true}).first());
+ await expect(page.getByRole('dialog')).toContainText('150,00');await expect(page.getByRole('dialog').getByRole('link',{name:/Подробнее/})).toHaveAttribute('href',/#kb-structure$/);await page.keyboard.press('Escape');
  await expect(page.locator('body')).not.toContainText('Зарплата');await expect(page.locator('#structure-team')).toContainText('Команда и прочие операционные');
  await clickVisible(page.getByRole('button',{name:'WB',exact:true}));await expect(page.locator('#structure-marketplace')).toContainText('20 %');
  await expect(page.getByRole('link',{name:'Нет отчёта WB',exact:true}).first()).toBeVisible();
  await expect(page.getByRole('region',{name:'Расходы по месяцам'})).toContainText('неполный месяц');
  await fits(page);
  const details=page.getByRole('region',{name:'Водопад расходов'}).locator('details');await clickVisible(details.locator('summary'));await expect(details).toContainText('300,00');
+ if(page.viewportSize().width<768)await clickVisible(page.getByRole('region',{name:'Водопад расходов'}).getByRole('button',{name:'Товар',exact:true}));
+ else await clickVisible(page.locator('.recharts-bar-rectangle').nth(2));
+ await expect(page.locator('#structure-goods')).toHaveJSProperty('open',true);
+ await clickVisible(page.locator('#structure-goods>summary'));await expect(page.locator('#structure-goods')).toHaveJSProperty('open',false);
  if(page.viewportSize().width<768)await clickVisible(page.getByRole('region',{name:'Водопад расходов'}).getByRole('button',{name:'Товар',exact:true}));
  else await clickVisible(page.locator('.recharts-bar-rectangle').nth(2));
  await expect(page.locator('#structure-goods')).toHaveJSProperty('open',true);
