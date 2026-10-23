@@ -25,6 +25,7 @@ beforeEach(()=>{vi.clearAllMocks();navigation.search='from=2026-09-10&to=2026-09
 it('sends both dates and exposes platform chart data with missing days distinct from zero',async()=>{
  mount(<SalesTrends/>);await screen.findByText('Активный товар');
  expect(api).toHaveBeenCalledWith('/v2/sales/trends?since=2026-09-10&until=2026-09-19');
+ expect(screen.getByRole('link',{name:'Активный товар'}).getAttribute('href')).toBe('/products/active-one/sales?from=2026-09-10&to=2026-09-19');
  expect(screen.getByText(/Текущий или предыдущий период загружен не полностью/)).toBeTruthy();
  fireEvent.click(screen.getByText('Данные графика по дням'));
  const chart=screen.getByRole('region',{name:'Продажи площадок по дням'});expect(within(chart).getByText('Нет загрузки')).toBeTruthy();expect(within(chart).getByText('0 шт.')).toBeTruthy();
