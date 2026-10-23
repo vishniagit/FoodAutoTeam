@@ -1,7 +1,8 @@
 """Batch-loaded dated COGS. A return needs an attributable original basis."""
 from collections import defaultdict
-from sqlalchemy import select
+from sqlalchemy import func, select
 from ..calculation_models import ProductCostVersion
+from ..marketplace_work_models import MarketplaceFact as Fact
 
 
 class DatedCosts:
@@ -11,6 +12,7 @@ class DatedCosts:
                 ProductCostVersion.sku_id.in_(list(identities) or ['']), ProductCostVersion.state == 'confirmed')
                 .order_by(ProductCostVersion.effective_on, ProductCostVersion.version)):
             self.rows[row.sku_id].append(row)
+        self.first_sale = db.scalar(select(func.min(Fact.day)).where(Fact.tenant_id == tenant, Fact.kind.in_(('sales', 'finance')))) if self.rows else None
 
     def value(self, sku, day, *, returned=False):
         if sku is None: return None
@@ -18,7 +20,11 @@ class DatedCosts:
         if not rows: return sku.cost if sku.cost and sku.cost > 0 else None
         if returned:
             # The external reports can aggregate returns without their original
-            # sale date; do not reverse them at a guessed current purchase price.
+            # sale date; reverse them only when one confirmed cost covers every
+            # day the sale could have happened on, never at a guessed price.
+            known = [row for row in rows if row.effective_on <= day]
+            if known and self.first_sale and known[0].effective_on <= self.first_sale and len({row.unit_cost for row in known}) == 1:
+                return known[0].unit_cost
             return None
         chosen = next((row for row in reversed(rows) if row.effective_on <= day), None)
         return chosen.unit_cost if chosen else None

@@ -245,6 +245,7 @@ def finance(db, user, since, until, *, include_daily=False):
             if cost is None:
                 row['cost_complete'] = False
                 flow['complete'] = False
+                if units < 0 and sku is not None and dated.rows.get(sku.id): flow['return_basis'] = True
             else:
                 row['cogs'] += cost*units
                 flow['value'] += cost*units
@@ -311,7 +312,7 @@ def finance(db, user, since, until, *, include_daily=False):
                           'lines': [{'key': k, 'label': GROUPS[k], 'amount': str(lines[k])} for k in GROUPS if lines.get(k)],
                           'unknown': [{'key': k, 'label': GROUPS[k]} for k in unknown]})
 
-    cost_missing, cogs, covered_revenue, revenue_total = [], ZERO, ZERO, ZERO
+    cost_missing, return_basis, cogs, covered_revenue, revenue_total = [], [], ZERO, ZERO, ZERO
     items = []
     for item in products.values():
         sku = skus.get(item['id']) if item['id'] else None
@@ -327,6 +328,7 @@ def finance(db, user, since, until, *, include_daily=False):
             item['cost'] = str((flow['value']/units).quantize(Decimal('.000001'))) if flow['complete'] and units else None
             if item['cogs'] is not None:
                 cogs += item['cogs']; covered_revenue += item['revenue']
+            elif flow.get('return_basis'): return_basis.append(sku.id)
             else: cost_missing.append(sku.id)
             item['cost_basis'] = 'dated_costs_return_basis_required'
         elif cost is not None:
@@ -348,6 +350,9 @@ def finance(db, user, since, until, *, include_daily=False):
     if cost_missing:
         gaps.append({'key': 'cost', 'title': f'Себестоимость не указана у {len(cost_missing)} товаров',
                      'description': 'Без неё прибыль считается только по товарам с себестоимостью. Укажите закупочную цену за единицу в таблице ниже.', 'count': len(cost_missing)})
+    if return_basis:
+        gaps.append({'key': 'cost_returns', 'title': f'Возвраты без цены закупки у {len(return_basis)} товаров',
+                     'description': 'Себестоимость указана, но менялась, а площадка не сообщает дату исходной продажи возврата. Прибыль по этим товарам не посчитана, чтобы не угадывать цену. Проверьте даты версий себестоимости в расчётах.', 'count': len(return_basis)})
     for p in providers:
         if p['unknown']:
             loading = p['provider'] == 'wb' and any(a.provider == 'wb' and db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.account_id == a.id, Job.kind == 'finance', Job.status != 'failed').limit(1)) for a in accounts.values())
@@ -360,7 +365,7 @@ def finance(db, user, since, until, *, include_daily=False):
     from .cash_ledger import accrual_totals
     expenses = accrual_totals(db, tenant, since, until)
     opex_count, opex_amount = expenses['count'], Decimal(expenses['opex'])
-    profit = payout-cogs if not cost_missing else None
+    profit = payout-cogs if not cost_missing and not return_basis else None
     marketplace_ads = -sum((Decimal(line['amount']) for p in providers for line in p['lines'] if line['key'] == 'ads'), ZERO)
     ads_adjustment = marketplace_ads if expenses['ads_source'] == 'bank' else ZERO
     adjusted_profit = profit+ads_adjustment if profit is not None else None

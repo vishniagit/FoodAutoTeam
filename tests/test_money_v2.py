@@ -194,3 +194,28 @@ def test_wb_fees_report_reads_the_finance_report(client):
     assert Decimal(t['logistics'])==80 and {l['key'] for l in d['lines']}=={'commission','logistics','storage','penalties','ads'}
     assert d['items'] and d['fbs']['products']==0
     login(client,'analyst');assert client.get('/v2/finance/wb-fees').status_code in (200,403)
+
+
+def test_returns_use_the_dated_cost_only_when_it_is_unambiguous(client):
+    from apps.api.calculation_models import ProductCostVersion
+    end=moscow_today();start=end-timedelta(days=29)
+    sku=seed([('wb','sales','123',end-timedelta(days=1),'sale',Decimal(1000),2,{'forPay':1400}),
+              ('wb','sales','123',end,'return',Decimal(500),1,{'forPay':700})],start,end)
+
+    def version(number,day,cost):
+        with Session(app.state.engine) as db:
+            db.add(ProductCostVersion(tenant_id='demo',sku_id=sku,version=number,effective_on=day,state='confirmed',unit='шт',currency='RUB',
+                unit_cost=Decimal(cost),source_ref='Тест',source_row_id=None,lines=[],snapshot={},request_key=f'r{number}',request_hash=f'{number}'*64,created_by='test'))
+            db.commit()
+    # One cost for the whole sales history: the return is reversed at it.
+    version(1,end-timedelta(days=1),'100')
+    login(client);data=client.get('/v2/finance/overview').json()
+    row=next(p for p in data['products'] if p['id']==sku)
+    assert Decimal(row['cogs'])==100 and Decimal(row['profit'])==600 and Decimal(data['total']['profit'])==600
+    assert not {g['key'] for g in data['gaps']}&{'cost','cost_returns'}
+    # The cost changed before the return: its sale could be at either price.
+    version(2,end,'120')
+    data=client.get('/v2/finance/overview').json()
+    row=next(p for p in data['products'] if p['id']==sku)
+    assert row['cogs'] is None and data['total']['profit'] is None
+    assert {g['key'] for g in data['gaps']}&{'cost','cost_returns'}=={'cost_returns'}
