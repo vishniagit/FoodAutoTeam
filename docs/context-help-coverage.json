@@ -103,6 +103,15 @@
       "entry": "PageHeader; individual UI bindings are inventoried separately"
     },
     {
+      "href": "/finance/structure",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "structure"
+      },
+      "entry": "PageHeader; individual UI bindings are inventoried separately"
+    },
+    {
       "href": "/team",
       "permission": "team.read",
       "knowledge": {
@@ -1519,7 +1528,7 @@
       "label": "Документы"
     }
   ],
-  "definitions": 1667,
+  "definitions": 1683,
   "audited": [
     {
       "audit": 1,
@@ -2244,6 +2253,46 @@
       "bindings": []
     },
     {
+      "file": "apps/web/features/finance/ExpenseStructure.tsx",
+      "ids": [
+        "finance-structure.change",
+        "finance-structure.overview",
+        "finance-structure.per-unit",
+        "finance-structure.profit"
+      ],
+      "elements": {
+        "KpiRow": 1,
+        "HelpHeading": 2,
+        "ExpenseStructureChart": 1,
+        "HelpLabel": 2,
+        "ContextHelp": 1
+      },
+      "bindings": []
+    },
+    {
+      "file": "apps/web/features/finance/ExpenseStructureChart.tsx",
+      "ids": [
+        "finance-structure.waterfall"
+      ],
+      "elements": {
+        "HelpHeading": 1,
+        "BarChart": 1,
+        "ChartCategoryTick": 1
+      },
+      "bindings": []
+    },
+    {
+      "file": "apps/web/features/finance/ExpenseStructureMonths.tsx",
+      "ids": [
+        "finance-structure.months"
+      ],
+      "elements": {
+        "HelpHeading": 1,
+        "ContextHelp": 1
+      },
+      "bindings": []
+    },
+    {
       "file": "apps/web/features/finance/Expenses.tsx",
       "ids": [
         "finance-expenses.0241734b",
@@ -2586,6 +2635,25 @@
       "bindings": [
         "scenarioMetricIds"
       ]
+    },
+    {
+      "file": "apps/web/features/finance/expenseStructure.ts",
+      "ids": [
+        "finance-structure.business",
+        "finance-structure.execution",
+        "finance-structure.financial",
+        "finance-structure.goods",
+        "finance-structure.marketplace",
+        "finance-structure.office",
+        "finance-structure.overview",
+        "finance-structure.profit",
+        "finance-structure.promotion",
+        "finance-structure.tax",
+        "finance-structure.team",
+        "finance-structure.unclassified"
+      ],
+      "elements": {},
+      "bindings": []
     },
     {
       "file": "apps/web/features/packaging/PackagingStudio.tsx",
@@ -6209,6 +6277,22 @@
         "finance-payouts.f0b750b3",
         "finance-payouts.f48fea83",
         "finance-payouts.f7f293b5",
+        "finance-structure.business",
+        "finance-structure.change",
+        "finance-structure.execution",
+        "finance-structure.financial",
+        "finance-structure.goods",
+        "finance-structure.marketplace",
+        "finance-structure.months",
+        "finance-structure.office",
+        "finance-structure.overview",
+        "finance-structure.per-unit",
+        "finance-structure.profit",
+        "finance-structure.promotion",
+        "finance-structure.tax",
+        "finance-structure.team",
+        "finance-structure.unclassified",
+        "finance-structure.waterfall",
         "finance-unit-analytics.0a83ad00",
         "finance-unit-analytics.7a9a8ea3",
         "finance-unit-analytics.84f0d11b",

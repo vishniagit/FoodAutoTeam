@@ -1,0 +1,4 @@
+.quality li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.quality li>div{min-width:0;overflow-wrap:anywhere}
+.quality:global(.fat-todo) li :global(.fat-button){max-width:100%;min-height:44px;white-space:normal;scroll-margin-block:100px}
+@media(max-width:650px){.quality li{grid-template-columns:minmax(0,1fr)}}

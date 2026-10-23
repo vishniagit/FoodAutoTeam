@@ -40,10 +40,10 @@ def source_status(db, tenant):
         if (account.provider, stream.kind) not in CONTRACTS:
             continue
         job = latest.get(stream.id)
-        retry = instant(job.next_attempt_at) if job and job.status in ACTIVE else None
+        retry = instant(job.next_attempt_at) if job and job.status in (*ACTIVE, 'scheduled') else None
         message=(job.error if job else stream.error) or ''
         quota=message.startswith('Площадка ограничила')
-        waiting = bool(stream.enabled and retry and retry > at and (quota or not message))
+        waiting = bool(job and job.status == 'scheduled' or stream.enabled and retry and retry > at and (quota or not message))
         denied = bool((job.error if job else stream.error) and any(key in (job.error if job else stream.error).lower() for key in ('доступ', 'ключ', '401', '403')))
         status = 'off' if not stream.enabled else 'waiting' if waiting else 'denied' if denied else 'error' if stream.error else 'ready' if stream.last_success_at else 'pending'
         result.append({'id':stream.id, 'provider':account.provider, 'account':account.label, 'kind':stream.kind,

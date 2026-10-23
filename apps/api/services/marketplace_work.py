@@ -16,6 +16,7 @@ from ..connectors.marketplace_sales import configured
 from ..connectors.http import ConnectorError, RateLimitError, ResponseError
 from ..connectors.ozon_readonly import CapabilityError
 from . import marketplace_reports as legacy
+from .audit import log
 from .operations import exception_task, resolve_task, emit
 
 KINDS = {'orders': 120, 'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180, 'questions': 60, 'ads': 1440, 'funnel': 720, 'promos': 1440}
@@ -68,12 +69,12 @@ def enqueue(db, stream, since, until):
 
 
 def public_job(job, provider=None):
-    status = 'queued' if job.status == 'retry' else job.status
+    status = 'queued' if job.status in ('retry', 'scheduled') else job.status
     results = {provider: {'ok': job.status == 'done', **({'error': job.error} if job.error else {})}} if provider and job.status not in ACTIVE else {}
     return {'id': job.id, 'kind': job.kind, 'since': str(job.since), 'until': str(job.until), 'status': status,
-            'progress': job.error or ('Загрузка завершена' if job.status == 'done' else f'Сохранено страниц: {job.pages}. Продолжит фоновый обработчик.'),
+            'progress': job.error or ('История поставлена в очередь после текущей загрузки.' if job.status == 'scheduled' else 'Загрузка завершена' if job.status == 'done' else f'Сохранено страниц: {job.pages}. Продолжит фоновый обработчик.'),
             'results': results, 'next_attempt_at': instant(job.next_attempt_at),
-            'waiting': job.status in ACTIVE and instant(job.next_attempt_at) > now(), 'pages': job.pages, 'attempts': job.attempts}
+            'waiting': job.status == 'scheduled' or job.status in ACTIVE and instant(job.next_attempt_at) > now(), 'pages': job.pages, 'attempts': job.attempts}
 
 
 def schedule(db):
@@ -111,9 +112,45 @@ def schedule(db):
         stream.next_run_at = now()+timedelta(minutes=stream.interval_minutes)
 
 
+def queue_finance_history(db, user, account_id, since, until):
+    """One-off owner-requested history; never replace an active page/cooldown."""
+    account = db.scalar(select(Account).where(Account.id == account_id, Account.tenant_id == user['tenant_id'], Account.provider == 'wb'))
+    if not account: raise ValueError('Кабинет WB не найден')
+    stream = db.scalar(select(Stream).where(Stream.tenant_id == user['tenant_id'], Stream.account_id == account.id,
+                                            Stream.kind == 'finance').with_for_update())
+    if not stream or since > until or (until-since).days > 365: raise ValueError('Проверьте поток и период истории')
+    created = []
+    cursor = since
+    while cursor <= until:
+        end = min(until, cursor+timedelta(days=30))
+        existing = db.scalar(select(Job.id).where(Job.tenant_id == user['tenant_id'], Job.stream_id == stream.id,
+            Job.since == cursor, Job.until == end, Job.status.in_((*ACTIVE, 'scheduled', 'done'))))
+        if not existing:
+            job = Job(tenant_id=user['tenant_id'], account_id=account.id, stream_id=stream.id, kind='finance',
+                      since=cursor, until=end, status='scheduled', next_attempt_at=max(now(), instant(stream.next_request_at)) if stream.next_request_at else now())
+            db.add(job);db.flush();created.append(job.id)
+        cursor = end+timedelta(days=1)
+    if created: log(db, user, 'marketplace.finance_history_queued', {'account_id':account.id, 'since':str(since), 'until':str(until), 'jobs':created})
+    return created
+
+
+def promote_scheduled_history(db):
+    tenant = configured_tenant()
+    if not tenant: return
+    jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.kind == 'finance', Job.status == 'scheduled').order_by(Job.since, Job.created_at)))
+    for job in jobs:
+        stream = db.scalar(select(Stream).where(Stream.tenant_id == tenant, Stream.id == job.stream_id).with_for_update(skip_locked=True))
+        if not stream: continue
+        busy = db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.stream_id == stream.id, Job.status.in_(ACTIVE)).limit(1))
+        if busy: continue
+        db.execute(update(Job).where(Job.id == job.id, Job.tenant_id == tenant, Job.status == 'scheduled').values(
+            status='queued', next_attempt_at=max(instant(job.next_attempt_at), instant(stream.next_request_at)) if stream.next_request_at else job.next_attempt_at))
+        db.flush()
+
+
 def claim_job(engine):
     with Session(engine) as db:
-        schedule(db); db.commit()
+        promote_scheduled_history(db); schedule(db); db.commit()
         current = now()
         query = select(Job).where(Job.status.in_(ACTIVE), Job.next_attempt_at <= current,
             or_(Job.lease_until.is_(None), Job.lease_until <= current)).order_by(Job.next_attempt_at, Job.created_at).limit(20)

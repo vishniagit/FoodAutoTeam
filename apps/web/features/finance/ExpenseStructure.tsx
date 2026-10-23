@@ -1,0 +1,55 @@
+'use client';
+import {useState} from 'react';
+import Link from 'next/link';
+import {usePathname} from 'next/navigation';
+import {useQuery} from '@tanstack/react-query';
+import {api} from '../../lib/api';
+import {routes,allowed} from '../../lib/nav';
+import {number} from '../../lib/format';
+import {helpMoney} from '../../lib/contextHelp';
+import {Badge,EmptyState,EntityHeader,ErrorState,KpiRow,Skeleton,Tabs} from '../../ui';
+import {ContextHelp,HelpHeading,HelpLabel} from '../../ui/ContextHelp';
+import {PeriodPicker,usePeriod} from '../../ui/PeriodPicker';
+import {FinanceMonthPicker} from './FinanceMonthPicker';
+import {useSession} from '../workspace/AppShell';
+import {ExpenseStructureChart} from './ExpenseStructureChart';
+import {ExpenseStructureMonths} from './ExpenseStructureMonths';
+import {shareChange,shareLabel,structureHelp,type ExpenseStructureReport,type StructureRow} from './expenseStructure';
+import s from './ExpenseStructure.module.css';
+export function ExpenseStructure(){
+ const period=usePeriod(),path=usePathname(),user=useSession(),[opened,setOpened]=useState('marketplace'),[provider,setProvider]=useState('all');
+ const query=useQuery({queryKey:['expense-structure',period],queryFn:()=>api<ExpenseStructureReport>('/v2/finance/structure?'+period.slice(1)+'&months=6')});
+ const data=query.data,tabs=routes.filter(r=>(r.href==='/finance'||r.href.startsWith('/finance/'))&&allowed(r,user.permissions)).map(r=>r.href==='/finance'?{...r,label:'Прибыль'}:r);
+ const header=<><EntityHeader title="Структура расходов" description="Из каждых 100 ₽ выручки: площадки, товар, бизнес и остаток" action={<div className="fat-row"><PeriodPicker/><FinanceMonthPicker/></div>}/><Tabs items={tabs} active={path}/></>;
+ if(query.isPending)return <>{header}<Skeleton/></>;
+ if(query.error||!data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(Number(data.total.revenue)<=0)return <>{header}<EmptyState title="Нет продаж за период" description="Выберите период с положительной выручкой после возвратов. При нулевой или отрицательной выручке доли не определяются."/></>;
+ const t=data.total,profit=t.profit_net_share??t.profit_net_known_share;
+ const select=(key:string)=>{setOpened(key);requestAnimationFrame(()=>document.getElementById('structure-'+key)?.scrollIntoView({block:'start',behavior:'smooth'}))};
+ const groups=data.group_totals;
+ const kpis=[...(['marketplace','goods','business'] as const).map((key,index)=>{const g=groups.find(g=>g.key===key)!;const delta=shareChange(g?.share,g?.previous_share);return {label:['Площадкам','Товар','Расходы бизнеса'][index],value:shareLabel(g?.share),help:g?structureHelp(data,g):{id:'finance-structure.overview'} as const,delta:delta==null?undefined:(delta>0?'+':'')+number(delta)+' п. п.',deltaTone:delta==null?'neutral' as const:delta>0?'danger' as const:'success' as const,note:g?.complete?'Данные полные':key==='goods'?`Неполная себестоимость · ${t.cost_coverage??'неизвестно'} % выручки`:'Оценка / нет данных'}}),
+  {label:'Осталось',value:shareLabel(profit),tone:profit==null?'slate' as const:Number(profit)<0?'rose' as const:'mint' as const,help:{id:'finance-structure.profit',context:{value:t.profit_net??t.profit_net_known,unit:'money',since:data.since,until:data.until,complete:t.profit_net!=null}} as const,note:t.profit_net==null?'Неполный итог · известная часть':'Чистая прибыль',delta:shareChange(profit,data.previous.total.profit_net_share)==null?undefined:number(shareChange(profit,data.previous.total.profit_net_share)!)+' п. п.'}];
+ return <div className={s.workspace}>{header}<KpiRow items={kpis} label="Доли расходов и прибыли" help={{id:'finance-structure.overview'}}/>
+  <div className={s.toolbar}><p>{data.since} — {data.until} · {helpMoney(t.revenue)} выручки · {number(t.units)} шт.</p><a className="fat-button fat-button-secondary" href={'/api/v2/finance/structure.xlsx?'+period.slice(1)+'&months=6'} download>Скачать XLSX</a></div>
+  {!!data.quality.length&&<section className={s.panel} aria-label="Полнота структуры"><HelpHeading as="h2" help={{id:'finance-structure.overview'}}>Что влияет на точность</HelpHeading><ul>{data.quality.map(q=><li key={q.key}>{q.title}{q.href&&<> · <Link className="fat-link" href={q.href}>Исправить</Link></>}</li>)}</ul></section>}
+  <ExpenseStructureChart data={data} selected={opened} onSelect={select}/>
+  <section className={s.panel} aria-label="Статьи расходов"><HelpHeading as="h2" help={{id:'finance-structure.overview'}}>Статьи расходов</HelpHeading><p>Рост доли расходов отмечен знаком «+». Предыдущий период: {data.previous.since} — {data.previous.until}. Оплата производства, переводы и тело займов показаны в движении денег и повторно не списываются из прибыли.</p>
+   {data.groups.map(group=><details id={'structure-'+group.key} className={s.group} key={group.key} open={opened===group.key} onToggle={event=>{if(event.currentTarget.open)setOpened(group.key)}}><summary>{group.label} · {shareLabel(groups.find(g=>g.key===group.key)?.share)}</summary>
+    {group.key==='marketplace'&&<><div className={s.filters} role="group" aria-label="Площадка удержаний">{[['all','Все'],['wb','WB'],['ozon','Ozon']].map(([key,label])=><button className="fat-button fat-button-secondary" type="button" key={key} aria-pressed={provider===key} onClick={()=>setProvider(key)}>{label}</button>)}</div><p>Отбор меняет только статьи площадок. Доли при выборе WB/Ozon относятся к выручке этой площадки; итог бизнеса остаётся общим.</p></>}
+    <StructureTable data={data} rows={data.rows.filter(r=>r.group===group.key)} provider={group.key==='marketplace'?provider:'all'}/>
+   </details>)}
+  </section><ExpenseStructureMonths data={data}/>
+ </div>;
+}
+function StructureTable({data,rows,provider}:{data:ExpenseStructureReport;rows:StructureRow[];provider:string}){
+ return <div className={s.tableWrap}><table className={s.table}><thead><tr><th>Статья</th><th>₽</th><th>% выручки</th><th><HelpLabel help={{id:'finance-structure.per-unit'}}>₽ на шт.</HelpLabel></th><th><HelpLabel help={{id:'finance-structure.change'}}>К прошлому, п. п.</HelpLabel></th><th>Источник</th></tr></thead><tbody>{rows.map(row=>{
+  const parts=provider==='all'?null:row.providers?.filter(p=>p.provider===provider),part=parts?.[0];
+  const amount=parts?part?.amount??null:row.amount,share=parts?part?.share??null:row.share,complete=parts?part?.complete??false:row.complete;
+  const change=parts?shareChange(part?.share,part?.previous_share):shareChange(row.share,row.previous_share);
+  return <tr key={row.key}><th><span>{row.href?<Link className="fat-link" href={row.href}>{row.label}</Link>:row.label}<ContextHelp help={structureHelp(data,{...row,amount,share,complete,source:provider==='all'?row.source:provider==='wb'?'WB':'Ozon'},parts?part?.revenue??null:data.total.revenue)}/></span>{row.included===false&&<small>Источник исключён из прибыли</small>}{row.coverage!=null&&<small>Себестоимость: {row.coverage} % выручки</small>}</th>
+   <td data-label="₽">{amount==null?'—':helpMoney(amount)}{!complete&&<Badge tone="warning">{amount==null?'нет данных':'оценка'}</Badge>}</td>
+   <td data-label="% выручки">{shareLabel(share)}</td><td data-label="₽ на шт.">{(parts?part?.per_unit:row.per_unit)==null?'—':helpMoney((parts?part?.per_unit:row.per_unit)!,'RUB',6)}</td>
+   <td data-label="К прошлому, п. п." className={change!=null&&change>0?s.growth:change!=null&&change<0?s.decline:undefined}>{change==null?'—':(change>0?'+':'')+number(change)}</td>
+   <td data-label="Источник">{provider==='all'?row.source:part?.estimate?'оценка WB':part?'отчёт '+(provider==='wb'?'WB':'Ozon'):'нет данных'}</td></tr>;
+ })}</tbody></table></div>;
+}

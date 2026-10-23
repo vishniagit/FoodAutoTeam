@@ -12,7 +12,7 @@ const base:FinanceOverview={since:'2026-01-01',until:'2026-01-31',providers:[],t
 beforeEach(()=>{vi.mocked(api).mockReset()});
 async function show(total:Partial<FinanceOverview['total']>={}){vi.mocked(api).mockResolvedValue({...base,total:{...base.total,...total}});render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><Finance/></QueryClientProvider>);return await screen.findByRole('region',{name:'Общие расходы и прибыль'})}
 it('shows both business totals below profit and retains the selected period in expense links',async()=>{
- const section=within(await show());expect(section.getByText('30,33 ₽')).toBeTruthy();expect(section.getByText('29,67 ₽')).toBeTruthy();for(const link of section.getAllByRole('link')){expect(link.getAttribute('href')).toBe('/finance/expenses?from=2026-01-01&to=2026-01-31')}
+ const section=within(await show());expect(section.getByText('30,33 ₽')).toBeTruthy();expect(section.getByText('29,67 ₽')).toBeTruthy();for(const link of section.getAllByRole('link').filter(link=>['Операционные расходы','Прибыль после расходов'].includes(link.textContent??''))){expect(link.getAttribute('href')).toBe('/finance/expenses?from=2026-01-01&to=2026-01-31')}
 });
 it('does not display an empty journal as zero or invent a profit after expenses',async()=>{
  const section=within(await show({opex:null,opex_count:0,profit_after_opex:null}));expect(section.getByText('Операционные расходы не внесены')).toBeTruthy();expect(section.queryByText('0,00 ₽')).toBeNull();expect(section.getByText('—')).toBeTruthy();

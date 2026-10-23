@@ -77,6 +77,20 @@ def finance_structure(
     return expense_structure.report(db, user, start, end, months)
 
 
+@router.get('/finance/structure.xlsx', response_class=Response, responses={200:{'content':{
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':{'schema':{'type':'string','format':'binary'}}}}})
+def finance_structure_xlsx(
+    since: date | None = None, until: date | None = None,
+    months: int = Query(6, ge=1, le=12),
+    user=Depends(require('finance.read')), db=Depends(db_session),
+):
+    from ..services.expense_structure_export import workbook
+    from ..services.catalog_export import MIME
+    report = finance_structure(since, until, months, user, db)
+    return Response(workbook(report), media_type=MIME,
+                    headers={'Content-Disposition':'attachment; filename="expense-structure.xlsx"','Cache-Control':'no-store'})
+
+
 class CostEdit(BaseModel):
     version: int = Field(ge=1)
     cost: Decimal = Field(gt=0, le=10000000, max_digits=18, decimal_places=2)

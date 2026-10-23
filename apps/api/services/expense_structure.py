@@ -43,23 +43,25 @@ def snapshot(db, user, since, until):
     for key, label in money_v2.GROUPS.items():
         if key == 'ads': continue
         if key == 'wb_estimate' and not any(p.get('estimate') for p in finance['providers']): continue
-        providers = []
+        by_provider = {}
         value = ZERO
         for p in finance['providers']:
             line = sum((Decimal(l['amount']) for l in p['lines'] if l['key'] == key), ZERO)
             estimated = bool(p.get('estimate'))
             known = p['complete'] and not estimated
-            providers.append({'provider': p['provider'], 'amount': money(-line), 'revenue': p['revenue'],
-                              'share': ratio(-line*100, Decimal(p['revenue'])),
-                              'complete': known, 'estimate': estimated})
+            part = by_provider.setdefault(p['provider'], {'provider':p['provider'], 'amount':ZERO, 'revenue':ZERO, 'units':0, 'complete':True, 'estimate':False})
+            part['amount'] -= line; part['revenue'] += Decimal(p['revenue']); part['units'] += p['units']
+            part['complete'] = part['complete'] and known; part['estimate'] = part['estimate'] or estimated
             value -= line
+        providers = [{**p, 'amount':money(p['amount']), 'revenue':money(p['revenue']),
+                      'share':ratio(p['amount']*100,p['revenue']), 'per_unit':ratio(p['amount'],Decimal(p['units']))} for p in by_provider.values()]
         # A missing report must not silently certify a zero commission.
         complete = bool(providers) and all(p['complete'] for p in providers) and key != 'wb_estimate'
         sources = sorted({'оценка WB' if p.get('estimate') else 'отчёт WB' if p['provider'] == 'wb' else 'отчёт Ozon' for p in finance['providers']})
         add(key, 'marketplace', label, value, ', '.join(sources), complete,
             providers=providers, estimate=key == 'wb_estimate' and any(p['estimate'] for p in providers),
             href='/finance/wb' if key == 'wb_estimate' else None)
-    add('cogs', 'goods', 'Начисленная себестоимость', t['cogs'], 'себестоимость продаж',
+    add('cogs', 'goods', 'Начисленная себестоимость', t['cogs'] if any(p['cogs'] is not None for p in finance['products']) or not t['cost_missing_count'] else None, 'себестоимость продаж',
         t['profit'] is not None, coverage=t['cost_coverage'])
     add('ads_marketplace', 'promotion', 'Реклама площадок', t['marketplace_ads'] if t['ads_source'] != 'bank' else ZERO,
         'отчёты площадок', all(not any(u['key'] == 'ads' for u in p['unknown']) and p['complete'] for p in finance['providers']),
@@ -88,7 +90,7 @@ def snapshot(db, user, since, until):
             'журнал', ledger_known and compatible)
     unresolved = accrual['unresolved_out']
     add('unclassified', 'unclassified', 'Не разнесено', unresolved['amount'] if ledger_known or unresolved['count'] else None,
-        'журнал', False, count=unresolved['count'], review_count=accrual['review_count'],
+        'журнал', ledger_known and not unresolved['count'], count=unresolved['count'], review_count=accrual['review_count'],
         href=f'/finance/expenses?tab=review&from={since}&to={until}')
     quality = list(finance['gaps'])
     if not ledger_known:
@@ -103,8 +105,20 @@ def snapshot(db, user, since, until):
     total = {'revenue': money(revenue), 'units': units, 'profit_net': money(net) if net is not None else None,
              'profit_net_known': money(known) if known is not None else None,
              'cost_coverage': t['cost_coverage'], 'ads_source': t['ads_source']}
+    total['profit_net_share'] = ratio(net*100, revenue) if net is not None else None
+    total['profit_net_known_share'] = ratio(known*100, revenue) if known is not None else None
+    group_totals = []
+    for key, label in {**GROUPS, 'business': 'Расходы бизнеса'}.items():
+        selected = [r for r in rows if (r['group'] not in {'marketplace', 'goods'} if key == 'business' else r['group'] == key)]
+        if not selected: continue
+        value = sum((Decimal(r['amount']) for r in selected), ZERO) if selected and all(r['amount'] is not None for r in selected) else None
+        group_totals.append({'key': key, 'label': label, 'amount': money(value) if value is not None else None,
+                             'share': ratio(value*100, revenue) if value is not None else None,
+                             'complete': bool(selected) and all(r['complete'] for r in selected if r.get('included', True)),
+                             'source': ', '.join(sorted({r['source'] for r in selected}))})
     return {'since': str(since), 'until': str(until), 'rows': rows, 'total': total,
-            'quality': quality, 'groups': [{'key': k, 'label': v} for k, v in GROUPS.items()],
+            'quality': quality, 'groups': [{'key': k, 'label': v} for k, v in GROUPS.items() if any(r['group'] == k for r in rows)],
+            'group_totals': group_totals,
             'payroll_access': payroll, 'partial': since.day != 1 or until.day != monthrange(until.year, until.month)[1]}
 
 
@@ -114,6 +128,12 @@ def report(db, user, since, until, months=None):
     previous = {r['key']: r for r in earlier['rows']}
     for row in result['rows']:
         row['previous_share'] = previous.get(row['key'], {}).get('share')
+        old_providers = {p['provider']:p for p in previous.get(row['key'], {}).get('providers', [])}
+        for p in row.get('providers', []):
+            p['previous_share'] = old_providers.get(p['provider'], {}).get('share')
+    old_groups = {r['key']: r for r in earlier['group_totals']}
+    for group in result['group_totals']:
+        group['previous_share'] = old_groups.get(group['key'], {}).get('share')
     result['previous'] = {'since': earlier['since'], 'until': earlier['until'], 'total': earlier['total']}
     if months:
         matrix = []

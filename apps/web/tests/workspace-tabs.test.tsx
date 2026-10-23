@@ -49,8 +49,15 @@ describe('shared workspace tabs',()=>{
   expect(target.getAttribute('href')).toBe('/finance/calculations/procurement?sku=sku-a&as_of=2026-10-22');
   expect((picker as HTMLSelectElement).value).toBe('/finance/calculations?sku=sku-a&as_of=2026-10-22');
  });
- it.each(['/','/tasks','/products','/finance','/settings'])('omits cross-page tabs on %s',path=>{
+ it.each(['/','/tasks','/products','/settings'])('omits cross-page tabs on %s',path=>{
   location.path=path;const {container}=render(<WorkspaceTabs permissions={permissions}/>);expect(container.textContent).toBe('');expect(screen.queryByRole('navigation')).toBeNull();
+ });
+ it('shows Profit and Structure as finance object tabs without a new sidebar item',()=>{
+  location.path='/finance/structure';render(<WorkspaceTabs permissions={permissions}/>);
+  const tabs=within(screen.getByRole('navigation',{name:'Вкладки: Финансы'}));
+  expect(tabs.getAllByRole('link')).toHaveLength(2);expect(tabs.getByRole('link',{name:'Прибыль'})).toBeTruthy();
+  expect(tabs.getByRole('link',{name:'Структура',current:'page'})).toBeTruthy();
+  expect(workspaceDefinitions.flatMap(space=>space.groups.flatMap(group=>group.paths))).not.toContain('/finance/structure');
  });
  it('retains all five price tabs and exactly one active object page',()=>{
   location.path='/sales/prices/index';location.query='sku=sku-a';render(<WorkspaceTabs permissions={permissions}/>);

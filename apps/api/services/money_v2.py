@@ -243,9 +243,11 @@ def finance(db, user, since, until, *, include_daily=False):
     cost_flow = defaultdict(lambda: {'value': ZERO, 'complete': True})
     timeline = defaultdict(lambda: {'revenue': ZERO, 'payout': ZERO, 'cogs': ZERO, 'cost_complete': True})
     daily_products = defaultdict(lambda: {'payout': ZERO, 'cogs': ZERO, 'complete': True})
+    provider_units = defaultdict(int)
 
     def record(day, account, external, revenue=ZERO, payout=ZERO, units=0):
         row = timeline[day]
+        provider_units[account.id] += units
         part = daily_products[day, row_key(offers, skus, account, external) if external else 'shared:'+account.id]
         part['payout'] += payout
         row['revenue'] += revenue; row['payout'] += payout
@@ -322,7 +324,7 @@ def finance(db, user, since, until, *, include_daily=False):
                     record(day, account, external, payout=-spend)
         ok = complete(db, tenant, account.id, kind, since, until)
         providers.append({'provider': account.provider, 'label': account.label, 'name': PROVIDERS.get(account.provider, account.provider),
-                          'source': source, 'complete': ok, 'estimate': kind == 'sales', 'revenue': str(revenue), 'payout': str(payout), 'fees': str(payout-revenue),
+                          'source': source, 'complete': ok, 'estimate': kind == 'sales', 'units': provider_units[account.id], 'revenue': str(revenue), 'payout': str(payout), 'fees': str(payout-revenue),
                           'lines': [{'key': k, 'label': GROUPS[k], 'amount': str(lines[k])} for k in GROUPS if lines.get(k)],
                           'unknown': [{'key': k, 'label': GROUPS[k]} for k in unknown]})
 

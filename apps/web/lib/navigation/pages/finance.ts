@@ -1,6 +1,8 @@
 import type {PageDefinition} from '../model';
 
 export const financePages:PageDefinition[]=[
+  {href:'/finance/structure',label:'Структура',permission:'finance.read',order:10.1,workspace:'finance',group:'results',objectHref:'/finance',tabOrder:1,
+   guide:{purpose:'Доли площадок, товара и расходов бизнеса в выручке и чистая прибыль.',steps:['Выберите период','Проверьте полноту источников','Раскройте статьи и сравните месяцы']},knowledge:{code:'guide-finance',section:'structure'}},
   ...([
     ['', 'Расчётный центр', 'Проверьте источники и выберите товар для расчёта.'],
     ['/sources', 'Документы и сверка', 'Загрузите документ и подтвердите связи строк с товарами.'],
@@ -14,7 +16,11 @@ export const financePages:PageDefinition[]=[
     guide:{purpose,steps:['Выберите товар и дату','Проверьте единицы и источники','Рассчитайте и сохраните результат']},knowledge:{code:'guide-finance',section:'calculations'}})),
   {
     "href": "/finance",
-    "label": "Финансы",
+    "objectLabel": "Финансы",
+    "objectOrder": 0,
+    "objectHref": "/finance",
+    "tabOrder": 0,
+    "label": "Прибыль",
     "permission": "finance.read",
     "order": 10,
     "workspace": "finance",

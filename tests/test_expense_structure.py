@@ -156,3 +156,31 @@ def test_unclassified_review_union_is_not_counted_twice_and_plans_ignored(client
     login(client)
     assert client.get(URL+'&months=13').status_code == 422
     assert client.get('/v2/finance/structure?since=0001-01-01&until=0001-01-02').status_code == 422
+
+
+def test_structure_xlsx_contains_literal_table_matrix_and_no_hidden_payroll(client):
+    from io import BytesIO
+    from zipfile import ZipFile
+    from xml.etree import ElementTree as ET
+    setup(client)
+    response=client.get('/v2/finance/structure.xlsx?since=2026-01-01&until=2026-01-31&months=6')
+    assert response.status_code==200 and response.headers['cache-control']=='no-store'
+    with ZipFile(BytesIO(response.content)) as book:
+        text=' '.join(book.read(name).decode() for name in book.namelist() if name.endswith('.xml'))
+        assert 'Месяцы' in text and 'Команда и прочие операционные' in text and '80.23' in text
+        assert 'Зарплата' not in text and 'salary' not in text
+        for name in book.namelist():
+            if name.endswith('.xml'):
+                assert not ET.fromstring(book.read(name)).findall('.//{*}f')
+    login(client,'buyer')
+    assert client.get('/v2/finance/structure.xlsx').status_code==403
+
+
+def test_group_shares_with_net_add_to_one_hundred_and_provider_comparison_exists(client):
+    setup(client)
+    data=get(client)
+    groups=[g for g in data['group_totals'] if g['key']!='business']
+    assert abs(sum(Decimal(g['share']) for g in groups)+Decimal(data['total']['profit_net_share'])-100)<Decimal('.00001')
+    assert 'office' not in {g['key'] for g in groups}
+    p=next(p for p in next(r for r in data['rows'] if r['key']=='commission')['providers'] if p['provider']=='wb')
+    assert Decimal(p['per_unit'])==300 and 'previous_share' in p
