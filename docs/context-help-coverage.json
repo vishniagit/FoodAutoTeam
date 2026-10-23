@@ -1666,7 +1666,8 @@
         "cash.planned-30",
         "cash.planned-60",
         "cash.ads-source",
-        "cash.difference"
+        "cash.difference",
+        "cash.review"
       ],
       "status": "bindings-verified"
     },
@@ -1695,9 +1696,11 @@
     {
       "audit": 12,
       "files": [
-        "features/autopilot/AutopilotEditors.tsx"
+        "features/autopilot/AutopilotEditors.tsx",
+        "features/autopilot/Autopilot.tsx"
       ],
       "ids": [
+        "autopilot.state",
         "autopilot.budget",
         "autopilot.mode",
         "autopilot.freshness",
@@ -1853,11 +1856,13 @@
       "file": "apps/web/features/autopilot/Autopilot.tsx",
       "ids": [
         "autopilot-autopilot.9978ac34",
-        "autopilot-autopilot.block"
+        "autopilot-autopilot.block",
+        "autopilot.state"
       ],
       "elements": {
         "KpiRow": 1,
-        "HelpHeading": 1
+        "HelpHeading": 1,
+        "ContextHelp": 1
       },
       "bindings": []
     },
@@ -2208,12 +2213,14 @@
         "cash.plan",
         "cash.planned-30",
         "cash.planned-60",
+        "cash.review",
         "finance-cash-workspace.3b514390",
         "finance-cash-workspace.7fd6de20",
         "finance-cash-workspace.block",
         "finance-cash-workspace.e41e90e3"
       ],
       "elements": {
+        "HelpHeading": 1,
         "ContextHelp": 7,
         "FinancialChart": 1
       },
@@ -5993,6 +6000,7 @@
         "designer-workspace.98713e88",
         "designer-workspace.block",
         "designer-workspace.e58d9163",
+        "development.economics",
         "discovery-development.1adc242a",
         "discovery-development.24c05e16",
         "discovery-development.367e2792",

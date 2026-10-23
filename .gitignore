@@ -44,4 +44,4 @@ apps/web/public/vendor/photocraft/
 output/imagegen/
 
 # Isolated production build used by contextual help browser acceptance
-apps/web/.next-context-help/
+apps/web/.next-*/

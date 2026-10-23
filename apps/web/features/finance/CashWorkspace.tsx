@@ -19,7 +19,7 @@ import {CashAdvertisingPolicy} from './CashAdvertisingPolicy';
 import {CashOpeningBalance} from './CashOpeningBalance';
 import {cashKinds,cashMoney,cashRoot,cashSum,type CashAnalytics,type CashDictionary,type CashJournal,type CashOperation} from './cash';
 import s from './CashWorkspace.module.css';
-import {ContextHelp} from '../../ui/ContextHelp';
+import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
 import {responseHelpContext} from '../../lib/contextHelp';
 export type CashMode='journal'|'matrix'|'cashflow'|'imports'|'review'|'payouts';
 
@@ -38,6 +38,7 @@ export function CashWorkspace({mode,createOpen=false,onCreateClose}:{mode:CashMo
   {write&&<div className={s.actions}><Button onClick={()=>setDialog('expense')}>Добавить операцию</Button><Button variant="secondary" onClick={()=>setDialog('recurring')}>Повторяющийся платёж</Button><Button variant="secondary" onClick={()=>setDialog('paste')}>Вставить из Excel</Button></div>}
   {!d.payroll_access&&<p className={s.muted}>Зарплатные операции доступны по отдельному личному допуску.</p>}
   {notice&&<p role="status">{notice}</p>}
+  {mode==='review'&&<HelpHeading as="h2" help={{id:'cash.review'}}>Операции на проверке</HelpHeading>}
   {(mode==='journal'||mode==='review')&&<Journal key={mode+scope} review={mode==='review'} dictionary={d} period={period} scope={scope} write={write} edit={setDialog} refresh={refresh}/>}
   {(mode==='matrix'||mode==='cashflow')&&<Analytics mode={mode} period={period} scope={scope} canConfirm={write&&d.payroll_access}/>}
   {(mode==='matrix'||mode==='cashflow')&&<CashAdvertisingPolicy scope={scope}/>}
