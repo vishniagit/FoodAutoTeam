@@ -84,6 +84,14 @@ def test_observation_retries_are_idempotent_and_conflicting_content_is_rejected(
     assert observe(client,watch,request_key='future-observation',observed_at=(now()+timedelta(days=1)).isoformat()).status_code==422
 
 
+def test_observation_timezone_is_normalized_before_storage(client,monkeypatch):
+    from datetime import timezone
+    own=setup(client,monkeypatch);watch=create(client,own['wb']).json()['id'];at=now()
+    first=observe(client,watch,observed_at=at.astimezone(timezone(timedelta(hours=3))).isoformat())
+    retry=observe(client,watch,observed_at=at.isoformat())
+    assert first.status_code==201 and retry.status_code==201 and first.json()['id']==retry.json()['id']
+
+
 def test_floor_is_versioned_finance_only_and_does_not_apply_a_market_price(client,monkeypatch):
     own=setup(client,monkeypatch);path='/competition/offers/'+own['ym']+'/floor'
     assert client.put(path,json={'version':0,'price':'470.00','source_note':'Manual full cost review'}).status_code==200

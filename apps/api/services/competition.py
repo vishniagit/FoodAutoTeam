@@ -74,13 +74,14 @@ def observe(db,user,row,body):
         if not same: raise HTTPException(409,'Этот ключ уже использован для другого наблюдения')
         return existing
     if not row.enabled: raise HTTPException(422,'Сначала возобновите наблюдение за конкурентом')
-    saved=Observation(tenant_id=user['tenant_id'],watch_id=row.id,actor=user['id'],**body.model_dump());db.add(saved);db.flush()
+    values=body.model_dump();values['observed_at']=utc(body.observed_at)
+    saved=Observation(tenant_id=user['tenant_id'],watch_id=row.id,actor=user['id'],**values);db.add(saved);db.flush()
     log(db,user,'competition.price_observed',{'watch_id':row.id,'observation_id':saved.id})
     return saved
 
 
 def observation_data(row):
-    return {'id':row.id,'observed_at':row.observed_at,'price':price(row.price),'own_price':price(row.own_price),
+    return {'id':row.id,'observed_at':utc(row.observed_at),'price':price(row.price),'own_price':price(row.own_price),
             'delivery':price(row.delivery),'available':row.available,'condition':row.condition,'note':row.note}
 
 
