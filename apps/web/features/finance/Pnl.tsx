@@ -1,5 +1,5 @@
 'use client';
-import {useRef,useState,type FormEvent} from 'react';
+import {useEffect,useRef,useState,type FormEvent} from 'react';
 import Link from 'next/link';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
@@ -33,12 +33,18 @@ export function Pnl({view='report'}:{view?:View}){
 function PnlWorkspace({data,view,saved,refresh,refreshing,loadError}:{data:PnlReport;view:View;saved:(data:PnlReport)=>void;refresh:()=>void;refreshing:boolean;loadError:Error|null}){
  const editor=usePnlEditor(data,saved),[editing,setEditing]=useState(view==='manual'),[reveal,setReveal]=useState<string>(),[settingsOpen,setSettingsOpen]=useState(()=>typeof window!=='undefined'&&window.location.hash==='#pnl-settings');
  const tableView=view==='report'||view==='manual',empty=data.rows.every(row=>row.amount===null)&&!data.rows.some(row=>row.manual.mode!=='auto');
+ const viewportRoot=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  const viewport=window.visualViewport;
+  const fit=()=>{const root=viewportRoot.current;if(!root)return;const height=viewport?.height??window.innerHeight;const inset=viewport&&viewport.scale===1?Math.max(0,window.innerHeight-height-viewport.offsetTop):0;root.style.setProperty('--pnl-visible-height',height+'px');root.style.setProperty('--pnl-keyboard-inset',inset+'px')};
+  fit();viewport?.addEventListener('resize',fit);viewport?.addEventListener('scroll',fit);window.addEventListener('resize',fit);return()=>{viewport?.removeEventListener('resize',fit);viewport?.removeEventListener('scroll',fit);window.removeEventListener('resize',fit)};
+ },[]);
  const canEdit=tableView&&!editor.readonly;
  const submit=async(event:FormEvent<HTMLFormElement>)=>{event.preventDefault();const code=await editor.submit();if(code==='settings'){setSettingsOpen(true);requestAnimationFrame(()=>document.getElementById('pnl-settings')?.scrollIntoView?.({block:'center'}))}else if(code)setReveal(code)};
  const start=()=>{setEditing(true);setReveal(undefined)};
  const cancel=()=>{if(editor.reset()&&view==='report')setEditing(false)};
  const kpis=['net_revenue','gross_profit','contribution','net_profit'].flatMap(key=>{const total=data.totals.find(total=>total.key===key);return total?[{label:total.label,value:<PnlExplain data={data} total={total} stale={totalChanged(total,editor)}>{total.amount===null?'—':helpMoney(total.amount)}</PnlExplain>,note:totalChanged(total,editor)?'До правок':total.complete?'Подтверждено':'Не хватает данных'}]:[]});
- return <div className={styles.workspace}><EntityHeader title={titles[view]} description="Управленческий отчёт по начислению" period={<MonthControl month={data.month}/>} primary={canEdit&&!editing&&!empty?<Button type="button" onClick={start}>Редактировать</Button>:undefined} menu={<><Button type="button" variant="ghost" size="small" disabled={refreshing||editor.save.isPending} onClick={refresh}>Обновить данные</Button><Link className="fat-link" onClick={()=>{if(view==='manual')setSettingsOpen(true)}} href={'/finance/pnl/manual?month='+data.month+'#pnl-settings'}>Параметры учёта</Link></>}/>
+ return <div ref={viewportRoot} className={styles.workspace}><EntityHeader title={titles[view]} description="Управленческий отчёт по начислению" period={<MonthControl month={data.month}/>} primary={canEdit&&!editing&&!empty?<Button type="button" onClick={start}>Редактировать</Button>:undefined} menu={<><Button type="button" variant="ghost" size="small" disabled={refreshing||editor.save.isPending} onClick={refresh}>Обновить данные</Button><Link className="fat-link" onClick={()=>{if(view==='manual')setSettingsOpen(true)}} href={'/finance/pnl/manual?month='+data.month+'#pnl-settings'}>Параметры учёта</Link></>}/>
  <div className={styles.metadata}><Badge tone={data.status==='closed'?'success':'info'}>{data.status==='closed'?'Месяц закрыт':'Черновик'}</Badge><span>{data.since} — {data.until}</span><span>Версия {data.version} · данные на {data.as_of}</span>{refreshing&&<span role="status">Обновление…</span>}</div>
  {loadError&&<ErrorState error={loadError} retry={refresh}/>}
  {view==='report'&&!empty&&<KpiRow items={kpis}/>}

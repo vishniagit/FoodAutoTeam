@@ -61,3 +61,9 @@ test('a failed source refresh leaves inline edits available for recovery',async(
  await page.getByLabel('Меню страницы',{exact:true}).click();await page.getByRole('button',{name:'Обновить данные',exact:true}).click();await expect(page.getByText('Источники временно недоступны',{exact:true})).toBeVisible({timeout:15000});await expect(page.getByLabel('Начисленные налоги месяца — ручная сумма, ₽ за месяц',{exact:true})).toHaveValue('456.78');
  await page.unroute(pattern);await page.getByRole('button',{name:'Повторить',exact:true}).click();await expect(page.getByText('Источники временно недоступны',{exact:true})).toHaveCount(0);await expect(page.getByLabel('Начисленные налоги месяца — ручная сумма, ₽ за месяц',{exact:true})).toHaveValue('456.78');await overflow(page);
 });
+
+ test('mobile visual viewport keeps saving above the screen keyboard',async({page},info)=>{
+  test.skip(info.project.name!=='mobile','Screen keyboard is a mobile scenario');await login(page,'/finance/pnl/manual?month=2026-01');await page.getByRole('combobox',{name:'Статус статей',exact:true}).selectOption('all');
+  await page.evaluate(()=>{const viewport=window.visualViewport;Object.defineProperty(viewport,'height',{configurable:true,value:440});viewport.dispatchEvent(new Event('resize'))});
+  const save=page.getByRole('region',{name:'Сохранение P&L'});await expect(save).toBeVisible();const box=await save.boundingBox();expect(box.y+box.height).toBeLessThanOrEqual(440);await overflow(page);
+ });
