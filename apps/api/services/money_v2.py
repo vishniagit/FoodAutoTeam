@@ -33,7 +33,7 @@ OZON_TYPES = {
     'compensation': {8, 10, 25, 81, 104},
 }
 OZON_GROUP = {type_id: group for group, ids in OZON_TYPES.items() for type_id in ids}
-PROVIDERS = {'wb': 'Wildberries', 'ozon': 'Ozon'}
+PROVIDERS = {'wb': 'Wildberries', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет'}
 
 
 def per_session(function=None, *, scope=None):
@@ -284,7 +284,29 @@ def finance(db, user, since, until, *, include_daily=False):
         # WB switches to its finance report only when it covers the whole
         # period; a partly loaded report would understate the withholdings.
         wb_report = account.provider == 'wb' and complete(db, tenant, account.id, 'finance', since, until)
-        if account.provider == 'ozon' or wb_report:
+        if account.provider == 'ym':
+            kind, source = 'sales', 'отчёт реализации Яндекс Маркета; услуги загружены отдельно'
+            unknown = list(GROUPS)
+            unknown.remove('wb_estimate')
+            for day, external, category, value, quantity in db.execute(select(Fact.day, Fact.external_sku, Fact.category, Fact.amount, Fact.quantity).where(
+                    Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'sales', Fact.day >= since, Fact.day <= until)):
+                item = product(account, external)
+                item['units'] += (quantity or 0)*factor(account, external)
+                item['revenue'] += value or ZERO
+                item['fees_complete'] = False
+                revenue += value or ZERO
+                record(day, account, external, revenue=value or ZERO, units=(quantity or 0)*factor(account, external))
+            for day, external, category, value in db.execute(select(Fact.day, Fact.external_sku, Fact.category, Fact.amount).where(
+                    Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'finance', Fact.day >= since, Fact.day <= until)):
+                group = category if category in GROUPS else 'other'
+                lines[group] += value or ZERO
+                product(account, external)['fees'] += value or ZERO
+            if complete(db, tenant, account.id, 'finance', since, until):
+                unknown = ['other'] if db.scalar(select(Fact.id).where(Fact.tenant_id == tenant, Fact.account_id == account.id,
+                    Fact.kind == 'finance', Fact.category == 'unclassified', Fact.day >= since, Fact.day <= until).limit(1)) else []
+            # The service report is available for inspection. It is not the
+            # complete settlement ledger: never infer payout or profit from it.
+        elif account.provider == 'ozon' or wb_report:
             kind, source = 'finance', 'начисления по операциям' if account.provider == 'ozon' else 'финансовый отчёт WB'
             operations = ozon_operations if account.provider == 'ozon' else wb_operations
             for day, raw in db.execute(select(Fact.day, Fact.raw).where(Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'finance', Fact.day >= since, Fact.day <= until)):
@@ -324,7 +346,7 @@ def finance(db, user, since, until, *, include_daily=False):
                     record(day, account, external, payout=-spend)
         ok = complete(db, tenant, account.id, kind, since, until)
         providers.append({'provider': account.provider, 'label': account.label, 'name': PROVIDERS.get(account.provider, account.provider),
-                          'source': source, 'complete': ok, 'estimate': kind == 'sales', 'units': provider_units[account.id], 'revenue': str(revenue), 'payout': str(payout), 'fees': str(payout-revenue),
+                          'source': source, 'complete': ok, 'estimate': kind == 'sales', 'payout_known': account.provider != 'ym', 'units': provider_units[account.id], 'revenue': str(revenue), 'payout': str(payout), 'fees': str(payout-revenue) if account.provider != 'ym' else str(sum(lines.values(), ZERO)),
                           'lines': [{'key': k, 'label': GROUPS[k], 'amount': str(lines[k])} for k in GROUPS if lines.get(k)],
                           'unknown': [{'key': k, 'label': GROUPS[k]} for k in unknown]})
 
@@ -352,7 +374,8 @@ def finance(db, user, since, until, *, include_daily=False):
         else:
             item['cogs'] = None
             if item['revenue'] != 0 or units: cost_missing.append(sku.id if sku else item['code'] or 'unmapped')
-        item['profit'] = item['payout'] if item.get('shared') else item['payout']-item['cogs'] if item['cogs'] is not None else None
+        item['payout_known'] = 'ym' not in item['providers']
+        item['profit'] = (item['payout'] if item.get('shared') else item['payout']-item['cogs'] if item['cogs'] is not None else None) if item['payout_known'] else None
         item['margin'] = str((item['profit']*100/item['revenue']).quantize(Decimal('.1'))) if item['profit'] is not None and item['revenue'] > 0 else None
         for k in ('revenue', 'fees', 'payout', 'cogs', 'profit'):
             item[k] = str(item[k]) if item[k] is not None else None
@@ -375,6 +398,9 @@ def finance(db, user, since, until, *, include_daily=False):
             gaps.append({'key': 'access:wb', 'title': f'Wildberries: финансовый отчёт загружен по {through:%d.%m.%Y}',
                          'description': f'WB присылает отчёт с задержкой, поэтому за период по {until:%d.%m.%Y} он неполный. Пока по WB учтены совокупные удержания из продаж'+(' и реклама' if 'реклам' in p['source'] else '')+'; отдельная разбивка: '+', '.join(u['label'].lower() for u in p['unknown'])+' не загружена. Чтобы увидеть полный расчёт, выберите период до {through:%d.%m.%Y}.',
                          'href': f'/finance?period=custom&from={since.isoformat()}&to={through.isoformat()}', 'action': f'Показать по {through:%d.%m}'})
+        elif p['provider'] == 'ym':
+            gaps.append({'key': 'access:ym', 'title': 'Яндекс Маркет: выплаты и прибыль требуют сверки',
+                         'description': 'Выручка берётся из отчёта реализации. Отчёт услуг сохранён отдельно и не подтверждает банковские выплаты. Сумма к выплате и прибыль по Яндексу не рассчитаны.', 'href': '/tools/marketplace-sources'})
         elif p['unknown']:
             loading = p['provider'] == 'wb' and any(a.provider == 'wb' and db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.account_id == a.id, Job.kind == 'finance', Job.status != 'failed').limit(1)) for a in accounts.values())
             gaps.append({'key': 'access:'+p['provider'], 'title': f'{p["name"]}: '+('финансовый отчёт за период ещё загружается' if loading else 'нет финансового отчёта'),
@@ -390,7 +416,7 @@ def finance(db, user, since, until, *, include_daily=False):
     from .cash_ledger import accrual_totals
     expenses = accrual_totals(db, tenant, since, until)
     opex_count, opex_amount = expenses['count'], Decimal(expenses['opex'])
-    profit = payout-cogs if not cost_missing and not return_basis else None
+    profit = payout-cogs if not cost_missing and not return_basis and all(p.get('payout_known', True) for p in providers) else None
     marketplace_ads = -sum((Decimal(line['amount']) for p in providers for line in p['lines'] if line['key'] == 'ads'), ZERO)
     ads_adjustment = marketplace_ads if expenses['ads_source'] == 'bank' else ZERO
     adjusted_profit = profit+ads_adjustment if profit is not None else None
@@ -410,7 +436,8 @@ def finance(db, user, since, until, *, include_daily=False):
             'revenue_basis': {'key': 'marketplace_accruals_net_returns', 'label': 'Выручка по начислениям',
                               'description': 'Продажи минус возвраты по дате финансовой операции площадки. Без полного отчёта WB используется оценка из продаж; источник указан у каждой площадки.',
                               'timezone': 'Europe/Moscow'},
-            'total': {'revenue': str(revenue), 'fees': str(payout-revenue), 'payout': str(payout), 'cogs': str(cogs),
+            'total': {'revenue': str(revenue), 'fees': str(sum((Decimal(p['fees']) for p in providers), ZERO)), 'payout': str(payout), 'cogs': str(cogs),
+                      'payout_known': all(p.get('payout_known', True) for p in providers),
                       'cost_coverage': str(coverage_share) if coverage_share is not None else None,
                       'cost_missing_revenue_share': str(((revenue_total-covered_revenue)*100/revenue_total).quantize(Decimal('.1'))) if revenue_total > 0 else None,
                       'profit': str(profit) if profit is not None else None,

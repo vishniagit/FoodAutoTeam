@@ -57,7 +57,7 @@ def snapshot(db, user, since, until):
                       'share':ratio(p['amount']*100,p['revenue']), 'per_unit':ratio(p['amount'],Decimal(p['units']))} for p in by_provider.values()]
         # A missing report must not silently certify a zero commission.
         complete = bool(providers) and all(p['complete'] for p in providers) and key != 'wb_estimate'
-        sources = sorted({'оценка WB' if p.get('estimate') else 'отчёт WB' if p['provider'] == 'wb' else 'отчёт Ozon' for p in finance['providers']})
+        sources = sorted({'отчёты Яндекс Маркета' if p['provider'] == 'ym' else 'оценка WB' if p.get('estimate') else 'отчёт WB' if p['provider'] == 'wb' else 'отчёт Ozon' for p in finance['providers']})
         add(key, 'marketplace', label, value, ', '.join(sources), complete,
             providers=providers, estimate=key == 'wb_estimate' and any(p['estimate'] for p in providers),
             href='/finance/wb' if key == 'wb_estimate' else None)

@@ -4,10 +4,11 @@ import {useEffect, useId, useRef, useState} from 'react';
 import {ArrowRight, BarChart3, CalendarDays, ChevronLeft, ChevronRight, Clock, Download, Info, Package, RefreshCw, RotateCcw, Search, ShoppingBag, TrendingUp} from 'lucide-react';
 import {api} from '../lib/api';
 import type {User} from '../lib/types';
+import {MARKETPLACE_NAMES,MARKETPLACE_PROVIDERS} from '../lib/marketplaces';
 import styles from './MarketplaceSalesReport.module.css';
 import {ContextHelp,HelpHeading} from '../ui/ContextHelp';
 
-type Provider = 'wb' | 'ozon';
+type Provider = 'wb' | 'ozon' | 'ym';
 type Totals = {sales_quantity:number; returns_quantity:number; sales_amount:string; returns_amount:string; net_quantity:number; net_amount:string};
 type Product = Totals & {sku:string; article:string; name:string; name_source?:string};
 type Day = Totals & {day:string};
@@ -15,8 +16,8 @@ type Report = {provider:Provider; since:string; until:string; updated_at:string;
 type Source = {provider:Provider; configured:boolean; report:Report|null; next_retry_at:string|null};
 type Sources = {since:string; until:string; sources:Source[]};
 type Job = {id:string; since:string; until:string; status:string; progress:string; next_attempt_at?:string; waiting?:boolean; pages?:number; results:Partial<Record<Provider,{ok:boolean; error?:string}>>};
-const providers:Provider[] = ['wb','ozon'];
-const names = {wb:'Wildberries', ozon:'Ozon'};
+const providers:Provider[] = MARKETPLACE_PROVIDERS;
+const names=MARKETPLACE_NAMES;
 const rub = (value:string|number) => new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}).format(Number(value));
 const number = (value:number) => new Intl.NumberFormat('ru-RU').format(value);
 const todayAt = (instant:number) => new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(instant);
@@ -27,7 +28,7 @@ const message = (error:unknown) => error instanceof Error ? error.message : 'Н�
 const validPeriod = (since:string,until:string,today:string) => !!since&&!!until&&since<=until&&until<=today&&(Date.parse(until)-Date.parse(since))/86400000<31;
 
 function Brand({provider,small=false}:{provider:Provider;small?:boolean}) {
-  return <span className={`${styles.brand} ${small?styles.brandSmall:''}`} data-brand={provider} aria-hidden="true">{provider==='wb'?'WB':'O'}</span>;
+  return <span className={`${styles.brand} ${small?styles.brandSmall:''}`} data-brand={provider} aria-hidden="true">{provider==='wb'?'WB':provider==='ym'?'ЯМ':'O'}</span>;
 }
 
 export function MarketplaceSalesReport({user,initialPeriod,onPeriod}:{user:User;initialPeriod?:{since:string;until:string};onPeriod?:(since:string,until:string)=>void}) {
@@ -125,7 +126,7 @@ export function MarketplaceSalesReport({user,initialPeriod,onPeriod}:{user:User;
     {providers.map(item=><section key={item} hidden={provider!==item} id={'report-panel-'+item} role="tabpanel" aria-labelledby={'report-tab-'+item} data-help-anchor>
       {provider===item&&<>
         <div className={styles.sourceNote}><span className={styles.realBadge}><i/>Реальные данные {names[item]}</span><span>{report?'Сохранённый отчёт · '+periodText(report.since,report.until):'Данные за период ещё не загружены'}</span></div><div className={styles.sheetHeading}>
-          <div className={styles.sheetTitle}><Brand provider={item} small/><div><h2>{names[item]}</h2><p>{item==='wb'?'По дате продажи и возврата':'По дате товарного начисления'} · До комиссий и удержаний</p></div></div>
+          <div className={styles.sheetTitle}><Brand provider={item} small/><div><h2>{names[item]}</h2><p>{item==='wb'?'По дате продажи и возврата':item==='ym'?'По отчёту реализации':'По дате товарного начисления'} · До комиссий и удержаний</p></div></div>
           <div className={styles.actions}>
             {canSync&&<button type="button" className={`fat-button fat-button-secondary ${styles.outlineButton}`} disabled={running||loading||!valid||!source?.configured||cooldown} onClick={()=>void sync(item)}><RefreshCw size={15}/>Обновить {names[item]}</button>}
             {report&&<a className={`fat-button fat-button-primary ${styles.solidButton}`} href={'/api/marketplace-reports/csv?'+new URLSearchParams({since,until,provider:item})}><Download size={16}/>Скачать CSV</a>}

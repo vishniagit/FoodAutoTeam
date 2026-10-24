@@ -17,7 +17,7 @@ SHORT_DAYS = 21
 STATUS = {'stopped': 'Перестал продаваться', 'down': 'Падает', 'up': 'Растёт', 'new': 'Новый', 'steady': 'Ровно', 'few': 'Мало продаж'}
 ORDER = list(STATUS)
 ZERO = Decimal(0)
-NAMES = {'wb': 'WB', 'ozon': 'Ozon'}
+NAMES = {'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет'}
 
 
 def classify(before, after, recent):

@@ -5,6 +5,7 @@ import {useRouter,useSearchParams} from 'next/navigation';
 import {salesHref,salesRange} from '../../lib/salesContext';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
+import {MARKETPLACE_NAMES} from '../../lib/marketplaces';
 import {SearchInput} from '../../ui/SearchInput';
 import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,DateInput} from '../../ui';
 import {useSession} from '../workspace/AppShell';
@@ -13,11 +14,11 @@ import {HelpHeading} from '../../ui/ContextHelp';
 type Totals={sales_quantity:number;returns_quantity:number;sales_amount:string;returns_amount:string;net_quantity:number;net_amount:string};
 type Row=Totals&{sku:string;article:string;name:string;product_id?:string|null};
 type Report={provider:string;since:string;until:string;updated_at:string;notes:string;totals:Totals;operation_count:number;daily:(Totals&{day:string})[];products:Row[]};
-type Source={provider:'wb'|'ozon';configured:boolean;report:Report|null;next_retry_at:string|null};
+type Source={provider:'wb'|'ozon'|'ym';configured:boolean;error?:string|null;report:Report|null;next_retry_at:string|null};
 type Data={since:string;until:string;sources:Source[]};
 type Job={id:string;status:string;progress:string;results:Record<string,{ok:boolean;error?:string}>};
 type Sort='net_amount'|'sales_quantity'|'returns_quantity'|'returns_share'|'name';
-const NAMES:Record<string,string>={wb:'Wildberries',ozon:'Ozon'};
+const NAMES=MARKETPLACE_NAMES;
 const rub=(x:string|number)=>Math.round(Number(x)).toLocaleString('ru-RU')+' ₽';
 const iso=(d:Date)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const day=(x:string)=>new Date(x+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
@@ -41,11 +42,11 @@ const today=()=>iso(new Date());
 /** Sales from the marketplace reports: totals, days and products for a period, with CSV. */
 export function SalesReport(){const params=useSearchParams();return <ReportWorkspace key={[params.get('from'),params.get('to'),params.get('provider')].join(':')}/>;}
 function ReportWorkspace(){const user=useSession(),client=useQueryClient();const now=today();const ready=presets(now),params=useSearchParams(),router=useRouter(),asked=salesRange(params);const requestedProblem=asked?invalid(asked.since,asked.until,now):'';
- const [period,setPeriod]=useState<{since:string;until:string}|null>(()=>asked&&!requestedProblem?asked:null);const [draft,setDraft]=useState({since:'',until:''});const [channel,setChannel]=useState<'wb'|'ozon'>(()=>params.get('provider')==='ozon'?'ozon':'wb');const [q,setQ]=useState('');const [sort,setSort]=useState<Sort>('net_amount');const [job,setJob]=useState<Job|null>(null);const [more,setMore]=useState(false);
+ const [period,setPeriod]=useState<{since:string;until:string}|null>(()=>asked&&!requestedProblem?asked:null);const [draft,setDraft]=useState({since:'',until:''});const [channel,setChannel]=useState<'wb'|'ozon'|'ym'>(()=>params.get('provider')==='ym'?'ym':params.get('provider')==='ozon'?'ozon':'wb');const [q,setQ]=useState('');const [sort,setSort]=useState<Sort>('net_amount');const [job,setJob]=useState<Job|null>(null);const [more,setMore]=useState(false);
  const latest=useQuery({queryKey:['sales-report-latest'],queryFn:()=>api<Data|null>('/marketplace-reports/latest'),enabled:period===null});
  const active=period??(latest.data?{since:latest.data.since,until:latest.data.until}:latest.isSuccess?{since:ready[1].since,until:ready[1].until}:null);
  const query=useQuery({queryKey:['sales-report',active?.since,active?.until],queryFn:()=>api<Data>('/marketplace-reports?'+new URLSearchParams(active!)),enabled:!!active});
- const sync=useMutation({mutationFn:()=>api<Job>('/marketplace-reports/sync','POST',{...active,provider:'both'}),onSuccess:setJob});
+ const sync=useMutation({mutationFn:()=>api<Job>('/marketplace-reports/sync','POST',{...active,provider:'all'}),onSuccess:setJob});
  useEffect(()=>{if(!job||job.status!=='running'&&job.status!=='queued')return;const t=setTimeout(async()=>{try{const next=await api<Job>('/marketplace-reports/jobs/'+job.id);setJob(next);if(next.status!=='running'&&next.status!=='queued')void client.invalidateQueries({queryKey:['sales-report']});}catch{setJob(null);}},3000);return()=>clearTimeout(t);},[job,client]);
  const header=<EntityHeader title="Отчёт о продажах" description="Продажи и возвраты по отчётам площадок за выбранный период: итоги, дни и товары" action={<Link className="fat-button fat-button-secondary" href={salesHref('/sales','/sales/report',params)}>Сводка продаж</Link>}/>;
  if(latest.error&&!period)return <>{header}<ErrorState error={latest.error} retry={()=>void latest.refetch()}/></>;
@@ -71,11 +72,12 @@ function ReportWorkspace(){const user=useSession(),client=useQueryClient();const
   <ul className={styles.channels}>{d.sources.map(s=>{const r=s.report;return <li key={s.provider} data-on={s.provider===channel}>
    <button className={"fat-record-option "+(styles.pick)} onClick={()=>{setChannel(s.provider);router.replace('/sales/report?'+new URLSearchParams({from:d.since,to:d.until,provider:s.provider}),{scroll:false})}} aria-pressed={s.provider===channel}><span className={styles.name}>{NAMES[s.provider]}</span>
     {r?<><strong>{rub(r.totals.net_amount)}</strong><small>Продано {r.totals.sales_quantity} шт. на {rub(r.totals.sales_amount)} · возвраты {r.totals.returns_quantity} шт. на {rub(r.totals.returns_amount)}</small><small>Обновлено {when(r.updated_at)}</small></>
-     :<><strong className={styles.none}>Нет отчёта</strong><small>{s.configured?'За этот период отчёт ещё не загружали':'Ключ API площадки не подключён'}</small></>}</button></li>;})}</ul>
+     :<><strong className={styles.none}>Нет отчёта</strong><small>{s.error??(s.configured?'За этот период отчёт ещё не загружали':'Ключ API площадки не подключён')}</small></>}</button></li>;})}</ul>
   {canSync&&<div className={styles.sync}><Button variant="secondary" onClick={()=>sync.mutate()} disabled={!!running||sync.isPending}>{running?'Загружаем…':'Загрузить отчёты за период'}</Button>
    <small>Отчёты читаются из кабинетов площадок по API; ничего не отправляется. Площадка ограничивает частоту запросов, большие периоды загружаются в фоне.</small>
    {job&&<p className={styles.job} role="status">{running?job.progress:job.status==='done'?'Отчёты загружены.':Object.entries(job.results).map(([p,x])=>`${NAMES[p]??p}: ${x.ok?'загружено':x.error??'ошибка'}`).join(' · ')}</p>}
    {sync.error&&<ErrorState error={sync.error}/>}</div>}
+  {source?.error&&report&&<p className="fat-notice" role="status">{source.error}</p>}
   {source?.next_retry_at&&<p className="fat-muted">{NAMES[source.provider]} просит подождать до {when(source.next_retry_at)} — после этого загрузку можно повторить.</p>}
   {report?<>
    {report.daily.length>1&&<section data-ui="panel" className={styles.days} aria-label="По дням" data-help-anchor><HelpHeading as="h2" help={{id:'sales-sales-report.9a5f19d0'}}>По дням · {NAMES[source.provider]}</HelpHeading><ol tabIndex={0} aria-label={`Дневные продажи · ${NAMES[source.provider]}`}>{report.daily.map(x=>{const v=Number(x.net_amount);return <li key={x.day} title={`${day(x.day)}: ${rub(v)}`}>

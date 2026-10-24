@@ -39,16 +39,18 @@ def configured_tenant():
 
 
 def account_key(provider):
+    if provider == 'ym': return os.getenv('YANDEX_BUSINESS_ID', '').strip() or 'unconfigured'
     return os.getenv(provider.upper()+'_ACCOUNT_ID', '').strip() or (os.getenv('OZON_CLIENT_ID', '').strip() if provider == 'ozon' else 'primary') or 'primary'
 
 
 def ensure_accounts(db, tenant):
     accounts = []
-    for provider in legacy.PROVIDERS:
+    for provider in legacy.OPERATING_PROVIDERS:
+        if provider == 'ym' and not configured('ym'): continue
         key = account_key(provider)
         account = db.scalar(select(Account).where(Account.tenant_id == tenant, Account.provider == provider, Account.account_key == key))
         if not account:
-            account = Account(tenant_id=tenant, provider=provider, account_key=key, label=provider.upper()+' · основной кабинет', secret_ref='env:'+provider)
+            account = Account(tenant_id=tenant, provider=provider, account_key=key, label=('Яндекс Маркет · FBS и FBY' if provider == 'ym' else provider.upper()+' · основной кабинет'), secret_ref='env:'+provider)
             db.add(account); db.flush()
         accounts.append(account)
         for kind, minutes in KINDS.items():
@@ -85,6 +87,7 @@ def schedule(db):
             or_(Stream.next_run_at.is_(None), Stream.next_run_at <= now())).with_for_update()):
         account = accounts.get(stream.account_id)
         if not account or not configured(account.provider): continue
+        if (account.provider, stream.kind) not in CONTRACTS: continue
         end = legacy.today()
         # Initial history is split into <=31-day jobs by moving backwards after
         # each successful window. Subsequent runs recheck the recent 31 days.
@@ -148,16 +151,24 @@ def promote_scheduled_history(db):
         db.flush()
 
 
-def claim_job(engine):
+def claim_job(engine, *, account_id=None):
     with Session(engine) as db:
         promote_scheduled_history(db); schedule(db); db.commit()
         current = now()
         query = select(Job).where(Job.status.in_(ACTIVE), Job.next_attempt_at <= current,
-            or_(Job.lease_until.is_(None), Job.lease_until <= current)).order_by(Job.next_attempt_at, Job.created_at).limit(20)
+            or_(Job.lease_until.is_(None), Job.lease_until <= current))
+        if account_id is not None: query = query.where(Job.account_id == account_id)
+        query = query.order_by(Job.next_attempt_at, Job.created_at).limit(20)
         for job in db.scalars(query):
             account = db.scalar(select(Account).where(Account.id == job.account_id, Account.tenant_id == job.tenant_id))
             if not account or job.tenant_id != configured_tenant() or account.account_key != account_key(account.provider): continue
             if not configured(account.provider) or (account.provider, job.kind) not in CONTRACTS: continue
+            if account.provider == 'ym' and job.kind in ('sales', 'finance'):
+                # A basic Market account permits one report generation at a
+                # time. Keep an existing report ahead of a new report job.
+                peers = db.scalars(select(Job).where(Job.tenant_id == job.tenant_id, Job.account_id == account.id,
+                    Job.id != job.id, Job.status.in_(ACTIVE), Job.kind.in_(('sales', 'finance')))).all()
+                if any(peer.checkpoint.get('report_id') for peer in peers) and not job.checkpoint.get('report_id'): continue
             if account.provider == 'ozon' and job.kind == 'stocks' and not job.checkpoint.get('skus'):
                 catalog = db.scalar(select(Job).where(Job.tenant_id == job.tenant_id, Job.account_id == account.id, Job.kind == 'catalog', Job.status == 'done').limit(1))
                 skus = db.scalars(select(Offer.external_sku).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id).order_by(Offer.external_sku)).all()
@@ -253,7 +264,10 @@ def finish_capture(db, job, account):
     for payload in db.scalars(select(Page.payload).where(Page.tenant_id == job.tenant_id, Page.job_id == job.id).order_by(Page.number)):
         rows.extend(payload)
         if len(rows) > 1_000_000: raise ResponseError('report_size_limit')
-    if job.kind == 'orders':
+    if account.provider == 'ym':
+        from .yandex_market import capture
+        capture(db, job, account, rows)
+    elif job.kind == 'orders':
         from .marketplace_orders import capture
         capture(db, job, account, rows)
     elif job.kind == 'sales':
@@ -362,7 +376,11 @@ def finish_capture(db, job, account):
             if indicator['risk'] != 'depleted':
                 resolve_task(db, job.tenant_id, 'marketplace_stockout', ref)
     stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
-    stream.last_success_at, stream.error, stream.error_since = now(), None, None
+    if job.result.get('coverage_scope') == 'partial':
+        if job.result.get('available_reports'): stream.last_success_at = now()
+        stream.error = 'Часть отчётов реализации Яндекс Маркета недоступна (NO_DATA). Показана только полученная часть; период не подтверждён полностью.'
+        stream.error_since = stream.error_since or now()
+    else: stream.last_success_at, stream.error, stream.error_since = now(), None, None
     if stream.enabled and job.kind in ('sales', 'finance', 'orders'):
         done = db.scalars(select(Job).where(Job.tenant_id == job.tenant_id, Job.stream_id == job.stream_id, Job.status == 'done')).all()
         end = legacy.today()
@@ -593,6 +611,13 @@ async def process_one(engine, lease):
             delay = 86400 if isinstance(error, ConnectorError) and error.status in (401,403,404) else getattr(error, 'retry_after', min(3600, 30*2**min(job.attempts, 7)))
             job.error = legacy.error_message(error) if not isinstance(error, ResponseError) else f'Ответ источника не прошёл проверку ({error.code}). Прежние данные сохранены.'
             if isinstance(error, CapabilityError): job.error = error.message
+            yandex_errors = {
+                'yandex_report_no_data': 'Яндекс Маркет не предоставил данные отчёта за этот период (NO_DATA). Проверьте месяц реализации и готовность отчёта в кабинете. Прежние данные сохранены.',
+                'yandex_business_id_missing': 'Укажите YANDEX_BUSINESS_ID из списка магазинов Яндекс Маркета.',
+                'yandex_campaign_api_unavailable': 'Яндекс Маркет отключил доступ API к одному из выбранных магазинов.',
+                'yandex_report_generation_failed': 'Яндекс Маркет не сформировал отчёт. Проверьте период и доступность отчёта в кабинете.',
+            }
+            if isinstance(error, ConnectorError) and error.code in yandex_errors: job.error = yandex_errors[error.code]
             job.result = {**(job.result or {}), 'failure_kind': 'rate_limit' if isinstance(error, RateLimitError) else 'capability' if isinstance(error, CapabilityError) else 'terminal' if terminal else 'transient'}
             job.next_attempt_at = now()+timedelta(seconds=delay)
             job.lease_token = job.lease_until = None
@@ -638,7 +663,9 @@ def tick(engine):
 
 def coverage(jobs, since, until, *, allow_report_only=False):
     def complete(row):
-        scoped = (getattr(row, 'result', None) or {}).get('coverage_scope') == 'report_only'
+        scope = (getattr(row, 'result', None) or {}).get('coverage_scope')
+        if scope == 'partial': return False
+        scoped = scope == 'report_only'
         if row.status == 'imported':
             return allow_report_only and scoped
         return row.status == 'done' and (allow_report_only or not scoped)
@@ -771,15 +798,20 @@ def profit_report(db, tenant, since, until, account_id=None):
 
 def read_reports(db, tenant, since, until):
     result = legacy.read_reports(tenant, since, until)
+    if configured('ym') or db.scalar(select(Account.id).where(Account.tenant_id == tenant, Account.provider == 'ym').limit(1)):
+        result['sources'].append({'provider': 'ym', 'configured': configured('ym'), 'report': None, 'next_retry_at': None})
     from ..workspace_models import ImportBatch
     for source in result['sources']:
         account = db.scalar(select(Account).where(Account.tenant_id == tenant, Account.provider == source['provider'], Account.account_key == account_key(source['provider'])))
         if not account: continue
         stream = db.scalar(select(Stream).where(Stream.tenant_id == tenant, Stream.account_id == account.id, Stream.kind == 'sales'))
+        if source['provider'] == 'ym': source['error'] = stream.error if stream else None
         deadlines = [instant(value) for value in (account.next_request_at, stream.next_request_at if stream else None) if value]
         source['next_retry_at'] = max(deadlines).isoformat() if deadlines and max(deadlines)>now() else None
         jobs = db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id == account.id, Job.kind == 'sales', Job.status == 'done', Job.since <= until, Job.until >= since)).all()
-        if not coverage(jobs, since, until):
+        complete = coverage(jobs, since, until)
+        partial = source['provider'] == 'ym' and any(job.result.get('available_reports', 0) > 0 for job in jobs)
+        if not complete and not partial:
             saved = db.scalar(select(ImportBatch).where(ImportBatch.tenant_id == tenant, ImportBatch.stream == 'marketplace-history:'+account.id, ImportBatch.source_key == str(since)+':'+str(until)))
             if saved: source['report'] = saved.payload
             continue
@@ -794,6 +826,7 @@ def read_reports(db, tenant, since, until):
                 'name': offer.name if offer else '', 'article': offer.article if offer else ''})
             legacy.add(bucket, record)
         source['report'] = {'provider': source['provider'], 'since': str(since), 'until': str(until),
+            'complete': complete,
             'updated_at': max(instant(job.updated_at) for job in jobs).isoformat(), 'notes': legacy.NOTES[source['provider']],
             'totals': legacy.serialize(totals), 'operation_count': len(facts),
             'daily': [{'day': day, **legacy.serialize(values)} for day, values in sorted(daily.items())],
@@ -808,7 +841,7 @@ def latest_period(db, tenant):
 
 def grouped_job(db, tenant, identity):
     ids = identity.split('~')
-    if len(ids)>2: return None
+    if not 1 <= len(ids) <= len(legacy.OPERATING_PROVIDERS) or len(set(ids)) != len(ids): return None
     jobs = db.scalars(select(Job).where(Job.id.in_(ids), Job.tenant_id == tenant, Job.kind == 'sales')).all()
     if len(jobs)!=len(ids): return None
     accounts = {row.id: row.provider for row in db.scalars(select(Account).where(Account.tenant_id == tenant))}
@@ -822,6 +855,7 @@ def grouped_job(db, tenant, identity):
         result['progress'] = ' · '.join(accounts[job.account_id].upper()+': '+public_job(job)['progress'] for job in active)
     else:
         success = sum(job.status == 'done' for job in jobs)
-        result['status'] = 'done' if success==len(jobs) else 'partial' if success else 'failed'
+        partial = any((job.result or {}).get('coverage_scope') == 'partial' for job in jobs)
+        result['status'] = 'done' if success==len(jobs) and not partial else 'partial' if success else 'failed'
     result['results'] = {accounts[job.account_id]: {'ok': job.status=='done', **({'error': job.error} if job.error else {})} for job in jobs if job.status not in ACTIVE}
     return result

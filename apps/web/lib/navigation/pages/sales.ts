@@ -2,6 +2,12 @@ import type {PageDefinition} from '../model';
 
 export const salesPages:PageDefinition[]=[
   {
+    href:'/sales/yandex', label:'Яндекс Маркет', permission:'marketplace_reports.read', order:45.5,
+    workspace:'sales', group:'overview', menuOrder:2,
+    guide:{purpose:'Данные магазинов FBS/FBY: каталог, заказы, цены, запасы и проверка полноты отчётов.',steps:['Проверьте время загрузки и период','Сверьте FBS и FBY, резервы и отсутствующие цены','Откройте исходные отчёты и сопоставление товаров']},
+    knowledge:{code:'guide-sales',section:'analytics'}
+  },
+  {
     "href": "/sales",
     "label": "Продажи",
     "permission": "marketplace_reports.read",
@@ -299,7 +305,7 @@ export const salesPages:PageDefinition[]=[
     "group": "analytics",
     "menuOrder": 0,
     "guide": {
-      "purpose": "Продажи и возвраты WB/Ozon за период до 31 дня. Это выручка, не прибыль или банковское поступление.",
+      "purpose": "Продажи и возвраты WB, Ozon и Яндекс Маркета за период до 31 дня. Это выручка, не прибыль или банковское поступление.",
       "steps": [
         "Выберите даты и площадку; они сохраняются в адресе",
         "Сверьте итоги с днями и товарами, скачайте CSV",

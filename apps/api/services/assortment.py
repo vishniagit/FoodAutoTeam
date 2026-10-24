@@ -47,7 +47,7 @@ def import_assortment(db, tenant, *, actor_id='system:assortment', archive_demo=
     for account_id,payload in db.execute(select(Job.account_id,Page.payload).join(Job,(Job.id == Page.job_id)&(Job.tenant_id == Page.tenant_id)).where(Page.tenant_id == tenant,Job.kind == 'catalog').order_by(Page.created_at)):
         for raw in payload:
             if content_row(raw): continue  # Ozon card content, not a listing row
-            identities = {str(raw.get('nmID') or raw.get('sku') or '')}
+            identities = {str(raw.get('nmID') or raw.get('sku') or (raw.get('offer') or {}).get('offerId') or '')}
             identities.update(str(source.get('sku')) for source in raw.get('sources',[]) if source.get('sku'))
             for external in identities:
                 source_cards[(account_id,external)] = raw
@@ -98,7 +98,7 @@ def import_assortment(db, tenant, *, actor_id='system:assortment', archive_demo=
             # carries their past sales but is not in work.
             archived = all(source_cards.get((o.account_id,o.external_sku),{}).get('is_archived') for o in group)
             sku = SKU(tenant_id=tenant,code=code,name=name,category=str(raw.get('subjectName') or 'Без категории')[:100],brand=str(raw.get('brand') or '')[:120],ean=ean,
-                      stock=0,price=Decimal(0),cost=Decimal(0),channels=sorted({{'wb':'WB','ozon':'Ozon'}.get(accounts[o.account_id].provider,accounts[o.account_id].provider) for o in group}),status='archived' if archived else 'active')
+                      stock=0,price=Decimal(0),cost=Decimal(0),channels=sorted({{'wb':'WB','ozon':'Ozon','ym':'Яндекс Маркет'}.get(accounts[o.account_id].provider,accounts[o.account_id].provider) for o in group}),status='archived' if archived else 'active')
             db.add(sku); db.flush()
             from ..workspace_v2_models import WorkspaceProductDetail
             db.add(WorkspaceProductDetail(tenant_id=tenant,sku_id=sku.id,is_bundle=bundle,photo_url=photo))

@@ -21128,7 +21128,8 @@
             "schema": {
               "enum": [
                 "wb",
-                "ozon"
+                "ozon",
+                "ym"
               ],
               "type": "string",
               "title": "Provider"
@@ -33158,6 +33159,44 @@
           }
         }
       }
+    },
+    "/marketplace-work/yandex/check": {
+      "post": {
+        "tags": [
+          "marketplace operations"
+        ],
+        "summary": "Yandex Check",
+        "operationId": "yandex_check_marketplace_work_yandex_check_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketplace-work/yandex/overview": {
+      "get": {
+        "tags": [
+          "marketplace operations"
+        ],
+        "summary": "Yandex Overview",
+        "operationId": "yandex_overview_marketplace_work_yandex_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -43463,7 +43502,9 @@
             "enum": [
               "wb",
               "ozon",
-              "both"
+              "ym",
+              "both",
+              "all"
             ],
             "title": "Provider",
             "default": "both"

@@ -17,11 +17,13 @@ from ..connectors.http import ConnectorError, RateLimitError, ResponseError
 from ..connectors.marketplace_sales import configured, sales_pages, product_names
 
 PROVIDERS = ('wb', 'ozon')
+OPERATING_PROVIDERS = (*PROVIDERS, 'ym')
 JOBS = {}
 JOB_LOCK = Lock()
 NOTES = {
     'wb': 'WB: дата продажи/возврата, время Москвы. Сумма — priceWithDisc, цена со скидкой продавца до удержаний WB. Данные могут уточняться площадкой; история API ограничена 90 днями.',
     'ozon': 'Ozon: дата начисления из API, цена продавца seller_price × количество. Учтены только товарные начисления с ценой продажи; доставка, комиссии и прочие услуги исключены. Возвраты — отрицательные товарные начисления. Это не дата заказа и не сумма выплаты.',
+    'ym': 'Яндекс Маркет: месячный отчёт по реализации. Продажи — по дате доставки, возвраты — по дате приёма возврата складом/СЦ. Суммы с НДС и скидками из отчёта, до удержаний. Заказы, невыкупы и банковские платежи не считаются продажами.',
 }
 
 
@@ -37,6 +39,8 @@ def valid_period(since, until):
 
 
 def account_id(provider):
+    if provider == 'ym':
+        return hashlib.sha256(os.getenv('YANDEX_BUSINESS_ID', '').encode()).hexdigest()
     names = ('WB_API_TOKEN',) if provider == 'wb' else ('OZON_CLIENT_ID', 'OZON_API_KEY')
     value = '\0'.join(os.getenv(name, '') for name in names)
     return hashlib.sha256(value.encode()).hexdigest()

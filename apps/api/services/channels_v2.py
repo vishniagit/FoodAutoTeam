@@ -30,7 +30,7 @@ WEEKS = 4
 MIN_UNITS = 8
 RATIO = 2
 DEARER = 10
-NAMES = {'wb': 'WB', 'ozon': 'Ozon'}
+NAMES = {'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет'}
 STATUS = {'no_card': 'Нет карточки', 'no_stock': 'Нет запаса', 'weaker': 'Продаётся хуже', 'even': 'Ровно', 'few': 'Мало продаж'}
 ORDER = list(STATUS)
 ZERO = Decimal(0)
@@ -48,6 +48,12 @@ def report(db, user):
     offers, skus, photos = catalog(db, tenant)
     accounts = {a.id: a.provider for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
     providers = sorted(set(accounts.values()), key=lambda p: list(NAMES).index(p) if p in NAMES else 9)
+    from .sales_coverage import SalesCoverage
+    coverage = SalesCoverage(db, tenant, start, last)
+    # A pending Market realization report must not become a zero-sales loser
+    # in a comparison against already loaded WB/Ozon history.
+    unavailable = ['ym'] if 'ym' in providers and not coverage.complete('ym', start, last) else []
+    providers = [provider for provider in providers if provider not in unavailable]
     cards = {}
     for (account_id, _), o in offers.items():
         if o.sku_id in skus and account_id in accounts: cards.setdefault(o.sku_id, set()).add(accounts[account_id])
@@ -65,7 +71,8 @@ def report(db, user):
                              'buyer_price': unit_price(buyer, units), 'stock': st['available'] if st else None,
                              'out': st is None or st['status'] in ('out', 'idle')})
         if len(channels) < 2 or not any(c['units'] for c in channels): continue
-        lead, lag = sorted(channels, key=lambda c: (-c['units'], providers.index(c['provider'])))[:2]
+        ranked = sorted(channels, key=lambda c: (-c['units'], providers.index(c['provider'])))
+        lead, lag = ranked[0], ranked[-1]
         if lead['units'] < MIN_UNITS: key = 'few'
         elif not lag['card']: key = 'no_card'
         elif lag['out'] and lag['units']*RATIO <= lead['units']: key = 'no_stock'
@@ -86,5 +93,6 @@ def report(db, user):
     items.sort(key=lambda i: (ORDER.index(i['status']), -Decimal(i['gap_revenue']), i['name']))
     return {'connected': len(providers) > 1, 'since': str(start), 'until': str(last), 'weeks': WEEKS, 'min_units': MIN_UNITS, 'ratio': RATIO, 'dearer': DEARER,
             'providers': [{'key': p, 'name': NAMES.get(p, p)} for p in providers],
+            'unavailable_providers': [{'key': p, 'name': NAMES[p], 'limitation': 'Реализация не покрывает весь период сравнения.'} for p in unavailable],
             'statuses': [{'key': k, 'name': v, 'count': totals[k]} for k, v in STATUS.items()],
             'gap_revenue': str(sum((Decimal(i['gap_revenue']) for i in items), ZERO)), 'items': items}

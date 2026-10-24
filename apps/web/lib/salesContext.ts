@@ -4,5 +4,5 @@ export function salesRange(params:Params){const since=params.get('from'),until=p
 export function salesHref(target:string,path:string,params:Params){
  if(!['/sales','/sales/report'].includes(path)||!['/sales','/sales/report'].includes(target))return target;
  const range=salesRange(params);if(!range)return target;
- const query=new URLSearchParams({from:range.since,to:range.until});const period=params.get('period');if(period)query.set('period',period);const provider=params.get('provider');if(provider==='wb'||provider==='ozon')query.set('provider',provider);return target+'?'+query;
+ const query=new URLSearchParams({from:range.since,to:range.until});const period=params.get('period');if(period)query.set('period',period);const provider=params.get('provider');if(provider==='wb'||provider==='ozon'||provider==='ym')query.set('provider',provider);return target+'?'+query;
 }

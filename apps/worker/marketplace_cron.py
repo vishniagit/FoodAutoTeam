@@ -27,6 +27,7 @@ def enable_schedules(engine):
                 # A missing contract or seller capability never enables a schedule.
                 if (account.provider, stream.kind) not in CONTRACTS: continue
                 if account.provider == 'ozon' and stream.kind in FIRST_CAPTURE_REQUIRED and (not stream.last_success_at or stream.error): continue
+                if account.provider == 'ym' and stream.kind in ('sales', 'finance') and (not stream.last_success_at or stream.error): continue
                 # The owner pauses a stream (e.g. wb:finance until the key gets
                 # the Finance category); enabling must not switch it back on.
                 if f'{account.provider}:{stream.kind}' in paused: continue

@@ -100,14 +100,14 @@ class SafeHTTPClient:
 
     async def close(self): await self.client.aclose()
 
-    async def request(self, method: Method, payload=None):
+    async def request(self, method: Method, payload=None, *, params=None):
         if method.write: raise PermissionError('Live external writes are disabled')
         if '://' in method.path or method.path.startswith('//') or '?' in method.path: raise ValueError('Use a registered relative method path without secrets')
         for attempt in range(self.attempts):
             await self.limiter.acquire(self.account_key + ':' + method.group)
             started = time.monotonic()
             try:
-                response = await self.client.request(method.verb, method.path.lstrip('/'), json=payload if method.verb == 'POST' else None, params=payload if method.verb == 'GET' else None)
+                response = await self.client.request(method.verb, method.path.lstrip('/'), json=payload if method.verb == 'POST' else None, params=payload if method.verb == 'GET' else params)
                 status = response.status_code
             except httpx.TransportError:
                 await self.metadata_hook({'account': self.account_key, 'method': method.code, 'status': None, 'attempt': attempt + 1, 'duration_ms': round((time.monotonic() - started)*1000)})
@@ -121,11 +121,12 @@ class SafeHTTPClient:
             await self.metadata_hook({'account': self.account_key, 'method': method.code, 'status': status, 'attempt': attempt + 1, 'duration_ms': round((time.monotonic() - started)*1000), 'response_bytes': len(response.content)})
             if status in (401, 403): raise AuthError('authentication_or_scope_failed', status)
             if status == 404: raise NotFoundError('method_not_found_check_version', status)
-            if status == 429 or status >= 500:
+            limited = status == 429 or status == 420 and method.code.startswith('ym.')
+            if limited or status >= 500:
                 if attempt + 1 == self.attempts:
-                    error = RateLimitError if status == 429 else TransientError
+                    error = RateLimitError if limited else TransientError
                     failure = error('retry_limit_exceeded', status)
-                    if status == 429:
+                    if limited:
                         # Preserve the source's actual cooldown for consumers.
                         # retry_delay intentionally caps short transport sleeps;
                         # long report cooldowns must not be reduced to 60 s.
@@ -134,7 +135,7 @@ class SafeHTTPClient:
                             seconds = float(value)
                             failure.retry_after = max(1, min(86400, int(seconds)))
                         except (ValueError, TypeError, OverflowError):
-                            failure.retry_after = 60
+                            failure.retry_after = 120 if method.code.startswith('ym.') else 60
                     raise failure
                 await self.sleeper(retry_delay(response.headers, attempt))
                 continue

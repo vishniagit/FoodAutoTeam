@@ -18,7 +18,7 @@ type Head={id:string;name:string;code:string;photo_url:string|null};
 type Change=Head&{before:string;after:number;percent:number|null;channels:{provider:string;before:string;after:number}[];task_id?:string|null;causes?:string[]};
 type Stock=Head&{provider:string;available:number;daily:string;top_region:string|null;top_share:number|null;deficit_regions:string[];regions_with_stock:number;task_id:string|null};
 type Overview={period:{since:string;until:string}|null;config:{drop_percent:number;min_units:number};drops:Change[];growth:Change[];stockouts:Stock[];own_stock:Stock[];one_region:Stock[];missing_stock:string[]};
-const NAMES:Record<string,string>={wb:'WB',ozon:'Ozon'};
+const NAMES:Record<string,string>={wb:'WB',ozon:'Ozon',ym:'Яндекс Маркет'};
 const short=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 function Product({p,tab}:{p:Head&{provider?:string};tab:string}){return <><div className={styles.cardHead}>{p.photo_url?<Image className={styles.photo} src={p.photo_url} alt="" width={60} height={60} unoptimized/>:<span className={styles.icon}><Package size={23} aria-hidden="true"/></span>}{p.provider&&<Badge tone={p.provider}>{NAMES[p.provider]??p.provider}</Badge>}</div><Link className={`fat-entity-link ${styles.productLink}`} href={'/products/'+p.id+'/'+tab}>{p.name}<small>{p.code}</small></Link></>;}
 function TaskLink({id}:{id?:string|null}){return id?<Link className="fat-button fat-button-secondary" href={'/tasks/'+id}>Открыть задачу <ArrowUpRight size={16} aria-hidden="true"/></Link>:<small>Нет ссылки на задачу</small>;}

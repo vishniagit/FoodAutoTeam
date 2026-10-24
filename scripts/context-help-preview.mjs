@@ -12,7 +12,7 @@ cpSync(path.join(root,'apps/web/public'),path.join(bundle,'public'),{recursive:t
 cpSync(path.join(root,'apps/web',dist,'static'),path.join(bundle,dist,'static'),{recursive:true});
 const directory=mkdtempSync(path.join(tmpdir(),'context-help-preview-'));
 const env={...process.env,PYTHONPATH:root,DATABASE_URL:'sqlite:///'+path.join(directory,'fixture.db'),DEMO_MODE:'true',DEMO_EXTENDED_DATA:'false',WEB_ORIGIN:'http://127.0.0.1:3971',COOKIE_SECURE:'false',PORT:'3972',HOSTNAME:'127.0.0.1',REQUEST_LIMIT_LOGIN_REQUESTS:'600'};
-for(const key of Object.keys(env))if(key.startsWith('WB_')||key.startsWith('OZON_')||['OPENAI_API_KEY','YANDEX_DISCOVERY_API_KEY','MARKETPLACE_REPORTS_DATABASE_URL','DEMO_DATABASE_URL'].includes(key))delete env[key];
+for(const key of Object.keys(env))if(key.startsWith('WB_')||key.startsWith('OZON_')||key.startsWith('YANDEX_')||['OPENAI_API_KEY','YANDEX_DISCOVERY_API_KEY','MARKETPLACE_REPORTS_DATABASE_URL','DEMO_DATABASE_URL'].includes(key))delete env[key];
 const children=[];let stopped=false;
 const gateway=http.createServer((request,response)=>{const api=request.url.startsWith('/api/');const upstream=http.request({hostname:'127.0.0.1',port:api?8977:3972,path:api?request.url.slice(4):request.url,method:request.method,headers:request.headers},remote=>{response.writeHead(remote.statusCode,remote.headers);remote.pipe(response)});upstream.on('error',()=>{response.writeHead(502);response.end('Preview unavailable')});request.pipe(upstream)});
 function stop(){if(stopped)return;stopped=true;gateway.close();for(const child of children)if(child.exitCode===null)child.kill('SIGTERM')}

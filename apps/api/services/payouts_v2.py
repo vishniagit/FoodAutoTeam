@@ -42,6 +42,9 @@ def overview(db, user, days=90):
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
     periods = {}
     for account in accounts.values():
+        # Market's realization and service reports are not its settlement
+        # schedule. Never apply WB weeks/Ozon half-months to a third provider.
+        if account.provider not in ('wb', 'ozon'): continue
         # WB weeks come from the finance report where it is loaded and from
         # sales (forPay, before logistics, storage and fines) otherwise.
         sources = [('finance', Fact.raw[('total_amount', 'amount')].as_float())] if account.provider == 'ozon' else [('finance', wb_payout()), ('sales', Fact.raw['forPay'].as_float())]

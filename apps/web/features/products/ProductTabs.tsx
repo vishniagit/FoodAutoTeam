@@ -16,7 +16,7 @@ import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
 type Channel={units:number;returns:number;revenue?:string};
 type Week={since:string;until:string;channels:Record<string,Channel>};
 type Stock={providers:{provider:string;total:number;warehouses:{name:string;units:number}[];empty:number;updated_at:string|null}[];missing:string[]};
-const NAMES:Record<string,string>={wb:'Wildberries',ozon:'Ozon'};
+const NAMES:Record<string,string>={wb:'Wildberries',ozon:'Ozon',ym:'Яндекс Маркет'};
 const short=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 type Step={openCount:number;cartCount:number;orderCount:number;orderSum:number;buyoutCount:number;to_cart:number|null;to_order:number|null};
 export type Funnel={until:string;nm_ids:string[];rating:number|null;now:Step;before:Step};
@@ -56,7 +56,7 @@ export function ProductStock({id,data}:{id:string;data:Stock}){
  return <>
  <div className="fat-kpis">{data.providers.map(p=><article className="fat-kpi" key={p.provider}><span>{NAMES[p.provider]??p.provider}</span><strong>{number(p.total)} шт.</strong><small>на {p.warehouses.length} складах{p.empty?` · пусто на ${p.empty}`:''} · {timestamp(p.updated_at)}</small></article>)}
   {data.missing.map(p=><article className="fat-kpi" key={p}><span>{NAMES[p]??p}</span><strong>нет данных</strong><small><Link className="fat-link" href="/settings/integrations">нет доступа к остаткам</Link></small></article>)}</div>
- {data.providers.map(p=><section className="fat-panel fat-flush" key={p.provider} data-help-anchor><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'products-product-tabs.64cddf71'}}><Badge tone={p.provider}>{p.provider==='wb'?'WB':'Ozon'}</Badge> Склады с остатком</HelpHeading></div>
+ {data.providers.map(p=><section className="fat-panel fat-flush" key={p.provider} data-help-anchor><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'products-product-tabs.64cddf71'}}><Badge tone={p.provider}>{p.provider==='wb'?'WB':p.provider==='ym'?'Яндекс Маркет':'Ozon'}</Badge> Склады с остатком</HelpHeading></div>
   {p.warehouses.length?<ul className="fat-warehouses">{p.warehouses.map(w=><li key={w.name}><span>{w.name}</span><i style={{width:Math.max(4,w.units*100/Math.max(...p.warehouses.map(x=>x.units)))+'%',background:PROVIDER_COLORS[p.provider]}}/><strong>{number(w.units)}</strong></li>)}</ul>:<p className="fat-muted" style={{padding:'0 20px 20px'}}>Товара нет ни на одном складе.</p>}
  </section>)}
  </>;}

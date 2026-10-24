@@ -19,7 +19,7 @@ type Index={value:number;color:string|null;label:string|null;external_price:stri
 export type Channel={provider:string;name:string;current_price:string;seller_price:string;buyer_price:string|null;payout:string;units_week:number;realised:string;keep:string;fixed:string;buyer_ratio:string|null;commission_percent:number|null;actions:string[];cost?:string|null;index?:Index};
 type Preview={id:string;name:string;code:string;photo_url:string|null;channels:Channel[];history:{since:string;until:string;channels:Record<string,{units:number;price:string}>}[];finance:boolean};
 type PriceRow={id:string;code:string;name:string;photo_url:string|null;provider:string;units:number;current_price:string|null};
-const NAMES:Record<string,string>={wb:'WB',ozon:'Ozon'};
+const NAMES:Record<string,string>={wb:'WB',ozon:'Ozon',ym:'Яндекс Маркет'};
 const signed=(v:number,f:(x:number)=>string=money)=>(v>0?'+':v<0?'−':'')+f(Math.abs(v));
 const day=(v:string)=>new Date(v+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 /** Payout and profit per unit for a price, from the coefficients of the server. */

@@ -8,7 +8,7 @@ from .marketplace_reports import today as moscow_today
 class SalesCoverage:
     def __init__(self, db, tenant, since, until):
         accounts = list(db.scalars(select(Account).where(Account.tenant_id == tenant)))
-        self.accounts = {a.id: a.provider for a in accounts if a.provider in ('wb', 'ozon')}
+        self.accounts = {a.id: a.provider for a in accounts if a.provider in ('wb', 'ozon', 'ym')}
         self.jobs = {identity: [] for identity in self.accounts}
         for job in db.scalars(select(Job).where(Job.tenant_id == tenant, Job.kind == 'sales',
                 Job.status == 'done', Job.since <= until, Job.until >= since)):

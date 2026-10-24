@@ -8,7 +8,7 @@ from ..connectors.marketplace_work import CONTRACTS
 from ..security import permissions
 
 KINDS = {'sales': 'Продажи', 'stocks': 'Остатки', 'catalog': 'Каталог', 'finance': 'Финансовый отчёт', 'reviews': 'Отзывы', 'prices': 'Цены', 'questions': 'Вопросы', 'ads': 'Реклама', 'funnel': 'Воронка продаж', 'promos': 'Акции'}
-PROVIDERS = {'wb': 'WB', 'ozon': 'Ozon'}
+PROVIDERS = {'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет'}
 
 
 def utc(value):

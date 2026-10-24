@@ -13,7 +13,7 @@ from ..security import ROLES,permissions
 from ..core_field_provenance_models import CoreFieldProvenance as Binding,CoreFieldHistory as History
 
 KEYS={'code':('Артикул',64),'name':('Название',200),'category':('Категория',100),'brand':('Бренд',120),'ean':('EAN-13',13),'channels':('Площадки',4096)}
-SOURCES={'manual':'Ручное основание','company_register':'Реестр компании','onec':'Ручное основание из 1С','wb':'Ручное основание WB','ozon':'Ручное основание Ozon'}
+SOURCES={'manual':'Ручное основание','company_register':'Реестр компании','onec':'Ручное основание из 1С','wb':'Ручное основание WB','ozon':'Ручное основание Ozon','ym':'Основание Яндекс Маркета'}
 OWNERS={key:value for key,value in ROLES.items() if key!='viewer'}
 def now():return datetime.now(timezone.utc)
 def utc(value):return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)

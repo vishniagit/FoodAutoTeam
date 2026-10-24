@@ -29,11 +29,16 @@ def wb_token(kind=None):
 
 
 def configured(provider):
+    if provider == 'ym':
+        from .yandex_market import configured as yandex_configured
+        return yandex_configured()
+    if provider not in ('wb', 'ozon'): return False
     names = ('WB_API_TOKEN',) if provider == 'wb' else ('OZON_CLIENT_ID', 'OZON_API_KEY')
     return all(os.getenv(name, '').strip() for name in names)
 
 
 def source(provider, *, transport=None):
+    if provider not in ('wb', 'ozon'): raise ResponseError('contract_not_verified')
     if not configured(provider):
         raise ResponseError('credentials_missing')
     if provider == 'wb':

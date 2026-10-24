@@ -58,7 +58,11 @@ def sales_days(db, tenant, start, until, sku_id=None, active_only=False):
         account, offer = accounts.get(account_id), offers.get((account_id, external))
         if not account or not offer or offer.sku_id not in skus: continue
         raw = raw or {}
-        if account.provider == 'wb':
+        if account.provider == 'ym':
+            units = abs(quantity or 0)
+            seller = abs(Decimal(str(raw.get('deliveredPriceSumWithVatAndDiscounts') or 0)))
+            buyer = ZERO  # Realization does not establish the buyer's price.
+        elif account.provider == 'wb':
             units = abs(quantity or 0) or 1
             seller = abs(Decimal(str(raw.get('priceWithDisc') or 0)))*units
             buyer = abs(Decimal(str(raw.get('finishedPrice') or 0)))*units

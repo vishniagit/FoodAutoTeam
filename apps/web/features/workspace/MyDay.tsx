@@ -25,7 +25,7 @@ export function MyDay(){
  if(!query.data)return <><PageHeader title="Сегодня"/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const day=query.data,at=new Date(day.generated_at),date=at.toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'long'}),hour=Number(at.toLocaleTimeString('en-GB',{timeZone:'Europe/Moscow',hour:'2-digit'}));
  const greeting=hour<5?'Доброй ночи':hour<12?'Доброе утро':hour<18?'Добрый день':'Добрый вечер';
- const errors=day.integrations.filter(source=>source.status==='error'),providers=[...new Set(errors.map(source=>source.provider==='wb'?'WB':'Ozon'))];
+ const errors=day.integrations.filter(source=>source.status==='error'),providers=[...new Set(errors.map(source=>source.provider==='wb'?'WB':source.provider==='ym'?'Яндекс Маркет':'Ozon'))];
  const low=day.kpis.find(item=>item.label==='Заканчиваются'),cost=attention.data?.kinds.find(item=>item.key==='cost')?.count??0;
  const decisionIds=new Set(day.decisions.map(task=>task.id));
  const grouped=Object.values(day.signals.filter(task=>!decisionIds.has(task.id)).reduce<Record<string,DayTask[]>>((groups,task)=>{(groups[task.source]??=[]).push(task);return groups},{}));

@@ -743,6 +743,7 @@ body {background:var(--ds-canvas);color:var(--ds-text);font-family:var(--font-wo
 .fat-info {background:var(--ds-info-soft);color:var(--ds-info);}
 .fat-wb {background:var(--market-wb-soft);color:var(--market-wb-ink);}
 .fat-ozon {background:var(--market-ozon-soft);color:var(--market-ozon-ink);}
+.fat-ym {background:#fff4cf;color:#765000;}
 .fat .fat-notice {border:1px solid var(--warning-soft);border-radius:var(--radius-md);background:var(--ds-warning-soft);color:var(--warning);line-height:1.65;}
 .fat .fat-banner {background:var(--ds-warning-soft);color:var(--warning);font-size:var(--font-12);border-bottom:1px solid var(--warning-soft);}
 .fat-error-state {background:var(--ds-danger-soft);border-color:var(--neutral-300);}

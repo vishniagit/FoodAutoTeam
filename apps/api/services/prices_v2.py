@@ -57,7 +57,12 @@ def current_prices(db, tenant, accounts, offers, skus):
         key = (offer.sku_id, account.provider)
         if key in result: continue
         raw = raw or {}
-        if account.provider == 'wb':
+        if account.provider == 'ym':
+            price = raw.get('price') or {}
+            result[key] = {'current_price': str(amount) if amount is not None else None,
+                           'list_price': str(price['discountBase']) if price.get('discountBase') is not None else None,
+                           'seller_discount': None, 'commission_percent': None, 'price_index': None, 'actions': []}
+        elif account.provider == 'wb':
             size = (raw.get('sizes') or [{}])[0]
             result[key] = {'current_price': str(amount.quantize(Decimal('1'))) if amount is not None else None,
                            'list_price': str(size.get('price')) if size.get('price') is not None else None,
@@ -90,7 +95,10 @@ def overview(db, user):
         account = accounts.get(account_id); offer = offers.get((account_id, external))
         if not account or not offer or offer.sku_id not in skus: continue
         raw = raw or {}
-        if account.provider == 'wb':
+        if account.provider == 'ym':
+            # Realization rows do not establish buyer price or net payout.
+            continue
+        elif account.provider == 'wb':
             units, seller, buyer, payout = 1, abs(Decimal(str(raw.get('priceWithDisc') or 0))), abs(Decimal(str(raw.get('finishedPrice') or 0))), abs(Decimal(str(raw.get('forPay') or 0)))
         else:
             units, seller, buyer, payout = ozon_units(raw, external)
@@ -102,6 +110,8 @@ def overview(db, user):
     finance = 'finance.read' in permissions(user)
     current = current_prices(db, tenant, accounts, offers, skus)
     items = []
+    for sku_id, provider in current:
+        if provider == 'ym': sums.setdefault((sku_id, provider), {'factor': 1, 'recent': [0, ZERO, ZERO, ZERO], 'before': [0, ZERO, ZERO, ZERO]})
     for (sku_id, provider), item in sums.items():
         sku = skus[sku_id]
         recent, before = item['recent'], item['before']

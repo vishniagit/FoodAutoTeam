@@ -23,7 +23,7 @@ import {responseHelpContext} from '../../lib/contextHelp';
 type Item={id:string;code:string;name:string;photo_url:string|null;provider:string;units:number;units_before:number;recent:boolean;seller_price:string|null;previous_price:string|null;price_change:number|null;buyer_price:string|null;marketplace_discount:number|null;payout:string|null;payout_share:number|null;includes_logistics:boolean;cost?:string|null;version?:number;profit?:string|null;margin?:number|null;current_price:string|null;list_price?:string|null;promo_price?:string|null;seller_discount?:number|null;commission_percent?:number|null;price_index?:string|null;price_index_label?:string|null;actions?:string[]};
 type Overview={since:string;until:string;before_since:string;items:Item[];current_loaded?:boolean};
 const INDEX_TONE:Record<string,string>={SUPER:'success',GREEN:'success',YELLOW:'warning',RED:'error'};
-const NAMES:Record<string,string>={wb:'WB',ozon:'Ozon'};
+const NAMES:Record<string,string>={wb:'WB',ozon:'Ozon',ym:'Яндекс Маркет'};
 const short=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 const pct=(v:number|null|undefined)=>v===null||v===undefined?'—':number(v)+' %';
 function Cell({p}:{p:Item}){return <div className="fat-product-cell">{p.photo_url?<Image src={p.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+p.id}>{p.name}</Link><small><Badge tone={p.provider}>{NAMES[p.provider]??p.provider}</Badge> {p.code}{!p.recent&&' · за неделю продаж не было'}</small></div></div>;}

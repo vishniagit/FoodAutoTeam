@@ -16,7 +16,7 @@ import {TrendsChart} from './TrendsChart';
 import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
 import {responseHelpContext} from '../../lib/contextHelp';
 export type TrendStatus='stopped'|'down'|'up'|'new'|'steady'|'few';
-export type TrendChannel={provider:'wb'|'ozon';name:string;before:number;after:number;change:number|null;status:TrendStatus;stock:number|null;days:number|null;out:boolean};
+export type TrendChannel={provider:'wb'|'ozon'|'ym';name:string;before:number;after:number;change:number|null;status:TrendStatus;stock:number|null;days:number|null;out:boolean};
 export type TrendItem={id:string;code:string;name:string;photo_url:string|null;status:TrendStatus;units:number[];before:number;after:number;change:number|null;revenue_before:string;revenue_after:string;channels:TrendChannel[];short:boolean;out_of_stock:boolean};
 export type Trends={previous?:{since:string;until:string};days?:number;stop_days?:number;complete?:boolean;previous_complete?:boolean;active_only?:boolean;providers?:{key:string;name:string;complete:boolean;previous_complete:boolean}[];timeline?:{day:string;values:Record<string,{units:number|null;revenue:string|null}>}[];since:string;until:string;weeks:string[];half:number;step:number;min_units:number;short_days:number;statuses:{key:TrendStatus;name:string;count:number}[];short:number;items:TrendItem[]};
 export const TONE:Record<TrendStatus,string>={stopped:'error',down:'warning',up:'success',new:'info',steady:'neutral',few:'neutral'};

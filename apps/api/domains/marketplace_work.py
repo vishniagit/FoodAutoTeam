@@ -20,6 +20,25 @@ from .marketplace_reports import account_tenant
 router = APIRouter(prefix='/marketplace-work', tags=['marketplace operations'])
 
 
+@router.get('/yandex/overview')
+def yandex_overview(user=Depends(require('marketplace_reports.read')), db=Depends(db_session)):
+    account_tenant(user)
+    from ..services.yandex_market import overview
+    return overview(db, user)
+
+
+@router.post('/yandex/check')
+def yandex_check(user=Depends(require('integrations.write'))):
+    account_tenant(user)
+    import asyncio
+    from ..connectors.yandex_market import verify_connection
+    from ..connectors.http import ConnectorError
+    try:
+        return {'provider': 'ym', 'read_only': True, **asyncio.run(verify_connection())}
+    except ConnectorError as error:
+        raise HTTPException(422, 'Не удалось проверить Яндекс Маркет: '+str(error.code)) from None
+
+
 def checked_period(since, until):
     if since > until or (until-since).days > 365 or until > work.legacy.today():
         raise HTTPException(422, 'Укажите период до 366 дней, без будущих дат.')
@@ -70,6 +89,8 @@ def configure(identity: str, body: StreamInput, user=Depends(require('integratio
         raise HTTPException(422, 'Сначала подтвердите контракт источника и настройте серверные доступы.')
     if body.enabled and account.provider == 'ozon' and stream.kind in FIRST_CAPTURE_REQUIRED and (not stream.last_success_at or stream.error):
         raise HTTPException(422, 'Сначала выполните успешную проверочную загрузку этого потока. Проверьте подписку Ozon и права ключа.')
+    if body.enabled and account.provider == 'ym' and stream.kind in ('sales', 'finance') and (not stream.last_success_at or stream.error):
+        raise HTTPException(422, 'Сначала выполните успешную проверочную загрузку отчёта Яндекс Маркета за доступный период.')
     minimum = max(work.KINDS[stream.kind], (work.request_interval(account.provider, stream.kind)+59)//60)
     if body.interval_minutes < minimum:
         raise HTTPException(422, f'Минимальный интервал потока для подключённого ключа: {minimum} мин.')

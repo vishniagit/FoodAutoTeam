@@ -15,12 +15,12 @@ import {responseHelpContext} from '../../lib/contextHelp';
 export type Band='fast'|'normal'|'slow'|'stuck';
 type Split={units:number;products:number;value:string|null};
 export type BandRow={band:Band;name:string;units:number;products:number;value:string|null;channels:Record<'wb'|'ozon',Split>};
-export type TurnItem={id:string;code:string;name:string;photo_url:string|null;provider:'wb'|'ozon';available:number;daily:string;daily_own:string;days:number|null;band:Band;price:string|null;value:string|null};
+export type TurnItem={id:string;code:string;name:string;photo_url:string|null;provider:'wb'|'ozon'|'ym';available:number;daily:string;daily_own:string;days:number|null;band:Band;price:string|null;value:string|null};
 export type Turnover={sources:{provider:string;name:string}[];missing:string[];price_days:number;value_known:boolean;units:number;value:string|null;bands:BandRow[];items:TurnItem[]};
 export const TONE:Record<Band,string>={fast:'success',normal:'neutral',slow:'warning',stuck:'error'};
 /** Short band names for the table: a badge does not wrap on a phone. */
 export const SHORT:Record<Band,string>={fast:'Быстро',normal:'Нормально',slow:'Медленно',stuck:'Стоит'};
-const SHOPS={wb:'WB',ozon:'Ozon'};
+const SHOPS={wb:'WB',ozon:'Ozon',ym:'Яндекс Маркет'};
 /** Days of cover in words, short enough for a number column; none — no sales from the marketplace's warehouses. */
 export function lasts(i:Pick<TurnItem,'days'>){if(i.days===null)return 'не продаётся';return i.days>365?'больше года':'на '+number(i.days)+' дн.';}
 /** The share of the total, in whole percent. */

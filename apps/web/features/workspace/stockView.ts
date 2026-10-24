@@ -5,7 +5,7 @@ export type StockStatus=typeof STOCK_STATUSES[number];
 export function stockFilters(params:Pick<URLSearchParams,'get'>){
  const status=params.get('status')??'all',provider=params.get('provider')??'all',requested=Number(params.get('page')??1);
  return {status:STOCK_STATUSES.includes(status as StockStatus)?status as StockStatus:'all' as const,
-  provider:provider==='wb'||provider==='ozon'?provider:'all' as const,q:(params.get('q')??'').slice(0,160),
+  provider:provider==='wb'||provider==='ozon'||provider==='ym'?provider:'all' as const,q:(params.get('q')??'').slice(0,160),
   page:Number.isSafeInteger(requested)&&requested>0?requested:1};
 }
 export function stockPage<T extends {name:string;code:string;provider:string;status:StockStatus}>(products:T[],filters:ReturnType<typeof stockFilters>){

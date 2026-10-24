@@ -30,7 +30,7 @@ if (!existsSync(python)) throw new Error('Сначала создайте .venv 
 const env = { ...process.env, PYTHONPATH:pythonPath, DEMO_MODE: 'true', DEMO_EXTENDED_DATA: 'true', DATABASE_URL: process.env.DATABASE_URL || process.env.DEMO_DATABASE_URL || `sqlite:///${path.resolve('slimteam.db').replaceAll('\\','/')}`, API_URL: 'http://127.0.0.1:8765', WEB_ORIGIN: [...origins].join(','), COOKIE_SECURE: 'false', NEXT_TELEMETRY_DISABLED: '1' };
 const api = spawn(python, ['-m', 'uvicorn', 'apps.api.main:app', '--host', '127.0.0.1', '--port', '8765', '--no-proxy-headers', '--no-access-log'], { stdio: 'inherit', env });
 const webEnv = {...env};
-for (const key of ['DATABASE_URL', 'DEMO_DATABASE_URL', 'MARKETPLACE_REPORTS_DATABASE_URL', 'WB_API_TOKEN', 'OZON_CLIENT_ID', 'OZON_API_KEY', 'OPENAI_API_KEY', 'YANDEX_DISCOVERY_API_KEY', 'YANDEX_DISCOVERY_FOLDER_ID']) delete webEnv[key];
+for (const key of ['DATABASE_URL', 'DEMO_DATABASE_URL', 'MARKETPLACE_REPORTS_DATABASE_URL', 'WB_API_TOKEN', 'OZON_CLIENT_ID', 'OZON_API_KEY', 'OPENAI_API_KEY', 'YANDEX_API_TOKEN', 'YANDEX_BUSINESS_ID', 'YANDEX_CAMPAIGN_IDS', 'YANDEX_DISCOVERY_API_KEY', 'YANDEX_DISCOVERY_FOLDER_ID']) delete webEnv[key];
 // --webpack: Turbopack (Next 16 default) stalls on 'Compiling /login' with this tree (19.10.2026); webpack compiles it in ~30 s.
 const web = spawn(process.execPath, [path.resolve('apps/web/node_modules/next/dist/bin/next'), 'dev', '--webpack', '--hostname', webHost], {cwd:path.resolve('apps/web'), stdio:'inherit', env: {...webEnv, WEB_ORIGIN: env.WEB_ORIGIN, NEXT_DIST_DIR: process.env.NEXT_DIST_DIR || '.next-dev'}});
 process.stdout.write(`Открыть сайт: ${[...origins].join(', ')}\n`);

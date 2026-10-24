@@ -87,6 +87,9 @@ CONTRACTS = {
     ('ozon', 'funnel'): ('https://api-seller.ozon.ru', OZON_ANALYTICS, 61),
     ('ozon', 'promos'): ('https://api-seller.ozon.ru', OZON_PROMOS, 1),
 }
+for _kind in ('catalog', 'orders', 'stocks', 'prices', 'sales', 'finance'):
+    CONTRACTS['ym', _kind] = ('https://api.partner.market.yandex.ru',
+        Method('ym.'+_kind, 'POST', '/v2/campaigns', _kind), 10 if _kind in ('sales', 'finance') else 2)
 
 
 def request_interval(provider, kind):
@@ -128,6 +131,10 @@ def wb_stock_row(item):
 
 
 def client_for(provider, kind):
+    if provider == 'ym':
+        from .yandex_market import client_for as yandex_client
+        if (provider, kind) not in CONTRACTS: raise ResponseError('contract_not_verified')
+        return yandex_client()
     if not (wb_token(kind) if provider == 'wb' else configured(provider)): raise ResponseError('credentials_missing')
     if (provider, kind) not in CONTRACTS: raise ResponseError('contract_not_verified')
     base, _, _ = CONTRACTS[provider, kind]
@@ -140,6 +147,9 @@ def client_for(provider, kind):
 
 async def fetch_page(provider, kind, since, until, checkpoint, *, client=None):
     if (provider, kind) not in CONTRACTS: raise ResponseError('contract_not_verified')
+    if provider == 'ym':
+        from .yandex_market import fetch
+        return await fetch(kind, since, until, checkpoint, client=client)
     owned = client is None
     client = client or client_for(provider, kind)
     try:

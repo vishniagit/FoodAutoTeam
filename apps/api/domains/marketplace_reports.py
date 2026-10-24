@@ -69,19 +69,22 @@ def latest(user=Depends(require('marketplace_reports.read')), db=Depends(db_sess
 class SyncRequest(BaseModel):
     since: date
     until: date
-    provider: Literal['wb', 'ozon', 'both'] = 'both'
+    provider: Literal['wb', 'ozon', 'ym', 'both', 'all'] = 'both'
 
 
 @router.post('/sync', status_code=202)
 def sync(body: SyncRequest, user=Depends(require('marketplace_reports.sync')), db=Depends(db_session)):
     account_tenant(user)
     period(body.since, body.until)
-    providers = list(reports.PROVIDERS) if body.provider == 'both' else [body.provider]
+    providers = list(reports.OPERATING_PROVIDERS if body.provider == 'all' else reports.PROVIDERS) if body.provider in ('both', 'all') else [body.provider]
+    if body.provider == 'ym' and not reports.configured('ym'):
+        raise HTTPException(422, 'Укажите YANDEX_API_TOKEN и YANDEX_BUSINESS_ID в серверных настройках.')
     try:
         accounts = work.ensure_accounts(db, user['tenant_id'])
         ids = []
         for account in accounts:
             if account.provider not in providers: continue
+            if body.provider == 'all' and not reports.configured(account.provider): continue
             stream = db.scalar(select(Stream).where(Stream.tenant_id == user['tenant_id'], Stream.account_id == account.id, Stream.kind == 'sales'))
             job, _ = work.enqueue(db, stream, body.since, body.until)
             ids.append(job.id)
@@ -90,6 +93,7 @@ def sync(body: SyncRequest, user=Depends(require('marketplace_reports.sync')), d
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, 'Поток уже запускается. Обновите состояние и повторите.')
+    if not ids: raise HTTPException(422, 'Нет настроенных кабинетов для загрузки.')
     return work.grouped_job(db, user['tenant_id'], '~'.join(ids))
 
 
@@ -103,10 +107,10 @@ def job_status(job_id: str, user=Depends(require('marketplace_reports.read')), d
 
 
 @router.get('/csv')
-def export(since: date, until: date, provider: Literal['wb', 'ozon'], user=Depends(require('marketplace_reports.read')), db=Depends(db_session)):
+def export(since: date, until: date, provider: Literal['wb', 'ozon', 'ym'], user=Depends(require('marketplace_reports.read')), db=Depends(db_session)):
     account_tenant(user)
     period(since, until)
-    report = next(source['report'] for source in work.read_reports(db, user['tenant_id'], since, until)['sources'] if source['provider'] == provider)
+    report = next((source['report'] for source in work.read_reports(db, user['tenant_id'], since, until)['sources'] if source['provider'] == provider), None)
     if report is None:
         raise HTTPException(404, 'Сначала загрузите отчёт за выбранный период.')
     output = io.StringIO()

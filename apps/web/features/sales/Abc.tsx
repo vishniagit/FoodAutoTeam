@@ -21,7 +21,7 @@ export type Item={id:string|null;code:string;name:string;photo_url:string|null;l
 type Group={grade:Grade;name:string;products:number;revenue:string;units:number;share:string};
 type Report={days:number;since:string;until:string;complete:boolean;total:string;stock_known:boolean;groups:Group[];weeks:number;matrix:Record<string,number>;items:Item[];gone:{id:string|null;code:string;name:string;grade:Grade;revenue:string}[]};
 const PERIODS=[30,90,180];
-const SHOPS:Record<string,string>={wb:'WB',ozon:'Ozon'};
+const SHOPS:Record<string,string>={wb:'WB',ozon:'Ozon',ym:'Яндекс Маркет'};
 export const GRADE_TONE:Record<Grade,string>={A:'success',B:'ozon',C:'neutral'};
 /** How the class changed against the previous period, in words; null when it did not. */
 export function moved(i:Pick<Item,'grade'|'previous_grade'>){if(!i.previous_grade)return 'новый в продажах';if(i.previous_grade===i.grade)return null;return (i.previous_grade<i.grade?'опустился из ':'поднялся из ')+i.previous_grade;}

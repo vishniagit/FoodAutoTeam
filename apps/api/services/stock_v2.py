@@ -29,14 +29,14 @@ GRADES = {'DEFICIT': 'дефицит', 'WAS_DEFICIT': 'закончился', 'P
 
 def seller_schemas(db, tenant, accounts, end):
     """FBO and FBS units per offer for 28 days up to end and FBS units of its last 7 days."""
-    ids = [a.id for a in accounts.values() if a.provider in ('ozon', 'wb')]
+    ids = [a.id for a in accounts.values() if a.provider in ('ozon', 'wb', 'ym')]
     result = {}
     if not ids: return result
     for account_id, external, day, quantity, raw in db.execute(select(Fact.account_id, Fact.external_sku, Fact.day, Fact.quantity, Fact.raw).where(
             Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.account_id.in_(ids),
             Fact.day > end-timedelta(days=28), Fact.day <= end)):
         raw = raw or {}
-        own = raw.get('warehouseType') == 'Склад продавца' or ((raw.get('posting') or {}).get('delivery_schema') or '').lower() == 'fbs'
+        own = raw.get('_model') == 'FBS' or raw.get('warehouseType') == 'Склад продавца' or ((raw.get('posting') or {}).get('delivery_schema') or '').lower() == 'fbs'
         item = result.setdefault((account_id, external), {'fbo': 0, 'fbs': 0, 'fbs_week': 0})
         item['fbs' if own else 'fbo'] += quantity or 0
         if own and day > end-timedelta(days=7): item['fbs_week'] += quantity or 0
@@ -74,6 +74,7 @@ def overview(db, user):
         item['stale'] |= stale
         # The WB stock report is one total for all WB warehouses: no regions.
         if raw.get('warehouseId') == 'wb': item['no_regions'] = True
+        if account.provider == 'ym': item['no_regions'] = True
         item['available'] += units
         r = item['regions'].setdefault(region, {'name': region, 'available': 0, 'grade': ''})
         r['available'] += units
@@ -102,7 +103,7 @@ def overview(db, user):
         deficit = [r['name'] for r in regions if r['grade'] in DEFICIT and r['available'] == 0]
         top = with_stock[0] if with_stock else None
         share = round(top['available']*100/item['available']) if top and item['available'] else None
-        rate = item['daily']-item['own']
+        rate = item['daily'] if provider == 'ym' else item['daily']-item['own']
         days = (Decimal(item['available'])/rate).quantize(Decimal('1')) if rate > 0 else None
         if item['available'] == 0: status = 'own' if item['own_week'] else 'out'
         elif not item.get('no_regions') and (len(with_stock) == 1 or (share or 0) >= 80): status = 'one_region'

@@ -24,14 +24,14 @@ export const productsPages:PageDefinition[]=[
   },
   {
     "href": "/products/quality",
-    "label": "Сопоставление с WB и Ozon",
+    "label": "Сопоставление с площадками",
     "permission": "catalog.read",
     "order": 26,
     "workspace": "products",
     "group": "details",
     "menuOrder": 0,
     "guide": {
-      "purpose": "Сопоставление товаров каталога с предложениями WB и Ozon и исправление связей.",
+      "purpose": "Сопоставление товаров каталога с предложениями WB, Ozon и Яндекс Маркета и исправление связей.",
       "steps": [
         "Выберите тип проблемы",
         "Посмотрите затронутые товары",

@@ -9,7 +9,9 @@ def sources(db, tenant, kind):
     accounts = {row.id: row for row in db.scalars(select(Account).where(Account.tenant_id == tenant))}
     streams = list(db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.kind == kind)))
     result = []
-    for provider, name in [('wb', 'WB'), ('ozon', 'Ozon')]:
+    providers = [('wb', 'WB'), ('ozon', 'Ozon')]
+    if any(account.provider == 'ym' for account in accounts.values()): providers.append(('ym', 'Яндекс Маркет'))
+    for provider, name in providers:
         own = [stream for stream in streams if stream.account_id in accounts and accounts[stream.account_id].provider == provider]
         enabled = any(stream.enabled for stream in own)
         successes = [instant(stream.last_success_at) for stream in own if stream.last_success_at]
