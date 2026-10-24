@@ -33476,6 +33476,171 @@
           }
         }
       }
+    },
+    "/competition/import-template": {
+      "get": {
+        "tags": [
+          "competition"
+        ],
+        "summary": "Import Template",
+        "operationId": "import_template_competition_import_template_get",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/competition/imports/preview": {
+      "post": {
+        "tags": [
+          "competition"
+        ],
+        "summary": "Import Preview",
+        "operationId": "import_preview_competition_imports_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompetitionImportInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/competition/imports/apply": {
+      "post": {
+        "tags": [
+          "competition"
+        ],
+        "summary": "Import Apply",
+        "operationId": "import_apply_competition_imports_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompetitionImportApply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/competition/offers/{identity}/review-task": {
+      "post": {
+        "tags": [
+          "competition"
+        ],
+        "summary": "Review Task",
+        "operationId": "review_task_competition_offers__identity__review_task_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -49588,6 +49753,76 @@
           "source_note"
         ],
         "title": "FloorInput"
+      },
+      "CompetitionImportInput": {
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "File Name"
+          },
+          "content_base64": {
+            "type": "string",
+            "maxLength": 2800000,
+            "minLength": 1,
+            "title": "Content Base64"
+          },
+          "timezone": {
+            "type": "string",
+            "enum": [
+              "Europe/Moscow",
+              "UTC"
+            ],
+            "title": "Timezone",
+            "default": "Europe/Moscow"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "file_name",
+          "content_base64"
+        ],
+        "title": "CompetitionImportInput"
+      },
+      "CompetitionImportApply": {
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "File Name"
+          },
+          "content_base64": {
+            "type": "string",
+            "maxLength": 2800000,
+            "minLength": 1,
+            "title": "Content Base64"
+          },
+          "timezone": {
+            "type": "string",
+            "enum": [
+              "Europe/Moscow",
+              "UTC"
+            ],
+            "title": "Timezone",
+            "default": "Europe/Moscow"
+          },
+          "preview_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Preview Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "file_name",
+          "content_base64",
+          "preview_hash"
+        ],
+        "title": "CompetitionImportApply"
       }
     }
   }

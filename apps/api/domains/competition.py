@@ -64,6 +64,16 @@ class FloorInput(Input):
     source_note:str=Field(min_length=3,max_length=1000)
 
 
+class CompetitionImportInput(Input):
+    file_name:str=Field(min_length=1,max_length=200)
+    content_base64:str=Field(min_length=1,max_length=2800000)
+    timezone:Literal['Europe/Moscow','UTC']='Europe/Moscow'
+
+
+class CompetitionImportApply(CompetitionImportInput):
+    preview_hash:str=Field(pattern=r'^[a-f0-9]{64}$')
+
+
 def commit(db):
     try: db.commit()
     except IntegrityError:
@@ -91,8 +101,59 @@ def enabled(identity:str,body:Enabled,user=Depends(require('sales.write')),db=De
 
 @router.post('/watches/{identity}/observations',status_code=201)
 def observe(identity:str,body:NewObservation,user=Depends(require('sales.write')),db=Depends(db_session)):
-    row=service.observe(db,user,service.watch(db,user['tenant_id'],identity),body);commit(db)
+    if body.request_key.startswith('import:'):raise HTTPException(422,'Этот ключ зарезервирован для загрузки файлов')
+    row=service.observe(db,user,service.watch(db,user['tenant_id'],identity,lock=True),body);commit(db)
     return service.observation_data(row)
+
+
+@router.get('/import-template')
+def import_template(offer_id:str|None=None,user=Depends(require('sales.read')),db=Depends(db_session)):
+    import csv,io
+    from ..services.competition_import import COLUMNS
+    from ..marketplace_work_models import MarketplaceAccount as Account,MarketplaceOffer as Offer
+    if offer_id:service.offer(db,user['tenant_id'],offer_id)
+    accounts={a.id:a.provider for a in db.scalars(select(Account).where(Account.tenant_id==user['tenant_id'],Account.provider.in_(service.NAMES)))}
+    query=select(Offer).where(Offer.tenant_id==user['tenant_id'],Offer.account_id.in_(accounts)).order_by(Offer.name,Offer.id)
+    if offer_id:query=query.where(Offer.id==offer_id)
+    def safe(value):
+        value=str(value)
+        return "'"+value if value.lstrip().startswith(('=','+','-','@')) or value.startswith(('\t','\r')) else value
+    output=io.StringIO();writer=csv.writer(output,delimiter=';');writer.writerow(COLUMNS.values())
+    for own in db.scalars(query):
+        values={'own_provider':accounts[own.account_id],'own_sku':own.external_sku,'own_name':own.name}
+        writer.writerow([safe(values.get(key,'')) for key in COLUMNS])
+    return Response(content=('\ufeff'+output.getvalue()).encode('utf-8'),media_type='text/csv; charset=utf-8',headers={'Content-Disposition':'attachment; filename="competition-template.csv"','Cache-Control':'no-store'})
+
+
+@router.post('/imports/preview')
+def import_preview(body:CompetitionImportInput,response:Response,user=Depends(require('sales.write')),db=Depends(db_session)):
+    from ..services.competition_import import preview
+    response.headers['Cache-Control']='no-store'
+    return preview(db,user,body)[0]
+
+
+@router.post('/imports/apply',status_code=201)
+def import_apply(body:CompetitionImportApply,response:Response,user=Depends(require('sales.write')),db=Depends(db_session)):
+    from ..services.competition_import import apply
+    try:result=apply(db,user,body);commit(db)
+    except IntegrityError:
+        db.rollback();raise HTTPException(409,'Данные параллельно изменились; повторите проверку файла') from None
+    response.headers['Cache-Control']='no-store'
+    return result
+
+
+@router.post('/offers/{identity}/review-task',status_code=201)
+def review_task(identity:str,user=Depends(require('sales.write')),db=Depends(db_session)):
+    from ..security import permissions
+    from ..services.operations import exception_task
+    from ..marketplace_work_models import MarketplaceAccount as Account
+    if 'tasks.write' not in permissions(user):raise HTTPException(403,'Недостаточно прав для создания задачи')
+    own=service.offer(db,user['tenant_id'],identity,lock=True)
+    account=db.scalar(select(Account).where(Account.id==own.account_id,Account.tenant_id==user['tenant_id']))
+    if not account:raise HTTPException(404,'Кабинет не найден')
+    task=exception_task(db,user['tenant_id'],'competition_review',own.id,'Проверить цену '+service.NAMES.get(account.provider,account.provider)+': '+(own.name or own.external_sku),'marketplace_manager',priority='normal')
+    db.flush();log(db,user,'competition.review_task',{'offer_id':identity,'task_id':task.id});commit(db)
+    return {'task_id':task.id,'title':task.title}
 
 
 @router.get('/watches/{identity}/history')
