@@ -355,3 +355,4 @@ API в этих выпусках не перезапускался (работа
 | 2026-10-23 13:58 UTC | `yLqM8zrzY1qJ8gAvLLBfV` | `8c325cc3e1ccc33f96cb5ac90534a3ace78a9962` | `release-before-20261023-sales-analytics-mobile` | без перезапуска | опубликован |
 | 2026-10-23 14:12 UTC | `2vZfHTs28uPcQhCqwX-_8` | `722f7b44927912bea1ca0f75d3f5c44fd420e014` | `release-before-20261023-context-help-layout` | без перезапуска | опубликован |
 | 2026-10-23 18:03 UTC | `k9gk-M5PCByhiQn15PEx0` | `3bc04792cb52b78cdc4d2baf195f6e36ffb79f20` | `release-before-20261023-context-help-audit` | без перезапуска | опубликован |
+| 2026-10-24 01:01 UTC | `VunST5KwQDqXhUATtMdj5` | `d4c3bf7e1116f6f348051bf269e6e519ce291e90` | `release-before-20261023-expense-structure` | перезапущены | опубликован |
