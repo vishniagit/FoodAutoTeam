@@ -151,7 +151,10 @@ async def fetch(kind, since, until, checkpoint, *, client=None):
         campaigns = checkpoint['campaigns']
         token = checkpoint.get('cursor', '')
         params = {'limit': PAGE, **({'pageToken': token} if token else {})}
-        if kind in ('catalog', 'prices'):
+        if kind == 'prices' and checkpoint.get('stage') == 'recommendations':
+            data = result(await client.request(method('recommendations', f'/v2/businesses/{business}/offers/recommendations'), {}, params=params))
+            values = [{'_sheet':'price_recommendation','value':item} for item in rows(data.get('offerRecommendations'))]
+        elif kind in ('catalog', 'prices'):
             resource = 'offer-mappings' if kind == 'catalog' else 'offer-prices'
             data = result(await client.request(method(kind, f'/v2/businesses/{business}/{resource}'), {}, params=params))
             values = rows(data.get('offerMappings' if kind == 'catalog' else 'offers'))
@@ -169,6 +172,8 @@ async def fetch(kind, since, until, checkpoint, *, client=None):
             return await fetch_report(client, kind, since, until, checkpoint)
         else: raise ResponseError('contract_not_verified')
         next_token = cursor(data, token)
+        if kind == 'prices' and not next_token and checkpoint.get('stage') != 'recommendations':
+            return values, {**checkpoint, 'cursor':'', 'stage':'recommendations'}, False
         return values, {**checkpoint, 'cursor': next_token}, not next_token
     finally:
         if owned: await client.close()

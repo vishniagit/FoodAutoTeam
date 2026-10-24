@@ -97,6 +97,18 @@ export const salesPages:PageDefinition[]=[
     }
   },
   {
+    "href": "/sales/prices/competition",
+    "label": "Конкуренты и цены",
+    "permission": "sales.read",
+    "order": 35.5,
+    "workspace": "sales",
+    "group": "pricing",
+    "objectHref": "/sales/prices",
+    "tabOrder": 1,
+    "guide": {"purpose": "Сравните цены и ориентиры на WB, Ozon и Яндекс Маркете.", "steps": ["Выберите товар и площадку", "Проверьте источник и свежесть цены", "Сравните упаковки и допустимую цену"]},
+    "knowledge": {"code": "guide-sales", "section": "prices"}
+  },
+  {
     "href": "/sales/prices/index",
     "label": "Индекс Ozon",
     "permission": "sales.read",
@@ -104,7 +116,7 @@ export const salesPages:PageDefinition[]=[
     "workspace": "sales",
     "group": "pricing",
     "objectHref": "/sales/prices",
-    "tabOrder": 2,
+    "tabOrder": 3,
     "guide": {
       "purpose": "Предложения с невыгодным индексом цены.",
       "steps": [
@@ -126,7 +138,7 @@ export const salesPages:PageDefinition[]=[
     "workspace": "sales",
     "group": "pricing",
     "objectHref": "/sales/prices",
-    "tabOrder": 1,
+    "tabOrder": 2,
     "guide": {
       "purpose": "Расчёт варианта при прежнем объёме продаж. Цены на площадках автоматически не меняются.",
       "steps": [
@@ -148,7 +160,7 @@ export const salesPages:PageDefinition[]=[
     "workspace": "sales",
     "group": "pricing",
     "objectHref": "/sales/prices",
-    "tabOrder": 3,
+    "tabOrder": 4,
     "guide": {
       "purpose": "Загруженные календари WB и Ozon и участие товаров; просмотр не включает товар в акцию.",
       "steps": [
@@ -472,7 +484,7 @@ export const salesPages:PageDefinition[]=[
     "workspace": "sales",
     "group": "pricing",
     "objectHref": "/sales/prices",
-    "tabOrder": 4,
+    "tabOrder": 5,
     "guide": {
       "purpose": "Как продажи и выручка менялись после изменения цены — в сравнении со всей площадкой.",
       "steps": [

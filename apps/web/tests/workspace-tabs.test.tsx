@@ -59,9 +59,9 @@ describe('shared workspace tabs',()=>{
   expect(tabs.getByRole('link',{name:'Структура',current:'page'})).toBeTruthy();
   expect(workspaceDefinitions.flatMap(space=>space.groups.flatMap(group=>group.paths))).not.toContain('/finance/structure');
  });
- it('retains all five price tabs and exactly one active object page',()=>{
+ it('retains all six price tabs and exactly one active object page',()=>{
   location.path='/sales/prices/index';location.query='sku=sku-a';render(<WorkspaceTabs permissions={permissions}/>);
-  const tabs=within(screen.getByRole('navigation',{name:'Вкладки: Цены'}));expect(tabs.getAllByRole('link')).toHaveLength(5);
+  const tabs=within(screen.getByRole('navigation',{name:'Вкладки: Цены'}));expect(tabs.getAllByRole('link')).toHaveLength(6);
   expect(tabs.getByRole('link',{current:'page'}).textContent).toBe('Индекс Ozon');
   expect(tabs.getByRole('link',{name:'Цены'}).getAttribute('href')).toBe('/sales/prices');
   expect(screen.queryByLabelText('Рабочее пространство: Продажи')).toBeNull();

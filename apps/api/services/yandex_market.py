@@ -154,9 +154,28 @@ def capture(db, job, account, rows):
                       'reserve_exceeds_fit_rows': inconsistent}
     elif job.kind == 'prices':
         db.execute(delete(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'prices'))
+        db.execute(delete(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'price_benchmarks'))
         db.flush()
         seen, missing = set(), 0
+        recommendations = {}
+        for item in rows:
+            if item.get('_sheet') != 'price_recommendation': continue
+            value = item.get('value')
+            if not isinstance(value, dict) or not isinstance(value.get('offer'), dict): raise ResponseError('invalid_yandex_recommendation')
+            external = identity(value['offer'].get('offerId'))
+            if external in recommendations: raise ResponseError('duplicate_yandex_recommendation')
+            recommendation = value.get('recommendation') or {}
+            if not isinstance(recommendation, dict): raise ResponseError('invalid_yandex_recommendation')
+            thresholds = recommendation.get('competitivenessThresholds') or {}
+            if not isinstance(thresholds, dict): raise ResponseError('invalid_yandex_recommendation')
+            for target in thresholds.values():
+                if target is None: continue
+                if not isinstance(target, dict) or target.get('currencyId') not in ('RUR','RUB') or money(target.get('value')) <= 0:
+                    raise ResponseError('invalid_yandex_recommendation')
+            recommendations[external] = value
+            save_fact(db, job, external, external, legacy.today(), 'recommendation', None, None, value, kind='price_benchmarks')
         for raw in rows:
+            if raw.get('_sheet') == 'price_recommendation': continue
             sku = identity(raw.get('offerId'))
             if sku in seen: raise ResponseError('duplicate_yandex_price')
             seen.add(sku)
@@ -171,8 +190,9 @@ def capture(db, job, account, rows):
             amount = money(price.get('value'))
             if amount < 0: raise ResponseError('invalid_yandex_money')
             upsert_offer(db, account, sku, sku)
+            raw = {**raw, '_market_recommendation': recommendations.get(sku)}
             save_fact(db, job, sku, sku, legacy.today(), 'price', amount, None, raw)
-        job.result = {'prices': len(seen)-missing, 'without_price': missing}
+        job.result = {'prices': len(seen)-missing, 'without_price': missing, 'recommendations':len(recommendations)}
     elif job.kind == 'sales':
         records = list(sales_records(rows, job.since, job.until))
         missing = [raw for raw in rows if raw.get('_sheet') == 'report_unavailable']

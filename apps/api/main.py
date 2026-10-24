@@ -139,6 +139,7 @@ from .domains.process_documentation import router as process_documentation_route
 from .domains.receipt_evidence import router as receipt_evidence_router
 from .domains.lot_allocations import router as lot_allocations_router
 from .domains.sales_signals import router as sales_signals_router
+from .domains.competition import router as competition_router
 from .domains.price_economics import router as price_economics_router
 from .domains.supply_risk import router as supply_risk_router
 from .domains.catalog_quality import router as catalog_quality_router
@@ -236,6 +237,7 @@ app.include_router(receipt_evidence_router)
 app.include_router(lot_allocations_router)
 app.include_router(sales_signals_router)
 app.include_router(price_economics_router)
+app.include_router(competition_router)
 app.include_router(supply_risk_router)
 app.include_router(catalog_quality_router)
 app.include_router(catalog_extended_export_router)
