@@ -4,6 +4,7 @@ import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {Pnl} from '../features/finance/Pnl';
 import type {PnlReport} from '../features/finance/pnl';
 import {api} from '../lib/api';
+import {workspaceHref} from '../lib/workspaceHref';
 vi.mock('../lib/api',()=>({api:vi.fn()}));
 vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams('month=2026-09'),usePathname:()=>'/finance/pnl/manual',useRouter:()=>({push:vi.fn()})}));
 const data=():PnlReport=>({month:'2026-09',since:'2026-09-01',until:'2026-09-30',as_of:'2026-10-24',version:0,status:'draft',settings:{recognition_basis:'accrual',tax_regime:'',vat_status:'unknown',tax_rate:null,vat_rate:null,tax_effective_from:null,business_expenses_confirmed:false,delivery_treatment:'unconfirmed',self_buyouts:'unconfirmed',accounting_note:''},source_hash:'a'.repeat(64),
@@ -15,6 +16,11 @@ function mount(view:'report'|'auto'|'manual'|'readiness'='report',value=data()){
  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})}><Pnl view={view}/></QueryClientProvider>);
 }
 describe('monthly P&L forms',()=>{
+ it('keeps the selected month across P&L tabs and leaves other sections separate',()=>{
+  const params=new URLSearchParams('month=2026-09&private=secret');
+  expect(workspaceHref('/finance/pnl/manual','/finance/pnl',params)).toBe('/finance/pnl/manual?month=2026-09');
+  expect(workspaceHref('/finance','/finance/pnl',params)).toBe('/finance');
+ });
  it('shows missing profit as unknown and keeps available source kopecks',async()=>{
   mount('auto');expect(await screen.findByRole('heading',{name:'Автоматическая форма'})).toBeTruthy();
   expect(screen.getByText(/1.*000,12/)).toBeTruthy();expect(screen.getByText('Нет данных')).toBeTruthy();

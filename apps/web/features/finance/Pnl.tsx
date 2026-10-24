@@ -23,9 +23,7 @@ export function Pnl({view='report'}:{view?:View}){
  if(query.isPending)return <>{header}<Skeleton/></>;if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const data=query.data;
  const saved=(value:PnlReport)=>client.setQueryData(['pnl',month],value);
- const links=[['/finance/pnl','Отчёт'],['/finance/pnl/auto','Из системы'],['/finance/pnl/manual','Ручная форма'],['/finance/pnl/readiness','Полнота']];
  return <div className={styles.workspace}>{header}<div className={styles.toolbar}><Badge tone={data.status==='closed'?'success':'warning'}>{data.status==='closed'?'Месяц закрыт':'Черновик'}</Badge><span>{data.since} — {data.until} · данные на {data.as_of}</span><Button variant="ghost" onClick={()=>void query.refetch()}>Обновить данные</Button></div>
- <nav className={styles.links} aria-label="Разделы формы P&L">{links.map(([href,label])=><Link key={href} className="fat-link" href={href+'?month='+month} aria-current={path===href?'page':undefined}>{label}</Link>)}</nav>
  <p className="fat-notice">Автозаполнение читает уже сохранённые данные. Ручные суммы относятся к этому P&L и не меняют исходные отчёты, себестоимость или журнал. Поступления площадок, закупочные платежи и тело кредитов повторно в доходы и расходы не включаются.</p>
  {view==='manual'?<PnlForm key={month} data={data} saved={saved} refresh={()=>void query.refetch()}/>:view==='auto'?<Automatic data={data}/>:view==='readiness'?<Readiness data={data} saved={saved}/>:<Report data={data}/>}
  </div>;

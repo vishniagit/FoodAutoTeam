@@ -48,7 +48,10 @@ def automatic(db,user,since,until,settings):
     ledger_rows=[r for r in cash_ledger.accrual_rows(db,user['tenant_id'],since,until) if not r.review and r.kind!='unclassified']
     ledger_complete=settings.business_expenses_confirmed and not accrual['unresolved_out']['count']
     rows={}
+    def period_href(href):
+        return href+f'?from={since}&to={until}' if href in ('/finance','/finance/expenses','/sales/report') else href
     def put(code,value,complete,source,href,details=None):
+        href=period_href(href)
         rows[code]={'amount':money(value),'complete':bool(complete and value is not None),'source':source,'href':href,**({'details':details} if details else {})}
     put('sales',gross if revenue_known else None,revenue_complete,'Продажи из загруженных финансовых источников','/sales/report')
     put('returns',returns if revenue_known else None,revenue_complete,'Возвраты из тех же финансовых источников','/sales/report')
@@ -90,6 +93,7 @@ def automatic(db,user,since,until,settings):
         {'key':'expenses','label':'Расходы компании','complete':ledger_complete,'description':f"Неразнесённых операций: {accrual['unresolved_out']['count']}. Полнота журнала подтверждается в форме.",'href':'/finance/expenses'},
         {'key':'tax','label':'Налоговые данные','complete':bool(settings.tax_regime and settings.vat_status!='unknown'),'description':'Режим и начисленные суммы подтверждает бухгалтер; ставки не предполагаются','href':'/finance/pnl/manual'},
     ])
+    for item in quality:item['href']=period_href(item['href'])
     if not reconciled:quality.append({'key':'revenue_mismatch','label':'Сверка выручки','complete':False,'description':'Выручка не сошлась с существующим расчётом; нужна проверка источника','href':'/finance'})
     return {'rows':rows,'quality':quality,'providers':finance['providers'],'payroll_access':payroll,'bank_tax_payments':categories.get('tax'),
             'revenue_reconciled':reconciled,'account_count':len(accounts),'cost_missing_count':finance['total']['cost_missing_count']}
