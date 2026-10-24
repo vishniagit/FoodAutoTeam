@@ -360,3 +360,4 @@ API в этих выпусках не перезапускался (работа
 | 2026-10-24 10:17 UTC | `AMnm9fPH2DnHBT2nJMah0` | `eee82a46baa7935c12058d2cbd1d1ab096f23ca9` | `release-before-20261024-competition` | перезапущены | опубликован |
 | 2026-10-24 13:28 UTC | `tHUIo3ohqCszhh-wlTFng` | `52c98930086c6c73ac06c3cf138618546ebce8bd` | `release-before-20261024-competition-import` | перезапущены | опубликован |
 | 2026-10-24 17:22 UTC | `FTvhgPssF426YNXWmoOSw` | `2b00733002420760500726b596626749e50f6110` | `release-before-20261024-pnl-forms` | перезапущены | опубликован |
+| 2026-10-24 17:48 UTC | `FWdR1A5zaC1UIYFyJtw-K` | `df9bb12abb9fc38b6e0c221966331971409e7025` | `release-before-20261024-pnl-evidence` | перезапущены | опубликован |
