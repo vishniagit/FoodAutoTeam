@@ -1,0 +1,32 @@
+Monthly accrual P&L forms (2026-10-24)
+
+UI: /finance/pnl, /auto, /manual, /readiness. Access: finance.read;
+saving and transitions: finance.write. Payroll details use existing personal grants.
+
+GET /pnl/{YYYY-MM} is read-only: no month row creation and no marketplace jobs.
+Automatic values reuse money_v2, loaded facts and the cash ledger. No guessed tax
+rates, no cash tax recognition, no inventory costing method change. Incomplete
+sources stay incomplete. Manual modes: auto, add, replace. Money is a decimal
+string with two decimal places. Every manual amount requires evidence; verified
+replacement can certify a total whose automatic source is partial.
+
+Settings explicitly confirm fulfillment/delivery classification and self-buyout
+treatment. Tax rates are optional metadata; taxes and VAT adjustments remain
+manual. COGS uses existing dated product costs, not FIFO/weighted inventory.
+
+PUT requires version and source_hash. A conflict never overwrites concurrent
+edits. Close requires an ended calendar month, complete effective lines, tax/VAT
+identity, treatment settings and reconciled source revenue. Each close/reopen
+requires a reason and increments version. The immutable revision and cached
+closed snapshot are fingerprint-checked. Frozen snapshots omit private details.
+
+Migration k6fc042795ab follows j5ebf31684fa. Tables: pnl_months,
+pnl_manual_lines, pnl_revisions. Apply with the existing migration owner after a
+successful backup; application role needs SELECT/INSERT/UPDATE on the first two,
+SELECT/INSERT on revisions. Revision triggers reject UPDATE/DELETE. Downgrade
+refuses to discard saved forms/history. Existing financial tables are unchanged.
+
+Checks: tests/test_pnl.py, tests/test_pnl_postgres.py, apps/web/tests/pnl.test.tsx,
+tools/browser-smoke/pnl.config.mjs. Browser mutations use isolated SQLite only.
+Production data verification must use GET/read-only sessions; do not create
+example manual amounts or close real months as part of a smoke test.

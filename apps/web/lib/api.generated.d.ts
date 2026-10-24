@@ -11066,6 +11066,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pnl/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report */
+        get: operations["report_pnl__month__get"];
+        /** Save */
+        put: operations["save_pnl__month__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnl/{month}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close */
+        post: operations["close_pnl__month__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnl/{month}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen */
+        post: operations["reopen_pnl__month__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnl/{month}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["history_pnl__month__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -16855,6 +16924,96 @@ export interface components {
             timezone: "Europe/Moscow" | "UTC";
             /** Preview Hash */
             preview_hash: string;
+        };
+        /** PnlSettings */
+        PnlSettings: {
+            /**
+             * Recognition Basis
+             * @default accrual
+             * @constant
+             */
+            recognition_basis: "accrual";
+            /**
+             * Tax Regime
+             * @default
+             */
+            tax_regime: string;
+            /**
+             * Vat Status
+             * @default unknown
+             * @enum {string}
+             */
+            vat_status: "unknown" | "payer" | "not_payer";
+            /** Tax Rate */
+            tax_rate?: number | string | null;
+            /** Vat Rate */
+            vat_rate?: number | string | null;
+            /** Tax Effective From */
+            tax_effective_from?: string | null;
+            /**
+             * Business Expenses Confirmed
+             * @default false
+             */
+            business_expenses_confirmed: boolean;
+            /**
+             * Delivery Treatment
+             * @default unconfirmed
+             * @enum {string}
+             */
+            delivery_treatment: "unconfirmed" | "journal_opex" | "included_in_cogs";
+            /**
+             * Self Buyouts
+             * @default unconfirmed
+             * @enum {string}
+             */
+            self_buyouts: "unconfirmed" | "as_source" | "manual_adjusted";
+            /**
+             * Accounting Note
+             * @default
+             */
+            accounting_note: string;
+        };
+        /** PnlTransition */
+        PnlTransition: {
+            /** Version */
+            version: number;
+            /** Source Hash */
+            source_hash: string;
+            /** Reason */
+            reason: string;
+        };
+        /** PnlSave */
+        PnlSave: {
+            /** Version */
+            version: number;
+            /** Source Hash */
+            source_hash: string;
+            settings: components["schemas"]["PnlSettings"];
+            /** Lines */
+            lines?: components["schemas"]["PnlLineInput"][];
+        };
+        /** PnlLineInput */
+        PnlLineInput: {
+            /** Code */
+            code: string;
+            /**
+             * Mode
+             * @default auto
+             * @enum {string}
+             */
+            mode: "auto" | "add" | "replace";
+            /** Amount */
+            amount?: number | string | null;
+            /**
+             * Source Note
+             * @default
+             */
+            source_note: string;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
         };
     };
     responses: never;
@@ -38840,6 +38999,173 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_pnl__month__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_pnl__month__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PnlSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_pnl__month__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PnlTransition"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_pnl__month__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PnlTransition"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    history_pnl__month__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

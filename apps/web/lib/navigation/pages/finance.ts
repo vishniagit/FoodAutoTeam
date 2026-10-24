@@ -1,6 +1,7 @@
 import type {PageDefinition} from '../model';
 
 export const financePages:PageDefinition[]=[
+  ...([['','P&L'],['/auto','Из системы'],['/manual','Ручное заполнение'],['/readiness','Полнота']] as const).map(([suffix,label],i):PageDefinition=>({href:'/finance/pnl'+suffix,label,permission:'finance.read',order:10.2+i/100,workspace:'finance',group:'results',...(i===0?{menuOrder:0.5,objectLabel:'P&L',objectOrder:0.5}:{}),objectHref:'/finance/pnl',tabOrder:i,guide:{purpose:'Месячный P&L: автоматические источники, отдельные ручные суммы и полнота.',steps:['Выберите месяц','Проверьте данные из системы','Заполните недостающие суммы и подтвердите основания']},knowledge:{code:'guide-finance',section:'pnl'}})),
   {href:'/finance/structure',label:'Структура',permission:'finance.read',order:10.1,workspace:'finance',group:'results',objectHref:'/finance',tabOrder:1,
    guide:{purpose:'Доли площадок, товара и расходов бизнеса в выручке и чистая прибыль.',steps:['Выберите период','Проверьте полноту источников','Раскройте статьи и сравните месяцы']},knowledge:{code:'guide-finance',section:'structure'}},
   ...([

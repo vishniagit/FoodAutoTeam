@@ -1,0 +1,158 @@
+"""Monthly P&L forms: real sources, exact arithmetic, manual provenance and closes."""
+import json
+from datetime import date
+from decimal import Decimal
+import pytest
+from sqlalchemy import select,text,func
+from sqlalchemy.orm import Session
+from apps.api.main import app
+from apps.api.models import now,SKU
+from apps.api.pnl_models import PnlMonth,PnlManualLine,PnlRevision
+from apps.api.opex_models import OpexEntry,CashPolicy
+from apps.api.services import pnl
+from apps.api.security import actor
+from test_api import client,login
+from test_money_v2 import seed,money
+
+MONTH='2026-09';PATH='/pnl/'+MONTH
+
+
+@pytest.fixture(autouse=True)
+def fixed_clock(monkeypatch):monkeypatch.setattr(pnl,'today',lambda:date(2026,10,24))
+
+
+def get(client):
+    login(client);response=client.get(PATH);assert response.status_code==200,response.text
+    return response.json()
+
+
+def values(data,**changes):
+    totals={code:'0.00' for code in pnl.LABELS}
+    totals.update(sales='1000.12',returns='100.11',cogs='300.01',marketplace_costs='100.00',compensation='10.00',advertising='50.00',company_opex='100.00',depreciation='20.00',interest='10.00',taxes='30.00');totals.update(changes)
+    return {'version':data['version'],'source_hash':data['source_hash'],
+            'settings':{**data['settings'],'tax_regime':'Режим подтверждён бухгалтером','vat_status':'not_payer','business_expenses_confirmed':True,'delivery_treatment':'included_in_cogs','self_buyouts':'as_source'},
+            'lines':[{'code':code,'mode':'replace','amount':amount,'source_note':'Подтверждённый документ за сентябрь','verified':True} for code,amount in totals.items()]}
+
+
+def saved(client,body):
+    response=client.put(PATH,json=body);assert response.status_code==200,response.text
+    return response.json()
+
+
+def transition(client,action,data):return client.post(PATH+'/'+action,json={'version':data['version'],'source_hash':data['source_hash'],'reason':'Подтверждённая проверка месяца'})
+
+
+def test_empty_sources_remain_unknown_and_get_never_creates_a_book(client):
+    data=get(client)
+    assert data['version']==0 and not data['can_close']
+    assert next(r for r in data['rows'] if r['code']=='sales')['amount'] is None
+    assert next(r for r in data['totals'] if r['key']=='net_profit')['amount'] is None
+    assert next(r for r in data['rows'] if r['code']=='taxes')['auto']['amount'] is None
+    with Session(app.state.engine) as db:assert db.scalar(select(func.count()).select_from(PnlMonth))==0
+
+
+def test_exact_manual_form_and_no_existing_finance_mutations(client):
+    data=get(client)
+    with Session(app.state.engine) as db:before={s.id:s.cost for s in db.scalars(select(SKU))}
+    report=saved(client,values(data));totals={r['key']:r for r in report['totals']}
+    assert totals['net_revenue']['amount']=='900.01' and totals['gross_profit']['amount']=='600.00'
+    assert totals['ebitda']['amount']=='360.00' and totals['operating_profit']['amount']=='340.00' and totals['net_profit']['amount']=='300.00'
+    assert report['can_close'] and report['version']==1
+    with Session(app.state.engine) as db:assert before=={s.id:s.cost for s in db.scalars(select(SKU))}
+    assert client.put(PATH,json=values(data)).status_code==409
+
+
+def test_real_autofill_sales_returns_and_retention_reconcile(client):
+    day=date(2026,9,15)
+    sold={'docTypeName':'Продажа','sellerOperName':'Продажа','quantity':1,'nmId':123,'retailPriceWithDisc':1000,'forPay':800}
+    returned={**sold,'docTypeName':'Возврат','sellerOperName':'Возврат','retailPriceWithDisc':100,'forPay':80}
+    posting={'total_amount':money(180),'posting':{'products':[{'sku':456,'quantity':1,'commission':{'sale_amount':money(200),'sale_commission':money(-20)}}]}}
+    seed([('wb','finance','123',day,'unclassified',None,None,sold),('wb','finance','123',day,'unclassified',None,None,returned),('ozon','finance','456',day,'unclassified',None,None,posting)],date(2026,9,1),date(2026,9,30),wb_finance=True)
+    data=get(client);rows={r['code']:r for r in data['rows']}
+    assert rows['sales']['auto']['amount']=='1200.00' and rows['returns']['auto']['amount']=='100.00'
+    assert rows['marketplace_costs']['auto']['amount']=='200.00'
+    assert rows['sales']['auto']['complete'] and not rows['advertising']['auto']['complete']
+
+
+def test_manual_add_and_replace_are_different_and_missing_inputs_do_not_become_zero(client):
+    data=get(client);body=values(data)
+    body['lines']=[{'code':'sales','mode':'add','amount':'10.00','source_note':'Дополнение','verified':True}]
+    report=saved(client,body)
+    assert next(r for r in report['rows'] if r['code']=='sales')['amount'] is None
+    assert not report['can_close']
+    row=next(r for r in report['rows'] if r['code']=='sales');assert row['manual']['mode']=='add'
+
+
+@pytest.mark.parametrize('change',[{'amount':None},{'source_note':''},{'amount':True},{'amount':1.1},{'code':'salary'},{'code':'loan_principal'}])
+def test_invalid_manual_values_and_non_pnl_articles_are_rejected(client,change):
+    data=get(client);body=values(data);body['lines'][0].update(change)
+    assert client.put(PATH,json=body).status_code==422
+    with Session(app.state.engine) as db:assert db.scalar(select(func.count()).select_from(PnlMonth))==0
+
+
+def test_unverified_money_does_not_certify_profit(client):
+    data=get(client);body=values(data);body['lines'][0]['verified']=False
+    report=saved(client,body)
+    assert not report['can_close'] and next(r for r in report['totals'] if r['key']=='net_profit')['amount'] is None
+    assert transition(client,'close',report).status_code==422
+
+
+def test_payments_principal_and_tax_cash_are_not_automatically_recognized_as_pnl(client):
+    get(client)
+    with Session(app.state.engine) as db:
+        for kind,code,amount in [('financing','financing','5000'),('cogs_payment','production','1000'),('tax','tax','123.45'),('salary','salary','300'),('opex','rent','50')]:
+            db.add(OpexEntry(tenant_id='demo',day=date(2026,9,5),period=date(2026,9,1),amount=Decimal(amount),category=code,category_code=code,kind=kind,created_by='fixture',note='Private payroll person' if kind=='salary' else ''))
+        db.commit()
+    response=client.get(PATH);data=response.json();rows={r['code']:r for r in data['rows']}
+    assert rows['sales']['auto']['amount'] is None and rows['taxes']['auto']['amount'] is None
+    assert data['bank_tax_payments']=='123.45' and rows['company_opex']['auto']['amount']=='350.00'
+    assert 'details' not in rows['company_opex']['auto'] and 'Private payroll person' not in response.text
+
+
+def test_shipping_setting_prevents_duplicate_recognition(client):
+    data=get(client)
+    with Session(app.state.engine) as db:
+        db.add(OpexEntry(tenant_id='demo',day=date(2026,9,5),period=date(2026,9,1),amount=Decimal(50),category='delivery',category_code='delivery',kind='opex',created_by='fixture'));db.commit()
+    data=client.get(PATH).json();body=values(data);body['lines']=[]
+    report=saved(client,body);assert next(r for r in report['rows'] if r['code']=='delivery')['auto']['amount']=='0.00'
+    body={**body,'version':report['version'],'source_hash':report['source_hash'],'settings':{**report['settings'],'delivery_treatment':'journal_opex'}}
+    report=saved(client,body);assert next(r for r in report['rows'] if r['code']=='delivery')['auto']['amount']=='50.00'
+
+
+def test_changed_automatic_sources_block_stale_save(client):
+    data=get(client)
+    with Session(app.state.engine) as db:
+        db.add(OpexEntry(tenant_id='demo',day=date(2026,9,5),amount=Decimal(123),category='rent',category_code='rent',kind='opex',created_by='fixture'));db.commit()
+    assert client.put(PATH,json=values(data)).status_code==409
+
+
+def test_closing_freezes_values_reopening_keeps_immutable_history(client):
+    report=saved(client,values(get(client)));response=transition(client,'close',report);assert response.status_code==200,response.text
+    closed=response.json();assert closed['status']=='closed' and closed['history_count']==1
+    assert client.put(PATH,json=values(closed)).status_code==409
+    with Session(app.state.engine) as db:
+        db.add(OpexEntry(tenant_id='demo',day=date(2026,9,5),amount=Decimal(99),category='rent',category_code='rent',kind='opex',created_by='fixture'));db.commit()
+    assert next(r for r in client.get(PATH).json()['totals'] if r['key']=='net_profit')['amount']=='300.00'
+    reopened=transition(client,'reopen',closed);assert reopened.status_code==200,reopened.text
+    assert reopened.json()['status']=='draft' and reopened.json()['version']>closed['version']
+    assert len(client.get(PATH+'/history').json()['items'])==2
+    with pytest.raises(Exception):
+        with app.state.engine.begin() as db:db.execute(text("UPDATE pnl_revisions SET reason='changed'"))
+
+
+def test_month_and_tenant_boundaries_and_read_only_rights(client):
+    get(client)
+    for month in ('2026-00','2026-13','bad','1999-12'):assert client.get('/pnl/'+month).status_code==422
+    own=saved(client,values(client.get(PATH).json()))
+    login(client,'viewer');assert client.get(PATH).status_code==403
+    app.dependency_overrides[actor]=lambda:{'id':'other','tenant_id':'other','roles':['finance']}
+    other=client.get(PATH);assert other.status_code==200 and other.json()['version']==0
+    assert client.put(PATH,json=values(own)).status_code==409
+
+
+def test_tampered_closed_cache_is_never_presented_as_verified(client):
+    report=saved(client,values(get(client)));assert transition(client,'close',report).status_code==200
+    with Session(app.state.engine) as db:
+        book=db.scalar(select(PnlMonth).where(PnlMonth.tenant_id=='demo'))
+        book.closed_snapshot={**book.closed_snapshot,'month':'1999-01'};db.commit()
+    assert client.get(PATH).status_code==409
