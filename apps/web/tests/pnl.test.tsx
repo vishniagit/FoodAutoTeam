@@ -15,67 +15,87 @@ function mount(view:'report'|'auto'|'manual'|'readiness'='report',value=data()){
  vi.mocked(api).mockImplementation(async(url,method)=>url.endsWith('/history')?{items:[]}:method==='PUT'?{...value,version:1}:value);
  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})}><Pnl view={view}/></QueryClientProvider>);
 }
-describe('monthly P&L forms',()=>{
+describe('monthly P&L workbench',()=>{
  it('keeps the selected month across P&L tabs and leaves other sections separate',()=>{
   const params=new URLSearchParams('month=2026-09&private=secret');
   expect(workspaceHref('/finance/pnl/manual','/finance/pnl',params)).toBe('/finance/pnl/manual?month=2026-09');
   expect(workspaceHref('/finance','/finance/pnl',params)).toBe('/finance');
  });
- it('shows missing profit as unknown and keeps available source kopecks',async()=>{
-  mount('auto');expect(await screen.findByRole('heading',{name:'Автоматическая форма'})).toBeTruthy();
-  expect(screen.getByText(/1.*000,12/)).toBeTruthy();expect(screen.getAllByText('Нет данных').length).toBeGreaterThan(0);
+ it('shows compact source amounts with kopecks and distinguishes manual inputs',async()=>{
+  mount('auto');await screen.findByRole('heading',{name:'Источники сумм'});
+  expect(screen.getByText(/1.*000,12/)).toBeTruthy();expect(screen.getByText('Нет данных')).toBeTruthy();
  });
- it('leaves tax rates manual and saves only explicit, documented overrides',async()=>{
-  mount('manual');await screen.findByRole('heading',{name:'Ручные суммы по статьям'});
+ it('saves documented inline amounts as exact decimal strings and keeps tax rates blank',async()=>{
+  mount('manual');await screen.findByRole('heading',{name:'Отчёт за месяц'});
   expect((screen.getByLabelText('Налоговая ставка, % (если подтверждена)') as HTMLInputElement).value).toBe('');
   fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — способ заполнения'),{target:{value:'replace'}});
   fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц'),{target:{value:'245,67'}});
-  fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — документ или основание'),{target:{value:'Документ поставщика'}});
+  fireEvent.change(screen.getByRole('textbox',{name:'Себестоимость проданного товара — документ или основание'}),{target:{value:'Документ поставщика'}});
   fireEvent.click(screen.getByLabelText('Сумма проверена по указанному источнику'));
-  fireEvent.click(screen.getByRole('button',{name:'Сохранить ручные данные'}));
-  await screen.findByText('Форма сохранена. Исходные отчёты и журнал не изменены.');
-  const call=vi.mocked(api).mock.calls.find(call=>call[1]==='PUT')!;
-  const body=call[2] as {lines:{code:string;amount:string;source_note:string;verified:boolean}[]};
+  expect(vi.mocked(api).mock.calls.some(call=>call[1]==='PUT')).toBe(false);
+  fireEvent.click(screen.getByRole('button',{name:'Сохранить и пересчитать'}));
+  await screen.findByText('Сохранено. Итоги пересчитаны.');
+  const body=vi.mocked(api).mock.calls.find(call=>call[1]==='PUT')![2] as {lines:{code:string;amount:string;source_note:string;verified:boolean}[]};
   expect(body.lines.find(row=>row.code==='cogs')).toMatchObject({amount:'245.67',source_note:'Документ поставщика',verified:true});
  });
- it('does not allow closing a month with missing data',async()=>{
-  mount('readiness');await screen.findByText('Укажите себестоимость');expect((screen.getByRole('button',{name:'Закрыть месяц'}) as HTMLButtonElement).disabled).toBe(true);
+ it('does not allow closing a month with missing data and loads history only on demand',async()=>{
+  mount('readiness');await screen.findByRole('heading',{name:'Готовность месяца'});
+  expect((screen.getByRole('button',{name:'Закрыть месяц'}) as HTMLButtonElement).disabled).toBe(true);
+  expect(vi.mocked(api).mock.calls.some(call=>call[0].endsWith('/history'))).toBe(false);
+  fireEvent.click(screen.getByText(/История закрытия/));await screen.findByText('Зафиксированных срезов пока нет.');
  });
- it('requires an explicit action to turn an unknown cost into a confirmed zero',async()=>{
-  mount('manual');await screen.findByRole('heading',{name:'Ручные суммы по статьям'});
+ it('requires an explicit action to set an unknown cost to a verified zero',async()=>{
+  mount('manual');await screen.findByRole('heading',{name:'Отчёт за месяц'});
   expect(screen.queryByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц')).toBeNull();
-  fireEvent.click(screen.getByRole('button',{name:'Подтвердить ноль: Себестоимость проданного товара'}));
+  fireEvent.click(screen.getByRole('button',{name:'Основание: Себестоимость проданного товара'}));
+  fireEvent.click(screen.getByRole('button',{name:'Подтвердить ноль: Себестоимость продаж'}));
   expect((screen.getByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц') as HTMLInputElement).value).toBe('0.00');
   expect((screen.getByLabelText('Сумма проверена по указанному источнику') as HTMLInputElement).checked).toBe(true);
  });
- it('highlights a specific missing input and links directly to that monthly field',async()=>{
+ it('keeps missing explanations behind one compact disclosure with exact monthly links',async()=>{
   mount();const gaps=await screen.findByRole('region',{name:'Недостающие данные P&L'});
   expect(within(gaps).getByText('Нет себестоимости у двух товаров')).toBeTruthy();
-  expect(within(gaps).getByRole('link',{name:'Заполнить'}).getAttribute('href')).toBe('/finance/pnl/manual?month=2026-09#pnl-field-cogs');
+  expect(within(gaps).getByRole('link',{name:'Заполнить',hidden:true}).getAttribute('href')).toBe('/finance/pnl/manual?month=2026-09#pnl-field-cogs');
  });
- it('opens numeric operands for a total and explains its missing contribution',async()=>{
-  mount();fireEvent.click(await screen.findByRole('button',{name:'Выкладка: gross_profit'}));
+ it('opens numeric operands without an additional calculation request',async()=>{
+  mount();fireEvent.click((await screen.findAllByRole('button',{name:'Выкладка: gross_profit'}))[0]);
   const dialog=await screen.findByRole('dialog',{name:'Выкладка: gross_profit'});
   expect(within(dialog).getByText('Выручка от продаж')).toBeTruthy();expect(within(dialog).getByText('Себестоимость проданного товара')).toBeTruthy();
   expect(within(dialog).getByText(/Недостающие строки не считаются нулями/)).toBeTruthy();
   expect(vi.mocked(api).mock.calls.filter(call=>!call[1]||call[1]==='GET')).toHaveLength(1);
  });
- it('explains a manual replacement with its document while preserving source gaps',async()=>{
-  const value=data();const row=value.rows[1];row.manual={mode:'replace',amount:'245.67',source_note:'УПД 123 за сентябрь',verified:true};row.amount='245.67';row.complete=true;row.issues=[];
+ it('keeps manual evidence and source gaps readable without duplicating issues',async()=>{
+  const value=data(),row=value.rows[1];row.manual={mode:'replace',amount:'245.67',source_note:'УПД 123 за сентябрь',verified:true};row.amount='245.67';row.complete=true;row.issues=[];
   mount('report',value);fireEvent.click(await screen.findByRole('button',{name:'Выкладка: Себестоимость проданного товара'}));
   const dialog=await screen.findByRole('dialog',{name:'Выкладка: Себестоимость проданного товара'});
   expect(within(dialog).getByText('УПД 123 за сентябрь')).toBeTruthy();expect(within(dialog).getByText(/Ручная сумма заменяет итог статьи/)).toBeTruthy();
-  expect(within(dialog).getByText('Нет себестоимости у двух товаров')).toBeTruthy();
+  expect(within(dialog).getAllByText('Нет себестоимости у двух товаров')).toHaveLength(1);
  });
- it('distinguishes a verified zero from an absent amount',async()=>{
-  const value=data();value.rows[1]={...value.rows[1],amount:'0.00',complete:true,status:'confirmed_zero'};
-  mount('report',value);expect((await screen.findAllByText('Ноль подтверждён')).length).toBeGreaterThan(0);
- });
- it('keeps evidence readable when the manual form is read only',async()=>{
-  const value=data();value.can_write=false;mount('manual',value);
-  const button=await screen.findByRole('button',{name:'Выкладка: Себестоимость проданного товара'});
-  expect((button as HTMLButtonElement).disabled).toBe(false);fireEvent.click(button);
-  expect(await screen.findByRole('dialog',{name:'Выкладка: Себестоимость проданного товара'})).toBeTruthy();
+ it('distinguishes verified zero and read only controls while evidence remains usable',async()=>{
+  const value=data();value.can_write=false;value.rows[1]={...value.rows[1],amount:'0.00',complete:true,status:'confirmed_zero'};mount('manual',value);
+  expect(await screen.findByText('Ноль подтверждён')).toBeTruthy();const button=screen.getByRole('button',{name:'Выкладка: Себестоимость проданного товара'});
+  fireEvent.click(button);expect(await screen.findByRole('dialog',{name:'Выкладка: Себестоимость проданного товара'})).toBeTruthy();
   expect((screen.getByRole('combobox',{name:'Себестоимость проданного товара — способ заполнения',hidden:true}) as HTMLSelectElement).disabled).toBe(true);
+ });
+ it('validates and reveals a missing document rather than submitting partial invalid input',async()=>{
+  mount('manual');await screen.findByRole('heading',{name:'Отчёт за месяц'});
+  fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — способ заполнения'),{target:{value:'replace'}});
+  fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц'),{target:{value:'10.01'}});
+  fireEvent.click(screen.getByRole('button',{name:'Сохранить и пересчитать'}));await screen.findByText(/не менее трёх символов/);
+  expect(vi.mocked(api).mock.calls.some(call=>call[1]==='PUT')).toBe(false);
+ });
+ it('preserves a hidden draft through filters and marks persisted totals before changes',async()=>{
+  mount('manual');await screen.findByRole('heading',{name:'Отчёт за месяц'});
+  fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — способ заполнения'),{target:{value:'replace'}});
+  fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц'),{target:{value:'123.45'}});
+  fireEvent.change(screen.getByRole('textbox',{name:'Поиск статьи P&L'}),{target:{value:'missing'}});
+  expect(await screen.findByText('Статьи не найдены')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Сбросить фильтры'}));
+  expect((screen.getByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц') as HTMLInputElement).value).toBe('123.45');
+  expect(screen.getAllByText('До правок').length).toBeGreaterThan(0);
+ });
+ it('starts an entirely empty month with one empty state and no write',async()=>{
+  const value=data();value.rows=value.rows.map(row=>({...row,amount:null,complete:false,auto:{...row.auto,amount:null,complete:false}}));mount('report',value);
+  await screen.findByText('Данных за месяц пока нет');expect(screen.queryByRole('region',{name:'Ключевые показатели'})).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:'Заполнить вручную'}));await screen.findByRole('heading',{name:'Отчёт за месяц'});expect(vi.mocked(api).mock.calls).toHaveLength(1);
  });
 });

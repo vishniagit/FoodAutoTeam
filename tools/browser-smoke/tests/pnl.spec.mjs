@@ -1,100 +1,56 @@
 import {test,expect} from '@playwright/test';
-const month=info=>info.project.name==='desktop'?'2026-07':'2026-08';
+const index=info=>({desktop:0,tablet:1,mobile:2})[info.project.name];
+const month=(info,start=1)=>'2026-'+String(start+index(info)).padStart(2,'0');
 async function login(page,route){await page.goto('/login');await page.getByRole('button',{name:'Открыть демо',exact:true}).click();await page.waitForURL('**/');await page.goto(route)}
 async function overflow(page){expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)}
 async function section(page,label){const select=page.getByRole('combobox',{name:'Раздел: P&L',exact:true});if(await select.isVisible())await select.selectOption({label});else await page.getByRole('navigation',{name:'Вкладки: P&L'}).getByRole('link',{name:label,exact:true}).click()}
 async function read(page,value){const response=await page.request.get('/api/pnl/'+value);expect(response.ok()).toBe(true);return response.json()}
-async function fillViaApi(page,value){
- const current=await read(page,value);
- const response=await page.request.put('/api/pnl/'+value,{headers:{Origin:new URL(page.url()).origin},data:{version:current.version,source_hash:current.source_hash,settings:{...current.settings,tax_regime:'Тестовый режим',vat_status:'not_payer',delivery_treatment:'included_in_cogs',self_buyouts:'as_source',business_expenses_confirmed:true},lines:current.rows.map(row=>({code:row.code,mode:'replace',amount:row.code==='sales'?'1000.12':row.code==='cogs'?'300.01':'0.00',source_note:'Документ из изолированной проверки',verified:true}))}});
- expect(response.ok()).toBe(true);return response.json();
-}
+async function fillViaApi(page,value){const current=await read(page,value);const response=await page.request.put('/api/pnl/'+value,{headers:{Origin:new URL(page.url()).origin},data:{version:current.version,source_hash:current.source_hash,settings:{...current.settings,tax_regime:'Тестовый режим',vat_status:'not_payer',delivery_treatment:'included_in_cogs',self_buyouts:'as_source',business_expenses_confirmed:true},lines:current.rows.map(row=>({code:row.code,mode:'replace',amount:row.code==='sales'?'1000.12':row.code==='cogs'?'300.01':'0.00',source_note:'Документ из изолированной проверки',verified:true}))}});expect(response.ok()).toBe(true);return response.json()}
+async function details(page,label){await page.getByRole('button',{name:'Основание: '+label,exact:true}).click()}
+async function settings(page){const el=page.locator('#pnl-settings');if(!await el.evaluate(el=>el.open))await el.locator('summary').click()}
+async function mode(page,label,value){await page.getByRole('combobox',{name:label+' — способ заполнения',exact:true}).selectOption(value)}
+async function save(page){const response=page.waitForResponse(r=>r.url().includes('/api/pnl/')&&r.request().method()==='PUT');await page.getByRole('button',{name:'Сохранить и пересчитать',exact:true}).click();expect((await response).status()).toBe(200);await expect(page.getByText('Сохранено. Итоги пересчитаны.',{exact:true})).toBeVisible()}
 
-test('automatic sources, missing totals and all four sections are readable',async({page})=>{
- const errors=[];page.on('pageerror',error=>errors.push(error.message));await login(page,'/finance/pnl/auto?month=2026-09');
- await expect(page.getByRole('heading',{name:'Автоматическая форма',exact:true})).toBeVisible();
- const data=await read(page,'2026-09');expect(data.rows.find(row=>row.code==='taxes').amount).toBeNull();
- await section(page,'P&L');await expect(page.getByRole('heading',{name:'Отчёт за месяц'})).toBeVisible();await expect(page.getByLabel('Месяц P&L',{exact:true})).toHaveValue('2026-09');
- await expect(page.getByText('Нужны данные',{exact:true}).first()).toBeVisible();
- await section(page,'Полнота');await expect(page.getByRole('button',{name:'Закрыть месяц',exact:true})).toBeDisabled();
- await overflow(page);expect(errors).toEqual([]);
- await page.screenshot({path:'artifacts/pnl-browser/automatic-'+test.info().project.name+'.png',fullPage:true});
+test('read only navigation and real source views stay compact',async({page},info)=>{
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));await login(page,'/finance/pnl/auto?month=2026-09');await expect(page.getByRole('heading',{name:'Источники',level:1})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Источники сумм',exact:true})).toBeVisible();await expect(page.getByText('Заполнить вручную',{exact:true}).first()).toBeVisible();
+ await section(page,'P&L');await expect(page.getByRole('heading',{name:'P&L',level:1})).toBeVisible();
+ await section(page,'Закрытие месяца');await expect(page.getByRole('button',{name:'Закрыть месяц',exact:true})).toBeDisabled();await overflow(page);expect(errors).toEqual([]);
+ await page.screenshot({path:'artifacts/pnl-browser/readiness-'+info.project.name+'.png'});
 });
 
-test('manual form saves documented kopecks and leaves tax rates unassumed',async({page},info)=>{
- test.setTimeout(90000);const value=month(info);await login(page,'/finance/pnl/manual?month='+value);
- await expect(page.getByRole('heading',{name:'Ручные суммы по статьям'})).toBeVisible();
+test('inline inputs keep exact kopecks, documents, filters and manual tax settings',async({page},info)=>{
+ test.setTimeout(90000);const value=month(info);await login(page,'/finance/pnl/manual?month='+value);await expect(page.getByRole('heading',{name:'Отчёт за месяц'})).toBeVisible();await settings(page);
  await expect(page.getByLabel('Налоговая ставка, % (если подтверждена)',{exact:true})).toHaveValue('');
- const data=await read(page,value);
- for(const row of data.rows){
-  const details=page.locator('details').filter({has:page.getByRole('combobox',{name:row.label+' — способ заполнения',exact:true})});
-  if(!await details.evaluate(element=>element.open))await details.locator('summary').click();
-  await details.getByRole('button',{name:'Подтвердить ноль: '+row.label,exact:true}).click();
- }
- for(const [code,amount] of [['sales','1000,12'],['cogs','300,01']]){
-  const row=data.rows.find(row=>row.code===code),input=page.getByLabel(row.label+' — ручная сумма, ₽ за месяц',{exact:true});
-  await input.fill(amount);await page.getByRole('textbox',{name:row.label+' — документ или основание',exact:true}).fill('Акт за месяц — браузерная проверка');
-  const details=page.locator('details').filter({has:input});await details.getByRole('checkbox',{name:'Сумма проверена по указанному источнику',exact:true}).check();
- }
- await page.getByLabel('Налоговый режим',{exact:true}).fill('Тестовый режим');
- await page.getByRole('combobox',{name:'Статус НДС',exact:true}).selectOption('not_payer');
- await page.getByRole('combobox',{name:'Доставка до МП и фулфилмент',exact:true}).selectOption('included_in_cogs');
- await page.getByRole('combobox',{name:'Учёт самовыкупов',exact:true}).selectOption('as_source');
- await page.getByRole('checkbox',{name:'Все расходы этого месяца внесены в журнал и проверены',exact:true}).check();
- const saved=page.waitForResponse(response=>response.url().endsWith('/api/pnl/'+value)&&response.request().method()==='PUT');
- await page.getByRole('button',{name:'Сохранить ручные данные',exact:true}).click();expect((await saved).status()).toBe(200);
- await expect(page.getByRole('status').filter({hasText:'Форма сохранена'})).toBeVisible();
- const report=await read(page,value);expect(report.totals.find(row=>row.key==='net_profit').amount).toBe('700.11');expect(report.settings.tax_rate).toBeNull();
- await page.reload();await expect(page.getByLabel('Выручка от продаж — ручная сумма, ₽ за месяц',{exact:true})).toHaveValue('1000.12');await overflow(page);
+ await page.getByRole('combobox',{name:'Статус статей',exact:true}).selectOption('all');const data=await read(page,value);
+ for(const row of data.rows){await details(page,row.label);const inline=page.locator('#pnl-details-'+row.code);await inline.getByRole('button',{name:/Подтвердить ноль:/}).click()}
+ for(const [code,amount] of [['sales','1000,12'],['cogs','300,01']]){const row=data.rows.find(row=>row.code===code);await page.getByLabel(row.label+' — ручная сумма, ₽ за месяц',{exact:true}).fill(amount);await page.getByRole('textbox',{name:row.label+' — документ или основание',exact:true}).fill('УПД за месяц — проверка');await page.locator('#pnl-details-'+code).getByRole('checkbox').check()}
+ await page.getByRole('textbox',{name:'Поиск статьи P&L',exact:true}).fill('неизвестная статья');await expect(page.getByText('Статьи не найдены',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Сбросить фильтры',exact:true}).click();await expect(page.getByLabel('Выручка от продаж — ручная сумма, ₽ за месяц',{exact:true})).toHaveValue('1000,12');
+ await page.getByLabel('Налоговый режим',{exact:true}).fill('Тестовый режим');await page.getByRole('combobox',{name:'Статус НДС',exact:true}).selectOption('not_payer');await page.getByRole('combobox',{name:'Доставка до МП и фулфилмент',exact:true}).selectOption('included_in_cogs');await page.getByRole('combobox',{name:'Учёт самовыкупов',exact:true}).selectOption('as_source');await page.getByRole('checkbox',{name:'Все расходы этого месяца внесены в журнал и проверены',exact:true}).check();
+ await save(page);const report=await read(page,value);expect(report.totals.find(row=>row.key==='net_profit').amount).toBe('700.11');expect(report.settings.tax_rate).toBeNull();await overflow(page);
+ await page.goto('/finance/pnl?month='+value);await expect(page.getByRole('heading',{name:'Отчёт за месяц'})).toBeVisible();const box=await page.getByRole('region',{name:'Финансовая таблица P&L'}).boundingBox();if(info.project.name==='desktop')expect(box.y).toBeLessThan(600);
+ await page.screenshot({path:'artifacts/pnl-browser/report-'+info.project.name+'.png'});
 });
 
-test('month close freezes a slice and reopening preserves its history',async({page},info)=>{
- const value=info.project.name==='desktop'?'2026-05':'2026-06';await login(page,'/finance/pnl/readiness?month='+value);await fillViaApi(page,value);await page.reload();
- await page.getByRole('button',{name:'Закрыть месяц',exact:true}).click();
- let dialog=page.getByRole('dialog');await dialog.getByLabel('Основание или причина').fill('Сверка по тестовым документам');await dialog.getByRole('button',{name:'Подтвердить закрытие'}).click();
- await expect(page.getByText('Месяц закрыт',{exact:true})).toBeVisible();
- await section(page,'Ручное заполнение');
- await expect(page.getByLabel('Выручка от продаж — ручная сумма, ₽ за месяц',{exact:true})).toBeDisabled();
- await section(page,'Полнота');
- await page.getByRole('button',{name:'Открыть корректировку',exact:true}).click();dialog=page.getByRole('dialog');await dialog.getByLabel('Основание или причина').fill('Получен уточняющий документ');await dialog.getByRole('button',{name:'Подтвердить корректировку'}).click();
- await expect(page.getByText('Черновик',{exact:true})).toBeVisible();
- const report=await read(page,value),history=await page.request.get('/api/pnl/'+value+'/history');expect(report.history_count).toBe(2);expect((await history.json()).items.map(row=>row.action)).toEqual(['reopen','close']);await overflow(page);
+test('closed month stays readable and its history loads on demand',async({page},info)=>{
+ const value=month(info,4);await login(page,'/finance/pnl/readiness?month='+value);await fillViaApi(page,value);await page.reload();let historyRequests=0;page.on('request',r=>{if(r.url().endsWith('/history'))historyRequests++});await page.getByRole('button',{name:'Закрыть месяц',exact:true}).click();
+ let dialog=page.getByRole('dialog');await dialog.getByLabel('Основание или причина').fill('Месяц проверен');await dialog.getByRole('button',{name:'Подтвердить закрытие'}).click();await expect(page.getByText('Месяц закрыт',{exact:true})).toBeVisible();expect(historyRequests).toBe(0);
+ await section(page,'Заполнение');await expect(page.getByLabel('Выручка от продаж — ручная сумма, ₽ за месяц',{exact:true})).toBeDisabled();await page.getByRole('button',{name:'Выкладка: Выручка от продаж',exact:true}).click();await expect(page.getByRole('dialog').getByText('Документ из изолированной проверки',{exact:true})).toBeVisible();await page.keyboard.press('Escape');
+ await section(page,'Закрытие месяца');await page.getByRole('button',{name:'Открыть корректировку',exact:true}).click();dialog=page.getByRole('dialog');await dialog.getByLabel('Основание или причина').fill('Получен уточняющий акт');await dialog.getByRole('button',{name:'Подтвердить корректировку'}).click();await expect(page.getByText('Черновик',{exact:true})).toBeVisible();await page.getByText(/История закрытия и корректировок/).click();await expect(page.getByText(/Версия .*Закрытие/)).toBeVisible();expect(historyRequests).toBeGreaterThan(0);await overflow(page);
 });
 
-test('concurrent version preserves an unsaved manual amount until explicit reload',async({page},info)=>{
- const value=info.project.name==='desktop'?'2026-03':'2026-04';await login(page,'/finance/pnl/manual?month='+value);
- await page.getByRole('combobox',{name:'Начисленные налоги месяца — способ заполнения',exact:true}).selectOption('replace');
- await page.getByLabel('Начисленные налоги месяца — ручная сумма, ₽ за месяц',{exact:true}).fill('123.45');
- await fillViaApi(page,value);await page.getByRole('button',{name:'Проверить обновления источников',exact:true}).click();
- await expect(page.getByRole('button',{name:'Перечитать актуальную форму',exact:true})).toBeVisible();
- await expect(page.getByLabel('Начисленные налоги месяца — ручная сумма, ₽ за месяц',{exact:true})).toHaveValue('123.45');
- await expect(page.getByRole('button',{name:'Сохранить ручные данные',exact:true})).toBeDisabled();await overflow(page);
+test('missing field, validation and concurrent version preserve the draft',async({page},info)=>{
+ const value=month(info,7);await login(page,'/finance/pnl/manual?month='+value+'#pnl-field-taxes');await mode(page,'Начисленные налоги месяца','replace');await page.getByLabel('Начисленные налоги месяца — ручная сумма, ₽ за месяц',{exact:true}).fill('123.45');await page.getByRole('button',{name:'Сохранить и пересчитать',exact:true}).click();await expect(page.getByRole('alert').filter({hasText:'не менее трёх символов'})).toBeVisible();
+ await fillViaApi(page,value);await page.getByRole('button',{name:'Меню страницы',exact:true}).click();await page.getByRole('button',{name:'Обновить данные',exact:true}).click();await expect(page.getByRole('button',{name:'Перечитать актуальную форму',exact:true})).toBeVisible();await expect(page.getByLabel('Начисленные налоги месяца — ручная сумма, ₽ за месяц',{exact:true})).toHaveValue('123.45');await expect(page.getByRole('button',{name:'Сохранить и пересчитать',exact:true})).toBeDisabled();await overflow(page);
 });
 
-test('missing inputs explain their sources and link to the matching monthly field',async({page})=>{
- await login(page,'/finance/pnl?month=2026-09');
- const gaps=page.getByRole('region',{name:'Недостающие данные P&L'});await expect(gaps).toBeVisible();
- await page.getByRole('button',{name:'Выкладка: Выручка от продаж',exact:true}).click();
- let dialog=page.getByRole('dialog',{name:'Выкладка: Выручка от продаж',exact:true});
- await expect(dialog.getByRole('heading',{name:'Автоматический источник',exact:true})).toBeVisible();
- await expect(dialog.getByText(/Нет подключённых кабинетов/).first()).toBeVisible();
- await page.keyboard.press('Escape');
- await page.getByRole('button',{name:'Выкладка: Валовая прибыль',exact:true}).click();dialog=page.getByRole('dialog',{name:'Выкладка: Валовая прибыль',exact:true});
- await expect(dialog.getByRole('columnheader',{name:'Слагаемое',exact:true})).toBeVisible();
- await expect(dialog.getByText(/Нет сумм для предварительного подсчёта/)).toBeVisible();
- expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.keyboard.press('Escape');
- await gaps.getByRole('link',{name:'Заполнить',exact:true}).first().click();
- await expect(page).toHaveURL(/\/finance\/pnl\/manual\?month=2026-09#pnl-field-sales/);
- await expect(page.getByRole('combobox',{name:'Выручка от продаж — способ заполнения',exact:true})).toBeInViewport();await overflow(page);
+test('month and page navigation protect dirty inline edits once',async({page},info)=>{
+ const value=month(info,10);await login(page,'/finance/pnl/manual?month='+value);await mode(page,'Начисленные налоги месяца','replace');await page.getByLabel('Начисленные налоги месяца — ручная сумма, ₽ за месяц',{exact:true}).fill('9.99');
+ await page.getByRole('button',{name:/^Месяц:/}).click();await page.getByLabel('Месяц P&L',{exact:true}).fill('2025-12');let confirmations=0;page.once('dialog',dialog=>{confirmations++;return dialog.dismiss()});await page.getByRole('link',{name:'Открыть месяц',exact:true}).click();expect(confirmations).toBe(1);await expect(page).toHaveURL(new RegExp('month='+value));await expect(page.getByLabel('Начисленные налоги месяца — ручная сумма, ₽ за месяц',{exact:true})).toHaveValue('9.99');
+ await page.getByRole('button',{name:/^Месяц:/}).click();page.once('dialog',dialog=>{confirmations++;return dialog.accept()});await section(page,'Источники');await expect(page.getByRole('heading',{name:'Источники',level:1})).toBeVisible();expect(confirmations).toBe(2);await overflow(page);
 });
 
-test('a documented manual total keeps its origin and missing automatic data visible',async({page},info)=>{
- const value=info.project.name==='desktop'?'2026-01':'2026-02';await login(page,'/finance/pnl?month='+value);await fillViaApi(page,value);await page.reload();
- await page.getByRole('button',{name:'Выкладка: Выручка от продаж',exact:true}).click();
- const dialog=page.getByRole('dialog',{name:'Выкладка: Выручка от продаж',exact:true});
- await expect(dialog.getByText('Документ из изолированной проверки',{exact:true})).toBeVisible();
- await expect(dialog.getByText(/Ручная сумма заменяет итог статьи/)).toBeVisible();
- await expect(dialog.getByText(/Нет подключённых кабинетов/)).toBeVisible();
- await expect(dialog.getByText(/Итог вручную 1.*000,12/)).toBeVisible();expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
- await page.screenshot({path:'artifacts/pnl-browser/evidence-'+info.project.name+'.png',fullPage:true});
+test('keyboard evidence and both densities keep their controls usable',async({page},info)=>{
+ const value=month(info);await login(page,'/finance/pnl?month='+value);const errors=[];page.on('pageerror',e=>errors.push(e.message));const opener=page.getByRole('button',{name:'Выкладка: Выручка от продаж',exact:true});await opener.focus();await page.keyboard.press('Enter');const dialog=page.getByRole('dialog',{name:'Выкладка: Выручка от продаж',exact:true});await expect(dialog).toBeVisible();expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.keyboard.press('Escape');await expect(opener).toBeFocused();
+ await page.getByRole('button',{name:'Меню страницы',exact:true}).click();const density=page.getByRole('button',{name:/Просторн/});await density.click();await page.keyboard.press('Escape');await overflow(page);await page.screenshot({path:'artifacts/pnl-browser/comfortable-'+info.project.name+'.png'});expect(errors).toEqual([]);
 });
