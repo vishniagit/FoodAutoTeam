@@ -21,8 +21,8 @@ test('selected competitor observations normalize packs and preserve history',asy
  await card.getByRole('button',{name:'Внести цену',exact:true}).click();
  await page.getByLabel('Цена конкурента, ₽',{exact:true}).fill('100');await page.getByLabel('Наша цена для покупателя, ₽ (если проверена)').fill('250');
  await page.getByRole('button',{name:'Сохранить наблюдение'}).click();
- await expect(page.getByText(/отклонение нашей цены за единицу: 25.0/)).toBeVisible();
- await expect(page.getByText(/Ориентир при объёме нашей упаковки/)).toContainText('200');
+ await expect(card.getByText(/отклонение нашей цены за единицу: 25.0/)).toBeVisible();
+ await expect(card.getByText(/Ориентир при объёме нашей упаковки/)).toContainText('200');
  await card.getByRole('button',{name:'Внести цену',exact:true}).click();
  await page.getByLabel('Цена конкурента, ₽',{exact:true}).fill('90');await page.getByLabel('Наша цена для покупателя, ₽ (если проверена)').fill('250');
  await page.getByLabel('Дата и время проверки').fill(new Date(Date.now()-3600000).toISOString().slice(0,16));await page.getByRole('button',{name:'Сохранить наблюдение'}).click();
