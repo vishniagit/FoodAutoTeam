@@ -98,4 +98,14 @@ describe('monthly P&L workbench',()=>{
   await screen.findByText('Данных за месяц пока нет');expect(screen.queryByRole('region',{name:'Ключевые показатели'})).toBeNull();
   fireEvent.click(screen.getByRole('button',{name:'Заполнить вручную'}));await screen.findByRole('heading',{name:'Отчёт за месяц'});expect(vi.mocked(api).mock.calls).toHaveLength(1);
  });
+ it('retains inline drafts when a background source refresh fails',async()=>{
+  mount('manual');await screen.findByRole('heading',{name:'Отчёт за месяц'});
+  fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — способ заполнения'),{target:{value:'replace'}});
+  fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц'),{target:{value:'321.09'}});
+  vi.mocked(api).mockRejectedValueOnce(new Error('Источники временно недоступны'));
+  fireEvent.click(screen.getByRole('button',{name:'Обновить данные'}));await screen.findByText('Источники временно недоступны');
+  expect((screen.getByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц') as HTMLInputElement).value).toBe('321.09');
+  expect(screen.getByText('Есть несохранённые изменения')).toBeTruthy();
+ });
+
 });

@@ -27,10 +27,10 @@ export function Pnl({view='report'}:{view?:View}){
  const params=useSearchParams(),client=useQueryClient(),month=params.get('month')??monthNow();
  const query=useQuery({queryKey:['pnl',month],queryFn:()=>api<PnlReport>('/pnl/'+encodeURIComponent(month)),refetchOnWindowFocus:false});
  const header=<EntityHeader title={titles[view]} description="Управленческий отчёт по начислению" period={<MonthControl key={month} month={month}/>}/>;
- if(query.isPending)return <>{header}<Skeleton/></>;if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
- return <PnlWorkspace key={month+':'+view} data={query.data} view={view} saved={value=>client.setQueryData(['pnl',month],value)} refresh={()=>void query.refetch()} refreshing={query.isFetching}/>;
+ if(query.isPending)return <>{header}<Skeleton/></>;const status=(query.error as {status?:number}|null)?.status;if(!query.data||status===401||status===403)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ return <PnlWorkspace key={month+':'+view} data={query.data} view={view} saved={value=>client.setQueryData(['pnl',month],value)} refresh={()=>void query.refetch()} refreshing={query.isFetching} loadError={query.error}/>;
 }
-function PnlWorkspace({data,view,saved,refresh,refreshing}:{data:PnlReport;view:View;saved:(data:PnlReport)=>void;refresh:()=>void;refreshing:boolean}){
+function PnlWorkspace({data,view,saved,refresh,refreshing,loadError}:{data:PnlReport;view:View;saved:(data:PnlReport)=>void;refresh:()=>void;refreshing:boolean;loadError:Error|null}){
  const editor=usePnlEditor(data,saved),[editing,setEditing]=useState(view==='manual'),[reveal,setReveal]=useState<string>(),[settingsOpen,setSettingsOpen]=useState(()=>typeof window!=='undefined'&&window.location.hash==='#pnl-settings');
  const tableView=view==='report'||view==='manual',empty=data.rows.every(row=>row.amount===null)&&!data.rows.some(row=>row.manual.mode!=='auto');
  const canEdit=tableView&&!editor.readonly;
@@ -40,6 +40,7 @@ function PnlWorkspace({data,view,saved,refresh,refreshing}:{data:PnlReport;view:
  const kpis=['net_revenue','gross_profit','contribution','net_profit'].flatMap(key=>{const total=data.totals.find(total=>total.key===key);return total?[{label:total.label,value:<PnlExplain data={data} total={total} stale={totalChanged(total,editor)}>{total.amount===null?'—':helpMoney(total.amount)}</PnlExplain>,note:totalChanged(total,editor)?'До правок':total.complete?'Подтверждено':'Не хватает данных'}]:[]});
  return <div className={styles.workspace}><EntityHeader title={titles[view]} description="Управленческий отчёт по начислению" period={<MonthControl month={data.month}/>} primary={canEdit&&!editing&&!empty?<Button type="button" onClick={start}>Редактировать</Button>:undefined} menu={<><Button type="button" variant="ghost" size="small" disabled={refreshing||editor.save.isPending} onClick={refresh}>Обновить данные</Button><Link className="fat-link" onClick={()=>{if(view==='manual')setSettingsOpen(true)}} href={'/finance/pnl/manual?month='+data.month+'#pnl-settings'}>Параметры учёта</Link></>}/>
  <div className={styles.metadata}><Badge tone={data.status==='closed'?'success':'info'}>{data.status==='closed'?'Месяц закрыт':'Черновик'}</Badge><span>{data.since} — {data.until}</span><span>Версия {data.version} · данные на {data.as_of}</span>{refreshing&&<span role="status">Обновление…</span>}</div>
+ {loadError&&<ErrorState error={loadError} retry={refresh}/>}
  {view==='report'&&!empty&&<KpiRow items={kpis}/>}
  {(!empty||editing||!tableView)&&<PnlProgress data={data} dirty={editor.dirty}/>}
  {editor.readonly&&tableView&&<p className={styles.notice}>{data.status==='closed'?'Месяц закрыт. Просмотр источников доступен; изменения — через корректировку.':'Этот отчёт доступен вам для просмотра.'}</p>}
