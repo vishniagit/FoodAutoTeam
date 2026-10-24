@@ -70,3 +70,31 @@ test('concurrent version preserves an unsaved manual amount until explicit reloa
  await expect(page.getByLabel('Начисленные налоги месяца — ручная сумма, ₽ за месяц',{exact:true})).toHaveValue('123.45');
  await expect(page.getByRole('button',{name:'Сохранить ручные данные',exact:true})).toBeDisabled();await overflow(page);
 });
+
+test('missing inputs explain their sources and link to the matching monthly field',async({page})=>{
+ await login(page,'/finance/pnl?month=2026-09');
+ const gaps=page.getByRole('region',{name:'Недостающие данные P&L'});await expect(gaps).toBeVisible();
+ await page.getByRole('button',{name:'Выкладка: Выручка от продаж',exact:true}).click();
+ let dialog=page.getByRole('dialog',{name:'Выкладка: Выручка от продаж',exact:true});
+ await expect(dialog.getByRole('heading',{name:'Автоматический источник',exact:true})).toBeVisible();
+ await expect(dialog.getByText(/Нет подключённых кабинетов/).first()).toBeVisible();
+ await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'Выкладка: Валовая прибыль',exact:true}).click();dialog=page.getByRole('dialog',{name:'Выкладка: Валовая прибыль',exact:true});
+ await expect(dialog.getByRole('columnheader',{name:'Слагаемое',exact:true})).toBeVisible();
+ await expect(dialog.getByText(/Нет сумм для предварительного подсчёта/)).toBeVisible();
+ expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.keyboard.press('Escape');
+ await gaps.getByRole('link',{name:'Заполнить',exact:true}).first().click();
+ await expect(page).toHaveURL(/\/finance\/pnl\/manual\?month=2026-09#pnl-field-sales/);
+ await expect(page.getByRole('combobox',{name:'Выручка от продаж — способ заполнения',exact:true})).toBeInViewport();await overflow(page);
+});
+
+test('a documented manual total keeps its origin and missing automatic data visible',async({page},info)=>{
+ const value=info.project.name==='desktop'?'2026-01':'2026-02';await login(page,'/finance/pnl?month='+value);await fillViaApi(page,value);await page.reload();
+ await page.getByRole('button',{name:'Выкладка: Выручка от продаж',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Выкладка: Выручка от продаж',exact:true});
+ await expect(dialog.getByText('Документ из изолированной проверки',{exact:true})).toBeVisible();
+ await expect(dialog.getByText(/Ручная сумма заменяет итог статьи/)).toBeVisible();
+ await expect(dialog.getByText(/Нет подключённых кабинетов/)).toBeVisible();
+ await expect(dialog.getByText(/Итог вручную 1.*000,12/)).toBeVisible();expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.screenshot({path:'artifacts/pnl-browser/evidence-'+info.project.name+'.png',fullPage:true});
+});

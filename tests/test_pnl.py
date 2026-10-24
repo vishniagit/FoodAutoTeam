@@ -51,6 +51,38 @@ def test_empty_sources_remain_unknown_and_get_never_creates_a_book(client):
     with Session(app.state.engine) as db:assert db.scalar(select(func.count()).select_from(PnlMonth))==0
 
 
+def test_missing_inputs_explain_the_document_or_source_and_never_claim_zero(client):
+    data=get(client)
+    for row in data['rows']:
+        assert row['status']=='missing' and row['issues'] and row['auto']['calculation']
+        assert all(issue['title'] and issue['href'].startswith('/') for issue in row['issues'])
+    assert all(total['known_count']==0 and total['row_codes'] and total['amount'] is None for total in data['totals'])
+    rows={r['code']:r for r in data['rows']}
+    assert 'ЕНП' in rows['taxes']['issues'][0]['title']
+    assert rows['advertising']['issues'][-1]['code']=='ads_source'
+
+
+def test_product_breakdown_reconciles_kopeck_rounding_without_changing_source_total():
+    from apps.api.services.pnl_sources import describe
+    from apps.api.pnl_schemas import PnlSettings
+    rows={code:{'amount':None,'complete':False,'href':'/finance'} for code in pnl.LABELS}
+    rows['cogs']['amount']='2.01'
+    finance={'gaps':[],'total':{'cogs':'2.010000'},'products':[{'code':code,'name':code,'cogs':'1.005000','units':1} for code in ('A','B')]}
+    describe(None,{},date(2026,9,1),date(2026,9,30),PnlSettings(),finance,[],rows,[],{'ads_source':'unresolved','unresolved_out':{'count':0}},True)
+    parts=rows['cogs']['details']
+    assert rows['cogs']['amount']=='2.01' and sum(Decimal(p['amount']) for p in parts)==Decimal('2.01')
+    assert parts[-1]['label']=='Округление разбивки до копеек' and parts[-1]['amount']=='0.01'
+
+
+def test_manual_verified_total_resolves_the_gap_but_keeps_source_warning(client):
+    report=saved(client,values(get(client)))
+    rows={r['code']:r for r in report['rows']}
+    assert rows['sales']['status']=='complete' and not rows['sales']['issues']
+    assert rows['sales']['auto']['issues'] and rows['sales']['auto']['amount'] is None
+    assert rows['delivery']['status']=='confirmed_zero'
+    assert next(t for t in report['totals'] if t['key']=='net_profit')['known_count']==len(report['rows'])
+
+
 def test_exact_manual_form_and_no_existing_finance_mutations(client):
     data=get(client)
     with Session(app.state.engine) as db:before={s.id:s.cost for s in db.scalars(select(SKU))}
@@ -72,6 +104,16 @@ def test_real_autofill_sales_returns_and_retention_reconcile(client):
     assert rows['sales']['auto']['amount']=='1200.00' and rows['returns']['auto']['amount']=='100.00'
     assert rows['marketplace_costs']['auto']['amount']=='200.00'
     assert rows['sales']['auto']['complete'] and not rows['advertising']['auto']['complete']
+    assert sum(Decimal(p['amount']) for p in rows['sales']['auto']['details'])==Decimal('1200.00')
+    assert sum(Decimal(p['amount']) for p in rows['returns']['auto']['details'])==Decimal('100.00')
+    assert sum(Decimal(p['amount']) for p in rows['marketplace_costs']['auto']['details'])==Decimal('200.00')
+
+
+def test_operational_wb_sales_are_explicitly_partial_for_accrual_pnl(client):
+    seed([('wb','sales','123',date(2026,9,15),'sale',Decimal('1000.12'),1,{'forPay':'800.00'})],date(2026,9,1),date(2026,9,30))
+    row=next(r for r in get(client)['rows'] if r['code']=='sales')
+    assert row['amount']=='1000.12' and row['status']=='partial' and not row['complete']
+    assert any('оперативные' in issue['title'] for issue in row['issues'])
 
 
 def test_manual_add_and_replace_are_different_and_missing_inputs_do_not_become_zero(client):
@@ -138,6 +180,20 @@ def test_closing_freezes_values_reopening_keeps_immutable_history(client):
     assert len(client.get(PATH+'/history').json()['items'])==2
     with pytest.raises(Exception):
         with app.state.engine.begin() as db:db.execute(text("UPDATE pnl_revisions SET reason='changed'"))
+
+
+def test_frozen_evidence_keeps_marketplace_breakdown_and_omits_payroll_details(client,monkeypatch):
+    sold={'docTypeName':'Продажа','sellerOperName':'Продажа','quantity':1,'nmId':123,'retailPriceWithDisc':1000,'forPay':800}
+    seed([('wb','finance','123',date(2026,9,15),'unclassified',None,None,sold)],date(2026,9,1),date(2026,9,30),wb_finance=True)
+    with Session(app.state.engine) as db:
+        db.add(OpexEntry(tenant_id='demo',day=date(2026,9,5),period=date(2026,9,1),amount=Decimal(50),category='salary',category_code='salary',kind='salary',note='Private payroll person',created_by='fixture'));db.commit()
+    monkeypatch.setattr('apps.api.services.cash_ledger.can_payroll',lambda *_:True)
+    data=get(client);assert next(r for r in data['rows'] if r['code']=='company_opex')['auto']['details']
+    report=saved(client,values(data));closed=transition(client,'close',report);assert closed.status_code==200,closed.text
+    monkeypatch.setattr('apps.api.services.cash_ledger.can_payroll',lambda *_:False)
+    result=client.get(PATH);rows={r['code']:r for r in result.json()['rows']}
+    assert sum(Decimal(p['amount']) for p in rows['sales']['auto']['details'] if p['amount'] is not None)==Decimal('1000.00')
+    assert 'details' not in rows['company_opex']['auto'] and 'Private payroll person' not in result.text
 
 
 def test_month_and_tenant_boundaries_and_read_only_rights(client):

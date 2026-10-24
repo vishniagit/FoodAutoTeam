@@ -20,6 +20,15 @@ identity, treatment settings and reconciled source revenue. Each close/reopen
 requires a reason and increments version. The immutable revision and cached
 closed snapshot are fingerprint-checked. Frozen snapshots omit private details.
 
+Source evidence: auto.issues lists specific missing inputs; auto.calculation
+describes the existing calculation; auto.details breaks down public marketplace
+and product amounts. Row issues/status distinguish missing, partial, complete and
+confirmed_zero. Total row_codes identifies the existing operands; known_count=0
+must never render an assumed zero profit. These are additive response fields;
+old closed snapshots remain readable without rewriting or refreshing sources.
+Public breakdowns survive new closes, company/payroll details are always removed
+from frozen history. Opening evidence makes no additional calculation request.
+
 Migration k6fc042795ab follows j5ebf31684fa. Tables: pnl_months,
 pnl_manual_lines, pnl_revisions. Apply with the existing migration owner after a
 successful backup; application role needs SELECT/INSERT/UPDATE on the first two,

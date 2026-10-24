@@ -16,7 +16,9 @@ def automatic(db,user,since,until,settings):
     accounts=money_v2.accounts_of(db,user['tenant_id'])
     by_account=list(zip(accounts.values(),finance['providers']))
     gross,returns,count=ZERO,ZERO,0
+    revenue_parts=[]
     for account,provider in by_account:
+        account_gross,account_returns,account_count=ZERO,ZERO,0
         kind='finance' if account.provider=='ozon' or provider['source']=='финансовый отчёт WB' else 'sales'
         for fact in db.scalars(select(Fact).where(Fact.tenant_id==user['tenant_id'],Fact.account_id==account.id,Fact.kind==kind,Fact.day>=since,Fact.day<=until)):
             if account.provider=='ym' or kind=='sales':
@@ -27,12 +29,15 @@ def automatic(db,user,since,until,settings):
                 _,components,_=(money_v2.wb_operations if account.provider=='wb' else money_v2.ozon_operations)(fact.raw)
                 parts=[amount for _,group,amount in components if group=='revenue']
             for value in parts:
-                count+=1
-                if value>=0:gross+=value
-                else:returns-=value
+                count+=1;account_count+=1
+                if value>=0:gross+=value;account_gross+=value
+                else:returns-=value;account_returns-=value
+        known=bool(account_count) or provider['complete']
+        href=f'/finance/wb/operations?from={since}&to={until}&account_id={account.id}' if account.provider=='wb' else f'/finance?from={since}&to={until}' if account.provider=='ym' else f'/finance/ozon-fees?from={since}&to={until}'
+        revenue_parts.append({'label':provider['name']+' · '+account.label,'sales':money(account_gross) if known else None,'returns':money(account_returns) if known else None,'note':provider['source'],'href':href})
     # Two representations of the same loaded revenue must reconcile exactly.
     reconciled=gross-returns==Decimal(finance['total']['revenue'])
-    revenue_complete=bool(by_account) and all(p['complete'] for _,p in by_account) and reconciled
+    revenue_complete=bool(by_account) and all(p['complete'] and not (a.provider=='wb' and p['estimate']) for a,p in by_account) and reconciled
     revenue_known=bool(count) or revenue_complete
     fee_complete=bool(by_account)
     for account,p in by_account:
@@ -53,8 +58,8 @@ def automatic(db,user,since,until,settings):
     def put(code,value,complete,source,href,details=None):
         href=period_href(href)
         rows[code]={'amount':money(value),'complete':bool(complete and value is not None),'source':source,'href':href,**({'details':details} if details else {})}
-    put('sales',gross if revenue_known else None,revenue_complete,'Продажи из загруженных финансовых источников','/sales/report')
-    put('returns',returns if revenue_known else None,revenue_complete,'Возвраты из тех же финансовых источников','/sales/report')
+    put('sales',gross if revenue_known else None,revenue_complete,'Продажи из загруженных финансовых источников','/finance')
+    put('returns',returns if revenue_known else None,revenue_complete,'Возвраты из тех же финансовых источников','/finance')
     put('cogs',finance['total']['cogs'] if count or revenue_complete else None,revenue_complete and finance['total']['cost_missing_count']==0,
         'Существующие версии себестоимости на дату операции. Комплектующие повторно не добавляются','/products/costs')
     fee_codes=set(money_v2.GROUPS)-{'ads','compensation'}
@@ -87,13 +92,97 @@ def automatic(db,user,since,until,settings):
     for code,label in [('other_income','Прочие доходы по начислению, не банковские поступления'),('writeoffs','Списания по подтверждённым актам и стоимости'),('depreciation','Амортизация за месяц по расчёту бухгалтера'),('taxes','Начисленные налоги месяца, не сумма оплаты ЕНП'),('vat_adjustment','Корректировка НДС по расчёту бухгалтера')]:
         put(code,None,False,label,'/finance/pnl/manual')
     if settings.vat_status=='not_payer':put('vat_adjustment',ZERO,True,'В настройках явно указано: не плательщик НДС','/finance/pnl/manual')
-    quality=[{'key':'source:'+a.id,'label':p['name'],'complete':p['complete'],'description':p['source'],'href':'/tools/marketplace-sources'} for a,p in by_account]
+    describe(db,user,since,until,settings,finance,by_account,rows,revenue_parts,accrual,reconciled)
+    quality=[{'key':'source:'+a.id,'label':p['name'],'complete':p['complete'] and not (a.provider=='wb' and p['estimate']),'description':p['source'],'href':'/tools/marketplace-sources'} for a,p in by_account]
     quality.extend([
         {'key':'costs','label':'Себестоимость','complete':rows['cogs']['complete'],'description':f"Товаров без подтверждённой стоимости: {finance['total']['cost_missing_count']}",'href':'/products/costs'},
         {'key':'expenses','label':'Расходы компании','complete':ledger_complete,'description':f"Неразнесённых операций: {accrual['unresolved_out']['count']}. Полнота журнала подтверждается в форме.",'href':'/finance/expenses'},
-        {'key':'tax','label':'Налоговые данные','complete':bool(settings.tax_regime and settings.vat_status!='unknown'),'description':'Режим и начисленные суммы подтверждает бухгалтер; ставки не предполагаются','href':'/finance/pnl/manual'},
+        {'key':'tax','label':'Налоговый режим и статус НДС','complete':bool(settings.tax_regime and settings.vat_status!='unknown'),'description':'Режим и начисленные суммы подтверждает бухгалтер; ставки не предполагаются','href':'/finance/pnl/manual'},
     ])
     for item in quality:item['href']=period_href(item['href'])
     if not reconciled:quality.append({'key':'revenue_mismatch','label':'Сверка выручки','complete':False,'description':'Выручка не сошлась с существующим расчётом; нужна проверка источника','href':'/finance'})
     return {'rows':rows,'quality':quality,'providers':finance['providers'],'payroll_access':payroll,'bank_tax_payments':categories.get('tax'),
             'revenue_reconciled':reconciled,'account_count':len(accounts),'cost_missing_count':finance['total']['cost_missing_count']}
+
+
+def describe(db,user,since,until,settings,finance,accounts,rows,revenue_parts,accrual,reconciled):
+    """Explain existing values and missing inputs without loading external services."""
+    source_href='/tools/marketplace-sources'
+    manual_href='/finance/pnl/manual'
+    ledger_href=f'/finance/expenses?from={since}&to={until}'
+    def issue(code,title,href):return {'code':code,'title':title,'href':href}
+    revenue_issues=[];fee_issues=[]
+    if not accounts:
+        empty=issue('accounts','Нет подключённых кабинетов и загруженных отчётов за месяц','/settings/integrations')
+        revenue_issues.append(empty);fee_issues.append(empty)
+    for account,provider in accounts:
+        name=provider['name']+' · '+account.label
+        kind='finance' if account.provider=='ozon' or provider['source']=='финансовый отчёт WB' else 'sales'
+        if not provider['complete']:
+            through=money_v2.loaded_through(db,user['tenant_id'],account.id,kind,since,until)
+            title=name+(': данные загружены по '+str(through) if through else ': нет полностью загруженного периода')
+            revenue_issues.append(issue('period:'+account.id,title,source_href))
+        if account.provider=='wb' and provider['estimate']:
+            revenue_issues.append(issue('estimate:'+account.id,name+': пока использованы оперативные продажи; нужен финансовый отчёт за месяц','/finance/wb'))
+        if not money_v2.complete(db,user['tenant_id'],account.id,'finance',since,until):
+            fee_issues.append(issue('finance:'+account.id,name+': финансовый отчёт загружен не за весь месяц',source_href))
+        if provider['unknown']:
+            fee_issues.append(issue('fees:'+account.id,name+': не подтверждены статьи — '+', '.join(p['label'] for p in provider['unknown']),source_href))
+        if account.provider=='wb' and provider['estimate']:
+            fee_issues.append(issue('estimate:'+account.id,name+': удержания из продаж являются оценкой, без полной разбивки','/finance/wb'))
+    if not reconciled:revenue_issues.append(issue('revenue_mismatch','Контрольная сумма выручки не сошлась с действующим финансовым расчётом','/finance'))
+    cost_issues=list(revenue_issues)
+    for gap in finance['gaps']:
+        if gap['key'] in ('cost','cost_returns'):
+            cost_issues.append(issue(gap['key'],gap['title']+'. '+gap['description'],gap.get('href','/products/costs')))
+    ledger_issues=[]
+    if not settings.business_expenses_confirmed:
+        ledger_issues.append(issue('journal_completeness','Не подтверждено, что все расходы месяца внесены в журнал',manual_href))
+    if accrual['unresolved_out']['count']:
+        ledger_issues.append(issue('unresolved',f"Неразнесённых или проверяемых платежей: {accrual['unresolved_out']['count']}. Они пока исключены из расчёта",ledger_href+'&tab=review'))
+    reasons={'sales':revenue_issues,'returns':revenue_issues,'cogs':cost_issues,'marketplace_costs':fee_issues,'compensation':fee_issues,
+             'company_opex':ledger_issues,'interest':ledger_issues,'fulfillment':list(ledger_issues),'delivery':list(ledger_issues)}
+    if accrual['ads_source']=='bank':reasons['advertising']=list(ledger_issues)
+    else:
+        reasons['advertising']=list(fee_issues)
+        if accrual['ads_source']!='marketplace':reasons['advertising'].append(issue('ads_source','Не выбран источник рекламы: отчёты площадок или журнал расходов',ledger_href))
+    for code in ('fulfillment','delivery'):
+        if settings.delivery_treatment=='included_in_cogs':reasons[code]=[]
+        elif settings.delivery_treatment=='unconfirmed':reasons[code].append(issue('delivery_policy','Не подтверждено, включён ли этот расход в себестоимость. Нужно исключить повторное списание',manual_href))
+    documents={'other_income':'Нужны документы о прочих доходах по начислению либо подтверждение их отсутствия',
+               'writeoffs':'Нужны акты списания, брака или утилизации с себестоимостью либо подтверждение отсутствия',
+               'depreciation':'Нужен расчёт амортизации за месяц либо подтверждение её отсутствия',
+               'taxes':'Нужен расчёт начисленных налогов от бухгалтера. Оплата ЕНП не заменяет начисление',
+               'vat_adjustment':'Нужен расчёт корректировки НДС от бухгалтера или подтверждённый статус «Не плательщик НДС»'}
+    for code,title in documents.items():reasons[code]=[] if rows[code]['complete'] else [issue('document:'+code,title,manual_href)]
+    formulas={'sales':'Сумма продаж по каждому кабинету до вычета возвратов',
+              'returns':'Сумма возвратов из тех же отчётов; в P&L вычитается из продаж',
+              'cogs':'Сумма себестоимости проданных единиц за вычетом себестоимости возвратов, по действующим версиям стоимости на дату операции',
+              'marketplace_costs':'Сумма удержаний по статьям без рекламы и компенсаций. Возврат удержания уменьшает расход',
+              'compensation':'Сумма компенсаций и их корректировок из отчётов площадок',
+              'advertising':'Расход только из выбранного источника рекламы. Второй источник повторно не прибавляется',
+              'company_opex':'Общие расходы журнала: команда, офис и сервисы. Реклама, доставка до МП и фулфилмент учитываются отдельно. Если месяц начисления не указан, используется дата платежа',
+              'fulfillment':'Фулфилмент из журнала по месяцу начисления, если он не включён в себестоимость',
+              'delivery':'Доставка до МП из журнала по месяцу начисления, если она не включена в себестоимость',
+              'interest':'Начисленные финансовые расходы из журнала. Тело кредита не включается'}
+    for code,row in rows.items():
+        row['issues']=[] if row['complete'] else reasons.get(code,[])
+        if not row['complete'] and not row['issues']:row['issues']=[issue('missing:'+code,'Данные источника за месяц ещё не подтверждены',row['href'])]
+        row['calculation']=formulas.get(code,'Сумма за месяц по подтверждённому ручному документу; без предполагаемых ставок')
+    for code in ('sales','returns'):
+        rows[code]['details']=[{'label':p['label'],'amount':p[code],'note':p['note'],'href':p['href']} for p in revenue_parts]
+    rows['cogs']['details']=[{'label':(p['code']+' · ' if p['code'] else '')+p['name'],'amount':money(p['cogs']),
+                            'note':('Стоимость не подтверждена' if p['cogs'] is None else 'Стоимость по датам операций')+f". Единиц за вычетом возвратов: {p['units']}",
+                            'href':'/products/costs'} for p in finance['products'] if not p.get('shared')]
+    if rows['cogs']['amount'] is not None:
+        shown=sum((Decimal(part['amount']) for part in rows['cogs']['details'] if part['amount'] is not None),ZERO)
+        difference=Decimal(rows['cogs']['amount'])-shown
+        if difference:
+            raw_sum=sum((Decimal(p['cogs']) for p in finance['products'] if not p.get('shared') and p['cogs'] is not None),ZERO)
+            rounding=raw_sum==Decimal(finance['total']['cogs'])
+            rows['cogs']['details'].append({'label':'Округление разбивки до копеек' if rounding else 'Остальная сумма действующего расчёта','amount':money(difference),'note':'Сверка суммы показанных строк с итогом источника'})
+    rows['cogs']['details_note']='Разбивка из действующего расчёта по товарам. При отсутствии цены часть стоимости не входит в известный итог. Суммы отображены с округлением до копеек.'
+    for code,group in [('compensation','compensation'),('advertising','ads')]:
+        if code=='advertising' and accrual['ads_source']=='bank':continue
+        rows[code]['details']=[{'label':p['name']+' · '+a.label,'amount':money(sum((Decimal(v['amount']) for v in p['lines'] if v['key']==group),ZERO)*(1 if group=='compensation' else -1)),'note':p['source']} for a,p in accounts]
+    if not rows['company_opex'].get('details'):rows['company_opex']['details_note']='Доступен общий итог команды и офиса. Персональная детализация ФОТ требует отдельного допуска.'

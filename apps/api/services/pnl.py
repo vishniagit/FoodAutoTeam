@@ -74,8 +74,11 @@ def report(db,user,month,*,live=False):
         elif mode=='add':
             value=value+input_amount if value is not None and input_amount is not None else None
             complete=bool(complete and line.verified and value is not None)
-        if not complete:blockers.append({'key':code,'title':label+': подтвердите данные или заполните итог вручную','href':'/finance/pnl/manual?month='+month})
-        rows.append({'code':code,'label':label,'group':group,'sign':sign,'auto':source,'amount':money(value),'complete':complete,
+        issues=list(source.get('issues',[])) if mode!='replace' else []
+        if mode!='auto' and not line.verified:issues.append({'code':'manual_verification','title':'Ручная сумма внесена, но не подтверждена по указанному основанию','href':'/finance/pnl/manual'})
+        if not complete:blockers.append({'key':code,'title':label+': '+(issues[0]['title'] if issues else 'подтвердите данные или заполните итог вручную'),'href':'/finance/pnl/manual?month='+month+'#pnl-field-'+code})
+        status='confirmed_zero' if complete and value==0 else 'complete' if complete else 'partial' if value is not None else 'missing'
+        rows.append({'code':code,'label':label,'group':group,'sign':sign,'auto':source,'amount':money(value),'complete':complete,'status':status,'issues':issues,
                      'manual':{'mode':mode,'amount':money(input_amount),'source_note':line.source_note if line else '', 'verified':line.verified if line else False}})
     totals=[]
     for key,label,groups in STAGES:
@@ -83,7 +86,8 @@ def report(db,user,month,*,live=False):
         known=sum((Decimal(r['amount'])*r['sign'] for r in selected if r['amount'] is not None),Decimal(0))
         complete=all(r['complete'] for r in selected)
         totals.append({'key':key,'label':label,'amount':money(known) if complete else None,'draft_amount':money(known),'complete':complete,
-                       'formula':' '.join(('+' if r['sign']>0 else '−')+' '+r['label'] for r in selected).lstrip('+ ')})
+                       'formula':' '.join(('+' if r['sign']>0 else '−')+' '+r['label'] for r in selected).lstrip('+ '),
+                       'row_codes':[r['code'] for r in selected],'known_count':sum(r['amount'] is not None for r in selected)})
     if end>=today():blockers.append({'key':'calendar','title':'Месяц ещё не завершён; отчёт предварительный'})
     if not settings.tax_regime or settings.vat_status=='unknown':blockers.append({'key':'tax_settings','title':'Подтвердите налоговый режим и статус НДС'})
     if settings.tax_effective_from and settings.tax_effective_from>end:blockers.append({'key':'tax_date','title':'Налоговые настройки начинают действовать после выбранного месяца'})
@@ -121,8 +125,11 @@ def save(db,user,month,body):
 
 def snapshot(report):
     result=serial(report)
-    # Histories never persist a private payroll breakdown in a general report.
-    for row in result['rows']:row['auto'].pop('details',None)
+    # Keep public source evidence; histories never persist a private payroll breakdown.
+    for row in result['rows']:
+        if row['code']=='company_opex':
+            row['auto'].pop('details',None)
+            row['auto']['details_note']='В зафиксированном срезе сохранён общий итог команды и офиса без персональной детализации.'
     return result
 
 
