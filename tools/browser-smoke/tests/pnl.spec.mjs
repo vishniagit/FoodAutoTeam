@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test';
 const month=info=>info.project.name==='desktop'?'2026-07':'2026-08';
 async function login(page,route){await page.goto('/login');await page.getByRole('button',{name:'Открыть демо',exact:true}).click();await page.waitForURL('**/');await page.goto(route)}
 async function overflow(page){expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)}
+async function section(page,label){const select=page.getByRole('combobox',{name:'Раздел: P&L',exact:true});if(await select.isVisible())await select.selectOption({label});else await page.getByRole('navigation',{name:'Вкладки: P&L'}).getByRole('link',{name:label,exact:true}).click()}
 async function read(page,value){const response=await page.request.get('/api/pnl/'+value);expect(response.ok()).toBe(true);return response.json()}
 async function fillViaApi(page,value){
  const current=await read(page,value);
@@ -13,10 +14,9 @@ test('automatic sources, missing totals and all four sections are readable',asyn
  const errors=[];page.on('pageerror',error=>errors.push(error.message));await login(page,'/finance/pnl/auto?month=2026-09');
  await expect(page.getByRole('heading',{name:'Автоматическая форма',exact:true})).toBeVisible();
  const data=await read(page,'2026-09');expect(data.rows.find(row=>row.code==='taxes').amount).toBeNull();
- const nav=page.getByRole('navigation',{name:'Вкладки: P&L'});
- await nav.getByRole('link',{name:'P&L',exact:true}).click();await expect(page.getByRole('heading',{name:'Отчёт за месяц'})).toBeVisible();
+ await section(page,'P&L');await expect(page.getByRole('heading',{name:'Отчёт за месяц'})).toBeVisible();await expect(page.getByLabel('Месяц P&L',{exact:true})).toHaveValue('2026-09');
  await expect(page.getByText('Нужны данные',{exact:true}).first()).toBeVisible();
- await nav.getByRole('link',{name:'Полнота',exact:true}).click();await expect(page.getByRole('button',{name:'Закрыть месяц',exact:true})).toBeDisabled();
+ await section(page,'Полнота');await expect(page.getByRole('button',{name:'Закрыть месяц',exact:true})).toBeDisabled();
  await overflow(page);expect(errors).toEqual([]);
  await page.screenshot({path:'artifacts/pnl-browser/automatic-'+test.info().project.name+'.png',fullPage:true});
 });
@@ -53,9 +53,9 @@ test('month close freezes a slice and reopening preserves its history',async({pa
  await page.getByRole('button',{name:'Закрыть месяц',exact:true}).click();
  let dialog=page.getByRole('dialog');await dialog.getByLabel('Основание или причина').fill('Сверка по тестовым документам');await dialog.getByRole('button',{name:'Подтвердить закрытие'}).click();
  await expect(page.getByText('Месяц закрыт',{exact:true})).toBeVisible();
- await page.getByRole('navigation',{name:'Вкладки: P&L'}).getByRole('link',{name:'Ручное заполнение',exact:true}).click();
+ await section(page,'Ручное заполнение');
  await expect(page.getByLabel('Выручка от продаж — ручная сумма, ₽ за месяц',{exact:true})).toBeDisabled();
- await page.getByRole('navigation',{name:'Вкладки: P&L'}).getByRole('link',{name:'Полнота',exact:true}).click();
+ await section(page,'Полнота');
  await page.getByRole('button',{name:'Открыть корректировку',exact:true}).click();dialog=page.getByRole('dialog');await dialog.getByLabel('Основание или причина').fill('Получен уточняющий документ');await dialog.getByRole('button',{name:'Подтвердить корректировку'}).click();
  await expect(page.getByText('Черновик',{exact:true})).toBeVisible();
  const report=await read(page,value),history=await page.request.get('/api/pnl/'+value+'/history');expect(report.history_count).toBe(2);expect((await history.json()).items.map(row=>row.action)).toEqual(['reopen','close']);await overflow(page);
