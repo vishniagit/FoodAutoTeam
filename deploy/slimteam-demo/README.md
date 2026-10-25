@@ -362,3 +362,4 @@ API в этих выпусках не перезапускался (работа
 | 2026-10-24 17:22 UTC | `FTvhgPssF426YNXWmoOSw` | `2b00733002420760500726b596626749e50f6110` | `release-before-20261024-pnl-forms` | перезапущены | опубликован |
 | 2026-10-24 17:48 UTC | `FWdR1A5zaC1UIYFyJtw-K` | `df9bb12abb9fc38b6e0c221966331971409e7025` | `release-before-20261024-pnl-evidence` | перезапущены | опубликован |
 | 2026-10-24 21:25 UTC | `fP5zAgVpgAir-0XwAFQY9` | `6969e61133f84a124edd51e854b19af15b1cf447` | `release-before-20261024-pnl-ux` | без перезапуска | опубликован |
+| 2026-10-25 09:51 UTC | `f2EC_NThx5MLXjNxguSus` | `274d4f18b37f3860343ccd447cccdde3b2c7633b` | `release-before-20261025-pnl-articles` | перезапущены | опубликован |
