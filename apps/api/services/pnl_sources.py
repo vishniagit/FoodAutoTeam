@@ -1,6 +1,8 @@
 """Read existing financial facts only; P&L autofill never starts marketplace jobs."""
 from collections import defaultdict
 from decimal import Decimal
+from hashlib import sha256
+import json
 from sqlalchemy import select
 from ..marketplace_work_models import MarketplaceFact as Fact
 from . import cash_ledger,money_v2
@@ -15,12 +17,14 @@ def automatic(db,user,since,until,settings):
     finance=money_v2.finance(db,user,since,until)
     accounts=money_v2.accounts_of(db,user['tenant_id'])
     by_account=list(zip(accounts.values(),finance['providers']))
+    fact_basis=[]
     gross,returns,count=ZERO,ZERO,0
     revenue_parts=[]
     for account,provider in by_account:
         account_gross,account_returns,account_count=ZERO,ZERO,0
         kind='finance' if account.provider=='ozon' or provider['source']=='финансовый отчёт WB' else 'sales'
         for fact in db.scalars(select(Fact).where(Fact.tenant_id==user['tenant_id'],Fact.account_id==account.id,Fact.kind==kind,Fact.day>=since,Fact.day<=until)):
+            fact_basis.append((fact.id,fact.payload_hash,fact.revision))
             if account.provider=='ym' or kind=='sales':
                 if fact.category not in ('sale','return'):continue
                 value=abs(fact.amount or ZERO)*(-1 if fact.category=='return' else 1)
@@ -50,7 +54,8 @@ def automatic(db,user,since,until,settings):
     # Internal category aggregates contain no people or payment descriptions.
     # Only the combined company amount is exposed without personal payroll access.
     categories=cash_ledger.accrual_by_category(db,user['tenant_id'],since,until,hide_payroll=False)
-    ledger_rows=[r for r in cash_ledger.accrual_rows(db,user['tenant_id'],since,until) if not r.review and r.kind!='unclassified']
+    all_ledger=cash_ledger.accrual_rows(db,user['tenant_id'],since,until)
+    ledger_rows=[r for r in all_ledger if not r.review and r.kind!='unclassified']
     ledger_complete=settings.business_expenses_confirmed and not accrual['unresolved_out']['count']
     rows={}
     def period_href(href):
@@ -93,6 +98,25 @@ def automatic(db,user,since,until,settings):
         put(code,None,False,label,'/finance/pnl/manual')
     if settings.vat_status=='not_payer':put('vat_adjustment',ZERO,True,'В настройках явно указано: не плательщик НДС','/finance/pnl/manual')
     describe(db,user,since,until,settings,finance,by_account,rows,revenue_parts,accrual,reconciled)
+    # Fingerprints use source composition, never the reader's permissions or today's date.
+    # Only opaque hashes leave this adapter, including for private payroll rows.
+    def fingerprint(value):return sha256(json.dumps(value,sort_keys=True,default=str,separators=(',',':')).encode()).hexdigest()
+    marketplace_basis=sorted((r.id,r.payload_hash,r.revision) for r in db.scalars(select(Fact).where(Fact.tenant_id==user['tenant_id'],Fact.account_id.in_(list(accounts)),Fact.kind.in_(['sales','finance']),Fact.day>=since,Fact.day<=until)))
+    for code,row in rows.items():
+        basis={'amount':row['amount'],'complete':row['complete'],'source':row['source'],'calculation':row['calculation'],'issues':row['issues']}
+        if code in ('sales','returns'):basis['facts']=sorted(fact_basis)
+        if code in ('sales','returns','cogs'):basis['self_buyouts']=settings.self_buyouts
+        if code in ('taxes','vat_adjustment'):basis['tax_settings']={k:v for k,v in settings.model_dump().items() if k.startswith(('tax_','vat_'))}
+        if code in ('marketplace_costs','compensation') or code=='advertising' and ads_source!='bank':basis['facts']=marketplace_basis
+        if code=='cogs':basis.update(facts=sorted(fact_basis),products=finance['products'])
+        if code in ('company_opex','fulfillment','delivery','interest') or code=='advertising' and ads_source=='bank':
+            def relevant(r):
+                if r.review or r.kind=='unclassified':return True
+                if code=='company_opex':return r.kind in ('opex','salary') and r.category_code not in ('ads','fulfillment','delivery')
+                if code=='interest':return r.kind=='financial_expense'
+                return r.category_code==('ads' if code=='advertising' else code)
+            basis['ledger']=sorted((r.id,r.version,str(r.amount),r.kind,r.category_code,str(r.period),r.review) for r in all_ledger if relevant(r))
+        row['basis_hash']=fingerprint(basis)
     quality=[{'key':'source:'+a.id,'label':p['name'],'complete':p['complete'] and not (a.provider=='wb' and p['estimate']),'description':p['source'],'href':'/tools/marketplace-sources'} for a,p in by_account]
     quality.extend([
         {'key':'costs','label':'Себестоимость','complete':rows['cogs']['complete'],'description':f"Товаров без подтверждённой стоимости: {finance['total']['cost_missing_count']}",'href':'/products/costs'},

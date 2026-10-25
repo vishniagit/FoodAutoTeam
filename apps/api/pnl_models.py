@@ -43,3 +43,29 @@ class PnlRevision(Entity,Base):
 def immutable(*_):raise ValueError('P&L revisions are append-only')
 event.listen(PnlRevision,'before_update',immutable)
 event.listen(PnlRevision,'before_delete',immutable)
+
+
+class PnlArticle(Entity,Base):
+    """Reusable company classification; never contains payroll identities."""
+    __tablename__='pnl_articles'
+    name:Mapped[str]=mapped_column(String(160))
+    parent_code:Mapped[str]=mapped_column(String(60))
+    active:Mapped[bool]=mapped_column(Boolean,default=True)
+    version:Mapped[int]=mapped_column(Integer,default=1)
+
+
+class PnlCustomLine(Entity,Base):
+    """A month's definition is a snapshot, independent of future catalog edits."""
+    __tablename__='pnl_custom_lines'
+    __table_args__=(UniqueConstraint('tenant_id','month_id','article_id',name='uq_pnl_custom_article'),)
+    month_id:Mapped[str]=mapped_column(String)
+    article_id:Mapped[str]=mapped_column(String)
+    definition:Mapped[dict]=mapped_column(JSON)
+    effect:Mapped[str]=mapped_column(String(20))
+    position:Mapped[int]=mapped_column(Integer)
+    amount:Mapped[Decimal|None]=mapped_column(Numeric(18,2),nullable=True)
+    source_note:Mapped[str]=mapped_column(String(1000),default='')
+    verified:Mapped[bool]=mapped_column(Boolean,default=False)
+    source_proof:Mapped[str|None]=mapped_column(String(64),nullable=True)
+    active:Mapped[bool]=mapped_column(Boolean,default=True)
+    created_by:Mapped[str]=mapped_column(String(200))

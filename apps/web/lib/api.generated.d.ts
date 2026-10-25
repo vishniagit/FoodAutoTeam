@@ -11135,6 +11135,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pnl/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Articles */
+        get: operations["articles_pnl_articles_get"];
+        put?: never;
+        /** Create Article */
+        post: operations["create_article_pnl_articles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnl/articles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Article */
+        patch: operations["update_article_pnl_articles__id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -16991,6 +17026,8 @@ export interface components {
             settings: components["schemas"]["PnlSettings"];
             /** Lines */
             lines?: components["schemas"]["PnlLineInput"][];
+            /** Custom Articles */
+            custom_articles?: components["schemas"]["PnlCustomInput"][] | null;
         };
         /** PnlLineInput */
         PnlLineInput: {
@@ -17014,6 +17051,48 @@ export interface components {
              * @default false
              */
             verified: boolean;
+        };
+        /** PnlArticleUpdate */
+        PnlArticleUpdate: {
+            /** Version */
+            version: number;
+            /** Name */
+            name: string;
+            /** Active */
+            active: boolean;
+        };
+        /** PnlCustomInput */
+        PnlCustomInput: {
+            /** Article Id */
+            article_id: string;
+            /** Catalog Version */
+            catalog_version: number;
+            /**
+             * Effect
+             * @enum {string}
+             */
+            effect: "additional" | "detail";
+            /** Amount */
+            amount?: number | string | null;
+            /**
+             * Source Note
+             * @default
+             */
+            source_note: string;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+            /** Source Proof */
+            source_proof?: string | null;
+        };
+        /** PnlArticleCreate */
+        PnlArticleCreate: {
+            /** Name */
+            name: string;
+            /** Parent Code */
+            parent_code: string;
         };
     };
     responses: never;
@@ -39163,6 +39242,94 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    articles_pnl_articles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    create_article_pnl_articles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PnlArticleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_article_pnl_articles__id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PnlArticleUpdate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

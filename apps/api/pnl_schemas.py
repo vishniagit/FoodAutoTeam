@@ -56,15 +56,54 @@ class PnlLineInput(Input):
         return self
 
 
+class PnlArticleCreate(Input):
+    name:str=Field(min_length=1,max_length=160)
+    parent_code:str=Field(min_length=1,max_length=60)
+
+    @field_validator('name')
+    @classmethod
+    def article_name(cls,value):
+        value=value.strip()
+        if not value:raise ValueError('Укажите название статьи')
+        return value
+
+
+class PnlArticleUpdate(Input):
+    version:StrictInt=Field(ge=1)
+    name:str=Field(min_length=1,max_length=160)
+    active:StrictBool
+    _trim_name=field_validator('name')(PnlArticleCreate.article_name.__func__)
+
+
+class PnlCustomInput(Input):
+    article_id:str=Field(min_length=1,max_length=60)
+    catalog_version:StrictInt=Field(ge=1)
+    effect:Literal['additional','detail']
+    amount:Decimal|None=Field(default=None,max_digits=18,decimal_places=2)
+    source_note:str=Field(default='',max_length=1000)
+    verified:StrictBool=False
+    source_proof:str|None=Field(default=None,pattern=r'^[a-f0-9]{64}$')
+    _exact=field_validator('amount',mode='before')(PnlLineInput.exact.__func__)
+    _trim_note=field_validator('source_note')(PnlLineInput.trimmed.__func__)
+
+    @model_validator(mode='after')
+    def confirmed(self):
+        if self.verified and (self.amount is None or len(self.source_note)<3 or not self.source_proof):
+            raise ValueError('Для проверки нужны сумма, основание и актуальная версия источника')
+        return self
+
+
 class PnlSave(Input):
     version:StrictInt=Field(ge=0)
     source_hash:str=Field(pattern=r'^[a-f0-9]{64}$')
     settings:PnlSettings
     lines:list[PnlLineInput]=Field(default_factory=list,max_length=30)
+    custom_articles:list[PnlCustomInput]|None=Field(default=None,max_length=100)
 
     @model_validator(mode='after')
     def unique(self):
         if len({row.code for row in self.lines})!=len(self.lines):raise ValueError('Статья повторяется в форме')
+        if self.custom_articles is not None and len({r.article_id for r in self.custom_articles})!=len(self.custom_articles):raise ValueError('Собственная статья повторяется в месяце')
         return self
 
 

@@ -39,3 +39,32 @@ Checks: tests/test_pnl.py, tests/test_pnl_postgres.py, apps/web/tests/pnl.test.t
 tools/browser-smoke/pnl.config.mjs. Browser mutations use isolated SQLite only.
 Production data verification must use GET/read-only sessions; do not create
 example manual amounts or close real months as part of a smoke test.
+
+Custom articles (2026-10-25)
+GET/POST /pnl/articles, PATCH /pnl/articles/{id}; read/write finance rights.
+Catalog PATCH requires version, name and active. Classification is immutable.
+Monthly PUT accepts optional custom_articles (at most 100): article_id,
+catalog_version, effect (additional/detail), amount (exact decimal/null),
+source_note, verified, source_proof. Omitted preserves composition for old
+clients; [] detaches all. Definitions are captured on attachment, one article
+per month. Archived catalog entries cannot be newly attached. Removed monthly
+bindings remain inactive and audited; no financial row is physically deleted.
+
+Additional rows contribute to the stages of their parent. Details never enter
+profit operands; sum/remainder and mismatch warning are computed by the server.
+Unknown parents stay unknown. Every attached blank/unverified row blocks close.
+Verification is bound to a fingerprint of parent source composition and base
+manual evidence, independent of current date and reader payroll permissions.
+An echoed old checkbox plus a new source_hash never re-verifies a changed basis.
+Financial source reads are local; no marketplace calls or journal mutations.
+
+Response layout orders rows and totals; row.parent_code and contributing are
+explicit. Closed snapshots keep monthly definitions, effects and operands.
+Old snapshots reconstruct their layout without fetching live sources.
+New migration l7ad153806bc follows k6fc042795ab: pnl_articles, pnl_custom_lines.
+After backup/migration grant application SELECT/INSERT/UPDATE (no DELETE) on
+both tables. Rollback refuses populated tables. API/worker restart required.
+
+Next improvements, deliberately separate from this release: reconcile a verified
+reference month; map catalog classifications to journal autofill; show a user
+profit edit history; add month comparisons and recurring accrual templates.

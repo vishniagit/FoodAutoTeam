@@ -67,3 +67,26 @@ test('a failed source refresh leaves inline edits available for recovery',async(
   await page.evaluate(()=>{const viewport=window.visualViewport;Object.defineProperty(viewport,'height',{configurable:true,value:440});viewport.dispatchEvent(new Event('resize'))});
   const save=page.getByRole('region',{name:'Сохранение P&L'});await expect(save).toBeVisible();const box=await save.boundingBox();expect(box.y+box.height).toBeLessThanOrEqual(440);await overflow(page);
  });
+
+test('custom catalog additions and included details preserve profit and monthly definitions',async({page},info)=>{
+ test.setTimeout(120000);const value='2024-0'+(index(info)+1),suffix=info.project.name;
+ await login(page,'/finance/pnl/manual?month='+value);let data=await fillViaApi(page,value);
+ const base=await page.request.put('/api/pnl/'+value,{headers:{Origin:new URL(page.url()).origin},data:{version:data.version,source_hash:data.source_hash,settings:data.settings,lines:[{code:'company_opex',mode:'replace',amount:'100.00',source_note:'Основной итог офиса','verified':true}]}});expect(base.ok()).toBe(true);await page.reload();
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ async function createAttach(name,effect){
+  await page.getByRole('button',{name:'Добавить статью',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Собственные статьи P&L',exact:true});
+  await dialog.getByRole('button',{name:'Создать статью в справочнике',exact:true}).click();await dialog.getByRole('textbox',{name:'Название статьи',exact:true}).fill(name);
+  await dialog.getByRole('button',{name:'Создать в справочнике',exact:true}).click();await expect(dialog.getByRole('combobox',{name:'Статья из справочника',exact:true})).not.toHaveValue('');
+  await dialog.getByRole('combobox',{name:'Как учитывать сумму',exact:true}).selectOption(effect);await dialog.getByRole('button',{name:'Добавить в черновик месяца',exact:true}).click();
+  await expect(dialog).not.toBeVisible();await details(page,name);
+ }
+ const extra='Сертификация '+suffix,detail='Аренда '+suffix;
+ await createAttach(extra,'additional');await page.getByLabel(extra+' — ручная сумма, ₽ за месяц',{exact:true}).fill('20,01');await page.getByRole('textbox',{name:extra+' — документ или основание',exact:true}).fill('Акт сертификации');await page.getByLabel('Сумма проверена и не включена в основной итог',{exact:true}).check();
+ await save(page);data=await read(page,value);expect(data.totals.find(total=>total.key==='net_profit').amount).toBe('580.10');
+ await createAttach(detail,'detail');await page.getByLabel(detail+' — ручная сумма, ₽ за месяц',{exact:true}).fill('40,15');await page.getByRole('textbox',{name:detail+' — документ или основание',exact:true}).fill('Договор аренды');await page.getByLabel('Сумма проверена и уже включена в основной итог',{exact:true}).check();
+ await save(page);data=await read(page,value);expect(data.totals.find(total=>total.key==='net_profit').amount).toBe('580.10');expect(data.rows.find(row=>row.code==='company_opex').breakdown.remainder).toBe('59.85');
+ await page.getByRole('combobox',{name:'Статус статей',exact:true}).selectOption('all');await page.locator('[data-pnl-total="net_profit"] button').click();const equation=page.getByRole('dialog',{name:'Выкладка: Чистая прибыль',exact:true});await expect(equation.getByText(extra,{exact:true})).toBeVisible();await expect(equation.getByText(detail,{exact:true})).toHaveCount(0);await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'Добавить статью',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Собственные статьи P&L',exact:true});await dialog.getByText(/Управление справочником/).click();await dialog.getByRole('button',{name:'Изменить: '+extra,exact:true}).click();await dialog.getByRole('textbox',{name:'Название статьи',exact:true}).fill(extra+' обновлена');await dialog.getByRole('checkbox',{name:'В архиве — недоступна для новых месяцев',exact:true}).check();await dialog.getByRole('button',{name:'Сохранить справочник',exact:true}).click();await expect(dialog.getByRole('button',{name:'Создать статью в справочнике',exact:true})).toBeVisible();await page.keyboard.press('Escape');
+ await page.reload();await page.getByRole('combobox',{name:'Статус статей',exact:true}).selectOption('all');await expect(page.locator('[data-pnl-code]').filter({hasText:extra}).first()).toBeVisible();expect((await read(page,value)).rows.find(row=>row.custom?.name===extra).label).toBe(extra);await overflow(page);
+ await page.screenshot({path:'artifacts/pnl-browser/custom-articles-'+suffix+'.png'});expect(errors).toEqual([]);
+});

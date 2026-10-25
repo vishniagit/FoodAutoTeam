@@ -3,9 +3,9 @@ import {useRef,useState} from 'react';
 import {useMutation} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {useFormGuard} from '../../ui/FormGuard';
-import type {PnlReport,PnlManual} from './pnl';
+import type {PnlReport,PnlManual,PnlCustom,PnlArticle,PnlRow} from './pnl';
 
-export const pnlDraft=(data:PnlReport)=>({settings:{...data.settings,tax_rate:data.settings.tax_rate??'',vat_rate:data.settings.vat_rate??'',tax_effective_from:data.settings.tax_effective_from??''},lines:data.rows.map(row=>({code:row.code,...row.manual,amount:row.manual.amount??''}))});
+export const pnlDraft=(data:PnlReport)=>({settings:{...data.settings,tax_rate:data.settings.tax_rate??'',vat_rate:data.settings.vat_rate??'',tax_effective_from:data.settings.tax_effective_from??''},custom_articles:data.rows.filter(row=>row.custom).map(row=>({...row.custom!,amount:row.custom!.amount??''})),lines:data.rows.filter(row=>!row.custom).map(row=>({code:row.code,...row.manual,amount:row.manual.amount??''}))});
 export type PnlDraft=ReturnType<typeof pnlDraft>;
 export type PnlInput=PnlDraft['lines'][number];
 export type PnlErrors=Record<string,{field:'amount'|'source_note';message:string}>;
@@ -17,9 +17,10 @@ export function pnlErrors(draft:PnlDraft):PnlErrors{
   if(!/^[+-]?\d{1,16}(?:\.\d{1,2})?$/.test(exactInput(row.amount)))errors[row.code]={field:'amount',message:'Укажите сумму с точностью до двух знаков после запятой.'};
   else if(row.source_note.trim().length<3)errors[row.code]={field:'source_note',message:'Укажите документ или основание: не менее трёх символов.'};
  }
+ for(const row of draft.custom_articles){const code='custom:'+row.article_id;if(row.amount&&!/^[+-]?\d{1,16}(?:\.\d{1,2})?$/.test(exactInput(row.amount)))errors[code]={field:'amount',message:'Укажите сумму с точностью до двух знаков после запятой.'};else if(row.amount&&row.source_note.trim().length<3)errors[code]={field:'source_note',message:'Укажите документ или основание: не менее трёх символов.'}}
  return errors;
 }
-export function pnlPayload(draft:PnlDraft,version:number,source_hash:string){return {version,source_hash,settings:{...draft.settings,tax_rate:draft.settings.tax_rate||null,vat_rate:draft.settings.vat_rate||null,tax_effective_from:draft.settings.tax_effective_from||null},lines:draft.lines.map(row=>({...row,amount:row.mode==='auto'?null:exactInput(row.amount)}))}}
+export function pnlPayload(draft:PnlDraft,version:number,source_hash:string){return {version,source_hash,settings:{...draft.settings,tax_rate:draft.settings.tax_rate||null,vat_rate:draft.settings.vat_rate||null,tax_effective_from:draft.settings.tax_effective_from||null},custom_articles:draft.custom_articles.map(({article_id,catalog_version,effect,amount,source_note,verified,source_proof})=>({article_id,catalog_version,effect,amount:amount?exactInput(amount):null,source_note,verified,source_proof})),lines:draft.lines.map(row=>({...row,amount:row.mode==='auto'?null:exactInput(row.amount)}))}}
 export function usePnlEditor(data:PnlReport,saved:(value:PnlReport)=>void){
  const initial=()=>({base:pnlDraft(data),draft:pnlDraft(data),version:data.version,source_hash:data.source_hash});
  const [state,setState]=useState(initial),[errors,setErrors]=useState<PnlErrors>({}),[settingsError,setSettingsError]=useState('');
@@ -33,8 +34,25 @@ export function usePnlEditor(data:PnlReport,saved:(value:PnlReport)=>void){
  const uncertain=!!save.error&&(!errorStatus||errorStatus===408||errorStatus>=500);
  const leave=useFormGuard(state.draft,save.isPending,!dirty,uncertain);
  const change=(draft:PnlDraft)=>{if(readonly||save.isPending)return;save.reset();setState(current=>({...current,draft}));setErrors({});setSettingsError('')};
- const line=(code:string,values:Partial<PnlManual>&{amount?:string})=>change({...state.draft,lines:state.draft.lines.map(row=>row.code===code?{...row,...values}:row)});
+ const custom=(id:string,values:Partial<PnlCustom>)=>change({...state.draft,custom_articles:state.draft.custom_articles.map(row=>{
+  if(row.article_id!==id)return row;
+  const parent=data.rows.find(parent=>parent.code===row.parent_code);
+  return {...row,...values,amount:values.amount??row.amount,verified:values.verified===true?true:false,source_proof:values.verified===true?parent?.source_proof??null:row.source_proof};
+ })});
+ const line=(code:string,values:Partial<PnlManual>&{amount?:string})=>code.startsWith('custom:')?custom(code.slice(7),values):change({...state.draft,lines:state.draft.lines.map(row=>row.code===code?{...row,...values}:row)});
+ const attach=(article:PnlArticle,effect:PnlCustom['effect'])=>{
+  if(state.draft.custom_articles.some(row=>row.article_id===article.id))return;
+  const parent=data.rows.find(row=>row.code===article.parent_code);if(!parent)return;
+  change({...state.draft,custom_articles:[...state.draft.custom_articles,{article_id:article.id,catalog_version:article.version,name:article.name,parent_code:parent.code,group:parent.group,sign:parent.sign,effect,amount:'',source_note:'',verified:false,source_proof:null}]});
+ };
+ const remove=(id:string)=>change({...state.draft,custom_articles:state.draft.custom_articles.filter(row=>row.article_id!==id)});
+ const rows:PnlRow[]=data.rows.filter(row=>!row.custom).flatMap(parent=>[parent,...state.draft.custom_articles.filter(row=>row.parent_code===parent.code).map(custom=>{
+  const saved=data.rows.find(row=>row.custom?.article_id===custom.article_id);
+  return {...(saved??{code:'custom:'+custom.article_id,label:custom.name,group:custom.group,sign:custom.sign,auto:{amount:null,complete:false,source:'Ручная статья месяца',href:'/finance/pnl/manual'},manual:{mode:'replace' as const,amount:null,source_note:'',verified:false},amount:null,complete:false}),parent_code:parent.code,contributing:custom.effect==='additional',custom};
+ })]);
  const changedCodes=new Set(state.draft.lines.filter(row=>JSON.stringify(row)!==JSON.stringify(state.base.lines.find(base=>base.code===row.code))).map(row=>row.code));
+ for(const row of state.draft.custom_articles)if(JSON.stringify(row)!==JSON.stringify(state.base.custom_articles.find(base=>base.article_id===row.article_id)))changedCodes.add('custom:'+row.article_id);
+ const compositionChanged=JSON.stringify(state.draft.custom_articles)!==JSON.stringify(state.base.custom_articles);
  const settingsChanged=JSON.stringify(state.draft.settings)!==JSON.stringify(state.base.settings);
  const reset=()=>{if(save.isPending||!leave())return false;save.reset();setState(initial());setErrors({});setSettingsError('');return true};
  const submit=async()=>{
@@ -44,8 +62,8 @@ export function usePnlEditor(data:PnlReport,saved:(value:PnlReport)=>void){
   for(const key of ['tax_rate','vat_rate'] as const){const value=state.draft.settings[key];if(value&&(!/^\d{1,3}(?:[.]\d{1,4})?$/.test(value)||Number(value)>100)){setSettingsError('Ставка должна быть от 0 до 100 %, до четырёх знаков после запятой.');return 'settings'}}
   locked.current=true;try{await save.mutateAsync()}catch{/* Keep the exact draft and observed version. */}finally{locked.current=false}return null;
  };
- return {form:state.draft,dirty,stale,readonly,errors,settingsError,changedCodes,settingsChanged,save,line,change,reset,submit,
-  canAcceptSources:state.version===data.version,acceptSources:()=>{if(state.version===data.version)setState(current=>({...current,source_hash:data.source_hash}))},
+ return {form:state.draft,dirty,stale,readonly,errors,settingsError,changedCodes,settingsChanged,compositionChanged,rows,save,line,custom,attach,remove,change,reset,submit,
+  canAcceptSources:state.version===data.version,acceptSources:()=>{if(state.version===data.version)setState(current=>({...current,source_hash:data.source_hash,draft:{...current.draft,custom_articles:current.draft.custom_articles.map(row=>row.source_proof!==data.rows.find(parent=>parent.code===row.parent_code)?.source_proof?{...row,verified:false}:row)}}))},
   reload:()=>reset(),uncertain};
 }
 export type PnlEditor=ReturnType<typeof usePnlEditor>;

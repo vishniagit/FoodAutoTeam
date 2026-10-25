@@ -3,15 +3,31 @@ from fastapi import APIRouter,Depends,HTTPException,Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from ..security import require,db_session
-from ..pnl_schemas import PnlSave,PnlTransition
+from ..pnl_schemas import PnlSave,PnlTransition,PnlArticleCreate,PnlArticleUpdate
 from ..pnl_models import PnlRevision as Revision
-from ..services import pnl
+from ..services import pnl,pnl_articles
 router=APIRouter(prefix='/pnl',tags=['monthly pnl'])
 
 
 def persist(db,operation):
     try:result=operation();db.commit();return result
     except IntegrityError:db.rollback();raise HTTPException(409,'Другой запрос изменил месяц; обновите данные') from None
+
+
+@router.get('/articles')
+def articles(response:Response,user=Depends(require('finance.read')),db=Depends(db_session)):
+    response.headers['Cache-Control']='no-store'
+    return pnl_articles.catalog(db,user)
+
+
+@router.post('/articles')
+def create_article(body:PnlArticleCreate,user=Depends(require('finance.write')),db=Depends(db_session)):
+    return persist(db,lambda:pnl_articles.create(db,user,body))
+
+
+@router.patch('/articles/{id}')
+def update_article(id:str,body:PnlArticleUpdate,user=Depends(require('finance.write')),db=Depends(db_session)):
+    return persist(db,lambda:pnl_articles.update(db,user,id,body))
 
 
 @router.get('/{month}')

@@ -33869,6 +33869,112 @@
           }
         }
       }
+    },
+    "/pnl/articles": {
+      "get": {
+        "tags": [
+          "monthly pnl"
+        ],
+        "summary": "Articles",
+        "operationId": "articles_pnl_articles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "monthly pnl"
+        ],
+        "summary": "Create Article",
+        "operationId": "create_article_pnl_articles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PnlArticleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnl/articles/{id}": {
+      "patch": {
+        "tags": [
+          "monthly pnl"
+        ],
+        "summary": "Update Article",
+        "operationId": "update_article_pnl_articles__id__patch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PnlArticleUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -50208,6 +50314,21 @@
             "type": "array",
             "maxItems": 30,
             "title": "Lines"
+          },
+          "custom_articles": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PnlCustomInput"
+                },
+                "type": "array",
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Articles"
           }
         },
         "additionalProperties": false,
@@ -50270,6 +50391,125 @@
           "code"
         ],
         "title": "PnlLineInput"
+      },
+      "PnlArticleUpdate": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "name",
+          "active"
+        ],
+        "title": "PnlArticleUpdate"
+      },
+      "PnlCustomInput": {
+        "properties": {
+          "article_id": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Article Id"
+          },
+          "catalog_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Catalog Version"
+          },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "additional",
+              "detail"
+            ],
+            "title": "Effect"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "source_note": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Source Note",
+            "default": ""
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified",
+            "default": false
+          },
+          "source_proof": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Proof"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "article_id",
+          "catalog_version",
+          "effect"
+        ],
+        "title": "PnlCustomInput"
+      },
+      "PnlArticleCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "parent_code": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Parent Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "parent_code"
+        ],
+        "title": "PnlArticleCreate"
       }
     }
   }

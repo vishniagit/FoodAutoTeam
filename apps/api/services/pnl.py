@@ -15,6 +15,7 @@ from .audit import log
 from .operations import claim
 from .marketplace_reports import today
 from .pnl_sources import automatic,money
+from . import pnl_articles
 
 DEFINITIONS=[
  ('sales','Выручка от продаж','revenue',1),('returns','Возвраты','revenue',-1),('other_income','Прочие доходы по начислению','revenue',1),
@@ -57,6 +58,7 @@ def report(db,user,month,*,live=False):
         if frozen is None or digest(book.closed_snapshot)!=frozen.fingerprint or digest(frozen.snapshot)!=frozen.fingerprint:
             raise HTTPException(409,'Целостность закрытого среза не подтверждена; данные скрыты')
         result=dict(book.closed_snapshot)
+        result.setdefault('layout',pnl_articles.layout(result['rows'],STAGES))
         from .cash_ledger import can_payroll
         result.update(version=book.version,status='closed',can_write='finance.write' in permissions(user),payroll_access=can_payroll(db,user),
                       history_count=db.scalar(select(func.count()).select_from(Revision).where(Revision.tenant_id==user['tenant_id'],Revision.month_id==book.id)))
@@ -80,9 +82,16 @@ def report(db,user,month,*,live=False):
         status='confirmed_zero' if complete and value==0 else 'complete' if complete else 'partial' if value is not None else 'missing'
         rows.append({'code':code,'label':label,'group':group,'sign':sign,'auto':source,'amount':money(value),'complete':complete,'status':status,'issues':issues,
                      'manual':{'mode':mode,'amount':money(input_amount),'source_note':line.source_note if line else '', 'verified':line.verified if line else False}})
+    for row in rows:
+        # Stable parent basis includes the base decision, without actor-specific details.
+        source=row['auto']
+        row['contributing']=True
+        row['source_proof']=digest({'month':month,'code':row['code'],'basis':source.get('basis_hash'),
+                                    'amount':source['amount'],'complete':source['complete'],'manual':row['manual']})
+    rows=pnl_articles.expand(db,user,book,rows,blockers,month)
     totals=[]
     for key,label,groups in STAGES:
-        selected=[r for r in rows if r['group'] in groups]
+        selected=[r for r in rows if r['group'] in groups and r.get('contributing',True)]
         known=sum((Decimal(r['amount'])*r['sign'] for r in selected if r['amount'] is not None),Decimal(0))
         complete=all(r['complete'] for r in selected)
         totals.append({'key':key,'label':label,'amount':money(known) if complete else None,'draft_amount':money(known),'complete':complete,
@@ -95,7 +104,7 @@ def report(db,user,month,*,live=False):
     if settings.self_buyouts=='unconfirmed':blockers.append({'key':'self_buyouts','title':'Подтвердите учёт самовыкупов: как в источниках или ручная корректировка'})
     if not auto['revenue_reconciled']:blockers.append({'key':'reconciliation','title':'Не сошлась контрольная сумма выручки из источников'})
     return {'month':month,'since':str(start),'until':str(end),'as_of':str(today()),'version':book.version if book else 0,'status':book.status if book else 'draft',
-            'settings':settings.model_dump(mode='json'),'source_hash':source_hash,'rows':rows,'totals':totals,'quality':auto['quality'],
+            'settings':settings.model_dump(mode='json'),'source_hash':source_hash,'layout':pnl_articles.layout(rows,STAGES),'rows':rows,'totals':totals,'quality':auto['quality'],
             'bank_tax_payments':auto['bank_tax_payments'],'payroll_access':auto['payroll_access'],'cost_method':'Существующие версии себестоимости на дату операции',
             'blockers':blockers,'can_close':not blockers,'can_write':'finance.write' in permissions(user),
             'history_count':db.scalar(select(func.count()).select_from(Revision).where(Revision.tenant_id==user['tenant_id'],Revision.month_id==book.id)) if book else 0}
@@ -119,7 +128,10 @@ def save(db,user,month,body):
         if row:
             for key,value in item.model_dump(exclude={'code'}).items():setattr(row,key,value)
         else:db.add(Line(tenant_id=user['tenant_id'],month_id=book.id,created_by=user['id'],**item.model_dump()))
-    db.flush();log(db,user,'pnl.form_saved',{'month':month,'version':book.version,'codes':[r.code for r in body.lines]})
+    db.flush()
+    updated=report(db,user,month)
+    pnl_articles.apply(db,user,book,body.custom_articles,{r['code']:r for r in updated['rows'] if not r.get('parent_code')})
+    log(db,user,'pnl.form_saved',{'month':month,'version':book.version,'codes':[r.code for r in body.lines]})
     return report(db,user,month)
 
 

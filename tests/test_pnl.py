@@ -212,3 +212,154 @@ def test_tampered_closed_cache_is_never_presented_as_verified(client):
         book=db.scalar(select(PnlMonth).where(PnlMonth.tenant_id=='demo'))
         book.closed_snapshot={**book.closed_snapshot,'month':'1999-01'};db.commit()
     assert client.get(PATH).status_code==409
+
+
+def article(client,name='Сертификация',parent='company_opex'):
+    response=client.post('/pnl/articles',json={'name':name,'parent_code':parent})
+    assert response.status_code==200,response.text
+    return response.json()
+
+
+def custom(data,entry,**changes):
+    parent=next(row for row in data['rows'] if row['code']==entry['parent_code'])
+    return {'article_id':entry['id'],'catalog_version':entry['version'],'effect':'additional','amount':'20.01','source_note':'Акт за сентябрь','verified':True,'source_proof':parent['source_proof'],**changes}
+
+
+def edit_custom(client,data,items):
+    return saved(client,{'version':data['version'],'source_hash':data['source_hash'],'settings':data['settings'],'lines':[],'custom_articles':items})
+
+
+def test_custom_addition_and_detail_exact_stages_no_double_count(client):
+    base=saved(client,values(get(client)));extra=article(client);detail=article(client,'Аренда')
+    report=edit_custom(client,base,[custom(base,extra),custom(base,detail,effect='detail',amount='40.15')])
+    totals={row['key']:row for row in report['totals']};rows={row['code']:row for row in report['rows']}
+    assert totals['gross_profit']['amount']=='600.00' and totals['net_profit']['amount']=='279.99'
+    assert rows['company_opex']['amount']=='100.00' and rows['company_opex']['breakdown']['remainder']=='59.85'
+    assert 'custom:'+detail['id'] not in totals['net_profit']['row_codes']
+    assert report['can_close'] and len(report['layout'])==24
+    assert report['layout'].index({'kind':'row','code':'custom:'+extra['id']})==report['layout'].index({'kind':'row','code':'company_opex'})+1
+    # An old client omitting the composition preserves all bindings.
+    preserved=saved(client,{'version':report['version'],'source_hash':report['source_hash'],'settings':report['settings'],'lines':[]})
+    assert len([r for r in preserved['rows'] if r.get('custom')])==2
+
+
+def test_custom_blank_and_unverified_detail_blocks_close_but_not_profit(client):
+    base=saved(client,values(get(client)));entry=article(client,'Аренда')
+    report=edit_custom(client,base,[custom(base,entry,effect='detail',amount=None,source_note='',verified=False,source_proof=None)])
+    assert not report['can_close'] and transition(client,'close',report).status_code==422
+    assert next(r for r in report['totals'] if r['key']=='net_profit')['amount']=='300.00'
+    row=next(r for r in report['rows'] if r.get('custom'));assert row['amount'] is None and not row['complete']
+    report=edit_custom(client,report,[custom(report,entry,effect='detail',amount='120.01')])
+    parent=next(r for r in report['rows'] if r['code']=='company_opex')
+    assert parent['breakdown']['remainder']=='-20.01' and parent['breakdown']['warning']
+    assert next(r for r in report['totals'] if r['key']=='net_profit')['amount']=='300.00'
+
+
+def test_custom_income_negative_correction_and_missing_base(client):
+    base=saved(client,values(get(client)));income=article(client,'Начисление партнёра','other_income');expense=article(client)
+    report=edit_custom(client,base,[custom(base,income,amount='10.99'),custom(base,expense,amount='-2.01')])
+    assert next(t for t in report['totals'] if t['key']=='net_profit')['amount']=='313.00'
+    empty=client.get('/pnl/2026-08').json()
+    response=client.put('/pnl/2026-08',json={'version':0,'source_hash':empty['source_hash'],'settings':empty['settings'],'custom_articles':[custom(empty,expense)]})
+    assert response.status_code==200,response.text
+    result=response.json();assert next(r for r in result['rows'] if r['code']=='company_opex')['amount'] is None
+    assert next(t for t in result['totals'] if t['key']=='net_profit')['amount'] is None
+
+
+def test_catalog_optimistic_archive_tenant_isolation_and_snapshot_definition(client):
+    base=saved(client,values(get(client)));entry=article(client)
+    report=edit_custom(client,base,[custom(base,entry)])
+    body={'version':entry['version'],'name':'Сертификация — новое имя','active':False}
+    response=client.patch('/pnl/articles/'+entry['id'],json=body);assert response.status_code==200
+    assert client.patch('/pnl/articles/'+entry['id'],json=body).status_code==409
+    current=client.get(PATH).json()
+    assert current['source_hash']==report['source_hash']
+    assert next(r for r in current['rows'] if r.get('custom'))['label']=='Сертификация'
+    assert edit_custom(client,current,[custom(current,entry)])['can_close']
+    other=client.get('/pnl/2026-08').json()
+    assert client.put('/pnl/2026-08',json={'version':0,'source_hash':other['source_hash'],'settings':other['settings'],'custom_articles':[custom(other,entry)]}).status_code==422
+    from apps.api.pnl_models import PnlArticle
+    with Session(app.state.engine) as db:
+        db.add(PnlArticle(id='foreign',tenant_id='another',name='Private catalog',parent_code='company_opex'));db.commit()
+    assert 'Private catalog' not in client.get('/pnl/articles').text
+    assert client.patch('/pnl/articles/foreign',json={**body,'version':1}).status_code==404
+    current=client.get(PATH).json();bad=custom(current,entry,article_id='foreign')
+    assert client.put(PATH,json={'version':current['version'],'source_hash':current['source_hash'],'settings':current['settings'],'custom_articles':[bad]}).status_code==422
+    assert client.get(PATH).json()['version']==current['version']
+
+
+def test_custom_verification_detects_changed_composition_even_equal_total(client,monkeypatch):
+    base=saved(client,values(get(client)));entry=article(client)
+    report=edit_custom(client,base,[custom(base,entry)])
+    # Date and permissions do not change the parent evidence fingerprint.
+    oldproof=next(r for r in report['rows'] if r['code']=='company_opex')['source_proof']
+    monkeypatch.setattr(pnl,'today',lambda:date(2026,10,25))
+    reread=client.get(PATH).json();assert next(r for r in reread['rows'] if r.get('custom'))['complete']
+    with Session(app.state.engine) as db:
+        db.add(OpexEntry(tenant_id='demo',day=date(2026,9,5),period=date(2026,9,1),amount=Decimal('20.01'),category='certification',category_code='other',kind='opex',created_by='fixture'));db.commit()
+    reread=client.get(PATH).json();parent=next(r for r in reread['rows'] if r['code']=='company_opex')
+    assert parent['source_proof']!=oldproof and parent['amount']=='100.00' # base manually replaced
+    row=next(r for r in reread['rows'] if r.get('custom'));assert not row['manual']['verified'] and not reread['can_close']
+    # Echoing an old checked checkbox with a fresh source_hash cannot reverify.
+    echo=edit_custom(client,reread,[custom(report,entry)])
+    assert not next(r for r in echo['rows'] if r.get('custom'))['complete']
+    checked=edit_custom(client,echo,[custom(echo,entry)])
+    assert checked['can_close']
+    with Session(app.state.engine) as db:
+        ledger=db.scalar(select(OpexEntry).where(OpexEntry.created_by=='fixture'));ledger.category_code='rent';ledger.version+=1;db.commit()
+    changed=client.get(PATH).json()
+    assert next(r for r in changed['rows'] if r['code']=='company_opex')['auto']['amount']=='20.01'
+    assert not next(r for r in changed['rows'] if r.get('custom'))['complete']
+
+
+def test_custom_closed_snapshot_removed_audit_and_explicit_next_month(client):
+    from apps.api.models import Audit
+    base=saved(client,values(get(client)));entry=article(client)
+    report=edit_custom(client,base,[custom(base,entry)])
+    closed=transition(client,'close',report);assert closed.status_code==200,closed.text
+    frozen=closed.json()
+    assert client.patch('/pnl/articles/'+entry['id'],json={'version':1,'name':'Переименована','active':True}).status_code==200
+    assert client.get(PATH).json()['rows']==frozen['rows']
+    assert not any(r.get('custom') for r in client.get('/pnl/2026-10').json()['rows'])
+    opened=transition(client,'reopen',frozen).json();removed=edit_custom(client,opened,[])
+    assert not any(r.get('custom') for r in removed['rows'])
+    assert client.get(PATH+'/history').json()['items'][1]['snapshot']['rows']==frozen['rows']
+    with Session(app.state.engine) as db:
+        audit=db.scalars(select(Audit).where(Audit.action=='pnl.custom_articles_saved')).all()
+        assert any(change['action']=='remove' for event in audit for change in event.detail['changes'])
+
+
+@pytest.mark.parametrize('changes',[{'amount':1.1},{'amount':True},{'amount':'1.001'},{'catalog_version':0},{'effect':'multiply'},{'verified':True,'source_proof':None}])
+def test_custom_rejects_inexact_or_unprovable_input(client,changes):
+    base=saved(client,values(get(client)));entry=article(client)
+    response=client.put(PATH,json={'version':base['version'],'source_hash':base['source_hash'],'settings':base['settings'],'custom_articles':[custom(base,entry,**changes)]})
+    assert response.status_code==422,response.text
+
+
+def test_custom_duplicate_and_changed_catalog_versions_are_atomic(client):
+    base=saved(client,values(get(client)));entry=article(client)
+    body={'version':base['version'],'source_hash':base['source_hash'],'settings':base['settings'],'custom_articles':[custom(base,entry),custom(base,entry)]}
+    assert client.put(PATH,json=body).status_code==422
+    assert client.patch('/pnl/articles/'+entry['id'],json={'version':1,'name':'Changed','active':True}).status_code==200
+    body['custom_articles']=body['custom_articles'][:1]
+    assert client.put(PATH,json=body).status_code==409
+    assert client.get(PATH).json()['version']==base['version']
+
+
+def test_custom_parent_proof_independent_of_payroll_reader_and_changes_with_base(client,monkeypatch):
+    base=saved(client,values(get(client)));entry=article(client)
+    with Session(app.state.engine) as db:
+        db.add(OpexEntry(tenant_id='demo',day=date(2026,9,5),amount=Decimal(10),category='salary',category_code='salary',kind='salary',note='Do not expose person',created_by='fixture'));db.commit()
+    base=client.get(PATH).json();report=edit_custom(client,base,[custom(base,entry)])
+    monkeypatch.setattr('apps.api.services.cash_ledger.can_payroll',lambda *_:True)
+    privileged=client.get(PATH).json()
+    monkeypatch.setattr('apps.api.services.cash_ledger.can_payroll',lambda *_:False)
+    regular=client.get(PATH).json()
+    assert next(r for r in regular['rows'] if r.get('custom'))['complete']
+    assert next(r for r in privileged['rows'] if r['code']=='company_opex')['source_proof']==next(r for r in regular['rows'] if r['code']=='company_opex')['source_proof']
+    assert 'Do not expose person' not in json.dumps(regular,ensure_ascii=False)
+    body={'version':regular['version'],'source_hash':regular['source_hash'],'settings':regular['settings'],'lines':[{'code':'company_opex','mode':'replace','amount':'120.01','source_note':'Изменён итог компании','verified':True}],'custom_articles':[custom(regular,entry)]}
+    updated=saved(client,body)
+    assert not next(r for r in updated['rows'] if r.get('custom'))['complete']
+    login(client,'viewer');assert client.get('/pnl/articles').status_code==403
+    assert client.post('/pnl/articles',json={'name':'Forbidden','parent_code':'sales'}).status_code==403
