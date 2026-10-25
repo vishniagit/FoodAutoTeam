@@ -97,7 +97,7 @@ class PnlSave(Input):
     version:StrictInt=Field(ge=0)
     source_hash:str=Field(pattern=r'^[a-f0-9]{64}$')
     settings:PnlSettings
-    lines:list[PnlLineInput]=Field(default_factory=list,max_length=30)
+    lines:list[PnlLineInput]=Field(default_factory=list,max_length=130)
     custom_articles:list[PnlCustomInput]|None=Field(default=None,max_length=100)
 
     @model_validator(mode='after')

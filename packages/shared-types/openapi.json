@@ -50312,7 +50312,7 @@
               "$ref": "#/components/schemas/PnlLineInput"
             },
             "type": "array",
-            "maxItems": 30,
+            "maxItems": 130,
             "title": "Lines"
           },
           "custom_articles": {

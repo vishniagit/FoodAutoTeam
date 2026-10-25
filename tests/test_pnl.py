@@ -239,7 +239,8 @@ def test_custom_addition_and_detail_exact_stages_no_double_count(client):
     assert report['can_close'] and len(report['layout'])==24
     assert report['layout'].index({'kind':'row','code':'custom:'+extra['id']})==report['layout'].index({'kind':'row','code':'company_opex'})+1
     # An old client omitting the composition preserves all bindings.
-    preserved=saved(client,{'version':report['version'],'source_hash':report['source_hash'],'settings':report['settings'],'lines':[]})
+    preserved=saved(client,{'version':report['version'],'source_hash':report['source_hash'],'settings':report['settings'],'lines':[{'code':r['code'],**r['manual'],'amount':'999.99'} for r in report['rows'] if r.get('custom')]})
+    assert next(t for t in preserved['totals'] if t['key']=='net_profit')['amount']=='279.99'
     assert len([r for r in preserved['rows'] if r.get('custom')])==2
 
 

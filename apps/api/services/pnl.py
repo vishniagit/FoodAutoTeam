@@ -116,7 +116,8 @@ def save(db,user,month,body):
     if body.version!=(book.version if book else 0):raise HTTPException(409,'Форма изменилась. Обновите данные, сохранив свой черновик')
     current=report(db,user,month)
     if current['source_hash']!=body.source_hash:raise HTTPException(409,'Данные источников изменились. Проверьте автозаполнение перед сохранением')
-    unknown=[r.code for r in body.lines if r.code not in LABELS]
+    mirrors={'custom:'+r.article_id for r in pnl_articles.bindings(db,user['tenant_id'],book) if r.active} if body.custom_articles is None else set()
+    unknown=[r.code for r in body.lines if r.code not in LABELS and r.code not in mirrors]
     if unknown:raise HTTPException(422,'Неизвестная статья P&L')
     if book:claim(db,book,body.version)
     else:
@@ -124,6 +125,7 @@ def save(db,user,month,body):
     book.settings=body.settings.model_dump(mode='json')
     lines={r.code:r for r in db.scalars(select(Line).where(Line.tenant_id==user['tenant_id'],Line.month_id==book.id))}
     for item in body.lines:
+        if item.code in mirrors:continue  # Older editors echo new rows; composition was not requested.
         row=lines.get(item.code)
         if row:
             for key,value in item.model_dump(exclude={'code'}).items():setattr(row,key,value)
@@ -131,7 +133,7 @@ def save(db,user,month,body):
     db.flush()
     updated=report(db,user,month)
     pnl_articles.apply(db,user,book,body.custom_articles,{r['code']:r for r in updated['rows'] if not r.get('parent_code')})
-    log(db,user,'pnl.form_saved',{'month':month,'version':book.version,'codes':[r.code for r in body.lines]})
+    log(db,user,'pnl.form_saved',{'month':month,'version':book.version,'codes':[r.code for r in body.lines if r.code in LABELS]})
     return report(db,user,month)
 
 
