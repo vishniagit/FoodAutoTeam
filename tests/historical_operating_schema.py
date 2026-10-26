@@ -23,6 +23,32 @@ POST_V60_TABLES = {
     'lifecycle_policies', 'lifecycle_cases', 'b2b_product_tracks', 'b2b_product_evidence',
 }
 
+FIRST_POST_V60 = 'd5b0a2f83c71'
+
+
+def _created_after_v60():
+    """Literal op.create_table names in revisions from FIRST_POST_V60 onwards.
+
+    Keeps new migrations out of frozen comparisons without editing this file;
+    tables created through helpers stay in POST_V60_TABLES above.
+    """
+    import re
+    from pathlib import Path
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    root = Path(__file__).resolve().parents[1]
+    config = Config(str(root/'alembic.ini')); config.set_main_option('script_location', str(root/'apps'/'api'/'migrations'))
+    scripts = ScriptDirectory.from_config(config)
+    names = set()
+    for revision in scripts.walk_revisions():
+        ancestry = {r.revision for r in scripts.iterate_revisions(revision.revision, 'base')}
+        if FIRST_POST_V60 in ancestry:
+            names |= set(re.findall(r"create_table\(\s*['\"]([a-z0-9_]+)", Path(revision.path).read_text(encoding='utf-8')))
+    return names
+
+
+POST_V60_TABLES = POST_V60_TABLES | _created_after_v60()
+
 
 def post_v60_object(obj, name, kind):
     table = name if kind == 'table' else getattr(getattr(obj, 'table', None), 'name', None)

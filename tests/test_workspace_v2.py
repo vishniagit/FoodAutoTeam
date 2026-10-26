@@ -130,7 +130,9 @@ def test_stockout_is_one_task_per_product_and_marketplace(client):
     at=datetime.combine(moscow_today(),time(12),tzinfo=ZoneInfo('Europe/Moscow'))
     with Session(app.state.engine) as db:
         db.execute(update(Fact).where(Fact.kind=='stocks').values(updated_at=at))
-        db.execute(update(Fact).where(Fact.kind=='stocks',Fact.account_id==b).values(quantity=0))
+        # Keep the fixed observation time: the ORM would otherwise stamp the real
+        # clock, which is "in the future" before noon in Moscow and reads as stale.
+        db.execute(update(Fact).where(Fact.kind=='stocks',Fact.account_id==b).values(quantity=0,updated_at=at))
         # A second empty Ozon warehouse must not raise a second task.
         db.add(Fact(tenant_id='demo',account_id=b,kind='stocks',source_id='stock2',external_sku='456',day=moscow_today(),category='available_stock_count',amount=None,quantity=0,warehouse='Other',raw={},payload_hash='0'*64,job_id='x',updated_at=at))
         old=Task(tenant_id='demo',source='v2.s2',object_ref=b+':456:Warehouse',title='old',role='logistician',priority='high',due_at=now())
