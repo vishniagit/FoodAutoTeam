@@ -64,6 +64,8 @@ test('a failed source refresh leaves inline edits available for recovery',async(
 
  test('mobile visual viewport keeps saving above the screen keyboard',async({page},info)=>{
   test.skip(info.project.name!=='mobile','Screen keyboard is a mobile scenario');await login(page,'/finance/pnl/manual?month=2026-01');await page.getByRole('combobox',{name:'Статус статей',exact:true}).selectOption('all');
+  // The save bar appears once there is something to save, as when typing with the keyboard open.
+  await page.getByLabel('Начисленные налоги месяца — ручная сумма, ₽ за месяц',{exact:true}).fill('1');
   await page.evaluate(()=>{const viewport=window.visualViewport;Object.defineProperty(viewport,'height',{configurable:true,value:440});viewport.dispatchEvent(new Event('resize'))});
   const save=page.getByRole('region',{name:'Сохранение P&L'});await expect(save).toBeVisible();const box=await save.boundingBox();expect(box.y+box.height).toBeLessThanOrEqual(440);await overflow(page);
  });
