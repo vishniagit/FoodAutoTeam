@@ -10,11 +10,12 @@ import {Badge,Button,DateInput,EmptyState,EntityHeader,ErrorState,KpiRow,Skeleto
 import {SearchInput} from '../../ui/SearchInput';
 import {PnlSettingsForm} from './PnlForm';
 import {PnlReadiness} from './PnlReadiness';
-import {PnlTable,totalChanged} from './PnlTable';
+import {PnlTable,PnlTotalAmount,draftNote,revenueShare,totalChanged} from './PnlTable';
 import {PnlExplain,pnlHref} from './PnlEvidence';
 import {usePnlEditor} from './pnlEditor';
 import type {PnlReport} from './pnl';
 import styles from './Pnl.module.css';
+const articles=(count:number)=>{const tail=count%10,teen=count%100>=11&&count%100<=14;return count+' '+(teen||tail===0||tail>=5?'статей':tail===1?'статья':'статьи')};
 type View='report'|'auto'|'manual'|'readiness';
 const titles:Record<View,string>={report:'P&L',auto:'Источники',manual:'Заполнение',readiness:'Закрытие месяца'};
 const monthNow=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit'}).formatToParts(new Date());return parts.find(p=>p.type==='year')!.value+'-'+parts.find(p=>p.type==='month')!.value};
@@ -43,7 +44,8 @@ function PnlWorkspace({data,view,saved,refresh,refreshing,loadError}:{data:PnlRe
  const submit=async(event:FormEvent<HTMLFormElement>)=>{event.preventDefault();const code=await editor.submit();if(code==='settings'){setSettingsOpen(true);requestAnimationFrame(()=>document.getElementById('pnl-settings')?.scrollIntoView?.({block:'center'}))}else if(code)setReveal(code)};
  const start=()=>{setEditing(true);setReveal(undefined)};
  const cancel=()=>{if(editor.reset()&&view==='report')setEditing(false)};
- const kpis=['net_revenue','gross_profit','contribution','net_profit'].flatMap(key=>{const total=data.totals.find(total=>total.key===key);return total?[{label:total.label,value:<PnlExplain data={data} total={total} stale={totalChanged(total,editor)}>{total.amount===null?'—':helpMoney(total.amount)}</PnlExplain>,note:totalChanged(total,editor)?'До правок':total.complete?'Подтверждено':'Не хватает данных'}]:[]});
+ const revenue=data.totals.find(total=>total.key==='net_revenue');
+ const kpis=['net_revenue','gross_profit','contribution','net_profit'].flatMap(key=>{const total=data.totals.find(total=>total.key===key);if(!total)return [];const share=key==='net_revenue'?'':revenueShare(total,revenue);return [{label:total.label,value:<PnlExplain data={data} total={total} stale={totalChanged(total,editor)}><PnlTotalAmount total={total} approx={false}/></PnlExplain>,note:totalChanged(total,editor)?'До правок':(total.complete?'Подтверждено':draftNote(total))+(share?' · '+share:'')}]});
  return <div ref={viewportRoot} className={styles.workspace}><EntityHeader title={titles[view]} description="Управленческий отчёт по начислению" period={<MonthControl month={data.month}/>} primary={canEdit&&!editing&&!empty?<Button type="button" onClick={start}>Редактировать</Button>:undefined} menu={<><Button type="button" variant="ghost" size="small" disabled={refreshing||editor.save.isPending} onClick={refresh}>Обновить данные</Button><Link className="fat-link" onClick={()=>{if(view==='manual')setSettingsOpen(true)}} href={'/finance/pnl/manual?month='+data.month+'#pnl-settings'}>Параметры учёта</Link></>}/>
  <div className={styles.metadata}><Badge tone={data.status==='closed'?'success':'info'}>{data.status==='closed'?'Месяц закрыт':'Черновик'}</Badge><span>{data.since} — {data.until}</span><span>Версия {data.version} · данные на {data.as_of}</span>{refreshing&&<span role="status">Обновление…</span>}</div>
  {loadError&&<ErrorState error={loadError} retry={refresh}/>}
@@ -56,7 +58,7 @@ function PnlWorkspace({data,view,saved,refresh,refreshing,loadError}:{data:PnlRe
  </form>:view==='auto'?<PnlSources data={data}/>:<PnlReadiness data={data} saved={saved}/>}
  {editor.stale&&editor.dirty&&<section className={styles.notice} role="status"><p>На сервере изменились данные. Ваш ввод сохранён в таблице.</p><div className={styles.rowActions}>{editor.canAcceptSources&&<Button type="button" variant="secondary" onClick={editor.acceptSources}>Принять обновлённые источники</Button>}<Button type="button" variant="secondary" onClick={()=>editor.reload()}>Перечитать актуальную форму</Button><Button type="button" variant="ghost" onClick={refresh}>Обновить данные</Button></div></section>}
  {editor.save.error&&<ErrorState error={editor.save.error}/>}{editor.uncertain&&<p className={styles.notice} role="status">Результат сохранения неизвестен. Обновите данные и перечитайте форму перед новой записью.</p>}{editor.save.isSuccess&&<p role="status" className={styles.saved}>Сохранено. Итоги пересчитаны.</p>}
- {editing&&canEdit&&<div className={styles.saveBar} role="region" aria-label="Сохранение P&L"><div><strong>{editor.dirty?'Есть несохранённые изменения':'Изменений нет'}</strong><small>{editor.changedCodes.size} статей{editor.settingsChanged?' · параметры учёта':''} · итоги пересчитываются после сохранения</small></div><Button type="button" variant="secondary" disabled={editor.save.isPending} onClick={cancel}>Отменить изменения</Button><Button type="submit" form="pnl-month-form" disabled={!editor.dirty||editor.stale||editor.save.isPending||editor.uncertain}>{editor.save.isPending?'Сохранение…':'Сохранить и пересчитать'}</Button></div>}
+ {editing&&canEdit&&(editor.dirty||view==='report'||editor.save.isPending)&&<div className={styles.saveBar} role="region" aria-label="Сохранение P&L"><div><strong>{editor.dirty?'Есть несохранённые изменения':'Изменений нет'}</strong><small>{articles(editor.changedCodes.size)}{editor.settingsChanged?' · параметры учёта':''} · итоги пересчитываются после сохранения</small></div><Button type="button" variant="secondary" disabled={editor.save.isPending} onClick={cancel}>{editor.dirty?'Отменить изменения':'Завершить редактирование'}</Button><Button type="submit" form="pnl-month-form" disabled={!editor.dirty||editor.stale||editor.save.isPending||editor.uncertain}>{editor.save.isPending?'Сохранение…':'Сохранить и пересчитать'}</Button></div>}
  </div>;
 }
 function PnlProgress({data,dirty}:{data:PnlReport;dirty:boolean}){

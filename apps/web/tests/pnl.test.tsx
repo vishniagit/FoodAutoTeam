@@ -21,6 +21,11 @@ describe('monthly P&L workbench',()=>{
   expect(workspaceHref('/finance/pnl/manual','/finance/pnl',params)).toBe('/finance/pnl/manual?month=2026-09');
   expect(workspaceHref('/finance','/finance/pnl',params)).toBe('/finance');
  });
+ it('marks incomplete totals as preliminary instead of hiding the known arithmetic',async()=>{
+  mount('report');await screen.findByRole('heading',{name:'Отчёт за месяц'});
+  expect(screen.getAllByText('Предварительно · без сумм: 1').length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/≈.*1.*000,12/).length).toBe(4);
+ });
  it('shows compact source amounts with kopecks and distinguishes manual inputs',async()=>{
   mount('auto');await screen.findByRole('heading',{name:'Источники сумм'});
   expect(screen.getByText(/1.*000,12/)).toBeTruthy();expect(screen.getByText('Нет данных')).toBeTruthy();
