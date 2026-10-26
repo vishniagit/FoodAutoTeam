@@ -41,7 +41,7 @@ def overview(response:Response,user=Depends(require('notifications.read')),db=De
             Employee.tenant_id==user['tenant_id'],Employee.active.is_(True),Employee.subject.is_not(None))) if row.subject and user_key(row.subject)!=key)
     return {'month':month,'current_user_key':key,'budget_users':users,'budgets':usage,'routes':routes,
         'calls':[metadata(row) for row in db.scalars(calls.order_by(AICall.created_at.desc()).limit(100))],
-        'scope':'tenant' if admin else 'own_user','external_providers_enabled':False,'external_writes':0,
+        'scope':'tenant' if admin else 'own_user','external_providers_enabled':any(row['enabled'] and row['provider']!='local_fixture' for row in routes),'external_writes':0,
         'generation_endpoint_available':False,'cost_basis':'injected_local_fixture_or_manual_reconciliation',
         'cache_basis':'bounded_ephemeral_process_memory_no_database_payloads'}
 
