@@ -1,4 +1,5 @@
 'use client';
+import {useSearchParams} from 'next/navigation';
 import {useState} from 'react';
 import Link from 'next/link';
 import {MessageCircle,FileCheck,Clock3} from 'lucide-react';
@@ -6,6 +7,8 @@ import {MetricTiles} from '../../ui/OverviewTiles';
 import styles from '../../ui/OverviewTiles.module.css';
 import Image from 'next/image';
 import {useQuery} from '@tanstack/react-query';
+import {marketplaceProvider} from '../../lib/marketplaceContext';
+import {usePeriod} from '../../ui/PeriodPicker';
 import {api} from '../../lib/api';
 import {useFormGuard} from '../../ui/FormGuard';
 import {number,timestamp} from '../../lib/format';
@@ -29,8 +32,8 @@ function Card({q,text,setText}:{q:Question;text:string;setText:(text:string)=>vo
  <div className="fat-review-product">{q.photo_url&&<Image src={q.photo_url} alt="" width={28} height={28} unoptimized/>}{q.sku_id?<Link className="fat-link" href={'/products/'+q.sku_id+'/content'}>{q.name}</Link>:<span>{q.name}</span>}<a href={q.url} target="_blank" rel="noreferrer" className="fat-link fat-muted">{q.channel} {q.nm_id} ↗</a></div>
  <p>{q.text}</p>{q.answer&&<blockquote><small>Ответ продавца</small>{q.answer}</blockquote>}
  {q.status==='waiting'&&<details className="fat-review-reply"><summary>Подготовить ответ</summary><Answer q={q} text={text} setText={setText}/></details>}</li>;}
-export function Questions(){const [view,setView]=useState<'waiting'|'answered'>('waiting');const [drafts,setDrafts]=useState<Record<string,string>>({});useFormGuard(drafts,false);
- const query=useQuery({queryKey:['sales-questions'],queryFn:()=>api<Data>('/v2/sales/reviews/questions')});
+export function Questions(){const params=useSearchParams(),provider=marketplaceProvider(params),period=usePeriod();const [view,setView]=useState<'waiting'|'answered'>('waiting');const [drafts,setDrafts]=useState<Record<string,string>>({});useFormGuard(drafts,false);
+ const query=useQuery({queryKey:['sales-questions',provider,period],queryFn:()=>api<Data>('/v2/sales/reviews/questions?provider='+provider+period)});
  const header=<EntityHeader title="Вопросы покупателей" description="Что спрашивают о товарах до покупки и на что ещё нет ответа"/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;

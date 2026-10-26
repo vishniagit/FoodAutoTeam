@@ -87,9 +87,9 @@ CONTRACTS = {
     ('ozon', 'funnel'): ('https://api-seller.ozon.ru', OZON_ANALYTICS, 61),
     ('ozon', 'promos'): ('https://api-seller.ozon.ru', OZON_PROMOS, 1),
 }
-for _kind in ('catalog', 'orders', 'stocks', 'prices', 'sales', 'finance'):
+for _kind in ('catalog', 'orders', 'stocks', 'prices', 'sales', 'finance', 'funnel', 'payments', 'ads', 'promos', 'reviews', 'questions'):
     CONTRACTS['ym', _kind] = ('https://api.partner.market.yandex.ru',
-        Method('ym.'+_kind, 'POST', '/v2/campaigns', _kind), 10 if _kind in ('sales', 'finance') else 2)
+        Method('ym.'+_kind, 'POST', '/v2/campaigns', _kind), 120 if _kind in ('funnel','payments','ads') else 10 if _kind in ('sales', 'finance') else 4 if _kind == 'questions' else 2)
 
 
 def request_interval(provider, kind):

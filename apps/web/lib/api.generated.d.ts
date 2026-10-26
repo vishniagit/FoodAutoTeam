@@ -3852,6 +3852,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v2/finance/cash-ledger/payouts/yandex/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Yandex Payout */
+        post: operations["confirm_yandex_payout_v2_finance_cash_ledger_payouts_yandex_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/finance/cash-ledger/payouts/confirm": {
         parameters: {
             query?: never;
@@ -7922,6 +7939,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/marketplace-work/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Analytics */
+        get: operations["analytics_marketplace_work_analytics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/marketplace-work/yandex/overview": {
         parameters: {
             query?: never;
@@ -8825,6 +8859,24 @@ export interface paths {
         put?: never;
         /** Login */
         post: operations["login_auth_local_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/settings/modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Modules */
+        get: operations["get_modules_v2_settings_modules_get"];
+        /** Save Modules */
+        put: operations["save_modules_v2_settings_modules_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -15093,6 +15145,13 @@ export interface components {
              */
             reason: string;
         };
+        /** ModuleSettings */
+        ModuleSettings: {
+            /** Version */
+            version: number;
+            /** Hidden Modules */
+            hidden_modules?: string[];
+        };
         /** MonthlyProfile */
         MonthlyProfile: {
             /** Factors */
@@ -18390,7 +18449,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "orders" | "sales" | "catalog" | "stocks" | "finance" | "reviews" | "prices" | "questions" | "ads" | "funnel" | "promos";
+            kind: "orders" | "sales" | "catalog" | "stocks" | "finance" | "reviews" | "prices" | "questions" | "ads" | "funnel" | "promos" | "payments";
             /**
              * Since
              * Format: date
@@ -21637,6 +21696,7 @@ export interface operations {
             query?: {
                 since?: string | null;
                 until?: string | null;
+                provider?: "all" | "wb" | "ozon" | "ym";
             };
             header?: never;
             path?: never;
@@ -21814,6 +21874,7 @@ export interface operations {
             query?: {
                 since?: string | null;
                 until?: string | null;
+                provider?: "all" | "wb" | "ozon" | "ym";
             };
             header?: never;
             path?: never;
@@ -21954,7 +22015,9 @@ export interface operations {
     };
     supply_stock_v2_supply_stock_get: {
         parameters: {
-            query?: never;
+            query?: {
+                provider?: "all" | "wb" | "ozon" | "ym";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -21968,6 +22031,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -22047,6 +22119,7 @@ export interface operations {
         parameters: {
             query?: {
                 sku_id?: string | null;
+                provider?: "all" | "wb" | "ozon" | "ym";
             };
             header?: never;
             path?: never;
@@ -22096,7 +22169,11 @@ export interface operations {
     };
     sales_reviews_v2_sales_reviews_get: {
         parameters: {
-            query?: never;
+            query?: {
+                provider?: "all" | "wb" | "ozon" | "ym";
+                since?: string | null;
+                until?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -22110,6 +22187,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -22182,7 +22268,9 @@ export interface operations {
     };
     sales_promos_v2_sales_promos_get: {
         parameters: {
-            query?: never;
+            query?: {
+                provider?: "all" | "wb" | "ozon" | "ym";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -22196,13 +22284,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
     };
     sales_ads_v2_sales_ads_get: {
         parameters: {
-            query?: never;
+            query?: {
+                provider?: "all" | "wb" | "ozon" | "ym";
+                since?: string | null;
+                until?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -22218,11 +22319,24 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     sales_questions_v2_sales_reviews_questions_get: {
         parameters: {
-            query?: never;
+            query?: {
+                provider?: "all" | "wb" | "ozon" | "ym";
+                since?: string | null;
+                until?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -22236,6 +22350,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -22563,6 +22686,7 @@ export interface operations {
             query?: {
                 since?: string | null;
                 until?: string | null;
+                provider?: "all" | "wb" | "ozon" | "ym";
             };
             header?: never;
             path?: never;
@@ -26788,6 +26912,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    confirm_yandex_payout_v2_finance_cash_ledger_payouts_yandex_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutMatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -35151,6 +35308,44 @@ export interface operations {
             };
         };
     };
+    analytics_marketplace_work_analytics_get: {
+        parameters: {
+            query: {
+                kind: "orders" | "sales" | "finance" | "stocks" | "prices" | "quality" | "funnel" | "payments" | "ads" | "promos" | "reviews" | "questions";
+                since?: string | null;
+                until?: string | null;
+                provider?: "all" | "wb" | "ozon" | "ym";
+                campaign?: string | null;
+                model?: ("FBS" | "FBY") | null;
+                warehouse?: string | null;
+                aggregation?: "WEEK" | "MONTH";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     yandex_overview_marketplace_work_yandex_overview_get: {
         parameters: {
             query?: never;
@@ -37021,6 +37216,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_modules_v2_settings_modules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModuleSettings"];
+                };
+            };
+        };
+    };
+    save_modules_v2_settings_modules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModuleSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

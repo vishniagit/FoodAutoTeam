@@ -84,9 +84,10 @@ def current_prices(db, tenant, accounts, offers, skus):
 
 # Only the finance fields depend on who asks.
 @per_session(scope=lambda user: 'finance.read' in permissions(user))
-def overview(db, user):
+def overview(db, user, provider='all'):
     tenant = user['tenant_id']
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+    if provider != 'all': accounts = {k: a for k, a in accounts.items() if a.provider == provider}
     offers, skus, photos = catalog(db, tenant)
     end = moscow_today()-timedelta(days=1); split = end-timedelta(days=6); start = end-timedelta(days=27)
     sums = {}

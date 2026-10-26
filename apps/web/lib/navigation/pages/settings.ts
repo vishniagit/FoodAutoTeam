@@ -1,6 +1,8 @@
 import type {PageDefinition} from '../model';
 
 export const settingsPages:PageDefinition[]=[
+  {href:'/settings/modules',label:'Модули',permission:'team.write',order:84.1,workspace:'settings',group:'rules',menuOrder:0.5,
+   guide:{purpose:'Видимость разделов и инструментов для всей команды.',steps:['Найдите раздел или инструмент','Выберите, что показывать команде','Сохраните изменения; права пользователей продолжают действовать'],root:'/settings'},knowledge:{code:'guide-settings',section:'modules'}},
   {
     "href": "/settings",
     "label": "Настройки",

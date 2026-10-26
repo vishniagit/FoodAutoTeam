@@ -6,6 +6,10 @@ const product=(id:string,profit:string|null,revenue='100',shared=false):FinanceO
 const overview=():FinanceOverview=>({since:'2026-10-01',until:'2026-10-14',providers:[{provider:'ozon',name:'Ozon',label:'Основной',source:'Начисления',complete:true,revenue:'300',payout:'240',fees:'-60',lines:[{key:'commission',label:'Комиссия',amount:'-80'},{key:'other',label:'Прочее',amount:'20'}],unknown:[]}],total:{revenue:'300',fees:'-60',payout:'240',cogs:'200',cost_coverage:'100',profit:'40',profit_known:'40',complete:true},groups:[{key:'commission',label:'Комиссия'},{key:'other',label:'Прочее'},{key:'storage',label:'Хранение'}],products:[product('good','80'),product('loss','-40'),product('unknown',null),product('shared','-100','0',true)],gaps:[]});
 
 describe('finance chart calculations',()=>{
+ it('leaves an unverified Yandex payout missing on charts',()=>{
+  const data=overview();data.providers.push({...data.providers[0],provider:'ym',name:'Яндекс Маркет',payout:'0',payout_known:false});
+  expect(financeAnalytics(data).providers[1].payout).toBeNull();
+ });
  it('counts actual products and preserves a negative margin',()=>{
   const data=overview();data.total.profit='-40';
   expect(financeAnalytics(data)).toMatchObject({units:6,profitable:1,losses:1,unknown:1,margin:-40*100/300});

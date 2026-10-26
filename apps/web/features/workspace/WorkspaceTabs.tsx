@@ -6,6 +6,7 @@ import {ChevronLeft,ChevronRight} from 'lucide-react';
 import {workspaceNavigation} from '../../lib/workspaceNavigation';
 import {workspaceHref} from '../../lib/workspaceHref';
 import styles from './WorkspaceTabs.module.css';
+import {useModuleVisibility} from './ModuleVisibility';
 type Item={href:string;label:string;selected:boolean;count?:number};
 function NavigationRow({items,label,groups=false}:{items:Item[];label:string;groups?:boolean}){
  const selected=items.find(item=>item.selected)??items[0];
@@ -17,7 +18,8 @@ function NavigationRow({items,label,groups=false}:{items:Item[];label:string;gro
 }
 /** Only tabs belonging to an object remain in the content area. */
 export function WorkspaceTabs({permissions,roles=[]}:{permissions:string[];roles?:string[]}){
- const path=usePathname(),params=useSearchParams(),object=workspaceNavigation(path,permissions,params,roles)?.object;
+ const {hiddenModules}=useModuleVisibility();
+ const path=usePathname(),params=useSearchParams(),object=workspaceNavigation(path,permissions,params,roles,hiddenModules)?.object;
  if(!object)return null;
  return <section className={styles.navigation} data-ui="object-navigation" aria-label={'Объект: '+object.label}><NavigationRow label={'Вкладки: '+object.label} items={object.tabs.map(item=>({...item,href:workspaceHref(item.href,path,params),selected:item.href===path}))}/></section>;
 }

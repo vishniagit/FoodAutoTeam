@@ -15,13 +15,16 @@ def share(part, whole):
     return str((part*100/whole).quantize(Decimal('.1'))) if whole else None
 
 
-def overview(db, user):
+def overview(db, user, provider='all', since=None, until=None):
     tenant = user['tenant_id']
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == 'wb'))}
+    if provider not in ('all','wb'): accounts = {}
     offers, skus, photos = catalog(db, tenant)
     stream = db.scalar(select(Stream).where(Stream.tenant_id == tenant, Stream.kind == 'ads', Stream.account_id.in_(accounts or [''])))
-    end = moscow_today()-timedelta(days=1)
-    week, before, first = end-timedelta(days=WEEK-1), end-timedelta(days=2*WEEK-1), end-timedelta(days=DAYS-1)
+    end = until or moscow_today()-timedelta(days=1)
+    week = since or end-timedelta(days=WEEK-1)
+    before = week-(end-week)-timedelta(days=1)
+    first = before if since else end-timedelta(days=DAYS-1)
 
     def key(account_id, nm):
         offer = offers.get((account_id, nm))

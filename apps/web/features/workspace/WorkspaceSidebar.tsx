@@ -7,24 +7,27 @@ import type {NavItem} from '../../lib/nav';
 import {workspaceNavigation} from '../../lib/workspaceNavigation';
 import {workspaceHref} from '../../lib/workspaceHref';
 import styles from './WorkspaceSidebar.module.css';
+import {useModuleVisibility} from './ModuleVisibility';
 const icons={tasks:ListTodo,products:Package,'new-products':Package,content:Palette,sales:TrendingUp,supply:Truck,finance:Wallet,team:Users,settings:Settings};
 type Navigation=NonNullable<ReturnType<typeof workspaceNavigation>>;
 type Props={path:string;permissions:string[];entries:NavItem[];appearance?:'sidebar'|'dialog';onNavigate?:()=>void;roles?:string[]};
 /** Remounted by pathname: direct visits, Back and Forward always reveal the active branch. */
 export function WorkspaceSidebar({path,permissions,entries,appearance='sidebar',onNavigate,roles=[]}:Props){
- const params=useSearchParams(),current=workspaceNavigation(path,permissions,params,roles);
+ const {hiddenModules}=useModuleVisibility();
+ const params=useSearchParams(),current=workspaceNavigation(path,permissions,params,roles,hiddenModules);
  const [expanded,setExpanded]=useState<string|null>(()=>current?.id??null);
  return <ul className={styles.menu} data-ui="workspace-sidebar" data-appearance={appearance}>{entries.map(item=>{
-  const space=workspaceNavigation(item.href,permissions,undefined,roles);if(!space)return null;
+  const space=workspaceNavigation(item.href,permissions,undefined,roles,hiddenModules);if(!space)return null;
   const active=space.id===current?.id,open=expanded===space.id,Icon=icons[space.id as keyof typeof icons],id='workspace-'+appearance+'-'+space.id;
   return <li key={space.id} data-workspace={space.id}><button className={styles.rootRow} data-active={active} type="button" aria-label={'Подменю: '+item.label} aria-expanded={open} aria-controls={id} onClick={()=>setExpanded(open?null:space.id)}>{Icon&&<Icon size={19} aria-hidden="true"/>}<span>{item.label}</span><ChevronDown size={15} aria-hidden="true"/></button>
    {open&&<SpaceGroups id={id} space={active&&current?current:space} current={active?current:null} path={path} href={target=>workspaceHref(target,path,params)} onNavigate={onNavigate}/>}</li>;
  })}</ul>;
 }
 function SpaceGroups({id,space,current,path,href,onNavigate}:{id:string;space:Navigation;current:Navigation|null;path:string;href:(target:string)=>string;onNavigate?:()=>void}){
+ const {visible}=useModuleVisibility();
  return <ul id={id} className={styles.groups} aria-label={'Подменю: '+space.label}>{space.groups.map(group=>{
   const catalog=space.id==='settings'&&group.id==='tools';
-  const items=(catalog?[{href:'/settings/tools',label:'Служебные инструменты'}]:group.items).filter(item=>!['/tasks?scope=mine','/tasks/calendar'].includes(item.href));
+  const items=(catalog?[{href:'/settings/tools',label:'Служебные инструменты'}]:group.items).filter(item=>!['/tasks?scope=mine','/tasks/calendar'].includes(item.href)&&visible(item.href));
   return items.length?<li key={group.id}>{space.groups.length>1&&<p className={styles.group}>{group.label}</p>}<ul className={styles.pages} aria-label={space.label+': '+group.label}>{items.map(item=><li key={item.href}><PageLink href={href(item.href)} path={path} label={item.label} active={catalog?current?.group.id==='tools':item.href===current?.active} onNavigate={onNavigate}/></li>)}</ul></li>:null;
  })}</ul>;
 }

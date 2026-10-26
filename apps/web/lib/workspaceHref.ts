@@ -1,4 +1,5 @@
 import {salesHref} from './salesContext';
+import {marketplaceHref} from './marketplaceContext';
 import {routes} from './nav';
 import {catalogHref,scopedHref,selectedProduct} from './productContext';
 type Params={get:(key:string)=>string|null};
@@ -12,6 +13,7 @@ export function workspaceHref(target:string,path:string,params:Params){
   for(const key of ['sku','as_of']){const value=params.get(key);if(value)query.set(key,value)}
   return target+(query.size?'?'+query:'');
  }
+ const marketplace=marketplaceHref(target,path,params);if(marketplace!==target)return marketplace;
  const sales=salesHref(target,path,params);if(sales!==target)return sales;
  if((path==='/finance/wb'||path.startsWith('/finance/wb/'))&&(target==='/finance/wb'||target.startsWith('/finance/wb/'))){
   const query=new URLSearchParams();

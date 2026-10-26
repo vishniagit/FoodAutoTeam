@@ -37,10 +37,12 @@ test('Yandex overview shows real periods, incomplete reports and source anomalie
   models:[{model:'FBS',orders:3,ordered_units:4,cancelled_units:1,available:7}],
   products:[{offer_id:'A',name:'Гранола',sku_id:null,available:null,price:null,ordered_units:4,unit_factor_confirmed:false}]}}));
  await login(page);await page.goto('/sales/yandex');
- await expect(page.getByRole('heading',{level:1,name:'Яндекс Маркет'})).toBeVisible();
+ await expect(page).toHaveURL(/\/sales\?.*provider=ym/);
+ await expect(page.getByRole('heading',{level:1,name:'Продажи',exact:true})).toBeVisible();
+ await page.getByText('Источники и подробности',{exact:true}).click();
  await expect(page.getByText(/резерв превышает годный запас/)).toBeVisible();
  await expect(page.getByText(/только полученная часть/)).toBeVisible();
- await expect(page.getByRole('cell',{name:'—',exact:true})).toHaveCount(2);
+ await expect(page.getByRole('cell',{name:'—',exact:true}).first()).toBeVisible();
  await expect(page.getByRole('link',{name:'Проверить сопоставление'})).toHaveAttribute('href','/tools/marketplace-offers');
  await overflow(page);expect(errors).toEqual([]);
 });

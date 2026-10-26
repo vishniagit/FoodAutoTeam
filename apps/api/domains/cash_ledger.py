@@ -402,6 +402,10 @@ def payout_proposals(user=Depends(require('finance.read')), db=Depends(db_sessio
         for p in matches: proposals.append({'receipt': receipt, 'expected': {'id': p.id, 'version': p.reconciliation_version,
             'day': str(p.expected_on), 'amount': money(Decimal(p.amount_minor-p.allocated_minor)/100), 'channel': p.channel}})
     linked_ids = {p['expected']['id'] for p in proposals}
+    from ..services.yandex_payments import proposals as yandex_proposals
+    proposals.extend(yandex_proposals(db, user, rows))
+    proposed_receipts = {p['receipt']['id'] for p in proposals}
+    unmatched = [r for r in unmatched if r['id'] not in proposed_receipts]
     return {'proposals': proposals, 'unmatched_receipts': unmatched,
             'unmatched_periods': [{'id': p.id, 'day': str(p.expected_on), 'channel': p.channel,
                 'amount': money(Decimal(p.amount_minor-p.allocated_minor)/100)} for p in expected if p.id not in linked_ids]}
@@ -413,6 +417,14 @@ class PayoutMatch(Input):
     expected_id: str = Field(min_length=1, max_length=100)
     expected_version: int = Field(ge=1, strict=True)
     request_key: UUID
+
+
+@router.post('/payouts/yandex/confirm')
+def confirm_yandex_payout(body: PayoutMatch, user=Depends(require('finance.write')), db=Depends(db_session)):
+    from ..services.yandex_payments import confirm
+    result = confirm(db, user, body)
+    commit(db)
+    return result
 
 
 @router.post('/payouts/confirm')

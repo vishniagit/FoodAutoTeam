@@ -45,10 +45,10 @@ def draft(codes, facts):
     return 'Здравствуйте! '+' '.join(parts)+' Если остались вопросы — пишите, будем рады помочь!'
 
 
-def overview(db, user):
+def overview(db, user, provider_filter='all', start=None, end=None):
     from .content_v2 import latest_cards, wb_details, ozon_cards, ozon_details
     tenant, today = user['tenant_id'], moscow_today()
-    accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+    accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider.in_(('wb','ozon')))) if provider_filter == 'all' or a.provider == provider_filter}
     offers, skus, photos = catalog(db, tenant)
     cards = {(a, nm): card for (a, nm), (card, _) in latest_cards(db, tenant).items()}
     ozon = None
@@ -57,6 +57,7 @@ def overview(db, user):
     waiting, answered, recent = [], [], []
     since = today-timedelta(days=HISTORY)
     for f in db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.kind == 'questions', Fact.account_id.in_(accounts or ['']))):
+        if start and f.day < start or end and f.day > end: continue
         raw = f.raw or {}
         details = raw.get('productDetails') or {}
         offer = offers.get((f.account_id, f.external_sku))
@@ -113,7 +114,7 @@ def overview(db, user):
                'topics': sorted(({'code': c, 'title': titles[c], 'count': n} for c, n in asked.items()), key=lambda t: (t['code'] == 'other', -t['count'])),
                'products': sorted(products.values(), key=lambda p: -p['count'])[:5]}
     from .marketplace_source_state import sources
-    state = sources(db, tenant, 'questions')
+    state = [s for s in sources(db, tenant, 'questions') if s['provider'] in ('wb','ozon') and (provider_filter == 'all' or s['provider'] == provider_filter)]
     updated = [row['updated_at'] for row in state if row['updated_at']]
     return {'sources': state, 'history': history, 'waiting': waiting, 'answered': answered[:100], 'enabled': any(row['enabled'] for row in state), 'updated_at': max(updated) if updated else None,
             'summary': {'waiting': len(waiting), 'over_day': sum(1 for i in waiting if (i['hours'] or 0) >= 24), 'drafted': sum(1 for i in waiting if i['suggestion']),

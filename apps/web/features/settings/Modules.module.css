@@ -1,0 +1,21 @@
+.editor { display: grid; gap: 18px; }
+.toolbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.toolbar > :first-child { flex: 1; min-width: 200px; }
+.toolbar > span { color: var(--fat-muted); font-size: 13px; }
+.tree { display: grid; gap: 10px; }
+.filters, .saveActions { display: flex; gap: 8px; flex-wrap: wrap; }
+.sectionActions { padding: 0 16px 8px; }
+.section { border: 1px solid var(--fat-border); border-radius: 12px; background: var(--fat-panel); overflow: hidden; }
+.section > summary { cursor: pointer; padding: 16px; font-weight: 650; }
+.section > summary > span { float: right; font-weight: 400; font-size: 13px; color: var(--fat-muted); }
+.section ul { list-style: none; padding: 0 16px 8px; margin: 0; }
+.node > ul { padding-left: 24px; border-left: 1px solid var(--fat-border); margin-left: 10px; }
+.editor .node > .toggle { display: flex; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; }
+.editor .toggle > input { width: 20px; height: 20px; padding: 0; flex-shrink: 0; accent-color: var(--fat-primary); }
+.toggle small { display: block; color: var(--fat-muted); font-size: 12px; margin-top: 3px; }
+.toggle:has(input:disabled) { cursor: default; }
+.savebar { position: sticky; bottom: 16px; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border: 1px solid var(--fat-border); border-radius: 12px; background: var(--fat-panel); box-shadow: 0 4px 20px #00000012; }
+.savebar strong { font-size: 13px; font-weight: 500; }
+.savebar small { display: block; margin-top: 3px; color: var(--fat-muted); font-size: 12px; }
+@media (max-width: 800px) { .savebar { bottom: calc(82px + env(safe-area-inset-bottom)); } }
+@media (max-width: 480px) { .section ul { padding-right: 10px; padding-left: 10px; } .node > ul { padding-left: 12px; } }

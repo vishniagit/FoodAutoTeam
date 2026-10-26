@@ -17,7 +17,7 @@ describe('workspace structure',()=>{
  it('assigns every real static page exactly once and registers its permission',()=>{
   const paths=workspaceDefinitions.filter(space=>space.id!=='home').flatMap(space=>space.groups.flatMap(group=>group.paths));
   expect(new Set(paths).size).toBe(paths.length);
-  for(const path of staticPages()){expect(routes.filter(route=>route.href===path),path).toHaveLength(1);expect(workspaceRoute(path),path).toBeTruthy();const expected=routeFor(path)?.redirectTo??(path==='/tasks'?'/tasks?scope=team':path);const ownership=[...workspaceDefinitions.flatMap(space=>space.groups.flatMap(group=>group.paths)),...workspaceObjects.flatMap(object=>object.tabs.filter(tab=>tab.href!==object.href).map(tab=>tab.href))];expect(ownership.filter(href=>href===expected),path).toHaveLength(1);}
+  for(const path of staticPages()){expect(routes.filter(route=>route.href===path),path).toHaveLength(1);expect(workspaceRoute(path),path).toBeTruthy();const redirect=routeFor(path)?.redirectTo;const expected=redirect?(routeFor(redirect)?.href??redirect):(path==='/tasks'?'/tasks?scope=team':path);const ownership=[...workspaceDefinitions.flatMap(space=>space.groups.flatMap(group=>group.paths)),...workspaceObjects.flatMap(object=>object.tabs.filter(tab=>tab.href!==object.href).map(tab=>tab.href))];expect(ownership.filter(href=>href===expected),path).toHaveLength(1);}
  });
  it('keeps preparation tools outside the catalog and resolves detail routes to the nearest page',()=>{
   expect(workspaceRoute('/products/readiness')?.space.id).toBe('products');expect(workspaceRoute('/products/specs')?.space.id).toBe('products');

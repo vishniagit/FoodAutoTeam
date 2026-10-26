@@ -55,13 +55,14 @@ def products_costs_save(
 def finance_overview(
     since: date | None = None,
     until: date | None = None,
+    provider: Literal['all','wb','ozon','ym'] = 'all',
     user=Depends(require("finance.read")),
     db=Depends(db_session),
 ):
     from ..services import money_v2
 
     start, end = read.period(since, until)
-    return money_v2.finance(db, user, start, end)
+    return money_v2.finance(db, user, start, end, provider=provider)
 
 
 @router.get('/finance/structure')

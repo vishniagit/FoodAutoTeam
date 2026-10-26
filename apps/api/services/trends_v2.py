@@ -49,12 +49,15 @@ def period(since=None, until=None):
     return since, until
 
 
-def report(db, user, since=None, until=None):
+def report(db, user, since=None, until=None, provider_filter='all'):
     tenant = user['tenant_id']; since, until = period(since, until)
     days = (until-since).days+1; previous_until = since-timedelta(days=1); start = since-timedelta(days=days)
     stop_days = min(14, days); recent_since = until-timedelta(days=stop_days-1)
     coverage = SalesCoverage(db, tenant, start, until)
     data = sales_days(db, tenant, start, until, active_only=True)
+    if provider_filter != 'all':
+        data = {key: value for key, value in data.items() if key[1] == provider_filter}
+        coverage.providers = [p for p in coverage.providers if p == provider_filter]
     _, skus, photos = catalog(db, tenant)
     stock = {(p['id'], p['provider']): p for p in stock_v2.overview(db, user)['products']} if data else {}
     buckets = []

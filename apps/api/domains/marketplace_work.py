@@ -20,6 +20,30 @@ from .marketplace_reports import account_tenant
 router = APIRouter(prefix='/marketplace-work', tags=['marketplace operations'])
 
 
+@router.get('/analytics')
+def analytics(kind: Literal['orders','sales','finance','stocks','prices','quality','funnel','payments','ads','promos','reviews','questions'],
+              since: date | None = None, until: date | None = None,
+              provider: Literal['all','wb','ozon','ym'] = 'all',
+              campaign: str | None = Query(None, max_length=120), model: Literal['FBS','FBY'] | None = None,
+              warehouse: str | None = Query(None, max_length=200),
+              aggregation: Literal['WEEK','MONTH'] = 'WEEK',
+              user=Depends(actor), db=Depends(db_session)):
+    account_tenant(user)
+    needed = 'finance.read' if kind in ('finance', 'payments') else 'catalog.read' if kind in ('stocks', 'quality') else 'reviews.read' if kind in ('reviews', 'questions') else 'sales.read' if kind in ('prices','funnel','ads','promos') else 'marketplace_reports.read'
+    if needed not in permissions(user): raise HTTPException(403, 'Нет доступа к данным раздела.')
+    if kind in ('funnel','payments','ads','promos','reviews','questions') and provider not in ('all','ym'):
+        raise HTTPException(422, 'Этот формат отчёта относится к Яндекс Маркету; для WB/Ozon используйте существующие аналитические API раздела.')
+    if (campaign or model or warehouse) and provider != 'ym':
+        raise HTTPException(422, 'Для детализации магазина, модели и склада выберите Яндекс Маркет.')
+    if (campaign and kind not in ('orders', 'sales')) or (model and kind not in ('orders','sales','stocks')) or (warehouse and kind != 'stocks'):
+        raise HTTPException(422, 'Источник не допускает выбранную детализацию.')
+    from ..services.workspace_v2 import period
+    from ..services.marketplace_analytics import report
+    start, end = period(since, until)
+    checked_period(start, end)
+    return report(db, user, kind, start, end, provider, campaign=campaign, model=model, warehouse=warehouse, aggregation=aggregation)
+
+
 @router.get('/yandex/overview')
 def yandex_overview(user=Depends(require('marketplace_reports.read')), db=Depends(db_session)):
     account_tenant(user)
@@ -89,9 +113,12 @@ def configure(identity: str, body: StreamInput, user=Depends(require('integratio
         raise HTTPException(422, 'Сначала подтвердите контракт источника и настройте серверные доступы.')
     if body.enabled and account.provider == 'ozon' and stream.kind in FIRST_CAPTURE_REQUIRED and (not stream.last_success_at or stream.error):
         raise HTTPException(422, 'Сначала выполните успешную проверочную загрузку этого потока. Проверьте подписку Ozon и права ключа.')
-    if body.enabled and account.provider == 'ym' and stream.kind in ('sales', 'finance') and (not stream.last_success_at or stream.error):
-        raise HTTPException(422, 'Сначала выполните успешную проверочную загрузку отчёта Яндекс Маркета за доступный период.')
-    minimum = max(work.KINDS[stream.kind], (work.request_interval(account.provider, stream.kind)+59)//60)
+    if body.enabled and account.provider == 'ym' and stream.kind in ('sales', 'finance','funnel','payments','ads','promos','reviews','questions') and (not stream.last_success_at or stream.error):
+        checked = db.scalar(select(Job).where(Job.tenant_id == user['tenant_id'], Job.stream_id == stream.id,
+            Job.status == 'done').order_by(Job.updated_at.desc()).limit(1))
+        if not checked or checked.result.get('coverage_scope') != 'partial':
+            raise HTTPException(422, 'Сначала проверьте доступ загрузкой отчёта Яндекс Маркета. NO_DATA допускает повторную проверку раз в день.')
+    minimum = max(1440 if account.provider == 'ym' and stream.kind in ('funnel','payments','ads','promos','reviews','questions') else work.KINDS[stream.kind], (work.request_interval(account.provider, stream.kind)+59)//60)
     if body.interval_minutes < minimum:
         raise HTTPException(422, f'Минимальный интервал потока для подключённого ключа: {minimum} мин.')
     claim(db, stream, body.version)
@@ -102,7 +129,7 @@ def configure(identity: str, body: StreamInput, user=Depends(require('integratio
 
 
 class Capture(BaseModel):
-    kind: Literal['orders', 'sales', 'catalog', 'stocks', 'finance', 'reviews', 'prices', 'questions', 'ads', 'funnel', 'promos']
+    kind: Literal['orders', 'sales', 'catalog', 'stocks', 'finance', 'reviews', 'prices', 'questions', 'ads', 'funnel', 'promos', 'payments']
     since: date
     until: date
 
@@ -181,7 +208,7 @@ def stocks(account_id: str | None = None, q: str = Query('', max_length=120), of
 def fact(identity: str, user=Depends(actor), db=Depends(db_session)):
     account_tenant(user)
     row = owned(db, Fact, identity, user['tenant_id'])
-    needed = 'catalog.read' if row.kind == 'stocks' else 'finance.read' if row.kind == 'finance' else 'reviews.read' if row.kind in ('reviews', 'questions') else 'sales.read' if row.kind in ('ads', 'funnel', 'promos') else 'marketplace_reports.read'
+    needed = 'catalog.read' if row.kind == 'stocks' else 'finance.read' if row.kind in ('finance','payments') else 'reviews.read' if row.kind in ('reviews', 'questions') else 'sales.read' if row.kind in ('ads', 'funnel', 'promos','prices','price_benchmarks') else 'marketplace_reports.read'
     if needed not in permissions(user): raise HTTPException(403, 'Нет доступа к исходной операции.')
     return {key: getattr(row, key) for key in ('id','source_id','account_id','kind','external_sku','day','category','amount','quantity','raw','revision','job_id','updated_at')}
 

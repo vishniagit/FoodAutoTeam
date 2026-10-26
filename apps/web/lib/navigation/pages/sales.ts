@@ -2,8 +2,8 @@ import type {PageDefinition} from '../model';
 
 export const salesPages:PageDefinition[]=[
   {
-    href:'/sales/yandex', label:'Яндекс Маркет', permission:'marketplace_reports.read', order:45.5,
-    workspace:'sales', group:'overview', menuOrder:2,
+    href:'/sales/yandex', label:'Яндекс Маркет', permission:'marketplace_reports.read', order:45.5,redirectTo:'/sales?provider=ym',
+    workspace:'sales', group:'overview',
     guide:{purpose:'Данные магазинов FBS/FBY: каталог, заказы, цены, запасы и проверка полноты отчётов.',steps:['Проверьте время загрузки и период','Сверьте FBS и FBY, резервы и отсутствующие цены','Откройте исходные отчёты и сопоставление товаров']},
     knowledge:{code:'guide-sales',section:'analytics'}
   },

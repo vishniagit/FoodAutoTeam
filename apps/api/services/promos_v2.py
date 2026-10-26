@@ -16,9 +16,9 @@ def short(text, limit=400):
     return text if len(text) <= limit else text[:limit].rsplit(' ', 1)[0].rstrip(' ,.;:')+'…'
 
 
-def overview(db, user):
+def overview(db, user, provider_filter='all'):
     tenant = user['tenant_id']
-    accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+    accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider.in_(('wb','ozon')))) if provider_filter == 'all' or a.provider == provider_filter}
     stream = db.scalar(select(Stream).where(Stream.tenant_id == tenant, Stream.kind == 'promos', Stream.account_id.in_(accounts or [''])))
     current = datetime.now(timezone.utc)
     items = []
@@ -44,7 +44,7 @@ def overview(db, user):
     items.sort(key=lambda p: (p['status'] != 'now', p['start'] or ''))
     now_items = [p for p in items if p['status'] == 'now']
     from .marketplace_source_state import sources
-    state = sources(db, tenant, 'promos')
+    state = [s for s in sources(db, tenant, 'promos') if s['provider'] in ('wb','ozon') and (provider_filter == 'all' or s['provider'] == provider_filter)]
     updates = [row['updated_at'] for row in state if row['updated_at']]
     return {'sources': state, 'items': items, 'enabled': any(row['enabled'] for row in state), 'updated_at': max(updates) if updates else None,
             'error': stream.error if stream else None, 'next_request_at': stream.next_request_at if stream else None,

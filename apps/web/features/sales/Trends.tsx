@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {usePathname,useSearchParams,useRouter} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
+import {marketplaceProvider} from '../../lib/marketplaceContext';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
 import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} from '../../ui';
@@ -39,7 +40,7 @@ export function trendRows(items:TrendItem[],weeks:string[],names:Record<string,s
  ...items.map(i=>[i.code,i.name,names[i.status],...i.units.map(String),String(i.before),String(i.after),i.change===null?'':String(i.change),stockLine(i),trendNote(i)])];}
 /** Products growing, falling, new or no longer selling: the last 4 weeks against the 4 before. */
 export function SalesTrends(){const user=useSession(),path=usePathname(),params=useSearchParams(),router=useRouter();const [shown,setShown]=useState<TrendStatus|'main'|'all'>('main');
- const dates=new URLSearchParams();if(params?.get('from'))dates.set('since',params.get('from')!);if(params?.get('to'))dates.set('until',params.get('to')!);
+ const dates=new URLSearchParams();const provider=marketplaceProvider(params);if(provider!=='all')dates.set('provider',provider);if(params?.get('from'))dates.set('since',params.get('from')!);if(params?.get('to'))dates.set('until',params.get('to')!);
  const dateQuery=dates.toString(),query=useQuery({queryKey:['sales-trends',user.tenant_id,user.id,user.roles,user.permissions,dateQuery],queryFn:()=>api<Trends>('/v2/sales/trends'+(dateQuery?'?'+dateQuery:''))});
  const filtered=(query.data?.items??[]).filter(i=>shown==='all'||(shown==='main'?MAIN.includes(i.status):i.status===shown)),mobileRows=useMobileRows(filtered,dateQuery+'|'+shown);
  const applyPeriod=(since:string,until:string)=>{const next=new URLSearchParams(params?.toString()??'');next.set('from',since);next.set('to',until);next.delete('period');router.push((path??'/sales/trends')+'?'+next.toString(),{scroll:false});};

@@ -3,6 +3,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 from apps.api.models import Base
 from apps.api import workspace_v2_models
+from apps.api import module_visibility_models
 from apps.api import marketplace_work_models
 from apps.api import discussion_models
 from apps.api import workspace_models  # register domain tables in migration metadata

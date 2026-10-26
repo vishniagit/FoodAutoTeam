@@ -12,7 +12,7 @@ from .review_replies_v2 import templates, suggest
 OPEN = ('new', 'draft', 'escalated')
 
 
-def overview(db, user):
+def overview(db, user, provider_filter='all', start=None, end=None):
     tenant = user['tenant_id']
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
     offers, skus, photos = catalog(db, tenant)
@@ -23,11 +23,14 @@ def overview(db, user):
     items, ratings = [], {}
     by_code = {t.code: t for t in templates(db, tenant)}
     reviews = list(db.scalars(select(Review).where(Review.tenant_id == tenant)))
+    if provider_filter != 'all': reviews = [r for r in reviews if channel_provider.get(r.channel) == provider_filter]
     # Products without a marketplace offer (added by hand) are not in the catalog links.
     missing = {r.sku_id for r in reviews if r.sku_id and r.sku_id not in skus}
     if missing: skus = {**skus, **{s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.id.in_(missing)))}}
     for r in reviews:
         day, raw = facts.get((channel_provider.get(r.channel, ''), r.source_id), (None, {}))
+        when = day or r.created_at.date()
+        if start and when < start or end and when > end: continue
         details = (raw or {}).get('productDetails') or {}
         product = skus.get(r.sku_id)
         item = {'id': r.id, 'channel': r.channel, 'rating': r.rating, 'text': r.text, 'status': r.status, 'safety_flag': r.safety_flag,
@@ -50,7 +53,7 @@ def overview(db, user):
                         'average': str((Decimal(b[1])/b[0]).quantize(Decimal('.01'))), 'negative': b[2]} for id, b in ratings.items() if id in skus),
                       key=lambda p: (Decimal(p['average']), -p['reviews']))
     from .marketplace_source_state import sources as source_states
-    sources = source_states(db, tenant, 'reviews')
+    sources = [s for s in source_states(db, tenant, 'reviews') if s['provider'] in ('wb','ozon') and (provider_filter == 'all' or s['provider'] == provider_filter)]
     last30 = [i for i in items if i['day'] >= str(since)]
     return {'sources': sources, 'open': open_items, 'answered': answered, 'products': products,
             'summary': {'open': len(open_items), 'negative_open': sum(1 for i in open_items if i['rating'] <= 3), 'safety_open': sum(1 for i in open_items if i['safety_flag']),

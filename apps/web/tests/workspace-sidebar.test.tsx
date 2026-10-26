@@ -50,6 +50,6 @@ describe('workspace sidebar hierarchy',()=>{
 it.each(['/settings','/tools/effort','/settings/tools'])('collapses the Settings tools into one catalog link at %s',path=>{
  render(<WorkspaceSidebar path={path} permissions={permissions} roles={['admin']} entries={workspaceSections(permissions,['admin'])}/>);
  const settings=within(screen.getByRole('list',{name:'Подменю: Настройки'})),links=settings.getAllByRole('link');
- expect(links.length).toBeLessThanOrEqual(12);expect(links.filter(link=>link.getAttribute('href')==='/settings/tools')).toHaveLength(1);expect(settings.queryByRole('link',{name:'Усилия команды'})).toBeNull();
+ expect(links.length).toBeLessThanOrEqual(13);expect(links.filter(link=>link.getAttribute('href')==='/settings/modules')).toHaveLength(1);expect(links.filter(link=>link.getAttribute('href')==='/settings/tools')).toHaveLength(1);expect(settings.queryByRole('link',{name:'Усилия команды'})).toBeNull();
  if(path!=='/settings')expect(settings.getByRole('link',{name:'Служебные инструменты'}).getAttribute('aria-current')).toBe('page');
 });

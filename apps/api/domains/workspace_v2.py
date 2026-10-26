@@ -899,10 +899,10 @@ def edit_bundle(sku_id:str,body:BundleEdit,user=Depends(require('catalog.write')
 
 
 @router.get('/sales/overview')
-def sales_overview(since:date|None=None,until:date|None=None,user=Depends(require('marketplace_reports.read')),db=Depends(db_session)):
+def sales_overview(since:date|None=None,until:date|None=None,provider:Literal['all','wb','ozon','ym']='all',user=Depends(require('marketplace_reports.read')),db=Depends(db_session)):
     from ..services import money_v2
     start,end=read.period(since,until)
-    return money_v2.sales(db,user,start,end)
+    return money_v2.sales(db,user,start,end,provider)
 
 @router.get('/sales/abc')
 def sales_abc(days:int=Query(90,ge=7,le=365),user=Depends(require('marketplace_reports.read')),db=Depends(db_session)):
@@ -931,10 +931,10 @@ def sales_price_effect(sku:str|None=Query(None,max_length=128),user=Depends(requ
     return cached(db,user,'price-effect',lambda:price_effect_v2.report(db,user,sku),sku)
 
 @router.get('/sales/trends')
-def sales_trends(since:date|None=None,until:date|None=None,user=Depends(require('sales.read')),db=Depends(db_session)):
+def sales_trends(since:date|None=None,until:date|None=None,provider:Literal['all','wb','ozon','ym']='all',user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import trends_v2
     start,end=trends_v2.period(since,until)
-    return cached(db,user,'trends',lambda:trends_v2.report(db,user,start,end),str(start),str(end))
+    return cached(db,user,'trends',lambda:trends_v2.report(db,user,start,end,provider),str(start),str(end),provider)
 
 @router.get('/sales/channels')
 def sales_channels(user=Depends(require('sales.read')),db=Depends(db_session)):
@@ -964,9 +964,9 @@ def supply_stuck(user=Depends(require('catalog.read')),db=Depends(db_session)):
 
 
 @router.get('/supply/stock')
-def supply_stock(user=Depends(require('catalog.read')),db=Depends(db_session)):
+def supply_stock(provider:Literal['all','wb','ozon','ym']='all',user=Depends(require('catalog.read')),db=Depends(db_session)):
     from ..services import stock_v2
-    return stock_v2.overview(db,user)
+    return stock_v2.overview(db,user,provider)
 
 
 @router.get('/supply/ozon-plan')
@@ -989,9 +989,9 @@ def sales_price_index(user=Depends(require('sales.read')),db=Depends(db_session)
 
 
 @router.get('/sales/prices')
-def sales_prices(sku_id:str|None=Query(None,max_length=100),user=Depends(require('sales.read')),db=Depends(db_session)):
+def sales_prices(sku_id:str|None=Query(None,max_length=100),provider:Literal['all','wb','ozon','ym']='all',user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import prices_v2
-    result=prices_v2.overview(db,user)
+    result=prices_v2.overview(db,user,provider)
     if sku_id:result['items']=[i for i in result['items'] if i['id']==sku_id]
     return result
 
@@ -1003,9 +1003,10 @@ def morning_brief(user=Depends(require('tasks.read')),db=Depends(db_session)):
 
 
 @router.get('/sales/reviews')
-def sales_reviews(user=Depends(require('reviews.read')),db=Depends(db_session)):
+def sales_reviews(provider:Literal['all','wb','ozon','ym']='all',since:date|None=None,until:date|None=None,user=Depends(require('reviews.read')),db=Depends(db_session)):
     from ..services import reviews_v2
-    return reviews_v2.overview(db,user)
+    if since or until: since,until=read.period(since,until)
+    return reviews_v2.overview(db,user,provider,since,until)
 
 
 @router.get('/sales/prices/{sku_id}/preview')
@@ -1031,21 +1032,23 @@ def price_change_task(sku_id:str,body:PriceChangeTask,user=Depends(require('sale
 
 
 @router.get('/sales/promos')
-def sales_promos(user=Depends(require('sales.read')),db=Depends(db_session)):
+def sales_promos(provider:Literal['all','wb','ozon','ym']='all',user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import promos_v2
-    return promos_v2.overview(db,user)
+    return promos_v2.overview(db,user,provider)
 
 
 @router.get('/sales/ads')
-def sales_ads(user=Depends(require('sales.read')),db=Depends(db_session)):
+def sales_ads(provider:Literal['all','wb','ozon','ym']='all',since:date|None=None,until:date|None=None,user=Depends(require('sales.read')),db=Depends(db_session)):
     from ..services import ads_v2
-    return ads_v2.overview(db,user)
+    if since or until: since,until=read.period(since,until)
+    return ads_v2.overview(db,user,provider,since,until)
 
 
 @router.get('/sales/reviews/questions')
-def sales_questions(user=Depends(require('reviews.read')),db=Depends(db_session)):
+def sales_questions(provider:Literal['all','wb','ozon','ym']='all',since:date|None=None,until:date|None=None,user=Depends(require('reviews.read')),db=Depends(db_session)):
     from ..services import questions_v2
-    return questions_v2.overview(db,user)
+    if since or until: since,until=read.period(since,until)
+    return questions_v2.overview(db,user,provider,since,until)
 
 
 @router.get('/sales/reviews/insights')

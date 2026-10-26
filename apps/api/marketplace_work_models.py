@@ -113,6 +113,20 @@ class MarketplaceExpenseImport(Entity, Base):
     confirmed_by: Mapped[str | None] = mapped_column(String)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+
+class MarketplaceSnapshot(Entity, Base):
+    """Complete successful observations; never inferred from today's facts."""
+    __tablename__ = 'marketplace_snapshots'
+    __table_args__ = (
+        UniqueConstraint('tenant_id', 'job_id', name='uq_marketplace_snapshot_job'),
+        Index('ix_marketplace_snapshot_period', 'tenant_id', 'account_id', 'kind', 'captured_at'),
+    )
+    account_id: Mapped[str] = mapped_column(String)
+    job_id: Mapped[str] = mapped_column(String)
+    kind: Mapped[str] = mapped_column(String(20))
+    captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    payload: Mapped[dict] = mapped_column(JSON)
+
 # Source pages are immutable evidence; confirmed imports cannot be overwritten.
 from sqlalchemy import DDL, event
 for verb in ('UPDATE', 'DELETE'):

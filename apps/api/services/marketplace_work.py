@@ -19,7 +19,7 @@ from . import marketplace_reports as legacy
 from .audit import log
 from .operations import exception_task, resolve_task, emit
 
-KINDS = {'orders': 120, 'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180, 'questions': 60, 'ads': 1440, 'funnel': 720, 'promos': 1440}
+KINDS = {'orders': 120, 'sales': 60, 'stocks': 60, 'catalog': 1440, 'finance': 1440, 'reviews': 60, 'prices': 180, 'questions': 60, 'ads': 1440, 'funnel': 720, 'promos': 1440, 'payments': 1440}
 EXPENSES = {'cost': 'Себестоимость периода', 'commission': 'Комиссии', 'logistics': 'Логистика',
     'storage': 'Хранение', 'ads': 'Реклама', 'other': 'Прочие расходы товара',
     'overhead': 'Общие расходы', 'tax': 'Налоги'}
@@ -55,7 +55,8 @@ def ensure_accounts(db, tenant):
         accounts.append(account)
         for kind, minutes in KINDS.items():
             if not db.scalar(select(Stream).where(Stream.tenant_id == tenant, Stream.account_id == account.id, Stream.kind == kind)):
-                db.add(Stream(tenant_id=tenant, account_id=account.id, kind=kind, interval_minutes=minutes, enabled=False))
+                db.add(Stream(tenant_id=tenant, account_id=account.id, kind=kind,
+                    interval_minutes=1440 if provider == 'ym' and kind in ('funnel','payments','ads','promos','reviews','questions') else minutes, enabled=False))
     db.flush()
     return accounts
 
@@ -92,7 +93,9 @@ def schedule(db):
         # Initial history is split into <=31-day jobs by moving backwards after
         # each successful window. Subsequent runs recheck the recent 31 days.
         start = end
-        if stream.kind in ('sales', 'finance', 'orders'):
+        if account.provider == 'ym' and stream.kind in ('sales', 'finance', 'orders'):
+            start = end-timedelta(days=29)
+        elif stream.kind in ('sales', 'finance', 'orders'):
             history_start = end-timedelta(days=89)
             done = db.scalars(select(Job).where(Job.tenant_id == tenant, Job.stream_id == stream.id, Job.status == 'done')).all()
             missing = [history_start+timedelta(days=i) for i in range(90) if not coverage(done, history_start+timedelta(days=i), history_start+timedelta(days=i))]
@@ -107,7 +110,9 @@ def schedule(db):
         if stream.kind == 'ads':
             # Statistics allow at most 31 days per request; corrections arrive late.
             start = end-timedelta(days=30)
-        if stream.kind in ('reviews', 'questions'):
+        if account.provider == 'ym' and stream.kind in ('funnel','payments','ads','reviews','questions'):
+            start = end-timedelta(days=29)
+        elif stream.kind in ('reviews', 'questions'):
             # Answered reviews (questions): 90 days on the first load, then the last 30.
             loaded = db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.stream_id == stream.id, Job.status == 'done').limit(1))
             start = end-timedelta(days=30 if loaded else 89)
@@ -163,11 +168,11 @@ def claim_job(engine, *, account_id=None):
             account = db.scalar(select(Account).where(Account.id == job.account_id, Account.tenant_id == job.tenant_id))
             if not account or job.tenant_id != configured_tenant() or account.account_key != account_key(account.provider): continue
             if not configured(account.provider) or (account.provider, job.kind) not in CONTRACTS: continue
-            if account.provider == 'ym' and job.kind in ('sales', 'finance'):
+            if account.provider == 'ym' and job.kind in ('sales', 'finance', 'funnel', 'payments', 'ads'):
                 # A basic Market account permits one report generation at a
                 # time. Keep an existing report ahead of a new report job.
                 peers = db.scalars(select(Job).where(Job.tenant_id == job.tenant_id, Job.account_id == account.id,
-                    Job.id != job.id, Job.status.in_(ACTIVE), Job.kind.in_(('sales', 'finance')))).all()
+                    Job.id != job.id, Job.status.in_(ACTIVE), Job.kind.in_(('sales', 'finance', 'funnel', 'payments', 'ads')))).all()
                 if any(peer.checkpoint.get('report_id') for peer in peers) and not job.checkpoint.get('report_id'): continue
             if account.provider == 'ozon' and job.kind == 'stocks' and not job.checkpoint.get('skus'):
                 catalog = db.scalar(select(Job).where(Job.tenant_id == job.tenant_id, Job.account_id == account.id, Job.kind == 'catalog', Job.status == 'done').limit(1))
@@ -361,6 +366,9 @@ def finish_capture(db, job, account):
         job.result = {'promos': len(rows)}
     elif job.kind == 'prices':
         capture_prices(db, job, account, rows)
+    if job.kind in ('stocks', 'prices'):
+        from .marketplace_analytics import save_snapshot
+        save_snapshot(db, job)
     # Order history counts marketplace units without changing catalog workflows.
     if job.kind != 'orders':
         for offer in db.scalars(select(Offer).where(Offer.tenant_id == job.tenant_id, Offer.account_id == account.id, Offer.sku_id.is_(None))):
@@ -379,10 +387,12 @@ def finish_capture(db, job, account):
     stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
     if job.result.get('coverage_scope') == 'partial':
         if job.result.get('available_reports'): stream.last_success_at = now()
-        stream.error = 'Часть отчётов реализации Яндекс Маркета недоступна (NO_DATA). Показана только полученная часть; период не подтверждён полностью.'
+        stream.error = 'Часть отчётов Яндекс Маркета недоступна (NO_DATA). Показана только полученная часть; период не подтверждён полностью.'
         stream.error_since = stream.error_since or now()
+        if stream.enabled:
+            stream.next_run_at = now()+timedelta(days=1)
     else: stream.last_success_at, stream.error, stream.error_since = now(), None, None
-    if stream.enabled and job.kind in ('sales', 'finance', 'orders'):
+    if stream.enabled and account.provider != 'ym' and job.kind in ('sales', 'finance', 'orders'):
         done = db.scalars(select(Job).where(Job.tenant_id == job.tenant_id, Job.stream_id == job.stream_id, Job.status == 'done')).all()
         end = legacy.today()
         if not coverage(done, end-timedelta(days=89), end): stream.next_run_at = now()
@@ -617,6 +627,9 @@ async def process_one(engine, lease):
                 'yandex_business_id_missing': 'Укажите YANDEX_BUSINESS_ID из списка магазинов Яндекс Маркета.',
                 'yandex_campaign_api_unavailable': 'Яндекс Маркет отключил доступ API к одному из выбранных магазинов.',
                 'yandex_report_generation_failed': 'Яндекс Маркет не сформировал отчёт. Проверьте период и доступность отчёта в кабинете.',
+                'yandex_report_sheets_missing': 'Структура отчёта Яндекс Маркета изменилась: ожидаемые листы отсутствуют. Прежние данные сохранены.',
+                'invalid_yandex_indicator_period': 'Формат недели или месяца в отчёте Яндекс Маркета не распознан. Дневные значения не восстановлены; прежние данные сохранены.',
+                'yandex_scope_missing': 'Токен Яндекс Маркета не имеет права чтения этого источника. Проверьте доступы к продвижению, финансовой отчётности или общению с покупателями.',
             }
             if isinstance(error, ConnectorError) and error.code in yandex_errors: job.error = yandex_errors[error.code]
             job.result = {**(job.result or {}), 'failure_kind': 'rate_limit' if isinstance(error, RateLimitError) else 'capability' if isinstance(error, CapabilityError) else 'terminal' if terminal else 'transient'}

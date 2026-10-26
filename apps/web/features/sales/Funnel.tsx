@@ -3,7 +3,7 @@ import styles from './Funnel.module.css';
 import {useState} from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import {usePathname} from 'next/navigation';
+import {usePathname,useSearchParams,useRouter} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
@@ -41,10 +41,10 @@ export function funnelRows(items:FunnelItem[]){return [['Артикул','Тов
 export function pick(items:FunnelItem[],filter:string){return items.filter(i=>!filter||(filter==='worse'?i.causes.length>0:i.flags.includes(filter as Flag)));}
 function Trend({now,before}:{now:number|null;before:number|null}){const p=points(now,before);if(!p)return null;return <span className={'fat-delta'+(p.startsWith('−')?' fat-down':p.startsWith('+')?' fat-up':'')}>{p}</span>;}
 /** WB funnel of every card for the last full week: opens, cart, orders, and the cards that lose buyers. */
-export function SalesFunnel(){const user=useSession(),path=usePathname();const [filter,setFilter]=useState('');const [provider,setProvider]=useState<'wb'|'ozon'>('wb');
+export function SalesFunnel({fixedProvider}:{fixedProvider?:'wb'|'ozon'}={}){const user=useSession(),path=usePathname();const [filter,setFilter]=useState('');const params=useSearchParams(),router=useRouter();const [selection,setSelection]=useState<'wb'|'ozon'>(params.get('provider')==='ozon'?'ozon':'wb');const provider=fixedProvider??selection;const setProvider=(value:'wb'|'ozon')=>{setSelection(value);const next=new URLSearchParams(params.toString());next.set('provider',value);router.push(path+'?'+next,{scroll:false});};
  const query=useQuery({queryKey:['sales-funnel',provider],queryFn:()=>api<Funnel>('/v2/sales/funnel?provider='+provider)});
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
- const header=<><EntityHeader title="Воронка продаж" description="Открытия карточек, корзины и заказы за неделю по выбранной площадке"/><Select label="Площадка" value={provider} onChange={event=>setProvider(event.target.value==='ozon'?'ozon':'wb')}><option value="wb">WB</option><option value="ozon">Ozon</option></Select><SourceNotices sources={query.data?.sources}/></>;
+ const header=<><EntityHeader title={fixedProvider?'Воронка продаж · '+(fixedProvider==='wb'?'WB':'Ozon'):'Воронка продаж'} description="Открытия карточек, корзины и заказы за неделю по выбранной площадке"/>{!fixedProvider&&<Select label="Площадка" value={provider} onChange={event=>setProvider(event.target.value==='ozon'?'ozon':'wb')}><option value="wb">WB</option><option value="ozon">Ozon</option></Select>}<SourceNotices sources={query.data?.sources}/></>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data;
@@ -76,3 +76,6 @@ export function SalesFunnel(){const user=useSession(),path=usePathname();const [
    :<p className="fat-muted fat-pad">Под этот отбор карточек нет.</p>}</section>
   <p className="fat-muted fat-footnote">Сравниваются две полные недели по данным выбранной площадки: открытия карточки, добавления в корзину и заказы. Срок доставки показывается при наличии у источника. «Хуже прошлой недели» — карточку открыли на 20 % реже или конверсия упала на пятую часть и больше.{d.unlinked>0?` Карточек без связи с товаром: ${d.unlinked} — их здесь нет.`:''}</p>
  </>;}
+
+/** Shared selector keeps each marketplace funnel in its own source units. */
+export function FunnelPlatforms(){const params=useSearchParams(),provider=params.get('provider');return provider==='wb'||provider==='ozon'?<SalesFunnel key={provider} fixedProvider={provider}/>:<><SalesFunnel fixedProvider="wb"/><SalesFunnel fixedProvider="ozon"/></>;}

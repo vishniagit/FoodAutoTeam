@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {ChevronLeft,ChevronRight} from 'lucide-react';
 import {useWorkspaceNavigation} from './WorkspaceNavigationContext';
 import {isWorkspaceMenu} from '../lib/workspaceNavigation';
+import {useModuleVisibility} from './ModuleVisibilityContext';
 
 type Item={href:string;label:string};
 export function activeTab(items:Item[],path:string){
@@ -11,8 +12,10 @@ export function activeTab(items:Item[],path:string){
 }
 export function Tabs({items,active}:{items:Item[];active:string}){
  const managed=useWorkspaceNavigation();
+ const {visible}=useModuleVisibility();
  if(managed&&isWorkspaceMenu(items))return null;
- return <TabLinks items={items} active={active}/>;
+ const shown=items.filter(item=>visible(item.href));
+ return shown.length?<TabLinks items={shown} active={active}/>:null;
 }
 function TabLinks({items,active}:{items:Item[];active:string}){
  const ref=useRef<HTMLElement>(null),[edges,setEdges]=useState({overflow:false,left:false,right:false});

@@ -7,9 +7,11 @@ import {MetricTiles} from '../../ui/OverviewTiles';
 import styles from '../../ui/OverviewTiles.module.css';
 import Link from 'next/link';
 import Image from 'next/image';
-import {usePathname} from 'next/navigation';
+import {usePathname,useSearchParams} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {ResponsiveContainer,BarChart,Bar,XAxis,YAxis,Tooltip,CartesianGrid} from 'recharts';
+import {marketplaceProvider} from '../../lib/marketplaceContext';
+import {usePeriod} from '../../ui/PeriodPicker';
 import {api} from '../../lib/api';
 import {compact,money,number,timestamp} from '../../lib/format';
 import {EntityHeader,Tabs,Badge,ErrorState,EmptyState,Skeleton} from '../../ui';
@@ -27,8 +29,8 @@ const short=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-R
 // The same test as rule S5: spend above the floor and a high ДРР or no orders.
 export function costly(i:Pick<Item,'spend'|'orders'|'drr'>){return Number(i.spend)>=MIN&&(!i.orders||i.drr===null||Number(i.drr)>=DRR);}
 function Drr({value}:{value:string|null}){if(value===null)return <span className="fat-muted">нет продаж</span>;const v=Number(value);return <Badge tone={v>=DRR?'error':v>=DRR*2/3?'warning':'success'}>{number(v)} %</Badge>;}
-export function Ads(){const user=useSession(),path=usePathname();const [view,setView]=useState<'products'|'campaigns'>('products'),[layout,setLayout]=useState<'tiles'|'table'>('tiles');
- const query=useQuery({queryKey:['sales-ads'],queryFn:()=>api<Data>('/v2/sales/ads')});
+export function Ads(){const params=useSearchParams(),provider=marketplaceProvider(params),period=usePeriod();const user=useSession(),path=usePathname();const [view,setView]=useState<'products'|'campaigns'>('products'),[layout,setLayout]=useState<'tiles'|'table'>('tiles');
+ const query=useQuery({queryKey:['sales-ads',provider,period],queryFn:()=>api<Data>('/v2/sales/ads?provider='+provider+period)});
  const scope=[query.data?.since,query.data?.until,view,layout].join('|');
  const products=useMobileRows(query.data?.items??[],scope),campaigns=useMobileRows(query.data?.campaigns??[],scope);
  const visible=view==='products'?products:campaigns;

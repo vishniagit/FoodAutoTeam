@@ -24,9 +24,11 @@ import {ProductPrice} from '../sales/PriceEffect';
 import {ProductContent,ProductDocuments} from './ProductContent';
 import {ProductSupply} from './ProductSupply';
 import styles from './ProductCard.module.css';
+import {useModuleVisibility} from '../../ui/ModuleVisibilityContext';
 const ProductContext=createContext<Product|null>(null);
 function useProduct(){const product=useContext(ProductContext);if(!product)throw new Error('Product layout missing');return product;}
 export function ProductLayout({id,children}:{id:string;children:ReactNode}){
+ const {visible}=useModuleVisibility();
  const period=usePeriod(),path=usePathname(),params=useSearchParams(),user=useSession();
  const query=useQuery({queryKey:['product',id,period],queryFn:({signal})=>api<Product>('/v2/products/'+encodeURIComponent(id)+'/summary?'+period.replace(/^&/,''),'GET',undefined,{signal}),placeholderData:previous=>previous?.id===id?previous:undefined});
  if(query.isPending)return <Skeleton/>;
@@ -44,7 +46,7 @@ export function ProductLayout({id,children}:{id:string;children:ReactNode}){
    <KpiRow items={metrics} label="Показатели товара" help={{id:'products-product-card.block'}}/>
   </div>
   <Tabs active={path} items={PRODUCT_TABS.filter(([tab])=>tab!=='content'||user.permissions.includes('content.read')).map(([tab,label])=>({label,href:productHref(id,params,tab)}))}/>
-  {!p.sales_complete&&<div className="fat-notice">Продажи {Object.entries(p.channels).filter(([,channel])=>!channel.sales_complete).map(([provider])=>provider==='wb'?'WB':provider==='ym'?'Яндекс Маркет':'Ozon').join(', ')} за период ещё загружаются; цифры ниже — по остальным площадкам. <Link className="fat-link" href="/settings/integrations">Состояние загрузок</Link></div>}
+  {!p.sales_complete&&<div className="fat-notice">Продажи {Object.entries(p.channels).filter(([,channel])=>!channel.sales_complete).map(([provider])=>provider==='wb'?'WB':provider==='ym'?'Яндекс Маркет':'Ozon').join(', ')} за период ещё загружаются; цифры ниже — по остальным площадкам. {visible('/settings/integrations')&&<Link className="fat-link" href="/settings/integrations">Состояние загрузок</Link>}</div>}
   {!p.unit_factor_confirmed&&<details className="fat-notice"><summary>Уточните единицы продажи</summary><p>Коэффициенты упаковок ещё не подтверждены. Пока количество показано в единицах площадки.</p></details>}
   <div className={styles.body} data-ui="product-content" data-sku={id} key={id}>{children}</div>
  </ProductContext.Provider>;

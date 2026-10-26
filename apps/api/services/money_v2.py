@@ -45,11 +45,11 @@ def per_session(function=None, *, scope=None):
     from functools import wraps
     def decorate(function):
         @wraps(function)
-        def wrapper(db, user):
+        def wrapper(db, user, *args, **kwargs):
             from ..security import permissions
             part = scope(user) if scope else frozenset(permissions(user))
-            key = (function.__module__, function.__name__, user['tenant_id'], part)
-            if key not in db.info: db.info[key] = function(db, user)
+            key = (function.__module__, function.__name__, user['tenant_id'], part, args, tuple(sorted(kwargs.items())))
+            if key not in db.info: db.info[key] = function(db, user, *args, **kwargs)
             # A shallow copy: callers may replace top-level keys (the prices endpoint filters items).
             return dict(db.info[key])
         return wrapper
@@ -110,10 +110,11 @@ def row_head(key, offers, skus, photos, account=None, external=''):
             'photo_url': None, 'linked': False, 'provider': account.provider if account else None}
 
 
-def sales(db, user, since, until):
+def sales(db, user, since, until, provider='all'):
     tenant = user['tenant_id']
     prev_since, prev_until = previous(since, until)
     accounts = accounts_of(db, tenant)
+    if provider != 'all': accounts = {k: a for k, a in accounts.items() if a.provider == provider}
     offers, skus, photos = catalog(db, tenant)
     rows = db.execute(select(Fact.account_id, Fact.external_sku, Fact.day, Fact.category, func.sum(Fact.amount), func.sum(Fact.quantity), func.max(Fact.updated_at))
                       .where(Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.day >= prev_since, Fact.day <= until)
@@ -160,10 +161,15 @@ def sales(db, user, since, until):
         providers.append({'provider': account.provider, 'label': account.label, 'name': PROVIDERS.get(account.provider, account.provider),
                           'complete': ok, 'previous_complete': ok_prev,
                           'current': view(totals[(account.id, 'current')]), 'previous': view(totals[(account.id, 'previous')])})
+    jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id.in_(list(accounts)), Job.kind == 'sales', Job.status == 'done', Job.since <= until, Job.until >= since)))
     days, cursor = [], since
     while cursor <= until:
         values = daily.get(str(cursor), {})
-        days.append({'day': str(cursor), **{a.provider: str(values.get(a.provider, ZERO)) for a in accounts.values()}})
+        provider_values = {}
+        for key in {a.provider for a in accounts.values()}:
+            known = all(coverage([j for j in jobs if j.account_id == a.id], cursor, cursor) for a in accounts.values() if a.provider == key)
+            provider_values[key] = str(values.get(key, ZERO)) if known or key in values else None
+        days.append({'day': str(cursor), **provider_values})
         cursor += timedelta(days=1)
     items = [p for p in products.values() if p['revenue'] or p['units'] or p['returns']]
     for p in products.values():
@@ -176,7 +182,7 @@ def sales(db, user, since, until):
                               'timezone': 'Europe/Moscow'},
             'units_basis': 'sold_marketplace_units_before_returns',
             'previous': {'since': str(prev_since), 'until': str(prev_until)},
-            'complete': all(p['complete'] for p in providers), 'previous_complete': all(p['previous_complete'] for p in providers),
+            'complete': bool(providers) and all(p['complete'] for p in providers), 'previous_complete': bool(providers) and all(p['previous_complete'] for p in providers),
             'total': {'current': view(sums['current']), 'previous': view(sums['previous'])},
             'providers': providers, 'daily': days, 'products': items, 'updated_at': updated}
 
@@ -233,9 +239,10 @@ def wb_operations(raw):
     return row['payout'], parts, sales
 
 
-def finance(db, user, since, until, *, include_daily=False):
+def finance(db, user, since, until, *, include_daily=False, provider='all'):
     tenant = user['tenant_id']
     accounts = accounts_of(db, tenant)
+    if provider != 'all': accounts = {k: a for k, a in accounts.items() if a.provider == provider}
     offers, skus, photos = catalog(db, tenant)
     providers, products = [], {}
     from .product_cost_history import DatedCosts
@@ -244,6 +251,7 @@ def finance(db, user, since, until, *, include_daily=False):
     timeline = defaultdict(lambda: {'revenue': ZERO, 'payout': ZERO, 'cogs': ZERO, 'cost_complete': True})
     daily_products = defaultdict(lambda: {'payout': ZERO, 'cogs': ZERO, 'complete': True})
     provider_units = defaultdict(int)
+    unknown_units = set()
 
     def record(day, account, external, revenue=ZERO, payout=ZERO, units=0):
         row = timeline[day]
@@ -291,6 +299,9 @@ def finance(db, user, since, until, *, include_daily=False):
             for day, external, category, value, quantity in db.execute(select(Fact.day, Fact.external_sku, Fact.category, Fact.amount, Fact.quantity).where(
                     Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'sales', Fact.day >= since, Fact.day <= until)):
                 item = product(account, external)
+                offer = offers.get((account.id, external))
+                if quantity and not (offer and offer.unit_factor and offer.confirmed_by):
+                    unknown_units.add(row_key(offers, skus, account, external))
                 item['units'] += (quantity or 0)*factor(account, external)
                 item['revenue'] += value or ZERO
                 item['fees_complete'] = False
@@ -350,9 +361,9 @@ def finance(db, user, since, until, *, include_daily=False):
                           'lines': [{'key': k, 'label': GROUPS[k], 'amount': str(lines[k])} for k in GROUPS if lines.get(k)],
                           'unknown': [{'key': k, 'label': GROUPS[k]} for k in unknown]})
 
-    cost_missing, return_basis, cogs, covered_revenue, revenue_total = [], [], ZERO, ZERO, ZERO
+    cost_missing, return_basis, unit_missing, cogs, covered_revenue, revenue_total = [], [], [], ZERO, ZERO, ZERO
     items = []
-    for item in products.values():
+    for identity, item in products.items():
         sku = skus.get(item['id']) if item['id'] else None
         units = item['units']
         cost = sku.cost if sku and sku.cost and sku.cost > 0 else None
@@ -360,6 +371,9 @@ def finance(db, user, since, until, *, include_daily=False):
         item['version'] = sku.version if sku else None
         revenue_total += item['revenue']
         if item.get('shared'): item['cogs'] = None
+        elif identity in unknown_units:
+            item['cogs'] = None
+            unit_missing.append(sku.id if sku else item['code'])
         elif sku and dated.rows.get(sku.id):
             flow = cost_flow[sku.id]
             item['cogs'] = flow['value'] if flow['complete'] else None
@@ -386,6 +400,10 @@ def finance(db, user, since, until, *, include_daily=False):
     revenue = sum((Decimal(p['revenue']) for p in providers), ZERO)
     coverage_share = (covered_revenue*100/revenue_total).quantize(Decimal('1')) if revenue_total > 0 else None
     gaps = []
+    if unit_missing:
+        gaps.append({'key': 'packaging', 'title': f'Яндекс Маркет: единицы упаковки не подтверждены у {len(unit_missing)} товаров',
+                     'description': 'Себестоимость продаж не рассчитана без подтверждённого коэффициента упаковки.',
+                     'href': '/tools/marketplace-offers', 'count': len(unit_missing)})
     if cost_missing:
         gaps.append({'key': 'cost', 'title': f'Себестоимость не указана у {len(cost_missing)} товаров',
                      'description': 'Без неё прибыль считается только по товарам с себестоимостью. Укажите закупочную цену за единицу в таблице ниже.', 'count': len(cost_missing)})
@@ -418,7 +436,10 @@ def finance(db, user, since, until, *, include_daily=False):
     opex_count, opex_amount = expenses['count'], Decimal(expenses['opex'])
     profit = payout-cogs if not cost_missing and not return_basis and all(p.get('payout_known', True) for p in providers) else None
     marketplace_ads = -sum((Decimal(line['amount']) for p in providers for line in p['lines'] if line['key'] == 'ads'), ZERO)
-    ads_adjustment = marketplace_ads if expenses['ads_source'] == 'bank' else ZERO
+    ads_adjustment = marketplace_ads if expenses['ads_source'] == 'bank' and provider == 'all' else ZERO
+    if provider != 'all':
+        # Company expenses are not a marketplace allocation.
+        opex_count, opex_amount = 0, ZERO
     adjusted_profit = profit+ads_adjustment if profit is not None else None
     profit_known = sum((Decimal(p['profit']) for p in items if p['profit'] is not None), ZERO)
     after_opex = adjusted_profit-opex_amount if adjusted_profit is not None and opex_count and expenses['compatible_window'] else None
@@ -451,7 +472,7 @@ def finance(db, user, since, until, *, include_daily=False):
                       'profit_after_opex_known': opex_money(after_opex_known) if after_opex_known is not None else None,
                       'opex_prorated': expenses['opex_prorated'],
                       'unclassified_out': expenses['unclassified_out'], 'review_count': expenses['review_count'],
-                      'unresolved_out': unresolved, 'cost_missing_count': len(cost_missing)+len(return_basis),
+                      'unresolved_out': unresolved, 'cost_missing_count': len(cost_missing)+len(return_basis)+len(unit_missing),
                       'profit_after_financing': opex_money(after_opex-Decimal(expenses['financial_expense'])) if after_opex is not None else None,
                       'profit_known': str(profit_known),
                       'complete': not gaps},
@@ -465,7 +486,7 @@ def finance(db, user, since, until, *, include_daily=False):
         while cursor <= until:
             row = timeline[cursor]
             ok = bool(accounts) and row['cost_complete'] and all(
-                not p['unknown'] and coverage([j for j in jobs if j.account_id == a.id and j.kind == ('finance' if p['source'] in ('начисления по операциям', 'финансовый отчёт WB') else 'sales')], cursor, cursor)
+                p.get('payout_known', True) and not p['unknown'] and coverage([j for j in jobs if j.account_id == a.id and j.kind == ('finance' if p['source'] in ('начисления по операциям', 'финансовый отчёт WB') else 'sales')], cursor, cursor)
                 for a, p in zip(accounts.values(), providers))
             profit = row['payout']-row['cogs'] if ok else None
             result['daily'].append({'day': str(cursor), 'revenue': str(row['revenue']),

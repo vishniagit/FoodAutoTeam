@@ -5,9 +5,11 @@ import {ArrowLeft,ChevronRight,Ellipsis,Check} from 'lucide-react';
 import {getPageGuide,pageBreadcrumbs} from '../lib/pageGuides';
 import styles from './PageTools.module.css';
 import {InstructionLink} from './InstructionLink';
+import {useModuleVisibility} from './ModuleVisibilityContext';
 
 export function PageTools({path,permissions}:{path:string;permissions:string[]}){
- const crumbs=pageBreadcrumbs(path,permissions),parent=[...crumbs].reverse().find(crumb=>crumb.href);
+ const {visible}=useModuleVisibility();
+ const crumbs=pageBreadcrumbs(path,permissions).map(crumb=>({...crumb,href:crumb.href&&visible(crumb.href)?crumb.href:undefined})),parent=[...crumbs].reverse().find(crumb=>crumb.href);
  if(path.split('?')[0]==='/')return null;
  return <div className={styles.tools}><nav className={styles.breadcrumbs} aria-label="Путь к странице"><ol>{crumbs.map((crumb,index)=><li key={index}>{index>0&&<ChevronRight size={13} aria-hidden="true"/>}{crumb.href?<Link className="fat-link" href={crumb.href}>{crumb.label}</Link>:<span aria-current={index===crumbs.length-1?'page':undefined}>{crumb.label}</span>}</li>)}</ol></nav>{parent&&<nav className={styles.back} aria-label="Назад к разделу"><Link href={parent.href!}><ArrowLeft size={14} aria-hidden="true"/>{parent.label}</Link></nav>}</div>;
 }

@@ -1,8 +1,11 @@
 'use client';
+import {useSearchParams} from 'next/navigation';
 import {CalendarDays,Package,TriangleAlert} from 'lucide-react';
 import {MetricTiles} from '../../ui/OverviewTiles';
 import styles from '../../ui/OverviewTiles.module.css';
 import {useQuery} from '@tanstack/react-query';
+import {marketplaceProvider} from '../../lib/marketplaceContext';
+import {usePeriod} from '../../ui/PeriodPicker';
 import {api} from '../../lib/api';
 import {number,timestamp} from '../../lib/format';
 import {EntityHeader,Badge,ErrorState,EmptyState,Skeleton} from '../../ui';
@@ -24,7 +27,7 @@ function Card({p}:{p:Promo}){
   </dl>
   {p.advantages.length>0&&<p className="fat-muted">{p.advantages.join(' · ')}</p>}
  </li>;}
-export function Promos(){const query=useQuery({queryKey:['sales-promos'],queryFn:()=>api<Data>('/v2/sales/promos')});
+export function Promos(){const params=useSearchParams(),provider=marketplaceProvider(params),period=usePeriod();const query=useQuery({queryKey:['sales-promos',provider,period],queryFn:()=>api<Data>('/v2/sales/promos?provider='+provider+period)});
  const header=<><EntityHeader title="Акции" description="Акции WB и Ozon: сроки и участие наших товаров"/><SourceNotices sources={query.data?.sources}/></>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;

@@ -53,6 +53,7 @@ from .domains.process_raci import router as process_raci_router
 from .domains.platform import router as platform_router
 from .demo_workspace import seed_workspace
 from .domains.team import router as team_router
+from .domains.module_visibility import router as module_visibility_router
 from .domains.crm import router as crm_router
 from .domains.crm_reads import router as crm_reads_router
 from .domains.design import router as design_router
@@ -265,6 +266,7 @@ app.include_router(approvals_router)
 app.include_router(notifications_router)
 app.include_router(discussions_router)
 app.include_router(local_auth_router)
+app.include_router(module_visibility_router)
 app.include_router(team_setup_router)
 for domain_router in (finance_router, master_data_router, supply_router, growth_router, platform_router, team_router, crm_router, design_router, samples_router, workload_router, planning_router, radar_router, task_types_router, contracts_router, quarantine_router, notification_settings_router, disposal_router, business_calendar_router, food_specs_router, approval_policies_router, time_norms_router, attachments_router, packaging_router, content_quality_router, forecast_decisions_router, lot_costs_router, content_experiments_router, change_reviews_router, review_analysis_router, data_marts_router, sessions_router, streams_router, onboarding_router, effort_router, prompts_router, ai_gateway_router, queue_health_router, knowledge_router, retention_router, assistant_tools_router, rfq_router, quality_expiry_router, warehouse_stock_router):
     app.include_router(domain_router)

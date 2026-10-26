@@ -26,7 +26,7 @@ export function SettingsHome(){const user=useSession(),path=usePathname();
  const display=useDisplayPreferences('foodautoteam:display:settings',defaults);
  const query=useQuery({queryKey:['settings-overview'],queryFn:()=>api<Overview>('/v2/settings/overview'),refetchInterval:60000});
  const tabs=routes.filter(i=>(i.href==='/settings'||i.href.startsWith('/settings/'))&&allowed(i,user.permissions)).map(i=>i.href==='/settings'?{...i,label:'Состояние'}:i);
- const header=<EntityHeader title="Состояние системы" description="Откуда приходят данные, работает ли автоматизация и что ждёт решения" action={<DisplayOptions options={displayOptions} values={display.values} onChange={display.setOption} onReset={display.reset}/>}/>;
+ const header=<EntityHeader title="Состояние системы" description="Откуда приходят данные, работает ли автоматизация и что ждёт решения" action={<div className="fat-row">{user.permissions.includes('team.write')&&<Link className="fat-button fat-button-secondary" href="/settings/modules">Модули</Link>}<DisplayOptions options={displayOptions} values={display.values} onChange={display.setOption} onReset={display.reset}/></div>}/>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data;const problems=d.streams.filter(s=>s.state==='error'||s.state==='stale').length;

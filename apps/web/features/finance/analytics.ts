@@ -10,7 +10,7 @@ export function financeAnalytics(data:FinanceOverview){
   losses:known.filter(p=>Number(p.profit)<0).length,
   unknown:products.length-known.length,
   margin:data.total.profit!==null&&Number(data.total.revenue)>0?Number(data.total.profit)*100/Number(data.total.revenue):null,
-  providers:data.providers.map(p=>({name:`${p.name} · ${p.label}`,revenue:Number(p.revenue),payout:Number(p.payout)})),
+  providers:data.providers.map(p=>({name:`${p.name} · ${p.label}`,revenue:Number(p.revenue),payout:p.payout_known===false?null:Number(p.payout)})),
   // API amounts are signed: deductions are negative, refunds are positive.
   fees:data.groups.map(g=>({name:g.label,amount:-data.providers.reduce((sum,p)=>sum+Number(p.lines.find(l=>l.key===g.key)?.amount??0),0)})).filter(g=>g.amount!==0).sort((a,b)=>Math.abs(b.amount)-Math.abs(a.amount)),
  };

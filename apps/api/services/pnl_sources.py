@@ -170,7 +170,7 @@ def describe(db,user,since,until,settings,finance,accounts,rows,revenue_parts,ac
     if not reconciled:revenue_issues.append(issue('revenue_mismatch','Контрольная сумма выручки не сошлась с действующим финансовым расчётом','/finance'))
     cost_issues=list(revenue_issues)
     for gap in finance['gaps']:
-        if gap['key'] in ('cost','cost_returns'):
+        if gap['key'] in ('cost','cost_returns','packaging'):
             cost_issues.append(issue(gap['key'],gap['title']+'. '+gap['description'],gap.get('href','/products/costs')))
     ledger_issues=[]
     if not settings.business_expenses_confirmed:

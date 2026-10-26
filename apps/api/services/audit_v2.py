@@ -14,6 +14,7 @@ PREFIX = [('task', 'tasks'), ('approval', 'tasks'), ('process', 'team'), ('emplo
           ('review', 'sales'), ('sales', 'sales'), ('price', 'sales'), ('marketplace_report', 'sales'), ('ads', 'sales'), ('promo', 'sales'),
           ('catalog', 'products'), ('assortment', 'products'), ('product', 'products'), ('design', 'products'), ('content', 'products'), ('quality', 'products'), ('idea', 'products')]
 WORDS = {
+    'modules.visibility_updated': 'Изменил видимость модулей',
     'wb_finance.report_imported': 'Загрузил полный отчёт WB из файла',
     'calculation.import_created': 'Загрузил документ в расчётный центр',
     'calculation.source_resolved': 'Проверил связь строки документа',

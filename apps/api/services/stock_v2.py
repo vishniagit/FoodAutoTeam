@@ -44,9 +44,10 @@ def seller_schemas(db, tenant, accounts, end):
 
 
 @per_session(scope=lambda user: ())
-def overview(db, user):
+def overview(db, user, provider='all'):
     tenant = user['tenant_id']
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
+    if provider != 'all': accounts = {k: a for k, a in accounts.items() if a.provider == provider}
     offers, skus, photos = catalog(db, tenant)
     fresh = now()-timedelta(minutes=STOCK_FRESH_MINUTES)
     rows = db.execute(select(Fact.account_id, Fact.external_sku, Fact.warehouse, Fact.quantity, Fact.raw, Fact.updated_at).where(

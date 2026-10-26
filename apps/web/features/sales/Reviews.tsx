@@ -5,8 +5,10 @@ import {MessageSquare,Star,TriangleAlert} from 'lucide-react';
 import {MetricTiles} from '../../ui/OverviewTiles';
 import styles from '../../ui/OverviewTiles.module.css';
 import Image from 'next/image';
-import {usePathname} from 'next/navigation';
+import {usePathname,useSearchParams} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
+import {marketplaceProvider} from '../../lib/marketplaceContext';
+import {usePeriod} from '../../ui/PeriodPicker';
 import {api} from '../../lib/api';
 import {number,timestamp} from '../../lib/format';
 import {EntityHeader,Tabs,Badge,ErrorState,EmptyState,Skeleton,Stars} from '../../ui';
@@ -23,8 +25,8 @@ function Card({r}:{r:Review}){return <li className={'fat-review'+(r.safety_flag?
  <p>{r.text}</p>{r.answer?<blockquote><small>Ответ продавца</small>{r.answer}</blockquote>:r.status==='answered'&&r.draft?<blockquote><small>Ответ отправлен в кабинете</small>{r.draft}</blockquote>:null}
  {r.version!==undefined&&['new','draft','escalated'].includes(r.status)&&<p><Link className="fat-button fat-button-secondary" href={'/sales/reviews/drafts?review='+encodeURIComponent(r.id)}>{r.draft?'Редактировать черновик ответа':'Подготовить ответ'}</Link></p>}
 </li>;}
-export function Reviews(){const user=useSession(),path=usePathname();const [view,setView]=useState<'open'|'answered'|'products'>('open');
- const query=useQuery({queryKey:['sales-reviews'],queryFn:()=>api<Overview>('/v2/sales/reviews')});
+export function Reviews(){const params=useSearchParams(),provider=marketplaceProvider(params),period=usePeriod();const user=useSession(),path=usePathname();const [view,setView]=useState<'open'|'answered'|'products'>('open');
+ const query=useQuery({queryKey:['sales-reviews',provider,period],queryFn:()=>api<Overview>('/v2/sales/reviews?provider='+provider+period)});
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
  const header=<EntityHeader title="Отзывы" description="На что ответить и как оценивают товары" action={<div className="fat-row"><a className="fat-button fat-button-secondary" href="https://seller.wildberries.ru/feedback-and-questions/feedbacks" target="_blank" rel="noreferrer">Кабинет WB</a></div>}/>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;

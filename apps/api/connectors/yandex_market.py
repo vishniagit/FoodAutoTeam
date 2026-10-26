@@ -17,7 +17,9 @@ import httpx
 from .http import LocalLimiter, Method, ResponseError, SafeHTTPClient
 
 BASE = 'https://api.partner.market.yandex.ru'
-KINDS = ('catalog', 'orders', 'stocks', 'prices', 'sales', 'finance')
+KINDS = ('catalog', 'orders', 'stocks', 'prices', 'sales', 'finance', 'funnel', 'payments', 'ads', 'promos', 'reviews', 'questions')
+REPORT_KINDS = ('sales', 'finance', 'funnel', 'payments', 'ads')
+NEW_KINDS = ('funnel','payments','ads','promos','reviews','questions')
 CAMPAIGNS = Method('ym.campaigns', 'GET', '/v2/campaigns', 'connection')
 TOKEN = Method('ym.token', 'POST', '/v2/auth/token', 'connection')
 PAGE = 50
@@ -147,6 +149,18 @@ async def fetch(kind, since, until, checkpoint, *, client=None):
     try:
         if 'business_id' not in checkpoint: return await bootstrap(client, checkpoint)
         if checkpoint['business_id'] != business_id(): raise ResponseError('yandex_business_changed')
+        if kind in NEW_KINDS and not checkpoint.get('scope_verified'):
+            key = result(await client.request(TOKEN, {})).get('apiKey')
+            if not isinstance(key, dict) or not isinstance(key.get('authScopes'), list): raise ResponseError('unexpected_yandex_schema')
+            scopes = {str(s).upper().replace(':', '_').replace('-', '_') for s in key['authScopes']}
+            accepted = {'ALL_METHODS','ALL_METHODS_READ_ONLY'}
+            if kind in ('reviews','questions'): accepted.add('COMMUNICATION')
+            elif kind == 'payments': accepted.add('FINANCE_AND_ACCOUNTING')
+            else:
+                accepted.update(('PROMOTION','PROMOTION_READ_ONLY','FINANCE_AND_ACCOUNTING'))
+                if kind == 'promos': accepted.update(('PRICING','PRICING_READ_ONLY'))
+            if not scopes & accepted: raise ResponseError('yandex_scope_missing')
+            return [], {**checkpoint, 'scope_verified': True}, False
         business = business_id()
         campaigns = checkpoint['campaigns']
         token = checkpoint.get('cursor', '')
@@ -167,9 +181,12 @@ async def fetch(kind, since, until, checkpoint, *, client=None):
                 raise ResponseError('yandex_campaign_access')
         elif kind == 'stocks':
             return await stocks(client, checkpoint, params)
-        elif kind in ('sales', 'finance'):
+        elif kind in REPORT_KINDS:
             from .yandex_reports import fetch_report
             return await fetch_report(client, kind, since, until, checkpoint)
+        elif kind in ('promos', 'reviews', 'questions'):
+            from .yandex_communication import fetch
+            return await fetch(client, kind, since, until, checkpoint, params)
         else: raise ResponseError('contract_not_verified')
         next_token = cursor(data, token)
         if kind == 'prices' and not next_token and checkpoint.get('stage') != 'recommendations':

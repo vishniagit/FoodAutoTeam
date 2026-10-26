@@ -17,7 +17,7 @@ from ..models import SKU
 from .access_policy import EffectiveContext,Dimension,CODES,subject_hash,trusted,calculate
 from .access_policy_runtime import resolve
 
-Capability=Literal['self_identity','self_session','access_management','catalog_read','unsupported']
+Capability=Literal['self_identity','self_session','access_management','module_visibility','catalog_read','unsupported']
 # Mirrors Python str.strip's finite Unicode White_Space/control separators.
 WHITESPACE=''.join(chr(value) for value in range(0x3100) if chr(value).isspace())
 _HASH=re.compile(r'[a-f0-9]{64}')
@@ -35,6 +35,7 @@ def classify(method:str,path:str,query:Sequence[tuple[str,str]]=())->Capability:
     if not clean_target(method,path,query):return 'unsupported'
     values=dict(query)
     if method=='GET' and path in {'/me','/access-policies/me'} and not values:return 'self_identity'
+    if method in {'GET','PUT'} and path=='/v2/settings/modules' and not values:return 'module_visibility'
     if method=='POST' and path in {'/auth/logout','/sessions/revoke-own'} and not values:return 'self_session'
     if method=='GET' and path=='/sessions' and set(values)<={'scope'} and values.get('scope','own')=='own':return 'self_session'
     if method=='GET' and path=='/access-policies/catalog' and not values:return 'access_management'
@@ -76,6 +77,9 @@ def enforce(context:EffectiveContext,method:str,path:str,query:Sequence[tuple[st
     context=checked(context);capability=classify(method,path,query)
     restricted=context.brands.mode!='all' or context.categories.mode!='all'
     if capability in {'self_identity','self_session'}:return capability
+    if capability=='module_visibility':
+        if method=='PUT':require_permission(context,'team.write')
+        return capability
     if capability=='catalog_read':
         require_permission(context,'catalog.read');return capability
     if capability=='access_management':

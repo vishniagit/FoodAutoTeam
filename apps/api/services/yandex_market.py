@@ -79,6 +79,18 @@ def sales_records(rows, since, until):
     yield from ((key, record, raw) for key, (record, raw) in seen.items())
 
 
+def prune(db, job, identities, *, scopes=None):
+    """Replace only the verified scope, retaining IDs of unchanged evidence."""
+    query = select(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == job.account_id,
+                              Fact.kind == job.kind, Fact.day >= job.since, Fact.day <= job.until)
+    for fact in db.scalars(query):
+        if scopes is not None and (str(fact.raw.get('_campaign_id')), fact.day.strftime('%Y-%m')) not in scopes:
+            continue
+        if fact.source_id not in identities:
+            db.delete(fact)
+    db.flush()
+
+
 def capture(db, job, account, rows):
     from .marketplace_work import save_fact, upsert_offer, digest, legacy
     if job.kind == 'catalog':
@@ -111,9 +123,7 @@ def capture(db, job, account, rows):
                 if key in records and records[key] != value: raise ResponseError('conflicting_order_pages')
                 records[key] = value
                 upsert_offer(db, account, sku, sku, str(item.get('offerName') or ''))
-        db.execute(delete(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'orders',
-                                     Fact.day >= job.since, Fact.day <= job.until))
-        db.flush()
+        prune(db, job, records)
         for key, (sku, when, category, quantity, raw) in records.items():
             save_fact(db, job, key, sku, when, category, None, quantity, raw)
         job.result = {'order_lines': len(records), 'unit': 'marketplace_unit', 'cancelled_excluded_from_metrics': True}
@@ -150,13 +160,16 @@ def capture(db, job, account, rows):
                     save_fact(db, job, digest(key), sku, legacy.today(), 'quantity', None, amounts['FIT']-amounts['FREEZE'],
                               {**raw, '_availability_basis': 'fit_minus_freeze'}, model+' · '+warehouse)
             elif 'AVAILABLE' not in amounts: unknown += 1
+            if 'AVAILABLE' not in amounts and (not {'FIT', 'FREEZE'} <= amounts.keys() or amounts['FREEZE'] > amounts['FIT']):
+                save_fact(db, job, digest((sku, model, warehouse, 'availability_unknown')), sku, legacy.today(),
+                          'availability_unknown', None, None, raw, model+' · '+warehouse)
         job.result = {'rows': len(rows), 'batch_attribution': 'unknown', 'availability_unknown_rows': unknown,
                       'reserve_exceeds_fit_rows': inconsistent}
     elif job.kind == 'prices':
         db.execute(delete(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'prices'))
         db.execute(delete(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'price_benchmarks'))
         db.flush()
-        seen, missing = set(), 0
+        seen, missing, missing_offers = set(), 0, []
         recommendations = {}
         for item in rows:
             if item.get('_sheet') != 'price_recommendation': continue
@@ -179,12 +192,14 @@ def capture(db, job, account, rows):
             sku = identity(raw.get('offerId'))
             if sku in seen: raise ResponseError('duplicate_yandex_price')
             seen.add(sku)
+            upsert_offer(db, account, sku, sku)
             price = raw.get('price', {})
             if not isinstance(price, dict): raise ResponseError('invalid_yandex_price')
             # Market returns price.updatedAt alone after a price was removed.
             # A complete snapshot removes the previous value, never writes 0.
             if price.get('value') is None:
                 missing += 1
+                missing_offers.append(sku)
                 continue
             if price.get('currencyId') not in ('RUR', 'RUB'): raise ResponseError('unsupported_sales_currency')
             amount = money(price.get('value'))
@@ -192,7 +207,8 @@ def capture(db, job, account, rows):
             upsert_offer(db, account, sku, sku)
             raw = {**raw, '_market_recommendation': recommendations.get(sku)}
             save_fact(db, job, sku, sku, legacy.today(), 'price', amount, None, raw)
-        job.result = {'prices': len(seen)-missing, 'without_price': missing, 'recommendations':len(recommendations)}
+        job.result = {'prices': len(seen)-missing, 'without_price': missing, 'without_price_offers': sorted(missing_offers),
+                      'observed_offers': sorted(seen), 'recommendations':len(recommendations)}
     elif job.kind == 'sales':
         records = list(sales_records(rows, job.since, job.until))
         missing = [raw for raw in rows if raw.get('_sheet') == 'report_unavailable']
@@ -202,21 +218,21 @@ def capture(db, job, account, rows):
         for campaign, month in available:
             try: first = date.fromisoformat(month+'-01'); last = date(first.year+first.month//12, first.month%12+1, 1)
             except (TypeError, ValueError): raise ResponseError('invalid_yandex_report_month') from None
-            db.execute(delete(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'sales',
-                Fact.day >= max(job.since, first), Fact.day <= job.until, Fact.day < last, Fact.raw['_campaign_id'].as_integer() == int(campaign)))
-        db.flush()
+        prune(db, job, {key for key, _, _ in records}, scopes=available)
         for key, record, raw in records:
             sign = -1 if record['kind'] == 'return' else 1
             upsert_offer(db, account, record['sku'], record['article'], record['name'])
             save_fact(db, job, key, record['sku'], date.fromisoformat(record['day']), record['kind'],
                       record['amount']*sign, record['quantity']*sign, raw)
         job.result = {'operations': len(records), 'basis': 'realization_delivery_and_return_acceptance',
-                      'available_reports': len(available), 'missing_reports': missing, **({'coverage_scope': 'partial'} if missing else {})}
+                      'available_reports': len(available), 'available_scopes': sorted([list(scope) for scope in available]),
+                      'missing_reports': missing, **({'coverage_scope': 'partial'} if missing else {})}
     elif job.kind == 'finance':
-        db.execute(delete(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == account.id, Fact.kind == 'finance',
-                                     Fact.day >= job.since, Fact.day <= job.until))
-        db.flush()
+        if any(raw.get('_sheet') == 'report_unavailable' for raw in rows):
+            job.result = {'operations': 0, 'coverage_scope': 'partial', 'missing_reports': rows, 'available_reports': 0}
+            return
         occurrences, count = Counter(), 0
+        identities = set()
         for raw in rows:
             when = day(raw.get('serviceDateTime') or raw.get('serviceDate'))
             if not job.since <= when <= job.until: continue
@@ -224,9 +240,14 @@ def capture(db, job, account, rows):
             external = identity(raw['shopSku']) if raw.get('shopSku') else ''
             fingerprint = digest(raw); occurrences[fingerprint] += 1
             key = fingerprint+':'+str(occurrences[fingerprint])
+            identities.add(key)
             save_fact(db, job, key, external, when, SERVICE_GROUPS.get(raw.get('_sheet'), 'unclassified'), -cost, None, raw)
             count += 1
+        prune(db, job, identities)
         job.result = {'operations': count, 'classification': 'required', 'basis': 'service_date'}
+    elif job.kind in ('funnel', 'payments', 'ads', 'promos', 'reviews', 'questions'):
+        from .yandex_analytics import capture as capture_analytics
+        capture_analytics(db, job, account, rows)
     else: raise ResponseError('contract_not_verified')
 
 

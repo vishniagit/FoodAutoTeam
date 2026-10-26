@@ -111,3 +111,16 @@ def test_fresh_resolve_rejects_before_any_domain_sku_query_and_no_client_overrid
         assert error.value.status_code==403
     event.remove(engine,'before_cursor_execute',capture)
     assert statements and not any(' skus' in sql for sql in statements)
+
+
+def test_module_visibility_is_available_for_rendering_but_writes_require_team_management():
+    assert guard.enforce(limited(), 'GET', '/v2/settings/modules') == 'module_visibility'
+    assert guard.enforce(limited(blocked=True), 'GET', '/v2/settings/modules') == 'module_visibility'
+    with pytest.raises(HTTPException):
+        guard.enforce(limited(), 'PUT', '/v2/settings/modules')
+    manager = pure.calculate(actor('head'), config(brands={'mode': 'allowlist', 'values': ['Alpha']}), 1)
+    assert guard.enforce(manager, 'PUT', '/v2/settings/modules') == 'module_visibility'
+    for method, path, query in [('GET', '/v2/settings/modules/', ()), ('POST', '/v2/settings/modules', ()),
+                                ('GET', '/v2/settings/modules', (('tenant', 'other'),))]:
+        with pytest.raises(HTTPException):
+            guard.enforce(limited(), method, path, query)

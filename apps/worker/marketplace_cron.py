@@ -27,12 +27,14 @@ def enable_schedules(engine):
                 # A missing contract or seller capability never enables a schedule.
                 if (account.provider, stream.kind) not in CONTRACTS: continue
                 if account.provider == 'ozon' and stream.kind in FIRST_CAPTURE_REQUIRED and (not stream.last_success_at or stream.error): continue
-                if account.provider == 'ym' and stream.kind in ('sales', 'finance') and (not stream.last_success_at or stream.error): continue
+                if account.provider == 'ym' and stream.kind in ('sales','finance','funnel','payments','ads','promos','reviews','questions') and (not stream.last_success_at or stream.error):
+                    checked = db.scalar(select(Job).where(Job.tenant_id == tenant, Job.stream_id == stream.id, Job.status == 'done').order_by(Job.updated_at.desc()).limit(1))
+                    if not checked or checked.result.get('coverage_scope') != 'partial': continue
                 # The owner pauses a stream (e.g. wb:finance until the key gets
                 # the Finance category); enabling must not switch it back on.
                 if f'{account.provider}:{stream.kind}' in paused: continue
                 seconds = request_interval(account.provider, stream.kind)
-                minutes = max(work.KINDS[stream.kind], (seconds+59)//60)
+                minutes = max(1440 if account.provider == 'ym' and stream.kind in ('funnel','payments','ads','promos','reviews','questions') else work.KINDS[stream.kind], (seconds+59)//60)
                 # Pacing applies to manual captures and cron equally. Restore it
                 # from the latest saved page when upgrading an existing queue.
                 observed = db.scalar(select(Page.created_at).join(Job, Page.job_id == Job.id).where(

@@ -6,14 +6,14 @@ import {Button,EmptyState,ErrorState,Skeleton} from '../../ui';
 import {cashMoney,cashRoot} from './cash';
 import s from './CashWorkspace.module.css';
 type Receipt={id:string;version:number;day:string;amount:string;account:string;channel:string|null};
-type Expected={id:string;version:number;day:string;amount:string;channel:string};
+type Expected={id:string;version:number;day:string;amount:string;channel:string;source?:'ym'};
 type Match={receipt:Receipt;expected:Expected};
-type Body={operation_id:string;operation_version:number;expected_id:string;expected_version:number;request_key:string};
+type Body={operation_id:string;operation_version:number;expected_id:string;expected_version:number;request_key:string;source?:'ym'};
 export function CashPayouts({scope,write,onDone}:{scope:string;write:boolean;onDone:()=>void}){
  const [attempt,setAttempt]=useState<Body|null>(null),[notice,setNotice]=useState('');
  const query=useQuery({queryKey:['cash',scope,'payouts'],queryFn:()=>api<{proposals:Match[];unmatched_receipts:Receipt[];unmatched_periods:Expected[]}>(cashRoot+'/payouts')});
- const save=useMutation({mutationFn:(body:Body)=>api(cashRoot+'/payouts/confirm','POST',body),onSuccess:()=>{setNotice('Поступление связано с выплатой площадки.');setAttempt(null);onDone()}});
- const confirm=(m:Match)=>{const body={operation_id:m.receipt.id,operation_version:m.receipt.version,expected_id:m.expected.id,expected_version:m.expected.version,request_key:crypto.randomUUID()};setAttempt(body);save.mutate(body)};
+ const save=useMutation({mutationFn:({source,...body}:Body)=>api(cashRoot+(source==='ym'?'/payouts/yandex/confirm':'/payouts/confirm'),'POST',body),onSuccess:()=>{setNotice('Поступление связано с выплатой площадки.');setAttempt(null);onDone()}});
+ const confirm=(m:Match)=>{const body={operation_id:m.receipt.id,operation_version:m.receipt.version,expected_id:m.expected.id,expected_version:m.expected.version,request_key:crypto.randomUUID(),...(m.expected.source?{source:m.expected.source}:{})};setAttempt(body);save.mutate(body)};
  if(query.isPending)return <Skeleton/>;
  if(query.error||!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
  const d=query.data;
