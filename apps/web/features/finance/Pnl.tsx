@@ -15,7 +15,7 @@ import {PnlExplain,pnlHref} from './PnlEvidence';
 import {usePnlEditor} from './pnlEditor';
 import {PnlChannels,PnlPeriodView,PnlPlan,monthDelta} from './PnlReports';
 import {shiftMonth} from './PnlTools';
-import type {PnlReport} from './pnl';
+import {dayName,dayRange,type PnlReport} from './pnl';
 import styles from './Pnl.module.css';
 const articles=(count:number)=>{const tail=count%10,teen=count%100>=11&&count%100<=14;return count+' '+(teen||tail===0||tail>=5?'статей':tail===1?'статья':'статьи')};
 type View='report'|'period'|'auto'|'manual'|'plan'|'readiness';
@@ -54,7 +54,7 @@ function PnlWorkspace({data,view,saved,refresh,refreshing,loadError}:{data:PnlRe
    ...(delta?{delta,deltaTone:Number(now)>Number(then)?'success' as const:Number(now)<Number(then)?'danger' as const:'neutral' as const}:{}),
    note:totalChanged(total,editor)?'До правок':[total.complete?'Подтверждено':draftNote(total),share].filter(Boolean).join(' · ')}]});
  return <div ref={viewportRoot} className={styles.workspace}><EntityHeader title={titles[view]} description="Управленческий отчёт по начислению" period={<MonthControl month={data.month}/>} primary={canEdit&&!editing&&!empty?<Button type="button" onClick={start}>Редактировать</Button>:undefined} menu={<><Button type="button" variant="ghost" size="small" disabled={refreshing||editor.save.isPending} onClick={refresh}>Обновить данные</Button><Link className="fat-link" onClick={()=>{if(view==='manual')setSettingsOpen(true)}} href={'/finance/pnl/manual?month='+data.month+'#pnl-settings'}>Параметры учёта</Link><a className="fat-link" href={'/api/pnl/'+data.month+'/export.xlsx'} download>Скачать Excel</a><a className="fat-link" href={'/api/pnl/'+data.month+'/export.pdf'} download>Скачать PDF</a></>}/>
- <div className={styles.metadata}><Badge tone={data.status==='closed'?'success':'info'}>{data.status==='closed'?'Месяц закрыт':'Черновик'}</Badge><span>{data.since} — {data.until}</span><span>Версия {data.version} · данные на {data.as_of}</span>{refreshing&&<span role="status">Обновление…</span>}</div>
+ <div className={styles.metadata}><Badge tone={data.status==='closed'?'success':'info'}>{data.status==='closed'?'Месяц закрыт':'Черновик'}</Badge><span>{dayRange(data.since,data.until)}</span><span>Версия {data.version} · данные на {dayName(data.as_of)}</span>{refreshing&&<span role="status">Обновление…</span>}</div>
  {loadError&&<ErrorState error={loadError} retry={refresh}/>}
  {view==='report'&&!empty&&<KpiRow items={kpis}/>}
  {(!empty||editing||!tableView)&&<PnlProgress data={data} dirty={editor.dirty}/>}

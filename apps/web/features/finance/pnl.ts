@@ -12,3 +12,31 @@ export type PnlReport={id?:string|null;budget?:{version:number;lines:Record<stri
 export type PnlPeriodValue={amount:string|null;draft_amount?:string|null;complete:boolean;known_count?:number|null;plan?:string|null};
 export type PnlPeriod={since:string;until:string;months:{month:string;status:'draft'|'closed';can_close:boolean;rows:Record<string,PnlPeriodValue>;totals:Record<string,PnlPeriodValue>}[];rows:{code:string;label:string;sign:number;group:string}[];stages:{key:string;label:string}[];total:{rows:Record<string,PnlPeriodValue>;totals:Record<string,PnlPeriodValue>}};
 export const pnlTabs=[['','P&L'],['/period','Динамика'],['/auto','Источники'],['/manual','Заполнение'],['/plan','План'],['/readiness','Закрытие месяца']] as const;
+const utc=(day:string)=>new Date(day+'T00:00:00Z');
+const valid=(day:string)=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&!Number.isNaN(utc(day).getTime());
+/** «октябрь 2026»; short — «окт 2026» for narrow column headers. Unknown input is returned as is. */
+export function monthName(month:string,short=false){if(!valid(month+'-01'))return month;return new Intl.DateTimeFormat('ru-RU',{month:short?'short':'long',year:'numeric',timeZone:'UTC'}).format(utc(month+'-01')).replace(/\s?г\.$/,'').replace('.','')}
+/** «26 октября». */
+export function dayName(day:string){return valid(day)?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'}).format(utc(day)):day}
+/** «1–31 октября 2026». */
+export function dayRange(since:string,until:string){if(!valid(since)||!valid(until))return since+' — '+until;return new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).formatRange(utc(since),utc(until)).replace(/\s?г\.$/,'')}
+/** «авг — окт 2026» or «ноя 2025 — окт 2026». */
+export function monthRange(since:string,until:string){if(since===until)return monthName(since,true);const a=monthName(since,true),b=monthName(until,true);return since.slice(0,4)===until.slice(0,4)?a.replace(/\s\d{4}$/,'')+' — '+b:a+' — '+b}
+
+/** Short article names shared by the month table, the period view and imports. */
+export const short:Record<string,string>={sales:'Продажи',other_income:'Прочие доходы',cogs:'Себестоимость продаж',marketplace_costs:'Расходы площадок',compensation:'Компенсации',advertising:'Реклама',company_opex:'Команда, офис и сервисы',fulfillment:'Фулфилмент',delivery:'Доставка до МП',writeoffs:'Списания и брак',depreciation:'Амортизация',interest:'Проценты и комиссии',taxes:'Начисленные налоги',vat_adjustment:'Корректировка НДС'};
+/** Result labels as the month table shows them. */
+export const stageLabel=(key:string,label:string)=>key==='ebitda'?'EBITDA':key==='operating_profit'?'Операционная прибыль':label;
+/** Mirrors STAGES in apps/api/services/pnl.py: each result follows the groups it closes. */
+export const stageGroups:Record<string,string[]>={net_revenue:['revenue'],gross_profit:['goods'],contribution:['marketplace','promotion'],ebitda:['company'],operating_profit:['depreciation'],before_tax:['financing'],net_profit:['tax']};
+/** Rows and results in report order; rows of an unknown group stay before the last result. */
+export function periodLayout<R extends {code:string;group:string},S extends {key:string}>(rows:R[],stages:S[]):({kind:'row';row:R}|{kind:'stage';stage:S})[]{
+ const placed=new Set<string>(),result:({kind:'row';row:R}|{kind:'stage';stage:S})[]=[];
+ stages.forEach((stage,index)=>{
+  const last=index===stages.length-1;
+  for(const row of rows)if(!placed.has(row.code)&&(last||stageGroups[stage.key]?.includes(row.group))){placed.add(row.code);result.push({kind:'row',row})}
+  result.push({kind:'stage',stage});
+ });
+ for(const row of rows)if(!placed.has(row.code))result.push({kind:'row',row});
+ return result;
+}

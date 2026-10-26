@@ -8,7 +8,7 @@ import {Button,EmptyState,ErrorState,Select,Skeleton} from '../../ui';
 import {useFormGuard} from '../../ui/FormGuard';
 import {cents,exactInput} from './pnlEditor';
 import {fromCents,shiftMonth} from './PnlTools';
-import type {PnlPeriod,PnlPeriodValue,PnlReport} from './pnl';
+import {monthName,monthRange,periodLayout,short,stageLabel,type PnlPeriod,type PnlPeriodValue,type PnlReport} from './pnl';
 import styles from './Pnl.module.css';
 
 const percent=(value:number)=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1,signDisplay:'exceptZero'}).format(value).replace('-','−')+' %';
@@ -44,13 +44,14 @@ export function PnlPeriodView({month}:{month:string}){
  const data=query.data;
  const cell=(value:string|null,preliminary:boolean)=>value==null?<span className={styles.none}>—</span>:<span className={preliminary?styles.draft:undefined}>{preliminary?'≈ ':''}{helpMoney(value)}</span>;
  const change=(now:string|null,old:string|null)=>{if(now==null||old==null||Number(old)===0)return '—';return percent((Number(now)-Number(old))/Math.abs(Number(old))*100)};
- return <section className={styles.tablePanel} aria-label="P&L по месяцам"><div className={styles.tableTools}><div><h2>Динамика по месяцам</h2><span className={styles.muted}>{since} — {until} · закрытые месяцы — из зафиксированных срезов</span></div>
+ return <section className={styles.tablePanel} aria-label="P&L по месяцам"><div className={styles.tableTools}><div><h2>Динамика по месяцам</h2><span className={styles.muted}>{monthRange(since,until)} · закрытые месяцы — из зафиксированных срезов</span></div>
   <Select label="Период" hideLabel value={preset} onChange={event=>setPreset(event.target.value)}>{presets.map(([value,label])=><option key={value} value={value}>{label}</option>)}</Select>
   <label className={styles.check}><input type="checkbox" checked={compare} onChange={event=>setCompare(event.target.checked)}/>Сравнить с прошлым годом</label>
   <a className="fat-button fat-button-secondary" href={'/api/pnl/period/export.xlsx?since='+since+'&until='+until} download>Скачать Excel</a></div>
-  {query.isPending?<Skeleton/>:query.error?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:!data?null:<div className={styles.tableViewport+' '+styles.fullViewport} role="region" aria-label="Статьи по месяцам" tabIndex={0}><table className={'fat-table '+styles.periodTable}><thead><tr><th scope="col">Статья</th>{data.months.map(item=><th key={item.month} scope="col"><Link className="fat-link" href={'/finance/pnl?month='+item.month}>{item.month}</Link>{item.status==='closed'?<small>закрыт</small>:<small>черновик</small>}</th>)}<th scope="col">Итого</th>{compare&&<><th scope="col">Год назад</th><th scope="col">Изменение</th></>}</tr></thead>
-  <tbody>{data.rows.map(row=>{const total=data.total.rows[row.code],old=before.data?.total.rows[row.code];return <tr key={row.code}><th scope="row">{row.sign<0?'− ':''}{row.label}</th>{data.months.map(item=>{const value=item.rows[row.code];return <td key={item.month} className={styles.number+(value&&!value.complete?' '+styles.draft:'')} title={value&&!value.complete?'Не подтверждено':undefined}>{cell(value?.amount??null,false)}</td>})}<td className={styles.number}>{cell(periodValue(total),!total?.complete)}</td>{compare&&<><td className={styles.number}>{before.isPending?'…':cell(periodValue(old),!old?.complete)}</td><td className={styles.number}>{change(periodValue(total),periodValue(old))}</td></>}</tr>})}
-  {data.stages.map(stage=>{const total=data.total.totals[stage.key],old=before.data?.total.totals[stage.key];return <tr key={stage.key} className={stage.key==='net_profit'?styles.finalTotal:styles.subtotal}><th scope="row">{stage.label}</th>{data.months.map(item=>{const value=item.totals[stage.key];return <td key={item.month} className={styles.number}>{cell(periodValue(value),!!value&&!value.complete)}</td>})}<td className={styles.number}>{cell(periodValue(total),!total?.complete)}</td>{compare&&<><td className={styles.number}>{before.isPending?'…':cell(periodValue(old),!old?.complete)}</td><td className={styles.number}>{change(periodValue(total),periodValue(old))}</td></>}</tr>})}</tbody></table></div>}
+  {query.isPending?<Skeleton/>:query.error?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:!data?null:<div className={styles.tableViewport+' '+styles.fullViewport} role="region" aria-label="Статьи по месяцам" tabIndex={0}><table className={'fat-table '+styles.periodTable}><thead><tr><th scope="col">Статья</th>{data.months.map(item=><th key={item.month} scope="col"><Link className="fat-link" href={'/finance/pnl?month='+item.month} aria-label={'Открыть '+monthName(item.month)}>{monthName(item.month,true)}</Link>{item.status==='closed'?<small>закрыт</small>:<small>черновик</small>}</th>)}<th scope="col">Итого</th>{compare&&<><th scope="col">Год назад</th><th scope="col">Изменение</th></>}</tr></thead>
+  <tbody>{periodLayout(data.rows,data.stages).map(item=>{if(item.kind==='stage'){const stage=item.stage,total=data.total.totals[stage.key],old=before.data?.total.totals[stage.key];return <tr key={stage.key} className={stage.key==='net_profit'?styles.finalTotal:styles.subtotal}><th scope="row" title={stage.label}>{stageLabel(stage.key,stage.label)}</th>{data.months.map(month=>{const value=month.totals[stage.key];return <td key={month.month} className={styles.number}>{cell(periodValue(value),!!value&&!value.complete)}</td>})}<td className={styles.number}>{cell(periodValue(total),!total?.complete)}</td>{compare&&<><td className={styles.number}>{before.isPending?'…':cell(periodValue(old),!old?.complete)}</td><td className={styles.number}>{change(periodValue(total),periodValue(old))}</td></>}</tr>}
+   const row=item.row,total=data.total.rows[row.code],old=before.data?.total.rows[row.code];return <tr key={row.code}><th scope="row" title={row.label}>{row.sign<0?'− ':''}{short[row.code]??row.label}</th>{data.months.map(item=>{const value=item.rows[row.code];return <td key={item.month} className={styles.number+(value&&!value.complete?' '+styles.draft:'')} title={value&&!value.complete?'Не подтверждено':undefined}>{cell(value?.amount??null,false)}</td>})}<td className={styles.number}>{cell(periodValue(total),!total?.complete)}</td>{compare&&<><td className={styles.number}>{before.isPending?'…':cell(periodValue(old),!old?.complete)}</td><td className={styles.number}>{change(periodValue(total),periodValue(old))}</td></>}</tr>})}
+</tbody></table></div>}
   {before.error&&<ErrorState error={before.error} retry={()=>void before.refetch()}/>}
   <p className={styles.filterNote}>«≈» — предварительная сумма только по заполненным строкам; недостающие строки не считаются нулями. Итого за период подтверждено, только если подтверждены все месяцы.</p>
  </section>;
@@ -65,10 +66,10 @@ export function PnlPlan({data,saved}:{data:PnlReport;saved:(value:PnlReport)=>vo
  const save=useMutation({mutationFn:()=>api<PnlReport>('/pnl/'+data.month+'/budget','PUT',{budget_version:data.budget?.version??0,lines:Object.entries(form).filter(([,value])=>value.trim()).map(([code,value])=>({code,amount:exactInput(value)}))}),onSuccess:value=>{saved(value);setForm(baseOf(value))}});
  useFormGuard(form,save.isPending,!dirty,false);
  const fill=async(kind:'plan'|'fact')=>{
-  const previous=shiftMonth(data.month,-1);setCopy('Загрузка '+previous+'…');
+  const previous=shiftMonth(data.month,-1);setCopy('Загрузка: '+monthName(previous)+'…');
   try{const source=await api<PnlReport>('/pnl/'+previous);const next={...form};let count=0;
    for(const row of source.rows.filter(row=>!row.custom)){const value=kind==='plan'?source.budget?.lines[row.code]:row.amount;if(value!=null&&value!==''){next[row.code]=value;count++}}
-   setForm(next);setCopy(count?(kind==='plan'?'План':'Факт')+' '+previous+' перенесён: '+count+' статей. Проверьте и сохраните.':'В '+previous+' нет сумм для переноса.')}
+   setForm(next);setCopy(count?(kind==='plan'?'План':'Факт')+' месяца «'+monthName(previous)+'» перенесён: '+count+' статей. Проверьте и сохраните.':'В месяце «'+monthName(previous)+'» нет сумм для переноса.')}
   catch(error){setCopy(error instanceof Error?error.message:'Не удалось загрузить прошлый месяц')}
  };
  const canWrite=data.can_write,submit=(event:FormEvent)=>{event.preventDefault();if(!invalid.length&&dirty)save.mutate()};
@@ -94,8 +95,10 @@ export function PlanCell({amount,plan,sign=1}:{amount:string|null;plan?:string|n
  if(plan==null)return <span className={styles.none}>—</span>;const diff=deviation({amount,plan}),value=diff==null?0:Number(diff)*sign;
  return <>{helpMoney(plan)}{diff!=null&&<small title="Отклонение от плана" className={value>0?styles.good:value<0?styles.bad:undefined}>{Number(diff)>0?'+':''}{helpMoney(diff)}</small>}</>;
 }
-export function ShareCell({value,revenue}:{value:string|null;revenue:string|null}){
+/** Articles show their size; results keep the sign, so a loss never reads as a positive margin. */
+export function ShareCell({value,revenue,signed=false}:{value:string|null;revenue:string|null;signed?:boolean}){
  if(value==null||revenue==null||!(Number(revenue)>0))return <>—</>;
- return <>{new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1}).format(Math.abs(Number(value))/Number(revenue)*100)} %</>;
+ const share=(signed?Number(value):Math.abs(Number(value)))/Number(revenue)*100;
+ return <>{new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1}).format(share).replace('-','−')} %</>;
 }
 export const monthDelta=(now:string|null,previous:string|null)=>now==null||previous==null||Number(previous)===0?'':percent((Number(now)-Number(previous))/Math.abs(Number(previous))*100)+' к пред. мес.';

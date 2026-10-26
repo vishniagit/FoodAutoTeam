@@ -33,7 +33,7 @@ describe('monthly P&L workbench',()=>{
  it('saves documented inline amounts as exact decimal strings and keeps tax rates blank',async()=>{
   mount('manual');await screen.findByRole('heading',{name:'Отчёт за месяц'});
   expect((screen.getByLabelText('Налоговая ставка, % (если подтверждена)') as HTMLInputElement).value).toBe('');
-  fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — способ заполнения'),{target:{value:'replace'}});
+  fireEvent.click(screen.getByRole('button',{name:'Основание: Себестоимость проданного товара'}));fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — способ заполнения'),{target:{value:'replace'}});
   fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц'),{target:{value:'245,67'}});
   fireEvent.change(screen.getByRole('textbox',{name:'Себестоимость проданного товара — документ или основание'}),{target:{value:'Документ поставщика'}});
   fireEvent.click(screen.getByLabelText('Сумма проверена по указанному источнику'));
@@ -81,18 +81,19 @@ describe('monthly P&L workbench',()=>{
   const value=data();value.can_write=false;value.rows[1]={...value.rows[1],amount:'0.00',complete:true,status:'confirmed_zero'};mount('manual',value);
   expect(await screen.findByText('Ноль подтверждён')).toBeTruthy();const button=screen.getByRole('button',{name:'Выкладка: Себестоимость проданного товара'});
   fireEvent.click(button);expect(await screen.findByRole('dialog',{name:'Выкладка: Себестоимость проданного товара'})).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Основание: Себестоимость проданного товара',hidden:true}));
   expect((screen.getByRole('combobox',{name:'Себестоимость проданного товара — способ заполнения',hidden:true}) as HTMLSelectElement).disabled).toBe(true);
  });
  it('validates and reveals a missing document rather than submitting partial invalid input',async()=>{
   mount('manual');await screen.findByRole('heading',{name:'Отчёт за месяц'});
-  fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — способ заполнения'),{target:{value:'replace'}});
+  fireEvent.click(screen.getByRole('button',{name:'Основание: Себестоимость проданного товара'}));fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — способ заполнения'),{target:{value:'replace'}});
   fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц'),{target:{value:'10.01'}});
   fireEvent.click(screen.getByRole('button',{name:'Сохранить и пересчитать'}));await screen.findByText(/не менее трёх символов/);
   expect(vi.mocked(api).mock.calls.some(call=>call[1]==='PUT')).toBe(false);
  });
  it('preserves a hidden draft through filters and marks persisted totals before changes',async()=>{
   mount('manual');await screen.findByRole('heading',{name:'Отчёт за месяц'});
-  fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — способ заполнения'),{target:{value:'replace'}});
+  fireEvent.click(screen.getByRole('button',{name:'Основание: Себестоимость проданного товара'}));fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — способ заполнения'),{target:{value:'replace'}});
   fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц'),{target:{value:'123.45'}});
   fireEvent.change(screen.getByRole('textbox',{name:'Поиск статьи P&L'}),{target:{value:'missing'}});
   expect(await screen.findByText('Статьи не найдены')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Сбросить фильтры'}));
@@ -106,7 +107,7 @@ describe('monthly P&L workbench',()=>{
  });
  it('retains inline drafts when a background source refresh fails',async()=>{
   mount('manual');await screen.findByRole('heading',{name:'Отчёт за месяц'});
-  fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — способ заполнения'),{target:{value:'replace'}});
+  fireEvent.click(screen.getByRole('button',{name:'Основание: Себестоимость проданного товара'}));fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — способ заполнения'),{target:{value:'replace'}});
   fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц'),{target:{value:'321.09'}});
   vi.mocked(api).mockRejectedValueOnce(new Error('Источники временно недоступны'));
   fireEvent.click(screen.getByRole('button',{name:'Обновить данные'}));await screen.findByText('Источники временно недоступны');

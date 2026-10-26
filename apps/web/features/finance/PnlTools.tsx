@@ -7,7 +7,7 @@ import {Button,DateInput,ErrorState,Select} from '../../ui';
 import {GuardedDialog} from '../../ui/FormGuard';
 import {cents,exactInput,pnlDraft,pnlPayload} from './pnlEditor';
 import type {PnlEditor,PnlInput} from './pnlEditor';
-import type {PnlArticle,PnlCatalog,PnlCustom,PnlReport} from './pnl';
+import {monthName,type PnlArticle,type PnlCatalog,type PnlCustom,type PnlReport} from './pnl';
 import styles from './Pnl.module.css';
 
 export const shiftMonth=(month:string,delta:number)=>{const [year,value]=month.split('-').map(Number),index=year*12+value-1+delta;return Math.floor(index/12)+'-'+String(index%12+1).padStart(2,'0')};
@@ -28,12 +28,12 @@ export function PnlCopyPrevious({data,editor}:{data:PnlReport;editor:PnlEditor})
    const attached=new Set(editor.form.custom_articles.map(row=>row.article_id));
    const articles=source.rows.flatMap(row=>{const article=row.custom&&catalog.items.find(item=>item.id===row.custom!.article_id&&item.active);
     return article&&!attached.has(article.id)?[{article,values:{effect:row.custom!.effect,amount:row.custom!.amount??'',source_note:row.custom!.source_note} as Partial<PnlCustom>}]:[]});
-   if(!lines.length&&!articles.length){setState({message:'В '+previous+' нет ручных сумм для пустых статей этого месяца.'});return}
+   if(!lines.length&&!articles.length){setState({message:'В месяце «'+monthName(previous)+'» нет ручных сумм для пустых статей этого месяца.'});return}
    editor.bulk(lines,articles);
-   setState({message:'Перенесено из '+previous+': '+(lines.length+articles.length)+'. Проверьте суммы и отметьте проверку перед сохранением.'});
+   setState({message:'Перенесено из месяца «'+monthName(previous)+'»: '+(lines.length+articles.length)+'. Проверьте суммы и отметьте проверку перед сохранением.'});
   }catch(error){setState({error})}
  };
- return <span className={styles.toolGroup}><Button type="button" variant="secondary" size="small" disabled={editor.readonly||editor.save.isPending||state.busy} onClick={()=>void run()}>{state.busy?'Перенос…':'Перенести из '+previous}</Button>{state.message&&<small role="status">{state.message}</small>}{state.error!=null&&<ErrorState error={state.error as Error}/>}</span>;
+ return <span className={styles.toolGroup}><Button type="button" variant="secondary" size="small" disabled={editor.readonly||editor.save.isPending||state.busy} onClick={()=>void run()}>{state.busy?'Перенос…':'Перенести из прошлого месяца'}</Button>{state.message&&<small role="status">{state.message}</small>}{state.error!=null&&<ErrorState error={state.error as Error}/>}</span>;
 }
 
 type Parsed={line:number;text:string;label?:string;target?:{code:string}|{article:PnlArticle};amount?:string;note:string;error?:string};
@@ -113,7 +113,7 @@ export function PnlMultiMonth({data,editor,short}:{data:PnlReport;editor:PnlEdit
   <Select label="Как вносить сумму" value={split} onChange={event=>setSplit(event.target.value as 'each'|'divide')}><option value="each">Одна и та же сумма в каждый месяц</option><option value="divide">Разделить общую сумму поровну</option></Select>
   <label>{split==='each'?'Сумма за каждый месяц, ₽':'Общая сумма за период, ₽'}<input inputMode="decimal" value={amount} onChange={event=>setAmount(event.target.value)}/></label>
   <label>Документ или основание<input value={note} maxLength={1000} onChange={event=>setNote(event.target.value)}/></label>
-  {total!==null&&months.length>0&&<p className={styles.muted}>{months.length} мес. · {amounts().map((value,index)=>months[index]+': '+helpMoney(value)).join(' · ')}{split==='divide'?' · остаток копеек — в последний месяц':''}</p>}
+  {total!==null&&months.length>0&&<p className={styles.muted}>{months.length} мес. · {amounts().map((value,index)=>monthName(months[index],true)+': '+helpMoney(value)).join(' · ')}{split==='divide'?' · остаток копеек — в последний месяц':''}</p>}
   {problem&&<p className={styles.muted} role="status">{problem}</p>}
   <div className={styles.rowActions}><Button type="button" disabled={!!problem||busy} onClick={()=>void run()}>{busy?'Сохранение…':'Сохранить в '+months.length+' мес.'}</Button></div>
   {outcomes.length>0&&<ul className={styles.checklist} aria-label="Результат по месяцам">{outcomes.map(item=><li key={item.month}><span>{item.month}</span><span>{{pending:'Ожидает',saved:'Сохранено',skipped:'Пропущен',failed:'Ошибка'}[item.state]}{item.message?' · '+item.message:''}</span></li>)}</ul>}
