@@ -10,7 +10,7 @@ import styles from './Assistant.module.css';
 export type AssistantSource={kind:'help'|'data';title:string;href:string};
 export type AssistantMessage={id:string;role:'user'|'assistant';text:string;sources:AssistantSource[];rating:1|-1|null;created_at?:string};
 type Budget={monthly_limit:string|null;spent:string;reserved:string};
-type Status={available:boolean;problems:string[];enabled:boolean;route_version:number;model:string;key_configured:boolean;prices_configured:boolean;budget:Budget;tenant_budget:Budget;retention_days:number;hourly_limit:number;data_sources:string[]};
+type Status={available:boolean;problems:string[];enabled:boolean;route_version:number;provider:'openai'|'codex';model:string;configurable:boolean;budget:Budget;tenant_budget:Budget;retention_days:number;hourly_limit:number;data_sources:string[]};
 type Conversation={id:string;title:string;updated_at:string};
 
 const SUGGESTIONS:[string,string[]][]=[
@@ -98,17 +98,17 @@ export function AssistantPanel({open,onOpenChange,path}:{open:boolean;onOpenChan
 function AssistantSettings({status}:{status:Status}){
  const client=useQueryClient(),[limit,setLimit]=useState(status.budget.monthly_limit??''),[enabled,setEnabled]=useState(status.enabled);
  const save=useMutation({mutationFn:()=>api<Status>('/assistant/settings','PUT',{enabled,monthly_limit:limit||'0',route_version:status.route_version}),onSuccess:data=>client.setQueryData(['assistant','status'],data)});
- const configurable=status.key_configured&&status.prices_configured;
+ const configurable=status.configurable;
  // Opened once when there is something to fix; saving must not fold the form under the administrator.
  const [initiallyOpen]=useState(!status.available&&configurable);
  return <details className={styles.settings} open={initiallyOpen}><summary>Настройки помощника</summary>
-  <dl className={styles.facts}><dt>Модель</dt><dd>{status.model}</dd><dt>Потрачено в этом месяце</dt><dd>{money(status.budget.spent)}{status.budget.monthly_limit!==null&&<> из {money(status.budget.monthly_limit)}</>}</dd>{status.tenant_budget.monthly_limit!==null&&<><dt>Общий ИИ-лимит организации</dt><dd>{money(status.tenant_budget.spent)} из {money(status.tenant_budget.monthly_limit)}</dd></>}<dt>Вопросов в час</dt><dd>до {status.hourly_limit}</dd><dt>Данные, которые читает помощник</dt><dd>{status.data_sources.join(', ')}</dd></dl>
+  <dl className={styles.facts}><dt>Модель</dt><dd>{status.model}</dd>{status.provider==='codex'&&<><dt>Оплата</dt><dd>по подписке ChatGPT, токены не списываются с бюджета</dd></>}<dt>Потрачено в этом месяце</dt><dd>{money(status.budget.spent)}{status.budget.monthly_limit!==null&&<> из {money(status.budget.monthly_limit)}</>}</dd>{status.tenant_budget.monthly_limit!==null&&<><dt>Общий ИИ-лимит организации</dt><dd>{money(status.tenant_budget.spent)} из {money(status.tenant_budget.monthly_limit)}</dd></>}<dt>Вопросов в час</dt><dd>до {status.hourly_limit}</dd><dt>Данные, которые читает помощник</dt><dd>{status.data_sources.join(', ')}</dd></dl>
   {configurable?<form className={styles.settingsForm} onSubmit={event=>{event.preventDefault();save.mutate();}}>
    <label><input type="checkbox" checked={enabled} onChange={event=>setEnabled(event.target.checked)}/>Помощник включён</label>
    <label className={styles.limit}>Лимит в месяц, ₽<input type="number" inputMode="decimal" min="0" step="0.01" required value={limit} onChange={event=>setLimit(event.target.value)}/></label>
    <Button type="submit" variant="secondary" disabled={save.isPending}>Сохранить</Button>
    {save.error&&<p role="alert" className={styles.error}>{save.error.message}</p>}{save.isSuccess&&<p role="status">Сохранено</p>}
-  </form>:<p className="fat-muted">Включить помощник можно после того, как на сервере зададут ключ OpenAI и цены токенов.</p>}
+  </form>:<p className="fat-muted">Включить помощник можно после настройки сервера: {status.problems.filter(problem=>!problem.includes('выключен')).join(' ')}</p>}
  </details>;
 }
 function money(value:string){return Number(value).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽';}

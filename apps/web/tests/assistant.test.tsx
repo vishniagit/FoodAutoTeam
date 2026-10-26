@@ -4,7 +4,7 @@ import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {AssistantPanel,AnswerText,suggestions} from '../features/workspace/Assistant';
 import {api} from '../lib/api';
 vi.mock('../lib/api',()=>({api:vi.fn()}));
-const status=(extra={})=>({available:true,problems:[],enabled:true,route_version:1,model:'gpt-6.1-sol',key_configured:true,prices_configured:true,
+const status=(extra={})=>({available:true,problems:[],enabled:true,route_version:1,model:'gpt-6.1-sol',provider:'openai',configurable:true,
  budget:{monthly_limit:'100.0000',spent:'0.2800',reserved:'0.0000'},tenant_budget:{monthly_limit:null,spent:'0',reserved:'0'},retention_days:30,hourly_limit:30,data_sources:['Обзор финансов'],...extra});
 function mount(value=status(),path='/finance/pnl'){
  vi.mocked(api).mockImplementation(async(url,method,body)=>{

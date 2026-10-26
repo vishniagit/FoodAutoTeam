@@ -6,7 +6,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, select, update
 from ..ai_models import AIBudget, AIMonthLedger, AIRouteConfig
 from ..assistant_models import AssistantConversation, AssistantMessage
-from ..connectors import openai_responses
 from ..models import now
 from ..security import db_session, require
 from ..services import assistant as service
@@ -35,8 +34,8 @@ def budget(db, tenant, scope, key):
 def status_data(db, user):
     config, problems = service.readiness(db, user['tenant_id'])
     return {'available': not problems, 'problems': problems,
-        'enabled': config['provider'] == service.PROVIDER and config['enabled'], 'route_version': config['version'],
-        'model': service.model(), 'key_configured': openai_responses.configured(), 'prices_configured': service.prices() is not None,
+        'enabled': config['provider'] == service.provider() and config['enabled'], 'route_version': config['version'],
+        'provider': service.provider(), 'model': service.model(), 'configurable': not service.setup_problems(),
         'budget': budget(db, user['tenant_id'], 'task', service.TASK),
         'tenant_budget': budget(db, user['tenant_id'], 'tenant', '*'),
         'retention_days': service.RETENTION_DAYS, 'hourly_limit': service.HOURLY_QUESTIONS,
@@ -73,10 +72,10 @@ def set_budget(db, tenant, scope, key, limit, create_only=False):
 @router.put('/settings')
 def configure(body: SettingsInput, user=Depends(admin), db=Depends(db_session)):
     tenant = user['tenant_id']
-    if body.enabled and (not openai_responses.configured() or service.prices() is None):
-        raise HTTPException(409, 'Сначала задайте на сервере ключ OpenAI и цены токенов')
+    if body.enabled and (problems := service.setup_problems()):
+        raise HTTPException(409, ' '.join(problems))
     row = service.route_row(db, tenant)
-    values = {'provider': service.PROVIDER, 'model': service.model(), 'region': 'foreign', 'enabled': body.enabled,
+    values = {'provider': service.provider(), 'model': service.model(), 'region': 'foreign', 'enabled': body.enabled,
         'timeout_seconds': service.ROUTE_TIMEOUT, 'retries': 0}
     if row is None:
         if body.route_version != 0: raise HTTPException(409, 'Настройки изменились, обновите страницу')

@@ -237,3 +237,87 @@ def test_help_search_matches_word_forms():
         'text': 'Прибыль считается после расходов.', 'href': '/x'}}
     assert service.search_help(sections, 'где посмотреть прибыли')[0]['id'] == 'guide-finance#pnl'
     assert service.search_help(sections, 'склад') == []
+
+
+@pytest.fixture
+def codex(client, monkeypatch, tmp_path):
+    monkeypatch.delenv('OPENAI_API_KEY', raising=False)
+    monkeypatch.setenv('ASSISTANT_PROVIDER', 'codex')
+    monkeypatch.setenv('ASSISTANT_CODEX_BIN', '/bin/true')
+    monkeypatch.setenv('ASSISTANT_CODEX_TMPDIR', str(tmp_path / 'codex'))
+    login(client)
+    assert client.post('/knowledge', json={'code': 'guide-settings', 'title': 'Настройки', 'owner': 'Администратор',
+        'source_ref': 'docs/knowledge/blocks/09-settings.md', 'effective_from': '2026-01-01', 'review_on': '2027-12-31',
+        'access_roles': ['admin'], 'sections': [{'key': 'rules', 'title': 'Правила сигналов',
+            'text': 'Правило включают на экране /settings/rules: выберите режим и порог.'}]}).status_code == 201
+    login(client, 'admin')
+    status = client.get('/assistant/status').json()
+    assert status['provider'] == 'codex' and status['configurable'] and not status['available']
+    assert client.put('/assistant/settings', json={'enabled': True, 'monthly_limit': '1', 'route_version': 0}).status_code == 200
+    return client
+
+
+def test_codex_answers_from_prefetched_help_and_data_without_a_bill(codex, monkeypatch):
+    from apps.api.connectors import codex_cli
+    prompts = []
+    async def complete(prompt, timeout, model):
+        prompts.append(prompt)
+        return 'Все правила выключены. Включите их на /settings/rules.', {'input_tokens': 900, 'output_tokens': 40}
+    monkeypatch.setattr(codex_cli, 'complete', complete)
+    response = ask(codex, 'Какие правила сигналов сейчас выключены? Пишите на ivan@example.com')
+    assert response.status_code == 200, response.text
+    reply = response.json()['message']
+    assert reply['text'].startswith('Все правила выключены')
+    assert {source['title'] for source in reply['sources']} == {'Настройки → Правила сигналов', 'Правила сигналов и потоки данных',
+                                                                'Пороги правил автоматизации'}
+    prompt = prompts[0]
+    assert 'выберите режим и порог' in prompt and '"rules"' in prompt and 'Не запускай команды' in prompt
+    assert 'ivan@example.com' not in prompt and '[EMAIL]' in prompt
+    with database() as db:
+        row = db.scalar(select(AICall).where(AICall.task_code == 'system_assistant'))
+        assert (row.status, row.provider, row.actual_cost, row.tokens) == ('completed', 'codex', Decimal('0'), 940)
+        ledger = db.scalar(select(AIMonthLedger).where(AIMonthLedger.scope == 'task'))
+        assert (ledger.spent_units, ledger.reserved_units) == (0, 0)
+
+
+def test_codex_failure_is_reported_and_releases_reservation(codex, monkeypatch):
+    from apps.api.connectors import codex_cli
+    from apps.api.connectors.http import TransientError
+    async def complete(prompt, timeout, model): raise TransientError('codex_timeout')
+    monkeypatch.setattr(codex_cli, 'complete', complete)
+    response = ask(codex)
+    assert response.status_code == 502 and 'Codex не ответил' in response.json()['detail']
+    with database() as db:
+        assert db.scalar(select(AICall)).status == 'failed'
+
+
+def test_switching_provider_needs_the_assistant_enabled_again(codex, monkeypatch):
+    monkeypatch.setenv('ASSISTANT_PROVIDER', 'openai')
+    assert 'Помощник выключен в настройках.' in codex.get('/assistant/status').json()['problems']
+
+
+def test_sources_follow_question_words_then_page():
+    assert service.pick_sources('Почему упала прибыль?', '/sales') == ['pnl', 'finance_overview', 'sales_overview']
+    assert service.pick_sources('Какие права у роли дизайнера?', '/settings') == ['settings_roles', 'team_setup', 'settings_overview']
+    assert service.pick_sources('Как пригласить сотрудника', '/settings') == ['settings_roles', 'team_setup', 'settings_overview']
+    assert service.pick_sources('Что делать?', '/') == ['my_day']
+    assert service.pick_sources('Что делать?', '/finance/pnl/manual') == ['pnl']
+
+
+def test_codex_cli_runs_read_only_in_its_own_directory(tmp_path, monkeypatch):
+    from apps.api.connectors import codex_cli
+    fake = tmp_path / 'codex'
+    fake.write_text('#!/bin/sh\necho "$@" > "$TMPDIR/../args"; cat > /dev/null\n'
+        'echo \'{"type":"thread.started","thread_id":"t"}\'\n'
+        'echo \'{"type":"item.completed","item":{"id":"i","type":"agent_message","text":"Ответ"}}\'\n'
+        'echo \'{"type":"turn.completed","usage":{"input_tokens":5,"output_tokens":2}}\'\n')
+    fake.chmod(0o755)
+    monkeypatch.setenv('ASSISTANT_CODEX_BIN', str(fake))
+    monkeypatch.setenv('ASSISTANT_CODEX_TMPDIR', str(tmp_path / 'work'))
+    assert asyncio.run(codex_cli.complete('вопрос')) == ('Ответ', {'input_tokens': 5, 'output_tokens': 2})
+    args = (tmp_path / 'work' / 'args').read_text()
+    assert '-s read-only' in args and '--ephemeral' in args and '--ignore-user-config' in args
+    assert list((tmp_path / 'work').glob('assistant-*')) == []
+    fake.write_text('#!/bin/sh\ncat > /dev/null\necho \'{"type":"turn.failed","error":"no auth"}\'\nexit 1\n')
+    with pytest.raises(codex_cli.ConnectorError):
+        asyncio.run(codex_cli.complete('вопрос'))
