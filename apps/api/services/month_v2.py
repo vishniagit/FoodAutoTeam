@@ -26,7 +26,8 @@ def daily(db, user, since, until):
     data = money_v2.sales(db, user, since, until)
     out = {}
     for row in data['daily']:
-        out[date.fromisoformat(row['day'])] = {k: Decimal(v) for k, v in row.items() if k != 'day'}
+        # A day without a loaded report is None; the forecast keeps treating it as no revenue.
+        out[date.fromisoformat(row['day'])] = {k: Decimal(v) for k, v in row.items() if k != 'day' and v is not None}
     return out, {p['provider']: p['name'] for p in data['providers']}, data
 
 

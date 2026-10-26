@@ -37,6 +37,22 @@
               ],
               "title": "Until"
             }
+          },
+          {
+            "in": "query",
+            "name": "provider",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "title": "Provider",
+              "type": "string"
+            }
           }
         ],
         "responses": {
