@@ -38,12 +38,25 @@ class PnlLineInput(Input):
     amount:Decimal|None=Field(default=None,max_digits=18,decimal_places=2)
     source_note:str=Field(default='',max_length=1000)
     verified:StrictBool=False
+    allocation:dict[str,Decimal]|None=Field(default=None,max_length=20)
 
     @field_validator('amount',mode='before')
     @classmethod
     def exact(cls,value):
         if isinstance(value,(float,bool)):raise ValueError('Сумму передавайте точной десятичной строкой')
         return value
+
+    @field_validator('allocation',mode='before')
+    @classmethod
+    def exact_parts(cls,value):
+        if isinstance(value,dict) and any(isinstance(v,(float,bool)) for v in value.values()):raise ValueError('Суммы по площадкам передавайте точными десятичными строками')
+        return value
+
+    @field_validator('allocation')
+    @classmethod
+    def cents(cls,value):
+        if value is not None and any(v.as_tuple().exponent<-2 or abs(v)>=Decimal('1e16') for v in value.values()):raise ValueError('Сумма по площадке — до копеек')
+        return value or None
 
     @field_validator('source_note')
     @classmethod
@@ -53,6 +66,9 @@ class PnlLineInput(Input):
     def manual(self):
         if self.mode=='auto' and self.amount is not None:raise ValueError('В автоматическом режиме ручная сумма не нужна')
         if self.mode!='auto' and (self.amount is None or len(self.source_note)<3):raise ValueError('Укажите сумму и документ либо основание ручного ввода')
+        if self.allocation is not None:
+            if self.mode=='auto':raise ValueError('Распределение по площадкам задаётся только для ручной суммы')
+            if sum(self.allocation.values(),Decimal(0))!=self.amount:raise ValueError('Сумма по площадкам должна совпадать с ручной суммой')
         return self
 
 
@@ -118,3 +134,19 @@ class PnlTransition(Input):
         value=value.strip()
         if len(value)<3:raise ValueError('Укажите причину')
         return value
+
+
+class PnlBudgetLine(Input):
+    code:str=Field(min_length=1,max_length=60)
+    amount:Decimal=Field(max_digits=18,decimal_places=2)
+    _exact=field_validator('amount',mode='before')(PnlLineInput.exact.__func__)
+
+
+class PnlBudgetSave(Input):
+    budget_version:StrictInt=Field(ge=0)
+    lines:list[PnlBudgetLine]=Field(default_factory=list,max_length=60)
+
+    @model_validator(mode='after')
+    def unique(self):
+        if len({row.code for row in self.lines})!=len(self.lines):raise ValueError('Статья плана повторяется')
+        return self

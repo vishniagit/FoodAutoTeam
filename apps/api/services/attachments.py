@@ -22,6 +22,7 @@ EXTENSIONS = {'application/pdf': ('.pdf',), 'image/png': ('.png',),
 
 def can_upload(db, user, kind, row):
     if kind == 'cash_operation': return 'finance.write' in permissions(user)
+    if kind == 'pnl_month': return 'finance.write' in permissions(user) and row.status != 'closed'
     if kind == 'quality_document': return False
     if kind == 'content_card': return 'content.write' in permissions(user)
     if SPECS[kind][1] + '.write' not in permissions(user): return False
@@ -37,6 +38,14 @@ def parent(db, user, kind, identity, write=False):
         from .cash_ledger import owned
         if 'finance.' + ('write' if write else 'read') not in permissions(user): raise HTTPException(403)
         return owned(db, user, identity)
+    if kind == 'pnl_month':
+        from ..pnl_models import PnlMonth
+        if 'finance.' + ('write' if write else 'read') not in permissions(user): raise HTTPException(403)
+        query = select(PnlMonth).where(PnlMonth.id == identity, PnlMonth.tenant_id == user['tenant_id'])
+        row = db.scalar(query.with_for_update().execution_options(populate_existing=True) if write else query)
+        if not row: raise HTTPException(404, 'Месяц P&L не найден')
+        if write and row.status == 'closed': raise HTTPException(422, 'Месяц закрыт; документы добавляются после открытия корректировки')
+        return row
     if kind not in SPECS: raise HTTPException(404, 'Тип вложения не найден')
     model, domain = SPECS[kind]
     if domain + ('.write' if write else '.read') not in permissions(user): raise HTTPException(403)

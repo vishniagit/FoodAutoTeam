@@ -3,9 +3,9 @@ from fastapi import APIRouter,Depends,HTTPException,Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from ..security import require,db_session
-from ..pnl_schemas import PnlSave,PnlTransition,PnlArticleCreate,PnlArticleUpdate
+from ..pnl_schemas import PnlSave,PnlTransition,PnlArticleCreate,PnlArticleUpdate,PnlBudgetSave
 from ..pnl_models import PnlRevision as Revision
-from ..services import pnl,pnl_articles
+from ..services import pnl,pnl_articles,pnl_export
 router=APIRouter(prefix='/pnl',tags=['monthly pnl'])
 
 
@@ -28,6 +28,38 @@ def create_article(body:PnlArticleCreate,user=Depends(require('finance.write')),
 @router.patch('/articles/{id}')
 def update_article(id:str,body:PnlArticleUpdate,user=Depends(require('finance.write')),db=Depends(db_session)):
     return persist(db,lambda:pnl_articles.update(db,user,id,body))
+
+
+def download(content,media,name):
+    return Response(content,media_type=media,headers={'Content-Disposition':f'attachment; filename="{name}"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
+
+
+@router.get('/period')
+def period(since:str,until:str,response:Response,user=Depends(require('finance.read')),db=Depends(db_session)):
+    response.headers['Cache-Control']='no-store'
+    return pnl.period(db,user,since,until)
+
+
+@router.get('/period/export.xlsx',response_class=Response)
+def period_xlsx(since:str,until:str,user=Depends(require('finance.read')),db=Depends(db_session)):
+    data=pnl.period(db,user,since,until)
+    return download(pnl_export.period_workbook(data),pnl_export.MIME,f"pnl-{data['since']}-{data['until']}.xlsx")
+
+
+@router.get('/{month}/export.xlsx',response_class=Response)
+def month_xlsx(month:str,user=Depends(require('finance.read')),db=Depends(db_session)):
+    return download(pnl_export.month_workbook(pnl.report(db,user,month)),pnl_export.MIME,f'pnl-{month}.xlsx')
+
+
+@router.get('/{month}/export.pdf',response_class=Response)
+def month_pdf(month:str,user=Depends(require('finance.read')),db=Depends(db_session)):
+    return download(pnl_export.month_pdf(pnl.report(db,user,month)),'application/pdf',f'pnl-{month}.pdf')
+
+
+@router.put('/{month}/budget')
+def save_budget(month:str,body:PnlBudgetSave,response:Response,user=Depends(require('finance.write')),db=Depends(db_session)):
+    response.headers['Cache-Control']='no-store'
+    return persist(db,lambda:pnl.save_budget(db,user,month,body))
 
 
 @router.get('/{month}')

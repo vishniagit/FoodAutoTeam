@@ -10,14 +10,16 @@ import {Badge,Button,DateInput,EmptyState,EntityHeader,ErrorState,KpiRow,Skeleto
 import {SearchInput} from '../../ui/SearchInput';
 import {PnlSettingsForm} from './PnlForm';
 import {PnlReadiness} from './PnlReadiness';
-import {PnlTable,PnlTotalAmount,draftNote,revenueShare,totalChanged} from './PnlTable';
+import {PnlTable,PnlTotalAmount,draftNote,revenueShare,totalChanged,totalKnown} from './PnlTable';
 import {PnlExplain,pnlHref} from './PnlEvidence';
 import {usePnlEditor} from './pnlEditor';
+import {PnlChannels,PnlPeriodView,PnlPlan,monthDelta} from './PnlReports';
+import {shiftMonth} from './PnlTools';
 import type {PnlReport} from './pnl';
 import styles from './Pnl.module.css';
 const articles=(count:number)=>{const tail=count%10,teen=count%100>=11&&count%100<=14;return count+' '+(teen||tail===0||tail>=5?'статей':tail===1?'статья':'статьи')};
-type View='report'|'auto'|'manual'|'readiness';
-const titles:Record<View,string>={report:'P&L',auto:'Источники',manual:'Заполнение',readiness:'Закрытие месяца'};
+type View='report'|'period'|'auto'|'manual'|'plan'|'readiness';
+const titles:Record<View,string>={report:'P&L',period:'Динамика',auto:'Источники',manual:'Заполнение',plan:'План',readiness:'Закрытие месяца'};
 const monthNow=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit'}).formatToParts(new Date());return parts.find(p=>p.type==='year')!.value+'-'+parts.find(p=>p.type==='month')!.value};
 function MonthControl({month}:{month:string}){
  const path=usePathname(),[chosen,setChosen]=useState(month),ref=useRef<HTMLDetailsElement>(null);
@@ -26,13 +28,15 @@ function MonthControl({month}:{month:string}){
 }
 export function Pnl({view='report'}:{view?:View}){
  const params=useSearchParams(),client=useQueryClient(),month=params.get('month')??monthNow();
- const query=useQuery({queryKey:['pnl',month],queryFn:()=>api<PnlReport>('/pnl/'+encodeURIComponent(month)),refetchOnWindowFocus:false});
+ const query=useQuery({queryKey:['pnl',month],queryFn:()=>api<PnlReport>('/pnl/'+encodeURIComponent(month)),refetchOnWindowFocus:false,enabled:view!=='period'});
  const header=<EntityHeader title={titles[view]} description="Управленческий отчёт по начислению" period={<MonthControl key={month} month={month}/>}/>;
+ if(view==='period')return <div className={styles.workspace}>{header}<PnlPeriodView key={month} month={month}/></div>;
  if(query.isPending)return <>{header}<Skeleton/></>;const status=(query.error as {status?:number}|null)?.status;if(!query.data||status===401||status===403)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  return <PnlWorkspace key={month+':'+view} data={query.data} view={view} saved={value=>client.setQueryData(['pnl',month],value)} refresh={()=>void query.refetch()} refreshing={query.isFetching} loadError={query.error}/>;
 }
 function PnlWorkspace({data,view,saved,refresh,refreshing,loadError}:{data:PnlReport;view:View;saved:(data:PnlReport)=>void;refresh:()=>void;refreshing:boolean;loadError:Error|null}){
  const editor=usePnlEditor(data,saved),[editing,setEditing]=useState(view==='manual'),[reveal,setReveal]=useState<string>(),[settingsOpen,setSettingsOpen]=useState(()=>typeof window!=='undefined'&&window.location.hash==='#pnl-settings');
+ const previous=useQuery({queryKey:['pnl',shiftMonth(data.month,-1)],queryFn:()=>api<PnlReport>('/pnl/'+shiftMonth(data.month,-1)),enabled:view==='report',refetchOnWindowFocus:false,retry:false});
  const tableView=view==='report'||view==='manual',empty=data.rows.every(row=>row.amount===null)&&!data.rows.some(row=>row.manual.mode!=='auto');
  const viewportRoot=useRef<HTMLDivElement>(null);
  useEffect(()=>{
@@ -45,8 +49,11 @@ function PnlWorkspace({data,view,saved,refresh,refreshing,loadError}:{data:PnlRe
  const start=()=>{setEditing(true);setReveal(undefined)};
  const cancel=()=>{if(editor.reset()&&view==='report')setEditing(false)};
  const revenue=data.totals.find(total=>total.key==='net_revenue');
- const kpis=['net_revenue','gross_profit','contribution','net_profit'].flatMap(key=>{const total=data.totals.find(total=>total.key===key);if(!total)return [];const share=key==='net_revenue'?'':revenueShare(total,revenue);return [{label:total.label,value:<PnlExplain data={data} total={total} stale={totalChanged(total,editor)}><PnlTotalAmount total={total} approx={false}/></PnlExplain>,note:totalChanged(total,editor)?'До правок':(total.complete?'Подтверждено':draftNote(total))+(share?' · '+share:'')}]});
- return <div ref={viewportRoot} className={styles.workspace}><EntityHeader title={titles[view]} description="Управленческий отчёт по начислению" period={<MonthControl month={data.month}/>} primary={canEdit&&!editing&&!empty?<Button type="button" onClick={start}>Редактировать</Button>:undefined} menu={<><Button type="button" variant="ghost" size="small" disabled={refreshing||editor.save.isPending} onClick={refresh}>Обновить данные</Button><Link className="fat-link" onClick={()=>{if(view==='manual')setSettingsOpen(true)}} href={'/finance/pnl/manual?month='+data.month+'#pnl-settings'}>Параметры учёта</Link></>}/>
+ const kpis=['net_revenue','gross_profit','contribution','net_profit'].flatMap(key=>{const total=data.totals.find(total=>total.key===key);if(!total)return [];const share=key==='net_revenue'?'':revenueShare(total,revenue);const before=previous.data?.totals.find(item=>item.key===key),now=totalKnown(total),then=before?totalKnown(before):null,delta=monthDelta(now,then);
+  return [{label:total.label,value:<PnlExplain data={data} total={total} stale={totalChanged(total,editor)}><PnlTotalAmount total={total} approx={false}/></PnlExplain>,
+   ...(delta?{delta,deltaTone:Number(now)>Number(then)?'success' as const:Number(now)<Number(then)?'danger' as const:'neutral' as const}:{}),
+   note:totalChanged(total,editor)?'До правок':[total.complete?'Подтверждено':draftNote(total),share].filter(Boolean).join(' · ')}]});
+ return <div ref={viewportRoot} className={styles.workspace}><EntityHeader title={titles[view]} description="Управленческий отчёт по начислению" period={<MonthControl month={data.month}/>} primary={canEdit&&!editing&&!empty?<Button type="button" onClick={start}>Редактировать</Button>:undefined} menu={<><Button type="button" variant="ghost" size="small" disabled={refreshing||editor.save.isPending} onClick={refresh}>Обновить данные</Button><Link className="fat-link" onClick={()=>{if(view==='manual')setSettingsOpen(true)}} href={'/finance/pnl/manual?month='+data.month+'#pnl-settings'}>Параметры учёта</Link><a className="fat-link" href={'/api/pnl/'+data.month+'/export.xlsx'} download>Скачать Excel</a><a className="fat-link" href={'/api/pnl/'+data.month+'/export.pdf'} download>Скачать PDF</a></>}/>
  <div className={styles.metadata}><Badge tone={data.status==='closed'?'success':'info'}>{data.status==='closed'?'Месяц закрыт':'Черновик'}</Badge><span>{data.since} — {data.until}</span><span>Версия {data.version} · данные на {data.as_of}</span>{refreshing&&<span role="status">Обновление…</span>}</div>
  {loadError&&<ErrorState error={loadError} retry={refresh}/>}
  {view==='report'&&!empty&&<KpiRow items={kpis}/>}
@@ -54,8 +61,9 @@ function PnlWorkspace({data,view,saved,refresh,refreshing,loadError}:{data:PnlRe
  {editor.readonly&&tableView&&<p className={styles.notice}>{data.status==='closed'?'Месяц закрыт. Просмотр источников доступен; изменения — через корректировку.':'Этот отчёт доступен вам для просмотра.'}</p>}
  {tableView?empty&&!editing?<EmptyState title="Данных за месяц пока нет" description="Начните с отчётов площадок или внесите подтверждённые суммы вручную. Отсутствующие данные будут отмечены отдельно." action={<>{!editor.readonly&&<Button type="button" onClick={start}>Заполнить вручную</Button>}<Link className="fat-button fat-button-secondary" href={'/finance/pnl/auto?month='+data.month}>Проверить источники</Link></>}/>:<form id="pnl-month-form" noValidate onSubmit={event=>void submit(event)} className={styles.form} aria-busy={editor.save.isPending}>
   {editing&&<details id="pnl-settings" className={styles.panel} open={settingsOpen} onToggle={event=>setSettingsOpen(event.currentTarget.open)}><summary>Параметры учёта <span className={styles.muted}>{editor.form.settings.tax_regime?'· '+editor.form.settings.tax_regime:'· нужно подтвердить'}</span>{editor.settingsChanged&&<Badge tone="info">Не сохранено</Badge>}</summary><PnlSettingsForm editor={editor}/>{editor.settingsError&&<p role="alert" className={styles.fieldError}>{editor.settingsError}</p>}</details>}
-  <PnlTable data={data} editor={editor} editing={editing} view={view==='manual'?'manual':'report'} revealCode={reveal}/>
- </form>:view==='auto'?<PnlSources data={data}/>:<PnlReadiness data={data} saved={saved}/>}
+  <PnlTable data={data} editor={editor} editing={editing} view={view==='manual'?'manual':'report'} revealCode={reveal} refresh={refresh}/>
+ </form>:view==='auto'?<PnlSources data={data}/>:view==='plan'?<PnlPlan key={data.month} data={data} saved={saved}/>:<PnlReadiness data={data} saved={saved}/>}
+ {view==='report'&&!editing&&<PnlChannels data={data}/>}
  {editor.stale&&editor.dirty&&<section className={styles.notice} role="status"><p>На сервере изменились данные. Ваш ввод сохранён в таблице.</p><div className={styles.rowActions}>{editor.canAcceptSources&&<Button type="button" variant="secondary" onClick={editor.acceptSources}>Принять обновлённые источники</Button>}<Button type="button" variant="secondary" onClick={()=>editor.reload()}>Перечитать актуальную форму</Button><Button type="button" variant="ghost" onClick={refresh}>Обновить данные</Button></div></section>}
  {editor.save.error&&<ErrorState error={editor.save.error}/>}{editor.uncertain&&<p className={styles.notice} role="status">Результат сохранения неизвестен. Обновите данные и перечитайте форму перед новой записью.</p>}{editor.save.isSuccess&&<p role="status" className={styles.saved}>Сохранено. Итоги пересчитаны.</p>}
  {editing&&canEdit&&(editor.dirty||view==='report'||editor.save.isPending)&&<div className={styles.saveBar} role="region" aria-label="Сохранение P&L"><div><strong>{editor.dirty?'Есть несохранённые изменения':'Изменений нет'}</strong><small>{articles(editor.changedCodes.size)}{editor.settingsChanged?' · параметры учёта':''} · итоги пересчитываются после сохранения</small></div><Button type="button" variant="secondary" disabled={editor.save.isPending} onClick={cancel}>{editor.dirty?'Отменить изменения':'Завершить редактирование'}</Button><Button type="submit" form="pnl-month-form" disabled={!editor.dirty||editor.stale||editor.save.isPending||editor.uncertain}>{editor.save.isPending?'Сохранение…':'Сохранить и пересчитать'}</Button></div>}

@@ -14,6 +14,7 @@ class PnlMonth(Entity,Base):
     status:Mapped[str]=mapped_column(String(20),default='draft')
     settings:Mapped[dict]=mapped_column(JSON,default=dict)
     closed_snapshot:Mapped[dict|None]=mapped_column(JSON,nullable=True)
+    budget_version:Mapped[int]=mapped_column(Integer,default=0)
 
 
 class PnlManualLine(Entity,Base):
@@ -25,6 +26,18 @@ class PnlManualLine(Entity,Base):
     amount:Mapped[Decimal|None]=mapped_column(Numeric(18,2),nullable=True)
     source_note:Mapped[str]=mapped_column(String(1000),default='')
     verified:Mapped[bool]=mapped_column(Boolean,default=False)
+    created_by:Mapped[str]=mapped_column(String(200))
+    # {account_id: "amount"} — optional split of the manual amount by marketplace account.
+    allocation:Mapped[dict|None]=mapped_column(JSON,nullable=True)
+
+
+class PnlBudgetLine(Entity,Base):
+    """Monthly plan per base article; replaced as a whole under PnlMonth.budget_version."""
+    __tablename__='pnl_budget_lines'
+    __table_args__=(UniqueConstraint('tenant_id','month_id','code',name='uq_pnl_budget_line'),)
+    month_id:Mapped[str]=mapped_column(String)
+    code:Mapped[str]=mapped_column(String(60))
+    amount:Mapped[Decimal]=mapped_column(Numeric(18,2))
     created_by:Mapped[str]=mapped_column(String(200))
 
 

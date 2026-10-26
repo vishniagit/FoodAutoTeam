@@ -20,10 +20,15 @@ def automatic(db,user,since,until,settings):
     fact_basis=[]
     gross,returns,count=ZERO,ZERO,0
     revenue_parts=[]
+    # Per-account split of the marketplace-sourced rows; company rows stay unsplit.
+    channel_accounts=[];channel_values={code:{} for code in ('sales','returns','marketplace_costs','compensation','advertising')}
     for account,provider in by_account:
         account_gross,account_returns,account_count=ZERO,ZERO,0
         kind='finance' if account.provider=='ozon' or provider['source']=='финансовый отчёт WB' else 'sales'
-        for fact in db.scalars(select(Fact).where(Fact.tenant_id==user['tenant_id'],Fact.account_id==account.id,Fact.kind==kind,Fact.day>=since,Fact.day<=until)):
+        # Columns only: raw JSON is decoded just where the operation breakdown needs it.
+        raw_needed=not (account.provider=='ym' or kind=='sales')
+        columns=[Fact.id,Fact.payload_hash,Fact.revision,Fact.category,Fact.amount]+([Fact.raw] if raw_needed else [])
+        for fact in db.execute(select(*columns).where(Fact.tenant_id==user['tenant_id'],Fact.account_id==account.id,Fact.kind==kind,Fact.day>=since,Fact.day<=until)):
             fact_basis.append((fact.id,fact.payload_hash,fact.revision))
             if account.provider=='ym' or kind=='sales':
                 if fact.category not in ('sale','return'):continue
@@ -39,6 +44,13 @@ def automatic(db,user,since,until,settings):
         known=bool(account_count) or provider['complete']
         href=f'/finance/wb/operations?from={since}&to={until}&account_id={account.id}' if account.provider=='wb' else f'/finance?from={since}&to={until}' if account.provider=='ym' else f'/finance/ozon-fees?from={since}&to={until}'
         revenue_parts.append({'label':provider['name']+' · '+account.label,'sales':money(account_gross) if known else None,'returns':money(account_returns) if known else None,'note':provider['source'],'href':href})
+        channel_accounts.append({'id':account.id,'label':provider['name']+' · '+account.label,'provider':account.provider,'complete':bool(provider['complete'])})
+        lines={line['key']:Decimal(line['amount']) for line in provider['lines']}
+        channel_values['sales'][account.id]=money(account_gross) if known else None
+        channel_values['returns'][account.id]=money(account_returns) if known else None
+        channel_values['marketplace_costs'][account.id]=money(-sum((v for k,v in lines.items() if k not in ('ads','compensation')),ZERO))
+        channel_values['compensation'][account.id]=money(lines.get('compensation',ZERO))
+        channel_values['advertising'][account.id]=money(-lines.get('ads',ZERO))
     # Two representations of the same loaded revenue must reconcile exactly.
     reconciled=gross-returns==Decimal(finance['total']['revenue'])
     revenue_complete=bool(by_account) and all(p['complete'] and not (a.provider=='wb' and p['estimate']) for a,p in by_account) and reconciled
@@ -101,7 +113,7 @@ def automatic(db,user,since,until,settings):
     # Fingerprints use source composition, never the reader's permissions or today's date.
     # Only opaque hashes leave this adapter, including for private payroll rows.
     def fingerprint(value):return sha256(json.dumps(value,sort_keys=True,default=str,separators=(',',':')).encode()).hexdigest()
-    marketplace_basis=sorted((r.id,r.payload_hash,r.revision) for r in db.scalars(select(Fact).where(Fact.tenant_id==user['tenant_id'],Fact.account_id.in_(list(accounts)),Fact.kind.in_(['sales','finance']),Fact.day>=since,Fact.day<=until)))
+    marketplace_basis=sorted(tuple(r) for r in db.execute(select(Fact.id,Fact.payload_hash,Fact.revision).where(Fact.tenant_id==user['tenant_id'],Fact.account_id.in_(list(accounts)),Fact.kind.in_(['sales','finance']),Fact.day>=since,Fact.day<=until)))
     for code,row in rows.items():
         basis={'amount':row['amount'],'complete':row['complete'],'source':row['source'],'calculation':row['calculation'],'issues':row['issues']}
         if code in ('sales','returns'):basis['facts']=sorted(fact_basis)
@@ -125,7 +137,8 @@ def automatic(db,user,since,until,settings):
     ])
     for item in quality:item['href']=period_href(item['href'])
     if not reconciled:quality.append({'key':'revenue_mismatch','label':'Сверка выручки','complete':False,'description':'Выручка не сошлась с существующим расчётом; нужна проверка источника','href':'/finance'})
-    return {'rows':rows,'quality':quality,'providers':finance['providers'],'payroll_access':payroll,'bank_tax_payments':categories.get('tax'),
+    if ads_source=='bank':channel_values.pop('advertising')
+    return {'rows':rows,'quality':quality,'channels':{'accounts':channel_accounts,'values':channel_values},'providers':finance['providers'],'payroll_access':payroll,'bank_tax_payments':categories.get('tax'),
             'revenue_reconciled':reconciled,'account_count':len(accounts),'cost_missing_count':finance['total']['cost_missing_count']}
 
 

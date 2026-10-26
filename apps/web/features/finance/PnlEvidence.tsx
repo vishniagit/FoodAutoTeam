@@ -15,7 +15,8 @@ export function pnlHref(href:string,data:PnlReport,code?:string){
 export function pnlState(row:PnlRow){return row.status??(row.complete?/^-?0(?:\.0+)?$/.test(row.amount??'')?'confirmed_zero':'complete':row.amount===null?'missing':'partial')}
 export function PnlState({row}:{row:PnlRow}){
  const state=pnlState(row),label=row.manual.mode!=='auto'&&!row.manual.verified?'Не проверено':{missing:'Нет данных',partial:'Частичные данные',complete:'Подтверждено',confirmed_zero:'Ноль подтверждён'}[state];
- return <Badge tone={state==='missing'?'danger':state==='partial'?'warning':'success'}>{label}</Badge>;
+ // A quiet dot and label: status supports the figures instead of competing with them.
+ return <span className={styles.state} data-tone={row.manual.mode!=='auto'&&!row.manual.verified?'info':state==='missing'?'danger':state==='partial'?'warning':'success'}>{label}</span>;
 }
 export function PnlIssues({issues,data,code}:{issues?:PnlIssue[];data:PnlReport;code?:string}){
  return issues?.length?<ul className={styles.issues}>{issues.map(issue=><li key={issue.code}>{issue.title} <Link className="fat-link" href={pnlHref(issue.href,data,code)}>Проверить</Link></li>)}</ul>:null;

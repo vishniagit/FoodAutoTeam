@@ -59,7 +59,9 @@ def upload(object_type: str, object_id: str, body: Upload, response: Response, u
     if duplicate:
         response.status_code = 200
         return {'attachment': presentation(duplicate), 'parent_version': row.version, 'parent_status':getattr(row,'status',None), 'duplicate': True}
-    claim(db, row, body.object_version)
+    # P&L documents are append-only evidence: they do not change the month's
+    # figures, so an open editor keeps its version and unsaved draft.
+    if object_type != 'pnl_month': claim(db, row, body.object_version)
     if object_type == 'content_card':
         row.status, row.approved_by = 'draft', None
         from ..services.operations import resolve_task

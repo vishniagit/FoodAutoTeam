@@ -8,7 +8,7 @@ import re
 from fastapi import HTTPException
 from sqlalchemy import select,func
 from ..models import now
-from ..pnl_models import PnlMonth as Month,PnlManualLine as Line,PnlRevision as Revision
+from ..pnl_models import PnlMonth as Month,PnlManualLine as Line,PnlRevision as Revision,PnlBudgetLine as Budget
 from ..pnl_schemas import PnlSettings
 from ..security import permissions
 from .audit import log
@@ -60,6 +60,7 @@ def report(db,user,month,*,live=False):
         result=dict(book.closed_snapshot)
         result.setdefault('layout',pnl_articles.layout(result['rows'],STAGES))
         from .cash_ledger import can_payroll
+        overlay(db,user['tenant_id'],book,result)
         result.update(version=book.version,status='closed',can_write='finance.write' in permissions(user),payroll_access=can_payroll(db,user),
                       history_count=db.scalar(select(func.count()).select_from(Revision).where(Revision.tenant_id==user['tenant_id'],Revision.month_id==book.id)))
         return result
@@ -80,7 +81,7 @@ def report(db,user,month,*,live=False):
         if mode!='auto' and not line.verified:issues.append({'code':'manual_verification','title':'Ручная сумма внесена, но не подтверждена по указанному основанию','href':'/finance/pnl/manual'})
         if not complete:blockers.append({'key':code,'title':label+': '+(issues[0]['title'] if issues else 'подтвердите данные или заполните итог вручную'),'href':'/finance/pnl/manual?month='+month+'#pnl-field-'+code})
         status='confirmed_zero' if complete and value==0 else 'complete' if complete else 'partial' if value is not None else 'missing'
-        rows.append({'code':code,'label':label,'group':group,'sign':sign,'auto':source,'amount':money(value),'complete':complete,'status':status,'issues':issues,
+        rows.append({'code':code,'label':label,'group':group,'sign':sign,'auto':source,'amount':money(value),'complete':complete,'status':status,'issues':issues,'allocation':line.allocation if line else None,
                      'manual':{'mode':mode,'amount':money(input_amount),'source_note':line.source_note if line else '', 'verified':line.verified if line else False}})
     for row in rows:
         # Stable parent basis includes the base decision, without actor-specific details.
@@ -103,11 +104,108 @@ def report(db,user,month,*,live=False):
     if settings.delivery_treatment=='unconfirmed':blockers.append({'key':'delivery_policy','title':'Выберите учёт доставки до МП и фулфилмента: себестоимость или расходы месяца'})
     if settings.self_buyouts=='unconfirmed':blockers.append({'key':'self_buyouts','title':'Подтвердите учёт самовыкупов: как в источниках или ручная корректировка'})
     if not auto['revenue_reconciled']:blockers.append({'key':'reconciliation','title':'Не сошлась контрольная сумма выручки из источников'})
-    return {'month':month,'since':str(start),'until':str(end),'as_of':str(today()),'version':book.version if book else 0,'status':book.status if book else 'draft',
+    result={'id':book.id if book else None,'month':month,'since':str(start),'until':str(end),'as_of':str(today()),'version':book.version if book else 0,'status':book.status if book else 'draft',
             'settings':settings.model_dump(mode='json'),'source_hash':source_hash,'layout':pnl_articles.layout(rows,STAGES),'rows':rows,'totals':totals,'quality':auto['quality'],
             'bank_tax_payments':auto['bank_tax_payments'],'payroll_access':auto['payroll_access'],'cost_method':'Существующие версии себестоимости на дату операции',
             'blockers':blockers,'can_close':not blockers,'can_write':'finance.write' in permissions(user),
-            'history_count':db.scalar(select(func.count()).select_from(Revision).where(Revision.tenant_id==user['tenant_id'],Revision.month_id==book.id)) if book else 0}
+            'history_count':db.scalar(select(func.count()).select_from(Revision).where(Revision.tenant_id==user['tenant_id'],Revision.month_id==book.id)) if book else 0,
+            'channels':channels(rows,auto['channels'])}
+    overlay(db,user['tenant_id'],book,result)
+    return result
+
+
+def channels(rows,base):
+    """Marketplace split of P&L rows: source values, manual splits and the unallocated rest."""
+    accounts=base['accounts'];result=[];by_account={a['id']:Decimal(0) for a in accounts}
+    for row in rows:
+        if row.get('parent_code'):continue
+        auto=base['values'].get(row['code']);manual=row['manual'];split=row.get('allocation')
+        if auto is None and not split:continue
+        if manual['mode']=='replace':values=dict(split or {})
+        else:
+            values=dict(auto or {})
+            if manual['mode']=='add':
+                for key,value in (split or {}).items():values[key]=money(Decimal(values.get(key) or 0)+Decimal(value))
+        known=sum((Decimal(v) for v in values.values() if v is not None),Decimal(0))
+        rest=Decimal(row['amount'])-known if row['amount'] is not None else None
+        for key,value in values.items():
+            if key in by_account and value is not None:by_account[key]+=Decimal(value)*row['sign']
+        result.append({'code':row['code'],'label':row['label'],'sign':row['sign'],'values':{a['id']:values.get(a['id']) for a in accounts},
+                       'unallocated':money(rest),'amount':row['amount'],'complete':row['complete']})
+    codes={r['code'] for r in result}
+    return {'accounts':accounts,'rows':result,'result':{key:money(value) for key,value in by_account.items()},
+            'missing':[label for code,label,_,_ in DEFINITIONS if code in ('cogs','company_opex') and code not in codes],
+            'note':'Результат по площадке — сумма распределённых строк. Нераспределённые суммы и строки без разбивки в него не входят.'}
+
+
+def overlay(db,tenant,book,result):
+    """Plan and documents are read live: they never change the frozen fact figures."""
+    plan={r.code:r.amount for r in db.scalars(select(Budget).where(Budget.tenant_id==tenant,Budget.month_id==book.id))} if book else {}
+    result['budget']={'version':book.budget_version if book else 0,'lines':{code:money(value) for code,value in plan.items()}}
+    for row in result['rows']:row['plan']=money(plan[row['code']]) if row['code'] in plan else None
+    for total in result['totals']:
+        selected=[r for r in result['rows'] if r['code'] in (total.get('row_codes') or []) and r['code'] in plan]
+        total['plan']=money(sum((plan[r['code']]*r['sign'] for r in selected),Decimal(0))) if selected else None
+    from ..attachment_models import Attachment
+    from sqlalchemy.orm import defer
+    files=db.scalars(select(Attachment).options(defer(Attachment.data)).where(Attachment.tenant_id==tenant,Attachment.object_type=='pnl_month',
+        Attachment.object_id==book.id).order_by(Attachment.created_at)).all() if book else []
+    result['attachments']=[{'id':a.id,'file_name':a.file_name,'size':a.size,'code':a.note.removeprefix('line:'),'created_at':str(a.created_at)} for a in files]
+
+
+def months_between(since,until):
+    first,_=month_dates(since);last,_=month_dates(until)
+    if last<first:raise HTTPException(422,'Конец периода раньше начала')
+    result=[];cursor=first
+    while cursor<=last:
+        result.append(cursor.strftime('%Y-%m'));cursor=date(cursor.year+cursor.month//12,cursor.month%12+1,1)
+        if len(result)>12:raise HTTPException(422,'Выберите не больше 12 месяцев')
+    return result
+
+
+def period(db,user,since,until):
+    """Several months side by side; closed months come from their frozen snapshots."""
+    items=[];labels={}
+    for month in months_between(since,until):
+        data=report(db,user,month)
+        for row in data['rows']:
+            if not row.get('parent_code') or row.get('contributing'):labels.setdefault(row['code'],{'code':row['code'],'label':row['label'],'sign':row['sign'],'group':row['group']})
+        items.append({'month':month,'status':data['status'],'can_close':data['can_close'],
+                      'rows':{r['code']:{'amount':r['amount'],'complete':r['complete'],'plan':r.get('plan')} for r in data['rows']},
+                      'totals':{t['key']:{'amount':t['amount'],'draft_amount':t['draft_amount'],'complete':t['complete'],'known_count':t.get('known_count'),'plan':t.get('plan')} for t in data['totals']}})
+    def known(value):
+        if not value:return None
+        if value['amount'] is not None:return Decimal(value['amount'])
+        return Decimal(value['draft_amount']) if value.get('draft_amount') is not None and value.get('known_count') else None
+    def summed(values):
+        amounts=[x for x in map(known,values) if x is not None];complete=bool(values) and all(v and v['complete'] for v in values)
+        return {'amount':money(sum(amounts,Decimal(0))) if complete else None,'draft_amount':money(sum(amounts,Decimal(0))) if amounts else None,
+                'complete':complete,'known_count':len(amounts)}
+    total={'rows':{code:summed([m['rows'].get(code) for m in items]) for code in labels},
+           'totals':{key:summed([m['totals'].get(key) for m in items]) for key,_,_ in STAGES}}
+    return {'since':items[0]['month'],'until':items[-1]['month'],'months':items,'rows':list(labels.values()),
+            'stages':[{'key':key,'label':label} for key,label,_ in STAGES],'total':total}
+
+
+def save_budget(db,user,month,body):
+    first,_=month_dates(month);book=owned(db,user['tenant_id'],first,lock=True)
+    if body.budget_version!=(book.budget_version if book else 0):raise HTTPException(409,'План изменился. Обновите данные')
+    unknown=[r.code for r in body.lines if r.code not in LABELS]
+    if unknown:raise HTTPException(422,'Неизвестная статья плана')
+    if not book:
+        book=Month(tenant_id=user['tenant_id'],month=first);db.add(book);db.flush()
+    old={r.code:r for r in db.scalars(select(Budget).where(Budget.tenant_id==user['tenant_id'],Budget.month_id==book.id))}
+    before={code:money(r.amount) for code,r in old.items()}
+    wanted={r.code:r.amount for r in body.lines}
+    for code,row in old.items():
+        if code not in wanted:db.delete(row)
+    for code,amount in wanted.items():
+        if code in old:old[code].amount=amount
+        else:db.add(Budget(tenant_id=user['tenant_id'],month_id=book.id,code=code,amount=amount,created_by=user['id']))
+    book.budget_version=(book.budget_version or 0)+1
+    db.flush()
+    log(db,user,'pnl.budget_saved',{'month':month,'budget_version':book.budget_version,'before':before,'after':{k:money(v) for k,v in wanted.items()}})
+    return report(db,user,month)
 
 
 def save(db,user,month,body):
@@ -119,6 +217,9 @@ def save(db,user,month,body):
     mirrors={'custom:'+r.article_id for r in pnl_articles.bindings(db,user['tenant_id'],book) if r.active} if body.custom_articles is None else set()
     unknown=[r.code for r in body.lines if r.code not in LABELS and r.code not in mirrors]
     if unknown:raise HTTPException(422,'Неизвестная статья P&L')
+    from .money_v2 import accounts_of
+    accounts=set(accounts_of(db,user['tenant_id']))
+    if any(set(r.allocation or {})-accounts for r in body.lines):raise HTTPException(422,'Площадка распределения не найдена')
     if book:claim(db,book,body.version)
     else:
         book=Month(tenant_id=user['tenant_id'],month=first);db.add(book);db.flush()
@@ -127,9 +228,10 @@ def save(db,user,month,body):
     for item in body.lines:
         if item.code in mirrors:continue  # Older editors echo new rows; composition was not requested.
         row=lines.get(item.code)
+        values=item.model_dump(exclude={'code'});values['allocation']={k:money(v) for k,v in item.allocation.items()} if item.allocation else None
         if row:
-            for key,value in item.model_dump(exclude={'code'}).items():setattr(row,key,value)
-        else:db.add(Line(tenant_id=user['tenant_id'],month_id=book.id,created_by=user['id'],**item.model_dump()))
+            for key,value in values.items():setattr(row,key,value)
+        else:db.add(Line(tenant_id=user['tenant_id'],month_id=book.id,created_by=user['id'],code=item.code,**values))
     db.flush()
     updated=report(db,user,month)
     pnl_articles.apply(db,user,book,body.custom_articles,{r['code']:r for r in updated['rows'] if not r.get('parent_code')})

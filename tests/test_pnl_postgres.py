@@ -64,3 +64,28 @@ def test_native_custom_catalog_and_month_races_are_atomic(postgres):
         assert next(t for t in current['totals'] if t['key']=='net_profit')['amount'] in ('79.99','69.98')
         frozen=pnl.transition(db,user,month,PnlTransition(version=current['version'],source_hash=current['source_hash'],reason='Close custom'),'close');db.commit()
         assert any(r.get('custom') for r in frozen['rows'])
+
+
+def test_native_plan_race_split_and_period(postgres):
+    from decimal import Decimal
+    from sqlalchemy.exc import IntegrityError
+    from apps.api.pnl_models import PnlBudgetLine
+    from apps.api.pnl_schemas import PnlBudgetSave
+    user={'id':'test','tenant_id':'native','roles':['head']};month='2020-09'
+    with Session(postgres) as db:
+        pnl.save(db,user,month,body(pnl.report(db,user,month),'100.00'));db.commit()
+    def plan(amount):
+        with Session(postgres) as db:
+            try:result=pnl.save_budget(db,user,month,PnlBudgetSave(budget_version=0,lines=[{'code':'sales','amount':amount}]));db.commit();return result
+            except (HTTPException,IntegrityError) as error:
+                db.rollback();assert getattr(error,'status_code',409)==409;return None
+    with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(plan,['150.00','250.00']))
+    assert sum(result is not None for result in results)==1
+    with Session(postgres) as db:
+        assert db.scalar(select(func.count()).select_from(PnlBudgetLine))==1
+        current=pnl.report(db,user,month)
+        assert current['budget']['version']==1 and next(t for t in current['totals'] if t['key']=='net_revenue')['plan'] in ('150.00','250.00')
+        period=pnl.period(db,user,'2020-08','2020-09')
+        assert [m['month'] for m in period['months']]==['2020-08','2020-09'] and period['total']['rows']['sales']['draft_amount']=='100.00'
+        # Without marketplace accounts nothing can be split; the line stays unallocated.
+        assert current['channels']['accounts']==[] and Decimal(next(r for r in current['rows'] if r['code']=='sales')['amount'])==Decimal('100.00')

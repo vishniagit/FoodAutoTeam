@@ -51,7 +51,7 @@ describe('monthly P&L workbench',()=>{
  });
  it('requires an explicit action to set an unknown cost to a verified zero',async()=>{
   mount('manual');await screen.findByRole('heading',{name:'Отчёт за месяц'});
-  expect(screen.queryByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц')).toBeNull();
+  expect((screen.getByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц') as HTMLInputElement).value).toBe('');
   fireEvent.click(screen.getByRole('button',{name:'Основание: Себестоимость проданного товара'}));
   fireEvent.click(screen.getByRole('button',{name:'Подтвердить ноль: Себестоимость продаж'}));
   expect((screen.getByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц') as HTMLInputElement).value).toBe('0.00');
@@ -67,7 +67,8 @@ describe('monthly P&L workbench',()=>{
   const dialog=await screen.findByRole('dialog',{name:'Выкладка: gross_profit'});
   expect(within(dialog).getByText('Выручка от продаж')).toBeTruthy();expect(within(dialog).getByText('Себестоимость проданного товара')).toBeTruthy();
   expect(within(dialog).getByText(/Недостающие строки не считаются нулями/)).toBeTruthy();
-  expect(vi.mocked(api).mock.calls.filter(call=>!call[1]||call[1]==='GET')).toHaveLength(1);
+  // The previous month is read once for the KPI comparison; the selected month is not recalculated.
+  expect(vi.mocked(api).mock.calls.filter(call=>(!call[1]||call[1]==='GET')&&call[0]==='/pnl/2026-09')).toHaveLength(1);
  });
  it('keeps manual evidence and source gaps readable without duplicating issues',async()=>{
   const value=data(),row=value.rows[1];row.manual={mode:'replace',amount:'245.67',source_note:'УПД 123 за сентябрь',verified:true};row.amount='245.67';row.complete=true;row.issues=[];
@@ -101,7 +102,7 @@ describe('monthly P&L workbench',()=>{
  it('starts an entirely empty month with one empty state and no write',async()=>{
   const value=data();value.rows=value.rows.map(row=>({...row,amount:null,complete:false,auto:{...row.auto,amount:null,complete:false}}));mount('report',value);
   await screen.findByText('Данных за месяц пока нет');expect(screen.queryByRole('region',{name:'Ключевые показатели'})).toBeNull();
-  fireEvent.click(screen.getByRole('button',{name:'Заполнить вручную'}));await screen.findByRole('heading',{name:'Отчёт за месяц'});expect(vi.mocked(api).mock.calls).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button',{name:'Заполнить вручную'}));await screen.findByRole('heading',{name:'Отчёт за месяц'});expect(vi.mocked(api).mock.calls.filter(call=>call[0]!=='/pnl/2026-08')).toHaveLength(1);
  });
  it('retains inline drafts when a background source refresh fails',async()=>{
   mount('manual');await screen.findByRole('heading',{name:'Отчёт за месяц'});

@@ -15,3 +15,37 @@
 @media(max-width:800px){.readingTable{min-width:0;table-layout:fixed}.readingTable :global(.fat-badge){white-space:normal;text-align:left}.readingTable :is(th,td){overflow-wrap:break-word;hyphens:auto}.readingTable thead th:last-child{width:33%}.readingTable .colAuto,.readingTable .colManual{display:none}.readingTable th:first-child{width:34%;min-width:0;max-width:none}.readingTable :is(th,td):not(:first-child){min-width:0}.editingTable .colAuto{display:none}.editingTable{min-width:480px}.workspace .editingTable .manualCell{min-width:140px}.editingTable th:first-child{width:128px;min-width:128px}}
 :global(html):has(.saveBar){--fab-lift:88px}
 @media(max-width:800px){:global(html):has(.saveBar){--fab-lift:132px}}
+.toolRow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);padding:0 var(--ui-panel-padding) var(--space-3)}.toolGroup{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}.toolGroup small{color:var(--ds-muted);font-size:var(--font-12);max-width:420px}
+.fieldPair{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--space-3)}
+.allocation{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:var(--space-2);margin:0;padding:var(--space-2) 0 0;border:0;border-top:1px dashed var(--ds-border)}.allocation legend{padding:0}.allocation label:not(.check){display:grid;gap:var(--space-1);font-size:var(--font-12)}.allocation input:not([type=checkbox]){width:100%;text-align:right;font-variant-numeric:tabular-nums}.allocation small{grid-column:1/-1;color:var(--ds-muted);font-size:var(--font-12)}
+.documents{grid-column:1/-1;display:grid;gap:var(--space-1);font-size:var(--font-12)}.documents ul{margin:0;padding-left:var(--space-4)}.documents small{color:var(--ds-muted)}.upload{display:inline-flex;align-items:center;gap:var(--space-2);color:var(--ds-brand);cursor:pointer;text-decoration:underline;text-underline-offset:3px;width:max-content;min-height:32px}.upload input{position:absolute;width:1px;height:1px;opacity:0}.upload:focus-within{outline:2px solid var(--ds-brand);outline-offset:2px}
+.channelTable,.periodTable{width:100%;min-width:640px;border-collapse:separate;border-spacing:0}.channelTable :is(th,td),.periodTable :is(th,td){border-bottom:1px solid var(--ds-border)}.channelTable th:first-child,.periodTable th:first-child{position:sticky;left:0;z-index:1;background:var(--ds-surface);min-width:200px;white-space:normal;box-shadow:1px 0 var(--ds-border)}.channelTable thead th,.periodTable thead th{background:var(--ds-surface-soft)}.channelTable small,.periodTable small,.planTable small{display:block;font-size:var(--font-12);color:var(--ds-muted);font-weight:400}.channelTable .number,.periodTable .number,.planTable .number{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.periodTable .subtotal>:is(td,th),.periodTable .finalTotal>:is(td,th),.channelTable .subtotal>:is(td,th),.planTable .subtotal>:is(td,th){background:var(--ds-surface-soft);font-weight:600}.periodTable .finalTotal>:is(td,th){background:var(--ds-brand-soft)}
+.planTable{width:100%;min-width:560px}.planTable th:first-child{white-space:normal;min-width:200px}.planTable input{width:100%;text-align:right;font-variant-numeric:tabular-nums}.planTable :is(th,td){border-bottom:1px solid var(--ds-border)}
+.table .colShare{min-width:90px}
+@media(max-width:800px){.readingTable .colShare,.readingTable .colPlan{display:none}.toolRow>*{flex:1 1 auto}}
+/* The shell's `.fat label` grid (0,2,1) stacked every checkbox above its text. */
+label.check.check.check{display:flex;flex-direction:row;align-items:center}
+.table .hiddenColumn{display:none}
+@media(max-width:800px){.channelTable th:first-child,.periodTable th:first-child,.planTable th:first-child{min-width:128px;max-width:150px}.planTable{min-width:0}}
+
+/* Visual hierarchy: neutral figures, quiet statuses, emphasised results. */
+.workspace .valueButton,.evidence .valueButton{color:inherit;text-decoration:underline dotted transparent;text-underline-offset:4px;transition:text-decoration-color .15s}
+.workspace .valueButton:hover,.workspace .valueButton:focus-visible{color:var(--ds-brand);text-decoration-color:currentColor}
+.none{color:var(--ds-muted);opacity:.7}
+.state{display:inline-flex;align-items:center;gap:6px;font-size:var(--font-12);font-weight:500;color:var(--ds-text);white-space:nowrap}
+.state::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:var(--ds-success)}
+.state[data-tone=warning]::before{background:var(--ds-warning)}.state[data-tone=danger]::before{background:var(--ds-danger)}.state[data-tone=info]::before{background:var(--ds-brand)}
+.state[data-tone=danger],.state[data-tone=warning]{color:var(--ds-muted)}
+.good{color:var(--ds-success)!important}.bad{color:var(--ds-danger)!important}
+.table thead th,.sourcesTable thead th,.channelTable thead th,.periodTable thead th,.planTable thead th{font-size:var(--font-12);font-weight:600;color:var(--ds-muted);letter-spacing:.01em}
+.table .article>th,.table .article>td{padding-block:10px}
+.table .subtotal>:is(th,td),.periodTable .subtotal>:is(th,td){font-size:var(--font-14);color:var(--ds-text);border-top:1px solid color-mix(in srgb,var(--ds-text) 18%,transparent)}
+.table [data-pnl-total=gross_profit]>:is(th,td),.table [data-pnl-total=contribution]>:is(th,td),.table [data-pnl-total=ebitda]>:is(th,td){border-top-width:2px}
+.table .finalTotal>:is(th,td),.periodTable .finalTotal>:is(th,td){font-size:var(--font-16);font-weight:700;color:var(--ds-text);border-top:2px solid var(--ds-text);border-bottom:3px double color-mix(in srgb,var(--ds-text) 40%,transparent)}
+.table .subtotal .draft,.table .finalTotal .draft{color:inherit;opacity:.75}
+.table small,.periodTable small{line-height:1.35}
+.table .stateCell .rowActions{margin-top:2px}
+.workspace .table .subtotal>th,.workspace .periodTable .subtotal>th{font-size:var(--font-14);font-weight:600;color:var(--ds-text)}
+.workspace .table .finalTotal>th,.workspace .periodTable .finalTotal>th{font-size:var(--font-16);font-weight:700;color:var(--ds-text)}
+@media(max-width:800px){.readingTable .state{white-space:normal;align-items:flex-start}.readingTable .state::before{margin-top:5px}.workspace .readingTable .subtotal>:is(th,td){font-size:var(--font-12)}.workspace .readingTable .finalTotal>:is(th,td){font-size:var(--font-14)}}
