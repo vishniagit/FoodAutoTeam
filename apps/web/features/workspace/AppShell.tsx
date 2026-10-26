@@ -16,6 +16,7 @@ import {sections,routes,routeFor,allowed,workspaceSections} from '../../lib/nav'
 import {workspaceRoot} from '../../lib/navigation/registry';
 import {Button,Dialog,ErrorState,EmptyState,Skeleton,useDisplayPreferences} from '../../ui';
 import {QuickTaskCreate} from '../tasks/QuickTaskCreate';
+import {AssistantButton} from './Assistant';
 import {WorkspaceTabs} from './WorkspaceTabs';
 import {ToolDirectory} from './ToolDirectory';
 import styles from './AppShell.module.css';
@@ -62,7 +63,7 @@ function WorkspaceShell({user,logout,children}:{user:User;logout:()=>Promise<voi
   </aside>
   <div className="fat-main"><header className="fat-topbar"><Link href="/" className={styles.mobileBrand} aria-label="FoodAutoTeam — главная"><Sprout size={24} aria-hidden="true"/></Link>{currentSpace!=='home'&&<span className={styles.section}>{sectionLabel}</span>}
    <button type="button" className={styles.search} aria-label="Поиск Ctrl K" aria-keyshortcuts="Control+k Meta+k" onClick={()=>setSearch(true)}><Search size={18} aria-hidden="true"/><span>Найти товар, задачу, раздел…</span><kbd>Ctrl K</kbd></button>
-   <nav aria-label="Действия">{user.permissions.includes('tasks.write')&&<Button className={styles.create} aria-label="Создать" title="Создать задачу" onClick={()=>setQuick(true)}><Plus size={17} aria-hidden="true"/><span>Создать</span></Button>}{user.permissions.includes('notifications.read')&&<Button variant="secondary" aria-label="Уведомления" onClick={()=>setNotifications(true)}><Bell size={18} aria-hidden="true"/></Button>}<span className="fat-profile" title={user.roles.map(r=>user.role_names[r]).join(', ')}>{user.role_names[user.roles[0]]}</span></nav>
+   <nav aria-label="Действия">{user.roles.includes('admin')&&<AssistantButton path={pageHref}/>}{user.permissions.includes('tasks.write')&&<Button className={styles.create} aria-label="Создать" title="Создать задачу" onClick={()=>setQuick(true)}><Plus size={17} aria-hidden="true"/><span>Создать</span></Button>}{user.permissions.includes('notifications.read')&&<Button variant="secondary" aria-label="Уведомления" onClick={()=>setNotifications(true)}><Bell size={18} aria-hidden="true"/></Button>}<span className="fat-profile" title={user.roles.map(r=>user.role_names[r]).join(', ')}>{user.role_names[user.roles[0]]}</span></nav>
   </header><main id="fat-main" className="fat-content" tabIndex={-1}>
    {permitted&&<PageTools path={pageHref} permissions={user.permissions}/>}
    {permitted?<WorkspaceNavigationProvider pageHelp={pageHelp(pageHref)} pageTitle={tool||routes.some(item=>item.href===path)?getPageGuide(pageHref).title:undefined} pageActions={<PageOptions path={pageHref} compact={view.values.compact} onCompact={value=>view.setOption('compact',value)}/>} pageMenu={extras=><PageOptions path={pageHref} compact={view.values.compact} onCompact={value=>view.setOption('compact',value)}>{extras}</PageOptions>} pageTabs={<WorkspaceTabs permissions={user.permissions} roles={user.roles}/>} >{children}</WorkspaceNavigationProvider>:<ErrorState error={Object.assign(new Error('Для этого раздела нужны дополнительные права'),{status:403})}/>}
