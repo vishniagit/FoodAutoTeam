@@ -9,7 +9,7 @@ const location=vi.hoisted(()=>({query:'provider=ym&from=2026-10-01&to=2026-10-24
 let data:unknown;
 vi.mock('next/navigation',()=>({usePathname:()=>'/supply/stock',useSearchParams:()=>new URLSearchParams(location.query),useRouter:()=>({push:vi.fn(),replace:vi.fn()})}));
 vi.mock('../features/workspace/AppShell',()=>({useSession:()=>({id:'actor',tenant_id:'tenant',roles:['head'],permissions:['catalog.read','integrations.read','marketplace_reports.read','finance.read'],role_names:{head:'Руководитель'},demo:false})}));
-vi.mock('@tanstack/react-query',()=>({useQuery:()=>({data,isPending:false,error:null,refetch:vi.fn()})}));
+vi.mock('@tanstack/react-query',()=>({useQuery:()=>({data,isPending:false,error:null,refetch:vi.fn()}),useQueryClient:()=>({invalidateQueries:vi.fn()}),useMutation:()=>({mutate:vi.fn(),isPending:false,error:null})}));
 
 beforeEach(()=>{location.query='provider=ym&from=2026-10-01&to=2026-10-24';data={sources:[],missing:[],clusters:[],products:[],unknown_products:0}});
 
