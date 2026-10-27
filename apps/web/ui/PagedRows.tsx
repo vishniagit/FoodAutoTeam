@@ -10,7 +10,8 @@ export function PagedRows<T>({items,scope,render,desktop}:{items:readonly T[];sc
 }
 
 /** A card grid paged the same way, with the control under the grid. */
-export function PagedGrid<T>({items,scope,render,desktop=30,className}:{items:readonly T[];scope:string;render:(item:T,index:number)=>ReactNode;desktop?:number;className?:string}){
+export function PagedGrid<T>({items,scope,render,desktop=30,className,as='div'}:{items:readonly T[];scope:string;render:(item:T,index:number)=>ReactNode;desktop?:number;className?:string;as?:'div'|'ul'}){
  const page=useMobileRows(items,scope+'|'+items.length,desktop);
- return <><div className={className}>{page.rows.map(render)}</div><MobileListMore remaining={page.remaining} step={page.step} onMore={page.more}/></>;
+ const Container=as;
+ return <><Container className={className}>{page.rows.map(render)}</Container><MobileListMore remaining={page.remaining} step={page.step} onMore={page.more}/></>;
 }

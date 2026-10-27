@@ -948,3 +948,23 @@ def test_wb_promo_calendar_list_then_details_and_overview(client,monkeypatch):
     finish(capture(client,accounts['wb'],'promos'),[soon])
     assert [p['id'] for p in client.get('/v2/sales/promos').json()['items']]==['3']
     login(client,'logistician');assert client.get('/v2/sales/promos').status_code==403
+
+
+def test_job_queued_behind_a_rate_limited_one_shows_when_that_one_retries(client,monkeypatch):
+    from uuid import uuid4
+    from sqlalchemy.orm import make_transient
+    accounts=setup(client,monkeypatch)
+    blocking=capture(client,accounts['wb'],'finance',DAY,DAY+timedelta(days=6))
+    retry_at=now()+timedelta(hours=3)
+    with Session(app.state.engine) as db:
+        first=db.get(Job,blocking);first.status,first.next_attempt_at,first.error='retry',retry_at,'Площадка ограничила запросы. Повторите через 719 мин.'
+        db.get(Stream,first.stream_id).enabled=True;db.commit()
+        # A later history chunk of the same stream, due two hours ago but waiting its turn.
+        second=db.get(Job,blocking);db.expunge(second);make_transient(second)
+        second.id,second.status,second.error=str(uuid4()),'scheduled',None
+        second.next_attempt_at,second.created_at=now()-timedelta(hours=2),now()+timedelta(seconds=1)
+        db.add(second);db.commit()
+    login(client)
+    item=next(i for i in client.get('/v2/integrations/status').json()['items'] if (i['provider'],i['kind'])==('wb','finance'))
+    assert item['status']=='waiting' and item['next_step'].startswith('В очереди за предыдущей загрузкой')
+    assert item['next_attempt_at'][:16]==retry_at.isoformat()[:16]

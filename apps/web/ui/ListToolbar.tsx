@@ -1,4 +1,5 @@
 'use client';
+import {Select} from './FormControls';
 import {useRef,type ReactNode} from 'react';
 import {Button} from './index';
 import {SearchInput} from './SearchInput';
@@ -14,7 +15,7 @@ export function ListToolbar({label,placeholder,search,onSearch,view,onView,views
  const clear=()=>{reset();container.current?.querySelector('input')?.focus()};
  return <><div className={styles.toolbar} ref={container} data-ui="filters">
   <SearchInput type="search" label={label} placeholder={placeholder} value={search} onValueChange={onSearch} maxLength={160}/>
-  <label>{viewLabel}<select value={view} onChange={e=>onView(e.target.value)}>{views.map(([key,title,count])=><option key={key} value={key}>{title} · {count}</option>)}</select></label>
+  <Select label={viewLabel} value={view} onChange={e=>onView(e.target.value)}>{views.map(([key,title,count])=><option key={key} value={key}>{title} · {count}</option>)}</Select>
   {children}{(!!search||view!==initialView||extraActive)&&<Button type="button" variant="secondary" onClick={clear}>Сбросить фильтры</Button>}
  </div><ListCount shown={shown} total={total}/></>;
 }

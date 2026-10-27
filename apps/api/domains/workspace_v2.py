@@ -508,7 +508,9 @@ def today_metrics(until:date|None=None,user=Depends(require('tasks.read')),db=De
     from ..services import today_metrics as metrics
     end=until or today()-timedelta(days=1)
     if end>=today() or end<date.min+timedelta(days=89):raise HTTPException(422,'Выберите завершённый день с доступным предыдущим периодом')
-    return metrics.report(db,user,end)
+    from ..services.report_cache import cached
+    # Two finance passes take ~2 s; the home page asks every 5 minutes.
+    return cached(db,user,'me-metrics',lambda:metrics.report(db,user,end),str(end))
 
 @router.get('/integrations/status')
 def integrations(user=Depends(require('integrations.read')),db=Depends(db_session)):

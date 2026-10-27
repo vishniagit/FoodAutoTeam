@@ -41,6 +41,13 @@ def source_status(db, tenant):
             continue
         job = latest.get(stream.id)
         retry = instant(job.next_attempt_at) if job and job.status in (*ACTIVE, 'scheduled') else None
+        queued_behind = False
+        if job and job.status == 'scheduled' and retry and retry <= at:
+            # A scheduled job whose time has passed waits for an earlier job of the stream
+            # (e.g. a rate-limited WB report): show when that one is retried instead.
+            ahead = [instant(value) for value in db.scalars(select(Job.next_attempt_at).where(Job.tenant_id == tenant, Job.stream_id == stream.id,
+                Job.status.in_((*ACTIVE, 'scheduled')), Job.next_attempt_at.is_not(None)))]
+            retry, queued_behind = min((value for value in ahead if value > at), default=None), True
         message=(job.error if job else stream.error) or ''
         quota=message.startswith('Площадка ограничила')
         waiting = bool(job and job.status == 'scheduled' or stream.enabled and retry and retry > at and (quota or not message))
@@ -51,6 +58,7 @@ def source_status(db, tenant):
             'has_error':bool(stream.error), 'status_detail':None if waiting else message or None, 'next_attempt_at':retry, 'error':job.error if job else stream.error,
             'owner_role':'admin', 'action_href':'/tools/marketplace-sources',
             'next_step':'Проверьте доступ ключа и возможности кабинета.' if denied else 'Включите поток после проверки доступа.' if not stream.enabled else
+                'В очереди за предыдущей загрузкой этого потока; начнётся после неё.' if queued_behind else
                 'Дождитесь запланированного времени; прогресс не сбрасывается.' if waiting else 'Откройте подробности загрузки.' if stream.error else None})
     return result
 
