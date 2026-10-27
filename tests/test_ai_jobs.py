@@ -101,3 +101,21 @@ def test_daily_limit(client, codex, monkeypatch):
     enable(client); login(client, 'product_manager'); monkeypatch.setenv('AI_JOBS_DAILY_LIMIT', '1')
     assert request(client, sku_id()).status_code == 202
     assert request(client, sku_id('ST-002'), 'draft-key-0004').status_code == 429
+
+
+def test_day_summary_is_personal_and_only_for_today(client, codex):
+    from apps.api.services.marketplace_reports import today
+    login(client, 'admin')
+    assert client.put('/v2/ai/tasks/day_summary', json={'enabled': True, 'version': 0}).status_code == 200
+    login(client, 'head')
+    ask = lambda subject, key: client.post('/v2/ai/jobs', json={'task_code': 'day_summary', 'subject_id': subject, 'idempotency_key': key})
+    assert ask('2020-01-01', 'summary-key-01').status_code == 422
+    codex['reply'] = {'headline': 'Вчера продажи шли как обычно', 'points': ['Ozon без изменений', 'Проверьте остатки'], 'first_step': 'Откройте сигналы продаж'}
+    job = ask(str(today()), 'summary-key-02').json(); drain()
+    done = client.get('/v2/ai/jobs/' + job['id']).json()
+    assert done['status'] == 'done' and done['result']['first_step'] == 'Откройте сигналы продаж'
+    assert 'Дата сводки' in codex['prompts'][-1]
+    login(client, 'finance')  # another person: neither the job nor «latest» leaks the head's summary
+    assert client.get('/v2/ai/jobs/' + job['id']).status_code == 404
+    assert client.get('/v2/ai/jobs/latest', params={'task_code': 'day_summary', 'subject_id': str(today())}).json()['job'] is None
+    assert ask(str(today()), 'summary-key-03').json()['id'] != job['id']

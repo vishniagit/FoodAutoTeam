@@ -6,7 +6,7 @@ import {api} from '../lib/api';
 vi.mock('../lib/api',()=>({api:vi.fn()}));
 const task=(extra={})=>({code:'content_draft',label:'Черновик карточки товара',enabled:true,can_request:true,version:1,...extra});
 const draft={title:'Гранола с клюквой без глютена, 300 г',description:'Первый абзац.\nВторой абзац.',highlights:['Без глютена','С клюквой','300 г'],missing:['Срок годности']};
-function mount(state:{task:ReturnType<typeof task>;job:unknown;configurable?:boolean}){
+function mount(state:{task:ReturnType<typeof task>;job:unknown;configurable?:boolean},taskCode='content_draft'){
  vi.mocked(api).mockImplementation(async(url,method)=>{
   if(url==='/v2/ai/status')return {provider_ready:true,configurable:state.configurable??false,daily_limit:200,used_today:0,tasks:[state.task]};
   if(url.startsWith('/v2/ai/jobs/latest'))return {job:state.job};
@@ -14,7 +14,7 @@ function mount(state:{task:ReturnType<typeof task>;job:unknown;configurable?:boo
   if(url.endsWith('/decision'))return {id:'j1',decision:'accepted'};
   return {};
  });
- render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})}><AiDraft taskCode="content_draft" subjectId="sku-1"/></QueryClientProvider>);
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})}><AiDraft taskCode={taskCode} subjectId="sku-1"/></QueryClientProvider>);
 }
 beforeEach(()=>{vi.mocked(api).mockReset();});
 describe('AI draft panel',()=>{
@@ -42,5 +42,12 @@ describe('AI draft panel',()=>{
  it('tells the admin where to switch the task on',async()=>{
   mount({task:task({enabled:false}),job:null,configurable:true});
   expect(await screen.findByText(/можно включить в настройках ИИ/)).toBeTruthy();
+ });
+
+ it('shows the day summary with its first step',async()=>{
+  mount({task:task({code:'day_summary',label:'Сводка дня'}),job:{id:'j3',status:'done',result:{headline:'Вчера Ozon ниже обычного',points:['Ozon: −4 %','WB: +1 %'],first_step:'Проверить цены на Ozon'},error:null,decision:null,finished_at:'2026-10-27T08:00:00Z'}},'day_summary');
+  expect(await screen.findByRole('heading',{name:'Вчера Ozon ниже обычного'})).toBeTruthy();
+  expect(screen.getByText('Проверить цены на Ozon')).toBeTruthy();
+  expect(screen.getByRole('button',{name:'Обновить сводку'})).toBeTruthy();
  });
 });

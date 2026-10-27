@@ -51,7 +51,9 @@ it('keeps source signals in a grouped action instead of repeating their full tit
 });
 it('does not load or link restricted financial and integration screens',async()=>{
  session.permissions=['tasks.read'];mount(day);await screen.findByText(personal.title);
- await waitFor(()=>expect(vi.mocked(api)).toHaveBeenCalledTimes(2));
+ // The AI status probe is open to every role; nothing financial or integration-related is loaded.
+ await waitFor(()=>expect(vi.mocked(api)).toHaveBeenCalledTimes(3));
+ expect(vi.mocked(api).mock.calls.map(([url])=>url).filter(url=>url!=='/v2/ai/status')).toHaveLength(2);
  expect(screen.queryByRole('link',{name:'Подробнее'})).toBeNull();
  expect(screen.queryByText('Маржа за 30 дней')).toBeNull();
 });

@@ -7,6 +7,7 @@ import {number} from '../../lib/format';
 import {PageHeader,ErrorState,Skeleton} from '../../ui';
 import {useSession} from './AppShell';
 import {TodayMetrics} from './TodayMetrics';
+import {AiDraft} from '../../ui/AiDraft';
 import {NearestTasks,type DayTask} from './DayTasks';
 import styles from './MyDay.module.css';
 import {HelpHeading,ContextHelp} from '../../ui/ContextHelp';
@@ -41,6 +42,7 @@ export function MyDay(){
  ].filter(card=>visible(card.href)).slice(0,5);
  return <div className={styles.workspace}>
   <PageHeader title={'Сегодня, '+date} subtitle={greeting+'! Вот что требует вашего внимания.'}/>
+  <AiDraft taskCode="day_summary" subjectId={at.toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'})} title="Сводка дня от ИИ"/>
   {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   <section className={styles.decisions} aria-labelledby="today-decisions" data-ui="today-decisions" data-help-anchor><div className={styles.sectionHead}><HelpHeading as="h2" help={{id:'workspace-my-day.7d5aef44'}} id="today-decisions">Нужно решить</HelpHeading>{visible('/operations')&&<Link className="fat-link" href="/operations">Все сигналы · {number(day.signals.length)}{day.tasks.length===100?'+':''}</Link>}</div>
    {cards.length?<div className={styles.cards}>{cards.map(card=><article className={styles.card} data-help-anchor data-tone={card.tone} key={card.key}><card.icon size={20} aria-hidden="true"/><div className={styles.cardText}><h3 title={card.title}>{card.title}</h3><p>{card.note}<ContextHelp help={{id:card.key==='stock'?'home.stock':card.key==='cost'?'home.cost':card.key==='data'?'home.data':'home.signal',context:{value:card.count,unit:'number',source:'Сводка на '+day.generated_at,warnings:[card.note]}}}/></p></div><span className={styles.mobileCount} aria-hidden="true">{number(card.count)}</span><Link className="fat-button fat-button-secondary" href={card.href}>{card.action}</Link></article>)}</div>:<p className={styles.calm}><CheckCheck size={20} aria-hidden="true"/>Срочных решений нет. Можно заняться запланированными задачами.</p>}

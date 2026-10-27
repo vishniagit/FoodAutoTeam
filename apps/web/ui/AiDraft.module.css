@@ -11,7 +11,7 @@
 .result h3{margin:0;font-size:var(--font-16);text-wrap:balance;}
 .result p,.result ul{margin:0;}
 .result ul{padding-inline-start:20px;list-style:disc;}
-.missing{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;}
+.missing,.next{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;}
 .actions{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;}
 @starting-style{.result{opacity:0;translate:0 6px;}}
 .result{transition:opacity .25s ease,translate .25s ease;}

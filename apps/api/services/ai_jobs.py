@@ -93,6 +93,58 @@ def content_check(output: ContentDraft):
     if hit: raise ValueError(f'В тексте есть недопустимое обещание «{hit}»')
 
 
+# ---- day_summary: a short written summary of yesterday for the person who asks ----
+
+class DaySummary(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    headline: str = Field(min_length=10, max_length=160)
+    points: list[str] = Field(min_length=2, max_length=5)
+    first_step: str = Field(min_length=10, max_length=220)
+
+
+def amount(value):
+    return f'{int(round(Decimal(value))):,}'.replace(',', ' ')
+
+
+def change(now_value, usual):
+    now_value, usual = Decimal(now_value), Decimal(usual)
+    return None if not usual else f'{int(round((now_value - usual) / usual * 100)):+d} %'
+
+
+def day_source(db, user, subject_id):
+    from .brief_v2 import brief
+    from .marketplace_reports import today
+    if subject_id != str(today()): raise HTTPException(422, 'Сводку можно подготовить только за сегодня')
+    data = brief(db, user)
+    facts = {'Дата сводки': subject_id, 'Вчера': data['day']}
+    for p in data['providers']:
+        line = f"выручка {amount(p['revenue'])} ₽, продано {p['units']} шт.; обычно в этот день недели {amount(p['usual_revenue'])} ₽ и {p['usual_units']} шт."
+        delta = change(p['revenue'], p['usual_revenue'])
+        if delta and p['complete'] and p['usual_complete']: line += f' Изменение выручки к обычному дню: {delta}.'
+        if not p['complete']: line += ' Данные за вчера загружены не полностью.'
+        facts[p['name']] = line
+    facts['Требует внимания'] = [f"{a['title']} — {a['note']}" for a in data['attention']]
+    if 'marketplace_reports.read' in permissions(user):
+        from datetime import timedelta
+        from . import today_metrics
+        m = today_metrics.report(db, user, today() - timedelta(days=1))
+        if m.get('revenue') and m['revenue'].get('value') is not None:
+            facts['Выручка за 30 дней'] = f"{amount(m['revenue']['value'])} ₽" + ('' if m['revenue'].get('complete') else ' (данные неполные)')
+        if m.get('orders') and m['orders'].get('value') is not None:
+            facts['Заказано за 30 дней'] = f"{m['orders']['value']} шт." + (f", {m['orders']['delta']} % к прошлым 30 дням" if m['orders'].get('delta') else '')
+    return facts
+
+
+def day_prompt(facts):
+    return ('Задача: напиши короткую утреннюю сводку для руководителя продуктовой команды на русском языке.\n'
+            'headline — одна фраза о главном за вчера. points — 2–5 пунктов: продажи по площадкам и самое важное из '
+            '«Требует внимания», по убыванию важности. first_step — одно конкретное действие на сегодня. '
+            'Используй только числа из фактов, в том же виде; новых чисел и процентов не вычисляй. '
+            'Если данные неполные, скажи об этом.\n'
+            'Схема ответа: {"headline": str, "points": [str], "first_step": str}\n\n'
+            'Факты (JSON):\n' + json.dumps(facts, ensure_ascii=False, indent=1))
+
+
 @dataclass(frozen=True)
 class TaskSpec:
     code: str
@@ -105,11 +157,14 @@ class TaskSpec:
     source: Callable         # (db, user, subject_id) -> facts; reads with the requester's rights
     prompt: Callable         # facts -> task text
     check: Callable = field(default=lambda output: None)
+    personal: bool = False   # built with the requester's rights: only the requester sees it
 
 
 TASKS = {
     'content_draft': TaskSpec('content_draft', 'Черновик карточки товара', 'content.write', 'sku', 'internal',
                               'content_draft.v1', ContentDraft, content_source, content_prompt, content_check),
+    'day_summary': TaskSpec('day_summary', 'Сводка дня', 'tasks.read', 'day', 'internal',
+                            'day_summary.v1', DaySummary, day_source, day_prompt, personal=True),
 }
 
 
@@ -148,7 +203,8 @@ def enqueue(db, user, task_code, subject_id, key):
         return existing
     task.source(db, user, subject_id)  # 404 for a subject of another tenant, before anything is queued
     pending = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.task_code == task_code,
-                                            AIJob.subject_id == subject_id, AIJob.status.in_(('queued', 'running'))))
+                                            AIJob.subject_id == subject_id, AIJob.status.in_(('queued', 'running')),
+                                            *([AIJob.requested_by == user['id']] if task.personal else [])))
     if pending: return pending
     since = now() - timedelta(days=1)
     if db.scalar(select(func.count()).select_from(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.created_at >= since)) >= daily_limit():
@@ -163,7 +219,9 @@ def enqueue(db, user, task_code, subject_id, key):
 
 def visible(db, user, job_id):
     job = owned(db, AIJob, job_id, user['tenant_id'])
-    if spec(job.task_code).permission not in permissions(user): raise HTTPException(403, 'Недостаточно прав')
+    task = spec(job.task_code)
+    if task.permission not in permissions(user): raise HTTPException(403, 'Недостаточно прав')
+    if task.personal and job.requested_by != user['id']: raise HTTPException(404, 'Черновик не найден')
     return job
 
 

@@ -80,7 +80,8 @@ def latest(task_code: str, subject_id: str, response: Response, user=Depends(act
     response.headers['Cache-Control'] = 'no-store'
     task = service.spec(task_code)
     if task.permission not in permissions(user): raise HTTPException(403, 'Недостаточно прав')
-    job = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.task_code == task_code, AIJob.subject_id == subject_id)
+    job = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.task_code == task_code, AIJob.subject_id == subject_id,
+                                        *([AIJob.requested_by == user['id']] if task.personal else []))
                     .order_by(AIJob.created_at.desc()).limit(1))
     return {'job': service.present(job) if job else None}
 
