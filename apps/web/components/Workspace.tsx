@@ -5,6 +5,7 @@ import {PackagingAIWorkspace} from './PackagingAIWorkspace';
 import {TeamTaskMessenger} from './TeamTaskMessenger';
 import {NotificationCenter} from './NotificationCenter';
 import { useEffect, useState, useCallback } from 'react';
+import {useToastRegion} from '../ui/Toast';
 import {CreateTaskDialog,AssignmentDialog} from './TaskDialogs';
 import { api } from '../lib/api';
 import {useWorkspaceCommonData} from '../lib/useWorkspaceCommonData';
@@ -122,7 +123,7 @@ export default function Workspace({initialPage='overview',embeddedUser,onNavigat
   const [section,setSection]=useState<string|null>(null),[scenarioKey,setScenarioKey]=useState<string|null>(null);
   const activeSection=workspaceGroups.find(group=>group.id===section);
   const pageTitle=activeSection?.name??(page==='approvals'?'Командная работа':pages.find(p=>p.id===page)?.name);
-  const [error,setError]=useState(''),[toast,setToast]=useState(''),[busy,setBusy]=useState(false),[modal,setModal]=useState(false),[mobile,setMobile]=useState(false),[online,setOnline]=useState(true);
+  const [error,setError]=useState(''),[toast,setInline]=useState(''),[busy,setBusy]=useState(false),[modal,setModal]=useState(false),[mobile,setMobile]=useState(false),[online,setOnline]=useState(true);
   const [clock,setClock]=useState(()=>Date.now());
   useEffect(()=>{if(user)document.getElementById('workspace-main')?.focus({preventScroll:true});},[page,user,section]);
   useEffect(()=>{
@@ -150,7 +151,10 @@ export default function Workspace({initialPage='overview',embeddedUser,onNavigat
     return()=>{active=false;window.removeEventListener('online',connection);window.removeEventListener('offline',connection);window.removeEventListener('beforeinstallprompt',prompt);};
   },[load,embeddedUser]);
   useEffect(()=>{if(!user||page!=='audit')return;let active=true;api<Audit[]>('/audit').then(value=>{if(active)setAudit(value);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[page,user]);
-  useEffect(()=>{if(toast){const id=setTimeout(()=>setToast(''),4500);return()=>clearTimeout(id);}},[toast]);
+  useEffect(()=>{if(toast){const id=setTimeout(()=>setInline(''),4500);return()=>clearTimeout(id);}},[toast]);
+  // Inside the app shell a retained tool reports through the shared toasts, visible wherever the form was saved.
+  const shared=useToastRegion(),region=embeddedUser?shared:null;
+  const setToast=useCallback((text:string)=>{if(region&&text)region({text});else setInline(text);},[region]);
   async function action(fn:()=>Promise<void>){setBusy(true);setError('');try{await fn();}catch(e){setError(e instanceof Error?e.message:'Ошибка');}finally{setBusy(false);}}
   async function login(role:string){await action(async()=>{await api('/auth/demo','POST',{role});resetCommon();setModal(false);setAssignmentTask(null);setNotificationOpen(0);setTeamTarget(null);setTaskRole(role);setAudit([]);const u=await api<User>('/me');setUser(u);setOperatingContext(initialOperatingContext());setSection(null);setScenarioKey(null);setPage(initialPage);});}
   function navigate(id:string,scenario?:string){if(embeddedUser&&onNavigate){onNavigate(id);return;}if(id==='notifications'){setNotificationOpen(value=>value+1);return;}setTeamTarget(null);setSection(null);setScenarioKey(scenario??null);setPage(id);setNavQuery('');setMobile(false);window.scrollTo({top:0,left:0,behavior:'instant'});}

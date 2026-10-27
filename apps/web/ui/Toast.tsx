@@ -33,3 +33,5 @@ function ToastItem({toast,onClose}:{toast:Toast;onClose:()=>void}){
 
 /** Outside a provider (isolated tests, legacy shells) messages are dropped rather than failing. */
 export function useToast():Show{return useContext(ToastContext)??(()=>{});}
+/** The shared region, or null when the caller must show the message itself. */
+export function useToastRegion():Show|null{return useContext(ToastContext);}
