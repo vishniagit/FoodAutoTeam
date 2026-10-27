@@ -414,7 +414,7 @@ def finance(db, user, since, until, *, include_daily=False, provider='all'):
     for p in providers:
         if p['unknown'] and p['provider'] == 'wb' and (through := max((loaded_through(db, tenant, a.id, 'finance', since, until) for a in accounts.values() if a.provider == 'wb'), default=None, key=lambda d: d or since)):
             gaps.append({'key': 'access:wb', 'title': f'Wildberries: финансовый отчёт загружен по {through:%d.%m.%Y}',
-                         'description': f'WB присылает отчёт с задержкой, поэтому за период по {until:%d.%m.%Y} он неполный. Пока по WB учтены совокупные удержания из продаж'+(' и реклама' if 'реклам' in p['source'] else '')+'; отдельная разбивка: '+', '.join(u['label'].lower() for u in p['unknown'])+' не загружена. Чтобы увидеть полный расчёт, выберите период до {through:%d.%m.%Y}.',
+                         'description': f'WB присылает отчёт с задержкой, поэтому за период по {until:%d.%m.%Y} он неполный. Пока по WB учтены совокупные удержания из продаж'+(' и реклама' if 'реклам' in p['source'] else '')+'; отдельная разбивка: '+', '.join(u['label'].lower() for u in p['unknown'])+f' не загружена. Чтобы увидеть полный расчёт, выберите период до {through:%d.%m.%Y}.',
                          'href': f'/finance?period=custom&from={since.isoformat()}&to={through.isoformat()}', 'action': f'Показать по {through:%d.%m}'})
         elif p['provider'] == 'ym':
             gaps.append({'key': 'access:ym', 'title': 'Яндекс Маркет: выплаты и прибыль требуют сверки',

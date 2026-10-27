@@ -299,7 +299,8 @@ class DemoLogin(BaseModel):
 @app.get('/health')
 def health(db=Depends(db_session)):
     db.execute(text('SELECT 1'))
-    return {'status': 'ok', 'database': 'ok', 'demo': demo_enabled()}
+    return {'status': 'ok', 'database': 'ok', 'demo': demo_enabled(),
+            'oidc': all(os.getenv(k) for k in ('OIDC_ISSUER', 'OIDC_CLIENT_ID', 'OIDC_REDIRECT_URI', 'OIDC_AUDIENCE'))}
 
 @app.post('/auth/demo')
 def login(body: DemoLogin, request: Request, response: Response, db=Depends(db_session)):

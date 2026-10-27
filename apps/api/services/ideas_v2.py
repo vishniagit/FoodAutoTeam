@@ -8,11 +8,15 @@ from ..workspace_models import Idea
 from ..sku_launch_models import SKULaunchRequest as Request
 from .operations import claim, owned
 from .audit import log
-from .pipeline_v2 import num
 
 FACTORS = (('demand_growth', 'Рост спроса', 25), ('competition', 'Слабая конкуренция', 15), ('margin', 'Потенциал маржи', 20),
            ('fit', 'Соответствие бренду', 25), ('social', 'Интерес в соцсетях', 15), ('season_risk', 'Сезонный риск', -20))
 STATUS = {'draft': 'Черновик', 'committee': 'На комитете', 'approved': 'Утверждена', 'rejected': 'Отклонена'}
+def plain(value):
+    # Machine-readable for the page (it formats numbers itself): 192.5, 34.
+    return format(Decimal(value).quantize(Decimal('.01')).normalize(), 'f')
+
+
 LAUNCH = {'pending': 'заявка на запуск ждёт одобрения', 'approved': 'заявка на запуск одобрена', 'draft_created': 'товар заведён'}
 
 
@@ -24,7 +28,7 @@ def item(i, launch=None, rejected=()):
     same = [r.title for r in rejected if r.id != i.id and r.title.casefold().strip() == i.title.casefold().strip()]
     return {'id': i.id, 'title': i.title, 'concept': i.concept, 'status': i.status, 'status_label': STATUS.get(i.status, i.status), 'reason': i.reason,
             'version': i.version, 'price': str(i.price), 'cost': str(i.cost), 'fees_pct': str(i.fees_pct), 'min_margin_pct': str(i.min_margin_pct),
-            'margin': num(margin), 'profit': num(d['economics']['profit']), 'margin_ok': margin >= i.min_margin_pct, 'score': d['score'], 'factors': factors,
+            'margin': plain(margin), 'profit': plain(d['economics']['profit']), 'margin_ok': margin >= i.min_margin_pct, 'score': d['score'], 'factors': factors,
             'launch': LAUNCH.get(launch.status) if launch else None, 'sku_id': launch.sku_id if launch else None, 'rejected_before': len(same),
             'created_at': i.created_at.isoformat() if i.created_at else None}
 

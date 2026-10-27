@@ -49,7 +49,7 @@ def test_ideas_registry_scores_and_recalculating_a_draft(client):
     body={'version':row['version'],'title':'Чипсы яблочные тест','concept':'Яблочные чипсы без сахара, 40 г','price':'250','cost':'90','fees_pct':'30','min_margin_pct':'20',
           'components':{'demand_growth':'0.8','competition':'0.4','margin':'0.6','fit':'1','social':'0.2','season_risk':'0.5'}}
     r=client.put(f"/v2/products/ideas/{idea['id']}",json=body);assert r.status_code==200,r.text
-    row=r.json();assert row['margin_ok'] and row['margin']=='34' and row['version']==idea['version']+1 and row['score']=='56.00'
+    row=r.json();assert row['margin_ok'] and row['margin']=='34' and row['profit']=='85' and row['version']==idea['version']+1 and row['score']=='56.00'
     assert client.put(f"/v2/products/ideas/{idea['id']}",json=body).status_code==409
     assert client.put(f"/v2/products/ideas/{idea['id']}",json={**body,'version':row['version'],'components':{'fit':'1.5'}}).status_code==422
     audit=[a for a in client.get('/audit').json() if a['action']=='idea.updated']

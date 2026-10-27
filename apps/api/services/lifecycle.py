@@ -22,8 +22,8 @@ CATALOG = {
     'expiry': ('Срок партии истекает', 'procurement.read', 'logistician', 'Склад: сроки', '/supply/lots', 'Проверить срок и решение по остатку', 30),
     'documents': ('Документ скоро истекает', 'compliance.read', 'product_manager', 'Качество', '/products/documents', 'Запросить актуальный документ и проверить карточки', 30),
     'payments': ('Платёж требует сверки', 'finance.read', 'finance', 'Финансы', '/finance/cashflow', 'Сверить платёжный план с подтверждениями оплаты', 0),
-    'crm': ('Сделка без следующего шага', 'crm.read', 'marketplace_manager', 'B2B', '/sales/clients', 'Назначить звонок или встречу и обновить срок сделки', 0),
-    'b2b': ('Этап B2B просрочен', 'crm.read', 'marketplace_manager', 'B2B', '/sales/b2b', 'Записать результат этапа и следующий шаг', 0),
+    'crm': ('Сделка без следующего шага', 'crm.read', 'marketplace_manager', 'B2B: сделки', '/sales/clients', 'Назначить звонок или встречу и обновить срок сделки', 0),
+    'b2b': ('Этап B2B просрочен', 'crm.read', 'marketplace_manager', 'B2B: этапы', '/sales/b2b', 'Записать результат этапа и следующий шаг', 0),
     'knowledge': ('Регламент требует проверки', 'team.write', 'head', 'Команда', '/team/knowledge', 'Проверить документ и выпустить новую версию', 0),
 }
 

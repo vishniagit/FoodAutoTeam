@@ -75,7 +75,9 @@ export function Finance(){const user=useSession(),path=usePathname(),params=useS
  </section>
  <p className="fat-muted fat-footnote">Валовая прибыль = к выплате − себестоимость. Прибыль после расходов учитывает общие расходы по месяцу начисления, включая внесённые налоги. Проценты по кредитам показаны отдельно. Неразнесённые операции требуют проверки. Журнал: <Link className="fat-link" href="/finance/expenses">Расходы</Link>.</p>
  </div>;}
-export function CostInput({id,version,value}:{id:string;version:number;value:string|null}){const client=useQueryClient();const [draft,setDraft]=useState(value??'');
+// The API keeps six decimals (390.000000); people type and read 390.
+const plainCost=(value:string|null)=>value?.includes('.')?value.replace(/\.?0+$/,''):value??'';
+export function CostInput({id,version,value}:{id:string;version:number;value:string|null}){const client=useQueryClient();const [draft,setDraft]=useState(plainCost(value));
  const save=useMutation({mutationFn:(cost:string)=>api('/v2/products/'+id+'/cost','PATCH',{version,cost}),onSuccess:()=>{void client.invalidateQueries({queryKey:['finance-overview']});void client.invalidateQueries({queryKey:['sales-prices']});void client.invalidateQueries({queryKey:['products']});}});
- const commit=()=>{const cost=draft.replace(',','.').trim();if(!cost||cost===value||Number(cost)<=0)return;save.mutate(cost);};
+ const commit=()=>{const cost=draft.replace(',','.').trim();if(!cost||Number(cost)===Number(value)||Number(cost)<=0)return;save.mutate(cost);};
  return <span className="fat-cost"><input aria-label="Себестоимость за штуку" inputMode="decimal" placeholder="указать" value={draft} disabled={save.isPending} onChange={e=>setDraft(e.target.value)} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter')(e.target as HTMLInputElement).blur();}}/>{save.error&&<small className="fat-negative" role="alert">{save.error.message}</small>}{save.isSuccess&&!save.isPending&&<small className="fat-saved">сохранено</small>}</span>;}

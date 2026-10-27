@@ -231,6 +231,7 @@ def test_wb_report_that_lags_the_period_says_how_far_it_is_loaded(client):
     gap=next(g for g in data['gaps'] if g['key']=='access:wb')
     assert gap['title']==f'Wildberries: финансовый отчёт загружен по {through:%d.%m.%Y}'
     assert gap['href']==f'/finance?period=custom&from={start}&to={through}' and gap['action']==f'Показать по {through:%d.%m}'
+    assert f'выберите период до {through:%d.%m.%Y}.' in gap['description'] and '{through' not in gap['description']
     # The suggested period is covered by the report.
     data=client.get(f'/v2/finance/overview?since={start}&until={through}').json()
     assert next(p for p in data['providers'] if p['provider']=='wb')['source']=='финансовый отчёт WB'

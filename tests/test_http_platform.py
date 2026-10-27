@@ -117,3 +117,10 @@ def test_limits_fail_startup_on_invalid_configuration(tmp_path,monkeypatch):
     monkeypatch.setenv('REQUEST_LIMIT_LOGIN_REQUESTS','0')
     with pytest.raises(ValueError,match='outside supported bounds'):
         with TestClient(app):pass
+
+
+def test_health_says_whether_corporate_login_is_configured(client,monkeypatch):
+    for key in ('OIDC_ISSUER','OIDC_CLIENT_ID','OIDC_REDIRECT_URI','OIDC_AUDIENCE'):monkeypatch.delenv(key,raising=False)
+    assert client.get('/health').json()['oidc'] is False
+    for key in ('OIDC_ISSUER','OIDC_CLIENT_ID','OIDC_REDIRECT_URI','OIDC_AUDIENCE'):monkeypatch.setenv(key,'https://idp.example')
+    assert client.get('/health').json()['oidc'] is True
