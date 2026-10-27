@@ -134,7 +134,7 @@
 }
 @media(prefers-reduced-motion:reduce){.fat-shell[data-ui=app-shell] [data-ui=record-card]{transition:none;animation:none;}}
 
-.fat-shell[data-ui=app-shell] .fat-content [data-ui=column-title]{font-size:var(--ui-card);}
+.fat-shell[data-ui=app-shell] .fat-content [data-ui=column-title],.fat-shell[data-ui=app-shell][data-density] .fat-content [data-ui=column-title]{font-size:var(--ui-card);}
 .adaptive-dialog [data-ui=dialog-title]{font-family:var(--ui-font);font-size:var(--ui-dialog);font-weight:600;line-height:1.4;}
 
 /* Internal blocks share the same contract as the page header. */
