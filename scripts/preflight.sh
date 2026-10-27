@@ -15,7 +15,7 @@ for p in $(pgrep -f 'next(/dist/bin/next)? build' 2>/dev/null); do
 done
 [ -s .tools/public-demo/release/apps/web/.next/BUILD_ID ] || { echo "РЕЛИЗ: нет BUILD_ID в .tools/public-demo/release"; fail=1; }
 n=$(pgrep -fc 'python -m pytest' 2>/dev/null); [ "${n:-0}" = 0 ] || echo "ВНИМАНИЕ: $n процессов pytest (чужие прогоны или зависшие)"
-for u in foodautoteam-postgresql slimteam-demo-api slimteam-demo-web slimteam-local slimteam-worker slimteam-postgres-backup.timer; do
+for u in foodautoteam-postgresql slimteam-demo-api slimteam-demo-web slimteam-local slimteam-worker slimteam-ai slimteam-postgres-backup.timer; do
   systemctl --user is-enabled -q "$u" 2>/dev/null || { echo "АВТОЗАПУСК: $u не enabled"; fail=1; }
 done
 [ "$fail" = 0 ] && echo "OK: схема $cur, импорт, сборки, релиз, автозапуск"

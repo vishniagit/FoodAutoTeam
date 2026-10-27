@@ -365,3 +365,4 @@ API в этих выпусках не перезапускался (работа
 | 2026-10-25 09:51 UTC | `f2EC_NThx5MLXjNxguSus` | `274d4f18b37f3860343ccd447cccdde3b2c7633b` | `release-before-20261025-pnl-articles` | перезапущены | опубликован |
 | 2026-10-26 16:36 UTC | `Hpah2VaEpQBQs-RA7LRf2` | `9c6dd2dfe7e86dc9598693e0be775079817b33ce` | `release-before-20261026-assistant` | без перезапуска | опубликован |
 | 2026-10-26 17:01 UTC | `RdAA-IkRWp3EhsVfT30sF` | `9099bfeb343fa3783b5ed4f18d0c073e1d8aa8bd` | `release-before-20261026-assistant-codex` | без перезапуска | опубликован |
+| 2026-10-27 08:12 UTC | `k6hWRjBjIQJh0Jlw5C8zU` | `051c320e26b12da98fa2d925e25d697bf789005d` | `release-before-20261027-audit-design-ai` | без перезапуска | опубликован |
