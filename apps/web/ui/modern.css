@@ -50,3 +50,6 @@
 @media (prefers-reduced-motion:reduce){
  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none !important;}
 }
+
+/* A link inside a table header has the header's weight, so colour alone doesn't set it apart. */
+.fat-shell[data-ui=app-shell] th .fat-link{text-decoration:underline;text-underline-offset:3px;}

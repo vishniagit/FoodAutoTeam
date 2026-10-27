@@ -34,7 +34,7 @@ export function Supply(){
  const order=ready.filter(p=>(p.quantity??0)>0),enough=ready.filter(p=>p.quantity===0);
  const selectedProducts=order.filter(p=>selected.includes(p.id));
  const rows=(filter==='order'?order:filter==='enough'?enough:filter==='unknown'?unknown:[...ready,...unknown]).filter(p=>textMatches(search,p.name,p.code,p.supplier_name));
- const mobile=useMobileRows(rows,filter+'|'+search);
+ const mobile=useMobileRows(rows,filter+'|'+search,30);
  const toggle=(id:string,on:boolean)=>setSelected(current=>on?[...new Set([...current,id])]:current.filter(value=>value!==id));
  const filters:{value:Filter;label:string;count:number}[]=[{value:'all',label:'Все товары',count:items.length},{value:'order',label:'Нужно заказать',count:order.length},{value:'enough',label:'Запаса хватает',count:enough.length},{value:'unknown',label:'Нет данных',count:unknown.length}];
  return <><EntityHeader title="Пополнение" description="Планируйте закупки и следите за запасом товаров" action={canOrder?<Button disabled={!selectedProducts.length} aria-describedby="supply-selection-hint" onClick={()=>setWizard(true)}><ShoppingBag size={17} aria-hidden="true"/>Сформировать заказы{selectedProducts.length?` (${selectedProducts.length})`:''}</Button>:undefined}/><Tabs active={path} items={tabs}/>
@@ -52,7 +52,7 @@ export function Supply(){
     {p.reason&&<p>{p.reason}</p>}{p.note&&<p>{p.note}</p>}{p.supplier_name&&<p>Поставщик: {p.supplier_name} · срок {number(p.lead_days)} дн. · мин. заказ {number(p.moq)} шт.</p>}
     {canOrder&&(p.quantity??0)>0&&<label className={styles.selection}><input aria-label={'Выбрать '+p.name} type="checkbox" checked={selectedProducts.some(item=>item.id===p.id)} onChange={e=>toggle(p.id,e.target.checked)}/><span>В заказ</span></label>}
     <Link className="fat-link" href={'/products/'+p.id+'/channels'}>Проверить данные</Link>
-   </MobileRecordCard>)}</MobileRecordList><MobileListMore remaining={mobile.remaining} onMore={mobile.more}/></>:<section className={styles.grid} aria-labelledby="supply-products-title">{rows.map((p,index)=>{
+   </MobileRecordCard>)}</MobileRecordList><MobileListMore remaining={mobile.remaining} onMore={mobile.more}/></>:<><section className={styles.grid} aria-labelledby="supply-products-title">{mobile.rows.map((p,index)=>{
    const needsOrder=(p.quantity??0)>0,missing=unknown.includes(p);
    const tone=missing?'slate':!needsOrder?'mint':p.days_stock!==null&&Number(p.days_stock)<14?'rose':'amber';
    return <article data-ui="record-card" key={p.id} className={styles.tile} data-tone={tone} data-selected={selectedProducts.some(item=>item.id===p.id)} style={{'--tile-delay':`${Math.min(index,8)*45}ms`} as CSSProperties}>
@@ -64,7 +64,7 @@ export function Supply(){
     {p.note&&<p className={styles.note}>{p.note}</p>}
     <div className={styles.tileFooter}>{canOrder&&!missing&&<label className={styles.selection}><input aria-label={'Выбрать '+p.name} type="checkbox" checked={selectedProducts.some(item=>item.id===p.id)} disabled={!needsOrder} onChange={e=>toggle(p.id,e.target.checked)}/><span>{needsOrder?'В заказ':'Заказ не нужен'}</span></label>}<Link className={`fat-button fat-button-secondary ${styles.tileLink}`} href={'/products/'+p.id+(missing?'/channels':'')} aria-label={`${missing?'Проверить данные':'Открыть товар'}: ${p.name}`}>{missing?'Проверить данные':'Открыть товар'}<ArrowUpRight size={16} aria-hidden="true"/></Link></div>
    </article>;
-  })}</section>:<EmptyState title={items.length?'Товары не найдены':'Пока нечего рассчитать'} description={items.length?'Измените поиск или выберите другой фильтр.':'Рекомендации появятся, когда для товаров будут загружены продажи за 30 дней и остатки на всех площадках.'} href={!items.length&&user.permissions.includes('integrations.read')?'/settings/integrations':undefined} label="Проверить загрузку данных" action={items.length?<Button variant="secondary" onClick={()=>{setSearch('');setFilter('all')}}>Сбросить фильтры</Button>:undefined}/>}
+  })}</section><MobileListMore remaining={mobile.remaining} step={mobile.step} onMore={mobile.more}/></>:<EmptyState title={items.length?'Товары не найдены':'Пока нечего рассчитать'} description={items.length?'Измените поиск или выберите другой фильтр.':'Рекомендации появятся, когда для товаров будут загружены продажи за 30 дней и остатки на всех площадках.'} href={!items.length&&user.permissions.includes('integrations.read')?'/settings/integrations':undefined} label="Проверить загрузку данных" action={items.length?<Button variant="secondary" onClick={()=>{setSearch('');setFilter('all')}}>Сбросить фильтры</Button>:undefined}/>}
   <Dialog open={wizard} onOpenChange={setWizard} title="Заказы поставщикам" description="Сначала проверьте состав и условия. После подтверждения будут созданы черновики заказов для согласования.">{wizard&&<OrderWizard products={selectedProducts} suppliers={query.data.suppliers}/>}</Dialog>
  </div>}</>;
 }

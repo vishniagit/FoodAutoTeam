@@ -42,7 +42,15 @@ it('ad product and campaign batches reset when changing the view while totals st
  fireEvent.click(screen.getByRole('button',{name:'По товарам · 41'}));
  expect(screen.getByText('Показано: 15 из 41')).toBeTruthy();
 });
-for(const [name,component] of [['readiness',<Readiness key="readiness"/>],['ads',<Ads key="ads"/>]] as const){
+it('readiness pages long desktop lists by 30',async()=>{
+ vi.stubGlobal('matchMedia',()=>({matches:false,addEventListener:vi.fn(),removeEventListener:vi.fn()}));
+ const view=render(<QueryClientProvider client={client()}><Readiness/></QueryClientProvider>);
+ await screen.findByText('Показано: 30 из 41');
+ expect(view.container.querySelectorAll('[data-ui="record-card"]')).toHaveLength(30);
+ fireEvent.click(screen.getByRole('button',{name:'Показать ещё 11'}));
+ expect(screen.getByText('Показано: 41 из 41')).toBeTruthy();
+});
+for(const [name,component] of [['ads',<Ads key="ads"/>]] as const){
  it(name+' keeps all records on desktop',async()=>{
   vi.stubGlobal('matchMedia',()=>({matches:false,addEventListener:vi.fn(),removeEventListener:vi.fn()}));
   const view=render(<QueryClientProvider client={client()}>{component}</QueryClientProvider>);

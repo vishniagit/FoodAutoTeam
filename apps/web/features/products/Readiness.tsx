@@ -30,7 +30,7 @@ function ReadinessWorkspace({sku}:{sku?:string}){const params=useSearchParams(),
  const all=query.data,items=(all?.items??[]).filter(item=>!sku||item.sku_id===sku),ready=items.filter(readinessComplete).length;
  const checks=(all?.checks??[]).map(check=>({...check,missing:items.filter(item=>item.checks.some(x=>x.key===check.key&&!x.ok)).length})),labels=Object.fromEntries(checks.map(c=>[c.key,c.label]));
  const words=q.toLocaleLowerCase('ru').split(/\s+/).filter(Boolean),shown=failing(items,view).filter(i=>words.every(w=>(i.name+' '+i.code).toLocaleLowerCase('ru').includes(w)));
- const mobileRows=useMobileRows(shown,[sku,view,q].join('|'));
+ const mobileRows=useMobileRows(shown,[sku,view,q].join('|'),30);
  if(query.isPending)return <>{header}{context}{!sku&&<ProductGuide section="readiness"/>}<Skeleton/></>;
  if(!all)return <>{header}{context}{!sku&&<ProductGuide section="readiness"/>}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const reset=()=>{setQ('');setView(sku?'all':'open')};const filtered=!!q.trim()||!['open',sku?'all':'open'].includes(view);
@@ -47,6 +47,6 @@ function ReadinessWorkspace({sku}:{sku?:string}){const params=useSearchParams(),
    <details className={ops.details}><summary>Все проверки · {i.total}</summary><ul className={own.checks}>{i.checks.map(c=><li key={c.key} data-ok={c.ok}><span aria-hidden="true">{c.ok?<CircleCheck size={15}/>:<CircleAlert size={15}/>}</span><Link className="fat-link" href={href(c.href,i.sku_id)}>{labels[c.key]??c.key}</Link><small>{c.note}</small></li>)}</ul></details>
    <div className={ops.footer}><p>Контент:<ContextHelp help={{id:'readiness.content'}}/> {i.content_ready==null?'нет доступа к проверке':<Link className="fat-link" href={href('/products/content',i.sku_id)}>{i.content_ready?'есть утверждённые материалы':'нужно подготовить и согласовать'}</Link>}</p><div className={ops.actions}>{next?<Link className="fat-button fat-button-secondary" href={href(next.href,i.sku_id)}>{labels[next.key]??'Заполнить данные'}</Link>:<Link className="fat-button fat-button-secondary" href={productHref(i.sku_id,params??new URLSearchParams())}>Карточка товара</Link>}</div></div>
   </li>})}</ul>:<EmptyState title={!items.length?(sku?'Нет данных по выбранному товару':'Товаров нет'):q.trim()?'Ничего не найдено':view==='open'?'Все проверки пройдены':'В этом фильтре товаров нет'} description={!items.length?'Выберите товар в каталоге для проверки готовности.':q.trim()?'Измените запрос или сбросьте фильтры.':view==='open'?'У товаров пройдены все доступные проверки. Отдельно проверьте контент и ограничения доступа.':'Выберите другую проверку или покажите все товары.'} action={items.length?<Button variant="secondary" onClick={()=>{setQ('');setView('all')}}>Показать все товары</Button>:<Link className="fat-button fat-button-secondary" href="/products">Открыть каталог</Link>}/>}
- <MobileListMore remaining={mobileRows.remaining} onMore={mobileRows.more}/></>;}
+ <MobileListMore remaining={mobileRows.remaining} step={mobileRows.step} onMore={mobileRows.more}/></>;}
 
 import {ContextHelp} from '../../ui/ContextHelp';
