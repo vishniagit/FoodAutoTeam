@@ -1,10 +1,10 @@
-.workspace { --report-accent:#8531c9; --report-soft:#f6effc; --report-ink:#1c2638; display:grid; gap:22px; min-width:0; color:var(--report-ink); }
-.workspace[data-provider='ozon'] { --report-accent:#1769e0; --report-soft:#edf4ff; }
+.workspace { --report-accent:#8531c9; --report-soft:var(--accent-soft); --report-ink:var(--neutral-800); display:grid; gap:22px; min-width:0; color:var(--report-ink); }
+.workspace[data-provider='ozon'] { --report-accent:#1769e0; --report-soft:var(--info-soft); }
 .workspace > [role='tabpanel'] { min-width:0; }
 .workspace button, .workspace a { transition:background .18s ease, border-color .18s ease, box-shadow .18s ease; }
 .workspace button:focus-visible, .workspace a:focus-visible, .workspace input:focus-visible, .workspace select:focus-visible, .workspace summary:focus-visible { outline:3px solid var(--report-accent); outline-offset:3px; }
 .workspace button:disabled { cursor:not-allowed; opacity:.45; }
-.hero { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:30px 32px; border:1px solid var(--ds-border); border-radius:18px; background: linear-gradient(110deg, #fff 55%, var(--report-soft)); }
+.hero { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:30px 32px; border:1px solid var(--ds-border); border-radius:18px; background: linear-gradient(110deg, var(--color-white) 55%, var(--report-soft)); }
 .eyebrow { display:flex; align-items:center; gap:8px; font-size:var(--font-12); font-weight:700; letter-spacing:.14em; color:var(--report-accent); }
 .hero h2 { margin:12px 0 8px; font-size:clamp(22px, 2.2vw, 30px); letter-spacing:-.035em; line-height:1.2; }
 .hero p { margin:0; color:var(--ds-muted); font-size:13px; }
@@ -14,10 +14,10 @@
 .platforms { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
 .platformTab { display:flex; justify-content:flex-start; gap:16px; text-align:left; padding:21px 24px; min-width:0; border:1px solid var(--ds-border); border-radius:14px; background:var(--ds-surface); }
 .platformTab:hover { border-color:var(--ds-border-strong); }
-.platformTab[aria-selected='true'] { border-color:var(--report-accent); box-shadow:0 0 0 1px var(--report-accent); background: linear-gradient(100deg, #fff, var(--report-soft)); }
+.platformTab[aria-selected='true'] { border-color:var(--report-accent); box-shadow:0 0 0 1px var(--report-accent); background: linear-gradient(100deg, var(--color-white), var(--report-soft)); }
 .brand { display:inline-flex; align-items:center; justify-content:center; flex:0 0 46px; width:46px; height:46px; border-radius:13px; color:var(--ds-surface); font-size:17px; font-weight:800; letter-spacing:-.04em; }
 .brand[data-brand='wb'] { background: linear-gradient(135deg, #d823b2, #7139d4); }
-.brand[data-brand='ozon'] { background:#1269f0; font-size:27px; }
+.brand[data-brand='ozon'] { background:var(--market-ozon); font-size:27px; }
 .brandSmall { flex-basis:38px; width:38px; height:38px; font-size:14px; border-radius:10px; }
 .brandSmall[data-brand='ozon'] { font-size:23px; }
 .platformName { min-width:0; display:grid; gap:6px; }
@@ -42,12 +42,12 @@
 .outlineButton:hover { background:var(--ds-canvas); }
 .validation { color:#b94745; font-size:12px; margin:12px 0 0; }
 .error, .notice, .cooldown { display:flex; align-items:flex-start; gap:12px; border-radius:10px; padding:14px 17px; font-size:12px; line-height:1.6; }
-.error { background:#fff1f0; color:#a43e3c; border:1px solid #f6dcda; }
+.error { background:var(--danger-soft); color:#a43e3c; border:1px solid #f6dcda; }
 .error svg, .notice svg, .cooldown svg { flex-shrink:0; margin-top:2px; }
 .error button { margin-left:auto; text-decoration:underline; }
-.notice { color:var(--ds-muted); background:#edf4fc; border:1px solid #dfeafb; }
+.notice { color:var(--ds-muted); background:var(--neutral-100); border:1px solid var(--neutral-200); }
 .notice span, .cooldown span { display:grid; gap:3px; }
-.cooldown { background:#fff9ed; color:var(--ds-muted); border:1px solid #f0e6cf; margin-bottom:18px; font-size:var(--font-12); }
+.cooldown { background:var(--neutral-50); color:var(--ds-muted); border:1px solid #f0e6cf; margin-bottom:18px; font-size:var(--font-12); }
 .cooldown strong { color:var(--ds-muted); font-weight:600; }
 .sheetHeading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:6px 0 20px; }
 .sheetTitle { display:flex; align-items:center; gap:12px; }
@@ -80,7 +80,7 @@
 .legend small { margin-left:auto; color:var(--ds-muted); font-size:var(--font-12); }
 .chartCanvas { width:100%; min-width:0; }
 .chartCanvas svg { display:block; width:100%; height:auto; overflow:visible; }
-.gridLine { stroke:#e9edf3; stroke-dasharray:3 4; }
+.gridLine { stroke:var(--neutral-200); stroke-dasharray:3 4; }
 .axisLabel { fill:var(--ds-muted); font-size:var(--font-12); }
 .salesBar { fill:var(--report-accent); }
 .returnsBar { fill:#eda276; }
@@ -118,7 +118,7 @@
 .tableScroll th:first-child, .tableScroll td:first-child { text-align:left; padding-left:24px; min-width:175px; }
 .tableScroll td:first-child strong { display:block; font-size:12px; font-weight:500; color:var(--ds-text); }
 .tableScroll td small { display:block; color:var(--ds-muted); font-size:var(--font-12); margin-top:5px; }
-.tableScroll tbody tr:hover { background:#fafbfe; }
+.tableScroll tbody tr:hover { background:var(--neutral-50); }
 .tableScroll td.netCell { color:var(--report-accent); font-weight:600; }
 .tableFooter { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 24px; border-top:1px solid var(--ds-surface-soft); color:var(--ds-muted); font-size:var(--font-12); }
 .tableFooter > div { display:flex; align-items:center; gap:13px; }
@@ -136,7 +136,7 @@
 .empty h3 { color:var(--ds-muted); font-size:17px; margin:0; }
 .empty p { max-width:400px; line-height:1.7; font-size:12px; margin:0; }
 .skeleton { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
-.skeleton > div { height:140px; border-radius:14px; background: linear-gradient(90deg,#ecf0f6,var(--ds-canvas),#ecf0f6); background-size:200% 100%; animation:shimmer 1.6s infinite; }
+.skeleton > div { height:140px; border-radius:14px; background: linear-gradient(90deg,var(--info-soft),var(--ds-canvas),var(--info-soft)); background-size:200% 100%; animation:shimmer 1.6s infinite; }
 .skeleton span { grid-column:1/-1; color:var(--ds-muted); font-size:12px; }
 .spinning { animation:spin 1.2s linear infinite; }
 @keyframes spin { to { transform:rotate(360deg); } }

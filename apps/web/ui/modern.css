@@ -1,0 +1,52 @@
+/* Platform features (2025–2026) applied across the workspace. Every rule degrades
+   to the previous behaviour where a browser lacks the feature. */
+
+:root{
+ interpolate-size:allow-keywords; /* height:auto can animate (details, accordions) */
+ scrollbar-gutter:stable;           /* no layout jump when a page starts to scroll */
+ accent-color:var(--accent);
+}
+::selection{background:var(--accent-soft);color:var(--neutral-900);}
+
+/* Typography: balanced headings, no orphans in prose, aligned digits in figures. */
+:is(h1,h2,h3,.fat-dialog h2){text-wrap:balance;}
+:is(p,li,dd,small){text-wrap:pretty;}
+:is(.fat-num,td,th,.fat-kpi strong,[data-ui=metrics] strong,.fat-money){font-variant-numeric:tabular-nums;}
+
+/* Text areas grow with their content instead of scrolling inside a fixed box. */
+.fat textarea{field-sizing:content;min-block-size:4lh;max-block-size:60vh;}
+
+@media (prefers-reduced-motion:no-preference){
+ /* <details> opens and closes smoothly. */
+ details::details-content{block-size:0;overflow-y:clip;transition:block-size .2s ease,content-visibility .2s allow-discrete;}
+ details[open]::details-content{block-size:auto;}
+
+ /* Dialogs and the overlay fade in from their first frame without JS. */
+ .fat-dialog{transition:opacity .18s ease,scale .18s ease;}
+ .fat-overlay{transition:opacity .18s ease;}
+ @starting-style{
+  .fat-dialog{opacity:0;scale:.98;}
+  .fat-overlay{opacity:0;}
+ }
+
+ /* The sticky top bar gains a shadow once the page scrolls. */
+ @supports (animation-timeline:scroll()){
+  .fat-topbar{animation:fat-topbar-lift linear both;animation-timeline:scroll(root);animation-range:0 48px;}
+ }
+}
+@keyframes fat-topbar-lift{to{box-shadow:var(--shadow-sm);}}
+
+/* Page navigation (React <ViewTransition> in AppShell): the content fades and rises
+   slightly; the sidebar and the top bar stay put as anchors. */
+::view-transition{pointer-events:none;}
+::view-transition-old(root),::view-transition-new(root){animation:none;}
+::view-transition-group(fat-sidebar),::view-transition-group(fat-topbar){animation:none;z-index:10;}
+::view-transition-old(fat-sidebar),::view-transition-old(fat-topbar){display:none;}
+::view-transition-new(fat-sidebar),::view-transition-new(fat-topbar){animation:none;}
+::view-transition-old(.page-exit){animation:110ms ease-in both fat-fade reverse;}
+::view-transition-new(.page-enter){animation:180ms ease-out 60ms both fat-fade,240ms ease-out both fat-rise;}
+@keyframes fat-fade{from{opacity:0;}}
+@keyframes fat-rise{from{translate:0 8px;}}
+@media (prefers-reduced-motion:reduce){
+ ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none !important;}
+}

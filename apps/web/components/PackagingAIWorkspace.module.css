@@ -60,10 +60,10 @@
 .summary{position:sticky;top:16px;border:1px solid var(--fat-border,var(--ds-border));padding:18px;border-radius:14px;background:var(--ds-surface);display:grid;gap:12px;min-width:0;}
 .summary .sectionHead{margin-bottom:0;}
 .tag{font-size:var(--font-12);font-weight:600;padding:3px 8px;border-radius:12px;background:var(--ds-brand-soft);color:var(--ds-brand);white-space:nowrap;}
-.tag[data-edited=true]{background:#fff4dc;color:#7a5410;}
+.tag[data-edited=true]{background:var(--warning-soft);color:var(--warning);}
 .prompt{width:100%;min-height:260px;resize:vertical;font:inherit;font-size:13px;line-height:1.5;padding:10px 12px;border:1px solid var(--fat-border,var(--ds-border));border-radius:10px;background:var(--ds-canvas);color:var(--fat-text,var(--ds-text));}
 .prompt:focus{outline:2px solid var(--ds-brand);outline-offset:0;border-color:transparent;}
-.warning{margin:0;font-size:12px;line-height:1.5;padding:8px 10px;border-radius:8px;background:#fff4dc;color:#6b4a0e;}
+.warning{margin:0;font-size:12px;line-height:1.5;padding:8px 10px;border-radius:8px;background:var(--warning-soft);color:#6b4a0e;}
 .facts{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:13px;padding-top:10px;border-top:1px solid var(--fat-border,var(--ds-border));}
 .facts dt{color:var(--fat-muted,var(--ds-muted));}
 .facts dd{margin:0;font-weight:600;overflow-wrap:anywhere;}
@@ -73,7 +73,7 @@
 .summary :global(.fat-error-state) p{margin:0;}
 
 .aiBadge{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--ds-border-strong);color:var(--ds-brand);background:var(--ds-brand-soft);border-radius:18px;padding:5px 10px;font-size:12px;font-weight:700;}
-.workspace .aiAction{background:var(--ds-brand);border-color:var(--ds-brand);color:white;display:flex;gap:8px;justify-content:center;align-items:center;min-height:48px;font-size:15px;}
+.workspace .aiAction{background:var(--ds-brand);border-color:var(--ds-brand);color:var(--on-accent);display:flex;gap:8px;justify-content:center;align-items:center;min-height:48px;font-size:15px;}
 .workspace .aiAction:hover:not(:disabled){background:var(--ds-brand-hover);}
 .workspace .aiAction:disabled{background:var(--ds-border);border-color:var(--ds-border);color:var(--ds-muted);opacity:1;cursor:not-allowed;}
 .workspace .aiSecondary{border-color:var(--ds-border-strong);background:var(--ds-brand-soft);color:var(--ds-brand);display:flex;gap:6px;justify-content:center;align-items:center;}

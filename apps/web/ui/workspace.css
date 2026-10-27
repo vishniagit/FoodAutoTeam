@@ -12,7 +12,7 @@
 
 /* The new routes share the established Material palette with retained modules. */
 .fat {
-  color-scheme:light;
+  color-scheme:inherit;
   font-family:var(--font-workspace),Arial,sans-serif;
   font-size:var(--font-14);
   line-height:1.55;
@@ -315,7 +315,7 @@ a.fat-kpi:hover{border-color:var(--ds-border-strong);}
 .fat-chart-small{height:150px;margin-bottom:8px;}
 .fat-rating-bars{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:4px;}
 .fat-rating-bars li{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:8px;align-items:center;font-size:var(--font-12);}
-.fat-rating-bars i{display:block;height:8px;border-radius:var(--radius-sm);background:var(--danger);min-width:2px;}
+.fat-rating-bars i{display:block;height:8px;border-radius:var(--radius-sm);background:var(--success);min-width:2px;}
 .fat-rating-bars i.fat-bar-bad{background:var(--ds-danger);}
 .fat-rating-bars small{color:var(--fat-muted);text-align:right;}
 .fat-themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;}
@@ -702,7 +702,7 @@ body {background:var(--ds-canvas);color:var(--ds-text);font-family:var(--font-wo
 .fat-sidebar .fat-workspace-label strong {font-weight:600;color:var(--info-soft);}
 .fat-sidebar .fat-workspace-avatar {background:color-mix(in srgb, var(--neutral-300) 12.55%, transparent);color:var(--neutral-200);}
 .fat-sidebar nav a {border-radius:var(--radius-md);color:var(--ds-nav-text);min-height:44px;font-size:var(--font-14);font-weight:500;}
-.fat-sidebar nav a:hover {background:color-mix(in srgb, var(--color-white) 3.53%, transparent);color:var(--color-white);}
+.fat-sidebar nav a:hover {background:color-mix(in srgb, var(--color-white) 3.53%, transparent);color:var(--on-accent);}
 .fat-sidebar nav a[aria-current=page] {background:var(--ds-nav-active);color:var(--accent-soft);box-shadow:inset 3px 0 0 var(--neutral-400);}
 .fat-sidebar .fat-nav-label {font-size:var(--font-12);letter-spacing:1.2px;line-height:1.5;color:var(--neutral-400);}
 .fat-sidebar footer {padding-top:16px;}
@@ -743,7 +743,7 @@ body {background:var(--ds-canvas);color:var(--ds-text);font-family:var(--font-wo
 .fat-info {background:var(--ds-info-soft);color:var(--ds-info);}
 .fat-wb {background:var(--market-wb-soft);color:var(--market-wb-ink);}
 .fat-ozon {background:var(--market-ozon-soft);color:var(--market-ozon-ink);}
-.fat-ym {background:#fff4cf;color:#765000;}
+.fat-ym {background:var(--warning-soft);color:var(--warning);}
 .fat .fat-notice {border:1px solid var(--warning-soft);border-radius:var(--radius-md);background:var(--ds-warning-soft);color:var(--warning);line-height:1.65;}
 .fat .fat-banner {background:var(--ds-warning-soft);color:var(--warning);font-size:var(--font-12);border-bottom:1px solid var(--warning-soft);}
 .fat-error-state {background:var(--ds-danger-soft);border-color:var(--neutral-300);}
@@ -777,7 +777,7 @@ body {background:var(--ds-canvas);color:var(--ds-text);font-family:var(--font-wo
 .shell .sidebar :is(.workspace,.growth-card) {background:color-mix(in srgb, var(--color-white) 2.75%, transparent);border-color:color-mix(in srgb, var(--color-white) 6.27%, transparent);color:var(--info-soft);}
 .shell .sidebar :is(.workspace small,.profile small,.workspace-nav-label,.nav-label) {color:var(--neutral-400);}
 .shell .sidebar :is(.nav-item,.workspace-nav-hub) {color:var(--ds-nav-text);border-radius:var(--radius-md);}
-.shell .sidebar :is(.nav-item,.workspace-nav-hub):hover {background:color-mix(in srgb, var(--color-white) 3.53%, transparent);color:var(--color-white);}
+.shell .sidebar :is(.nav-item,.workspace-nav-hub):hover {background:color-mix(in srgb, var(--color-white) 3.53%, transparent);color:var(--on-accent);}
 .shell .sidebar :is(.nav-item,.workspace-nav-hub).selected {background:var(--ds-nav-active);color:var(--accent-soft);}
 .shell .sidebar .workspace-nav-search {background:color-mix(in srgb, var(--color-white) 3.53%, transparent);border-color:color-mix(in srgb, var(--color-white) 6.27%, transparent);}
 .shell .sidebar .workspace-nav-search input {background:transparent;color:var(--info-soft);}
@@ -816,7 +816,7 @@ body {background:var(--ds-canvas);color:var(--ds-text);font-family:var(--font-wo
 .shell .sidebar .workspace-nav .workspace-nav-search input::placeholder {color:var(--neutral-400);}
 .shell .topbar {background:var(--ds-surface);border-color:var(--ds-border);}
 .shell .sidebar .workspace-nav :is(.nav-item,.workspace-nav-hub,.workspace-nav-all) {color:var(--ds-nav-text);border-radius:var(--radius-md);}
-.shell .sidebar .workspace-nav :is(.nav-item,.workspace-nav-hub):hover {background:color-mix(in srgb, var(--color-white) 3.53%, transparent);color:var(--color-white);}
+.shell .sidebar .workspace-nav :is(.nav-item,.workspace-nav-hub):hover {background:color-mix(in srgb, var(--color-white) 3.53%, transparent);color:var(--on-accent);}
 .shell .sidebar .workspace-nav :is(.nav-item,.workspace-nav-hub).selected {background:var(--ds-nav-active);color:var(--accent-soft);}
 .shell .sidebar .workspace-nav .workspace-nav-work {border-color:color-mix(in srgb, var(--color-white) 6.27%, transparent);}
 .shell .sidebar .brand-icon {color:var(--neutral-300);}
@@ -831,9 +831,9 @@ body {background:var(--ds-canvas);color:var(--ds-text);font-family:var(--font-wo
 .fat .fat-kpi>.fat-kpi-head {display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--font-12);line-height:1.4;color:var(--ds-muted);}
 .fat .fat-kpi-icon {display:grid;place-items:center;flex-shrink:0;width:28px;height:28px;border:1px solid var(--ds-border);border-radius:var(--radius-sm);background:var(--tint);color:var(--accent);}
 .fat .fat-kpi>strong {font-size:var(--font-28);font-weight:650;letter-spacing:-.4px;}
-.fat .fat-kpi.fat-kpi-main {background:var(--ds-brand);color:var(--color-white);}
+.fat .fat-kpi.fat-kpi-main {background:var(--ds-brand);color:var(--on-accent);}
 .fat .fat-kpi.fat-kpi-main>.fat-kpi-head,.fat .fat-kpi.fat-kpi-main small {color:color-mix(in srgb, var(--color-white) 85.1%, transparent);}
-.fat .fat-kpi.fat-kpi-main .fat-kpi-icon {background:color-mix(in srgb, var(--color-white) 13.33%, transparent);border-color:color-mix(in srgb, var(--color-white) 20%, transparent);color:var(--color-white);}
+.fat .fat-kpi.fat-kpi-main .fat-kpi-icon {background:color-mix(in srgb, var(--color-white) 13.33%, transparent);border-color:color-mix(in srgb, var(--color-white) 20%, transparent);color:var(--on-accent);}
 @media(max-width:800px) {.fat .fat-kpi {padding:12px;gap:8px;}.fat .fat-kpi>strong {font-size:var(--font-20);}.fat .fat-kpi-icon {width:28px;height:28px;}}
 .fat .fat-kpi>strong[data-text=true] {font-size:var(--font-16);}
 .fat .fat-empty {display:grid;justify-items:center;text-align:center;}

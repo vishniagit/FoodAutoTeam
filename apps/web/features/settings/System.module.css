@@ -1,7 +1,7 @@
 .verdict{display:grid;gap:6px;justify-items:start;padding:18px 22px;border-radius:var(--ui-radius);border:1px solid var(--fat-border);background:var(--fat-panel);margin-top:4px;}
-.verdict[data-tone=success]{border-color:var(--ds-border-strong);background:#f2fbf5;}
-.verdict[data-tone=warning]{border-color:#f1d9a6;background:#fffaf0;}
-.verdict[data-tone=error]{border-color:#f0cecc;background:#fff6f5;}
+.verdict[data-tone=success]{border-color:var(--ds-border-strong);background:var(--neutral-50);}
+.verdict[data-tone=warning]{border-color:#f1d9a6;background:var(--neutral-50);}
+.verdict[data-tone=error]{border-color:#f0cecc;background:var(--neutral-50);}
 .verdict h2{margin:0;font-size:20px;}
 .verdict p{margin:0;max-width:70ch;}
 .verdict small{color:var(--fat-muted);font-size:12px;}

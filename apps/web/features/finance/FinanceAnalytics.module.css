@@ -4,7 +4,7 @@
 .heading h2 {margin:6px 0 0;font-size:21px;letter-spacing:-.5px;}
 .status {font-size:var(--font-12);color:var(--ds-success);background:var(--ds-success-soft);border:1px solid var(--ds-border);border-radius:var(--ui-radius);padding:8px 12px;}
 .status[data-warning=true] {background:var(--ds-warning-soft);color:var(--ds-warning);border-color:#ecdfbd;}
-.indicators {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;padding:22px 24px;margin:0 0 18px;background:#f4f0fa;border:1px solid var(--fat-border,var(--ds-border));border-radius:var(--ui-radius);}
+.indicators {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;padding:22px 24px;margin:0 0 18px;background:var(--neutral-100);border:1px solid var(--fat-border,var(--ds-border));border-radius:var(--ui-radius);}
 .indicators>div {min-width:0;}
 .indicators>div+div {border-left:1px solid var(--ds-border);padding-left:20px;}
 .indicators dt {font-size:var(--font-12);color:var(--fat-muted,var(--ds-muted));line-height:1.5;}
@@ -13,7 +13,7 @@
 .indicators small {font-size:var(--font-12);line-height:1.5;color:var(--fat-muted,var(--ds-muted));display:block;}
 .analytics [data-negative=true] {color:var(--ds-danger);}
 .grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;}
-.card {min-width:0;padding:24px;border:1px solid var(--fat-border,var(--ds-border));border-radius:var(--ui-radius);background:linear-gradient(155deg,var(--ds-surface-hover),#fff 45%);box-shadow:0 3px 12px #31214d04;}
+.card {min-width:0;padding:24px;border:1px solid var(--fat-border,var(--ds-border));border-radius:var(--ui-radius);background:linear-gradient(155deg,var(--ds-surface-hover),var(--color-white) 45%);box-shadow:0 3px 12px #31214d04;}
 .cardHead h3 {margin:0;font-size:16px;line-height:1.5;letter-spacing:-.2px;}
 .cardHead p {margin:6px 0 0;font-size:var(--font-12);line-height:1.6;color:var(--fat-muted,var(--ds-muted));}
 .legend {display:flex;gap:18px;flex-wrap:wrap;font-size:var(--font-12);margin-top:18px;color:var(--fat-muted,var(--ds-muted));}

@@ -1,14 +1,34 @@
-/* Canonical light theme. Other themes can override these semantic variables. */
+/* Theme tokens: one palette in oklch, light and dark values side by side via light-dark().
+   The theme follows the system unless data-theme on <html> pins it (set by ThemeScript). */
+:root{color-scheme:light dark;}
+:root[data-theme=light]{color-scheme:light;}
+:root[data-theme=dark]{color-scheme:dark;}
 :root{
- --color-white:#ffffff;
- --neutral-50:#f8fafc;--neutral-100:#f1f5f9;--neutral-200:#e2e8f0;--neutral-300:#cbd5e1;--neutral-400:#94a3b8;--neutral-500:#64748b;--neutral-600:#475569;--neutral-700:#334155;--neutral-800:#1e293b;--neutral-900:#0f172a;
- --accent:#5b4bd9;--accent-hover:#4938c2;--accent-soft:#efecff;
- --success:#16654b;--success-soft:#e6f5ed;--warning:#805400;--warning-soft:#fff3d6;--danger:#b4233f;--danger-soft:#ffedf1;--info:#175ca4;--info-soft:#eaf2ff;
- --market-wb:#a23bd6;--market-ozon:#1f6bff;--market-ym:#b77b00;
+ /* --color-white is the surface colour (cards, inputs); it turns dark in the dark theme. */
+ --color-white:light-dark(oklch(100% 0 0),oklch(21.5% 0.022 265));
+ --on-accent:light-dark(oklch(100% 0 0),oklch(17% 0.03 282));
+ --neutral-50:light-dark(oklch(98.4% 0.003 248),oklch(17.5% 0.02 265));
+ --neutral-100:light-dark(oklch(96.8% 0.007 248),oklch(24% 0.022 265));
+ --neutral-200:light-dark(oklch(92.9% 0.013 255.5),oklch(31% 0.024 262));
+ --neutral-300:light-dark(oklch(86.9% 0.02 253),oklch(38% 0.027 260));
+ --neutral-400:light-dark(oklch(71.1% 0.035 257),oklch(52% 0.03 258));
+ --neutral-500:light-dark(oklch(55.4% 0.041 257.4),oklch(64% 0.03 257));
+ --neutral-600:light-dark(oklch(44.6% 0.037 257.3),oklch(74% 0.025 256));
+ --neutral-700:light-dark(oklch(37.2% 0.039 257.3),oklch(83% 0.018 255));
+ --neutral-800:light-dark(oklch(27.9% 0.037 260),oklch(90% 0.012 255));
+ --neutral-900:light-dark(oklch(20.8% 0.04 265.8),oklch(96% 0.006 250));
+ --accent:light-dark(oklch(51.6% 0.208 281.4),oklch(72% 0.15 282));
+ --accent-hover:light-dark(oklch(45.4% 0.204 280.1),oklch(78% 0.13 282));
+ --accent-soft:light-dark(oklch(95.1% 0.026 293.2),oklch(30% 0.08 282));
+ --success:light-dark(oklch(45.3% 0.086 165.9),oklch(76% 0.12 162));--success-soft:light-dark(oklch(95.7% 0.019 162.9),oklch(28% 0.05 165));
+ --warning:light-dark(oklch(48.3% 0.102 74.1),oklch(81% 0.12 80));--warning-soft:light-dark(oklch(96.6% 0.04 88.2),oklch(30% 0.05 80));
+ --danger:light-dark(oklch(50.6% 0.179 16.6),oklch(73% 0.15 18));--danger-soft:light-dark(oklch(96.1% 0.02 2.3),oklch(29% 0.07 15));
+ --info:light-dark(oklch(47.3% 0.133 253.6),oklch(75% 0.11 255));--info-soft:light-dark(oklch(95.9% 0.019 260.2),oklch(28% 0.05 258));
+ --market-wb:light-dark(oklch(56.8% 0.23 311.6),oklch(70% 0.18 312));--market-ozon:light-dark(oklch(57.7% 0.232 261.9),oklch(70% 0.16 262));--market-ym:light-dark(oklch(62.9% 0.133 74.9),oklch(78% 0.13 78));
  --font-12:12px;--font-14:14px;--font-16:16px;--font-20:20px;--font-28:28px;--line-normal:1.45;
  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;
  --radius-sm:6px;--radius-md:10px;--radius-lg:16px;
- --shadow-sm:0 1px 3px rgb(15 23 42 / 6%),0 4px 12px rgb(15 23 42 / 3%);--shadow-lg:0 12px 36px rgb(15 23 42 / 14%);
+ --shadow-sm:0 1px 3px light-dark(oklch(20% 0.04 265 / 6%),oklch(0% 0 0 / 40%)),0 4px 12px light-dark(oklch(20% 0.04 265 / 3%),oklch(0% 0 0 / 25%));--shadow-lg:0 12px 36px light-dark(oklch(20% 0.04 265 / 14%),oklch(0% 0 0 / 55%));
  /* Compatibility names resolve to the canonical palette without copying colours. */
  --ds-brand:var(--accent);--ds-brand-hover:var(--accent-hover);--ds-brand-active:var(--accent-hover);--ds-brand-soft:var(--accent-soft);
  --ds-canvas:var(--neutral-50);--ds-surface:var(--color-white);--ds-surface-soft:var(--neutral-100);--ds-surface-hover:var(--neutral-50);
@@ -18,7 +38,7 @@
  --ds-radius-control:var(--radius-sm);--ds-radius-card:var(--radius-md);--ds-radius-panel:var(--radius-md);--ds-shadow:var(--shadow-sm);--ds-shadow-popover:var(--shadow-lg);
  --ds-space-1:var(--space-1);--ds-space-2:var(--space-2);--ds-space-3:var(--space-3);--ds-space-4:var(--space-4);--ds-space-6:var(--space-6);--ds-space-8:var(--space-8);
  --ui-font:var(--font-workspace),Arial,sans-serif;--ui-text:var(--font-14);--ui-caption:var(--font-12);--ui-title:var(--font-28);--ui-section:var(--font-20);--ui-card:var(--font-14);--ui-dialog:var(--font-20);--ui-metric:var(--font-28);
- --ui-line:var(--line-normal);--ui-radius:var(--radius-md);--ui-control-radius:var(--radius-sm);--ui-gap:var(--space-4);--ui-panel-padding:var(--space-4);--green:var(--ds-brand);--dark:var(--ds-text);--muted:var(--ds-muted);--border:var(--ds-border);--bg:var(--ds-canvas);--soft:var(--ds-brand-soft);--workspace-accent:var(--ds-brand);--md-primary:var(--ds-brand);--md-on-primary:var(--color-white);--md-primary-container:var(--ds-brand-soft);--md-on-primary-container:var(--neutral-700);--md-secondary-container:var(--ds-brand-soft);--md-on-secondary-container:var(--neutral-700);--md-surface:var(--ds-canvas);--md-surface-container-low:var(--ds-surface-hover);--md-surface-container:var(--ds-surface-soft);--md-surface-container-high:var(--neutral-200);--md-on-surface:var(--ds-text);--md-on-surface-variant:var(--ds-muted);--md-outline:var(--neutral-500);--md-outline-variant:var(--ds-border);--md-error:var(--ds-danger);--md-error-container:var(--ds-danger-soft);--md-on-error-container:var(--danger);--md-shape-small:var(--radius-sm);--md-shape-medium:var(--radius-md);--md-shape-large:var(--radius-lg);--font-sans:var(--font-workspace),Arial,sans-serif;--market-wb-ink:color-mix(in srgb, var(--market-wb) 75%, var(--neutral-900));--market-ozon-ink:color-mix(in srgb, var(--market-ozon) 80%, var(--neutral-900));--market-wb-soft:color-mix(in srgb, var(--market-wb) 12%, var(--color-white));--market-ozon-soft:color-mix(in srgb, var(--market-ozon) 12%, var(--color-white));
+ --ui-line:var(--line-normal);--ui-radius:var(--radius-md);--ui-control-radius:var(--radius-sm);--ui-gap:var(--space-4);--ui-panel-padding:var(--space-4);--green:var(--ds-brand);--dark:var(--ds-text);--muted:var(--ds-muted);--border:var(--ds-border);--bg:var(--ds-canvas);--soft:var(--ds-brand-soft);--workspace-accent:var(--ds-brand);--md-primary:var(--ds-brand);--md-on-primary:var(--on-accent);--md-primary-container:var(--ds-brand-soft);--md-on-primary-container:var(--neutral-700);--md-secondary-container:var(--ds-brand-soft);--md-on-secondary-container:var(--neutral-700);--md-surface:var(--ds-canvas);--md-surface-container-low:var(--ds-surface-hover);--md-surface-container:var(--ds-surface-soft);--md-surface-container-high:var(--neutral-200);--md-on-surface:var(--ds-text);--md-on-surface-variant:var(--ds-muted);--md-outline:var(--neutral-500);--md-outline-variant:var(--ds-border);--md-error:var(--ds-danger);--md-error-container:var(--ds-danger-soft);--md-on-error-container:var(--danger);--md-shape-small:var(--radius-sm);--md-shape-medium:var(--radius-md);--md-shape-large:var(--radius-lg);--font-sans:var(--font-workspace),Arial,sans-serif;--market-wb-ink:color-mix(in srgb, var(--market-wb) 75%, var(--neutral-900));--market-ozon-ink:color-mix(in srgb, var(--market-ozon) 80%, var(--neutral-900));--market-wb-soft:color-mix(in srgb, var(--market-wb) 12%, var(--color-white));--market-ozon-soft:color-mix(in srgb, var(--market-ozon) 12%, var(--color-white));
 }
 
 /* The workspace uses the screen; navigation and utilities keep a predictable footprint. */
@@ -210,3 +230,5 @@
 /* Names retained by older workspaces; theme values are defined once above. */
 :where(.fat,.shell,.modal,.adaptive-dialog){--fat-bg:var(--ds-canvas);--fat-panel:var(--ds-surface);--fat-text:var(--ds-text);--fat-muted:var(--ds-muted);--fat-border:var(--ds-border);--fat-primary:var(--ds-brand);--fat-radius:var(--ui-radius)}
 :is(.fat-shell[data-ui=app-shell],.fat-dialog,.adaptive-dialog) .fat-search-field input:focus-visible{outline:0}
+.fat-not-found{min-height:100dvh;display:grid;place-items:center;padding:var(--space-4);background:var(--neutral-50);}
+.fat-not-found .fat-empty{max-width:480px;}
