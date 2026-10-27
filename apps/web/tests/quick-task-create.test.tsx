@@ -3,11 +3,12 @@ import {beforeEach,describe,expect,it,vi} from 'vitest';
 import {fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {QuickTaskCreate} from '../features/tasks/QuickTaskCreate';
+import {ToastProvider} from '../ui/Toast';
 import {api} from '../lib/api';
 const access=vi.hoisted(()=>({write:true}));
 vi.mock('../lib/api',()=>({api:vi.fn()}));
 vi.mock('../features/workspace/AppShell',()=>({useSession:()=>({roles:['buyer'],permissions:access.write?['tasks.write']:[],role_names:{buyer:'Закупщик'},demo:false})}));
-function Test(){const [open,setOpen]=useState(false);return <QuickTaskCreate open={open} onOpenChange={setOpen}/>}
+function Test(){const [open,setOpen]=useState(false);return <ToastProvider><QuickTaskCreate open={open} onOpenChange={setOpen}/></ToastProvider>}
 function mount(){return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}})}><Test/></QueryClientProvider>)}
 beforeEach(()=>{access.write=true;vi.mocked(api).mockReset();vi.mocked(api).mockResolvedValue({})});
 describe('global task plus',()=>{
@@ -16,7 +17,7 @@ describe('global task plus',()=>{
   expect(screen.getByRole('dialog',{name:'Создать задачу'})).toBeTruthy();expect(api).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText('Что нужно сделать'),{target:{value:'  Проверить склад  '}});fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Создать задачу'}));
   await waitFor(()=>expect(api).toHaveBeenCalledWith('/tasks','POST',{title:'Проверить склад',role:'buyer',priority:'normal',due_days:2,assignee_id:null}));
-  await screen.findByText('Задача создана');expect(screen.queryByRole('dialog')).toBeNull();expect(screen.getByRole('link',{name:'Открыть задачи'}).getAttribute('href')).toBe('/tasks?view=open');
+  await screen.findByText('Задача создана');expect(screen.queryByRole('dialog')).toBeNull();expect(screen.getByRole('link',{name:'Открыть задачи',hidden:true}).getAttribute('href')).toBe('/tasks?view=open');
  });
  it('retains the form and user input after a server error',async()=>{
   vi.mocked(api).mockRejectedValue(new Error('Не удалось сохранить'));mount();fireEvent.click(screen.getByRole('button',{name:'Создать задачу'}));
