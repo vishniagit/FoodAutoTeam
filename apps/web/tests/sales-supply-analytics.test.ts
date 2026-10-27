@@ -25,7 +25,7 @@ describe('supply and order priorities',()=>{
   const result=supplyAnalytics([item('Срочно',20,'2',7,null),item('К поставке',30,'5'),item('Позже',40,'10'),item('Без дней',10,null),item('Достаточно',0,'2'),item('Без расчёта',null,null)]);
   expect(result).toMatchObject({quantity:100,urgent:2,noSupplier:1});
   expect(result.ranking.map(p=>p.name)).toEqual(['Срочно','К поставке','Позже']);
-  expect(result.ranking[0]).toMatchObject({value:2,comparison:7,color:'#bd5267'});
+  expect(result.ranking[0]).toMatchObject({value:2,comparison:7,color:'var(--chart-5)'});
  });
  it('prioritizes the gap to the supplier lead time, rather than stock days alone',()=>{
   expect(supplyAnalytics([item('Два дня',10,'2',1),item('Десять дней',10,'10',20)]).ranking.map(p=>p.name)).toEqual(['Десять дней','Два дня']);

@@ -59,7 +59,7 @@ function Totals({current}:{current:()=>boolean}){
   <section className={overview.distribution} aria-label="Аналитика сделок" data-help-anchor><div className={overview.chartHeading}><HelpHeading as="h3" help={{id:'c-r-m-workspace.efa98aff'}}>Распределение сделок по стадиям</HelpHeading><span>Текущие количества · не конверсия</span></div>
    {!complete&&<p className={overview.note}>Счётчики стадий не позволяют построить согласованное распределение.</p>}
    {complete&&data.total===0&&<p className={overview.note}>Зарегистрированных сделок пока нет.</p>}
-   <ul className={overview.stageList}>{data.stages.map(row=><li key={row.stage} data-stage={row.stage}><span className={overview.stageLabel}>{stages[row.stage]??'Неизвестная стадия'}: {row.count}</span>{complete&&data.total>0&&<svg viewBox="0 0 300 10" role="img" aria-label={`${stages[row.stage]??'Неизвестная стадия'}: ${row.count} из ${data.total} сделок`}><rect width="300" height="10" rx="5" fill="#eef3f6"/><rect width={300*row.count/data.total} height="10" rx="5" className={overview.bar}/></svg>}</li>)}</ul>
+   <ul className={overview.stageList}>{data.stages.map(row=><li key={row.stage} data-stage={row.stage}><span className={overview.stageLabel}>{stages[row.stage]??'Неизвестная стадия'}: {row.count}</span>{complete&&data.total>0&&<svg viewBox="0 0 300 10" role="img" aria-label={`${stages[row.stage]??'Неизвестная стадия'}: ${row.count} из ${data.total} сделок`}><rect width="300" height="10" rx="5" fill="var(--chart-track)"/><rect width={300*row.count/data.total} height="10" rx="5" className={overview.bar}/></svg>}</li>)}</ul>
    {data.unknown_stage_count>0&&<p className={overview.unknown}>Неизвестные стадии: {data.unknown_stage_count}</p>}
   </section>
  </>}</section>;

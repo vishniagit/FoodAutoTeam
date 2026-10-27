@@ -22,7 +22,7 @@ type Source={account_id:string;account_label?:string;name:string;provider:string
 type Column={key:string;label:string;unit?:string};
 export type MarketplaceAnalyticsData={title:string;kind:AnalyticsKind;since:string;until:string;complete:boolean;sources:Source[];metrics:{key:string;label:string;value:Value;unit:string}[];rows:Record<string,Value>[];columns:Column[];series:{date:string;account_id?:string;provider?:string;complete:boolean;values:Record<string,string|number|null>}[];lines:{key:string;label:string;unit:string}[];groups:{key:string;label:string;amount?:string;units?:number;cancelled_units?:number}[];weekly:{date:string;amount:string|null;complete:boolean}[];history_started_at:string|null;scope_note:string|null;filters:{shops:{id:number;name:string;model:string}[];models:string[];warehouses:string[]}};
 const titles:Record<AnalyticsKind,string>={orders:'Продажи',sales:'Реализация',finance:'Финансы',stocks:'Остатки на складах площадок',prices:'Цены',quality:'Сопоставление с площадками',funnel:'Воронка продаж',payments:'Перечисления',ads:'Реклама',promos:'Акции',reviews:'Отзывы',questions:'Вопросы покупателей'};
-const colors=['var(--market-ym)','#6552bd','#d66b5c','#258c79'];
+const colors=['var(--market-ym)','var(--chart-1)','var(--chart-5)','var(--chart-2)'];
 const format=(value:Value|undefined,unit?:string)=>value===null||value===undefined?'—':unit==='money'?money(String(value)):unit==='percent'?number(Number(value))+' %':unit==='number'||typeof value==='number'?number(Number(value)):typeof value==='boolean'?value?'Да':'Нет':String(value);
 
 /** Shared filters live in the URL and never trigger source generation. */

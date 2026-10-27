@@ -53,7 +53,7 @@ export function Abc({period:asked}:{period?:string}){const user=useSession(),pat
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/>{chips}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data;
  if(!d.items.length)return <>{header}<Tabs active={path} items={tabs}/>{chips}<EmptyState title="Продаж за период нет" description="Площадки не прислали продаж за выбранные дни. Проверьте подключения." href="/settings/integrations" label="Подключения"/></>;
- const look=attention(d.items),pricy=hurt(d.items,prices.data?.items??[]),shown=d.items.filter(i=>(!grade||i.grade===grade)&&(!demand||i.xyz===demand)),tone={A:'#469a88',B:'#5b7fd6',C:'#b8b2c4'};
+ const look=attention(d.items),pricy=hurt(d.items,prices.data?.items??[]),shown=d.items.filter(i=>(!grade||i.grade===grade)&&(!demand||i.xyz===demand)),tone={A:'var(--chart-2)',B:'var(--chart-4)',C:'var(--chart-muted)'};
  return <>{header}<Tabs active={path} items={tabs}/>{chips}
   {!d.complete&&<p className="fat-notice">За часть дней площадки ещё не прислали продажи — классы могут сдвинуться после загрузки.</p>}
   <KpiRow items={d.groups.map(g=>({label:`${g.grade} · ${g.name}`,value:`${number(g.products)} ${g.products%10===1&&g.products%100!==11?'товар':g.products%10>=2&&g.products%10<=4&&(g.products%100<12||g.products%100>14)?'товара':'товаров'}`,note:`${decimal(g.share)} % выручки · ${money(g.revenue)}`}))} help={{id:'sales-abc.block',context:responseHelpContext(d)}}/>

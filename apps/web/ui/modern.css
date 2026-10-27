@@ -53,3 +53,12 @@
 
 /* A link inside a table header has the header's weight, so colour alone doesn't set it apart. */
 .fat-shell[data-ui=app-shell] th .fat-link{text-decoration:underline;text-underline-offset:3px;}
+
+/* Recharts draws ticks and tooltips with fixed light colours; follow the theme instead.
+   The tooltip box sets its colours inline, so only !important can override them. */
+.recharts-cartesian-axis-tick-value,.recharts-label{fill:var(--ds-muted);}
+.recharts-cartesian-axis-line,.recharts-cartesian-axis-tick-line{stroke:var(--chart-grid);}
+.recharts-default-tooltip{background:var(--color-white)!important;border-color:var(--ds-border)!important;border-radius:var(--radius-sm);color:var(--ds-text);box-shadow:var(--shadow-sm);}
+.recharts-rectangle.recharts-tooltip-cursor{fill:var(--chart-track);}
+.recharts-curve.recharts-tooltip-cursor{stroke:var(--chart-muted);}
+.recharts-legend-item-text{color:var(--chart-ink)!important;}

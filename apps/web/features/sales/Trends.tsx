@@ -34,7 +34,7 @@ export function trendNote(i:Pick<TrendItem,'status'|'channels'|'short'|'out_of_s
  return '';}
 /** Weekly units as small bars; the earlier half lighter. */
 function Spark({units,half}:{units:number[];half:number}){const top=Math.max(1,...units);
- return <svg width={84} height={24} viewBox={'0 0 '+Math.max(1,units.length*7)+' 24'} role="img" aria-label={'По интервалам: '+units.join(', ')}>{units.map((u,k)=><rect key={k} x={k*7} y={24-Math.max(1,Math.round(u*22/top))} width={5} height={Math.max(1,Math.round(u*22/top))} rx={1} fill={k<half?'#c7bfe8':'#5b44c2'}/>)}</svg>;}
+ return <svg width={84} height={24} viewBox={'0 0 '+Math.max(1,units.length*7)+' 24'} role="img" aria-label={'По интервалам: '+units.join(', ')}>{units.map((u,k)=><rect key={k} x={k*7} y={24-Math.max(1,Math.round(u*22/top))} width={5} height={Math.max(1,Math.round(u*22/top))} rx={1} fill={k<half?'var(--chart-1-soft)':'var(--chart-1)'}/>)}</svg>;}
 /** The list as CSV rows. */
 export function trendRows(items:TrendItem[],weeks:string[],names:Record<string,string>){return [['Артикул','Товар','Динамика',...weeks.map(w=>'Интервал с '+w),'Предыдущий период, шт.','Выбранный период, шт.','Изменение, %','Запас на складах площадок','Что проверить'],
  ...items.map(i=>[i.code,i.name,names[i.status],...i.units.map(String),String(i.before),String(i.after),i.change===null?'':String(i.change),stockLine(i),trendNote(i)])];}
