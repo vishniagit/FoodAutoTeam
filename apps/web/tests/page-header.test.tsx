@@ -14,7 +14,7 @@ it('keeps one primary action and selects periods from a keyboard-accessible menu
 });
 it('combines page actions, help and density in one menu',()=>{
  render(<WorkspaceNavigationProvider pageMenu={extras=><PageOptions path="/products" compact onCompact={vi.fn()}>{extras}</PageOptions>}><PageHeader title="Товары" menu={<button>Экспорт</button>}/></WorkspaceNavigationProvider>);
- fireEvent.click(screen.getByLabelText('Меню страницы'));expect(screen.getByRole('button',{name:'Экспорт'})).toBeTruthy();expect(screen.getByText('Как работать')).toBeTruthy();expect(screen.getByRole('group',{name:'Плотность интерфейса'})).toBeTruthy();expect(screen.getAllByLabelText('Меню страницы')).toHaveLength(1);
+ fireEvent.click(screen.getByLabelText('Меню страницы'));expect(screen.getByRole('button',{name:'Экспорт',hidden:true})).toBeTruthy();expect(screen.getByText('Как работать')).toBeTruthy();expect(screen.getByRole('group',{name:'Плотность интерфейса',hidden:true})).toBeTruthy();expect(screen.getAllByLabelText('Меню страницы')).toHaveLength(1);
 });
 it('limits the initial KPI row and reveals all metrics on request',()=>{
  const items=Array.from({length:5},(_,index)=>({label:'Показатель '+index,value:index,delta:index===0?'+5%':undefined,trend:index===0?[2,5,3]:undefined}));

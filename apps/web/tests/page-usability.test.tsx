@@ -43,12 +43,14 @@ describe('page context and navigation',()=>{
   expect(screen.queryByText('Как работать')).toBeNull();expect(screen.queryByText('Вид')).toBeNull();
   expect(within(screen.getByRole('navigation',{name:'Назад к разделу'})).getByRole('link').getAttribute('href')).toBe('/sales/prices');
  });
- it('dismisses open page menus outside the toolbar and when navigating',()=>{
+ it('opens a light-dismiss popover from its button and closes it when navigating',()=>{
+  // Outside clicks and Escape are the browser's own popover="auto" behaviour; jsdom has no Popover API.
   const props={permissions:['finance.read'],compact:false,onCompact:vi.fn()};
   const {container,rerender}=render(<PageOptions {...props} path="/finance"/>);
-  const menu=container.querySelector('details')!;menu.open=true;
-  fireEvent.pointerDown(document.body);expect(menu.open).toBe(false);
-  menu.open=true;rerender(<PageOptions {...props} path="/finance/expenses"/>);expect(menu.open).toBe(false);
+  const trigger=screen.getByRole('button',{name:'Меню страницы'}),panel=container.querySelector('[data-page-popover]') as HTMLElement;
+  expect(panel.getAttribute('popover')).toBe('auto');expect(trigger.getAttribute('popovertarget')).toBe(panel.id);
+  const hide=vi.fn();Object.assign(panel,{matches:(selector:string)=>selector===':popover-open'||Element.prototype.matches.call(panel,selector),hidePopover:hide});
+  rerender(<PageOptions {...props} path="/finance/expenses"/>);expect(hide).toHaveBeenCalled();
  });
  it('shows instructions for the current page and permits changing only presentation',()=>{
   const change=vi.fn();render(<PageOptions path="/finance/expenses" compact={false} onCompact={change}/>);

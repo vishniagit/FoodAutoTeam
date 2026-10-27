@@ -10,3 +10,15 @@
 @media(max-width:800px){.breadcrumbs{display:none}.back{display:block}.dropdown>summary{min-width:40px;min-height:40px}}
 
 .extras{display:grid;gap:var(--space-1);margin-bottom:var(--space-3);padding-bottom:var(--space-3);border-bottom:1px solid var(--ds-border)}.extras a,.extras button{display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:40px;padding:var(--space-2) var(--space-2);text-align:left;font-size:var(--font-14)}
+
+/* Native popover menu anchored to its trigger (replaces the <details> dropdown with JS placement). */
+.trigger{display:grid;place-items:center;min-width:40px;min-height:40px;padding:var(--space-1);border:1px solid var(--ds-border);border-radius:var(--ui-control-radius);background:var(--ds-surface);color:var(--ds-text);cursor:pointer;anchor-name:--fat-page-menu}
+.trigger:hover{background:var(--ds-brand-soft);color:var(--ds-brand)}
+.trigger:focus-visible{outline:2px solid var(--ds-brand);outline-offset:2px}
+.popover[popover]{position:fixed;inset:auto;margin:0;position-anchor:--fat-page-menu;position-area:block-end span-inline-start;margin-block-start:8px;position-try-fallbacks:flip-block,flip-inline;max-height:min(70dvh,calc(100dvh - 32px));color:var(--ds-text)}
+@supports not (position-area:block-end){.popover[popover]{top:64px;right:16px}}
+@media (prefers-reduced-motion:no-preference){
+ .popover[popover]{transition:opacity .16s ease,translate .16s ease,overlay .16s allow-discrete,display .16s allow-discrete}
+ .popover[popover]:not(:popover-open){opacity:0;translate:0 -4px}
+ @starting-style{.popover[popover]:popover-open{opacity:0;translate:0 -4px}}
+}

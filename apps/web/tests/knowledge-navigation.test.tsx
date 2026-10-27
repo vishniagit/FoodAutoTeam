@@ -44,7 +44,7 @@ it('focuses the document after opening a block tile',async()=>{
 
 it('loads the instruction only after help is expanded and links the exact section',async()=>{
  const view=mount(<PageOptions path="/finance/expenses" compact onCompact={vi.fn()}/>);expect(api).not.toHaveBeenCalled();
- const help=view.container.querySelector('details details') as HTMLDetailsElement;
+ const help=view.container.querySelector('[data-page-popover] details') as HTMLDetailsElement;
  help.open=true;fireEvent(help,new Event('toggle'));
  const link=await screen.findByRole('link',{name:'Подробнее в инструкции блока',hidden:true});expect(link.getAttribute('href')).toBe('/team/knowledge?doc=guide-finance#kb-expenses');
 });
