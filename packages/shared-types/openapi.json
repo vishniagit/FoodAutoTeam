@@ -25152,6 +25152,253 @@
         }
       }
     },
+    "/v2/ai/status": {
+      "get": {
+        "tags": [
+          "ai-jobs"
+        ],
+        "summary": "Status",
+        "operationId": "status_v2_ai_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/ai/tasks/{task_code}": {
+      "put": {
+        "tags": [
+          "ai-jobs"
+        ],
+        "summary": "Configure",
+        "operationId": "configure_v2_ai_tasks__task_code__put",
+        "parameters": [
+          {
+            "name": "task_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/ai/jobs": {
+      "post": {
+        "tags": [
+          "ai-jobs"
+        ],
+        "summary": "Request Job",
+        "operationId": "request_job_v2_ai_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/ai/jobs/latest": {
+      "get": {
+        "tags": [
+          "ai-jobs"
+        ],
+        "summary": "Latest",
+        "operationId": "latest_v2_ai_jobs_latest_get",
+        "parameters": [
+          {
+            "name": "task_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Code"
+            }
+          },
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/ai/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "ai-jobs"
+        ],
+        "summary": "Job Status",
+        "operationId": "job_status_v2_ai_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/ai/jobs/{job_id}/decision": {
+      "post": {
+        "tags": [
+          "ai-jobs"
+        ],
+        "summary": "Decide",
+        "operationId": "decide_v2_ai_jobs__job_id__decision_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__ai_jobs__Decision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/workload/summary": {
       "get": {
         "tags": [
@@ -45321,6 +45568,35 @@
         ],
         "title": "IssueInput"
       },
+      "JobRequest": {
+        "properties": {
+          "task_code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{1,59}$",
+            "title": "Task Code"
+          },
+          "subject_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Subject Id"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Idempotency Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task_code",
+          "subject_id",
+          "idempotency_key"
+        ],
+        "title": "JobRequest"
+      },
       "LabelInput": {
         "properties": {
           "sku_id": {
@@ -50394,6 +50670,7 @@
             "type": "string",
             "enum": [
               "local_fixture",
+              "codex",
               "disabled_external"
             ],
             "title": "Provider",
@@ -50424,7 +50701,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 30.0,
+                "maximum": 300.0,
                 "minimum": 0.01
               },
               {
@@ -52258,6 +52535,26 @@
         ],
         "title": "SyncRequest"
       },
+      "TaskSettings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled",
+          "version"
+        ],
+        "title": "TaskSettings"
+      },
       "TemplateInput": {
         "properties": {
           "name": {
@@ -53170,6 +53467,37 @@
           "source_note"
         ],
         "title": "Reconcile"
+      },
+      "apps__api__domains__ai_jobs__Decision": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "rejected"
+            ],
+            "title": "Decision"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1.0,
+                "minimum": -1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "Decision"
       },
       "apps__api__domains__approval_policies__PolicyInput": {
         "properties": {

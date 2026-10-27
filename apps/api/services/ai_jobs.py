@@ -1,0 +1,215 @@
+"""Queued model runs through the AI gateway (Codex by default).
+
+A person asks for a draft; the job is queued with the subject reference only.
+The runner (apps/worker/ai_jobs.py) rebuilds the input from the database,
+calls the gateway and stores the validated output as a draft. Nothing is
+written into business records until a person accepts the draft.
+"""
+import json
+import os
+import re
+from dataclasses import dataclass, field
+from datetime import timedelta
+from decimal import Decimal
+from typing import Callable
+from fastapi import HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import sessionmaker
+from ..ai_job_models import AIJob
+from ..ai_models import AIBudget, AIRouteConfig
+from ..models import SKU, now
+from ..security import permissions
+from .ai_gateway import Gateway, GatewayRequest, units, user_key
+from .operations import owned
+
+LEASE = timedelta(minutes=10)
+MAX_ATTEMPTS = 2
+NOMINAL_LIMIT = Decimal(1000)  # Codex bills nothing per call; budgets only count calls.
+ESTIMATE = Decimal('0.01')  # split across attempts by the gateway; the actual charge is 0
+BANNED = ('лечит', 'лекарств', 'без аллергенов', '100%', '100 %', 'гарантиру', 'самый лучший', '№1', 'номер один')
+
+
+def daily_limit():
+    return int(os.getenv('AI_JOBS_DAILY_LIMIT', '200'))
+
+
+def numbers_in(text):
+    return {Decimal(n.replace(',', '.')) for n in re.findall(r'(?<!\w)-?\d+(?:[.,]\d+)?', text)}
+
+
+# ---- content_draft: name, description and highlights for a marketplace card ----
+
+class ContentDraft(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    title: str = Field(min_length=10, max_length=120)
+    description: str = Field(min_length=100, max_length=2000)
+    highlights: list[str] = Field(min_length=3, max_length=6)
+    missing: list[str] = Field(default_factory=list, max_length=8)
+
+
+def content_source(db, tenant, sku_id):
+    from ..food_models import FoodSpecification
+    from ..sku_attribute_models import SKUAttribute
+    from ..workspace_models import ContentCard
+    sku = owned(db, SKU, sku_id, tenant)
+    food = db.scalar(select(FoodSpecification).where(FoodSpecification.tenant_id == tenant, FoodSpecification.sku_id == sku.id))
+    attributes = {a.key: a.value for a in db.scalars(select(SKUAttribute).where(SKUAttribute.tenant_id == tenant, SKUAttribute.sku_id == sku.id))}
+    card = db.scalar(select(ContentCard).where(ContentCard.tenant_id == tenant, ContentCard.sku_id == sku.id).order_by(ContentCard.updated_at.desc()))
+    facts = {'Название': sku.name, 'Категория': sku.category, 'Бренд': sku.brand or None, 'Артикул': sku.code}
+    if food:
+        facts.update({'Состав': food.ingredients, 'Аллергены': ', '.join(food.allergens or []) or None,
+                      'Энергетическая ценность, ккал/100 г': food.energy_kcal, 'Белки, г/100 г': food.protein_g,
+                      'Жиры, г/100 г': food.fat_g, 'Углеводы, г/100 г': food.carbs_g, 'Масса нетто, г': food.net_weight_g,
+                      'Срок годности, дней': food.shelf_life_days})
+    facts.update({f'Характеристика «{k}»': v for k, v in attributes.items()})
+    if card:
+        facts.update({'Текущее название карточки': card.title, 'Текущее описание': card.description})
+    return {k: (str(v) if isinstance(v, Decimal) else v) for k, v in facts.items() if v not in (None, '', [], {})}
+
+
+def content_prompt(facts):
+    return ('Задача: подготовь черновик карточки товара для маркетплейса (Wildberries, Ozon) на русском языке.\n'
+            'Используй только факты ниже. Если для хорошей карточки не хватает факта (состав, масса, срок годности, '
+            'КБЖУ), не придумывай его, а перечисли в поле missing. Без медицинских обещаний, превосходных степеней '
+            'и слов «лечит», «гарантируем», «100%». Название — до 120 символов: что это, ключевое свойство, масса или '
+            'количество, если они есть в фактах. Описание — 3–5 коротких абзацев. highlights — 3–6 коротких преимуществ.\n'
+            'Схема ответа: {"title": str, "description": str, "highlights": [str], "missing": [str]}\n\n'
+            'Факты о товаре (JSON):\n' + json.dumps(facts, ensure_ascii=False, indent=1))
+
+
+def content_check(output: ContentDraft):
+    text = json.dumps(output.model_dump(), ensure_ascii=False).casefold()
+    hit = next((term for term in BANNED if term in text), None)
+    if hit: raise ValueError(f'В тексте есть недопустимое обещание «{hit}»')
+
+
+@dataclass(frozen=True)
+class TaskSpec:
+    code: str
+    label: str
+    permission: str          # needed to ask for and to see the draft
+    subject_type: str
+    data_class: str
+    prompt_version: str
+    schema: type[BaseModel]
+    source: Callable         # (db, tenant, subject_id) -> facts
+    prompt: Callable         # facts -> task text
+    check: Callable = field(default=lambda output: None)
+
+
+TASKS = {
+    'content_draft': TaskSpec('content_draft', 'Черновик карточки товара', 'content.write', 'sku', 'internal',
+                              'content_draft.v1', ContentDraft, content_source, content_prompt, content_check),
+}
+
+
+def spec(task_code):
+    task = TASKS.get(task_code)
+    if task is None: raise HTTPException(404, 'Неизвестная ИИ-задача')
+    return task
+
+
+def route(db, tenant, task):
+    return db.scalar(select(AIRouteConfig).where(AIRouteConfig.tenant_id == tenant, AIRouteConfig.task_code == task.code,
+                                                 AIRouteConfig.data_class == task.data_class))
+
+
+def ensure_budget(db, tenant, scope, key):
+    if db.scalar(select(AIBudget.id).where(AIBudget.tenant_id == tenant, AIBudget.scope == scope, AIBudget.scope_key == key)): return
+    db.add(AIBudget(tenant_id=tenant, scope=scope, scope_key=key, monthly_limit=NOMINAL_LIMIT, monthly_limit_units=units(NOMINAL_LIMIT)))
+    db.flush()
+
+
+def present(job):
+    return {'id': job.id, 'task_code': job.task_code, 'subject_id': job.subject_id, 'status': job.status,
+            'result': job.result if job.status == 'done' else None, 'error': job.error if job.status == 'failed' else None,
+            'decision': job.decision, 'rating': job.rating, 'created_at': job.created_at.isoformat(),
+            'finished_at': job.finished_at.isoformat() if job.finished_at else None}
+
+
+def enqueue(db, user, task_code, subject_id, key):
+    task = spec(task_code)
+    if task.permission not in permissions(user): raise HTTPException(403, 'Недостаточно прав для этой ИИ-задачи')
+    config = route(db, user['tenant_id'], task)
+    if config is None or not config.enabled: raise HTTPException(409, 'ИИ-функция выключена. Включите её в настройках ИИ')
+    existing = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.idempotency_key == key))
+    if existing:
+        if (existing.task_code, existing.subject_id) != (task_code, subject_id): raise HTTPException(409, 'Ключ уже использован для другой задачи')
+        return existing
+    task.source(db, user['tenant_id'], subject_id)  # 404 for a subject of another tenant, before anything is queued
+    pending = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.task_code == task_code,
+                                            AIJob.subject_id == subject_id, AIJob.status.in_(('queued', 'running'))))
+    if pending: return pending
+    since = now() - timedelta(days=1)
+    if db.scalar(select(func.count()).select_from(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.created_at >= since)) >= daily_limit():
+        raise HTTPException(429, 'Достигнут суточный лимит ИИ-запросов организации. Попробуйте завтра')
+    for scope, scope_key in (('tenant', '*'), ('task', task_code), ('user', user_key(user['id']))):
+        ensure_budget(db, user['tenant_id'], scope, scope_key)
+    job = AIJob(tenant_id=user['tenant_id'], task_code=task_code, subject_type=task.subject_type, subject_id=subject_id,
+                requested_by=user['id'], roles=list(user['roles']), idempotency_key=key, status='queued', attempts=0)
+    db.add(job); db.flush()
+    return job
+
+
+def visible(db, user, job_id):
+    job = owned(db, AIJob, job_id, user['tenant_id'])
+    if spec(job.task_code).permission not in permissions(user): raise HTTPException(403, 'Недостаточно прав')
+    return job
+
+
+def claim(db):
+    """The oldest queued job, or a running one whose lease expired."""
+    at = now()
+    query = select(AIJob).where((AIJob.status == 'queued') | ((AIJob.status == 'running') & (AIJob.lease_until < at))) \
+        .order_by(AIJob.created_at).limit(1)
+    if db.bind.dialect.name == 'postgresql': query = query.with_for_update(skip_locked=True)
+    job = db.scalar(query)
+    if job is None: return None
+    if job.attempts >= MAX_ATTEMPTS:
+        job.status, job.error, job.finished_at = 'failed', 'Модель не ответила за отведённое время', at
+        db.commit(); return claim(db)
+    job.status, job.lease_until, job.attempts = 'running', at + LEASE, job.attempts + 1
+    db.commit()
+    return job.id
+
+
+FAILURES = {'output_validation_failed': 'Ответ модели не прошёл проверку: в нём есть числа или поля, которых нет в данных',
+            'provider_failure': 'Codex не смог ответить. Попробуйте позже',
+            'billing_uncertain': 'Codex не ответил вовремя', 'route_changed': 'Настройки ИИ изменились во время работы'}
+
+
+async def run(session_factory: sessionmaker, providers, job_id):
+    with session_factory() as db:
+        job = db.get(AIJob, job_id)
+        task = spec(job.task_code)
+        try:
+            facts = task.source(db, job.tenant_id, job.subject_id)
+        except HTTPException as error:
+            job.status, job.error, job.finished_at = 'failed', str(error.detail), now(); db.commit(); return
+        text = task.prompt(facts)
+        identity = {'id': job.requested_by, 'tenant_id': job.tenant_id, 'roles': job.roles}
+        request = GatewayRequest(task_code=task.code, data_class=task.data_class, operation='complete', prompt_version=task.prompt_version,
+                                 input_text=text[:20000], estimated_cost=ESTIMATE, allowed_numbers=numbers_in(text),
+                                 idempotency_key=f'job:{job.id}:{job.attempts}')
+    outcome = await Gateway(session_factory, providers).invoke(identity, request, task.schema)
+    with session_factory() as db:
+        job = db.get(AIJob, job_id)
+        job.call_id = outcome.call.get('id')
+        if outcome.output is None:
+            job.status, job.error = 'failed', FAILURES.get(outcome.call.get('failure_code') or '', 'Модель не дала ответ')
+        else:
+            try:
+                task.check(outcome.output)
+                job.status, job.result = 'done', outcome.output.model_dump()
+            except ValueError as error:
+                job.status, job.error = 'failed', str(error)
+        job.finished_at, job.lease_until = now(), None
+        db.commit()
+
+
+def decide(db, user, job, decision, rating=None):
+    if job.status != 'done': raise HTTPException(409, 'Черновик ещё не готов')
+    changed = db.execute(update(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.id == job.id, AIJob.decision.is_(None))
+                         .values(decision=decision, rating=rating, updated_at=now()), execution_options={'synchronize_session': False})
+    if not changed.rowcount: raise HTTPException(409, 'Решение по черновику уже принято')

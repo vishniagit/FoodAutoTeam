@@ -51,16 +51,19 @@ class RouteInput(BaseModel):
     version:int=Field(ge=0,strict=True)
     task_code:str=Field(pattern=r'^[a-z][a-z0-9_]{1,59}$')
     data_class:Literal['public','internal','pd']
-    provider:Literal['local_fixture','disabled_external']='local_fixture'
+    provider:Literal['local_fixture','codex','disabled_external']='local_fixture'
     model:str=Field(default='local-test',pattern=r'^[A-Za-z0-9._-]{1,100}$')
     region:Literal['local','ru','foreign']='local'
     enabled:bool=Field(default=False,strict=True)
-    timeout_seconds:Decimal=Field(default=Decimal('1'),ge=Decimal('.01'),le=30,max_digits=5,decimal_places=2)
+    timeout_seconds:Decimal=Field(default=Decimal('1'),ge=Decimal('.01'),le=300,max_digits=5,decimal_places=2)
     retries:int=Field(default=0,ge=0,le=2,strict=True)
     @model_validator(mode='after')
     def valid(self):
         if self.data_class=='pd' and self.region=='foreign':raise ValueError('Маршрут PD в зарубежный регион запрещён политикой проекта')
-        if self.enabled and (self.provider!='local_fixture' or self.region!='local'):raise ValueError('Можно включить только локальный тестовый протокол; внешних адаптеров нет')
+        if self.provider=='codex' and self.region!='foreign':raise ValueError('Codex работает через OpenAI: регион маршрута — зарубежный')
+        if self.provider=='local_fixture' and self.region!='local':raise ValueError('Локальный тестовый протокол работает только в регионе local')
+        if self.enabled and self.provider=='disabled_external':raise ValueError('Этот внешний адаптер не подключён')
+        if self.provider!='codex' and self.timeout_seconds>30:raise ValueError('Время ожидания — не больше 30 секунд')
         return self
 
 

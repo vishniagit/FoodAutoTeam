@@ -9,6 +9,7 @@ import {number} from '../../lib/format';
 import {QualityDocs} from './QualityDocs';
 import {Badge,Button,EmptyState,ErrorState,Skeleton,Select} from '../../ui';
 import {useSession} from '../workspace/AppShell';
+import {AiDraft} from '../../ui/AiDraft';
 import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
 type Issue={code:string;level:'error'|'warning'|'info';title:string;detail:string};
 type Group={key:string;name:string;rating:number;weight:number;improve:string[];gain:number};
@@ -50,8 +51,9 @@ export function ProductContent({id}:{id:string}){const user=useSession();const a
  if(!allowed)return <EmptyState title="Нет доступа к контенту" description="Контент карточек виден дизайнеру, продакт-менеджеру и руководителю."/>;
  if(query.isPending)return <Skeleton/>;if(query.error&&!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
  const cards=query.data.cards;
- if(!cards.length)return <EmptyState title="Карточек площадок нет" description="Товар не связан с карточками WB и Ozon из последней загрузки каталога." href={'/products/'+id+'/channels'} label="Маркетплейсы товара"/>;
- return <>{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}<Link className="fat-button fat-button-primary" href={'/products/content?sku='+id}>Подготовить и согласовать материалы</Link><p className="fat-notice">{query.data.limitation} Все карточки — <Link className="fat-link" href="/products/content">Товары → Контент</Link>.</p><div className="fat-grid">{cards.map(c=><Card key={c.task_ref} c={c}/>)}</div></>;}
+ const draft=<AiDraft taskCode="content_draft" subjectId={id} title="Черновик карточки с ИИ"/>;
+ if(!cards.length)return <>{draft}<EmptyState title="Карточек площадок нет" description="Товар не связан с карточками WB и Ozon из последней загрузки каталога." href={'/products/'+id+'/channels'} label="Маркетплейсы товара"/></>;
+ return <>{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}{draft}<Link className="fat-button fat-button-primary" href={'/products/content?sku='+id}>Подготовить и согласовать материалы</Link><p className="fat-notice">{query.data.limitation} Все карточки — <Link className="fat-link" href="/products/content">Товары → Контент</Link>.</p><div className="fat-grid">{cards.map(c=><Card key={c.task_ref} c={c}/>)}</div></>;}
 type Documents={declarations:(Declaration&{cards:{provider:string;external_id:string;name:string;url:string;verdict:string|null}[]})[];missing:{external_id:string;name:string;url:string;verdict:string|null}[];wb_cards:number;ozon_cards:number};
 export function ProductDocuments({id}:{id:string}){const user=useSession();const query=useQuery({queryKey:['product-documents',id],queryFn:()=>api<Documents>('/v2/products/'+encodeURIComponent(id)+'/documents')});
  if(query.isPending)return <Skeleton/>;if(query.error&&!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;

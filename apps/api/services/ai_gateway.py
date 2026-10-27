@@ -1,7 +1,8 @@
-"""Local injected protocol, transactional budgets, metadata-only persistence.
+"""Injected provider adapters, transactional budgets, metadata-only persistence.
 
-No provider adapter is installed here. Cache is ephemeral process memory; no
-input or generated text is written to the database, including public requests.
+Adapters (the local fixture, services/ai_codex) are passed in by the caller and
+must match the route's provider and region. Cache is ephemeral process memory;
+the gateway writes no input or generated text to the database.
 """
 import asyncio
 import hashlib
@@ -199,8 +200,9 @@ class Gateway:
         with self.sessions() as db:config=route_config(db,user['tenant_id'],request.task_code,request.data_class)
         permitted_route(Route(config['provider'],config['region'],config['enabled']),request.data_class)
         provider=self.providers.get(config['provider'])
-        if config['provider']!='local_fixture' or config['region']!='local' or not provider or provider.name!='local_fixture' or provider.region!='local':
-            raise PermissionError('Только внедрённый локальный тестовый протокол; внешние адаптеры выключены')
+        # Only an injected adapter whose name and region match the route may run.
+        if not provider or provider.name!=config['provider'] or provider.region!=config['region']:
+            raise PermissionError('Провайдер маршрута не подключён на сервере')
         cache_key=digest({'tenant':user['tenant_id'],'user':user_key(user['id']),'task':request.task_code,
             'class':request.data_class,'operation':request.operation,'config':config,'prompt':request.prompt_version,
             'schema':schema_hash,'input':digest(request.input_text),'allowed':sorted(str(v) for v in request.allowed_numbers)})

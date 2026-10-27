@@ -59,6 +59,7 @@ from .domains.crm_reads import router as crm_reads_router
 from .domains.design import router as design_router
 from .domains.packaging_ai import router as packaging_ai_router
 from .domains.assistant import router as assistant_router
+from .domains.ai_jobs import router as ai_jobs_router
 from .domains.design_reads import router as design_reads_router
 from .domains.design_revisions import router as design_revisions_router
 from .domains.task_transitions import router as task_transitions_router
@@ -254,6 +255,7 @@ app.include_router(supplier_quotes_page_router)
 app.include_router(process_uat_export_router)
 app.include_router(packaging_ai_router)
 app.include_router(assistant_router)
+app.include_router(ai_jobs_router)
 app.include_router(workload_reads_router)
 app.include_router(procurement_reads_router)
 app.include_router(forecast_history_router)

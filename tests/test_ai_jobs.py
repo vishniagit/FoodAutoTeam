@@ -1,0 +1,103 @@
+"""Queued AI drafts: settings, rights, tenant isolation, validation and decisions."""
+import asyncio
+import json
+import pytest
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
+from apps.api.main import app
+from apps.api.models import SKU
+from apps.api.ai_job_models import AIJob
+from apps.api.connectors import codex_cli
+from apps.api.services import ai_jobs
+from apps.api.services.ai_codex import CodexProvider
+from test_api import client, login
+
+GOOD = {'title': 'Гранола с миндалём, хрустящий завтрак', 'description': 'Хрустящая гранола с миндалём для завтрака. ' * 4,
+        'highlights': ['Хрустящая', 'С миндалём', 'Для завтрака'], 'missing': ['Состав', 'Масса нетто']}
+
+
+@pytest.fixture
+def codex(monkeypatch):
+    state = {'reply': GOOD, 'prompts': []}
+    monkeypatch.setattr(codex_cli, 'binary', lambda: '/bin/true')
+    async def complete(prompt, *, timeout=150.0, model=None):
+        state['prompts'].append(prompt)
+        return json.dumps(state['reply'], ensure_ascii=False), {'input_tokens': 10, 'output_tokens': 5}
+    monkeypatch.setattr(codex_cli, 'complete', complete)
+    return state
+
+
+def sku_id(code='ST-001'):
+    with Session(app.state.engine) as db: return db.scalar(select(SKU.id).where(SKU.tenant_id == 'demo', SKU.code == code))
+
+
+def enable(client):
+    login(client, 'admin')
+    assert client.put('/v2/ai/tasks/content_draft', json={'enabled': True, 'version': 0}).status_code == 200
+
+
+def request(client, subject, key='draft-key-0001'):
+    return client.post('/v2/ai/jobs', json={'task_code': 'content_draft', 'subject_id': subject, 'idempotency_key': key})
+
+
+def drain():
+    sessions = sessionmaker(bind=app.state.engine)
+    while True:
+        with sessions() as db: job = ai_jobs.claim(db)
+        if job is None: return
+        asyncio.run(ai_jobs.run(sessions, {'codex': CodexProvider()}, job))
+
+
+def test_only_the_admin_turns_a_task_on_and_a_disabled_task_queues_nothing(client, codex):
+    login(client, 'head')
+    assert client.put('/v2/ai/tasks/content_draft', json={'enabled': True, 'version': 0}).status_code == 403
+    assert request(client, sku_id()).status_code == 409
+    enable(client)
+    status = client.get('/v2/ai/status').json()
+    assert status['provider_ready'] and status['tasks'][0]['enabled'] and status['tasks'][0]['version'] == 1
+    assert client.put('/v2/ai/tasks/content_draft', json={'enabled': False, 'version': 0}).status_code == 409
+
+
+def test_draft_is_queued_once_runs_through_the_gateway_and_waits_for_a_person(client, codex):
+    enable(client); login(client, 'product_manager')
+    first = request(client, sku_id()); assert first.status_code == 202 and first.json()['status'] == 'queued'
+    assert request(client, sku_id(), 'draft-key-0002').json()['id'] == first.json()['id']  # one pending job per product
+    drain()
+    job = client.get('/v2/ai/jobs/' + first.json()['id']).json()
+    assert job['status'] == 'done' and job['result']['title'] == GOOD['title'] and job['decision'] is None
+    assert 'Гранола с миндалём' in codex['prompts'][0] and 'ST-001' in codex['prompts'][0]
+    assert client.get('/v2/ai/jobs/latest', params={'task_code': 'content_draft', 'subject_id': sku_id()}).json()['job']['id'] == job['id']
+    assert client.post(f"/v2/ai/jobs/{job['id']}/decision", json={'decision': 'accepted', 'rating': 1}).status_code == 200
+    assert client.post(f"/v2/ai/jobs/{job['id']}/decision", json={'decision': 'rejected'}).status_code == 409
+    with Session(app.state.engine) as db:
+        stored = db.get(AIJob, job['id'])
+        assert stored.call_id and stored.attempts == 1 and stored.decision == 'accepted'
+
+
+def test_invented_numbers_and_medical_claims_are_rejected(client, codex):
+    enable(client); login(client, 'product_manager')
+    codex['reply'] = {**GOOD, 'title': 'Гранола с миндалём, 500 г — хрустящий завтрак'}
+    job = request(client, sku_id()).json(); drain()
+    failed = client.get('/v2/ai/jobs/' + job['id']).json()
+    assert failed['status'] == 'failed' and 'числа' in failed['error'] and failed['result'] is None
+    codex['reply'] = {**GOOD, 'description': GOOD['description'] + ' Лечит усталость.'}
+    job = request(client, sku_id(), 'draft-key-0003').json(); drain()
+    assert 'лечит' in client.get('/v2/ai/jobs/' + job['id']).json()['error']
+
+
+def test_rights_and_tenant_isolation(client, codex):
+    enable(client)
+    login(client, 'viewer')
+    assert request(client, sku_id()).status_code == 403
+    login(client, 'product_manager')
+    with Session(app.state.engine) as db:
+        db.add(SKU(tenant_id='other', code='X-1', name='Чужой товар', category='Снеки', stock=0, price=1, cost=1, channels=[], status='active')); db.commit()
+        foreign = db.scalar(select(SKU.id).where(SKU.tenant_id == 'other'))
+    assert request(client, foreign).status_code == 404
+    with Session(app.state.engine) as db: assert db.scalar(select(AIJob.id)) is None
+
+
+def test_daily_limit(client, codex, monkeypatch):
+    enable(client); login(client, 'product_manager'); monkeypatch.setenv('AI_JOBS_DAILY_LIMIT', '1')
+    assert request(client, sku_id()).status_code == 202
+    assert request(client, sku_id('ST-002'), 'draft-key-0004').status_code == 429
