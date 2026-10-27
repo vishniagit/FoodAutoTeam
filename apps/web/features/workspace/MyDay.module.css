@@ -10,8 +10,8 @@
 .calm{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-4);margin:0;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--radius-md);font-size:var(--font-14)}.calm svg{flex:none;color:var(--ds-success)}
 .note{font-size:var(--font-12);color:var(--ds-muted);margin:var(--space-2) 0 0}
 .health{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2) var(--space-4);border-top:1px solid var(--ds-border);padding:var(--space-4) 0;margin-top:var(--space-6);font-size:var(--font-12);color:var(--ds-muted)}.health strong{color:var(--ds-text);font-size:var(--font-14)}.health a{margin-left:auto}
-@media(max-width:800px){.decisions{margin-bottom:var(--space-6)}.cards{grid-template-columns:1fr}.card{display:grid;grid-template-columns:24px minmax(0,1fr);gap:var(--space-1) var(--space-3);padding:var(--space-3)}.card>svg{grid-column:1;grid-row:1/3}.card h3,.card p{grid-column:2}.card>a{grid-column:2;margin-top:var(--space-2);justify-self:start}.sectionHead{gap:var(--space-2)}.sectionHead a{white-space:normal;text-align:right}}
-@media(max-width:650px){
+@media(max-width:800px){.decisions{margin-bottom:var(--space-6)}.cards{grid-template-columns:1fr}.card{display:grid;grid-template-columns:24px minmax(0,1fr);gap:var(--space-1) var(--space-3);padding:var(--space-3)}.card>svg{grid-column:1;grid-row:1/3}.cardText{grid-column:2}.card>a{grid-column:2;margin-top:var(--space-2);justify-self:start}.sectionHead{gap:var(--space-2)}.sectionHead a{white-space:normal;text-align:right}}
+@media(max-width:800px){
  .cards{gap:var(--space-2)}.workspace .card{grid-template-columns:20px minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:10px 12px;min-height:64px}
  .workspace .card>svg{grid-column:1;grid-row:1}.cardText{grid-column:2;min-width:0}.workspace .card h3{font-size:var(--font-14);line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .workspace .card p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.mobileCount{display:block;grid-column:3;font-size:var(--font-14);font-weight:600;font-variant-numeric:tabular-nums}

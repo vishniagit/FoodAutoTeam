@@ -2,7 +2,7 @@
 import {useQuery} from '@tanstack/react-query';
 import {Boxes,Percent,ShoppingBag,Wallet} from 'lucide-react';
 import {api} from '../../lib/api';
-import {money,number,percent} from '../../lib/format';
+import {dayRange,money,number,percent} from '../../lib/format';
 import {KpiRow,type KpiItem} from '../../ui';
 import {useSession} from './AppShell';
 import type {Day} from './MyDay';
@@ -21,7 +21,7 @@ export function TodayMetrics({day}:{day:Day}){
  const query=useQuery({queryKey:['today-metrics',until],queryFn:()=>api<TodayReport>('/v2/me/metrics?until='+until),enabled:user.permissions.some(permission=>['marketplace_reports.read','sales.read','catalog.read','finance.read'].includes(permission)),retry:(count,error)=>!unavailable(error)&&count<3,refetchInterval:300000});
  if(unavailable(query.error))return <p className={styles.note} role="status">Показатели появятся после обновления сервера</p>;
  const report=query.data,items:KpiItem[]=[],low=day.kpis.find(item=>item.label==='Заканчиваются');
- const period=report?.since&&report.until?report.since+' — '+report.until:'30 завершённых дней по московскому времени';
+ const period=report?.since&&report.until?dayRange(report.since,report.until):'30 завершённых дней по московскому времени';
  const failed=query.error?'Не удалось загрузить показатель':undefined;
  if(can('marketplace_reports.read')){
   const value=report?.revenue;

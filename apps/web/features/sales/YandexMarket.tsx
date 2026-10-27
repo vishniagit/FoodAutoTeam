@@ -3,7 +3,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {money,number,timestamp} from '../../lib/format';
+import {dayRange,money,number,timestamp} from '../../lib/format';
 import {Badge,Button,EntityHeader,ErrorState,Skeleton} from '../../ui';
 import {KpiRow} from '../../ui/KpiRow';
 type State={updated_at:string|null;enabled:boolean;error:string|null};
@@ -15,7 +15,7 @@ type Data={connected:boolean;business_id:string;account_id:string;shops:{id:numb
  finance?:State&{period:Period;service_cost:string|null;operations:number;settlement_verified:boolean};
  models:{model:string;orders:number;ordered_units:number;cancelled_units:number;available:number}[];
  products:{offer_id:string;name:string;sku_id:string|null;available:number|null;price:string|null;ordered_units:number;unit_factor_confirmed:boolean}[]};
-const span=(period:Period)=>period?period.since+' — '+period.until:'Период ещё не загружен';
+const span=(period:Period)=>period?dayRange(period.since,period.until):'Период ещё не загружен';
 export function YandexMarket({embedded=false}:{embedded?:boolean}={}){const [all,setAll]=useState(false);const query=useQuery({queryKey:['yandex-market-overview'],queryFn:()=>api<Data>('/marketplace-work/yandex/overview'),refetchInterval:60000});
  const header=embedded?<h2>Кабинет Яндекс Маркета · FBS и FBY</h2>:<EntityHeader title="Яндекс Маркет" description="Каталог, заказы, цены и запасы магазинов FBS и FBY" action={<Link className="fat-button fat-button-secondary" href="/tools/marketplace-sources">Управление загрузкой</Link>}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;if(query.error)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;

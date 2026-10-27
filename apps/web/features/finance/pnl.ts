@@ -1,3 +1,4 @@
+import {dayRange} from '../../lib/format';
 export type PnlSettings={recognition_basis:'accrual';tax_regime:string;vat_status:'unknown'|'payer'|'not_payer';tax_rate:string|null;vat_rate:string|null;tax_effective_from:string|null;business_expenses_confirmed:boolean;delivery_treatment:'unconfirmed'|'journal_opex'|'included_in_cogs';self_buyouts:'unconfirmed'|'as_source'|'manual_adjusted';accounting_note:string};
 export type PnlManual={mode:'auto'|'add'|'replace';amount:string|null;source_note:string;verified:boolean};
 export type PnlIssue={code:string;title:string;href:string};
@@ -19,7 +20,7 @@ export function monthName(month:string,short=false){if(!valid(month+'-01'))retur
 /** «26 октября». */
 export function dayName(day:string){return valid(day)?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'}).format(utc(day)):day}
 /** «1–31 октября 2026». */
-export function dayRange(since:string,until:string){if(!valid(since)||!valid(until))return since+' — '+until;return new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).formatRange(utc(since),utc(until)).replace(/\s?г\.$/,'')}
+export {dayRange};
 /** «авг — окт 2026» or «ноя 2025 — окт 2026». */
 export function monthRange(since:string,until:string){if(since===until)return monthName(since,true);const a=monthName(since,true),b=monthName(until,true);return since.slice(0,4)===until.slice(0,4)?a.replace(/\s\d{4}$/,'')+' — '+b:a+' — '+b}
 
