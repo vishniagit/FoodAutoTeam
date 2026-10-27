@@ -48,7 +48,8 @@ class ContentDraft(BaseModel):
     missing: list[str] = Field(default_factory=list, max_length=8)
 
 
-def content_source(db, tenant, sku_id):
+def content_source(db, user, sku_id):
+    tenant = user['tenant_id']
     from ..food_models import FoodSpecification
     from ..sku_attribute_models import SKUAttribute
     from ..workspace_models import ContentCard
@@ -65,6 +66,13 @@ def content_source(db, tenant, sku_id):
     facts.update({f'Характеристика «{k}»': v for k, v in attributes.items()})
     if card:
         facts.update({'Текущее название карточки': card.title, 'Текущее описание': card.description})
+    # Buyer-facing characteristics already published on WB and Ozon (composition, weight, shelf life, nutrition).
+    from . import content_v2
+    for listing in content_v2.product(db, user, sku.id).get('cards', []):
+        market = {'wb': 'WB', 'ozon': 'Ozon', 'ym': 'Яндекс Маркет'}.get(listing.get('provider'), listing.get('provider'))
+        facts[f'Карточка {market}: название'] = listing.get('name')
+        for fact in listing.get('facts') or []:
+            facts.setdefault(f"{fact.get('label')}", fact.get('value'))
     return {k: (str(v) if isinstance(v, Decimal) else v) for k, v in facts.items() if v not in (None, '', [], {})}
 
 
@@ -94,7 +102,7 @@ class TaskSpec:
     data_class: str
     prompt_version: str
     schema: type[BaseModel]
-    source: Callable         # (db, tenant, subject_id) -> facts
+    source: Callable         # (db, user, subject_id) -> facts; reads with the requester's rights
     prompt: Callable         # facts -> task text
     check: Callable = field(default=lambda output: None)
 
@@ -138,7 +146,7 @@ def enqueue(db, user, task_code, subject_id, key):
     if existing:
         if (existing.task_code, existing.subject_id) != (task_code, subject_id): raise HTTPException(409, 'Ключ уже использован для другой задачи')
         return existing
-    task.source(db, user['tenant_id'], subject_id)  # 404 for a subject of another tenant, before anything is queued
+    task.source(db, user, subject_id)  # 404 for a subject of another tenant, before anything is queued
     pending = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.task_code == task_code,
                                             AIJob.subject_id == subject_id, AIJob.status.in_(('queued', 'running'))))
     if pending: return pending
@@ -185,7 +193,7 @@ async def run(session_factory: sessionmaker, providers, job_id):
         job = db.get(AIJob, job_id)
         task = spec(job.task_code)
         try:
-            facts = task.source(db, job.tenant_id, job.subject_id)
+            facts = task.source(db, {'id': job.requested_by, 'tenant_id': job.tenant_id, 'roles': job.roles, 'demo': False}, job.subject_id)
         except HTTPException as error:
             job.status, job.error, job.finished_at = 'failed', str(error.detail), now(); db.commit(); return
         text = task.prompt(facts)
