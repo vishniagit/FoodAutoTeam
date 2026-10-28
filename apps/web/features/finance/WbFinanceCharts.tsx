@@ -16,7 +16,7 @@ export function WbFinanceCharts({data}:{data:WbOverview}){
  return <div className={styles.charts}>
   <section className="fat-panel" aria-label="Динамика финансов WB" data-help-anchor><div className={styles.panelTitle}><div><HelpHeading as="h2" help={{id:'finance-wb-finance-charts.7a4db633'}}>Динамика денег</HelpHeading><p className="fat-muted">По дате операции в отчёте WB</p></div><div className="fat-chips" role="group" aria-label="Линии графика">{(['revenue','payout'] as const).map(key=><button key={key} className="fat-control" aria-pressed={series[key]} onClick={()=>setSeries(previous=>({...previous,[key]:!previous[key]}))}>{key==='revenue'?'Выручка':'Начислено'}</button>)}</div></div>
    <div className={styles.chart}><ResponsiveContainer width="100%" height="100%"><ComposedChart data={points} margin={{left:0,right:12,top:12,bottom:0}}>
-    <CartesianGrid stroke="var(--chart-grid)" vertical={false}/><XAxis dataKey="day" tickLine={false} axisLine={false} minTickGap={35} fontSize={12}/><YAxis tickFormatter={compact} width={52} tickLine={false} axisLine={false} fontSize={12}/>
+    <CartesianGrid stroke="var(--chart-grid)" vertical={false}/><XAxis dataKey="day" tickLine={false} axisLine={false} minTickGap={35} fontSize={12}/><YAxis tickFormatter={compact} width={60} tickLine={false} axisLine={false} fontSize={12}/>
     <Tooltip formatter={(value)=>wbMoney(value==null?null:Number(value),data.currency)}/>
     {series.revenue&&<Area name="Выручка" dataKey="revenue" type="monotone" fill="var(--accent-soft)" stroke="var(--chart-1)" strokeWidth={2} isAnimationActive={false}/>}
     {series.payout&&<Line name="Начислено к выплате" dataKey="payout" type="monotone" stroke="var(--chart-2)" strokeWidth={2.5} dot={false} isAnimationActive={false}/>}
