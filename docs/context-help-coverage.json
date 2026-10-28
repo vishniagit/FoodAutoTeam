@@ -112,6 +112,60 @@
       "entry": "PageHeader; individual UI bindings are inventoried separately"
     },
     {
+      "href": "/finance/pnl",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "pnl"
+      },
+      "entry": "PageHeader; individual UI bindings are inventoried separately"
+    },
+    {
+      "href": "/finance/pnl/period",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "pnl"
+      },
+      "entry": "PageHeader; individual UI bindings are inventoried separately"
+    },
+    {
+      "href": "/finance/pnl/auto",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "pnl"
+      },
+      "entry": "PageHeader; individual UI bindings are inventoried separately"
+    },
+    {
+      "href": "/finance/pnl/manual",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "pnl"
+      },
+      "entry": "PageHeader; individual UI bindings are inventoried separately"
+    },
+    {
+      "href": "/finance/pnl/plan",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "pnl"
+      },
+      "entry": "PageHeader; individual UI bindings are inventoried separately"
+    },
+    {
+      "href": "/finance/pnl/readiness",
+      "permission": "finance.read",
+      "knowledge": {
+        "code": "guide-finance",
+        "section": "pnl"
+      },
+      "entry": "PageHeader; individual UI bindings are inventoried separately"
+    },
+    {
       "href": "/team",
       "permission": "team.read",
       "knowledge": {
@@ -336,6 +390,15 @@
       "entry": "PageHeader; individual UI bindings are inventoried separately"
     },
     {
+      "href": "/sales/prices/competition",
+      "permission": "sales.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "prices"
+      },
+      "entry": "PageHeader; individual UI bindings are inventoried separately"
+    },
+    {
       "href": "/sales/prices/index",
       "permission": "sales.read",
       "knowledge": {
@@ -418,6 +481,15 @@
     },
     {
       "href": "/sales/report",
+      "permission": "marketplace_reports.read",
+      "knowledge": {
+        "code": "guide-sales",
+        "section": "analytics"
+      },
+      "entry": "PageHeader; individual UI bindings are inventoried separately"
+    },
+    {
+      "href": "/sales/yandex",
       "permission": "marketplace_reports.read",
       "knowledge": {
         "code": "guide-sales",
@@ -899,6 +971,15 @@
       "knowledge": {
         "code": "guide-settings",
         "section": "rules"
+      },
+      "entry": "PageHeader; individual UI bindings are inventoried separately"
+    },
+    {
+      "href": "/settings/modules",
+      "permission": "team.write",
+      "knowledge": {
+        "code": "guide-settings",
+        "section": "modules"
       },
       "entry": "PageHeader; individual UI bindings are inventoried separately"
     },
@@ -2277,7 +2358,8 @@
       "elements": {
         "HelpHeading": 1,
         "BarChart": 1,
-        "ChartCategoryTick": 1
+        "ChartCategoryTick": 1,
+        "ChartData": 1
       },
       "bindings": []
     },
@@ -2361,6 +2443,7 @@
         "HelpHeading": 4,
         "ContextHelp": 4,
         "BarChart": 3,
+        "ChartData": 2,
         "ChartCategoryTick": 2
       },
       "bindings": []
@@ -2499,6 +2582,14 @@
       "bindings": []
     },
     {
+      "file": "apps/web/features/finance/Pnl.tsx",
+      "ids": [],
+      "elements": {
+        "KpiRow": 1
+      },
+      "bindings": []
+    },
+    {
       "file": "apps/web/features/finance/SupplierPayments.tsx",
       "ids": [
         "cash.payment",
@@ -2568,6 +2659,7 @@
       "elements": {
         "HelpHeading": 2,
         "ComposedChart": 1,
+        "ChartData": 2,
         "BarChart": 1,
         "ChartCategoryTick": 1
       },
@@ -2653,6 +2745,15 @@
         "finance-structure.unclassified"
       ],
       "elements": {},
+      "bindings": []
+    },
+    {
+      "file": "apps/web/features/marketplaces/MarketplaceWorkspace.tsx",
+      "ids": [],
+      "elements": {
+        "KpiRow": 1,
+        "LineChart": 1
+      },
       "bindings": []
     },
     {
@@ -3166,6 +3267,15 @@
       "bindings": []
     },
     {
+      "file": "apps/web/features/sales/Competition.tsx",
+      "ids": [],
+      "elements": {
+        "KpiRow": 1,
+        "CompetitionHistoryChart": 1
+      },
+      "bindings": []
+    },
+    {
       "file": "apps/web/features/sales/Funnel.tsx",
       "ids": [
         "sales-funnel.22ac8458",
@@ -3533,6 +3643,14 @@
         "HelpHeading": 1,
         "LineChart": 1,
         "ContextHelp": 1
+      },
+      "bindings": []
+    },
+    {
+      "file": "apps/web/features/sales/YandexMarket.tsx",
+      "ids": [],
+      "elements": {
+        "KpiRow": 1
       },
       "bindings": []
     },
@@ -4026,6 +4144,14 @@
       "bindings": []
     },
     {
+      "file": "apps/web/features/workspace/AppShell.tsx",
+      "ids": [],
+      "elements": {
+        "HelpShortcuts": 1
+      },
+      "bindings": []
+    },
+    {
       "file": "apps/web/features/workspace/Automation.tsx",
       "ids": [
         "workspace-automation.0da3f201",
@@ -4165,6 +4291,7 @@
         "workspace-settings-home.db500150"
       ],
       "elements": {
+        "HelpSettings": 3,
         "MetricTiles": 1,
         "HelpHeading": 1,
         "ContextHelp": 4
@@ -5755,7 +5882,8 @@
       "elements": {
         "ContextHelp": 1,
         "BarChart": 1,
-        "ChartCategoryTick": 1
+        "ChartCategoryTick": 1,
+        "ChartData": 1
       },
       "bindings": []
     },
@@ -5803,6 +5931,14 @@
       "bindings": []
     },
     {
+      "file": "apps/web/ui/HelpPreferences.tsx",
+      "ids": [],
+      "elements": {
+        "HoverHelpToggle": 1
+      },
+      "bindings": []
+    },
+    {
       "file": "apps/web/ui/KpiRow.tsx",
       "ids": [],
       "elements": {
@@ -5832,6 +5968,14 @@
       "ids": [],
       "elements": {
         "ContextHelp": 1
+      },
+      "bindings": []
+    },
+    {
+      "file": "apps/web/ui/PageTools.tsx",
+      "ids": [],
+      "elements": {
+        "HoverHelpToggle": 1
       },
       "bindings": []
     },
