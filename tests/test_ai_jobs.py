@@ -135,3 +135,18 @@ def test_journal_counts_runs_and_decisions_for_the_admin_only(client, codex):
     assert content['median_seconds'] is not None
     assert [row['status'] for row in journal['recent']] == ['failed', 'done']
     assert 'result' not in journal['recent'][1] and journal['recent'][0]['error']
+
+
+def test_runner_takes_codex_research_one_at_a_time(monkeypatch):
+    from apps.worker import ai_jobs as runner
+    from apps.api.services import discovery
+    seen = []
+    monkeypatch.setattr(discovery, 'provider_kind', lambda: 'codex')
+    monkeypatch.setattr(discovery, 'tick', lambda engine: seen.append(engine) or {'processed': 0})
+    sessions = sessionmaker(bind=app.state.engine)
+    async def main():
+        stop = asyncio.Event()
+        async def later(): await asyncio.sleep(0.05); stop.set()
+        await asyncio.gather(runner.loop(sessions, {}, idle=0.01, stop=stop, research_every=10), later())
+    asyncio.run(main())
+    assert seen == [app.state.engine]  # once per interval, in a thread, with the runner's engine

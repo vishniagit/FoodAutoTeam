@@ -6,6 +6,7 @@ disk (not the shared tmpfs /tmp). The prompt goes through stdin; the answer is
 the last agent message. No retry: a timed-out run may still have consumed quota.
 """
 import asyncio
+import contextlib
 import json
 import os
 import shutil
@@ -33,29 +34,41 @@ def workspace():
 
 def parse(stdout):
     """(last agent message, usage) from the JSONL event stream."""
-    text, usage, failure = '', {}, ''
+    text, usage, failure, _ = events(stdout)
+    return text, usage, failure
+
+
+def events(stdout):
+    """parse() plus the pages the web_search tool actually returned (url, title)."""
+    text, usage, failure, found = '', {}, '', []
     for line in stdout.splitlines():
         try:
             event = json.loads(line)
         except ValueError:
             continue
         kind = event.get('type')
-        if kind == 'item.completed' and (event.get('item') or {}).get('type') == 'agent_message':
-            text = event['item'].get('text') or text
+        item = event.get('item') or {}
+        if kind == 'item.completed' and item.get('type') == 'agent_message':
+            text = item.get('text') or text
+        elif kind == 'item.completed' and item.get('type') == 'web_search':
+            found += [{'url': str(r.get('url') or ''), 'title': str(r.get('title') or '')} for r in item.get('results') or [] if isinstance(r, dict)]
         elif kind == 'turn.completed':
             usage = event.get('usage') or {}
         elif kind in ('error', 'turn.failed'):
             failure = str(event.get('message') or event.get('error') or '')[:300]
-    return text.strip(), usage, failure
+    return text.strip(), usage, failure, found
 
 
-async def complete(prompt, *, timeout=150.0, model=None):
+async def run(prompt, *, timeout=150.0, model=None, search=False, limited=True):
+    """(text, usage, pages found by web search). search=True enables Codex live web search.
+    limited=False skips the shared two-slot limit, which belongs to the API/runner event loop;
+    callers on their own loop (one discovery run at a time) pass it."""
     path = binary()
     if path is None:
         raise ConnectorError('codex_missing')
-    async with _slots:
+    async with (_slots if limited else contextlib.nullcontext()):
         with workspace() as workdir:
-            command = [path, 'exec', '--json', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '--ignore-rules',
+            command = [path, *(['--search'] if search else []), 'exec', '--json', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '--ignore-rules',
                        '-s', 'read-only', '-c', 'model_reasoning_effort="low"', '-C', workdir,
                        *(['-m', model] if model else []), '-']
             process = await asyncio.create_subprocess_exec(*command, cwd=workdir, stdin=asyncio.subprocess.PIPE,
@@ -66,7 +79,12 @@ async def complete(prompt, *, timeout=150.0, model=None):
                 process.kill()
                 await process.wait()
                 raise TransientError('codex_timeout') from None
-    text, usage, failure = parse(stdout.decode(errors='replace'))
+    text, usage, failure, found = events(stdout.decode(errors='replace'))
     if not text:
         raise ConnectorError('codex_failed' if failure or process.returncode else 'codex_empty')
+    return text, usage, found
+
+
+async def complete(prompt, *, timeout=150.0, model=None):
+    text, usage, _ = await run(prompt, timeout=timeout, model=model)
     return text, usage

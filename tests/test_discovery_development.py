@@ -374,3 +374,37 @@ def test_two_manufacturers_on_one_catalogue_are_not_merged(client, monkeypatch):
     tick(app.state.engine, Directory)
     candidates = client.get('/v2/discovery/searches/'+row['id']).json()['candidates']
     assert {c['name'] for c in candidates} == {'Северная фабрика','Южная фабрика'}
+
+
+def test_codex_search_keeps_only_pages_the_search_returned(client, monkeypatch):
+    import json as js
+    from apps.api.connectors import codex_cli
+    from apps.api.services import discovery
+    from apps.api.services.discovery_provider import CodexDiscoveryProvider
+    monkeypatch.setenv('DISCOVERY_PROVIDER', 'codex'); monkeypatch.setenv('DISCOVERY_TENANT_ID', 'demo')
+    monkeypatch.setattr(codex_cli, 'binary', lambda: '/bin/true')
+    login(client)
+    assert client.put('/v2/discovery/settings', json={'version': 0, 'enabled': True, 'monthly_runs': 5, 'monthly_budget': '20', 'run_reserve': '1'}).status_code == 200
+    assert client.get('/v2/discovery').json()['settings']['configured']
+    answer = {'candidates': [
+        {'name': 'Фабрика гранолы', 'source_url': 'https://factory.example/', 'summary': 'СТМ', 'unknowns': [],
+         'facts': [{'field': 'stm', 'value': 'СТМ', 'source_url': 'https://factory.example/', 'excerpt': 'Работаем под СТМ'},
+                   {'field': 'price', 'value': '100 ₽', 'source_url': 'https://invented.example/', 'excerpt': 'Цена 100 ₽'}]},
+        {'name': 'Выдуманный завод', 'source_url': 'https://invented.example/', 'summary': '', 'facts': [], 'unknowns': []}]}
+    calls = []
+    async def run(prompt, *, timeout, search, limited):
+        calls.append((prompt, search, limited))
+        return js.dumps(answer, ensure_ascii=False), {}, [{'url': 'https://factory.example', 'title': 'Фабрика гранолы'}, {'url': 'http://plain.example/', 'title': 'x'}]
+    monkeypatch.setattr(codex_cli, 'run', run)
+    identity = client.post('/v2/discovery/searches', json={'brief': BRIEF, 'request_key': str(uuid4())}).json()['id']
+    assert discovery.worker_tick(app.state.engine)['runner'] == 'ai'  # the main worker leaves it to the AI runner
+    assert tick(app.state.engine)['processed'] == 1
+    row = client.get('/v2/discovery/searches/' + identity).json()
+    assert row['status'] == 'completed' and row['estimated_cost'] == '0.0000'
+    assert [s['url'] for s in row['sources']] == ['https://factory.example/'] and row['sources'][0]['kind'] == 'ai_web_search'
+    assert [c['name'] for c in row['candidates']] == ['Фабрика гранолы']
+    assert [f['field'] for f in row['candidates'][0]['facts']] == ['stm'] and 'Цена' in row['candidates'][0]['unknowns']
+    prompt, search, limited = calls[0]
+    assert search and not limited and BRIEF['query'] in prompt
+    with pytest.raises(ProviderError):
+        provider = CodexDiscoveryProvider('demo', Decimal(1)); provider.answer = 'не JSON'; provider.extract(BRIEF, [])

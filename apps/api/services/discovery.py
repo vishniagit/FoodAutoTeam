@@ -13,7 +13,7 @@ from ..workspace_models import Employee
 from ..security import permissions
 from .audit import log
 from .discovery_contracts import Brief
-from .discovery_provider import YandexDiscoveryProvider, ProviderError, configuration
+from .discovery_provider import ProviderError, configuration, kind as provider_kind, provider as default_provider
 from .operations import owned
 
 ERRORS = {'provider_not_configured': 'Настройте ключ, организацию и тарифы поискового провайдера.',
@@ -112,7 +112,12 @@ def save_candidates(db, row, values):
         db.add(DiscoveryCandidate(tenant_id=row.tenant_id, search_id=row.id, identity_key=identity, **value))
 
 
-def tick(engine, provider_factory=YandexDiscoveryProvider):
+def worker_tick(engine):
+    """The main worker skips Codex research: minute-long runs belong to the AI runner."""
+    return {'processed': 0, 'failed': 0, 'scheduled': 0, 'runner': 'ai'} if provider_kind() == 'codex' else tick(engine)
+
+
+def tick(engine, provider_factory=default_provider):
     result = {'processed': 0, 'failed': 0, 'scheduled': 0}
     instant = now()
     with Session(engine) as db:

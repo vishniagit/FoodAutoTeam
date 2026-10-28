@@ -10,7 +10,7 @@ from apps.api.services.automatic_capture import tick as automatic_capture_tick
 from apps.api.services.marketplace_work import tick as marketplace_tick
 from apps.api.services.workspace_signals import tick as workspace_signals_tick
 from apps.api.services.recurring_v2 import tick as recurring_tick
-from apps.api.services.discovery import tick as discovery_tick
+from apps.api.services.discovery import worker_tick as discovery_tick
 from apps.api.services.lifecycle import tick as lifecycle_tick
 from apps.api.services.autopilot_worker import tick as autopilot_tick
 
