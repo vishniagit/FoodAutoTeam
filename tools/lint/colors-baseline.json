@@ -13,11 +13,9 @@
   "features/photo-editor/PhotoEditor.module.css": 2
  },
  "important": {
-  "app/workspace-theme.css": 4,
   "components/DesignerStructure.module.css": 1,
   "components/PackagingAIWorkspace.module.css": 2,
   "components/PagedTeamWorkspace.module.css": 2,
-  "components/RoleDashboardWorkspace.module.css": 13,
   "components/SupplierSKUConditionsWorkspace.module.css": 1,
   "components/TeamTaskMessenger.css": 2,
   "features/finance/Pnl.module.css": 3,
