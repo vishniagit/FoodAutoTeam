@@ -27,3 +27,8 @@ The platform-specific native binding is supplied as an npm optional dependency;
 lint runs successfully with that installed binding. No fallback npm installation
 or arbitrary dependency build scripts are approved by this change. Tested runtime:
 Node 24.19.0; dependencies and lockfile are exact-pinned and peer check passes.
+
+`run.mjs` also runs the theme guard (`colors.mjs`): fixed hex colours and `!important`
+per web file may not exceed `colors-baseline.json`. Colours come from the tokens in
+`ui/foundation.css`, which carry light and dark values. After removing some, shrink the
+baseline with `node tools/lint/colors.mjs --update`; never raise it to admit new ones.
