@@ -25171,6 +25171,25 @@
         }
       }
     },
+    "/v2/ai/journal": {
+      "get": {
+        "tags": [
+          "ai-jobs"
+        ],
+        "summary": "Journal",
+        "operationId": "journal_v2_ai_journal_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/ai/tasks/{task_code}": {
       "put": {
         "tags": [

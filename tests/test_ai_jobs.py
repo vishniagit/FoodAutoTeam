@@ -119,3 +119,19 @@ def test_day_summary_is_personal_and_only_for_today(client, codex):
     assert client.get('/v2/ai/jobs/' + job['id']).status_code == 404
     assert client.get('/v2/ai/jobs/latest', params={'task_code': 'day_summary', 'subject_id': str(today())}).json()['job'] is None
     assert ask(str(today()), 'summary-key-03').json()['id'] != job['id']
+
+
+def test_journal_counts_runs_and_decisions_for_the_admin_only(client, codex):
+    enable(client); login(client, 'product_manager')
+    first = request(client, sku_id()).json(); drain()
+    client.post(f"/v2/ai/jobs/{first['id']}/decision", json={'decision': 'rejected', 'rating': -1})
+    codex['reply'] = {**GOOD, 'title': 'Гранола 999 г'}  # a number not in the source fails the check
+    request(client, sku_id('ST-002'), 'draft-key-0003'); drain()
+    assert client.get('/v2/ai/journal').status_code == 403
+    login(client, 'admin')
+    journal = client.get('/v2/ai/journal').json()
+    content = next(task for task in journal['tasks'] if task['code'] == 'content_draft')
+    assert (content['total'], content['done'], content['failed'], content['rejected'], content['accepted']) == (2, 1, 1, 1, 0)
+    assert content['median_seconds'] is not None
+    assert [row['status'] for row in journal['recent']] == ['failed', 'done']
+    assert 'result' not in journal['recent'][1] and journal['recent'][0]['error']

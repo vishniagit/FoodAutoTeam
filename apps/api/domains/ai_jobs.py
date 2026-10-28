@@ -35,6 +35,12 @@ def status(response: Response, user=Depends(actor), db=Depends(db_session)):
             'used_today': used, 'configurable': 'admin' in user['roles'] and 'team.write' in allowed, 'tasks': tasks}
 
 
+@router.get('/journal')
+def journal(response: Response, user=Depends(owner), db=Depends(db_session)):
+    response.headers['Cache-Control'] = 'no-store'
+    return service.journal(db, user['tenant_id'])
+
+
 class TaskSettings(BaseModel):
     model_config = ConfigDict(extra='forbid')
     enabled: bool = Field(strict=True)

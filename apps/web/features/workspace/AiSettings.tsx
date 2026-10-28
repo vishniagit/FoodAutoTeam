@@ -3,8 +3,13 @@ import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {Sparkles} from 'lucide-react';
 import {api} from '../../lib/api';
 import {Badge,ErrorState} from '../../ui';
+import {number,timestamp} from '../../lib/format';
 import styles from './AiSettings.module.css';
 
+type Journal={days:number;tasks:{code:string;label:string;total:number;done:number;failed:number;accepted:number;rejected:number;median_seconds:number|null}[];recent:{id:string;label:string;status:string;created_at:string;decision:string|null;error:string|null}[]};
+const STATUS:Record<string,string>={queued:'В очереди',running:'Готовится',done:'Готово',failed:'Ошибка'};
+const DECISION:Record<string,string>={accepted:'подходит',rejected:'не подходит'};
+const wait=(seconds:number|null)=>seconds==null?'—':seconds<90?number(seconds)+' с':number(Math.round(seconds/60))+' мин';
 type Status={provider_ready:boolean;configurable:boolean;daily_limit:number;used_today:number;tasks:{code:string;label:string;enabled:boolean;version:number}[]};
 
 /** Admin switches for the queued AI drafts (Codex on the server, ChatGPT subscription). */
@@ -22,5 +27,20 @@ export function AiSettings(){
   {save.error&&<ErrorState error={save.error}/>}
   <ul className={styles.list}>{d.tasks.map(task=><li key={task.code}><label className="fat-check"><input type="checkbox" checked={task.enabled} disabled={save.isPending||!d.provider_ready&&!task.enabled}
    onChange={event=>save.mutate({code:task.code,enabled:event.target.checked,version:task.version})}/>{task.label}</label></li>)}</ul>
+  <AiJournal/>
  </section>;
+}
+
+/** What the drafts did over the last weeks: runs, failures and people's verdicts. */
+function AiJournal(){
+ const query=useQuery({queryKey:['ai-journal'],queryFn:()=>api<Journal>('/v2/ai/journal')});
+ const d=query.data;
+ if(query.error)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
+ if(!d||!d.tasks.some(task=>task.total))return null;
+ return <details className={styles.journal}><summary>Журнал за {d.days} дней</summary>
+  <div className="fat-table-wrap"><table className="fat-table"><thead><tr><th>Функция</th><th>Запусков</th><th>Ошибок</th><th>Подходит</th><th>Не подходит</th><th>Обычно готово за</th></tr></thead>
+   <tbody>{d.tasks.map(task=><tr key={task.code}><td>{task.label}</td><td>{number(task.total)}</td><td>{number(task.failed)}</td><td>{number(task.accepted)}</td><td>{number(task.rejected)}</td><td>{wait(task.median_seconds)}</td></tr>)}</tbody></table></div>
+  <h3>Последние запуски</h3>
+  <ul className={styles.recent}>{d.recent.map(job=><li key={job.id}><span>{job.label}</span><span>{timestamp(job.created_at)}</span><span data-status={job.status}>{STATUS[job.status]??job.status}{job.decision&&' · '+DECISION[job.decision]}</span>{job.error&&<small>{job.error}</small>}</li>)}</ul>
+ </details>;
 }

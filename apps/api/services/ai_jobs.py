@@ -280,3 +280,26 @@ def decide(db, user, job, decision, rating=None):
     changed = db.execute(update(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.id == job.id, AIJob.decision.is_(None))
                          .values(decision=decision, rating=rating, updated_at=now()), execution_options={'synchronize_session': False})
     if not changed.rowcount: raise HTTPException(409, 'Решение по черновику уже принято')
+
+
+JOURNAL_DAYS = 30
+
+
+def journal(db, tenant, days=JOURNAL_DAYS, recent=20):
+    """Per-task counts, decisions and the typical wait for the admin; statuses only,
+    never the drafts themselves (a day summary is personal to its author)."""
+    since = now() - timedelta(days=days)
+    rows = db.scalars(select(AIJob).where(AIJob.tenant_id == tenant, AIJob.created_at >= since).order_by(AIJob.created_at.desc())).all()
+    tasks = []
+    for task in TASKS.values():
+        own = [job for job in rows if job.task_code == task.code]
+        waits = sorted((job.finished_at - job.created_at).total_seconds() for job in own if job.status == 'done' and job.finished_at)
+        tasks.append({'code': task.code, 'label': task.label, 'total': len(own),
+                      'done': sum(job.status == 'done' for job in own), 'failed': sum(job.status == 'failed' for job in own),
+                      'accepted': sum(job.decision == 'accepted' for job in own), 'rejected': sum(job.decision == 'rejected' for job in own),
+                      'median_seconds': round(waits[len(waits) // 2]) if waits else None})
+    labels = {task.code: task.label for task in TASKS.values()}
+    return {'days': days, 'tasks': tasks,
+            'recent': [{'id': job.id, 'task_code': job.task_code, 'label': labels.get(job.task_code, job.task_code), 'status': job.status,
+                        'created_at': job.created_at.isoformat(), 'finished_at': job.finished_at.isoformat() if job.finished_at else None,
+                        'decision': job.decision, 'error': job.error if job.status == 'failed' else None} for job in rows[:recent]]}
