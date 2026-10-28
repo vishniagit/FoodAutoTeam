@@ -2,7 +2,7 @@
 .tiles article{background:var(--fat-panel);border:1px solid var(--fat-border);border-radius:var(--ui-radius);padding:12px 16px;display:grid;gap:2px;}
 .tiles span{font-size:12px;color:var(--fat-muted);}
 .tiles strong{font-size:20px;}
-.tiles article[data-bad=true]{border-color:#e7b4ad;background:var(--danger-soft);}
+.tiles article[data-bad=true]{border-color:color-mix(in oklch, var(--danger) 25%, var(--danger-soft));background:var(--danger-soft);}
 .tiles article[data-bad=true] strong{color:var(--ds-danger);}
 .tiles article[data-warn=true] strong{color:var(--ds-warning);}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;}

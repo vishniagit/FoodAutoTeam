@@ -40,9 +40,9 @@
 .solidButton:hover { filter:brightness(.96); }
 .outlineButton { border:1px solid var(--ds-border); color:var(--ds-muted); background:var(--ds-surface); }
 .outlineButton:hover { background:var(--ds-canvas); }
-.validation { color:#b94745; font-size:12px; margin:12px 0 0; }
+.validation { color:var(--danger); font-size:12px; margin:12px 0 0; }
 .error, .notice, .cooldown { display:flex; align-items:flex-start; gap:12px; border-radius:10px; padding:14px 17px; font-size:12px; line-height:1.6; }
-.error { background:var(--danger-soft); color:#a43e3c; border:1px solid #f6dcda; }
+.error { background:var(--danger-soft); color:var(--danger); border:1px solid color-mix(in oklch, var(--danger) 25%, var(--danger-soft)); }
 .error svg, .notice svg, .cooldown svg { flex-shrink:0; margin-top:2px; }
 .error button { margin-left:auto; text-decoration:underline; }
 .notice { color:var(--ds-muted); background:var(--neutral-100); border:1px solid var(--neutral-200); }

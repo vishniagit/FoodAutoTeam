@@ -1,5 +1,5 @@
 .login{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100dvh;background:var(--ds-surface);font-family:var(--ui-font);color:var(--ds-text);}
-.introduction{display:flex;flex-direction:column;justify-content:space-between;gap:40px;padding:40px clamp(28px,5vw,80px);background:#171e30;color:var(--neutral-50);}
+.introduction{display:flex;flex-direction:column;justify-content:space-between;gap:40px;padding:40px clamp(28px,5vw,80px);background:#171e30;color:oklch(98.4% 0.003 248);} /* always a dark panel, so its text stays light in both themes */
 .brand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;letter-spacing:-.6px;}.brand svg{color:#b7adff;}
 .eyebrow{font-size:var(--font-12);font-weight:650;letter-spacing:1.7px;color:var(--ds-muted);}.introduction .eyebrow{color:#b7adff;}
 .login.login .overview h2{margin:18px 0;font-size:clamp(36px,4.2vw,60px);line-height:1.08;letter-spacing:-2px;font-weight:650;color:inherit;}

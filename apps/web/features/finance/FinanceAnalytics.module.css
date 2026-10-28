@@ -3,7 +3,7 @@
 .eyebrow {font-size:var(--font-12);letter-spacing:1.2px;text-transform:uppercase;color:var(--fat-muted,var(--ds-muted));}
 .heading h2 {margin:6px 0 0;font-size:21px;letter-spacing:-.5px;}
 .status {font-size:var(--font-12);color:var(--ds-success);background:var(--ds-success-soft);border:1px solid var(--ds-border);border-radius:var(--ui-radius);padding:8px 12px;}
-.status[data-warning=true] {background:var(--ds-warning-soft);color:var(--ds-warning);border-color:#ecdfbd;}
+.status[data-warning=true] {background:var(--ds-warning-soft);color:var(--ds-warning);border-color:color-mix(in oklch, var(--warning) 30%, var(--warning-soft));}
 .indicators {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;padding:22px 24px;margin:0 0 18px;background:var(--neutral-100);border:1px solid var(--fat-border,var(--ds-border));border-radius:var(--ui-radius);}
 .indicators>div {min-width:0;}
 .indicators>div+div {border-left:1px solid var(--ds-border);padding-left:20px;}
@@ -28,7 +28,7 @@
 .productList {list-style:none;margin:16px 0 0;padding:0;}
 .productList li {display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--ds-border);font-size:12px;}
 .productList li:last-child {border-bottom:0;}
-.rank {display:grid;place-items:center;flex-shrink:0;width:26px;height:26px;border-radius:9px;background:var(--ds-brand-soft);color:#6d5ac7;font-size:var(--font-12);}
+.rank {display:grid;place-items:center;flex-shrink:0;width:26px;height:26px;border-radius:9px;background:var(--ds-brand-soft);color:var(--accent);font-size:var(--font-12);}
 .productList li>div {flex:1;min-width:0;}
 .productList a,.productList li>div>strong {display:block;font-weight:500;overflow-wrap:anywhere;line-height:1.5;}
 .productList a:hover {color:var(--fat-primary,var(--ds-brand));text-decoration:underline;}

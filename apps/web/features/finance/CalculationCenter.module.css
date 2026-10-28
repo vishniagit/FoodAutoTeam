@@ -11,7 +11,7 @@
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
 .metric{min-width:0;overflow-wrap:anywhere;padding:16px;border:1px solid var(--neutral-200);border-radius:10px;display:grid;gap:8px;background:var(--fat-surface,var(--color-white))}
 .metric strong{font-size:25px;font-variant-numeric:tabular-nums}
-.metric span{font-size:13px;color:#5b6b7e}
+.metric span{font-size:13px;color:var(--ds-muted)}
 .links{display:flex;flex-wrap:wrap;gap:8px}
 .links a{padding:9px 12px;border:1px solid var(--neutral-200);border-radius:8px;text-decoration:none}
 .tableWrap{min-width:0;overflow:auto;max-width:100%}
@@ -29,7 +29,7 @@
 .line{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;align-items:end;gap:8px;border-bottom:1px solid var(--neutral-200);padding-bottom:12px}
 .costLine{display:grid;gap:10px;padding:12px;background:var(--neutral-50);border-radius:8px}
 .costLine .fieldGrid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.positive{color:#08704f}
+.positive{color:var(--success)}
 .negative{color:var(--danger)}
 .notice{background:var(--info-soft);border:1px solid #b9d5ff;padding:12px;border-radius:8px;font-size:13px}
 .warning{background:var(--warning-soft);border:1px solid #ecd291;padding:12px;border-radius:8px;font-size:13px}

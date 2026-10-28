@@ -10,7 +10,7 @@
 .workspace input:not([type="checkbox"]):focus, .workspace textarea:focus { border-color:var(--ds-muted); outline:2px solid #39816026; }
 .workspace input:disabled, .workspace textarea:disabled { background:var(--ds-canvas); color:var(--ds-muted); }
 .workspace label:has(input[type="checkbox"]) { display:flex; align-items:center; gap:9px; align-self:center; line-height:1.5; }
-.workspace input[type="checkbox"] { width:17px; height:17px; flex:0 0 17px; accent-color:#28714e; }
+.workspace input[type="checkbox"] { width:17px; height:17px; flex:0 0 17px; accent-color:var(--success); }
 .workspace:global(.secondary), .workspace :global(.primary) { min-height:40px; white-space:normal; }
 .selector { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
 .selector button { text-align:left; max-width:100%; overflow-wrap:anywhere; }
