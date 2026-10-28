@@ -620,6 +620,8 @@ a.fat-kpi:hover{border-color:var(--ds-border-strong);}
 .fat-sort-button:hover {background:var(--ds-brand-soft);color:var(--fat-primary,var(--ds-brand));}
 .fat-result-link {display:block;min-height:44px;padding:10px 12px;border:1px solid transparent;border-radius:var(--radius-md);text-decoration:none;}
 .fat-result-link:hover {background:var(--ds-surface-hover);border-color:var(--fat-border,var(--ds-border));}
+.fat-search-group {margin:var(--space-3) 0 var(--space-1);font-size:var(--font-12);font-weight:600;color:var(--ds-muted);text-transform:none;}
+.fat-result-link svg {vertical-align:-2px;color:var(--ds-muted);}
 :is(.fat,.adaptive-dialog,.shell,.modal) :is(.fat-button,.fat-link,.fat-link-button,.fat-entity-link,.fat-icon-button,.fat-control,.fat-sort-button,.fat-result-link):focus-visible {outline:3px solid var(--fat-primary,var(--ds-brand));outline-offset:3px;}
 :is(.fat,.adaptive-dialog,.shell,.modal) :is(.fat-icon-button,.fat-control,.fat-sort-button):disabled {opacity:.5;cursor:not-allowed;}
 :is(.fat,.adaptive-dialog,.shell,.modal) .fat-button-group {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
