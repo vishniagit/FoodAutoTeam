@@ -42,6 +42,6 @@ export function PnlDocuments({data,code,label,refresh}:{data:PnlReport;code:stri
  };
  if(!files.length&&!canUpload)return data.id?null:<p className={styles.muted}>Документы можно прикрепить после первого сохранения месяца.</p>;
  return <div className={styles.documents}><strong>Документы</strong>{files.length?<ul>{files.map(file=><li key={file.id}><a className="fat-link" href={'/api/attachments/'+file.id+'/download'} download>{file.file_name}</a> <small>{Math.max(1,Math.round(file.size/1024))} КБ</small></li>)}</ul>:<small>Нет прикреплённых документов</small>}
-  {canUpload&&<label className={styles.upload}>{busy?'Загрузка…':'Прикрепить документ'}<input type="file" aria-label={label+' — прикрепить документ'} accept=".pdf,.png,.jpg,.jpeg,.txt" disabled={busy} onChange={event=>{void upload(event.target.files?.[0]);event.target.value=''}}/></label>}
+  {canUpload&&<label className={styles.upload}>{busy?'Загружаем…':'Прикрепить документ'}<input type="file" aria-label={label+' — прикрепить документ'} accept=".pdf,.png,.jpg,.jpeg,.txt" disabled={busy} onChange={event=>{void upload(event.target.files?.[0]);event.target.value=''}}/></label>}
   {note&&<small role="status">{note}</small>}{error!=null&&<ErrorState error={error as Error}/>}</div>;
 }
