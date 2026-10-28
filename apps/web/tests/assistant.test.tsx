@@ -1,7 +1,7 @@
 import {render,screen,fireEvent,within,waitFor} from '@testing-library/react';
 import {describe,it,expect,vi,beforeEach} from 'vitest';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
-import {AssistantPanel,AnswerText,suggestions} from '../features/workspace/Assistant';
+import {AssistantPanel,AnswerText,explainQuestion,suggestions} from '../features/workspace/Assistant';
 import {api} from '../lib/api';
 vi.mock('../lib/api',()=>({api:vi.fn()}));
 const status=(extra={})=>({available:true,problems:[],enabled:true,route_version:1,model:'gpt-6.1-sol',provider:'openai',configurable:true,
@@ -29,6 +29,14 @@ describe('system assistant panel',()=>{
   expect(call[2]).toMatchObject({question:'Как заполнить P&L за месяц?',page:'/finance/pnl',conversation_id:null});
   expect(within(thread).getByRole('link',{name:'/finance/pnl/manual'}).getAttribute('href')).toBe('/finance/pnl/manual');
   expect(within(thread).getByRole('link',{name:'Финансы → P&L'}).getAttribute('href')).toBe('/team/knowledge?doc=guide-finance#kb-pnl');
+ });
+ it('explains the current page by its name with one button',async()=>{
+  mount();
+  fireEvent.click(await screen.findByRole('button',{name:'Объяснить страницу'}));
+  await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([url])=>url==='/assistant/ask')).toBe(true));
+  const call=vi.mocked(api).mock.calls.find(([url])=>url==='/assistant/ask')!;
+  expect(call[2]).toMatchObject({question:'Объясни страницу «P&L»: что на ней показано и что сделать дальше?',page:'/finance/pnl'});
+  expect(explainQuestion('/unknown')).toBe('Объясни эту страницу: что на ней показано и что сделать дальше?');
  });
  it('keeps the conversation for follow-up questions and rates answers',async()=>{
   mount();

@@ -4,6 +4,8 @@ import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {BookOpen,Database,MessageCircleQuestion,Plus,History,ThumbsDown,ThumbsUp,Trash2} from 'lucide-react';
 import {api} from '../../lib/api';
+import {routeFor} from '../../lib/nav';
+import {toolByPath} from '../../lib/retainedTools';
 import {Button,Dialog,ErrorState,Skeleton} from '../../ui';
 import styles from './Assistant.module.css';
 
@@ -24,6 +26,8 @@ const SUGGESTIONS:[string,string[]][]=[
 ];
 const GENERAL=['С чего начать настройку системы?','Что сейчас требует внимания?','Как пригласить сотрудника?'];
 export function suggestions(path:string){return SUGGESTIONS.find(([prefix])=>path===prefix||path.startsWith(prefix+'/'))?.[1]??GENERAL;}
+/** «Explain this page»: the page's name finds its help section, its path picks the data. */
+export function explainQuestion(path:string){const label=toolByPath(path)?.label??routeFor(path)?.label;return label?`Объясни страницу «${label}»: что на ней показано и что сделать дальше?`:'Объясни эту страницу: что на ней показано и что сделать дальше?';}
 
 const PATH=/(^|[\s(«"])(\/[a-z][\w\-/]*(?:\?[\w=&-]+)?)/g;
 /** Screen paths such as /finance/pnl become links; Markdown bold marks are dropped. */
@@ -82,11 +86,11 @@ export function AssistantPanel({open,onOpenChange,path}:{open:boolean;onOpenChan
      {ask.isPending&&<li className={styles.answer}><p className="fat-muted" role="status">Ищу ответ в справке и данных… обычно до минуты.</p></li>}
     </ol>
     {failed&&<ErrorState error={failed.error} retry={()=>ask.mutate(failed.question)}/>}
-    {ready&&thread.length===0&&!ask.isPending&&<section aria-label="Подсказки" className={styles.suggestions}><p className="fat-muted">Спросите о работе системы или о текущих данных. Например:</p>{suggestions(path.split('?')[0]).map(text=><button type="button" key={text} className={styles.suggestion} onClick={()=>ask.mutate(text)}>{text}</button>)}</section>}
+    {ready&&thread.length===0&&!ask.isPending&&<section aria-label="Подсказки" className={styles.suggestions}><p className="fat-muted">Спросите о работе системы или о текущих данных. Например:</p>{[explainQuestion(path.split('?')[0]),...suggestions(path.split('?')[0])].map(text=><button type="button" key={text} className={styles.suggestion} onClick={()=>ask.mutate(text)}>{text}</button>)}</section>}
     <form className={styles.form} onSubmit={submit}>
      <label className="fat-sr" htmlFor="assistant-question">Вопрос помощнику</label>
      <textarea id="assistant-question" value={draft} maxLength={2000} rows={3} placeholder={ready?'Ваш вопрос… Enter — отправить, Shift+Enter — новая строка':'Помощник выключен'} disabled={!ready} onChange={event=>setDraft(event.target.value)} onKeyDown={key}/>
-     <Button type="submit" disabled={!ready||ask.isPending||draft.trim().length<2}>Спросить</Button>
+     <div className={styles.actions}><Button type="button" variant="secondary" disabled={!ready||ask.isPending} onClick={()=>ask.mutate(explainQuestion(path.split('?')[0]))}><BookOpen size={16} aria-hidden="true"/>Объяснить страницу</Button><Button type="submit" disabled={!ready||ask.isPending||draft.trim().length<2}>Спросить</Button></div>
     </form>
     <p className={styles.note}>Вопрос и нужные для ответа данные отправляются в OpenAI без имён, телефонов и почты. Не вводите персональные данные. Помощник ничего не меняет в системе.</p>
     <AssistantSettings status={status.data}/>
