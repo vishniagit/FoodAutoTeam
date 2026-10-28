@@ -7,6 +7,7 @@ import {ArrowUpRight,Activity,Clock3,CheckCircle2,AlertCircle,RefreshCw,Search} 
 import styles from './RoleDashboardWorkspace.module.css';
 import {formatDashboardMoney} from './roleDashboardCharts';
 import {ContextHelp,HelpHeading} from '../ui/ContextHelp';
+import {ErrorNote} from '../ui';
 
 type Card={code:string;title:string;value:number|string|null;unit:'count'|'RUB';source:string;updated_at:string|null;missing_reason:string|null;basis:string;trend:null;trend_missing_reason:string};
 type Action={id:string;title:string;role:string;status:string;due_at:string;overdue:boolean};
@@ -47,7 +48,7 @@ function RoleDashboardSession({user,onNavigate}:Props){
  const selected=actions.find(action=>action.id===selectedId);
  return <section className={styles.dashboard} aria-label="Обзор роли" onKeyDown={event=>{if(event.key==='Escape'&&current())setSelectedId(null);}}>
   <header className={styles.header}><div><span className={styles.eyebrow}>Рабочий обзор</span><HelpHeading as="h2" help={{id:'role-dashboard-workspace.6b1ba518'}}>Главное для вашей роли</HelpHeading></div><button className={`fat-button fat-button-secondary ${styles.refresh}`} disabled={busy} onClick={refresh}><RefreshCw size={15} aria-hidden="true"/>Обновить обзор</button></header>
-  {error&&<p className="error" role="alert">{error}</p>}
+  {error&&<ErrorNote>{error}</ErrorNote>}
   {!dashboard?<p className={styles.loading} role="status">{error?'Обзор недоступен. Повторите загрузку.':'Загрузка обзора…'}</p>:<>
    <div className={styles.metricStrip} aria-label="Показатели роли">{cards.map(card=><button key={card.code} type="button" className={"fat-record-option "+(styles.metric)} onClick={()=>{const destination=destinations[card.code];if(current()&&user.permissions.includes(destination.permission)&&(card.unit!=='RUB'||user.permissions.includes('finance.read')))onNavigate(destination.page);}}><span>{card.title}</span><strong>{card.value===null?'Нет данных':card.unit==='RUB'?formatDashboardMoney(card.value):card.value}</strong><ArrowUpRight size={12} aria-hidden="true"/>{card.missing_reason&&<small>{reasons[card.missing_reason]||'Источник не позволяет рассчитать показатель.'}</small>}</button>)}</div>
    <section className={styles.work} aria-labelledby="role-next-actions"><div className={styles.workHeading}><HelpHeading as="h3" help={{id:'role-dashboard-workspace.e933f3e0'}} id="role-next-actions">Следующие действия</HelpHeading><span>Показано {Math.min(dashboard.actions.length,8)} из {dashboard.actions_total}</span></div><p className={styles.sampleNote}>Ближайшие восемь доступных задач. Фильтры и поиск работают только в показанной выборке.</p>

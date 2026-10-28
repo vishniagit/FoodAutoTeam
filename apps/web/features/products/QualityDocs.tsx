@@ -15,7 +15,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput,ErrorNote} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import list from './Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
@@ -107,7 +107,7 @@ function Form({data,sku,document,done}:{data:Data;sku:string|null;document:Doc|n
   <div className={styles.pair}><DateInput label="Действует с" value={v.from} onChange={set('from')} required/><DateInput label="по" value={v.until} min={v.from} onChange={set('until')} required/></div>
   {order&&<p role="alert">Дата окончания раньше начала.</p>}
   <label>Загрузить файл · PDF, PNG, JPEG до 20 МБ<input type="file" accept=".pdf,.png,.jpg,.jpeg" disabled={save.isPending||reading} onChange={e=>void pick(e.target.files?.[0])}/></label>
-  {reading&&<p role="status">Читаем файл…</p>}{file&&<p><span>{file.file_name}</span> <Button type="button" variant="ghost" onClick={()=>setFile(null)}>Убрать файл</Button></p>}{fileError&&<p role="alert">{fileError}</p>}
+  {reading&&<p role="status">Читаем файл…</p>}{file&&<p><span>{file.file_name}</span> <Button type="button" variant="ghost" onClick={()=>setFile(null)}>Убрать файл</Button></p>}{fileError&&<ErrorNote>{fileError}</ErrorNote>}
   {!file&&<label>{v.file.startsWith('/api/')?'Сохранённый файл':'Или ссылка на файл'}<input value={v.file} onChange={set('file')} required maxLength={500} placeholder="https://…"/></label>}
-  {problem&&<p role="alert">{problem}</p>}
+  {problem&&<ErrorNote>{problem}</ErrorNote>}
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||reading||!v.sku||!selectionValid||!!problem||order||(!file&&!v.file)}>Сохранить документ</Button></GuardedForm>;}

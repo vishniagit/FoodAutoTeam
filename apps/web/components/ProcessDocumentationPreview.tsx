@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
 import {roleNames,type User} from '../lib/types';
 import {ContextHelp} from '../ui/ContextHelp';
-import {Button} from '../ui';
+import {Button,ErrorNote} from '../ui';
 
 type Row={node_id:string;name:string;kind:string;lanes:{id:string;name:string}[];raci:{R:string[];A:string[];C:string[];I:string[]};task_type_code:string|null;prompt_family_id:string|null;prompt_family_version:number|null;immutable_prompt_version_id:null};
 type Document={map_id:string;version_id:string;number:number;source_sha256:string;document_hash:string;created_at:string;status:string;executable:boolean;company_accepted:boolean;traceability:Row[];issues:{code:string;id?:string|null;kind?:string|null}[];flows:{id:string;source:string;target:string;name:string}[]};
@@ -36,7 +36,7 @@ function PreviewSession({user,identity,number}:{user:User;identity:string;number
  return <section aria-label="Описание и RACI процесса" className="panel">
   <h4>Черновик описания и RACI</h4><p className="panel-note">Снимок выбранной версии {number}. Не принят компанией и не запускает процесс. R — только явная роль дорожки; A/C/I не назначены.</p>
   <Button variant="secondary" className="secondary" type="button" disabled={busy} onClick={open}>{busy?'Загрузка описания…':document?'Обновить описание версии':'Показать описание версии'}</Button>
-  {error&&<p className="error" role="alert">{error}</p>}
+  {error&&<ErrorNote>{error}</ErrorNote>}
   {document&&<>
    <p>Версия источника: {document.number} · создана {document.created_at} · статус: черновик.</p>
    <details><summary>Версия и контрольные суммы источника</summary><p>ID версии: {document.version_id}</p><p>SHA-256 XML: {document.source_sha256}</p><p>SHA-256 описания: {document.document_hash}</p></details>

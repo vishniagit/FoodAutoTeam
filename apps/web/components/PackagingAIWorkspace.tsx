@@ -8,7 +8,7 @@ import {Sparkles,LoaderCircle,RotateCcw,Download,Copy,ImagePlus,Check} from 'luc
 import {api} from '../lib/api';
 import type {User} from '../lib/types';
 import {PagedCatalogPicker,type CatalogOption} from './PagedCatalogPicker';
-import {Button,Dialog,Select} from '../ui';
+import {Button,Dialog,Select,ErrorNote} from '../ui';
 import styles from './PackagingAIWorkspace.module.css';
 import {ContextHelp,HelpHeading} from '../ui/ContextHelp';
 
@@ -133,9 +133,9 @@ function Session({user,notify,cardStudio=false}:{user:User;notify:(message:strin
       {selected.length<3&&<label className={styles.addTile} data-disabled={busy||!sku||!writable}><ImagePlus size={22} aria-hidden="true"/><strong>Загрузить фото</strong><small>PNG, JPG или WebP до 8 МБ</small><input ref={fileInput} className="fat-sr" type="file" accept="image/png,image/jpeg,image/webp" disabled={busy||!sku||!writable} onChange={e=>selectFile(e.target.files?.[0]??null)}/></label>}
      </div>
      {file&&filePreview&&<div className={styles.upload}><Image unoptimized src={filePreview} width={120} height={120} alt="Предпросмотр загружаемого изображения"/><div className={styles.fields}><p>{file.name} · {(file.size/1024/1024).toFixed(1)} МБ</p><label>Права на использование<input value={rights} maxLength={2000} onChange={e=>setRights(e.target.value)}/></label><div className={styles.links}><Button variant="secondary" disabled={busy||rights.trim().length<3} aria-busy={operation==='upload'} onClick={()=>void upload()}>{operation==='upload'?<><LoaderCircle className={styles.spinner} size={16} aria-hidden="true"/>Сохраняем…</>:'Сохранить и выбрать'}</Button><Button variant="ghost" disabled={busy} onClick={()=>{selectFile(null);if(fileInput.current)fileInput.current.value='';}}>Отмена</Button></div></div></div>}
-     {fileError&&<p className="fat-error-state" role="alert">{fileError}</p>}
+     {fileError&&<ErrorNote>{fileError}</ErrorNote>}
      {!sku&&<p className={styles.hint}>Сначала выберите товар — фото сохранится в его библиотеке.</p>}
-     {sku&&<details className={styles.drawer} open={libraryOpen} onToggle={e=>setLibraryOpen((e.target as HTMLDetailsElement).open)}><summary>Выбрать из библиотеки товара{page?' · '+page.items.length+(page.has_more?'+':''):''}</summary>{libraryError&&<p role="alert">{libraryError}</p>}{!page&&!libraryError&&<p role="status">Загружаем библиотеку…</p>}
+     {sku&&<details className={styles.drawer} open={libraryOpen} onToggle={e=>setLibraryOpen((e.target as HTMLDetailsElement).open)}><summary>Выбрать из библиотеки товара{page?' · '+page.items.length+(page.has_more?'+':''):''}</summary>{libraryError&&<ErrorNote>{libraryError}</ErrorNote>}{!page&&!libraryError&&<p role="status">Загружаем библиотеку…</p>}
       <div className={styles.gallery}>{page?.items.map(asset=><button className="fat-control" type="button" key={asset.id} disabled={busy||!writable||(!selected.some(a=>a.id===asset.id)&&selected.length===3)} aria-label={asset.name} aria-pressed={selected.some(a=>a.id===asset.id)} onClick={()=>toggle(asset)}>{asset.image_url&&<Image unoptimized src={asset.image_url} width={160} height={180} alt=""/>}<span>{asset.name}</span><small>{selected.some(a=>a.id===asset.id)?'✓ Выбрано':'Выбрать'}</small></button>)}</div>
       {page?.items.length===0&&<p className={styles.hint}>Библиотека пуста. Загрузите фото выше.</p>}
       {(previous.length>0||page?.has_more)&&<div className={styles.links}><Button variant="secondary" size="small" disabled={busy||!previous.length} onClick={()=>{setPage(null);setCursor(previous.at(-1)??null);setPrevious(old=>old.slice(0,-1));}}>Назад</Button><Button variant="secondary" size="small" disabled={busy||!page?.has_more} onClick={()=>{if(page?.next_cursor){setPrevious(old=>[...old,cursor]);setCursor(page.next_cursor);setPage(null);}}}>Далее</Button></div>}
@@ -175,7 +175,7 @@ function Session({user,notify,cardStudio=false}:{user:User;notify:(message:strin
      <textarea className={styles.prompt} aria-label="Промт для генерации" value={promptValue} maxLength={3000} rows={14} disabled={busy||!writable} placeholder={briefLoading?'Собираем промт…':''} onChange={e=>editPrompt(e.target.value)}/>
      {promptStale&&<p className={styles.warning}>Настройки изменились, а промт отредактирован вручную и не обновлён.</p>}
      <div className={styles.links}>{promptEdited&&<Button variant="ghost" size="small" disabled={busy} onClick={resetPrompt}><RotateCcw size={14} aria-hidden="true"/>{promptStale?'Собрать заново':'Вернуть автоматический'}</Button>}<Button variant="ghost" size="small" disabled={!promptReady} onClick={downloadPrompt}><Download size={14} aria-hidden="true"/>Скачать</Button></div>
-     {briefError&&<p className="fat-error-state" role="alert">{briefError}</p>}
+     {briefError&&<ErrorNote>{briefError}</ErrorNote>}
      {brief?.warnings.map(warning=><p key={warning} className={styles.warning}>{warning}</p>)}
     </>}
     <dl className={styles.facts}><dt>Результат<ContextHelp help={{id:'packaging-a-i-workspace.9fa227c5'}}/></dt><dd>{kindLabel} · {cardStudio?'1200 × 1500 px':dimensionsReady?widthMm+' × '+heightMm+' мм':'—'}</dd><dt>Генератор<ContextHelp help={{id:'packaging-a-i-workspace.09638575'}}/></dt><dd>{codexAvailable&&configured?<select aria-label="Способ генерации" value={engine} onChange={e=>{changed();setEngine(e.target.value as 'api'|'codex');}}><option value="api">OpenAI API</option><option value="codex">Codex</option></select>:engine==='codex'?(codexAutorun?'Создаётся автоматически':'Codex · вручную в чате'):configured?'OpenAI API':'не подключён'}</dd></dl>
@@ -187,7 +187,7 @@ function Session({user,notify,cardStudio=false}:{user:User;notify:(message:strin
     {codexRequest?.status==='waiting_for_codex'&&!run&&codexAutorun&&<div className={styles.hint}><p>Есть незапущенная генерация для этого товара.</p><Button variant="secondary" size="small" disabled={operation==='run'||!writable} onClick={()=>void restart()}>Запустить</Button></div>}
     {codexRequest?.status==='waiting_for_codex'&&!run&&!codexAutorun&&<div className={styles.hint}><p>Автозапуск не настроен. Отправьте команду в чат Codex — результат появится здесь.</p><code tabIndex={0}>Обработай заявку {codexRequest.request_id}</code><Button variant="secondary" size="small" onClick={()=>void copyCommand()}><Copy size={14} aria-hidden="true"/>{copied?'Скопировано':'Скопировать команду'}</Button></div>}
     {codexRequest?.status==='needs_update'&&<p className={styles.warning}>Товар изменился после запуска. Сгенерируйте заново с актуальными данными.</p>}
-    {error&&<p className="fat-error-state" role="alert">{error}</p>}{codexError&&<p className="fat-error-state" role="alert">{codexError}</p>}
+    {error&&<ErrorNote>{error}</ErrorNote>}{codexError&&<ErrorNote>{codexError}</ErrorNote>}
     <small className={styles.hint}>{cardStudio?'Каждый результат — новая версия. Проверьте надписи и соответствие товару перед размещением.':'PNG — концепция для согласования, не печатный оригинал-макет.'}</small>
    </aside>
   </div>

@@ -7,7 +7,7 @@ import {api} from '../../lib/api';
 import {useFormGuard} from '../../ui/FormGuard';
 import {invalidateProductFacts} from '../../lib/productQueries';
 import {number} from '../../lib/format';
-import {Badge,Button,EntityHeader,ErrorState,Select} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,Select,ErrorNote} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import list from './Pipeline.module.css';
 import own from '../tasks/TaskTime.module.css';
@@ -91,7 +91,7 @@ export function Import(){
   <fieldset disabled={busy||uncertain} className={styles.workspace} aria-busy={busy}>
   <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'products-import.df2e2690'}}>1. Файл</HelpHeading><a className="fat-button fat-button-secondary" href="/api/sku-matrix/template" download>Скачать шаблон Excel</a>
    <label className="fat-upload">Файл Excel (.xlsx, до 5 МБ, до 500 строк)<span className="fat-button fat-button-secondary"><Upload size={16} aria-hidden="true"/>Выбрать файл</span><input className="fat-sr" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={reading||inspect.isPending||check.isPending||apply.isPending} onChange={e=>{const selected=e.target.files?.[0];e.target.value='';void pick(selected)}}/></label>
-   {fileError&&<p role="alert">{fileError}</p>}{reading&&<p role="status">Читаем файл…</p>}{inspect.isPending&&<p className="fat-muted">Читаем файл…</p>}{inspect.error&&<ErrorState error={inspect.error} retry={()=>file&&inspect.mutate({data:file.data,sheet,row:headerRow})}/>}
+   {fileError&&<ErrorNote>{fileError}</ErrorNote>}{reading&&<p role="status">Читаем файл…</p>}{inspect.isPending&&<p className="fat-muted">Читаем файл…</p>}{inspect.error&&<ErrorState error={inspect.error} retry={()=>file&&inspect.mutate({data:file.data,sheet,row:headerRow})}/>}
    {file&&<p>Файл: {file.name}</p>}{d&&file&&<div className={own.pair}>
     <Select label="Лист" disabled={inspect.isPending||check.isPending||apply.isPending} value={sheet} onChange={e=>{setSheet(e.target.value);inspect.mutate({data:file.data,sheet:e.target.value,row:headerRow});}}>{d.sheets.map(s=><option key={s}>{s}</option>)}</Select>
     <label>Заголовки в строке<input type="number" min={1} max={1000} value={headerRow} onChange={e=>{const n=Number(e.target.value);setHeaderRow(n);setPreview(null);}}/></label><Button disabled={inspect.isPending||!Number.isInteger(headerRow)||headerRow<1||headerRow>1000} variant="secondary" onClick={()=>inspect.mutate({data:file.data,sheet,row:headerRow})}>Прочитать заголовки</Button></div>}

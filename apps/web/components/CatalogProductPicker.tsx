@@ -4,7 +4,7 @@ import {api} from '../lib/api';
 import type {User} from '../lib/types';
 import {SessionBoundary} from '../features/workspace/SessionBoundary';
 import {CatalogField,type CatalogValue} from '../ui/CatalogField';
-import {Button} from '../ui';
+import {Button,ErrorNote} from '../ui';
 import type {CatalogOption} from './PagedCatalogPicker';
 
 type Props={user:User;value:CatalogOption|null;onChange:(value:CatalogOption|null)=>void;label:string;disabled?:boolean;autoOpen?:boolean};
@@ -32,5 +32,5 @@ function Picker({user,value,onChange,label,disabled=false,autoOpen=false}:Props)
   finally{pending.current=false;if(current())setRefreshing(false)}
  }
  if(!user.permissions.includes('catalog.read'))return <p>Нет доступа к выбору товара.</p>;
- return <div data-ui="catalog-product-picker"><CatalogField label={label} value={value} autoOpen={autoOpen} disabled={disabled||refreshing} onChange={next=>{if(!next&&current()&&!disabled)onChange(null)}} onSelect={select}/>{error&&<p role="alert">{error}</p>}{value&&<div><p className="fat-muted">Выбрана версия {value.version}. Смена страницы поиска сохраняет выбор.</p><Button type="button" size="small" variant="secondary" disabled={disabled||refreshing} onClick={()=>void refresh()}>Обновить выбранный товар</Button></div>}</div>;
+ return <div data-ui="catalog-product-picker"><CatalogField label={label} value={value} autoOpen={autoOpen} disabled={disabled||refreshing} onChange={next=>{if(!next&&current()&&!disabled)onChange(null)}} onSelect={select}/>{error&&<ErrorNote>{error}</ErrorNote>}{value&&<div><p className="fat-muted">Выбрана версия {value.version}. Смена страницы поиска сохраняет выбор.</p><Button type="button" size="small" variant="secondary" disabled={disabled||refreshing} onClick={()=>void refresh()}>Обновить выбранный товар</Button></div>}</div>;
 }

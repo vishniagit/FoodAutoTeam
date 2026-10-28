@@ -4,7 +4,7 @@ import {useSearchParams} from 'next/navigation';
 import {useState} from 'react';
 import {useInfiniteQuery,useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Button,ErrorState,Skeleton,Select} from '../../ui';
+import {Button,ErrorState,Skeleton,Select,ErrorNote} from '../../ui';
 import {GuardedDialog,GuardedForm} from '../../ui/FormGuard';
 import {useSession} from '../workspace/AppShell';
 import {calculationRoot,currency,type CalculationProduct,type ImportBatch,type ImportPayload,type SourceRow} from './calculations';
@@ -71,7 +71,7 @@ function ImportForm({done}:{done:()=>void}){
  const body=document?{...document,source_ref:source}:null;
  return <GuardedForm draft={{document:document?.name,source}} busy={reading||save.isPending} error={save.error} uncertainResult={!!attempt&&!!save.error} className={s.form} onSubmit={e=>{e.preventDefault();if(body){const value=attempt??body;setAttempt(value);return save.mutateAsync(value)}}}>
   <fieldset disabled={reading||save.isPending||!!attempt}><label>Файл XLSX или CSV<input type="file" accept=".xlsx,.csv" onChange={e=>{const file=e.target.files?.[0];if(file)void read(file)}}/></label><label>Источник или ссылка на документ<input required minLength={3} maxLength={1000} value={source} onChange={e=>{setSource(e.target.value);preview.reset()}} placeholder="Документ команды, период или Google-таблица"/></label></fieldset>
-  {reading&&<p role="status">Читаем листы и ячейки…</p>}{fileError&&<p role="alert">{fileError}</p>}
+  {reading&&<p role="status">Читаем листы и ячейки…</p>}{fileError&&<ErrorNote>{fileError}</ErrorNote>}
   {body&&<Button type="button" variant="secondary" disabled={source.length<3||preview.isPending||!!attempt} onClick={()=>preview.mutate(body)}>Проверить сопоставление</Button>}
   {preview.error&&<ErrorState error={preview.error}/>} {preview.data&&<div className={s.notice}>Строк: {preview.data.total} · точных совпадений: {preview.data.matched}.<ul>{Object.entries(preview.data.kinds).map(([key,value])=><li key={key}>{kinds[key]??key}: {value}</li>)}</ul>Все строки будут сохранены для проверки. Изменения каталога выполняются отдельным решением.</div>}
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={!preview.data||save.isPending}>{save.isPending?'Сохраняем…':attempt?'Повторить тот же импорт':'Сохранить документ для сверки'}</Button>

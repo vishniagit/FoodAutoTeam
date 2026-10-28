@@ -6,7 +6,7 @@ import {z} from 'zod';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {api} from '../../lib/api';
 import {roleNames} from '../../lib/types';
-import {Button,ErrorState,Select} from '../../ui';
+import {Button,ErrorState,Select,ErrorNote} from '../../ui';
 import {GuardedForm} from '../../ui/FormGuard';
 import {useSession} from '../workspace/AppShell';
 import {taskTitle} from './taskModel';
@@ -25,7 +25,7 @@ export function CreateTask({onCreated}:{onCreated:()=>void}){const user=useSessi
  return <GuardedForm draft={{values,code}} busy={mutation.isPending} clean={created} error={mutation.error} unsafeCreate reviewHref="/tasks?view=open" onSubmit={form.handleSubmit(body=>mutation.mutateAsync(body))}>
   {usable.length>0&&<Select label="Шаблон" value={code} onChange={e=>pick(e.target.value)}><option value="">Без шаблона</option>{usable.map(t=><option key={t.code} value={t.code}>{t.title}</option>)}</Select>}
   {template&&<div className="fat-muted"><strong>Шаги из шаблона</strong><ol style={{margin:'4px 0 0',paddingLeft:20}}>{template.checklist.map(s=><li key={s.key}>{s.label}</li>)}</ol></div>}
-  <label>Название<input {...form.register('title')} maxLength={200}/></label>{form.formState.errors.title&&<p role="alert">{form.formState.errors.title.message}</p>}
+  <label>Название<input {...form.register('title')} maxLength={200}/></label>{form.formState.errors.title&&<ErrorNote>{form.formState.errors.title.message}</ErrorNote>}
   <Select label="Исполнитель по роли" {...form.register('role')}>{roles.filter(([key])=>!template||key===template.role).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select>
   <HelpField help={{id:'tasks.duration'}}>Срок, дней<input type="number" {...form.register('due_days',{valueAsNumber:true})} min={1} max={365}/></HelpField>
   {!template&&<Select label="Приоритет" {...form.register('priority')}><option value="normal">Обычный</option><option value="high">Высокий</option></Select>}

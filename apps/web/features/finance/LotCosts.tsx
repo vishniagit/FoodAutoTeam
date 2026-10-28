@@ -7,7 +7,7 @@ import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {Calculator,CheckCheck,FilePenLine,Info,PackageSearch} from 'lucide-react';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
+import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput,ErrorNote} from '../../ui';
 import {MetricTiles} from '../../ui/OverviewTiles';
 import {ListToolbar} from '../../ui/ListToolbar';
 import {ProductScope} from '../products/ProductScope';
@@ -90,7 +90,7 @@ function Form({basis:b,cost:c,done}:{basis:Basis;cost:Cost|null;done:()=>void}){
   </fieldset>
   {calc?<div className={s.summary}><div data-help-anchor><span>Закупка<ContextHelp help={{id:'finance-lot-costs.fact-c651ee47'}}/></span><strong>{rub(Number(b.unit_purchase_cost)*b.received)}</strong></div><div data-help-anchor><span>Стоимость партии<ContextHelp help={{id:'finance-lot-costs.fact-c970277b',context:{value:calc.total,unit:'money'}}}/></span><strong>{rub(calc.total)}</strong></div><div data-help-anchor><span>Себестоимость / шт.<ContextHelp help={{id:'finance-lot-costs.fact-984f9433',context:{value:calc.unit,unit:'money'}}}/></span><strong>{rub(calc.unit)}</strong></div></div>:<p className={s.muted}>Проверьте суммы. Окончательный расчёт выполняется сервером при сохранении.</p>}
   <p className={s.muted}>Распределение на {b.received} принятых единиц, включая брак. Сохранение создаёт редактируемый черновик.</p>
-  {validation&&<p role="alert">{validation}</p>}{save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>{save.isPending?'Сохранение…':'Сохранить черновик'}</Button>
+  {validation&&<ErrorNote>{validation}</ErrorNote>}{save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>{save.isPending?'Сохранение…':'Сохранить черновик'}</Button>
  </GuardedForm>;
 }
 function CostHistory({cost}:{cost:Cost}){

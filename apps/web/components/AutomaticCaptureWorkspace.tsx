@@ -3,7 +3,7 @@ import {useLayoutEffect,useRef,useState,type MutableRefObject} from 'react';
 import {api} from '../lib/api';
 import {date,roleNames,type User} from '../lib/types';
 import './AutomaticCaptureWorkspace.css';
-import {Select,Button} from '../ui';
+import {Select,Button,ErrorNote} from '../ui';
 import {HelpHeading} from '../ui/ContextHelp';
 
 type Kind='monthly_adoption'|'role_dashboard';
@@ -69,7 +69,7 @@ function Session({user,latest,notify}:{user:User;latest:MutableRefObject<User>;n
  async function showPreview(){if(!current()||pending.current||frozen.current||committed.current||needsRead||!source)return;pending.current=true;setBusy(true);setError('');setPreview(null);try{const result=await api<Preview>(path+'/preview','POST');if(current()){if(result.policy_id!==selected||result.policy_version!==source.version||result.profile_role!==source.profile_role||result.manual_preview!==true||result.immutable_capture!==false)throw Error('Предпросмотр относится к другому основанию');if((source.kind==='monthly_adoption'||result.source.cards?.some(c=>c.unit==='RUB'))&&!user.permissions.includes('finance.read'))throw Error('Нет текущего финансового доступа');setPreview(result);}}catch(e){if(current()){setError(message(e));setNeedsRead(true);}}finally{pending.current=false;if(current())setBusy(false);}}
  return <section className="automatic-capture-workspace panel"><HelpHeading as="h2" help={{id:'automatic-capture-workspace.eeafb839'}}>Автоматические снимки показателей</HelpHeading><p>Ролевые агрегаты отражают зарегистрированные данные. Это не личная оценка сотрудника, подтверждение экономии или внешняя отправка. Пропущенные периоды не восстанавливаются.</p>
  <Button variant="secondary" disabled={busy||unknown} onClick={()=>void read()}>Прочитать список и все основания</Button>{mayWrite&&<Button variant="secondary" disabled={busy||unknown||writeConfirmed} onClick={()=>choose('')}>Новая настройка</Button>}
- {error&&<p role="alert">{error}</p>}{success&&<p role="status">{success}</p>}{unknown&&<Button variant="secondary" disabled={busy} onClick={()=>void save(true)}>Повторить исходную настройку</Button>}
+ {error&&<ErrorNote>{error}</ErrorNote>}{success&&<p role="status">{success}</p>}{unknown&&<Button variant="secondary" disabled={busy} onClick={()=>void save(true)}>Повторить исходную настройку</Button>}
  <div className="capture-policy-list">{list?.items.map(item=><Button variant="secondary" key={item.id} disabled={busy||unknown||writeConfirmed} onClick={()=>choose(item.id)}>{kindName(item.kind)} · {roleNames[item.profile_role]??item.profile_role} · {item.enabled?'включено':'выключено'} · версия {item.version}</Button>)}</div>
  {list?.has_more&&<Button variant="secondary" disabled={busy||unknown||writeConfirmed} onClick={()=>void pageMore('list')}>Следующая страница настроек</Button>}{list&&list.items.length===0&&<p>Сохранённых настроек в доступной области нет.</p>}
  {selected&&!source&&<p>Выбрана настройка. Прочитайте её основания перед просмотром или правкой.</p>}

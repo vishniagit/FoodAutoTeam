@@ -2,7 +2,7 @@
 import {useId,useState} from 'react';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {ActionMenu,Button,DateInput,EmptyState,ErrorState,KpiRow,Skeleton} from '../../ui';
+import {ActionMenu,Button,DateInput,EmptyState,ErrorState,KpiRow,Skeleton,ErrorNote} from '../../ui';
 import {GuardedDialog,GuardedForm} from '../../ui/FormGuard';
 import {usePeriod} from '../../ui/PeriodPicker';
 import {useSession} from '../workspace/AppShell';
@@ -46,7 +46,7 @@ function ExpenseForm({entry,suggestions,done}:{entry:OpexEntry|null;suggestions:
  const conflict=status(save.error)===409,uncertain=!!attempt&&!!save.error&&(!status(save.error)||(status(save.error)??0)>=500);
  return <GuardedForm draft={draft} busy={save.isPending} uncertainResult={uncertain} error={save.error} reviewHref="/finance/expenses" className={s.form} onSubmit={event=>{event.preventDefault();try{if(!draft.day||!draft.category.trim())throw new Error('Укажите дату и статью расхода.');const body=attempt??{...draft,category:draft.category.trim(),note:draft.note.trim(),amount:opexAmount(draft.amount),...(entry?{version:entry.version}:{id:identity})};setValidation('');setAttempt(body);return save.mutateAsync(body)}catch(error){setValidation((error as Error).message)}}}>
   <fieldset disabled={save.isPending||!!attempt}><DateInput label="Дата расхода" required value={draft.day} onChange={event=>setDraft({...draft,day:event.target.value})}/><label>Сумма, ₽<input inputMode="decimal" required maxLength={19} value={draft.amount} placeholder="Например, 2500,00" onChange={event=>setDraft({...draft,amount:event.target.value})}/></label><label>Статья<input required maxLength={60} list={list} value={draft.category} placeholder="Аренда, зарплата, сервисы" onChange={event=>setDraft({...draft,category:event.target.value})}/></label><datalist id={list}>{suggestions.map(category=><option key={category} value={category}/>)}</datalist><label>Комментарий<textarea rows={3} maxLength={500} value={draft.note} onChange={event=>setDraft({...draft,note:event.target.value})}/></label></fieldset>
-  {validation&&<p role="alert">{validation}</p>}{save.error&&(conflict?<p role="alert">Запись изменили — обновите</p>:<ErrorState error={save.error}/>)}{conflict&&<p className={s.muted}>Обновите список и откройте запись заново. Введённые здесь изменения пока не сохранены.</p>}{uncertain&&<p className={s.muted}>Ответ не получен. Повтор отправит ту же запись без создания дубля.</p>}
+  {validation&&<ErrorNote>{validation}</ErrorNote>}{save.error&&(conflict?<p role="alert">Запись изменили — обновите</p>:<ErrorState error={save.error}/>)}{conflict&&<p className={s.muted}>Обновите список и откройте запись заново. Введённые здесь изменения пока не сохранены.</p>}{uncertain&&<p className={s.muted}>Ответ не получен. Повтор отправит ту же запись без создания дубля.</p>}
   <Button type="submit" disabled={save.isPending||conflict}>{save.isPending?'Сохраняем…':uncertain?'Повторить сохранение':'Сохранить расход'}</Button>
  </GuardedForm>;
 }

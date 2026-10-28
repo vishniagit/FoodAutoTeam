@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Button,ErrorState,Skeleton,Select} from '../../ui';
+import {Button,ErrorState,Skeleton,Select,ErrorNote} from '../../ui';
 import {GuardedForm} from '../../ui/FormGuard';
 import {calculationRoot,currency,decimal,sixPlaces,type CalculationProduct,type CostLine,type CostVersion,type SourceRow} from './calculations';
 import s from './CalculationCenter.module.css';
@@ -42,7 +42,7 @@ function CostEditor({product,asOf,initial,expected,another}:{product:Calculation
    <Button type="button" variant="secondary" disabled={lines.length>=100} onClick={()=>setLines([...lines,freshLine('packaging')])}>Добавить упаковку или расход</Button>
   </fieldset>
   <p className={s.muted}>Норма × цена по каждой статье. Если закупочная цена уже включает упаковку, не добавляйте её повторно. Точный итог рассчитывается сервером.</p>
-  {componentError&&<p role="alert">{componentError}</p>}{save.error&&<ErrorState error={save.error}/>} {notice&&<p role="status" className={s.notice}>{notice}</p>}<Button type="submit" disabled={save.isPending||conflict||save.isSuccess}>{save.isPending?'Сохраняем…':attempt&&!save.isSuccess?'Повторить сохранение':'Сохранить версию стоимости'}</Button>{save.isSuccess&&<Button type="button" variant="secondary" onClick={another}>Новая версия стоимости</Button>}{conflict&&<p role="alert">Стоимость изменилась. Сверьте историю и откройте форму заново.</p>}
+  {componentError&&<ErrorNote>{componentError}</ErrorNote>}{save.error&&<ErrorState error={save.error}/>} {notice&&<p role="status" className={s.notice}>{notice}</p>}<Button type="submit" disabled={save.isPending||conflict||save.isSuccess}>{save.isPending?'Сохраняем…':attempt&&!save.isSuccess?'Повторить сохранение':'Сохранить версию стоимости'}</Button>{save.isSuccess&&<Button type="button" variant="secondary" onClick={another}>Новая версия стоимости</Button>}{conflict&&<p role="alert">Стоимость изменилась. Сверьте историю и откройте форму заново.</p>}
  </GuardedForm></section>;
 }
 

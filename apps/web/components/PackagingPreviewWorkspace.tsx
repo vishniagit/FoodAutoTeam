@@ -5,7 +5,7 @@ import type {SKU,User} from '../lib/types';
 import type {CatalogOption} from './PagedCatalogPicker';
 import {CatalogProductPicker} from './CatalogProductPicker';
 import {HelpHeading} from '../ui/ContextHelp';
-import {Button} from '../ui';
+import {Button,ErrorNote} from '../ui';
 
 type Unit=number|string;
 type Point=[Unit,Unit];
@@ -78,6 +78,6 @@ function PackagingPreviewSession({user,sku}:{user:User;sku:CatalogOption}){
  }
  return <section className="panel packaging-preview"><h3>{sku.code} · {sku.name}</h3><p>Источник: товар v{sources?.sku.version??sku.version} · спецификация {sources?'v'+sources.food.version:'загружается'}. EAN-13 берётся только из зарегистрированного товара при расчёте; новый код не назначается.</p><button type="button" className="fat-button fat-button-secondary secondary" disabled={busy} onClick={reload}>Обновить источники развёртки</button>
  <form className="calendar-form" onSubmit={generate}><fieldset disabled={busy||!sources||sku.status==='archived'}>{Object.entries(fields).map(([key,[name,,min,max]])=><label key={key}>{name}, мм<input aria-label={name+', мм'} type="number" step="0.01" min={min} max={max} required value={parameters[key as Field]} onChange={event=>{setParameters(previous=>({...previous,[key]:event.target.value}));setPreview(null);setError('');}}/></label>)}<Button variant="primary" className="primary">Построить развёртку</Button></fieldset></form>
- {error&&<p className="error" role="alert">{error}</p>}{preview&&<><p>Размер с вылетами: {preview.result.dimensions_mm.width} × {preview.result.dimensions_mm.height} мм · товар v{preview.body.sku_version} · сведения v{preview.body.food_version}.</p>{!preview.result.technical_complete&&<p>Сведения неполные или не подтверждены: {preview.result.missing_fields.map(key=>factNames[key]||key).join(', ')}.</p>}<p>Красный — рез; синий — сгиб; серый — безопасная зона. DataMatrix обозначен резервной зоной; код не создан. {preview.result.barcode?'EAN-13 взят из каталога: '+preview.result.barcode.value:'EAN-13 отсутствует в каталоге.'}</p><GeometryPreview drawing={preview.result.drawing}/>{preview.result.limitations.map((text,index)=><p key={index} className="panel-note">{text}</p>)}<Button variant="secondary" className="secondary" disabled={busy} onClick={download}>Скачать черновик PDF</Button></>}
+ {error&&<ErrorNote>{error}</ErrorNote>}{preview&&<><p>Размер с вылетами: {preview.result.dimensions_mm.width} × {preview.result.dimensions_mm.height} мм · товар v{preview.body.sku_version} · сведения v{preview.body.food_version}.</p>{!preview.result.technical_complete&&<p>Сведения неполные или не подтверждены: {preview.result.missing_fields.map(key=>factNames[key]||key).join(', ')}.</p>}<p>Красный — рез; синий — сгиб; серый — безопасная зона. DataMatrix обозначен резервной зоной; код не создан. {preview.result.barcode?'EAN-13 взят из каталога: '+preview.result.barcode.value:'EAN-13 отсутствует в каталоге.'}</p><GeometryPreview drawing={preview.result.drawing}/>{preview.result.limitations.map((text,index)=><p key={index} className="panel-note">{text}</p>)}<Button variant="secondary" className="secondary" disabled={busy} onClick={download}>Скачать черновик PDF</Button></>}
  </section>;
 }
