@@ -51,7 +51,7 @@ from .domains.growth import router as growth_router
 from .domains.growth_reads import router as growth_reads_router
 from .domains.process_raci import router as process_raci_router
 from .domains.platform import router as platform_router
-from .demo_workspace import seed_workspace
+from .demo_workspace import demo_seed_disabled, seed_workspace
 from .domains.team import router as team_router
 from .domains.module_visibility import router as module_visibility_router
 from .domains.crm import router as crm_router
@@ -156,6 +156,8 @@ from .services.task_access import can_work, assignee
 from .services.operations import claim
 
 def seed(db):
+    if demo_seed_disabled(db):
+        return
     if db.scalar(select(SKU).where(SKU.tenant_id == 'demo')):
         return
     products = [('ST-001', 'Гранола с миндалём', 'Завтраки', 68, '490', '215', ['WB', 'Ozon']), ('ST-002', 'Протеиновый батончик', 'Снеки', 340, '189', '82', ['Ozon']), ('ST-003', 'Паста из фундука', 'Пасты', 42, '650', '310', ['WB', 'Ozon']), ('ST-004', 'Кокосовые чипсы', 'Снеки', 520, '249', '95', ['WB']), ('ST-005', 'Чай с облепихой', 'Напитки', 180, '390', '160', ['WB', 'Ozon']), ('ST-006', 'Набор полезных завтраков', 'Наборы', 95, '1290', '610', ['Ozon'])]

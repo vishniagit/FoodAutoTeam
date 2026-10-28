@@ -5,9 +5,11 @@ from sqlalchemy import select
 from .models import SKU, now
 from .workspace_models import BrandPreset, DesignAsset, Customer, Deal
 from .domains.design import png_info
+from .demo_workspace import demo_seed_disabled
 
 
 def seed_creative_workspace(db):
+    if demo_seed_disabled(db): return
     tenant='demo'
     sku=db.scalar(select(SKU).where(SKU.tenant_id==tenant,SKU.code=='ST-001'))
     preset_id='demo-brand-preset-v06'

@@ -2,11 +2,20 @@
 from datetime import timedelta
 from decimal import Decimal
 from sqlalchemy import select
-from .models import SKU, now
+from .models import Audit, SKU, now
 from .workspace_models import ContentCard, FinanceLine, Idea, ImportBatch, ProductPolicy, PurchaseOrder, Quote, Review, Supplier
 
 
+DEMO_REMOVAL_ACTION = 'demo.seed_removed'
+
+
+def demo_seed_disabled(db):
+    """A cleaned working tenant must never receive examples again, even in demo-login mode."""
+    return db.scalar(select(Audit.id).where(Audit.tenant_id == 'demo', Audit.action == DEMO_REMOVAL_ACTION).limit(1)) is not None
+
+
 def seed_workspace(db):
+    if demo_seed_disabled(db): return
     if db.scalar(select(ImportBatch).where(ImportBatch.tenant_id == 'demo', ImportBatch.stream == 'demo.bootstrap', ImportBatch.source_key == 'v03')):
         return
     products = db.scalars(select(SKU).where(SKU.tenant_id == 'demo', SKU.status == 'active').order_by(SKU.code)).all()
