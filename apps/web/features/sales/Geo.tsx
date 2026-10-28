@@ -10,8 +10,10 @@ import {useSession} from '../workspace/AppShell';
 import {change,Delta} from './Sales';
 import styles from './Geo.module.css';
 import {download} from '../../lib/csv';
-import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {HelpHeading} from '../../ui/ContextHelp';
 import {responseHelpContext} from '../../lib/contextHelp';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 export type Place={name:string;short?:string;area?:string;units:number;returns:number;revenue:string;previous_units:number;share:number};
 export type Geo={days:number;since:string;until:string;product:{id:string;code:string;name:string}|null;connected:boolean;complete?:boolean;units?:number;returns?:number;revenue?:string;previous_units?:number;abroad?:number;
  shipped?:{seller:number;wb:number;other:number};countries?:Place[];okrugs?:Place[];regions?:Place[];region_count?:number};
@@ -20,11 +22,18 @@ const PERIODS=[7,30,90];
 export function part(value:number,total:number){if(!total||!value)return '—';const p=value*100/total;return p<1?'меньше 1 %':Math.round(p)+' %';}
 /** The places that bring most of the units: the smallest set of top rows that reaches the share. */
 export function core(places:Place[],share=50){let sum=0;const out:Place[]=[];for(const p of places){if(sum>=share)break;out.push(p);sum+=p.share;}return out;}
+/** Places in the API order (most units first). The API sends the top 30 regions, so no search over them. */
 function Table({rows,total,first,area}:{rows:Place[];total:number;first:string;area?:boolean}){
- return <div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label={first}><table className="fat-table fat-sales"><thead><tr><th>{first}</th>{area&&<th>Округ<ContextHelp help={{id:'sales-geo.1803c328'}}/></th>}<th className="fat-num">Продано, шт.<ContextHelp help={{id:'sales-geo.b3c7955d'}}/></th><th className="fat-num">Доля<ContextHelp help={{id:'sales-geo.4afa2a08'}}/></th><th className="fat-num">К прошлому периоду<ContextHelp help={{id:'sales-geo.07a7ef92'}}/></th><th className="fat-num">Выручка<ContextHelp help={{id:'sales-geo.84a44d44'}}/></th><th className="fat-num">Возвраты<ContextHelp help={{id:'sales-geo.74a7af05'}}/></th></tr></thead>
-  <tbody>{rows.map(r=><tr key={r.name}><td>{r.short??r.name}</td>{area&&<td data-label="Округ">{r.area||'—'}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-geo.1803c328'}}/></span></td>}<td className="fat-num" data-label="Продано, шт.">{number(r.units)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-geo.b3c7955d'}}/></span></td>
-   <td className="fat-num" data-label="Доля"><span className={styles.meter} aria-hidden="true"><i style={{width:Math.min(100,r.share)+'%'}}/></span> {part(r.units,total)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-geo.4afa2a08'}}/></span></td>
-   <td className="fat-num" data-label="К прошлому периоду"><Delta value={change(r.units,r.previous_units)}/><span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-geo.07a7ef92'}}/></span></td><td className="fat-num" data-label="Выручка">{money(r.revenue)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-geo.84a44d44'}}/></span></td><td className="fat-num" data-label="Возвраты">{r.returns?number(r.returns):'—'}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-geo.74a7af05'}}/></span></td></tr>)}</tbody></table></div>;}
+ const columns:ColumnDef<Place>[]=[
+  {id:'name',header:first,accessorFn:r=>r.short??r.name,cell:({row:{original:r}})=>r.short??r.name},
+  ...(area?[{id:'area',header:'Округ',accessorFn:(r:Place)=>r.area??'',meta:{help:{id:'sales-geo.1803c328'}},cell:({row:{original:r}}:{row:{original:Place}})=>r.area||'—'} satisfies ColumnDef<Place>]:[]),
+  {id:'units',header:'Продано, шт.',accessorKey:'units',enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-geo.b3c7955d'}},cell:({row:{original:r}})=>number(r.units)},
+  {id:'share',header:'Доля',accessorKey:'share',enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-geo.4afa2a08'}},cell:({row:{original:r}})=><><span className={styles.meter} aria-hidden="true"><i style={{width:Math.min(100,r.share)+'%'}}/></span> {part(r.units,total)}</>},
+  {id:'change',header:'К прошлому периоду',accessorFn:r=>change(r.units,r.previous_units)??-Infinity,enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-geo.07a7ef92'}},cell:({row:{original:r}})=><Delta value={change(r.units,r.previous_units)}/>},
+  {id:'revenue',header:'Выручка',accessorFn:r=>Number(r.revenue),enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-geo.84a44d44'}},cell:({row:{original:r}})=>money(r.revenue)},
+  {id:'returns',header:'Возвраты',accessorKey:'returns',enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-geo.74a7af05'}},cell:({row:{original:r}})=>r.returns?number(r.returns):'—'},
+ ];
+ return <DataTable data={rows} columns={columns} label={first} stickyColumn="name" cards="sales"/>;}
 /** All places as CSV rows: districts, regions and countries in one sheet. */
 export function geoRows(d:Geo){const line=(kind:string,r:Place)=>[kind,r.name,r.area??'',String(r.units),String(r.previous_units),String(r.share).replace('.',','),r.revenue.replace('.',','),String(r.returns)];
  return [['Уровень','Место','Округ','Продано, шт.','Продано в прошлом периоде, шт.','Доля, %','Выручка, ₽','Возвраты, шт.'],...(d.okrugs??[]).map(r=>line('Округ',r)),...(d.regions??[]).map(r=>line('Регион',r)),...(d.countries??[]).map(r=>line('Страна',r))];}

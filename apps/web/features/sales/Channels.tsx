@@ -10,7 +10,9 @@ import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} fr
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download} from '../../lib/csv';
-import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {HelpHeading} from '../../ui/ContextHelp';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 import {responseHelpContext} from '../../lib/contextHelp';
 export type ChannelStatus='no_card'|'no_stock'|'weaker'|'even'|'few';
 export type Side={provider:string;name:string;card:boolean;units:number;revenue:string;price:string|null;buyer_price:string|null;stock:number|null;out:boolean};
@@ -21,6 +23,13 @@ export const MAIN:ChannelStatus[]=['no_card','no_stock','weaker'];
 const day=(v:string)=>v.slice(8,10)+'.'+v.slice(5,7);
 /** «в 2 раза», «в 2,6 раза», «в 5 раз». */
 export const times=(r:number)=>{const n=Math.round(r*10)/10,t=n%10,h=n%100;return number(n)+'\u00a0'+(Number.isInteger(n)&&!(t>=2&&t<=4&&(h<12||h>14))?'раз':'раза');};
+/** Table columns, one per marketplace; a marketplace column sorts by units sold there. */
+function channelColumns(providers:Channels['providers'],names:Record<string,string>):ColumnDef<ChannelItem>[]{return [
+ {id:'name',header:'Товар',accessorFn:i=>i.name+' '+i.code,meta:{help:{id:'sales-channels.638867d5'}},cell:({row:{original:i}})=>{const note=channelNote(i);return <div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small><Badge tone={TONE[i.status]}>{names[i.status]}</Badge>{note&&<> {note}</>}</small></div></div>;}},
+ ...providers.map(p=>({id:'p-'+p.key,header:p.name,accessorFn:(i:ChannelItem)=>i.channels.find(x=>x.provider===p.key)?.units??-1,enableGlobalFilter:false,
+  cell:({row:{original:i}}:{row:{original:ChannelItem}})=>{const c=i.channels.find(x=>x.provider===p.key);return c?<span className={c.provider===i.lag&&MAIN.includes(i.status)?'fat-negative':undefined}>{sideLine(c)}</span>:'—';}}) satisfies ColumnDef<ChannelItem>),
+ {id:'gap',header:'Разрыв',accessorKey:'gap_units',enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-channels.3fa8b3cd'}},cell:({row:{original:i}})=>i.gap_units?<>{number(i.gap_units)} шт.<br/><small className="fat-muted">{money(i.gap_revenue)}</small></>:'—'},
+];}
 /** What lags on the weaker marketplace and what to check there, in words. */
 export function channelNote(i:Pick<ChannelItem,'status'|'lead'|'lag'|'ratio'|'dearer'|'channels'>){
  const lead=i.channels.find(c=>c.provider===i.lead),lag=i.channels.find(c=>c.provider===i.lag);if(!lead||!lag)return '';
@@ -54,10 +63,7 @@ export function SalesChannels(){const user=useSession(),path=usePathname();const
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'sales-channels.5179979d'}}>Товары · {list.length}</HelpHeading><div className="fat-row">
     <div className="fat-chips" role="group" aria-label="Сравнение площадок"><button className="fat-control" aria-pressed={shown==='main'} onClick={()=>setShown('main')}>Заметные</button>{MAIN.filter(k=>count[k]).map(k=><button key={k} className="fat-control" aria-pressed={shown===k} onClick={()=>setShown(k)}>{names[k]} · {count[k]}</button>)}<button className="fat-control" aria-pressed={shown==='all'} onClick={()=>setShown('all')}>Все · {d.items.length}</button></div>
     <Button variant="secondary" onClick={()=>download('sales-channels.csv',channelRows(list,d.providers,names))}>Скачать CSV</Button></div></div>
-   {list.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Продажи по площадкам"><table className="fat-table fat-sales"><thead><tr><th>Товар<ContextHelp help={{id:'sales-channels.638867d5'}}/></th>{d.providers.map(p=><th key={p.key}>{p.name}</th>)}<th className="fat-num">Разрыв<ContextHelp help={{id:'sales-channels.3fa8b3cd'}}/></th></tr></thead>
-   <tbody>{list.map(i=>{const note=channelNote(i);return <tr key={i.id}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small><Badge tone={TONE[i.status]}>{names[i.status]}</Badge>{note&&<> {note}</>}</small></div></div></td>
-    {d.providers.map(p=>{const c=i.channels.find(x=>x.provider===p.key);return <td key={p.key} data-label={p.name}>{c?<span className={c.provider===i.lag&&MAIN.includes(i.status)?'fat-negative':undefined}>{sideLine(c)}</span>:'—'}</td>;})}
-    <td className="fat-num" data-label="Разрыв">{i.gap_units?<>{number(i.gap_units)} шт.<br/><small className="fat-muted">{money(i.gap_revenue)}</small></>:'—'}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-channels.3fa8b3cd'}}/></span></td></tr>;})}</tbody></table></div>
+   {list.length?<DataTable data={list} columns={channelColumns(d.providers,names)} label="Продажи по площадкам" stickyColumn="name" cards="sales" search="Товар или артикул"/>
    :<p className="fat-muted fat-pad">Под этот отбор товаров нет.</p>}</section>
   <p className="fat-muted fat-footnote">Проданные штуки с {day(d.since)} по {day(d.until)} — {d.weeks} полные недели. Цена — сколько в среднем заплатил покупатель за штуку. Запас — сейчас, на складах площадки; товар, который продаётся со своего склада, не считается оставшимся без запаса. «Продаётся хуже» — на другой площадке продаж в {d.ratio} раза больше или ещё сильнее, от {d.min_units} шт.; цена отмечена, если на отстающей площадке она выше на {d.dearer} % и больше. Разрыв в рублях — недостающие штуки по цене продавца на отстающей площадке. Аудитории площадок разные, продажи двигают реклама, акции и рейтинг — это подсказка, а не обещание.</p>
  </>;}

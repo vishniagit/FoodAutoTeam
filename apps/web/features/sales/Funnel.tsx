@@ -8,13 +8,14 @@ import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
 import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,Select,KpiRow} from '../../ui';
-import {PagedRows} from '../../ui/PagedRows';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 import {SourceNotices,type MarketplaceSource} from './SourceNotices';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {change,Delta} from './Sales';
 import {download,decimal} from '../../lib/csv';
-import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {HelpHeading} from '../../ui/ContextHelp';
 import {responseHelpContext} from '../../lib/contextHelp';
 export type Step={openCount:number;cartCount:number;orderCount:number;orderSum:number;buyoutCount:number;to_cart:number|null;to_order:number|null;ready_hours?:number};
 type Period={start:string;end:string}|null|undefined;
@@ -42,6 +43,17 @@ export function funnelRows(items:FunnelItem[]){return [['Артикул','Тов
 export function pick(items:FunnelItem[],filter:string){return items.filter(i=>!filter||(filter==='worse'?i.causes.length>0:i.flags.includes(filter as Flag)));}
 function Trend({now,before}:{now:number|null;before:number|null}){const p=points(now,before);if(!p)return null;return <span className={'fat-delta'+(p.startsWith('−')?' fat-down':p.startsWith('+')?' fat-up':'')}>{p}</span>;}
 /** WB funnel of every card for the last full week: opens, cart, orders, and the cards that lose buyers. */
+/** Table columns; conversions without data sort last. */
+const funnelColumns:ColumnDef<FunnelItem>[]=[
+ {id:'name',header:'Товар',accessorFn:i=>i.name+' '+i.code,meta:{help:{id:'sales-funnel.638867d5'}},cell:({row:{original:i}})=><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small>{i.code}{i.rating!==null?' · рейтинг карточки '+String(i.rating).replace('.',',')+' из 10':''}</small>
+  {(i.flags.length>0||i.causes.length>0)&&<div className="fat-row">{i.flags.map(f=><Badge key={f} tone="warning">{FLAG[f].name}</Badge>)}{i.causes.length>0&&<Badge tone="error">Хуже прошлой недели</Badge>}</div>}</div></div>},
+ {id:'opens',header:'Открыли',accessorFn:i=>i.now.openCount,enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-funnel.75df1081'}},cell:({row:{original:i}})=><>{number(i.now.openCount)}<br/><Delta value={change(i.now.openCount,i.before.openCount)}/></>},
+ {id:'cart',header:'В корзину',accessorFn:i=>i.now.to_cart??-1,enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-funnel.f8b39dea'}},cell:({row:{original:i}})=><>{pct(i.now.to_cart)}<br/><Trend now={i.now.to_cart} before={i.before.to_cart}/></>},
+ {id:'order',header:'Из корзины в заказ',accessorFn:i=>i.now.to_order??-1,enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-funnel.a709c4ce'}},cell:({row:{original:i}})=><>{pct(i.now.to_order)}<br/><Trend now={i.now.to_order} before={i.before.to_order}/></>},
+ {id:'orders',header:'Заказы',accessorFn:i=>i.now.orderCount,enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-funnel.22ac8458'}},cell:({row:{original:i}})=>number(i.now.orderCount)},
+ {id:'sum',header:'Заказано на',accessorFn:i=>i.now.orderSum,enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-funnel.8e8e72e8'}},cell:({row:{original:i}})=>money(i.now.orderSum)},
+ {id:'ready',header:'Доставка',accessorFn:i=>i.now.ready_hours||Infinity,enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-funnel.dcbcbc1d'}},cell:({row:{original:i}})=>ready(i.now.ready_hours)},
+];
 export function SalesFunnel({fixedProvider}:{fixedProvider?:'wb'|'ozon'}={}){const user=useSession(),path=usePathname();const [filter,setFilter]=useState('');const params=useSearchParams(),router=useRouter();const [selection,setSelection]=useState<'wb'|'ozon'>(params.get('provider')==='ozon'?'ozon':'wb');const provider=fixedProvider??selection;const setProvider=(value:'wb'|'ozon')=>{setSelection(value);const next=new URLSearchParams(params.toString());next.set('provider',value);router.push(path+'?'+next,{scroll:false});};
  const query=useQuery({queryKey:['sales-funnel',provider],queryFn:()=>api<Funnel>('/v2/sales/funnel?provider='+provider)});
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
@@ -67,13 +79,7 @@ export function SalesFunnel({fixedProvider}:{fixedProvider?:'wb'|'ozon'}={}){con
   </section>}
   <section className="fat-panel fat-flush"><div className={`fat-panel-head ${styles.toolbar}`}><HelpHeading as="h2" help={{id:'sales-funnel.a0d17d23'}}>Карточки · {shown.length}</HelpHeading><div className={`fat-row ${styles.controls}`}><div className="fat-chips" role="group" aria-label="Отбор">{FILTERS.map(([k,label])=><button key={k} className="fat-control" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{label}</button>)}</div>
     <Button variant="secondary" onClick={()=>download(`${provider}-funnel-${d.period?.now?.start??''}.csv`,funnelRows(shown))}>Скачать CSV</Button></div></div>
-   {shown.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Воронка по карточкам"><table className="fat-table fat-sales"><thead><tr><th>Товар<ContextHelp help={{id:'sales-funnel.638867d5'}}/></th><th className="fat-num">Открыли<ContextHelp help={{id:'sales-funnel.75df1081'}}/></th><th className="fat-num">В корзину<ContextHelp help={{id:'sales-funnel.f8b39dea'}}/></th><th className="fat-num">Из корзины в заказ<ContextHelp help={{id:'sales-funnel.a709c4ce'}}/></th><th className="fat-num">Заказы<ContextHelp help={{id:'sales-funnel.22ac8458'}}/></th><th className="fat-num">Заказано на<ContextHelp help={{id:'sales-funnel.8e8e72e8'}}/></th><th className="fat-num">Доставка<ContextHelp help={{id:'sales-funnel.dcbcbc1d'}}/></th></tr></thead>
-   <tbody><PagedRows items={shown} scope="Funnel" render={i=><tr key={i.id}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small>{i.code}{i.rating!==null?' · рейтинг карточки '+String(i.rating).replace('.',',')+' из 10':''}</small>
-     {(i.flags.length>0||i.causes.length>0)&&<div className="fat-row">{i.flags.map(f=><Badge key={f} tone="warning">{FLAG[f].name}</Badge>)}{i.causes.length>0&&<Badge tone="error">Хуже прошлой недели</Badge>}</div>}</div></div></td>
-    <td className="fat-num" data-label="Открыли">{number(i.now.openCount)}<br/><Delta value={change(i.now.openCount,i.before.openCount)}/><span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-funnel.75df1081'}}/></span></td>
-    <td className="fat-num" data-label="В корзину">{pct(i.now.to_cart)}<br/><Trend now={i.now.to_cart} before={i.before.to_cart}/><span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-funnel.f8b39dea'}}/></span></td>
-    <td className="fat-num" data-label="Из корзины в заказ">{pct(i.now.to_order)}<br/><Trend now={i.now.to_order} before={i.before.to_order}/><span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-funnel.a709c4ce'}}/></span></td>
-    <td className="fat-num" data-label="Заказы">{number(i.now.orderCount)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-funnel.22ac8458'}}/></span></td><td className="fat-num" data-label="Заказано на">{money(i.now.orderSum)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-funnel.8e8e72e8'}}/></span></td><td className="fat-num" data-label="Доставка">{ready(i.now.ready_hours)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-funnel.dcbcbc1d'}}/></span></td></tr>}/></tbody></table></div>
+   {shown.length?<DataTable data={shown} columns={funnelColumns} label="Воронка по карточкам" stickyColumn="name" cards="sales" search="Товар или артикул"/>
    :<p className="fat-muted fat-pad">Под этот отбор карточек нет.</p>}</section>
   <p className="fat-muted fat-footnote">Сравниваются две полные недели по данным выбранной площадки: открытия карточки, добавления в корзину и заказы. Срок доставки показывается при наличии у источника. «Хуже прошлой недели» — карточку открыли на 20 % реже или конверсия упала на пятую часть и больше.{d.unlinked>0?` Карточек без связи с товаром: ${d.unlinked} — их здесь нет.`:''}</p>
  </>;}
