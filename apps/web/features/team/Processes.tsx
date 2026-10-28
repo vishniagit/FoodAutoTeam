@@ -7,6 +7,7 @@ import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {Badge,Button,EntityHeader,ErrorState,Skeleton,EmptyState,Select,DateInput} from '../../ui';
 import styles from './Processes.module.css';
 import {HelpHeading} from '../../ui/ContextHelp';
+import {useConfirm} from '../../ui/Confirm';
 type Step={key:string;title:string;role:string;days:number;note:string;checklist:string[];doc?:string};
 type RunStep={key:string;title:string;role:string;role_name:string;due_on:string;task_id:string|null;status:string;status_name:string;late:boolean};
 type Run={id:string;version:number;title:string;started_on:string;state:'running'|'done'|'cancelled';done:number;total:number;current:number|null;late:boolean;steps:RunStep[]};
@@ -34,7 +35,8 @@ const TEMPLATES:Draft[]=[
   steps:[step(0,'Ответить покупателю','marketplace_manager',1),step(1,'Найти причину: партия, упаковка, доставка','product_manager',3),step(2,'Решить, что исправить','head',2)]}];
 const TONE:Record<string,'neutral'|'warning'|'success'|'error'>={done:'success',cancelled:'neutral',in_progress:'warning',waiting:'warning'};
 /** Team processes: who does what and in how many days; a launch sets the tasks. */
-export function Processes(){const client=useQueryClient();const [edit,setEdit]=useState<{process:Process|null;draft:Draft}|null>(null);const [launch,setLaunch]=useState<Process|null>(null);
+export function Processes(){
+ const confirm=useConfirm();const client=useQueryClient();const [edit,setEdit]=useState<{process:Process|null;draft:Draft}|null>(null);const [launch,setLaunch]=useState<Process|null>(null);
  const query=useQuery({queryKey:['processes'],queryFn:()=>api<Data>('/v2/team/processes')});
  const refresh=()=>void client.invalidateQueries({queryKey:['processes']});
  const stop=useMutation({mutationFn:(r:Run)=>api('/v2/team/process-runs/'+r.id+'/cancel','POST',{version:r.version}),onSettled:refresh});
@@ -43,7 +45,7 @@ export function Processes(){const client=useQueryClient();const [edit,setEdit]=u
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,running=d.items.flatMap(p=>p.running.map(r=>({run:r,process:p})));
- const ask=(r:Run)=>{if(window.confirm(`Остановить «${r.title}»? Невыполненные задачи этого запуска будут отменены.`))stop.mutate(r);};
+ const ask=async(r:Run)=>{if(await confirm({title:`Остановить «${r.title}»?`,description:'Невыполненные задачи этого запуска будут отменены.',confirmLabel:'Остановить',danger:true}))stop.mutate(r);};
  return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   {running.length>0&&<section className={styles.block} aria-labelledby="runs-title" data-help-anchor><HelpHeading as="h2" help={{id:'team-processes.0a0b830a'}} id="runs-title">Идут сейчас · {running.length}</HelpHeading>
    <ul className={styles.runs}>{running.map(({run,process})=><RunRow key={run.id} run={run} process={process.title} stop={process.can_launch?()=>ask(run):undefined}/>)}</ul>

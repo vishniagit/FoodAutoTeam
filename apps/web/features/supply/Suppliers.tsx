@@ -11,6 +11,7 @@ import list from '../products/Pipeline.module.css';
 import styles from './Suppliers.module.css';
 import {ManufacturerProfile} from '../discovery/ManufacturerProfile';
 import {ContextHelp} from '../../ui/ContextHelp';
+import {useConfirm} from '../../ui/Confirm';
 type Quote={id:string;sku_id:string;sku_name:string;sku_code:string;quantity:number;unit_price:string;currency:string;unit_rub:string|null;total_rub:string;rate_date:string;source:string};
 type Supplier={id:string;name:string;country:string;language:string;lead_days:number;moq:number;pack_size:number;status:string;status_label:string;version:number;next:string;
  moves:{status:string;label:string}[];quality:string|null;received:number;quotes:Quote[];samples:{open:number;accepted:number;rejected:number};orders:{open:number;sum:string;all:number};contract:string|null};
@@ -23,7 +24,8 @@ export function unitCost(v:{quantity:string;unit_price:string;exchange_rate:stri
  const n=(x:string)=>Number(decimal(x||'0'));const q=n(v.quantity);if(!(q>0)||!(n(v.unit_price)>0)||!(n(v.exchange_rate)>0))return null;
  const total=n(v.unit_price)*q*n(v.exchange_rate)+n(v.shipping)+n(v.duties)+n(v.tax)+n(v.certification);return Number.isFinite(total)?Math.round(total/q*100)/100:null;}
 /** Suppliers from first contact to regular work: stage, terms, quotes, samples, orders. */
-export function Suppliers({focus}:{focus?:string}={}){const client=useQueryClient();const [status,setStatus]=useState('');const [q,setQ]=useState('');const [create,setCreate]=useState(false);const [terms,setTerms]=useState<Supplier|null>(null);const [quote,setQuote]=useState<Supplier|null>(null);
+export function Suppliers({focus}:{focus?:string}={}){
+ const confirm=useConfirm();const client=useQueryClient();const [status,setStatus]=useState('');const [q,setQ]=useState('');const [create,setCreate]=useState(false);const [terms,setTerms]=useState<Supplier|null>(null);const [quote,setQuote]=useState<Supplier|null>(null);
  const query=useQuery({queryKey:['suppliers'],queryFn:()=>api<Data>('/v2/supply/suppliers')});
  const refresh=()=>void client.invalidateQueries({queryKey:['suppliers']});
  const act=useMutation({mutationFn:(run:()=>Promise<unknown>)=>run(),onSettled:refresh});
@@ -55,7 +57,7 @@ export function Suppliers({focus}:{focus?:string}={}){const client=useQueryClien
     {s.moves.filter(m=>m.status!=='blocked').map(m=><Button key={m.status} variant="secondary" disabled={act.isPending} onClick={()=>act.mutate(()=>api('/suppliers/'+s.id,'PATCH',{version:s.version,status:m.status}))}>{m.label}</Button>)}
     {s.status!=='blocked'&&<Button variant="secondary" onClick={()=>setQuote(s)}>Добавить КП</Button>}
     <Button variant="secondary" onClick={()=>setTerms(s)}>Условия</Button>
-    {s.moves.some(m=>m.status==='blocked')&&<Button variant="secondary" disabled={act.isPending} onClick={()=>{if(window.confirm(`Заблокировать «${s.name}»? Новые заказы и образцы у него оформить будет нельзя.`))act.mutate(()=>api('/suppliers/'+s.id,'PATCH',{version:s.version,status:'blocked'}));}}>Заблокировать</Button>}
+    {s.moves.some(m=>m.status==='blocked')&&<Button variant="secondary" disabled={act.isPending} onClick={async()=>{if(await confirm({title:`Заблокировать «${s.name}»?`,description:'Новые заказы и образцы у него оформить будет нельзя.',confirmLabel:'Заблокировать',danger:true}))act.mutate(()=>api('/suppliers/'+s.id,'PATCH',{version:s.version,status:'blocked'}));}}>Заблокировать</Button>}
    </div>}
   </li>)}</ul>:<EmptyState action={focus?undefined:d.items.length?<Button variant="secondary" onClick={()=>{setStatus('');setQ('');}}>Показать всех поставщиков</Button>:d.can.write?<Button onClick={()=>setCreate(true)}>Добавить первого поставщика</Button>:undefined} href={focus?'/supply/suppliers':undefined} label="Все поставщики" title={focus?'Поставщик не найден':d.items.length?'Поставщики по фильтру не найдены':'Поставщиков пока нет'} description="Заведите поставщика: название и страну, срок поставки, минимальную партию и кратность упаковки."/>}
   {focus&&shown.length>0&&<ManufacturerProfile supplier={focus} canWrite={d.can.write}/>}

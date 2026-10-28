@@ -17,6 +17,7 @@ const start=(i:Item):Draft=>Object.fromEntries(i.missing.map(f=>[f,i.suggest[f]?
 const filled=(d:Draft)=>Object.values(d).some(v=>v?.trim());
 const valid=(d:Draft)=>(!d.ean?.trim()||/^\d{13}$/.test(d.ean.trim()))&&(!d.category?.trim()||d.category.trim().length>=2);
 export function Fill(){
+ const confirm=useConfirm();
  const user=useSession(),client=useQueryClient(),writable=user.permissions.includes('catalog.write');
  const query=useQuery({queryKey:['products-fill'],queryFn:({signal})=>api<Data>('/v2/products/fill','GET',undefined,{signal})});
  const [drafts,setDrafts]=useState<Record<string,Edit>>({}),[errors,setErrors]=useState<Record<string,Error>>({}),[busy,setBusy]=useState<string[]>([]),[bulk,setBulk]=useState(false),[result,setResult]=useState('');
@@ -53,7 +54,7 @@ export function Fill(){
   <ul className={styles.list}>{items.map(i=>{const v=draft(i),current=d.items.find(row=>row.id===i.id),changed=!!drafts[i.id]&&(!current||current.version!==i.version);return <li key={i.id} className={styles.item}>
    <div className={styles.head}><Link className="fat-link" href={'/products/'+i.id}>{i.name}</Link><small>{i.code} · версия {i.version}</small>{changed&&<small>Данные на сервере изменились. Правки остаются на исходной версии.</small>}</div>
    <div className={styles.fields}>{i.missing.map(f=><div key={f} data-field={f}><HelpField help={{id:f==='ean'?'product.ean':'readiness.verified'}}>{LABEL[f]}<input aria-label={LABEL[f]} value={v[f]??''} disabled={!writable||locked} maxLength={f==='ean'?13:f==='category'?100:120} pattern={f==='ean'?'[0-9]{13}':undefined} inputMode={f==='ean'?'numeric':undefined} list={f==='category'?'fill-categories':f==='brand'?'fill-brands':undefined} placeholder={f==='ean'?'13 цифр с упаковки':'Не указано'} onChange={e=>{const value=e.target.value;setDrafts(old=>({...old,[i.id]:{item:old[i.id]?.item??i,values:{...v,[f]:value}}}))}}/>{i.suggest[f]&&<small>Источник подсказки: {i.suggest[f]!.why}</small>}{f==='ean'&&v.ean?.trim()&&!/^\d{13}$/.test(v.ean.trim())&&<small>Введите 13 цифр. Контрольная цифра и уникальность проверяются при сохранении.</small>}</HelpField></div>)}</div>
-   {writable&&<div className={styles.save}><Button variant="secondary" disabled={!filled(v)||!valid(v)||writeLocked} onClick={()=>void one(i)}>Сохранить</Button>{drafts[i.id]&&<Button variant="ghost" disabled={locked} onClick={()=>{if(window.confirm('Отменить правки товара «'+i.name+'»?'))forget(i.id)}}>Отменить правки</Button>}</div>}
+   {writable&&<div className={styles.save}><Button variant="secondary" disabled={!filled(v)||!valid(v)||writeLocked} onClick={()=>void one(i)}>Сохранить</Button>{drafts[i.id]&&<Button variant="ghost" disabled={locked} onClick={async()=>{if(await confirm({title:'Отменить правки товара «'+i.name+'»?',confirmLabel:'Отменить правки',cancelLabel:'Оставить',danger:true}))forget(i.id)}}>Отменить правки</Button>}</div>}
    {errors[i.id]&&<div className={styles.error} role="alert"><p>{errors[i.id].message}</p>{(errors[i.id] as {status?:number}).status===409&&<Link className="fat-link" href={'/products/'+i.id+'/data'} target="_blank">Просмотреть актуальные данные</Link>}</div>}
   </li>})}</ul></>:<EmptyState title="Все данные заполнены" description="У рабочих товаров есть штрихкод, категория и бренд." href="/products" label="Открыть каталог"/>}
   {result&&<p role="status">{result}</p>}
@@ -61,3 +62,4 @@ export function Fill(){
 }
 
 import {HelpField} from '../../ui/ContextHelp';
+import {useConfirm} from '../../ui/Confirm';

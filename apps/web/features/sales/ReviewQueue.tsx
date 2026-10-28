@@ -7,6 +7,7 @@ import {useFormGuard} from '../../ui/FormGuard';
 import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Stars,Select} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import styles from './ReviewQueue.module.css';
+import {useConfirm} from '../../ui/Confirm';
 type Review={id:string;channel:string;rating:number;text:string;status:string;safety_flag:boolean;day:string;sku_id:string|null;name:string;code:string;version:number;draft:string|null;suggestion:{template:string;title:string;text:string}|null};
 type Overview={open:Review[];summary:{open:number;negative_open:number;safety_open:number}};
 type Template={code:string;title:string;text:string;active:boolean};
@@ -50,6 +51,7 @@ export function ReviewQueue({focus}:{focus?:string}){const user=useSession(),cli
   <p className="fat-muted">Сайт сам ничего не публикует: ответ копируется и вставляется в кабинете площадки, затем отмечается здесь. Тексты шаблонов правятся в разделе <Link className="fat-link" href="/sales/reviews/templates">«Шаблоны ответов»</Link>.</p>
  </>;}
 function Answer({r,templates,write,position,total,answered,skip,saved,leaveRef}:{r:Review;templates:Template[];write:boolean;position:number;total:number;answered:()=>void;skip:()=>void;saved:()=>void;leaveRef:MutableRefObject<()=>boolean>}){
+ const confirm=useConfirm();
  const [basis,setBasis]=useState({version:r.version,text:r.draft??r.suggestion?.text??''});const pending=useRef(false);
  const [text,setText]=useState(r.draft??r.suggestion?.text??'');const [code,setCode]=useState(r.draft?'':r.suggestion?.template??'');const [turn,setTurn]=useState(()=>{const t=templates.find(x=>x.code===r.suggestion?.template);return t&&!r.draft?Math.max(0,variants(t.text).findIndex(v=>fill(v,r.name)===r.suggestion?.text)):0;});const [copied,setCopied]=useState(false);
  const chosen=templates.find(t=>t.code===code),options=chosen?variants(chosen.text):[];
@@ -71,7 +73,7 @@ function Answer({r,templates,write,position,total,answered,skip,saved,leaveRef}:
   <small className={styles.count}>{text.trim().length} / 4000</small>
   <div className={styles.actions}>
    <Button onClick={()=>void copy()} disabled={text.trim().length<3}>{copied?'Скопировано · кабинет открыт':'Скопировать и открыть кабинет'}</Button>
-   {write&&<Button onClick={()=>{if(window.confirm('Подтвердите: ответ уже отправлен в кабинете площадки?'))void run(()=>send.mutateAsync())}} disabled={busy||text.trim().length<3}>Ответ отправлен</Button>}
+   {write&&<Button onClick={async()=>{if(await confirm({title:'Ответ уже отправлен в кабинете площадки?',description:'Отзыв будет отмечен как отвеченный.',confirmLabel:'Да, отправлен'}))void run(()=>send.mutateAsync())}} disabled={busy||text.trim().length<3}>Ответ отправлен</Button>}
    {write&&<Button variant="secondary" onClick={()=>void run(()=>draft.mutateAsync())} disabled={busy||text.trim().length<3||text.trim()===(r.draft??'')}>Сохранить черновик</Button>}
    <Button variant="secondary" onClick={()=>{if(check())skip()}} disabled={busy||total<2}>Пропустить</Button>
   </div>

@@ -19,6 +19,7 @@ import {Button,Dialog,ErrorState,EmptyState,Skeleton,useDisplayPreferences} from
 import {QuickTaskCreate} from '../tasks/QuickTaskCreate';
 import {ThemeToggle} from './ThemeToggle';
 import {ToastProvider} from '../../ui/Toast';
+import {ConfirmProvider} from '../../ui/Confirm';
 import {HelpShortcuts} from '../../ui/HelpPreferences';
 import {AssistantButton} from './Assistant';
 import {WorkspaceTabs} from './WorkspaceTabs';
@@ -67,7 +68,7 @@ function WorkspaceShell({user,logout,children}:{user:User;logout:()=>Promise<voi
  const nav=(item:{href:string;label:string})=>{const space=workspaceNavigation(item.href,user.permissions)?.id;const Icon=navigationIcons[item.href.split('?')[0]]??navigationIcons[space==='new-products'?'/products/new':'/'+space];return <Link className="fat-nav-link" key={item.href} href={item.href} aria-label={rail?item.label:undefined} title={rail?item.label:undefined} aria-current={(item.href==='/'||item.href.startsWith('/tasks')?primaryNavigationActive(item.href,path,params):activeRoot===item.href||space===currentSpace)?'page':undefined}>{Icon&&<Icon size={19} aria-hidden="true"/>}<span>{item.label}</span></Link>;};
  const pinned=<nav aria-label="Личное пространство">{nav({href:'/',label:'Главная'})}{user.permissions.includes('tasks.read')&&<>{visible('/tasks?scope=mine')&&nav({href:'/tasks?scope=mine',label:'Мои задачи'})}{visible('/tasks/calendar')&&nav({href:'/tasks/calendar',label:'Календарь'})}</>}</nav>;
  const sectionLabel=currentSpace==='home'?'Главная':workspaceNavigation(path,user.permissions,params,user.roles)?.label??'FoodAutoTeam';
- return <ToastProvider><HelpShortcuts/><DensityContext.Provider value={view.values.compact?'compact':'comfortable'}><div className={'fat fat-shell '+styles.shell} data-ui="app-shell" data-density={view.values.compact?'compact':'comfortable'} data-rail={rail||undefined}>
+ return <ToastProvider><ConfirmProvider><HelpShortcuts/><DensityContext.Provider value={view.values.compact?'compact':'comfortable'}><div className={'fat fat-shell '+styles.shell} data-ui="app-shell" data-density={view.values.compact?'compact':'comfortable'} data-rail={rail||undefined}>
   <a className="fat-button fat-button-secondary fat-skip-link" href="#fat-main">К содержимому</a>
   <aside className="fat-sidebar" style={{viewTransitionName:'fat-sidebar'}}><Link href="/" className="fat-brand" aria-label={rail?'FoodAutoTeam — главная':undefined}><Sprout size={25} aria-hidden="true"/><span>FoodAutoTeam</span></Link><div className="fat-workspace-label"><span className="fat-workspace-avatar">FT</span><div><strong>Продуктовая команда</strong>{user.demo&&<small className={styles.demo}>Демо</small>}</div></div>
    {pinned}<div className="fat-sidebar-scroll"><nav aria-label="Разделы"><WorkspaceSidebar key={path} path={path} permissions={user.permissions} roles={user.roles} entries={entries} rail={rail}/></nav></div><footer><Button variant="ghost" className="fat-rail-toggle" aria-label={rail?'Развернуть панель':'Свернуть панель'} title={rail?'Развернуть панель':'Свернуть панель'} onClick={()=>view.setOption('rail',!rail)}>{rail?<PanelLeftOpen size={17} aria-hidden="true"/>:<PanelLeftClose size={17} aria-hidden="true"/>}<span>Свернуть панель</span></Button><Button variant="secondary" onClick={()=>void logout()} aria-label={rail?'Выйти':undefined} title={rail?'Выйти':undefined}><LogOut size={17} aria-hidden="true"/><span>Выйти</span></Button></footer>
@@ -83,7 +84,7 @@ function WorkspaceShell({user,logout,children}:{user:User;logout:()=>Promise<voi
   {canCreate&&<QuickTaskCreate open={quick} onOpenChange={setQuick}/>}<CommandPalette open={search} onOpenChange={setSearch}/>
   <Dialog open={more} onOpenChange={setMore} title="Разделы"><div className={styles.more} onClick={event=>{if((event.target as HTMLElement).closest('a'))setMore(false)}}>{pinned}<WorkspaceSidebar key={path} path={path} permissions={user.permissions} roles={user.roles} entries={entries} appearance="dialog" onNavigate={()=>setMore(false)}/><Button variant="secondary" onClick={()=>void logout()}><LogOut size={17} aria-hidden="true"/>Выйти</Button></div></Dialog>
   <NotificationDialog open={user.permissions.includes('notifications.read')&&(notifications||fromNotificationLink)} onOpenChange={changeNotifications}/>
- </div></DensityContext.Provider></ToastProvider>;
+ </div></DensityContext.Provider></ConfirmProvider></ToastProvider>;
 
 }
 function CommandPalette({open,onOpenChange}:{open:boolean;onOpenChange:(value:boolean)=>void}){

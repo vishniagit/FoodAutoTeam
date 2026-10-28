@@ -9,6 +9,7 @@ import {useSession} from '../workspace/AppShell';
 import {ProductTaskDialog} from './ProductTask';
 import own from './ProductRegistry.module.css';
 import type {Product} from './types';
+import {useConfirm} from '../../ui/Confirm';
 type Kinds={total:number;kinds:{key:string;label:string;tone:string;count:number}[]};
 // Registry views by open problem: products that rule tasks are about right now.
 export function ProblemChips({status,problem,onChange,controls}:{status:string;problem:string;onChange:(value:string)=>void;controls?:ReactNode}){
@@ -56,10 +57,11 @@ function CategoryDialog({ids,onDone}:{ids:string[];onDone:()=>void}){const user=
    <Button type="submit" disabled={save.isPending||(!category.trim()&&!brand.trim())}>Изменить у {ids.length} {ids.length%10===1&&ids.length%100!==11?'товара':'товаров'}</Button></form></Dialog></>;}
 
 // Ticked products into the archive, or back as drafts (a draft is put to work through approval).
-function ArchiveButton({ids,onDone}:{ids:string[];onDone:()=>void}){const user=useSession(),client=useQueryClient(),params=useSearchParams();
+function ArchiveButton({ids,onDone}:{ids:string[];onDone:()=>void}){
+ const confirm=useConfirm();const user=useSession(),client=useQueryClient(),params=useSearchParams();
  const restore=params.get('status')==='archived';
  const save=useMutation({mutationFn:()=>api<{changed:number}>('/v2/products/archive','POST',{sku_ids:ids,restore}),
   onSuccess:()=>{for(const key of ['products','products-attention','products-fill','products-costs','product'])void client.invalidateQueries({queryKey:[key]});onDone();}});
  if(!user.permissions.includes('catalog.write'))return null;
  const ask=restore?`Вернуть ${ids.length} ${goods(ids.length)} из архива? ${ids.length===1?'Он станет черновиком':'Они станут черновиками'}; в работу черновик переводят через согласование.`:`Убрать ${ids.length} ${goods(ids.length)} в архив? ${ids.length===1?'Он пропадёт':'Они пропадут'} из реестра «В работе». Задачи правил по ним отменятся, повторяющиеся — остановятся; поставленные вручную останутся. Вернуть можно из статуса «Архив».`;
- return <>{save.error&&<ErrorState error={save.error}/>}<Button variant="secondary" disabled={save.isPending} onClick={()=>{if(window.confirm(ask))save.mutate();}}>{restore?'Вернуть из архива':'В архив'}</Button></>;}
+ return <>{save.error&&<ErrorState error={save.error}/>}<Button variant="secondary" disabled={save.isPending} onClick={async()=>{if(await confirm(ask))save.mutate();}}>{restore?'Вернуть из архива':'В архив'}</Button></>;}

@@ -16,11 +16,13 @@ import {PromptImageStudio} from './PromptImageStudio';
 import {PHOTOCRAFT_CHANNEL,isEditorMessage,normalizePhoto} from './image';
 import styles from './PhotoEditor.module.css';
 import {HelpHeading} from '../../ui/ContextHelp';
+import {useConfirm} from '../../ui/Confirm';
 type Asset={id:string;sku_id:string;name:string;image_url:string;rights?:string;width:number;height:number};
 type AssetPage={items:Asset[];has_more:boolean;next_cursor:string|null};
 type Photo=Awaited<ReturnType<typeof normalizePhoto>>&{name:string};
 export function PhotoEditor(){const user=useSession(),params=useSearchParams();return <EditorSession key={JSON.stringify(user)+'|'+(selectedProduct(params)??'choose')}/>;}
 function EditorSession(){
+ const confirm=useConfirm();
  const user=useSession(),params=useSearchParams(),selectedId=selectedProduct(params),writable=user.permissions.includes('design.write');
  const [sku,setSku]=useState<CatalogOption|null>(null),[page,setPage]=useState<AssetPage|null>(null),[cursor,setCursor]=useState<string|null>(null),[previous,setPrevious]=useState<(string|null)[]>([]),[revision,setRevision]=useState(0);
  const [source,setSource]=useState<Photo|null>(null),[result,setResult]=useState<Photo|null>(null),[documentId,setDocumentId]=useState(''),[ready,setReady]=useState(false),[delivered,setDelivered]=useState(false),[slow,setSlow]=useState(false);
@@ -38,7 +40,7 @@ function EditorSession(){
   window.addEventListener('beforeunload',warn);document.addEventListener('click',navigate,true);
   return()=>{window.removeEventListener('beforeunload',warn);document.removeEventListener('click',navigate,true);};
  },[source]);
- function close(){if(window.confirm('Закрыть редактор? Несохранённые изменения будут потеряны.'))reset();}
+ async function close(){if(await confirm({title:'Закрыть редактор?',description:'Несохранённые изменения будут потеряны.',confirmLabel:'Закрыть',danger:true}))reset();}
  function choose(value:CatalogOption|null){if(pending.current||source)return;reset();setSku(value);setPage(null);setCursor(null);setPrevious([]);setLibraryError('');const url=new URL(window.location.href);if(value)url.searchParams.set('designSku',value.id);else url.searchParams.delete('designSku');url.searchParams.delete('asset');window.history.replaceState(null,'',url.pathname+url.search);}
  const openPhoto=useCallback(async(blob:Blob|Extract<PhotoSelection,{kind:'file'}>['photo'],title:string,basis='')=>{
   if(pending.current)return;

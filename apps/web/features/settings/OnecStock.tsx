@@ -9,6 +9,7 @@ import {useSession} from '../workspace/AppShell';
 import own from './Calendar.module.css';
 import styles from './OnecStock.module.css';
 import {HelpHeading} from '../../ui/ContextHelp';
+import {useConfirm} from '../../ui/Confirm';
 type Data={path:string;key:{prefix:string;created_by:string;created_at:string;last_used_at:string|null}|null;last_load:{as_of:string;loaded_at:string;rows:number}|null};
 const EXAMPLE=`{
   "as_of": "2026-10-16",
@@ -19,7 +20,8 @@ const EXAMPLE=`{
   ]
 }`;
 /** Key and instructions for 1C sending own warehouse stock straight to the API. */
-export function OnecStock(){const user=useSession(),client=useQueryClient();const write=user.permissions.includes('integrations.write');
+export function OnecStock(){
+ const confirm=useConfirm();const user=useSession(),client=useQueryClient();const write=user.permissions.includes('integrations.write');
  const [fresh,setFresh]=useState<string|null>(null);
  const query=useQuery({queryKey:['settings-onec-stock'],queryFn:()=>api<Data>('/settings/onec-stock')});
  const refresh=()=>void client.invalidateQueries({queryKey:['settings-onec-stock']});
@@ -35,8 +37,8 @@ export function OnecStock(){const user=useSession(),client=useQueryClient();cons
     :<p><Badge>Не выпущен</Badge> Пока ключа нет, адрес для 1С выключен.</p>}
    {d.last_load&&<p className="fat-muted">Последняя загрузка из 1С: остатки на {new Date(d.last_load.as_of+'T00:00:00').toLocaleDateString('ru-RU')}, {number(d.last_load.rows)} строк, {timestamp(d.last_load.loaded_at)}. <Link className="fat-link" href="/supply/warehouse">Свой склад (1С)</Link></p>}
    {fresh&&<div className={own.warn} role="status">Скопируйте ключ сейчас — больше он показан не будет:<br/><code style={{userSelect:'all',wordBreak:'break-all'}}>{fresh}</code> <Button size="small" variant="secondary" onClick={()=>void navigator.clipboard?.writeText(fresh)}>Копировать</Button></div>}
-   {write?<div className={own.row}><Button disabled={issue.isPending||revoke.isPending} onClick={()=>{if(!d.key||window.confirm('Выпустить новый ключ? Старый сразу перестанет работать, его нужно будет заменить в 1С.'))issue.mutate();}}>{d.key?'Выпустить новый ключ':'Выпустить ключ'}</Button>
-    {d.key&&<Button variant="secondary" disabled={issue.isPending||revoke.isPending} onClick={()=>{if(window.confirm('Отозвать ключ? 1С больше не сможет загружать остатки.'))revoke.mutate();}}>Отозвать</Button>}</div>
+   {write?<div className={own.row}><Button disabled={issue.isPending||revoke.isPending} onClick={async()=>{if(!d.key||await confirm({title:'Выпустить новый ключ?',description:'Старый сразу перестанет работать, его нужно будет заменить в 1С.',confirmLabel:'Выпустить',danger:true}))issue.mutate();}}>{d.key?'Выпустить новый ключ':'Выпустить ключ'}</Button>
+    {d.key&&<Button variant="secondary" disabled={issue.isPending||revoke.isPending} onClick={async()=>{if(await confirm({title:'Отозвать ключ?',description:'1С больше не сможет загружать остатки.',confirmLabel:'Отозвать',danger:true}))revoke.mutate();}}>Отозвать</Button>}</div>
     :<p className="fat-muted">Выпускать ключ может тот, кто управляет подключениями.</p>}
    {(issue.error||revoke.error)&&<ErrorState error={(issue.error??revoke.error) as Error}/>}
   </section>

@@ -9,6 +9,7 @@ import {Button,EntityHeader,ErrorState,Skeleton} from '../../ui';
 import {GuardedForm} from '../../ui/FormGuard';
 import {SearchInput} from '../../ui/SearchInput';
 import styles from './Modules.module.css';
+import {useConfirm} from '../../ui/Confirm';
 
 const catalog=moduleCatalog();
 const same=(a:readonly string[],b:readonly string[])=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
@@ -21,6 +22,7 @@ export function Modules(){
 }
 
 function ModulesEditor({current,reload}:{current:ModuleSettings;reload:()=>Promise<ModuleSettings|undefined>}){
+ const confirm=useConfirm();
  const client=useQueryClient(),[edit,setEdit]=useState<{basis:ModuleSettings;draft:string[]}|null>(null),[search,setSearch]=useState(''),[filter,setFilter]=useState<ModuleFilter>('all'),[savedVersion,setSavedVersion]=useState<number|null>(null);
  const basis=edit?.basis??current,draft=edit?.draft??current.hidden_modules,dirty=edit!==null;
  const saved=savedVersion===current.version,stats=moduleStatistics(catalog,draft,basis.hidden_modules);
@@ -33,7 +35,7 @@ function ModulesEditor({current,reload}:{current:ModuleSettings;reload:()=>Promi
  const set=(id:string,shown:boolean)=>change(shown?draft.filter(key=>key!==id):[...new Set([...draft,id])]);
  const openSection=(id:string)=>{const space=catalog.find(node=>node.id===id);if(space){const ids=new Set(nodeIds(space));change(draft.filter(key=>!ids.has(key)))}};
  const load=async()=>{
-  if(dirty&&!window.confirm('Загрузить актуальные настройки и отменить свои изменения?'))return;
+  if(dirty&&!await confirm({title:'Загрузить актуальные настройки?',description:'Ваши несохранённые изменения будут отменены.',confirmLabel:'Загрузить',danger:true}))return;
   const value=await reload();if(value){setEdit(null);setSavedVersion(null);save.reset()}
  };
  const conflict=dirty&&current.version!==basis.version||(save.error as {status?:number}|null)?.status===409;

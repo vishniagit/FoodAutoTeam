@@ -43,8 +43,8 @@ it('preserves the draft on a failed save and requires reconciliation after a con
  await editor();const parent=screen.getByRole('switch',{name:'Раздел: Финансы'});fireEvent.click(parent);failure=503;
  fireEvent.click(screen.getByRole('button',{name:'Сохранить'}));await screen.findByText('Не удалось сохранить настройки');expect(parent).toHaveProperty('checked',false);expect(state.version).toBe(0);
  failure=409;fireEvent.click(screen.getByRole('button',{name:'Сохранить'}));await screen.findByRole('button',{name:'Загрузить актуальную версию'});expect(parent).toHaveProperty('checked',false);
- state={version:2,hidden_modules:['workspace:sales']};vi.spyOn(window,'confirm').mockReturnValue(true);
- fireEvent.click(screen.getByRole('button',{name:'Загрузить актуальную версию'}));await waitFor(()=>expect(parent).toHaveProperty('checked',true));expect(screen.getByRole('button',{name:'Сохранить'})).toHaveProperty('disabled',true);
+ state={version:2,hidden_modules:['workspace:sales']};
+ fireEvent.click(screen.getByRole('button',{name:'Загрузить актуальную версию'}));const dialog=await screen.findByRole('dialog',{name:'Загрузить актуальные настройки?'});fireEvent.click(within(dialog).getByRole('button',{name:'Загрузить'}));await waitFor(()=>expect(parent).toHaveProperty('checked',true));expect(screen.getByRole('button',{name:'Сохранить'})).toHaveProperty('disabled',true);
 });
 
 it('gates a hidden route before mounting its content and hides mobile shortcuts and search results',async()=>{
