@@ -1,5 +1,5 @@
 'use client';
-import {KpiRow} from '../ui';
+import {KpiRow,Button} from '../ui';
 import {AdaptiveTable} from './AdaptiveTable';
 import {useCallback,useLayoutEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
@@ -40,7 +40,7 @@ function PlanningSession({user}:Props){
     {(['lead_days','moq','pack_size'] as const).map((key,i)=><label key={key}>{['Срок поставки, дней','MOQ, шт.','Кратность упаковки, шт.'][i]}<input name={key} type="number" min="1" max={key==='lead_days'?365:1000000} step="1" required={!supplierId} placeholder={supplierId?String(supplier?.[key]??''):''}/></label>)}
     <label className="planning-checkbox"><input type="checkbox" checked={manual} onChange={e=>setManual(e.target.checked)}/>Ручная замена суточного спроса</label>
     {manual&&<><label>Итоговый спрос, шт./день<input name="manual_daily" type="number" required min="0" max="1000000" step="0.001"/></label><label>Причина корректировки<textarea name="correction_reason" required minLength={3} maxLength={1000}/></label></>}
-   </fieldset><SeasonProfileControls value={seasonProfile} onChange={value=>{if(current()&&!pending.current){epoch.current++;setSeasonProfile(value);setDemandDraft(v=>({...v,account:null}));setResult(null);setChanged(true);}}} disabled={busy}/><p className="field-hint">Пустые параметры используют значения поставщика. Ручной спрос заменяет итог после сезона. Без 14 наблюдений рекомендация блокируется.</p><button className="fat-button fat-button-primary primary" type="submit" disabled={busy||!skuId||selected?.status==='archived'}>{busy?'Расчёт…':'Рассчитать сценарий'}</button></form>
+   </fieldset><SeasonProfileControls value={seasonProfile} onChange={value=>{if(current()&&!pending.current){epoch.current++;setSeasonProfile(value);setDemandDraft(v=>({...v,account:null}));setResult(null);setChanged(true);}}} disabled={busy}/><p className="field-hint">Пустые параметры используют значения поставщика. Ручной спрос заменяет итог после сезона. Без 14 наблюдений рекомендация блокируется.</p><Button variant="primary" className="primary" type="submit" disabled={busy||!skuId||selected?.status==='archived'}>{busy?'Расчёт…':'Рассчитать сценарий'}</Button></form>
   </section>
   {error&&<div className="error" role="alert">{error}</div>}
   {result&&<><DemandScopeNotice scope={result.demand_scope} inventoryScope={result.inventory_scope}/><ScopedForecastEvidence source={result.scoped_source} report={result.scoped_report}/><div className="planning-status" role="status">{changed?'Параметры изменены — пересчитайте сценарий. ':'Расчёт на '+result.as_of+'. '}{result.forecast.reliable?'Достаточно наблюдений для обучения выбранной модели.':'Недостаточно истории.'} Это не гарантия точности.</div>

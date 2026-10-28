@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
 import {User,date} from '../lib/types';
 import {HelpHeading} from '../ui/ContextHelp';
+import {Button} from '../ui';
 
 type Kind='sample'|'contract'|'quality_claim';
 type Attachment={id:string;file_name:string;mime_type:string;size:number;sha256:string;note:string;creator:string;created_at:string;object_version:number};
@@ -48,8 +49,8 @@ function AttachmentsWorkspaceSession({user,objectType,objectId,objectVersion,onC
   <HelpHeading as="h3" help={{id:'attachments-workspace.bac10f46'}}>Вложения</HelpHeading><p className="muted">Фото, документы и протоколы хранятся с контрольной суммой и версией объекта. Загруженный файл сохраняется в истории.</p>
   {error&&<div role="alert" className="error">{error}</div>}
   {notice&&<p role="status">{notice}</p>}
-  {files.length===0?<p className="muted">Вложений пока нет.</p>:<ul>{files.map(file=><li key={file.id}><button className="fat-button fat-button-secondary" type="button" onClick={()=>download(file)}>{file.file_name}</button> · {Math.ceil(file.size/1024)} КБ · версия {file.object_version} · {date(file.created_at)}{file.note&&<p>{file.note}</p>}<small title={file.sha256}>SHA-256: {file.sha256.slice(0,16)}… · {file.creator}</small></li>)}</ul>}
+  {files.length===0?<p className="muted">Вложений пока нет.</p>:<ul>{files.map(file=><li key={file.id}><Button variant="secondary" type="button" onClick={()=>download(file)}>{file.file_name}</Button> · {Math.ceil(file.size/1024)} КБ · версия {file.object_version} · {date(file.created_at)}{file.note&&<p>{file.note}</p>}<small title={file.sha256}>SHA-256: {file.sha256.slice(0,16)}… · {file.creator}</small></li>)}</ul>}
   {currentVersion!==objectVersion&&<p role="status">Объект изменился. Обновите карточку перед загрузкой.</p>}
-  {writable&&canUpload&&<form ref={formRef} onSubmit={upload}><div className="operation-fields"><label>Файл до 5 МБ<input name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" required disabled={busy}/></label><label>Описание вложения<textarea name="note" maxLength={2000} disabled={busy}/></label></div><p className="muted">PNG: RGB/RGBA, 32–4096 пикселей; изображения до 4 Мп. TXT: UTF-8.</p><button className="fat-button fat-button-primary primary" type="submit" disabled={busy||currentVersion!==objectVersion}>{busy?'Добавляем…':'Добавить вложение'}</button></form>}
+  {writable&&canUpload&&<form ref={formRef} onSubmit={upload}><div className="operation-fields"><label>Файл до 5 МБ<input name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" required disabled={busy}/></label><label>Описание вложения<textarea name="note" maxLength={2000} disabled={busy}/></label></div><p className="muted">PNG: RGB/RGBA, 32–4096 пикселей; изображения до 4 Мп. TXT: UTF-8.</p><Button variant="primary" className="primary" type="submit" disabled={busy||currentVersion!==objectVersion}>{busy?'Добавляем…':'Добавить вложение'}</Button></form>}
  </section>;
 }

@@ -3,6 +3,7 @@ import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
 import {type User,roleNames} from '../lib/types';
 import styles from './PagedCatalogPicker.module.css';
+import {Button} from '../ui';
 
 export type EmployeeOption={id:string;name:string;roles:string[];active:boolean;version:number;is_self:boolean;selectable:boolean};
 export type EmployeeSelection={id:string;name?:string;version?:number};
@@ -29,7 +30,7 @@ function Session({user,role,value,onChange,label,disabled=false}:Props){
  function restart(){setCursor(null);setPrevious([]);setRevision(value=>value+1);}
  function select(row:EmployeeOption|null){if(!latestDisabled.current&&current()&&(!row||row.selectable))onChange(row?minimal(row):null);}
  return <section className={styles.picker} aria-label={label}><h3 className={styles.heading}>{label}</h3><p>Роль задачи: {roleNames[role]??role}. Сервер проверит доступность исполнителя при назначении.</p>
-  <form className={styles.search} onSubmit={e=>{e.preventDefault();if(disabled)return;setSearch(query.trim());restart();}}><label>Поиск исполнителя<input maxLength={120} disabled={disabled} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Имя исполнителя"/></label><button className="fat-button fat-button-secondary secondary" type="submit" disabled={disabled}>Найти исполнителей</button><button className="fat-button fat-button-secondary secondary" type="button" disabled={disabled} onClick={()=>{setQuery('');setSearch('');restart();}}>Начать выбор исполнителя сначала</button></form>
+  <form className={styles.search} onSubmit={e=>{e.preventDefault();if(disabled)return;setSearch(query.trim());restart();}}><label>Поиск исполнителя<input maxLength={120} disabled={disabled} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Имя исполнителя"/></label><Button variant="secondary" className="secondary" type="submit" disabled={disabled}>Найти исполнителей</Button><Button variant="secondary" className="secondary" type="button" disabled={disabled} onClick={()=>{setQuery('');setSearch('');restart();}}>Начать выбор исполнителя сначала</Button></form>
   {value?<Selected key={value.id+'|'+value.version} role={role} value={value} disabled={disabled} current={current} onChange={select}/>:<p>Исполнитель не выбран. Первый участник автоматически не назначается.</p>}
   <Rows key={params.toString()+'|'+revision} path={'/employee-options?'+params} value={value} disabled={disabled} current={current} onSelect={select} canBack={previous.length>0} onBack={()=>{setCursor(previous.at(-1)??null);setPrevious(value=>value.slice(0,-1));}} onNext={next=>{setPrevious(value=>[...value,cursor].slice(-20));setCursor(next);}}/>
  </section>;

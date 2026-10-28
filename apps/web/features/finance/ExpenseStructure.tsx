@@ -7,7 +7,7 @@ import {api} from '../../lib/api';
 import {routes,allowed} from '../../lib/nav';
 import {number} from '../../lib/format';
 import {helpMoney} from '../../lib/contextHelp';
-import {Badge,EmptyState,EntityHeader,ErrorState,KpiRow,Skeleton,Tabs} from '../../ui';
+import {Badge,EmptyState,EntityHeader,ErrorState,KpiRow,Skeleton,Tabs,Button} from '../../ui';
 import {ContextHelp,HelpHeading,HelpLabel} from '../../ui/ContextHelp';
 import {PeriodPicker,usePeriod} from '../../ui/PeriodPicker';
 import {FinanceMonthPicker} from './FinanceMonthPicker';
@@ -35,7 +35,7 @@ export function ExpenseStructure(){
   <ExpenseStructureChart data={data} selected={opened} onSelect={select}/>
   <section className={s.panel} aria-label="Статьи расходов"><HelpHeading as="h2" help={{id:'finance-structure.overview'}}>Статьи расходов</HelpHeading><p>Рост доли расходов отмечен знаком «+». Предыдущий период: {data.previous.since} — {data.previous.until}. Оплата производства, переводы и тело займов показаны в движении денег и повторно не списываются из прибыли.</p>
    {data.groups.map(group=><details id={'structure-'+group.key} className={s.group} key={group.key} open={opened===group.key} onToggle={event=>{const open=event.currentTarget.open;setOpened(current=>open?group.key:current===group.key?'':current)}}><summary>{group.label} · {shareLabel(groups.find(g=>g.key===group.key)?.share)}</summary>
-    {group.key==='marketplace'&&<><div className={s.filters} role="group" aria-label="Площадка удержаний">{[['all','Все'],['wb','WB'],['ozon','Ozon']].map(([key,label])=><button className="fat-button fat-button-secondary" type="button" key={key} aria-pressed={provider===key} onClick={()=>setProvider(key)}>{label}</button>)}</div><p>Отбор меняет только статьи площадок. Доли при выборе WB/Ozon относятся к выручке этой площадки; итог бизнеса остаётся общим.</p></>}
+    {group.key==='marketplace'&&<><div className={s.filters} role="group" aria-label="Площадка удержаний">{[['all','Все'],['wb','WB'],['ozon','Ozon']].map(([key,label])=><Button variant="secondary" type="button" key={key} aria-pressed={provider===key} onClick={()=>setProvider(key)}>{label}</Button>)}</div><p>Отбор меняет только статьи площадок. Доли при выборе WB/Ozon относятся к выручке этой площадки; итог бизнеса остаётся общим.</p></>}
     <StructureTable data={data} rows={data.rows.filter(r=>r.group===group.key)} provider={group.key==='marketplace'?provider:'all'}/>
    </details>)}
   </section><ExpenseStructureMonths data={data}/>

@@ -7,6 +7,7 @@ import type {User} from '../lib/types';
 import {MARKETPLACE_NAMES,MARKETPLACE_PROVIDERS} from '../lib/marketplaces';
 import styles from './MarketplaceSalesReport.module.css';
 import {ContextHelp,HelpHeading} from '../ui/ContextHelp';
+import {Button} from '../ui';
 
 type Provider = 'wb' | 'ozon' | 'ym';
 type Totals = {sales_quantity:number; returns_quantity:number; sales_amount:string; returns_amount:string; net_quantity:number; net_amount:string};
@@ -119,7 +120,7 @@ export function MarketplaceSalesReport({user,initialPeriod,onPeriod}:{user:User;
     </div>
 
     <PeriodForm key={since+'|'+until} since={since} until={until} today={today} disabled={running} onApply={applyPeriod}/>
-    {error&&<div className={styles.error} role="alert"><Info size={18}/>{error}<button className="fat-button fat-button-secondary" type="button" onClick={()=>setRevision(n=>n+1)}>Повторить</button></div>}
+    {error&&<div className={styles.error} role="alert"><Info size={18}/>{error}<Button variant="secondary" type="button" onClick={()=>setRevision(n=>n+1)}>Повторить</Button></div>}
     {running&&<div className={styles.notice} role="status">{waiting?<Clock size={17}/>:<RefreshCw size={17} className={styles.spinning}/>}<span><strong>{waiting?'Ожидаем следующего запроса':'Обновляем отчёт'}</strong>{waiting&&job?.next_attempt_at?`Продолжим автоматически после ${new Date(job.next_attempt_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})} мск, ${shortDay(todayAt(Date.parse(job.next_attempt_at)))}. Осталось ${Math.max(1,Math.ceil((Date.parse(job.next_attempt_at)-clock)/60000))} мин. Сохранено страниц: ${job.pages??0}.`:`${job?.progress||'Запускаем загрузку'} · Загрузка продолжается в фоне; приложение можно закрыть.`}</span></div>}
     {job&&!running&&<div className={styles.notice} role="status"><Info size={17}/><span>{job.status==='done'?'Данные обновлены.':job.status==='partial'?'Обновлена часть данных.':'Обновление не завершено.'}</span></div>}
 

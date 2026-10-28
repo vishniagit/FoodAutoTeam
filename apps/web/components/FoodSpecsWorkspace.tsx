@@ -4,6 +4,7 @@ import {api} from '../lib/api';
 import {type SKU,type User} from '../lib/types';
 import {PagedCatalogPicker,type CatalogOption} from './PagedCatalogPicker';
 import {HelpHeading} from '../ui/ContextHelp';
+import {Button} from '../ui';
 
 const textFields={ingredients:'Состав',storage:'Условия хранения',manufacturer_name:'Название изготовителя',manufacturer_address:'Адрес изготовителя',source_note:'Источник сведений / примечание'};
 const numericFields={energy_kcal:'Энергия, ккал / 100 г',protein_g:'Белки, г / 100 г',fat_g:'Жиры, г / 100 г',carbs_g:'Углеводы, г / 100 г',net_weight_g:'Масса нетто, г',shelf_life_days:'Срок годности, дней'};
@@ -35,7 +36,7 @@ function FoodSpecsWorkspaceSession({user,notify,selected,onRefresh}:{user:User;n
           <label className="food-spec-wide">Аллергены, по одному в строке<textarea rows={3} disabled={draft.allergens===null} value={allergenText} onChange={e=>setAllergenText(e.target.value)}/><span className="food-spec-check"><input type="checkbox" checked={draft.allergens!==null} onChange={e=>setDraft({...draft,allergens:e.target.checked?[]:null})}/>Перечень аллергенов проверен (пустой перечень — подтверждено отсутствие)</span></label>
           {Object.entries(numericFields).map(([key,label])=><label key={key}>{label}<input type="number" step={key==='shelf_life_days'?1:'.01'} min={key==='net_weight_g'?'.01':key==='shelf_life_days'?1:0} max={key==='shelf_life_days'?3650:key==='net_weight_g'?10000000:key==='energy_kcal'?10000:100} value={draft[key as NumberKey]??''} onChange={e=>setDraft({...draft,[key]:e.target.value})}/></label>)}
           <label className="food-spec-wide food-spec-check"><input type="checkbox" checked={draft.facts_confirmed} onChange={e=>setDraft({...draft,facts_confirmed:e.target.checked})}/>Фактические сведения проверены по источнику</label>
-          {writable&&<button className="fat-button fat-button-primary primary" type="submit">{busy?'Сохранение…':'Сохранить спецификацию'}</button>}
+          {writable&&<Button variant="primary" className="primary" type="submit">{busy?'Сохранение…':'Сохранить спецификацию'}</Button>}
         </fieldset>
         {draft.sku_status==='archived'&&<p className="panel-note">Архивный товар доступен для просмотра.</p>}
       </form>}

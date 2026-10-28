@@ -4,6 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
 import {roleNames,type User} from '../lib/types';
 import {ContextHelp} from '../ui/ContextHelp';
+import {Button} from '../ui';
 
 type Row={node_id:string;name:string;kind:string;lanes:{id:string;name:string}[];raci:{R:string[];A:string[];C:string[];I:string[]};task_type_code:string|null;prompt_family_id:string|null;prompt_family_version:number|null;immutable_prompt_version_id:null};
 type Document={map_id:string;version_id:string;number:number;source_sha256:string;document_hash:string;created_at:string;status:string;executable:boolean;company_accepted:boolean;traceability:Row[];issues:{code:string;id?:string|null;kind?:string|null}[];flows:{id:string;source:string;target:string;name:string}[]};
@@ -34,7 +35,7 @@ function PreviewSession({user,identity,number}:{user:User;identity:string;number
  const rows=document?.traceability.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE)||[];
  return <section aria-label="Описание и RACI процесса" className="panel">
   <h4>Черновик описания и RACI</h4><p className="panel-note">Снимок выбранной версии {number}. Не принят компанией и не запускает процесс. R — только явная роль дорожки; A/C/I не назначены.</p>
-  <button className="fat-button fat-button-secondary secondary" type="button" disabled={busy} onClick={open}>{busy?'Загрузка описания…':document?'Обновить описание версии':'Показать описание версии'}</button>
+  <Button variant="secondary" className="secondary" type="button" disabled={busy} onClick={open}>{busy?'Загрузка описания…':document?'Обновить описание версии':'Показать описание версии'}</Button>
   {error&&<p className="error" role="alert">{error}</p>}
   {document&&<>
    <p>Версия источника: {document.number} · создана {document.created_at} · статус: черновик.</p>
@@ -47,7 +48,7 @@ function PreviewSession({user,identity,number}:{user:User;identity:string;number
     <td>{row.prompt_family_id?`${row.prompt_family_id} · версия семейства ${row.prompt_family_version}`:'Нет связи'}</td>
    </tr>)}</tbody></AdaptiveTable></div>
    {document.traceability.length===0&&<p>В сохранённой версии нет шагов.</p>}
-   <div className="toolbar"><button className="fat-button fat-button-secondary secondary" type="button" disabled={page===0} onClick={()=>setPage(value=>value-1)}>Предыдущие шаги</button><span>Шаги {document.traceability.length?`${page*PAGE_SIZE+1}–${Math.min((page+1)*PAGE_SIZE,document.traceability.length)}`:'0'} из {document.traceability.length}</span><button className="fat-button fat-button-secondary secondary" type="button" disabled={(page+1)*PAGE_SIZE>=document.traceability.length} onClick={()=>setPage(value=>value+1)}>Следующие шаги</button></div>
+   <div className="toolbar"><Button variant="secondary" className="secondary" type="button" disabled={page===0} onClick={()=>setPage(value=>value-1)}>Предыдущие шаги</Button><span>Шаги {document.traceability.length?`${page*PAGE_SIZE+1}–${Math.min((page+1)*PAGE_SIZE,document.traceability.length)}`:'0'} из {document.traceability.length}</span><Button variant="secondary" className="secondary" type="button" disabled={(page+1)*PAGE_SIZE>=document.traceability.length} onClick={()=>setPage(value=>value+1)}>Следующие шаги</Button></div>
    <details><summary>Замечания сохранённого снимка ({document.issues.length})</summary>{document.issues.length?<ul>{document.issues.slice(0,25).map((issue,index)=><li key={index}>{issue.code}: {issue.id||issue.kind||'без ID'}</li>)}</ul>:<p>Замечания parser отсутствуют; это не подтверждает полноту процесса.</p>}{document.issues.length>25&&<p>Первые 25 замечаний; полный список в Markdown.</p>}</details>
    <details><summary>Сохранённые потоки ({document.flows.length})</summary><ul>{document.flows.slice(0,25).map(flow=><li key={flow.id}>{flow.name||flow.id}: {flow.source} → {flow.target}</li>)}</ul>{document.flows.length>25&&<p>Первые 25 потоков; полный список в Markdown.</p>}</details>
   </>}

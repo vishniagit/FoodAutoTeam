@@ -1,6 +1,7 @@
 'use client';
 import {useLayoutEffect,useRef,useState} from 'react';
 import {BrowserEANScannerController,type ScannerState} from '../lib/browserEANScanner';
+import {Button} from '../ui';
 type Props={sessionKey:string;disabled?:boolean;onCode:(code:string)=>void;onActive:(active:boolean)=>void};
 export function BrowserEANScanner(props:Props){return <ScannerSession key={props.sessionKey} {...props}/>;}
 function ScannerSession({disabled,onCode,onActive}:Props){
@@ -16,5 +17,5 @@ function ScannerSession({disabled,onCode,onActive}:Props){
   document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',pagehide);
   return()=>{current=false;document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',pagehide);scanner.destroy();if(holder.current===scanner)holder.current=null;};
  },[onCode,onActive]);
- return <section className="browser-ean-scanner" aria-label="Камера EAN-13"><p className={state.error?'error':'panel-note'} role={state.error?'alert':'status'}>{state.message}</p><video ref={video} muted playsInline aria-label="Локальное видео для EAN-13" hidden={!state.active}/><div className="scanner-actions">{!state.active?<button className="fat-button fat-button-secondary secondary" type="button" disabled={disabled} onClick={()=>void controller.current?.start()}>Считать EAN-13 камерой</button>:<button className="fat-button fat-button-secondary secondary" type="button" onClick={()=>controller.current?.stop()}>Остановить камеру</button>}</div></section>;
+ return <section className="browser-ean-scanner" aria-label="Камера EAN-13"><p className={state.error?'error':'panel-note'} role={state.error?'alert':'status'}>{state.message}</p><video ref={video} muted playsInline aria-label="Локальное видео для EAN-13" hidden={!state.active}/><div className="scanner-actions">{!state.active?<Button variant="secondary" className="secondary" type="button" disabled={disabled} onClick={()=>void controller.current?.start()}>Считать EAN-13 камерой</Button>:<Button variant="secondary" className="secondary" type="button" onClick={()=>controller.current?.stop()}>Остановить камеру</Button>}</div></section>;
 }

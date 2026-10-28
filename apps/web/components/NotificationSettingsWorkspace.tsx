@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
 import {date,roleNames,User} from '../lib/types';
-import {Select} from '../ui';
+import {Select,Button} from '../ui';
 import {HelpHeading} from '../ui/ContextHelp';
 
 type Settings={version:number;enabled:boolean;kinds:string[];timezone:'Europe/Moscow'|'UTC';quiet_start:number|null;quiet_end:number|null};
@@ -21,7 +21,7 @@ function NotificationSettingsWorkspaceSession({onRead,navigate,days,setDays}:{us
   async function save(){if(!draft)return;setBusy(true);setError('');setMessage('');try{const saved=await api<Settings>('/notification-settings','PUT',draft);setDraft(saved);await load();setMessage('Личные настройки сохранены');}catch(e){setError(e instanceof Error?e.message:'Ошибка');}finally{setBusy(false);}}
   async function read(id:string){setBusy(true);setError('');try{await api(`/notifications/${id}/read`,'POST');await load();onRead?.();}catch(e){setError(e instanceof Error?e.message:'Ошибка');}finally{setBusy(false);}}
   return <div className="notification-settings-workspace">{error&&<div className="error" role="alert">{error}</div>}{message&&<p role="status">{message}</p>}
-    <div className="section-toolbar"><p>Личная сводка внутренних уведомлений</p><button className="fat-button fat-button-secondary secondary" disabled={busy} onClick={()=>{setError('');load(true).catch(e=>setError(e.message));}}>Обновить</button></div>
+    <div className="section-toolbar"><p>Личная сводка внутренних уведомлений</p><Button variant="secondary" className="secondary" disabled={busy} onClick={()=>{setError('');load(true).catch(e=>setError(e.message));}}>Обновить</Button></div>
     {!report||!draft?<section className="panel"><p>Загрузка сводки…</p></section>:<>
       <div className="notification-summary-grid">
         <section className="panel"><small>Нерешённые</small><strong>{report.summary.unresolved}</strong></section>
@@ -36,7 +36,7 @@ function NotificationSettingsWorkspaceSession({onRead,navigate,days,setDays}:{us
           <div className="notification-time-pair"><label>Тихое время с<input type="time" value={time(draft.quiet_start)} onInput={e=>setDraft({...draft,quiet_start:minute(e.currentTarget.value)})}/></label><label>До<input type="time" value={time(draft.quiet_end)} onInput={e=>setDraft({...draft,quiet_end:minute(e.currentTarget.value)})}/></label></div>
           <button type="button" className="fat-button fat-button-secondary secondary" onClick={()=>setDraft({...draft,quiet_start:null,quiet_end:null})}>Убрать тихое время</button>
           <p className="panel-note">Укажите обе границы. Интервал может переходить через полночь; конец не входит в него.</p>
-          <button className="fat-button fat-button-primary primary" disabled={busy}>{busy?'Сохранение…':'Сохранить настройки'}</button>
+          <Button variant="primary" className="primary" disabled={busy}>{busy?'Сохранение…':'Сохранить настройки'}</Button>
         </form></section>
         <section className="panel" data-help-anchor><div className="panel-heading"><HelpHeading as="h2" help={{id:'notification-settings-workspace.3bb1885b'}}>Категории и роли</HelpHeading><span className={'tag '+(report.quiet_now?'gray':'green')}>{report.quiet_now?'Тихое время':'Обычное выделение'}</span></div>
           <div className="notification-counts">{report.by_kind.map(group=><div key={group.kind}><span>{names[group.kind]||group.kind}</span><strong>{group.unread} / {group.unresolved}</strong></div>)}</div>
@@ -46,7 +46,7 @@ function NotificationSettingsWorkspaceSession({onRead,navigate,days,setDays}:{us
           <p>{report.recent_count} уведомлений за выбранный период</p><small>Старые нерешённые уведомления остаются в сводке независимо от периода.</small>
         </section></div>
       <section className="panel" data-help-anchor><div className="panel-heading"><HelpHeading as="h2" help={{id:'notification-settings-workspace.d5481815'}}>Нерешённые уведомления</HelpHeading><small>Сводка на {date(report.as_of)}</small></div>
-        <div className="notification-digest-list">{report.rows.map(row=><article key={row.id} className={row.highlighted?'highlighted':''}><div><strong>{row.title}</strong>{row.event_count>1&&<span className="tag gray">×{row.event_count}</span>}<small>{roleNames[row.role]||row.role} · {names[row.kind]||row.kind} · {date(row.created_at)}</small><span className={'tag '+(row.mandatory?'orange':'gray')}>{row.mandatory?'Обязательное':row.highlighted?'Выделено':'Без выделения'}</span>{row.read_at&&<span className="tag gray">Прочитано ролью</span>}</div><div className="notification-actions">{navigate&&<button className="fat-button fat-button-secondary" onClick={()=>navigate(row.kind.startsWith('approval.')?'approvals':'tasks')}>Открыть</button>}{!row.read_at&&<button className="fat-button fat-button-secondary" disabled={busy} onClick={()=>read(row.id)}>Прочитано</button>}</div></article>)}{!report.rows.length&&<div className="empty">Нет нерешённых уведомлений</div>}</div>
+        <div className="notification-digest-list">{report.rows.map(row=><article key={row.id} className={row.highlighted?'highlighted':''}><div><strong>{row.title}</strong>{row.event_count>1&&<span className="tag gray">×{row.event_count}</span>}<small>{roleNames[row.role]||row.role} · {names[row.kind]||row.kind} · {date(row.created_at)}</small><span className={'tag '+(row.mandatory?'orange':'gray')}>{row.mandatory?'Обязательное':row.highlighted?'Выделено':'Без выделения'}</span>{row.read_at&&<span className="tag gray">Прочитано ролью</span>}</div><div className="notification-actions">{navigate&&<Button variant="secondary" onClick={()=>navigate(row.kind.startsWith('approval.')?'approvals':'tasks')}>Открыть</Button>}{!row.read_at&&<Button variant="secondary" disabled={busy} onClick={()=>read(row.id)}>Прочитано</Button>}</div></article>)}{!report.rows.length&&<div className="empty">Нет нерешённых уведомлений</div>}</div>
         {report.truncated&&<p className="panel-note">Показаны последние 100 нерешённых уведомлений. Счётчики учитывают все доступные записи.</p>}
       </section>
       <p className="panel-note">Настройки изменяют выделение только в этой сводке. Все записи остаются доступными. Согласования, эскалации и новые категории безопасности всегда выделяются, пока не прочитаны. Отметка «Прочитано» общая для команды роли. Тихое время не откладывает доставку; push и внешние каналы пока не подключены.</p>

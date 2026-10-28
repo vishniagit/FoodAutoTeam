@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import type {SKU,User} from '../lib/types';
+import {Button} from '../ui';
 
 type Props={user:User;items:Pick<SKU,'id'|'version'>[]};
 export function CatalogExport(props:Props){
@@ -29,5 +30,5 @@ function ExportSession({user,items}:Props){
   finally{pending.current=false;if(alive.current)setBusy(false);}
  }
  if(!readable)return null;
- return <div className="catalog-export"><button className="fat-button fat-button-secondary secondary" disabled={busy||items.length===0||items.length>500} onClick={prepare}>{busy?'Готовим XLSX…':`Выгрузить выбранные товары · ${items.length}`}</button><p>Выгружается текущая выборка, до 500 товаров. Себестоимость доступна по правам финансов или изменения каталога. Файл можно вернуть через предпросмотр матрицы товаров; связи с площадками и статусы не применяются автоматически.</p>{items.length>500&&<p>Сократите выборку фильтром до 500 товаров.</p>}{download&&<a className="fat-button fat-button-ghost text-button" href={download} download="slimteam-catalog.xlsx">Скачать XLSX · {items.length} товаров</a>}{error&&<p className="error" role="alert">{error}</p>}</div>;
+ return <div className="catalog-export"><Button variant="secondary" className="secondary" disabled={busy||items.length===0||items.length>500} onClick={prepare}>{busy?'Готовим XLSX…':`Выгрузить выбранные товары · ${items.length}`}</Button><p>Выгружается текущая выборка, до 500 товаров. Себестоимость доступна по правам финансов или изменения каталога. Файл можно вернуть через предпросмотр матрицы товаров; связи с площадками и статусы не применяются автоматически.</p>{items.length>500&&<p>Сократите выборку фильтром до 500 товаров.</p>}{download&&<a className="fat-button fat-button-ghost text-button" href={download} download="slimteam-catalog.xlsx">Скачать XLSX · {items.length} товаров</a>}{error&&<p className="error" role="alert">{error}</p>}</div>;
 }

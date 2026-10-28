@@ -3,6 +3,7 @@ import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
 import type {User} from '../lib/types';
 import styles from './PagedCatalogPicker.module.css';
+import {Button} from '../ui';
 
 export type CatalogOption={id:string;code:string;name:string;version:number;status:'active'|'draft'|'archived'};
 type Props={user:User;value:CatalogOption|null;onChange:(option:CatalogOption|null)=>void;label:string;disabled?:boolean};
@@ -27,7 +28,7 @@ function Session({user,value,onChange,label,disabled=false}:Props){
  function restart(){setCursor(null);setPrevious([]);setRevision(old=>old+1);}
  function select(row:CatalogOption|null){if(!latestDisabled.current&&current())onChange(row?minimal(row):null);}
  return <section className={styles.picker} aria-label={label}><h3 className={styles.heading}>{label}</h3>
- <form className={styles.search} onSubmit={e=>{e.preventDefault();if(disabled)return;setSearch(query.trim());restart();}}><label>Поиск товара для выбора<input maxLength={120} disabled={disabled} value={query} placeholder="Название, артикул или бренд" onChange={e=>setQuery(e.target.value)}/></label><button className="fat-button fat-button-secondary secondary" type="submit" disabled={disabled}>Найти товары для выбора</button><button className="fat-button fat-button-secondary secondary" type="button" disabled={disabled} onClick={()=>{setQuery('');setSearch('');restart();}}>Начать выбор товаров сначала</button></form>
+ <form className={styles.search} onSubmit={e=>{e.preventDefault();if(disabled)return;setSearch(query.trim());restart();}}><label>Поиск товара для выбора<input maxLength={120} disabled={disabled} value={query} placeholder="Название, артикул или бренд" onChange={e=>setQuery(e.target.value)}/></label><Button variant="secondary" className="secondary" type="submit" disabled={disabled}>Найти товары для выбора</Button><Button variant="secondary" className="secondary" type="button" disabled={disabled} onClick={()=>{setQuery('');setSearch('');restart();}}>Начать выбор товаров сначала</Button></form>
  {value?<Selected key={JSON.stringify(minimal(value))} value={value} disabled={disabled} current={current} onChange={select}/>:<p className={styles.note}>Товар не выбран. Выбор выполняется явно и сохраняется при поиске и смене страницы.</p>}
  <Rows key={params.toString()+':'+revision} path={'/catalog-page?'+params} value={value} disabled={disabled} current={current} onSelect={select} canBack={previous.length>0} onBack={()=>{setCursor(previous.at(-1)??null);setPrevious(old=>old.slice(0,-1));}} onNext={next=>{setPrevious(old=>[...old,cursor].slice(-20));setCursor(next);}}/>
  </section>;
