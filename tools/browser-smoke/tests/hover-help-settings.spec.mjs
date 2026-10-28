@@ -29,7 +29,7 @@ test('shortcut dismisses automatic help and keeps the menu setting synchronized'
  await login(page,'/finance');const article=page.locator('[data-ui=kpi-row] article').first();
  await article.hover();await expect(page.getByRole('dialog')).toBeVisible();
  await page.keyboard.press('Control+Alt+h');await expect(page.getByRole('dialog')).toHaveCount(0);
- await expect(page.getByRole('status')).toContainText('Подсказки при наведении выключены');
+ await expect(page.getByRole('status').filter({hasText:'Подсказки при наведении выключены'})).toBeVisible();
  await page.getByRole('button',{name:'Меню страницы',exact:true}).click();await expect(page.getByRole('checkbox',{name:'Подсказки при наведении'})).not.toBeChecked();await page.keyboard.press('Escape');
  await page.keyboard.press('Control+Alt+h');await page.mouse.move(0,0);await article.hover();await expect(page.getByRole('dialog')).toBeVisible();
 });
