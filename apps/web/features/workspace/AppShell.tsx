@@ -4,7 +4,7 @@ import '../../lib/uuid-polyfill';
 import {useState,useEffect,ViewTransition,type ReactNode} from 'react';
 import {QueryClientProvider,useQuery} from '@tanstack/react-query';
 import Link from 'next/link';
-import {Sprout,House,ListTodo,Package,Palette,TrendingUp,Truck,Wallet,Users,Settings,CalendarDays,Search,Bell,Plus,LogOut,Menu,History,type LucideIcon} from 'lucide-react';
+import {Sprout,House,ListTodo,Package,Palette,TrendingUp,Truck,Wallet,Users,Settings,CalendarDays,Search,Bell,Plus,LogOut,Menu,History,PanelLeftClose,PanelLeftOpen,type LucideIcon} from 'lucide-react';
 const navigationIcons:Record<string,LucideIcon>={'/':House,'/tasks':ListTodo,'/tasks/calendar':CalendarDays,'/products':Package,'/content':Palette,'/products/design':Palette,'/products/new':Package,'/sales':TrendingUp,'/supply':Truck,'/finance':Wallet,'/team':Users,'/settings':Settings};
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {api} from '../../lib/api';
@@ -30,7 +30,7 @@ import {PageTools,PageOptions} from '../../ui/PageTools';
 import {pageHelp} from '../../lib/contextHelp';
 import {getPageGuide} from '../../lib/pageGuides';
 import {notificationHref} from '../../lib/notificationHref';
-const VIEW_DEFAULTS={compact:true};
+const VIEW_DEFAULTS={compact:true,rail:false};
 import {DensityContext} from '../../ui/Density';
 import {timestamp} from '../../lib/format';
 import {SearchInput} from '../../ui/SearchInput';
@@ -62,13 +62,14 @@ function WorkspaceShell({user,logout,children}:{user:User;logout:()=>Promise<voi
  const currentSpace=workspaceNavigation(path,user.permissions,params,user.roles)?.id;
  const activeRoot=(currentSpace?workspaceRoot(currentSpace):undefined)??getPageGuide(path).root??[...sections,{href:'/tasks'},{href:'/'}].filter(item=>path===item.href||item.href!=='/'&&path.startsWith(item.href+'/')).sort((a,b)=>b.href.length-a.href.length)[0]?.href;
  const entries=workspaceSections(user.permissions,user.roles,hiddenModules);
- const nav=(item:{href:string;label:string})=>{const space=workspaceNavigation(item.href,user.permissions)?.id;const Icon=navigationIcons[item.href.split('?')[0]]??navigationIcons[space==='new-products'?'/products/new':'/'+space];return <Link className="fat-nav-link" key={item.href} href={item.href} aria-current={(item.href==='/'||item.href.startsWith('/tasks')?primaryNavigationActive(item.href,path,params):activeRoot===item.href||space===currentSpace)?'page':undefined}>{Icon&&<Icon size={19} aria-hidden="true"/>}<span>{item.label}</span></Link>;};
+ const rail=view.values.rail;
+ const nav=(item:{href:string;label:string})=>{const space=workspaceNavigation(item.href,user.permissions)?.id;const Icon=navigationIcons[item.href.split('?')[0]]??navigationIcons[space==='new-products'?'/products/new':'/'+space];return <Link className="fat-nav-link" key={item.href} href={item.href} aria-label={rail?item.label:undefined} title={rail?item.label:undefined} aria-current={(item.href==='/'||item.href.startsWith('/tasks')?primaryNavigationActive(item.href,path,params):activeRoot===item.href||space===currentSpace)?'page':undefined}>{Icon&&<Icon size={19} aria-hidden="true"/>}<span>{item.label}</span></Link>;};
  const pinned=<nav aria-label="Личное пространство">{nav({href:'/',label:'Главная'})}{user.permissions.includes('tasks.read')&&<>{visible('/tasks?scope=mine')&&nav({href:'/tasks?scope=mine',label:'Мои задачи'})}{visible('/tasks/calendar')&&nav({href:'/tasks/calendar',label:'Календарь'})}</>}</nav>;
  const sectionLabel=currentSpace==='home'?'Главная':workspaceNavigation(path,user.permissions,params,user.roles)?.label??'FoodAutoTeam';
- return <ToastProvider><DensityContext.Provider value={view.values.compact?'compact':'comfortable'}><div className={'fat fat-shell '+styles.shell} data-ui="app-shell" data-density={view.values.compact?'compact':'comfortable'}>
+ return <ToastProvider><DensityContext.Provider value={view.values.compact?'compact':'comfortable'}><div className={'fat fat-shell '+styles.shell} data-ui="app-shell" data-density={view.values.compact?'compact':'comfortable'} data-rail={rail||undefined}>
   <a className="fat-button fat-button-secondary fat-skip-link" href="#fat-main">К содержимому</a>
-  <aside className="fat-sidebar" style={{viewTransitionName:'fat-sidebar'}}><Link href="/" className="fat-brand"><Sprout size={25} aria-hidden="true"/>FoodAutoTeam</Link><div className="fat-workspace-label"><span className="fat-workspace-avatar">FT</span><div><strong>Продуктовая команда</strong>{user.demo&&<small className={styles.demo}>Демо</small>}</div></div>
-   {pinned}<div className="fat-sidebar-scroll"><nav aria-label="Разделы"><WorkspaceSidebar key={path} path={path} permissions={user.permissions} roles={user.roles} entries={entries}/></nav></div><footer><Button variant="secondary" onClick={()=>void logout()}><LogOut size={17} aria-hidden="true"/>Выйти</Button></footer>
+  <aside className="fat-sidebar" style={{viewTransitionName:'fat-sidebar'}}><Link href="/" className="fat-brand" aria-label={rail?'FoodAutoTeam — главная':undefined}><Sprout size={25} aria-hidden="true"/><span>FoodAutoTeam</span></Link><div className="fat-workspace-label"><span className="fat-workspace-avatar">FT</span><div><strong>Продуктовая команда</strong>{user.demo&&<small className={styles.demo}>Демо</small>}</div></div>
+   {pinned}<div className="fat-sidebar-scroll"><nav aria-label="Разделы"><WorkspaceSidebar key={path} path={path} permissions={user.permissions} roles={user.roles} entries={entries} rail={rail}/></nav></div><footer><Button variant="ghost" className="fat-rail-toggle" aria-label={rail?'Развернуть панель':'Свернуть панель'} title={rail?'Развернуть панель':'Свернуть панель'} onClick={()=>view.setOption('rail',!rail)}>{rail?<PanelLeftOpen size={17} aria-hidden="true"/>:<PanelLeftClose size={17} aria-hidden="true"/>}<span>Свернуть панель</span></Button><Button variant="secondary" onClick={()=>void logout()} aria-label={rail?'Выйти':undefined} title={rail?'Выйти':undefined}><LogOut size={17} aria-hidden="true"/><span>Выйти</span></Button></footer>
   </aside>
   <div className="fat-main"><header className="fat-topbar" style={{viewTransitionName:'fat-topbar'}}><Link href="/" className={styles.mobileBrand} aria-label="FoodAutoTeam — главная"><Sprout size={24} aria-hidden="true"/></Link>{currentSpace!=='home'&&<span className={styles.section}>{sectionLabel}</span>}
    <button type="button" className={styles.search} aria-label="Поиск Ctrl K" aria-keyshortcuts="Control+k Meta+k" onClick={()=>setSearch(true)}><Search size={18} aria-hidden="true"/><span>Найти товар, задачу, раздел…</span><kbd>Ctrl K</kbd></button>

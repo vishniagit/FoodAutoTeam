@@ -10,15 +10,17 @@ import styles from './WorkspaceSidebar.module.css';
 import {useModuleVisibility} from './ModuleVisibility';
 const icons={tasks:ListTodo,products:Package,'new-products':Package,content:Palette,sales:TrendingUp,supply:Truck,finance:Wallet,team:Users,settings:Settings};
 type Navigation=NonNullable<ReturnType<typeof workspaceNavigation>>;
-type Props={path:string;permissions:string[];entries:NavItem[];appearance?:'sidebar'|'dialog';onNavigate?:()=>void;roles?:string[]};
+type Props={path:string;permissions:string[];entries:NavItem[];appearance?:'sidebar'|'dialog';onNavigate?:()=>void;roles?:string[];rail?:boolean};
 /** Remounted by pathname: direct visits, Back and Forward always reveal the active branch. */
-export function WorkspaceSidebar({path,permissions,entries,appearance='sidebar',onNavigate,roles=[]}:Props){
+/** rail: the collapsed sidebar — one icon link per section, the name in its tooltip. */
+export function WorkspaceSidebar({path,permissions,entries,appearance='sidebar',onNavigate,roles=[],rail=false}:Props){
  const {hiddenModules}=useModuleVisibility();
  const params=useSearchParams(),current=workspaceNavigation(path,permissions,params,roles,hiddenModules);
  const [expanded,setExpanded]=useState<string|null>(()=>current?.id??null);
  return <ul className={styles.menu} data-ui="workspace-sidebar" data-appearance={appearance}>{entries.map(item=>{
   const space=workspaceNavigation(item.href,permissions,undefined,roles,hiddenModules);if(!space)return null;
   const active=space.id===current?.id,open=expanded===space.id,Icon=icons[space.id as keyof typeof icons],id='workspace-'+appearance+'-'+space.id;
+  if(rail)return <li key={space.id} data-workspace={space.id}><Link className={styles.rootRow} data-active={active} href={workspaceHref(item.href,path,params)} aria-label={item.label} title={item.label} aria-current={active?'page':undefined} onClick={onNavigate}>{Icon&&<Icon size={19} aria-hidden="true"/>}</Link></li>;
   return <li key={space.id} data-workspace={space.id}><button className={styles.rootRow} data-active={active} type="button" aria-label={'Подменю: '+item.label} aria-expanded={open} aria-controls={id} onClick={()=>setExpanded(open?null:space.id)}>{Icon&&<Icon size={19} aria-hidden="true"/>}<span>{item.label}</span><ChevronDown size={15} aria-hidden="true"/></button>
    {open&&<SpaceGroups id={id} space={active&&current?current:space} current={active?current:null} path={path} href={target=>workspaceHref(target,path,params)} onNavigate={onNavigate}/>}</li>;
  })}</ul>;

@@ -79,3 +79,16 @@
   @starting-style{.fat-select select:open::picker(select){opacity:0;translate:0 -4px;}}
  }
 }
+
+/* Collapsible sidebar (wide screens): a 64px rail of section icons; names move to tooltips
+   and accessible labels. Phones keep the bottom navigation. */
+.fat-shell[data-ui=app-shell] .fat-sidebar footer .fat-rail-toggle{justify-content:flex-start;color:var(--ds-muted);}
+@media (min-width:801px){
+ .fat-shell[data-ui=app-shell]{transition:grid-template-columns .2s ease;}
+ .fat-shell[data-ui=app-shell][data-rail]{grid-template-columns:64px minmax(0,1fr);}
+ .fat-shell[data-rail] .fat-sidebar{padding-inline:var(--space-2);}
+ .fat-shell[data-rail] :is(.fat-brand>span,.fat-workspace-label,.fat-nav-link>span,.fat-sidebar footer button>span){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+ .fat-shell[data-rail] :is(.fat-brand,.fat-nav-link,.fat-sidebar footer button,[data-ui=workspace-sidebar] a){justify-content:center;padding-inline:0;}
+ .fat-shell[data-rail] .fat-sidebar-scroll{scrollbar-width:none;}
+}
+@media (max-width:800px){.fat-rail-toggle{display:none;}}
