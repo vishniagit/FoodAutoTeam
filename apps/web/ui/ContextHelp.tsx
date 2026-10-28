@@ -7,6 +7,7 @@ import {Info} from 'lucide-react';
 import {loadKnowledge} from '../lib/knowledge';
 import {knowledgeSectionHref} from '../lib/knowledgeLinks';
 import {helpValue,resolveHelp,type HelpDefinition,type HelpReference} from '../lib/contextHelp';
+import {readHoverHelp,subscribeHoverHelp} from '../lib/helpPreferences';
 import {useDensity} from './Density';
 import styles from './ContextHelp.module.css';
 
@@ -34,6 +35,7 @@ export function ContextHelp({help,definition}:{help?:HelpReference;definition?:H
  const resolved=help?resolveHelp(help):definition;
  const id=useId(),trigger=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null),mode=useRef<Mode>('closed');
  const [visible,setVisible]=useState<Mode>('closed');
+ const openedByHover=useRef(false);
  const hover=useRef({anchor:false,panel:false}),timers=useRef<{open?:ReturnType<typeof setTimeout>;close?:ReturnType<typeof setTimeout>;hold?:ReturnType<typeof setTimeout>}>({});
  const suppressedUntil=useRef(0),touch=useRef<{x:number;y:number;id:number}|null>(null);
  function clearTimer(key:'open'|'close'|'hold'){clearTimeout(timers.current[key]);timers.current[key]=undefined}
@@ -43,6 +45,7 @@ export function ContextHelp({help,definition}:{help?:HelpReference;definition?:H
    if(activeHelp?.id!==id){if(activeHelp?.mode==='pinned'&&next==='peek'&&!focused)return;activeHelp?.close()}
    activeHelp={id,mode:next,close:()=>show('closed')};
   }else if(activeHelp?.id===id)activeHelp=undefined;
+  openedByHover.current=next==='peek'&&!focused;
   mode.current=next;setVisible(next);
  }
  function close(){
@@ -59,7 +62,8 @@ export function ContextHelp({help,definition}:{help?:HelpReference;definition?:H
   const button=trigger.current;if(!button)return;
   const anchor=button.closest<HTMLElement>('[data-help-anchor]')??button.closest<HTMLElement>('th,td,dt,h1,h2,h3')??button.parentElement??button;
   const hiddenMobileLabel=()=>button.parentElement?.classList.contains('fat-mobile-column-help')&&getComputedStyle(button.parentElement).display==='none';
-  const enter=(event:PointerEvent)=>{if(event.pointerType==='touch'||hiddenMobileLabel())return;hover.current.anchor=true;clearTimer('close');if(mode.current==='closed'){clearTimer('open');timers.current.open=setTimeout(()=>show('peek'),500)}};
+  const enter=(event:PointerEvent)=>{if(event.pointerType==='touch'||hiddenMobileLabel()||!readHoverHelp())return;hover.current.anchor=true;clearTimer('close');if(mode.current==='closed'){clearTimer('open');timers.current.open=setTimeout(()=>{if(readHoverHelp())show('peek')},500)}};
+  const unsubscribe=subscribeHoverHelp(()=>{if(!readHoverHelp()){clearTimer('open');hover.current.anchor=false;if(openedByHover.current)show('closed')}});
   const leave=()=>{hover.current.anchor=false;scheduleClose()};
   const cancel=()=>{touch.current=null;clearTimer('hold');window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',cancel)};
   const down=(event:PointerEvent)=>{
@@ -76,7 +80,7 @@ export function ContextHelp({help,definition}:{help?:HelpReference;definition?:H
   const click=(event:MouseEvent)=>{if(suppressedUntil.current>Date.now()){event.preventDefault();event.stopImmediatePropagation();suppressedUntil.current=0}};
   const context=(event:Event)=>{if(touch.current||suppressedUntil.current>Date.now())event.preventDefault()};
   anchor.addEventListener('pointerenter',enter);anchor.addEventListener('pointerleave',leave);anchor.addEventListener('pointerdown',down);anchor.addEventListener('click',click,true);anchor.addEventListener('contextmenu',context);
-  return()=>{anchor.removeEventListener('pointerenter',enter);anchor.removeEventListener('pointerleave',leave);anchor.removeEventListener('pointerdown',down);anchor.removeEventListener('click',click,true);anchor.removeEventListener('contextmenu',context);cancel();if(activeHelp?.id===id)activeHelp=undefined;clearTimer('open');clearTimer('close')};
+  return()=>{unsubscribe();anchor.removeEventListener('pointerenter',enter);anchor.removeEventListener('pointerleave',leave);anchor.removeEventListener('pointerdown',down);anchor.removeEventListener('click',click,true);anchor.removeEventListener('contextmenu',context);cancel();if(activeHelp?.id===id)activeHelp=undefined;clearTimer('open');clearTimer('close')};
  // The listeners read interaction state from refs; keep them stable across renders.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[id]);

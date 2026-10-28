@@ -6,6 +6,7 @@ import {getPageGuide,pageBreadcrumbs} from '../lib/pageGuides';
 import styles from './PageTools.module.css';
 import {InstructionLink} from './InstructionLink';
 import {useModuleVisibility} from './ModuleVisibilityContext';
+import {HoverHelpToggle} from './HelpPreferences';
 
 export function PageTools({path,permissions}:{path:string;permissions:string[]}){
  const {visible}=useModuleVisibility();
@@ -27,5 +28,6 @@ export function PageOptions({path,compact,onCompact,children}:{path:string;compa
   {children&&<div className={styles.extras} onClick={event=>{if((event.target as HTMLElement).closest('a,button'))close();}}>{children}</div>}
   <details className={styles.help} onToggle={event=>setHelpOpen(event.currentTarget.open)}><summary>Как работать</summary><strong>{guide.title}</strong><p>{guide.purpose}</p><ol className={styles.steps}>{guide.steps.map(step=><li key={step}>{step}</li>)}</ol>{helpOpen&&<InstructionLink path={path}/>}</details>
   <strong>Плотность интерфейса</strong><div className={styles.options} role="group" aria-label="Плотность интерфейса">{[{value:false,label:'Просторный'},{value:true,label:'Компактный'}].map(option=><button type="button" className="fat-control" key={option.label} aria-pressed={compact===option.value} onClick={()=>onCompact(option.value)}><span>{option.label}</span>{compact===option.value&&<Check size={16} aria-hidden="true"/>}</button>)}</div><small className={styles.note}>Выбор сохраняется в этом браузере.</small>
+  <HoverHelpToggle/><small className={styles.note}>Быстрое переключение: Ctrl + Alt + H.</small>
  </div></div>;
 }

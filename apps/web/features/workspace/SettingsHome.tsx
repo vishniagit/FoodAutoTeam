@@ -13,6 +13,7 @@ import {routes,allowed} from '../../lib/nav';
 import {useSession} from './AppShell';
 import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
 import {responseHelpContext} from '../../lib/contextHelp';
+import {HelpSettings} from '../../ui/HelpPreferences';
 type State='ok'|'warning'|'stale'|'error'|'off'|'unsupported';
 type Stream={provider:string;provider_name:string;kind:string;name:string;state:State;last_success_at:string|null;error:string|null;interval_minutes:number;next_attempt_at?:string|null;waiting?:boolean};
 type Overview={streams:Stream[];rules:{code:string;name:string;mode:string;last_run_at:string|null;signals:number|null}[]|null;worker:{status:string;age_seconds:number|null;pending:number;dead:number}|null;owner:{key:string;title:string;note:string;href:string}[]};
@@ -27,8 +28,8 @@ export function SettingsHome(){const user=useSession(),path=usePathname();
  const query=useQuery({queryKey:['settings-overview'],queryFn:()=>api<Overview>('/v2/settings/overview'),refetchInterval:60000});
  const tabs=routes.filter(i=>(i.href==='/settings'||i.href.startsWith('/settings/'))&&allowed(i,user.permissions)).map(i=>i.href==='/settings'?{...i,label:'Состояние'}:i);
  const header=<EntityHeader title="Состояние системы" description="Откуда приходят данные, работает ли автоматизация и что ждёт решения" action={<div className="fat-row">{user.permissions.includes('team.write')&&<Link className="fat-button fat-button-secondary" href="/settings/modules">Модули</Link>}<DisplayOptions options={displayOptions} values={display.values} onChange={display.setOption} onReset={display.reset}/></div>}/>;
- if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
- if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><HelpSettings/><Skeleton/></>;
+ if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><HelpSettings/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data;const problems=d.streams.filter(s=>s.state==='error'||s.state==='stale').length;
  const metrics:Metric[]=[{label:'Загрузки с ошибкой или устарели',help:{id:'workspace-settings-home.5a675151'} as const,value:d.streams.length?problems:'Нет источников',icon:Database,tone:problems?'rose':'mint',note:d.streams.length?`из ${d.streams.filter(s=>s.state!=='unsupported').length} загрузок данных`:'Сначала настройте подключения'}];
  if(d.worker)metrics.push({label:'Обработка данных',help:{id:'workspace-settings-home.1e60897b'} as const,value:({succeeded:'Работает',running:'Работает',stale:'Остановилась',unknown:'Нет данных',failed:'Сбой'} as Record<string,string>)[d.worker.status]??'Сбой',icon:Activity,tone:!['succeeded','running'].includes(d.worker.status)||d.worker.dead?'amber':'blue',note:`Ожидают обработки: ${d.worker.pending}${d.worker.dead?` · не обработано после повторов: ${d.worker.dead}`:''}`});
@@ -36,6 +37,7 @@ export function SettingsHome(){const user=useSession(),path=usePathname();
  metrics.push({label:'Ждёт решения владельца',help:{id:'workspace-settings-home.d91fd59b'} as const,value:d.owner.length,icon:TriangleAlert,tone:d.owner.length?'amber':'mint',note:d.owner.length?'См. список ниже':'Всё готово'});
 
  return <div className={styles.workspace}>{header}<Tabs active={path} items={tabs}/>
+ <HelpSettings/>
  {display.values.kpis&&<MetricTiles label="Показатели системы" items={metrics} help={{id:'workspace-settings-home.block',context:responseHelpContext(d)}}/>}
  {d.owner.length>0&&<><HelpHeading as="h2" help={{id:'workspace-settings-home.652693c4'}} className="fat-section-title">Что нужно от владельца</HelpHeading><ActionTiles label="Решения владельца" items={d.owner.map(o=>({href:o.href,label:o.title,note:o.note,icon:TriangleAlert as LucideIcon,tone:'amber' as const}))}/></>}
  <CollapsiblePanel help={{id:'workspace-settings-home.block'}} title="Загрузка данных с площадок" count={d.streams.length} storageKey="foodautoteam:panel:settings-streams" className="fat-flush" action={<Link className="fat-button fat-button-secondary" href="/settings/integrations">Подключения →</Link>}>
