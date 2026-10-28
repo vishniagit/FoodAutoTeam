@@ -1,5 +1,5 @@
-.workspace { --report-accent:#8531c9; --report-soft:var(--accent-soft); --report-ink:var(--neutral-800); display:grid; gap:22px; min-width:0; color:var(--report-ink); }
-.workspace[data-provider='ozon'] { --report-accent:#1769e0; --report-soft:var(--info-soft); }
+.workspace { --report-accent:var(--market-wb); --report-soft:var(--accent-soft); --report-ink:var(--neutral-800); display:grid; gap:22px; min-width:0; color:var(--report-ink); }
+.workspace[data-provider='ozon'] { --report-accent:var(--market-ozon); --report-soft:var(--info-soft); }
 .workspace > [role='tabpanel'] { min-width:0; }
 .workspace button, .workspace a { transition:background .18s ease, border-color .18s ease, box-shadow .18s ease; }
 .workspace button:focus-visible, .workspace a:focus-visible, .workspace input:focus-visible, .workspace select:focus-visible, .workspace summary:focus-visible { outline:3px solid var(--report-accent); outline-offset:3px; }
@@ -47,7 +47,7 @@
 .error button { margin-left:auto; text-decoration:underline; }
 .notice { color:var(--ds-muted); background:var(--neutral-100); border:1px solid var(--neutral-200); }
 .notice span, .cooldown span { display:grid; gap:3px; }
-.cooldown { background:var(--neutral-50); color:var(--ds-muted); border:1px solid #f0e6cf; margin-bottom:18px; font-size:var(--font-12); }
+.cooldown { background:var(--neutral-50); color:var(--ds-muted); border:1px solid color-mix(in oklch, var(--warning) 35%, var(--ds-surface)); margin-bottom:18px; font-size:var(--font-12); }
 .cooldown strong { color:var(--ds-muted); font-weight:600; }
 .sheetHeading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:6px 0 20px; }
 .sheetTitle { display:flex; align-items:center; gap:12px; }
@@ -76,14 +76,14 @@
 .legend { display:flex; align-items:center; gap:17px; margin:24px 0 4px; font-size:var(--font-12); color:var(--ds-muted); }
 .legend span { display:flex; align-items:center; gap:6px; }
 .legend i, .chartDetail i { display:inline-block; width:7px; height:7px; border-radius:2px; background:var(--report-accent); flex-shrink:0; }
-.legend span:nth-child(2) i, .chartDetail span:last-child i { background:#eda276; }
+.legend span:nth-child(2) i, .chartDetail span:last-child i { background:var(--chart-6); }
 .legend small { margin-left:auto; color:var(--ds-muted); font-size:var(--font-12); }
 .chartCanvas { width:100%; min-width:0; }
 .chartCanvas svg { display:block; width:100%; height:auto; overflow:visible; }
 .gridLine { stroke:var(--neutral-200); stroke-dasharray:3 4; }
 .axisLabel { fill:var(--ds-muted); font-size:var(--font-12); }
 .salesBar { fill:var(--report-accent); }
-.returnsBar { fill:#eda276; }
+.returnsBar { fill:var(--chart-6); }
 .chartDay { cursor:pointer; outline:none; }
 .chartDay:focus-visible > rect:first-child { stroke:var(--report-accent); stroke-width:2; }
 .chartDetail { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding-top:15px; margin-top:9px; border-top:1px solid var(--ds-surface-soft); font-size:var(--font-12); }
@@ -150,6 +150,6 @@
 .leaders li { min-width:0; }
 .leaderName strong { min-width:0; flex:1; }
 .tableScroll td:first-child { max-width:340px; white-space:normal; overflow-wrap:anywhere; }
-.sourceNote{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:1px 0 18px;color:var(--ds-muted);font-size:var(--font-12)}.realBadge{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid var(--ds-border);border-radius:7px;background:var(--ds-canvas);color:var(--ds-muted);font-size:var(--font-12);font-weight:600}.realBadge i{width:6px;height:6px;border-radius:50%;background:#68ab83;flex-shrink:0}
+.sourceNote{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:1px 0 18px;color:var(--ds-muted);font-size:var(--font-12)}.realBadge{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid var(--ds-border);border-radius:7px;background:var(--ds-canvas);color:var(--ds-muted);font-size:var(--font-12);font-weight:600}.realBadge i{width:6px;height:6px;border-radius:50%;background:var(--success);flex-shrink:0}
 
 fieldset.dateFields{min-width:0;margin:12px 0 0;padding:16px;border:1px solid var(--ds-border);border-radius:10px;background:var(--ds-canvas)}fieldset.dateFields legend{padding:0 8px;font-size:12px;font-weight:600;color:var(--ds-muted)}

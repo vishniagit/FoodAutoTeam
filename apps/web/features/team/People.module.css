@@ -1,4 +1,4 @@
-.alert{background:var(--ds-warning-soft);border:1px solid #f0d49b;border-radius:var(--ui-radius);padding:14px 18px;margin:8px 0 12px;}
+.alert{background:var(--ds-warning-soft);border:1px solid color-mix(in oklch, var(--warning) 35%, var(--ds-surface));border-radius:var(--ui-radius);padding:14px 18px;margin:8px 0 12px;}
 .alert h2{margin:0 0 4px;font-size:16px;color:var(--ds-warning);}
 .alert>p{margin:0;font-size:13px;}
 .alert a{color:var(--fat-primary);}

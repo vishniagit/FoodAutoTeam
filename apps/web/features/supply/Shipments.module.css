@@ -1,6 +1,6 @@
 .bar{position:relative;height:8px;border-radius:999px;background:var(--fat-border);overflow:hidden;max-width:420px;}
 .bar span{position:absolute;left:0;top:0;bottom:0;border-radius:999px;}
-.sent{background:#e0b25a;}
+.sent{background:var(--chart-3);}
 .accepted{background:var(--ds-success);}
 .counts{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--fat-muted);font-size:12px;}
 .counts b{color:var(--fat-text);font-weight:600;}

@@ -26,9 +26,9 @@ function validDrawing(d:Drawing){
 }
 function GeometryPreview({drawing:d}: {drawing:Drawing}){
  return <svg role="img" aria-label="Внутренний черновик развёртки коробки" viewBox={`0 0 ${d.width} ${d.height}`} width="100%" style={{maxHeight:650,border:'1px solid #d9e2e8'}}><title>Внутренний черновик · не для печати</title><rect width={d.width} height={d.height} fill="white"/>
- {d.panels.map((p,i)=><rect key={'safe'+i} x={p.safe.x} y={p.safe.y} width={p.safe.width} height={p.safe.height} fill="none" stroke="#9ca3af" strokeWidth=".15" strokeDasharray="1 1"/>)}
- {d.cuts.map((points,i)=><polyline key={'cut'+i} points={points.map(point=>point.join(',')).join(' ')} fill="none" stroke="#dc2626" strokeWidth=".25"/>)}
- {d.folds.map(([a,b],i)=><line key={'fold'+i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#2563eb" strokeWidth=".2" strokeDasharray="2 1"/>)}
+ {d.panels.map((p,i)=><rect key={'safe'+i} x={p.safe.x} y={p.safe.y} width={p.safe.width} height={p.safe.height} fill="none" stroke="var(--neutral-400)" strokeWidth=".15" strokeDasharray="1 1"/>)}
+ {d.cuts.map((points,i)=><polyline key={'cut'+i} points={points.map(point=>point.join(',')).join(' ')} fill="none" stroke="var(--danger)" strokeWidth=".25"/>)}
+ {d.folds.map(([a,b],i)=><line key={'fold'+i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="var(--info)" strokeWidth=".2" strokeDasharray="2 1"/>)}
  {d.rects.map((r,i)=><rect key={'rect'+i} x={r.x} y={r.y} width={r.width} height={r.height} fill={r.fill?'black':'none'} stroke={r.fill?'none':'black'} strokeWidth=".1"/>)}
  {d.texts.map((t,i)=><text key={'text'+i} x={t.x} y={t.y} fontFamily="sans-serif" fontSize={t.size}>{t.text}</text>)}
  </svg>;
