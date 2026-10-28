@@ -1,10 +1,10 @@
 """Weekly sales report to Telegram.
 
-  preview [--until D] [--plain]   print the message without sending
+  preview [--until D]             print the compact message without sending
   chats                           groups, topics and people that wrote to the bot (targets)
   send [--until D] [--final] [--force]
 
-Cron runs `send` on Monday mornings several times. A run while the week's
+Cron runs `send` on Monday mornings several times. A run while the month's
 sales are still loading waits for the next one; `--final` (the last run)
 sends anyway with a warning in the message. A chat gets the report for a
 week once (audit `telegram.weekly_report_sent`); `--force` sends again.
@@ -42,7 +42,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('operation', choices=('preview', 'chats', 'send'))
     parser.add_argument('--until', type=date.fromisoformat, help='last day (Sunday) of the week; last Sunday by default')
-    parser.add_argument('--plain', action='store_true', help='preview the plain fallback instead of the rich message')
+    parser.add_argument('--plain', action='store_true', help='compatibility flag: all previews use compact HTML')
     parser.add_argument('--final', action='store_true', help='send even if the sales are not fully loaded')
     parser.add_argument('--force', action='store_true', help='send again to chats that already got this week')
     args = parser.parse_args()
@@ -59,7 +59,7 @@ def main():
     with Session(engine) as db:
         report = tg.report(db, tenant, args.until)
         if args.operation == 'preview':
-            print(tg.plain_html(report) if args.plain else tg.rich_html(report))
+            print(tg.plain_html(report))
             return 0
         token, base = settings()
         targets = [c.strip() for c in os.environ.get('TELEGRAM_REPORT_CHAT_IDS', '').split(',') if c.strip()]
