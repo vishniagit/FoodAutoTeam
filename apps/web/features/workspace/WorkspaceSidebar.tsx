@@ -2,13 +2,13 @@
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
-import {ChevronDown,ListTodo,Package,Palette,TrendingUp,Truck,Wallet,Users,Settings} from 'lucide-react';
+import {ChevronDown,SquareKanban,Package,PackagePlus,Palette,TrendingUp,Truck,Wallet,Users,Settings} from 'lucide-react';
 import type {NavItem} from '../../lib/nav';
 import {workspaceNavigation} from '../../lib/workspaceNavigation';
 import {workspaceHref} from '../../lib/workspaceHref';
 import styles from './WorkspaceSidebar.module.css';
 import {useModuleVisibility} from './ModuleVisibility';
-const icons={tasks:ListTodo,products:Package,'new-products':Package,content:Palette,sales:TrendingUp,supply:Truck,finance:Wallet,team:Users,settings:Settings};
+const icons={tasks:SquareKanban,products:Package,'new-products':PackagePlus,content:Palette,sales:TrendingUp,supply:Truck,finance:Wallet,team:Users,settings:Settings};
 type Navigation=NonNullable<ReturnType<typeof workspaceNavigation>>;
 type Props={path:string;permissions:string[];entries:NavItem[];appearance?:'sidebar'|'dialog';onNavigate?:()=>void;roles?:string[];rail?:boolean};
 /** Remounted by pathname: direct visits, Back and Forward always reveal the active branch. */

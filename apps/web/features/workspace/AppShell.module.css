@@ -35,3 +35,15 @@
 .shell.shell[data-ui=app-shell] :global(.fat-sidebar) footer button{color:var(--ds-muted);border-color:transparent;background:transparent}
 
 .shell.shell[data-ui=app-shell] :global(.fat-sidebar)>nav{flex:none;display:grid;gap:var(--space-1)}
+/* Collapsible sidebar (wide screens): a 64px rail of section icons; names move to tooltips
+   and accessible labels. Phones keep the bottom navigation. */
+.shell.shell[data-ui=app-shell] :global(.fat-sidebar footer .fat-rail-toggle){justify-content:flex-start;color:var(--ds-muted)}
+@media(min-width:801px){
+ .shell.shell[data-ui=app-shell]{transition:grid-template-columns .2s ease}
+ .shell.shell[data-ui=app-shell][data-rail]{--shell-sidebar:64px}
+ .shell.shell[data-ui=app-shell][data-rail] :global(.fat-sidebar){padding-inline:var(--space-2)}
+ .shell.shell[data-ui=app-shell][data-rail] :is(:global(.fat-brand)>span,:global(.fat-workspace-label),:global(.fat-nav-link)>span,:global(.fat-sidebar) footer button>span){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .shell.shell[data-ui=app-shell][data-rail] :is(:global(.fat-brand),:global(.fat-nav-link),:global(.fat-sidebar) footer button,[data-ui=workspace-sidebar] a){justify-content:center;padding-inline:0}
+ .shell.shell[data-ui=app-shell][data-rail] :global(.fat-sidebar-scroll){scrollbar-width:none}
+}
+@media(max-width:800px){.shell.shell[data-ui=app-shell] :global(.fat-rail-toggle){display:none}}
