@@ -6,6 +6,7 @@ import {HelpHeading} from '../../ui/ContextHelp';
 import {helpMoney} from '../../lib/contextHelp';
 import {shareLabel,waterfallRows,type ExpenseStructureReport} from './expenseStructure';
 import s from './ExpenseStructure.module.css';
+import {ChartData} from '../../ui/ChartData';
 const compact=(v:number)=>new Intl.NumberFormat('ru-RU',{notation:'compact',maximumFractionDigits:1}).format(v);
 export function ExpenseStructureChart({data,onSelect,selected}:{data:ExpenseStructureReport;selected?:string;onSelect:(key:string)=>void}){
  const pattern=useId().replace(/:/g,''),rows=waterfallRows(data);
@@ -21,6 +22,6 @@ export function ExpenseStructureChart({data,onSelect,selected}:{data:ExpenseStru
    <Bar dataKey="range" isAnimationActive={false} maxBarSize={22}><LabelList dataKey="share" position="right" formatter={v=>v==null?'нет данных':shareLabel(String(v))} fill="var(--ds-text)"/>{rows.map(row=><Cell key={row.key} fill={color(row)} fillOpacity={row.key===selected||row.key==='profit'||row.key==='revenue'?1:0.65} onClick={()=>onSelect(row.key)}/>)}</Bar>
   </BarChart></ResponsiveContainer></div>
   <div className={s.mobileChart}>{rows.some(r=>Number(r.share)<0)&&<p>Размеры сегментов показывают абсолютные доли; возвраты и убыток подписаны со знаком в списке.</p>}<div className={s.strip} aria-hidden="true">{rows.filter(r=>r.key!=='revenue'&&r.share!=null).map(row=><span key={row.key} className={!row.complete?s.estimate:undefined} style={{flexGrow:Math.abs(Number(row.share)),background:row.complete?color(row):undefined}}/>)}</div><ul>{rows.map(row=><li key={row.key}><button type="button" onClick={()=>onSelect(row.key)}>{row.label}</button><strong>{shareLabel(row.share)}</strong>{!row.complete&&<small>{row.share==null?'нет данных':'оценка'}</small>}</li>)}</ul></div>
-  <details><summary>Данные графика</summary><ul>{rows.map(row=><li key={row.key}>{row.label}: {helpMoney(row.amount)} · {shareLabel(row.share)} · {row.source}{!row.complete?' · оценка / нет данных':''}</li>)}</ul></details>
+  <ChartData rows={rows.map(row=>({key:row.key,label:row.label,value:helpMoney(row.amount)+' · '+shareLabel(row.share),note:row.source+(!row.complete?' · оценка / нет данных':'')}))}/>
  </section>;
 }

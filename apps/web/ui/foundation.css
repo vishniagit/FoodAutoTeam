@@ -31,7 +31,7 @@
  --chart-3:light-dark(oklch(73% 0.13 78),oklch(80% 0.13 80));--chart-4:light-dark(oklch(58% 0.14 262),oklch(72% 0.12 262));
  --chart-5:light-dark(oklch(52% 0.15 20),oklch(70% 0.15 20));--chart-6:light-dark(oklch(76% 0.11 50),oklch(78% 0.11 52));
  --chart-muted:var(--neutral-300);--chart-grid:var(--neutral-200);--chart-ink:var(--neutral-700);--chart-track:var(--neutral-100);
- --font-12:12px;--font-14:14px;--font-16:16px;--font-20:20px;--font-28:28px;--line-normal:1.45;
+ --font-12:12px;--font-14:14px;--font-16:16px;--font-18:18px;--font-20:20px;--font-28:28px;--line-normal:1.45;
  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;
  --radius-sm:6px;--radius-md:10px;--radius-lg:16px;
  --shadow-sm:0 1px 3px light-dark(oklch(20% 0.04 265 / 6%),oklch(0% 0 0 / 40%)),0 4px 12px light-dark(oklch(20% 0.04 265 / 3%),oklch(0% 0 0 / 25%));--shadow-lg:0 12px 36px light-dark(oklch(20% 0.04 265 / 14%),oklch(0% 0 0 / 55%));
@@ -43,7 +43,7 @@
  --ds-nav:var(--neutral-900);--ds-nav-text:var(--neutral-200);--ds-nav-active:var(--accent-hover);
  --ds-radius-control:var(--radius-sm);--ds-radius-card:var(--radius-md);--ds-radius-panel:var(--radius-md);--ds-shadow:var(--shadow-sm);--ds-shadow-popover:var(--shadow-lg);
  --ds-space-1:var(--space-1);--ds-space-2:var(--space-2);--ds-space-3:var(--space-3);--ds-space-4:var(--space-4);--ds-space-6:var(--space-6);--ds-space-8:var(--space-8);
- --ui-font:var(--font-workspace),Arial,sans-serif;--ui-text:var(--font-14);--ui-caption:var(--font-12);--ui-title:var(--font-28);--ui-section:var(--font-20);--ui-card:var(--font-14);--ui-dialog:var(--font-20);--ui-metric:var(--font-28);
+ --ui-font:var(--font-workspace),Arial,sans-serif;--ui-text:var(--font-14);--ui-caption:var(--font-12);--ui-title:var(--font-28);--ui-section:var(--font-18);--ui-card:var(--font-14);--ui-dialog:var(--font-20);--ui-metric:var(--font-28);
  --ui-line:var(--line-normal);--ui-radius:var(--radius-md);--ui-control-radius:var(--radius-sm);--ui-gap:var(--space-4);--ui-panel-padding:var(--space-4);--green:var(--ds-brand);--dark:var(--ds-text);--muted:var(--ds-muted);--border:var(--ds-border);--bg:var(--ds-canvas);--soft:var(--ds-brand-soft);--workspace-accent:var(--ds-brand);--md-primary:var(--ds-brand);--md-on-primary:var(--on-accent);--md-primary-container:var(--ds-brand-soft);--md-on-primary-container:var(--neutral-700);--md-secondary-container:var(--ds-brand-soft);--md-on-secondary-container:var(--neutral-700);--md-surface:var(--ds-canvas);--md-surface-container-low:var(--ds-surface-hover);--md-surface-container:var(--ds-surface-soft);--md-surface-container-high:var(--neutral-200);--md-on-surface:var(--ds-text);--md-on-surface-variant:var(--ds-muted);--md-outline:var(--neutral-500);--md-outline-variant:var(--ds-border);--md-error:var(--ds-danger);--md-error-container:var(--ds-danger-soft);--md-on-error-container:var(--danger);--md-shape-small:var(--radius-sm);--md-shape-medium:var(--radius-md);--md-shape-large:var(--radius-lg);--font-sans:var(--font-workspace),Arial,sans-serif;--market-wb-ink:color-mix(in srgb, var(--market-wb) 75%, var(--neutral-900));--market-ozon-ink:color-mix(in srgb, var(--market-ozon) 80%, var(--neutral-900));--market-wb-soft:color-mix(in srgb, var(--market-wb) 12%, var(--color-white));--market-ozon-soft:color-mix(in srgb, var(--market-ozon) 12%, var(--color-white));
 }
 
@@ -218,7 +218,7 @@
 /* Specific shared selectors keep controls consistent without priority flags. */
 .fat-shell[data-ui=app-shell][data-density] .fat-content :is(h1,h2,h3,h4){font-family:var(--ui-font);font-weight:600;line-height:var(--line-normal);letter-spacing:0}
 .fat-shell[data-ui=app-shell][data-density] .fat-content h1{font-size:var(--ui-title)}
-.fat-shell[data-ui=app-shell][data-density] .fat-content h2{font-size:var(--font-20)}
+.fat-shell[data-ui=app-shell][data-density] .fat-content h2{font-size:var(--ui-section)}
 .fat-shell[data-ui=app-shell][data-density] .fat-content :is(h3,h4){font-size:var(--font-14)}
 .fat-shell[data-ui=app-shell][data-density] .fat-content :is(.fat-kpi>strong,[data-ui=metric-value]){font-size:var(--ui-metric);font-variant-numeric:tabular-nums}
 .fat-shell[data-ui=app-shell][data-density] .fat-content [data-ui=metric-value][data-text=true]{font-size:var(--font-16)}

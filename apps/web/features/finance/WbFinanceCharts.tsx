@@ -6,6 +6,7 @@ import type {WbOverview} from './wbFinance';
 import {wbDay,wbMoney} from './wbFinance';
 import styles from './WbFinance.module.css';
 import {HelpHeading} from '../../ui/ContextHelp';
+import {ChartData} from '../../ui/ChartData';
 const compact=(value:number)=>new Intl.NumberFormat('ru-RU',{notation:'compact',maximumFractionDigits:1}).format(value);
 export function WbFinanceCharts({data}:{data:WbOverview}){
  const [series,setSeries]=useState({revenue:true,payout:true});
@@ -20,12 +21,13 @@ export function WbFinanceCharts({data}:{data:WbOverview}){
     {series.revenue&&<Area name="Выручка" dataKey="revenue" type="monotone" fill="var(--accent-soft)" stroke="var(--chart-1)" strokeWidth={2} isAnimationActive={false}/>}
     {series.payout&&<Line name="Начислено к выплате" dataKey="payout" type="monotone" stroke="var(--chart-2)" strokeWidth={2.5} dot={false} isAnimationActive={false}/>}
    </ComposedChart></ResponsiveContainer></div>
+   <ChartData rows={data.daily.map(row=>({key:row.day,label:wbDay(row.day),value:wbMoney(Number(row.revenue),data.currency),note:'К выплате: '+wbMoney(Number(row.payout),data.currency)}))}/>
   </section>
   <section className="fat-panel" aria-label="Структура удержаний WB" data-help-anchor><HelpHeading as="h2" help={{id:'finance-wb-finance-charts.d3500651'}}>На что ушли деньги</HelpHeading><p className="fat-muted">Отрицательная сумма — возврат удержания</p>
-   {fees.length?<div className={styles.chart}><ResponsiveContainer width="100%" height="100%"><BarChart data={fees} layout="vertical" margin={{left:0,right:16,top:12,bottom:0}}>
+   {fees.length?<><div className={styles.chart}><ResponsiveContainer width="100%" height="100%"><BarChart data={fees} layout="vertical" margin={{left:0,right:16,top:12,bottom:0}}>
     <CartesianGrid horizontal={false} stroke="var(--chart-grid)"/><XAxis type="number" tickFormatter={compact} fontSize={12} tickLine={false} axisLine={false}/><YAxis type="category" dataKey="name" width={132} tick={<ChartCategoryTick width={124}/>} interval={0} tickLine={false} axisLine={false}/><Tooltip formatter={(value)=>wbMoney(value==null?null:Number(value),data.currency)}/>
     <Bar dataKey="value" name="Удержано" radius={[0,4,4,0]} isAnimationActive={false}>{fees.map(row=><Cell key={row.name} fill={row.value<0?'var(--chart-2)':'var(--chart-1)'}/>)}</Bar>
-   </BarChart></ResponsiveContainer></div>:<p className={styles.noFees}>В полностью загруженном периоде удержаний нет.</p>}
+   </BarChart></ResponsiveContainer></div><ChartData rows={fees.map(row=>({key:row.name,label:row.name,value:wbMoney(row.value,data.currency)}))}/></>:<p className={styles.noFees}>В полностью загруженном периоде удержаний нет.</p>}
   </section>
  </div>;
 }
