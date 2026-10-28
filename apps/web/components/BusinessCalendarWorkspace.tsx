@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react';
 import {api} from '../lib/api';
 import {User,date} from '../lib/types';
-import {Select,Button} from '../ui';
+import {Select,Button,Skeleton} from '../ui';
 import {HelpHeading} from '../ui/ContextHelp';
 
 type Settings={version:number;timezone:'UTC'|'Europe/Moscow';workweek:number[];start_minute:number;end_minute:number;overrides:{date:string;working:boolean;reason:string}[]};
@@ -30,7 +30,7 @@ function BusinessCalendarWorkspaceSession({user}:BusinessCalendarWorkspaceProps)
   function addOverride(){if(!draft||!overrideDate||!reason.trim())return;setDraft({...draft,overrides:[...draft.overrides.filter(day=>day.date!==overrideDate),{date:overrideDate,working:overrideWorking,reason:reason.trim()}].sort((a,b)=>a.date.localeCompare(b.date))});setReason('');}
   return <div className="business-calendar-workspace">{error&&<div className="error" role="alert">{error}</div>}{message&&<p role="status">{message}</p>}
     <div className="section-toolbar"><p>Рабочее время команды</p><Button variant="secondary" className="secondary" disabled={busy} onClick={()=>{setError('');load().catch(e=>setError(e.message));}}>Обновить календарь</Button></div>
-    {!draft?<section className="panel">Загрузка календаря…</section>:<>
+    {!draft?<Skeleton label="Загрузка календаря" lines={2}/>:<>
       <p className="panel-note">Внутренний календарь заполняется вручную: праздничные даты и переносы добавляет команда. Автоматическая загрузка производственного календаря будет реализована на этапе интеграций.</p>
       <div className="calendar-grid"><section className="panel" data-help-anchor><div className="panel-heading"><HelpHeading as="h2" help={{id:'business-calendar-workspace.f04bd0a0'}}>Расписание</HelpHeading><span className="tag gray">{draft.version?`Версия ${draft.version}`:'По умолчанию'}</span></div>
         <form className="calendar-form" onSubmit={e=>{e.preventDefault();save();}}>

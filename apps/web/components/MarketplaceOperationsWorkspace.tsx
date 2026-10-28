@@ -8,7 +8,7 @@ import {date,type User} from '../lib/types';
 import {PagedCatalogPicker,type CatalogOption} from './PagedCatalogPicker';
 import {AdaptiveTable} from './AdaptiveTable';
 import './MarketplaceOperationsWorkspace.css';
-import {Select,Button} from '../ui';
+import {Select,Button,Skeleton} from '../ui';
 import {ContextHelp,HelpHeading,HelpAction} from '../ui/ContextHelp';
 
 export type OperatingContext={since:string;until:string;account:string;q:string};
@@ -88,7 +88,7 @@ function OperatingSession({user,mode,context,onContext,onNavigate}:Props){
    {user.permissions.includes('finance.write')&&<ExpenseImportForm key={query} user={user} context={context} onDone={()=>{setData(null);setRevision(value=>value+1);}}/>}
   </>}
   {fact!==null&&<section className="panel operating-source" data-help-anchor><div className="panel-heading"><HelpHeading as="h3" help={{id:'marketplace-operations-workspace.d561f82a'}}>Исходные операции и подтверждения</HelpHeading><Button variant="secondary" className="secondary" onClick={()=>setFact(null)}>Закрыть детализацию</Button></div><SourceDetail value={fact} onOpen={id=>void action(()=>openDetail('/marketplace-work/facts/'+id))} offset={detailOffset} busy={busy} onPage={factUrl.includes('?')?value=>void action(()=>openDetail(factUrl,value)):undefined}/></section>}
-  {mode!=='sources'&&!data&&!error&&<p role="status">Загрузка данных…</p>}
+  {mode!=='sources'&&!data&&!error&&<Skeleton label="Загрузка данных" lines={2}/>}
  </div>;
 }
 function SourceDetail({value,offset,busy,onPage,onOpen}:{value:unknown;offset:number;busy:boolean;onPage?: (offset:number)=>void;onOpen:(id:string)=>void}){

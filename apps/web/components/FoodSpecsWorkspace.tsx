@@ -4,7 +4,7 @@ import {api} from '../lib/api';
 import {type SKU,type User} from '../lib/types';
 import {PagedCatalogPicker,type CatalogOption} from './PagedCatalogPicker';
 import {HelpHeading} from '../ui/ContextHelp';
-import {Button} from '../ui';
+import {Button,Skeleton} from '../ui';
 
 const textFields={ingredients:'Состав',storage:'Условия хранения',manufacturer_name:'Название изготовителя',manufacturer_address:'Адрес изготовителя',source_note:'Источник сведений / примечание'};
 const numericFields={energy_kcal:'Энергия, ккал / 100 г',protein_g:'Белки, г / 100 г',fat_g:'Жиры, г / 100 г',carbs_g:'Углеводы, г / 100 г',net_weight_g:'Масса нетто, г',shelf_life_days:'Срок годности, дней'};
@@ -30,7 +30,7 @@ function FoodSpecsWorkspaceSession({user,notify,selected,onRefresh}:{user:User;n
     <section className="panel"><div className="panel-heading"><h2>{selected.code} · {selected.name}</h2>{draft&&<span className="tag gray">Спецификация v{draft.version} · версия товара {selected.version}</span>}</div>
       <button type="button" className="fat-button fat-button-secondary secondary" disabled={busy} onClick={onRefresh}>Обновить спецификацию</button>
       <p className="panel-note">Заполняйте по подтверждённым данным изготовителя. Пищевая ценность указывается на 100 г. Эта форма проверяет заполненность, а юридическая и лабораторная проверка выполняются отдельно.</p>
-      {!draft?<p>Загрузка спецификации…</p>:<form onSubmit={e=>{e.preventDefault();save();}}>
+      {!draft?<Skeleton label="Загрузка спецификации" lines={2}/>:<form onSubmit={e=>{e.preventDefault();save();}}>
         <fieldset disabled={!writable||busy||draft.sku_status==='archived'} className="food-spec-form">
           {Object.entries(textFields).map(([key,label])=><label key={key} className={key==='ingredients'||key==='storage'?'food-spec-wide':''}>{label}<textarea value={draft[key as TextKey]||''} maxLength={key==='ingredients'?4000:key==='manufacturer_name'?300:key==='manufacturer_address'?1000:2000} rows={key==='ingredients'?3:2} onChange={e=>setDraft({...draft,[key]:e.target.value})}/></label>)}
           <label className="food-spec-wide">Аллергены, по одному в строке<textarea rows={3} disabled={draft.allergens===null} value={allergenText} onChange={e=>setAllergenText(e.target.value)}/><span className="food-spec-check"><input type="checkbox" checked={draft.allergens!==null} onChange={e=>setDraft({...draft,allergens:e.target.checked?[]:null})}/>Перечень аллергенов проверен (пустой перечень — подтверждено отсутствие)</span></label>

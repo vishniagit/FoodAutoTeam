@@ -3,7 +3,7 @@ import {useEffect,useLayoutEffect,useRef,useState,type FormEvent,type MutableRef
 import {api} from '../lib/api';
 import {roleNames,type User} from '../lib/types';
 import './EffortBoundedWorkspace.css';
-import {Select,Button} from '../ui';
+import {Select,Button,Skeleton} from '../ui';
 import {HelpHeading} from '../ui/ContextHelp';
 
 type Page<T>={items:T[];next_cursor:string|null;has_more:boolean};
@@ -66,5 +66,5 @@ function Rows<T extends {id?:string;role?:string;type_code?:string}>({path,title
 function SummaryView({path,current}:{path:string;current:()=>boolean}){
  const latest=useRef(current);useLayoutEffect(()=>{latest.current=current;},[current]);const [value,setValue]=useState<Summary|null>(null),[error,setError]=useState('');
  useEffect(()=>{let active=true;api<Summary>(path).then(value=>{if(active&&latest.current())setValue(value);}).catch(error=>{if(active&&latest.current())setError(errorText(error));});return()=>{active=false;};},[path]);
- return <section className="panel" data-help-anchor><HelpHeading as="h3" help={{id:'effort-bounded-workspace.12c60de8'}}>Сводка выбранного периода</HelpHeading>{error&&<p role="alert">{error}</p>}{value?<><p>Область: {value.scope==='tenant'?'организация':'собственные замеры'}. Задач: {value.measured_tasks}; операций: {value.operations}.</p><div className="effort-summary"><p>Фактические минуты<strong>{value.actual_minutes}</strong></p><p>Сопоставимых задач<strong>{value.comparable_tasks}</strong></p><p>Предшествующая база, мин.<strong>{value.comparable_baseline_minutes}</strong></p><p>База минус сопоставимый факт, мин.<strong>{value.difference_minutes??'не определено'}</strong></p></div><p>Сэкономленные часы и причинный эффект не определены. Это текущий расчёт зарегистрированных активных операций, а не неизменяемый отчёт.</p></>:!error&&<p>Загрузка сводки…</p>}</section>;
+ return <section className="panel" data-help-anchor><HelpHeading as="h3" help={{id:'effort-bounded-workspace.12c60de8'}}>Сводка выбранного периода</HelpHeading>{error&&<p role="alert">{error}</p>}{value?<><p>Область: {value.scope==='tenant'?'организация':'собственные замеры'}. Задач: {value.measured_tasks}; операций: {value.operations}.</p><div className="effort-summary"><p>Фактические минуты<strong>{value.actual_minutes}</strong></p><p>Сопоставимых задач<strong>{value.comparable_tasks}</strong></p><p>Предшествующая база, мин.<strong>{value.comparable_baseline_minutes}</strong></p><p>База минус сопоставимый факт, мин.<strong>{value.difference_minutes??'не определено'}</strong></p></div><p>Сэкономленные часы и причинный эффект не определены. Это текущий расчёт зарегистрированных активных операций, а не неизменяемый отчёт.</p></>:!error&&<Skeleton label="Загрузка сводки" lines={2}/>}</section>;
 }

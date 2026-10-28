@@ -3,7 +3,7 @@ import {AdaptiveTable} from './AdaptiveTable';
 import {useEffect,useLayoutEffect,useRef,useState,type MutableRefObject} from 'react';
 import {api} from '../lib/api';
 import {date,roleNames,type User} from '../lib/types';
-import {Select,Button} from '../ui';
+import {Select,Button,Skeleton} from '../ui';
 import {ContextHelp,HelpHeading} from '../ui/ContextHelp';
 
 type Metrics={active:number;open:number;in_progress:number;waiting:number;overdue:number;done_in_period:number;cancelled_in_period:number;closed_without_event_basis:number;observed_close_hours:number|null;business_sla_tasks:number;effort:{planned_minutes:string;tasks_with_norm:number;tasks_without_norm:number}};
@@ -48,7 +48,7 @@ function useRead<T>(path:string,current:()=>boolean){
  useLayoutEffect(()=>{let active=true;api<T>(path).then(value=>{if(active&&latest.current())setState({path,retry,value,error:'',loading:false});}).catch(error=>{if(active&&latest.current())setState({path,retry,value:null,error:message(error),loading:false});});return()=>{active=false;};},[path,retry]);
  return {...state,retry:()=>{if(latest.current())setRetry(value=>value+1);}};
 }
-function ReadState({loading,error,retry}:{loading:boolean;error:string;retry:()=>void}){return <>{loading&&<p role="status">Загрузка нагрузки…</p>}{error&&<div role="alert" className="error">{error}<Button variant="secondary" className="secondary" onClick={retry}>Повторить загрузку</Button></div>}</>;}
+function ReadState({loading,error,retry}:{loading:boolean;error:string;retry:()=>void}){return <>{loading&&<Skeleton label="Загрузка нагрузки" lines={2}/>}{error&&<div role="alert" className="error">{error}<Button variant="secondary" className="secondary" onClick={retry}>Повторить загрузку</Button></div>}</>;}
 function SummaryView({path,current}:{path:string;current:()=>boolean}){
  const read=useRead<Summary>(path,current),report=read.value;
  return <><ReadState {...read}/>{report&&!read.loading&&<>

@@ -4,7 +4,7 @@ import {useEffect, useState} from 'react';
 import {api} from '../lib/api';
 import {User} from '../lib/types';
 import {ContextHelp,HelpHeading} from '../ui/ContextHelp';
-import {Button} from '../ui';
+import {Button,Skeleton} from '../ui';
 
 type Factor={weight:string;minimum:string;maximum:string};
 type Config={version:number;source:string;factors:Record<string,Factor>};
@@ -34,7 +34,7 @@ function RadarView({user,notify,onRefresh}:{user:User;notify?:(message:string)=>
  return <div className="radar-workspace">
   <div className="radar-toolbar"><Button variant="secondary" className="secondary" onClick={onRefresh} disabled={busy}>Обновить радар</Button>{canConfigure&&<Button variant="secondary" className="secondary" disabled={!report||busy} onClick={()=>{setConfigure(v=>!v);setDraft(report?structuredClone(report.config):null);}}>Настроить веса</Button>}</div>
   {error&&<div className="error" role="alert">{error}</div>}
-  {!report&&!error&&<p role="status">Загрузка радара…</p>}
+  {!report&&!error&&<Skeleton label="Загрузка радара" lines={2}/>}
   {report&&<>
    <p className="radar-note">{report.source}. Политика: {report.config.source==='default'?'базовая':'версия '+report.config.version}. Изменение весов пересчитывает только этот радар. Раздел «Идеи» показывает базовый балл; решения комитета и исходные оценки сохраняются.</p>
    {configure&&draft&&<section className="panel radar-config"><HelpHeading as="h2" help={{id:'radar-workspace.9a52845d'}}>Политика ранжирования</HelpHeading><p>Исходные оценки от 0 до 1. «Привлекательность конкуренции»: выше — лучше. Сезонный риск вычитает баллы. Границы задают масштаб, значения за ними ограничиваются до 0 или 1.</p><form onSubmit={e=>{e.preventDefault();void save();}}><div className="table-scroll"><AdaptiveTable><thead><tr><th>Фактор<ContextHelp help={{id:'radar-workspace.8a4d6383'}}/></th><th>Вес<ContextHelp help={{id:'radar-workspace.38348dbd'}}/></th><th>Нижняя граница<ContextHelp help={{id:'radar-workspace.4a4833eb'}}/></th><th>Верхняя граница<ContextHelp help={{id:'radar-workspace.2fc30571'}}/></th></tr></thead><tbody>{Object.entries(draft.factors).map(([key,factor])=><tr key={key}><td>{names[key]}</td>{(['weight','minimum','maximum'] as const).map(field=><td key={field}><input aria-label={names[key]+' · '+({weight:'Вес',minimum:'Нижняя граница',maximum:'Верхняя граница'}[field])} type="number" step="0.000001" min={field==='weight'?(key==='season_risk'?-100:0):0} max={field==='weight'?(key==='season_risk'?0:100):1} required value={factor[field]} disabled={busy} onChange={e=>change(key,field,e.target.value)}/></td>)}</tr>)}</tbody></AdaptiveTable></div><div className="radar-toolbar"><Button variant="primary" className="primary" disabled={busy}>Сохранить политику</Button><button type="button" className="fat-button fat-button-secondary secondary" disabled={busy} onClick={()=>setConfigure(false)}>Отмена</button></div></form></section>}

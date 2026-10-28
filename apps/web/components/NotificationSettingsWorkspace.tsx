@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
 import {date,roleNames,User} from '../lib/types';
-import {Select,Button} from '../ui';
+import {Select,Button,Skeleton} from '../ui';
 import {HelpHeading} from '../ui/ContextHelp';
 
 type Settings={version:number;enabled:boolean;kinds:string[];timezone:'Europe/Moscow'|'UTC';quiet_start:number|null;quiet_end:number|null};
@@ -22,7 +22,7 @@ function NotificationSettingsWorkspaceSession({onRead,navigate,days,setDays}:{us
   async function read(id:string){setBusy(true);setError('');try{await api(`/notifications/${id}/read`,'POST');await load();onRead?.();}catch(e){setError(e instanceof Error?e.message:'Ошибка');}finally{setBusy(false);}}
   return <div className="notification-settings-workspace">{error&&<div className="error" role="alert">{error}</div>}{message&&<p role="status">{message}</p>}
     <div className="section-toolbar"><p>Личная сводка внутренних уведомлений</p><Button variant="secondary" className="secondary" disabled={busy} onClick={()=>{setError('');load(true).catch(e=>setError(e.message));}}>Обновить</Button></div>
-    {!report||!draft?<section className="panel"><p>Загрузка сводки…</p></section>:<>
+    {!report||!draft?<section className="panel"><Skeleton label="Загрузка сводки" lines={2}/></section>:<>
       <div className="notification-summary-grid">
         <section className="panel"><small>Нерешённые</small><strong>{report.summary.unresolved}</strong></section>
         <section className="panel"><small>Не прочитаны ролью</small><strong>{report.summary.unread}</strong></section>

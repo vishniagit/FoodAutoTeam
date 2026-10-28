@@ -16,7 +16,7 @@ describe('claim attachment pagination',()=>{
  it('does not claim an empty list before loading completes and ignores a late old user page',async()=>{
   const old=deferred<ReturnType<typeof page>>();vi.mocked(api).mockReturnValueOnce(old.promise).mockResolvedValueOnce(page([claim('new')]));
   const {rerender}=render(<ClaimAttachmentsWorkspace user={user} revision={0} onChange={async()=>{}}/>);
-  expect(screen.getByText('Загрузка претензий…')).toBeTruthy();expect(screen.queryByText(/доступных претензий нет/)).toBeNull();
+  expect(screen.getByRole('status',{name:'Загрузка претензий'})).toBeTruthy();expect(screen.queryByText(/доступных претензий нет/)).toBeNull();
   rerender(<ClaimAttachmentsWorkspace user={{...user,roles:['buyer']}} revision={0} onChange={async()=>{}}/>);await screen.findByRole('option',{name:'Претензия new · v1'});
   await act(async()=>old.resolve(page([claim('old')])));expect(screen.queryByRole('option',{name:'Претензия old · v1'})).toBeNull();
  });

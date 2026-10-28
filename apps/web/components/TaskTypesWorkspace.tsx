@@ -4,7 +4,7 @@ import {api} from '../lib/api';
 import {Dialog} from './Dialog';
 import {date,roleNames,type User} from '../lib/types';
 import {PagedEmployeePicker,type EmployeeSelection} from './PagedEmployeePicker';
-import {Select,Button} from '../ui';
+import {Select,Button,Skeleton} from '../ui';
 import {HelpHeading} from '../ui/ContextHelp';
 const scopeOf=(user:User)=>JSON.stringify([user.roles,user.permissions]);
 type Props={user:User;notify:(message:string)=>void;onChange:()=>Promise<void>|void};
@@ -34,7 +34,7 @@ function Session({user,notify,onChange}:Props){
  return <div className="task-types-workspace">
   <p className="task-types-note">Типовые ручные задачи с календарным или рабочим сроком и чек-листами. Сроки требуют проверки командой. BPMN-карта ещё не передана; ссылки на её шаги появятся после сверки.</p>
   {error&&<div className="error" role="alert">{error}</div>}
-  {loading?<p role="status">Загрузка каталога…</p>:<>
+  {loading?<Skeleton label="Загрузка каталога" lines={2}/>:<>
    <div className="task-types-toolbar"><label>Поиск типа<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Название или код"/></label><Select label="Роль" value={role} onChange={e=>setRole(e.target.value)}><option value="">Все доступные</option>{[...new Set(specs.map(s=>s.role))].map(value=><option key={value} value={value}>{roleNames[value]||value}</option>)}</Select></div>
    <div className="task-types-catalogue">{filtered.map(spec=><section className="panel task-type-card" key={spec.code}><div className="panel-heading"><h2>{spec.title}</h2></div><code>{spec.code}</code><p>{roleNames[spec.role]} · {spec.calendar_sla_minutes/1440} календ. дн.</p><ul>{spec.checklist.map(entry=><li key={entry.key}>{entry.label}</li>)}</ul><p className="task-types-criterion">Критерий устранения: {spec.autoclose_criterion}</p><small>{spec.automatic_resolution_supported?'Автозакрытие поддержано в связанном доменном процессе.':'Автозакрытие этого типа ещё не подключено.'} Ручная копия завершается отдельно. Исходный блок {spec.source_block}.</small>{writable&&<Button variant="secondary" className="secondary" disabled={busy} onClick={()=>open(spec)}>Создать по шаблону</Button>}</section>)}</div>
    {!filtered.length&&<div className="empty">Подходящих типов нет</div>}
