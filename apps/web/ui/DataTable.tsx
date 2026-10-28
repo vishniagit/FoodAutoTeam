@@ -1,15 +1,49 @@
 'use client';
-import {useState} from 'react';
-import {useReactTable,getCoreRowModel,getSortedRowModel,flexRender,type ColumnDef,type SortingState,type RowData} from '@tanstack/react-table';
+import {useLayoutEffect,useRef,useState,type ReactNode} from 'react';
+import {useReactTable,getCoreRowModel,getSortedRowModel,getFilteredRowModel,flexRender,type ColumnDef,type SortingState,type VisibilityState,type RowData,type Row} from '@tanstack/react-table';
+import {useVirtualizer} from '@tanstack/react-virtual';
+import {Columns3,Download} from 'lucide-react';
 import type {HelpReference} from '../lib/contextHelp';
+import {download,decimal} from '../lib/csv';
 import {ContextHelp} from './ContextHelp';
+import {SearchInput} from './SearchInput';
+import {MobileListMore,useMobileRows} from './MobileList';
+import {Button} from './index';
 // These generic parameters must match TanStack's merged interface.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-declare module '@tanstack/react-table' {interface ColumnMeta<TData extends RowData,TValue> {help?:HelpReference}}
-export function DataTable<T>({data,columns,label='Таблица данных',stickyHeader=true,stickyColumn,mobileCards=false}:{data:T[];columns:ColumnDef<T>[];label?:string;stickyHeader?:boolean;stickyColumn?:string;mobileCards?:boolean}){
- const [sorting,setSorting]=useState<SortingState>([]);
+declare module '@tanstack/react-table' {interface ColumnMeta<TData extends RowData,TValue> {help?:HelpReference;numeric?:boolean;csv?:(row:TData)=>string|number|null|undefined}}
+
+/** From this many rows the body renders only the rows in view of its scroll frame. */
+export const VIRTUAL_FROM=200;
+const headerText=(header:unknown,id:string)=>typeof header==='string'?header:id;
+
+/**
+ * Shared table. Optional tools above it: `search` (its label) filters rows, `columnPicker` hides
+ * columns, `exportName` saves the filtered, sorted rows as CSV. A column's `footer` adds a totals
+ * row; `meta.numeric` aligns figures right; `meta.csv` gives the exported value when the cell
+ * value is not plain text. `cards="sales"` keeps the legacy `.fat-sales` phone cards (the sticky
+ * column is the card title) and pages phones by 15 rows.
+ */
+export function DataTable<T>({data,columns,label='Таблица данных',stickyHeader=true,stickyColumn,mobileCards=false,search,columnPicker=false,exportName,empty='Нет строк по этому поиску.',cards}:{data:T[];columns:ColumnDef<T>[];label?:string;stickyHeader?:boolean;stickyColumn?:string;mobileCards?:boolean;search?:string;columnPicker?:boolean;exportName?:string;empty?:ReactNode;cards?:'sales'}){
+ const [sorting,setSorting]=useState<SortingState>([]),[filter,setFilter]=useState(''),[visibility,setVisibility]=useState<VisibilityState>({});
  // TanStack Table intentionally supplies stable mutable functions.
  // eslint-disable-next-line react-hooks/incompatible-library
- const table=useReactTable({data,columns,state:{sorting},onSortingChange:setSorting,getCoreRowModel:getCoreRowModel(),getSortedRowModel:getSortedRowModel()});
- return <div className="fat-table-wrap" data-sticky-header={stickyHeader||undefined} data-mobile-cards={mobileCards||undefined} tabIndex={0} role="region" aria-label={label}><table className="fat-table"><thead>{table.getHeaderGroups().map(g=><tr key={g.id}>{g.headers.map(h=><th key={h.id} data-sticky-column={h.column.id===stickyColumn||undefined} aria-sort={h.column.getIsSorted()==='asc'?'ascending':h.column.getIsSorted()==='desc'?'descending':undefined}>{h.column.getCanSort()?<button type="button" className="fat-sort-button" onClick={h.column.getToggleSortingHandler()}>{flexRender(h.column.columnDef.header,h.getContext())}{h.column.getIsSorted()==='asc'?' ↑':h.column.getIsSorted()==='desc'?' ↓':''}</button>:flexRender(h.column.columnDef.header,h.getContext())}{h.column.columnDef.meta?.help&&<ContextHelp help={h.column.columnDef.meta.help}/>}</th>)}</tr>)}</thead><tbody>{table.getRowModel().rows.map(r=><tr key={r.id}>{r.getVisibleCells().map(c=><td key={c.id} data-label={typeof c.column.columnDef.header==='string'?c.column.columnDef.header:undefined} data-sticky-column={c.column.id===stickyColumn||undefined}>{flexRender(c.column.columnDef.cell,c.getContext())}{mobileCards&&c.column.columnDef.meta?.help&&<span className="fat-mobile-column-help"><ContextHelp help={c.column.columnDef.meta.help}/></span>}</td>)}</tr>)}</tbody></table></div>;
+ const table=useReactTable({data,columns,state:{sorting,globalFilter:filter,columnVisibility:visibility},onSortingChange:setSorting,onGlobalFilterChange:setFilter,onColumnVisibilityChange:setVisibility,getCoreRowModel:getCoreRowModel(),getSortedRowModel:getSortedRowModel(),getFilteredRowModel:getFilteredRowModel()});
+ const rows=table.getRowModel().rows,large=rows.length>=VIRTUAL_FROM,frame=useRef<HTMLDivElement>(null),[height,setHeight]=useState(0);
+ // A frame without height (no layout yet, or a test DOM) renders every row.
+ useLayoutEffect(()=>{const f=frame.current;setHeight(f&&f.scrollHeight>f.clientHeight?f.clientHeight:0);},[large]);
+ const page=useMobileRows(rows,label+'|'+rows.length);
+ const virtual=stickyHeader&&!mobileCards&&!page.mobile&&large&&height>0;
+ const rowsInView=useVirtualizer({count:rows.length,getScrollElement:()=>frame.current,estimateSize:()=>40,overscan:12,enabled:virtual});
+ const items=virtual?rowsInView.getVirtualItems():[];
+ const shown=virtual?items.map(i=>rows[i.index]):cards?page.rows:rows;
+ const padTop=virtual?items[0]?.start??0:0,padBottom=virtual?rowsInView.getTotalSize()-(items.at(-1)?.end??0):0;
+ const span=table.getVisibleLeafColumns().length;
+ const hasFooter=table.getVisibleLeafColumns().some(c=>c.columnDef.footer!==undefined);
+ const exportRows=()=>{const visible=table.getVisibleLeafColumns();download(exportName+'.csv',[visible.map(c=>headerText(c.columnDef.header,c.id)),...table.getRowModel().rows.map((r:Row<T>)=>visible.map(c=>{const v=c.columnDef.meta?.csv?c.columnDef.meta.csv(r.original):r.getValue(c.id);return v===null||v===undefined?'':typeof v==='number'?decimal(v):String(v);}))]);};
+ const tools=search!==undefined||columnPicker||exportName;
+ return <>{tools&&<div className="fat-table-tools">{search!==undefined&&<SearchInput label={search} placeholder={search} value={filter} onValueChange={setFilter}/>}{filter&&<span className="fat-table-count" role="status">Найдено: {rows.length} из {data.length}</span>}<span className="fat-table-actions">{columnPicker&&<details className="fat-column-picker"><summary className="fat-button fat-button-secondary fat-button-small"><Columns3 size={15} aria-hidden="true"/>Колонки</summary><fieldset><legend className="fat-sr">Показывать колонки</legend>{table.getAllLeafColumns().filter(c=>c.getCanHide()).map(c=><label key={c.id}><input type="checkbox" checked={c.getIsVisible()} disabled={c.getIsVisible()&&span===1} onChange={c.getToggleVisibilityHandler()}/>{headerText(c.columnDef.header,c.id)}</label>)}</fieldset></details>}{exportName&&<Button type="button" variant="secondary" size="small" disabled={!rows.length} onClick={exportRows}><Download size={15} aria-hidden="true"/>CSV</Button>}</span></div>}
+ <div ref={frame} className={"fat-table-wrap"+(cards?" fat-borderless":"")} data-sticky-header={stickyHeader||undefined} data-mobile-cards={mobileCards||undefined} data-virtual={virtual||undefined} tabIndex={0} role="region" aria-label={label}><table className={"fat-table"+(cards?" fat-sales":"")} aria-rowcount={virtual?rows.length+1:undefined}><thead>{table.getHeaderGroups().map(g=><tr key={g.id}>{g.headers.map(h=><th key={h.id} data-sticky-column={h.column.id===stickyColumn||undefined} data-numeric={h.column.columnDef.meta?.numeric||undefined} aria-sort={h.column.getIsSorted()==='asc'?'ascending':h.column.getIsSorted()==='desc'?'descending':undefined}>{h.column.getCanSort()?<button type="button" className="fat-sort-button" onClick={h.column.getToggleSortingHandler()}>{flexRender(h.column.columnDef.header,h.getContext())}{h.column.getIsSorted()==='asc'?' ↑':h.column.getIsSorted()==='desc'?' ↓':''}</button>:flexRender(h.column.columnDef.header,h.getContext())}{h.column.columnDef.meta?.help&&<ContextHelp help={h.column.columnDef.meta.help}/>}</th>)}</tr>)}</thead>
+ <tbody>{padTop>0&&<tr aria-hidden="true" style={{height:padTop}}/>}{shown.map(r=><tr key={r.id} aria-rowindex={virtual?r.index+2:undefined}>{r.getVisibleCells().map(c=><td key={c.id} data-label={typeof c.column.columnDef.header==='string'&&!(cards&&c.column.id===stickyColumn)?c.column.columnDef.header:undefined} data-sticky-column={c.column.id===stickyColumn||undefined} data-numeric={c.column.columnDef.meta?.numeric||undefined}>{flexRender(c.column.columnDef.cell,c.getContext())}{(mobileCards||cards&&c.column.id!==stickyColumn)&&c.column.columnDef.meta?.help&&<span className="fat-mobile-column-help"><ContextHelp help={c.column.columnDef.meta.help}/></span>}</td>)}</tr>)}{padBottom>0&&<tr aria-hidden="true" style={{height:padBottom}}/>}{cards&&page.remaining>0&&<tr className="fat-paged-more"><td colSpan={span}><MobileListMore remaining={page.remaining} step={page.step} onMore={page.more}/></td></tr>}{!rows.length&&<tr><td colSpan={span} className="fat-table-empty">{empty}</td></tr>}</tbody>
+ {hasFooter&&<tfoot>{table.getFooterGroups().slice(0,1).map(g=><tr key={g.id}>{g.headers.map(h=><td key={h.id} data-label={typeof h.column.columnDef.header==='string'&&!(cards&&h.column.id===stickyColumn)?h.column.columnDef.header:undefined} data-sticky-column={h.column.id===stickyColumn||undefined} data-numeric={h.column.columnDef.meta?.numeric||undefined}>{h.column.columnDef.footer!==undefined&&flexRender(h.column.columnDef.footer,h.getContext())}</td>)}</tr>)}</tfoot>}</table></div></>;
 }
