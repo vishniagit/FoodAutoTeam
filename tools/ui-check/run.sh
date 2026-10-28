@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# UI checks: bash tools/ui-check/run.sh overflow|overlap|axe|errors|tabs|shots|computed [paths]
+# UI checks: bash tools/ui-check/run.sh overflow|overlap|axe|errors|network|tabs|shots|computed [paths]
 # shots/computed take the phase name in PHASE (default now): PHASE=before bash tools/ui-check/run.sh shots
 # Paths default to the new workspace screens; pass a comma-separated list to narrow.
 set -euo pipefail
