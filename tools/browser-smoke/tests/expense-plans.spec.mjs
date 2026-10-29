@@ -18,10 +18,11 @@ async function fixtures(page,{readonly=false}={}){let plan=null;const writes=[];
 }
 async function login(page){await page.goto('/login');const response=await page.request.post('/api/auth/demo',{headers:{Origin:'http://127.0.0.1:3001'},data:{role:'head'}});expect(response.ok()).toBe(true);await page.goto('/finance/unit')}
 async function overflow(page){expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)}
+async function openRates(page){const button=page.getByRole('button',{name:'Расходы и план',exact:true});if(page.viewportSize().width<600&&!await button.isVisible())await page.getByText('Подробнее',{exact:true}).click();await button.click()}
 test('current and future expenses stay separate and follow the user into expense structure',async({page},info)=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));const writes=await fixtures(page);await login(page);
  await expect(page.getByRole('button',{name:'Текущие условия',exact:true})).toHaveAttribute('aria-pressed','true');
- await page.getByRole('button',{name:'Расходы и план',exact:true}).click();const dialog=page.getByRole('dialog');
+ await openRates(page);const dialog=page.getByRole('dialog');
  await dialog.getByRole('textbox',{name:'Комиссия, %',exact:true}).fill('35');await dialog.getByLabel('Планируется с',{exact:true}).fill('2027-01-01');await dialog.getByRole('textbox',{name:'Основание плана',exact:true}).fill('Синтетический будущий тариф');
  await dialog.getByRole('button',{name:'Сохранить план',exact:true}).click();await expect(dialog.getByRole('status').filter({hasText:'План сохранён'})).toBeVisible();
  expect(writes).toHaveLength(1);expect(writes[0].overrides.commission_pct).toBe('35');expect(writes[0].overrides.acquiring_pct).toBeNull();expect(writes[0].effective_on).toBe('2027-01-01');
@@ -33,10 +34,10 @@ test('current and future expenses stay separate and follow the user into expense
  await expect(page.getByRole('link',{name:'Скачать XLSX'})).toHaveAttribute('href',/mode=plan/);await overflow(page);
  await page.screenshot({path:'artifacts/expense-plan-browser/'+info.project.name+'-structure.png',fullPage:true});
  await page.getByRole('link',{name:'Ставки по товарам',exact:true}).click();await page.getByRole('button',{name:'Текущие условия',exact:true}).click();
- await page.getByRole('button',{name:'Расходы и план',exact:true}).click();await expect(page.getByRole('dialog').getByRole('textbox',{name:'Комиссия, %',exact:true})).toHaveValue('35');
+ await openRates(page);await expect(page.getByRole('dialog').getByRole('textbox',{name:'Комиссия, %',exact:true})).toHaveValue('35');
  expect(writes).toHaveLength(1);expect(errors).toEqual([]);
 });
 test('read-only finance can compare expenses without a save action',async({page})=>{
- const writes=await fixtures(page,{readonly:true});await login(page);await page.getByRole('button',{name:'Расходы и план',exact:true}).click();
+ const writes=await fixtures(page,{readonly:true});await login(page);await openRates(page);
  const dialog=page.getByRole('dialog');await expect(dialog.getByRole('textbox',{name:'Комиссия, %',exact:true})).toBeDisabled();await expect(dialog.getByRole('button',{name:'Сохранить план',exact:true})).toHaveCount(0);expect(writes).toHaveLength(0);
 });
