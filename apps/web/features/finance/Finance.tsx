@@ -87,7 +87,11 @@ export function Finance(){const user=useSession(),path=usePathname(),params=useS
  </div>;}
 // The API keeps six decimals (390.000000); people type and read 390.
 const plainCost=(value:string|null)=>value?.includes('.')?value.replace(/\.?0+$/,''):value??'';
-export function CostInput({id,version,value}:{id:string;version:number;value:string|null}){const client=useQueryClient();const [draft,setDraft]=useState(plainCost(value));
- const save=useMutation({mutationFn:(cost:string)=>api('/v2/products/'+id+'/cost','PATCH',{version,cost}),onSuccess:()=>{void client.invalidateQueries({queryKey:['finance-overview']});void client.invalidateQueries({queryKey:['sales-prices']});void client.invalidateQueries({queryKey:['products']});}});
- const commit=()=>{const cost=draft.replace(',','.').trim();if(!cost||Number(cost)===Number(value)||Number(cost)<=0)return;save.mutate(cost);};
- return <span className="fat-cost"><input aria-label="Себестоимость за штуку" inputMode="decimal" placeholder="указать" value={draft} disabled={save.isPending} onChange={e=>setDraft(e.target.value)} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter')(e.target as HTMLInputElement).blur();}}/>{save.error&&<small className="fat-negative" role="alert">{save.error.message}</small>}{save.isSuccess&&!save.isPending&&<small className="fat-saved">сохранено</small>}</span>;}
+/** Cost per unit edited in place. A newer value from the server replaces the field unless it is being edited; a version conflict (409) reloads the row and says so instead of keeping the rejected number. */
+export function CostInput({id,version,value}:{id:string;version:number;value:string|null}){const client=useQueryClient();const [draft,setDraft]=useState(plainCost(value)),[shown,setShown]=useState(value),[editing,setEditing]=useState(false);
+ if(value!==shown&&!editing){setShown(value);setDraft(plainCost(value));}
+ const refresh=()=>{for(const key of ['finance-overview','sales-prices','products'])void client.invalidateQueries({queryKey:[key]});};
+ const save=useMutation({mutationFn:(cost:string)=>api('/v2/products/'+id+'/cost','PATCH',{version,cost}),onSuccess:refresh,onError:error=>{if((error as {status?:number}).status===409){setDraft(plainCost(value));refresh();}}});
+ const conflict=(save.error as {status?:number}|null)?.status===409;
+ const commit=()=>{setEditing(false);const cost=draft.replace(',','.').trim();if(!cost||Number(cost)===Number(value)||Number(cost)<=0)return;save.mutate(cost);};
+ return <span className="fat-cost"><input aria-label="Себестоимость за штуку" inputMode="decimal" placeholder="указать" value={draft} disabled={save.isPending} onFocus={()=>setEditing(true)} onChange={e=>setDraft(e.target.value)} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter')(e.target as HTMLInputElement).blur();}}/>{save.error&&<small className="fat-negative" role="alert">{conflict?'Себестоимость уже изменили — показано новое значение':save.error.message}</small>}{save.isSuccess&&!save.isPending&&<small className="fat-saved">сохранено</small>}</span>;}
