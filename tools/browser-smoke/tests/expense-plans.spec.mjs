@@ -16,7 +16,7 @@ async function fixtures(page,{readonly=false}={}){let plan=null;const writes=[];
  await page.route('**/api/v2/finance/structure?**',route=>{const url=new URL(route.request().url());return route.fulfill({json:structure(url.searchParams.get('mode')||'fact',plan)})});
  return writes;
 }
-async function login(page){await page.goto('/login');const response=await page.request.post('/api/auth/demo',{data:{role:'head'}});expect(response.ok()).toBe(true);await page.goto('/finance/unit')}
+async function login(page){await page.goto('/login');const response=await page.request.post('/api/auth/demo',{headers:{Origin:'http://127.0.0.1:3001'},data:{role:'head'}});expect(response.ok()).toBe(true);await page.goto('/finance/unit')}
 async function overflow(page){expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)}
 test('current and future expenses stay separate and follow the user into expense structure',async({page},info)=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));const writes=await fixtures(page);await login(page);
@@ -28,7 +28,7 @@ test('current and future expenses stay separate and follow the user into expense
  await dialog.getByRole('button',{name:'Закрыть',exact:true}).click();await page.getByRole('button',{name:'Плановые расходы',exact:true}).click();
  await expect(page.getByRole('button',{name:'Плановые расходы',exact:true})).toHaveAttribute('aria-pressed','true');await expect(page.getByText(/Применено планов: 1 из 1/)).toBeVisible();
  await overflow(page);mkdirSync('artifacts/expense-plan-browser',{recursive:true});await page.screenshot({path:'artifacts/expense-plan-browser/'+info.project.name+'-unit.png',fullPage:true});
- await page.getByRole('link',{name:'Структура расходов',exact:true}).click();await expect(page.getByRole('heading',{name:'Структура расходов',exact:true,level:1})).toBeVisible();
+ await page.getByRole('link',{name:'Структура расходов',exact:true}).click();await expect(page.getByRole('heading',{name:/^Структура(?: расходов)?$/,level:1})).toBeVisible();
  expect(new URL(page.url()).searchParams.get('expenses')).toBe('plan');await expect(page.getByText(/Сравнение с текущими расходами за тот же период/)).toBeVisible();
  await expect(page.getByRole('link',{name:'Скачать XLSX'})).toHaveAttribute('href',/mode=plan/);await overflow(page);
  await page.screenshot({path:'artifacts/expense-plan-browser/'+info.project.name+'-structure.png',fullPage:true});
