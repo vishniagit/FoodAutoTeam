@@ -7,8 +7,9 @@ from .sku_matrix import DOCREL, REL, SML
 
 
 def workbook(report):
+    planned = report.get('scenario', {}).get('mode') == 'plan'
     fields = [('label','Статья'),('group','Группа'),('amount','₽'),('share','% выручки'),('per_unit','₽ на шт.'),
-              ('previous_share','Предыдущий период, %'),('source','Источник'),('quality','Полнота')]
+              ('previous_share','Текущие условия, %' if planned else 'Предыдущий период, %'),('source','Источник'),('quality','Полнота')]
     rows = [{**r, 'quality':'полные данные' if r['complete'] else 'оценка / нет данных'} for r in report['rows']]
     rows.append({'label':'Осталось', 'amount':report['total']['profit_net'] or report['total']['profit_net_known'],
                  'quality':'неполный итог' if report['total']['profit_net'] is None else 'полный итог'})
@@ -18,7 +19,8 @@ def workbook(report):
                for m in months for field in ('amount','share')}} for key,label in keys.items()]
     matrix_fields = [('label','Статья')]+[(m['since']+'_'+field,m['since'][:7]+(' (неполный)' if m['partial'] else '')+suffix)
         for m in months for field,suffix in [('amount',', ₽'),('share',', %')]]
-    basis = [{'key':'Период','value':report['since']+' — '+report['until']},
+    basis = [{'key':'Режим','value':'Плановые расходы — расчётный сценарий' if planned else 'Текущие условия — отчёты площадок'},
+             {'key':'Период','value':report['since']+' — '+report['until']},
              {'key':'Реклама','value':report['total']['ads_source']},
              *[{'key':q['key'],'value':q['title']} for q in report['quality']]]
     sheets = [('Структура',fields,rows),('Месяцы',matrix_fields,matrix),('Основание',[('key','Параметр'),('value','Значение')],basis)]

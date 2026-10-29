@@ -4538,8 +4538,181 @@
               ],
               "title": "Months"
             }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "fact",
+                "plan"
+              ],
+              "type": "string",
+              "default": "fact",
+              "title": "Mode"
+            }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/finance/unit-economics": {
+      "get": {
+        "tags": [
+          "workspace-v2"
+        ],
+        "summary": "Finance Unit Economics",
+        "operationId": "finance_unit_economics_v2_finance_unit_economics_get",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "fact",
+                "plan"
+              ],
+              "type": "string",
+              "default": "fact",
+              "title": "Mode"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/finance/unit-economics/{sku_id}/{provider}/plan": {
+      "put": {
+        "tags": [
+          "workspace-v2"
+        ],
+        "summary": "Finance Expense Plan",
+        "operationId": "finance_expense_plan_v2_finance_unit_economics__sku_id___provider__plan_put",
+        "parameters": [
+          {
+            "name": "sku_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sku Id"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__services__expense_scenarios__PlanInput"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4614,6 +4787,20 @@
               "minimum": 1,
               "default": 6,
               "title": "Months"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "fact",
+                "plan"
+              ],
+              "type": "string",
+              "default": "fact",
+              "title": "Mode"
             }
           }
         ],
@@ -12829,7 +13016,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PlanInput"
+                "$ref": "#/components/schemas/apps__api__services__shipment_plans__PlanInput"
               }
             }
           }
@@ -47420,6 +47607,115 @@
         ],
         "title": "OrderLine"
       },
+      "Overrides": {
+        "properties": {
+          "commission_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,11}0*$)\\d{0,4}\\.\\d{0,6}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commission Pct"
+          },
+          "acquiring_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,11}0*$)\\d{0,4}\\.\\d{0,6}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquiring Pct"
+          },
+          "ads_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,11}0*$)\\d{0,4}\\.\\d{0,6}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ads Pct"
+          },
+          "logistics_per_unit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logistics Per Unit"
+          },
+          "storage_per_unit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storage Per Unit"
+          },
+          "other_per_unit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Per Unit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Overrides"
+      },
       "ParameterInput": {
         "properties": {
           "sku_id": {
@@ -47881,105 +48177,6 @@
           "idempotency_key"
         ],
         "title": "Persist"
-      },
-      "PlanInput": {
-        "properties": {
-          "sku_version": {
-            "type": "integer",
-            "maximum": 2147483647.0,
-            "minimum": 1.0,
-            "title": "Sku Version"
-          },
-          "source_ref": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 3,
-            "title": "Source Ref"
-          },
-          "source_note": {
-            "type": "string",
-            "maxLength": 2000,
-            "minLength": 3,
-            "title": "Source Note"
-          },
-          "idempotency_key": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Idempotency Key"
-          },
-          "sku_id": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Sku Id"
-          },
-          "channel": {
-            "type": "string",
-            "enum": [
-              "WB",
-              "Ozon"
-            ],
-            "title": "Channel"
-          },
-          "account_label": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Account Label"
-          },
-          "origin_label": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Origin Label"
-          },
-          "destination_label": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Destination Label"
-          },
-          "declared_slot": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Declared Slot"
-          },
-          "planned_on": {
-            "type": "string",
-            "format": "date",
-            "title": "Planned On"
-          },
-          "planned_units": {
-            "type": "integer",
-            "maximum": 10000000.0,
-            "minimum": 1.0,
-            "title": "Planned Units"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "sku_version",
-          "source_ref",
-          "source_note",
-          "idempotency_key",
-          "sku_id",
-          "channel",
-          "account_label",
-          "origin_label",
-          "destination_label",
-          "planned_on",
-          "planned_units"
-        ],
-        "title": "PlanInput"
       },
       "PnlArticleCreate": {
         "properties": {
@@ -58776,6 +58973,50 @@
         ],
         "title": "PolicyInput"
       },
+      "apps__api__services__expense_scenarios__PlanInput": {
+        "properties": {
+          "expected_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Id"
+          },
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          },
+          "effective_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective On"
+          },
+          "source_ref": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Source Ref"
+          },
+          "overrides": {
+            "$ref": "#/components/schemas/Overrides"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_key",
+          "effective_on",
+          "source_ref",
+          "overrides"
+        ],
+        "title": "PlanInput"
+      },
       "apps__api__services__personal_delivery__Configure": {
         "properties": {
           "version": {
@@ -59196,6 +59437,105 @@
           "days"
         ],
         "title": "StepInput"
+      },
+      "apps__api__services__shipment_plans__PlanInput": {
+        "properties": {
+          "sku_version": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Sku Version"
+          },
+          "source_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Source Ref"
+          },
+          "source_note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Source Note"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Idempotency Key"
+          },
+          "sku_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Sku Id"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "WB",
+              "Ozon"
+            ],
+            "title": "Channel"
+          },
+          "account_label": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Account Label"
+          },
+          "origin_label": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Origin Label"
+          },
+          "destination_label": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Destination Label"
+          },
+          "declared_slot": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declared Slot"
+          },
+          "planned_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Planned On"
+          },
+          "planned_units": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 1.0,
+            "title": "Planned Units"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku_version",
+          "source_ref",
+          "source_note",
+          "idempotency_key",
+          "sku_id",
+          "channel",
+          "account_label",
+          "origin_label",
+          "destination_label",
+          "planned_on",
+          "planned_units"
+        ],
+        "title": "PlanInput"
       },
       "apps__api__services__sku_attributes__Input": {
         "properties": {

@@ -1,2 +1,2 @@
-import {Prices} from '../../../../features/sales/Prices';
-export default function Page(){return <Prices mode="unit"/>;}
+import {UnitEconomics} from '../../../../features/finance/UnitEconomics';
+export default function Page(){return <UnitEconomics/>;}

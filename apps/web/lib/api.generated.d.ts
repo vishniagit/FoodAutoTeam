@@ -1838,6 +1838,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v2/finance/unit-economics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Finance Unit Economics */
+        get: operations["finance_unit_economics_v2_finance_unit_economics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/finance/unit-economics/{sku_id}/{provider}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Finance Expense Plan */
+        put: operations["finance_expense_plan_v2_finance_unit_economics__sku_id___provider__plan_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/finance/structure.xlsx": {
         parameters: {
             query?: never;
@@ -15743,6 +15777,21 @@ export interface components {
              */
             expected_on: string;
         };
+        /** Overrides */
+        Overrides: {
+            /** Commission Pct */
+            commission_pct?: number | string | null;
+            /** Acquiring Pct */
+            acquiring_pct?: number | string | null;
+            /** Ads Pct */
+            ads_pct?: number | string | null;
+            /** Logistics Per Unit */
+            logistics_per_unit?: number | string | null;
+            /** Storage Per Unit */
+            storage_per_unit?: number | string | null;
+            /** Other Per Unit */
+            other_per_unit?: number | string | null;
+        };
         /** ParameterInput */
         ParameterInput: {
             /** Sku Id */
@@ -15881,42 +15930,6 @@ export interface components {
             preview_hash: string;
             /** Idempotency Key */
             idempotency_key: string;
-        };
-        /** PlanInput */
-        PlanInput: {
-            /** Sku Version */
-            sku_version: number;
-            /** Source Ref */
-            source_ref: string;
-            /** Source Note */
-            source_note: string;
-            /**
-             * Idempotency Key
-             * Format: uuid
-             */
-            idempotency_key: string;
-            /** Sku Id */
-            sku_id: string;
-            /**
-             * Channel
-             * @enum {string}
-             */
-            channel: "WB" | "Ozon";
-            /** Account Label */
-            account_label: string;
-            /** Origin Label */
-            origin_label: string;
-            /** Destination Label */
-            destination_label: string;
-            /** Declared Slot */
-            declared_slot?: string | null;
-            /**
-             * Planned On
-             * Format: date
-             */
-            planned_on: string;
-            /** Planned Units */
-            planned_units: number;
         };
         /** PnlArticleCreate */
         PnlArticleCreate: {
@@ -19787,6 +19800,24 @@ export interface components {
             /** Run Reserve */
             run_reserve: number | string;
         };
+        /** PlanInput */
+        apps__api__services__expense_scenarios__PlanInput: {
+            /** Expected Id */
+            expected_id?: string | null;
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+            /**
+             * Effective On
+             * Format: date
+             */
+            effective_on: string;
+            /** Source Ref */
+            source_ref: string;
+            overrides: components["schemas"]["Overrides"];
+        };
         /** Configure */
         apps__api__services__personal_delivery__Configure: {
             /** Version */
@@ -19919,6 +19950,42 @@ export interface components {
              * @default
              */
             doc: string;
+        };
+        /** PlanInput */
+        apps__api__services__shipment_plans__PlanInput: {
+            /** Sku Version */
+            sku_version: number;
+            /** Source Ref */
+            source_ref: string;
+            /** Source Note */
+            source_note: string;
+            /**
+             * Idempotency Key
+             * Format: uuid
+             */
+            idempotency_key: string;
+            /** Sku Id */
+            sku_id: string;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "WB" | "Ozon";
+            /** Account Label */
+            account_label: string;
+            /** Origin Label */
+            origin_label: string;
+            /** Destination Label */
+            destination_label: string;
+            /** Declared Slot */
+            declared_slot?: string | null;
+            /**
+             * Planned On
+             * Format: date
+             */
+            planned_on: string;
+            /** Planned Units */
+            planned_units: number;
         };
         /** Input */
         apps__api__services__sku_attributes__Input: {
@@ -23018,6 +23085,7 @@ export interface operations {
                 since?: string | null;
                 until?: string | null;
                 months?: number | null;
+                mode?: "fact" | "plan";
             };
             header?: never;
             path?: never;
@@ -23045,12 +23113,83 @@ export interface operations {
             };
         };
     };
+    finance_unit_economics_v2_finance_unit_economics_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+                mode?: "fact" | "plan";
+                provider?: "all" | "wb" | "ozon" | "ym";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finance_expense_plan_v2_finance_unit_economics__sku_id___provider__plan_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sku_id: string;
+                provider: "wb" | "ozon" | "ym";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__services__expense_scenarios__PlanInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     finance_structure_xlsx_v2_finance_structure_xlsx_get: {
         parameters: {
             query?: {
                 since?: string | null;
                 until?: string | null;
                 months?: number;
+                mode?: "fact" | "plan";
             };
             header?: never;
             path?: never;
@@ -27684,7 +27823,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlanInput"];
+                "application/json": components["schemas"]["apps__api__services__shipment_plans__PlanInput"];
             };
         };
         responses: {

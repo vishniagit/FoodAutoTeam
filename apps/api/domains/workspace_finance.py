@@ -70,12 +70,50 @@ def finance_structure(
     since: date | None = None, until: date | None = None,
     months: int | None = Query(None, ge=1, le=12),
     user=Depends(require('finance.read')), db=Depends(db_session),
+    mode: Literal['fact', 'plan'] = 'fact',
 ):
-    from ..services import expense_structure
-    start, end = read.period(since, until)
+    from ..services import expense_structure, expense_scenarios
+    start, end = expense_scenarios.period(db, user['tenant_id'], since, until)
     if start.year < 2:
         raise HTTPException(422, 'Для сравнения нужен доступный предыдущий период')
-    return expense_structure.report(db, user, start, end, months)
+    result = expense_structure.report(db, user, start, end, months if mode == 'fact' else None)
+    if mode == 'plan':
+        scenario = expense_scenarios.listing(db, user, start, end, mode='plan')
+        return expense_scenarios.apply_structure(result, scenario)
+    result['scenario'] = {'mode': 'fact'}
+    return result
+
+
+@router.get('/finance/unit-economics')
+def finance_unit_economics(
+    response: Response, since: date | None = None, until: date | None = None,
+    mode: Literal['fact', 'plan'] = 'fact', provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all',
+    user=Depends(require('finance.read')), db=Depends(db_session),
+):
+    from ..services import expense_scenarios
+    start, end = expense_scenarios.period(db, user['tenant_id'], since, until)
+    response.headers['Cache-Control'] = 'no-store'
+    return expense_scenarios.listing(db, user, start, end, mode=mode, provider=provider)
+
+
+from ..services.expense_scenarios import PlanInput as ExpensePlanInput
+
+
+@router.put('/finance/unit-economics/{sku_id}/{provider}/plan')
+def finance_expense_plan(
+    sku_id: str, provider: Literal['wb', 'ozon', 'ym'], body: ExpensePlanInput, response: Response,
+    user=Depends(require('finance.write')), db=Depends(db_session),
+):
+    from sqlalchemy.exc import IntegrityError
+    from ..services import expense_scenarios
+    result = expense_scenarios.save(db, user, sku_id, provider, body)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, 'План изменился. Обновите данные перед повторным сохранением') from None
+    response.headers['Cache-Control'] = 'no-store'
+    return result
 
 
 @router.get('/finance/structure.xlsx', response_class=Response, responses={200:{'content':{
@@ -84,12 +122,14 @@ def finance_structure_xlsx(
     since: date | None = None, until: date | None = None,
     months: int = Query(6, ge=1, le=12),
     user=Depends(require('finance.read')), db=Depends(db_session),
+    mode: Literal['fact', 'plan'] = 'fact',
 ):
     from ..services.expense_structure_export import workbook
     from ..services.catalog_export import MIME
-    report = finance_structure(since, until, months, user, db)
+    report = finance_structure(since, until, months, user, db, mode)
+    filename = 'expense-structure-plan.xlsx' if mode == 'plan' else 'expense-structure.xlsx'
     return Response(workbook(report), media_type=MIME,
-                    headers={'Content-Disposition':'attachment; filename="expense-structure.xlsx"','Cache-Control':'no-store'})
+                    headers={'Content-Disposition':f'attachment; filename="{filename}"','Cache-Control':'no-store'})
 
 
 class CostEdit(BaseModel):

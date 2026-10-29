@@ -17,6 +17,7 @@ import {FinancialChart} from './FinancialChart';
 import s from './FinanceModules.module.css';
 import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
 import {responseHelpContext} from '../../lib/contextHelp';
+import {ExpenseStructure} from './ExpenseStructure';
 type ExpenseData={since:string;until:string;total:string;articles:{key:string;label:string;amount:string;unknown?:boolean}[];summary?:{debits:string;credits:string;net_expense:string;operations:number;unmatched:number};unmatched:number;imports:{id:string;source:string;channel:string;account:string;revision:number;rows:number;unmatched:number;updated_at:string}[];policies:unknown[]};
 const money=(value:string|number)=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(value));
 const date=(value:string)=>new Date(value.length===10?value+'T12:00:00':value).toLocaleDateString('ru-RU');
@@ -24,15 +25,15 @@ export function Expenses(){
  const user=useSession(),period=usePeriod();
  const cashTabs=['journal','matrix','cashflow','review','imports','payouts'];
  const [tab,setTab]=useState('journal'),[search,setSearch]=useState(''),[open,setOpen]=useState(false);
- const q=useQuery({queryKey:['expenses',period],queryFn:()=>api<ExpenseData>('/v2/finance/expenses?'+period.replace(/^&/,'')),enabled:!cashTabs.includes(tab)});
+ const q=useQuery({queryKey:['expenses',period],queryFn:()=>api<ExpenseData>('/v2/finance/expenses?'+period.replace(/^&/,'')),enabled:!cashTabs.includes(tab)&&tab!=='scenario'});
  const write=user.permissions.includes('finance.write'),data=q.data;
- useEffect(()=>{const params=new URLSearchParams(window.location.search);const requested=params.get('tab');if(requested&&['journal','matrix','cashflow','review','imports','payouts'].includes(requested))queueMicrotask(()=>setTab(requested));if(params.get('quick')==='1'){queueMicrotask(()=>{setTab('journal');setOpen(true)});params.delete('quick');window.history.replaceState(window.history.state,'',window.location.pathname+(params.size?'?'+params:''))}},[]);
- const changeTab=(value:string)=>{setTab(value);setSearch('')};
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);const requested=params.get('tab');if(requested&&['journal','matrix','cashflow','review','imports','payouts','scenario'].includes(requested))queueMicrotask(()=>setTab(requested));if(params.get('quick')==='1'){queueMicrotask(()=>{setTab('journal');setOpen(true)});params.delete('quick');window.history.replaceState(window.history.state,'',window.location.pathname+(params.size?'?'+params:''))}},[]);
+ const changeTab=(value:string)=>{setTab(value);setSearch('');const params=new URLSearchParams(window.location.search);if(value==='scenario')params.set('tab','scenario');else if(params.get('tab')==='scenario')params.set('tab',value);window.history.replaceState(window.history.state,'',window.location.pathname+(params.size?'?'+params:''))};
  const reports=(data?.imports??[]).filter(r=>textMatches(search,r.source,r.channel,r.account));
  return <><EntityHeader title="Расходы" description="Общие расходы бизнеса и удержания площадок" action={<div className="fat-row"><PeriodPicker/><FinanceMonthPicker/>{write&&<Button onClick={()=>{setTab('journal');setOpen(true)}}><Plus size={16} aria-hidden="true"/> Добавить расход</Button>}</div>}/>
  <div className={s.workspace}>
-  <div className={s.toolbar}><div className={s.tabs} role="group" aria-label="Разделы расходов">{[['journal','Журнал'],['matrix','По статьям'],['cashflow','Движение денег'],['review','На проверке'],['imports','Выписка'],['payouts','Сверка'],['overview','Удержания площадок'],['sources','Источники'],['rules','Правила разнесения']].map(([key,label])=><button key={key} type="button" aria-pressed={tab===key} onClick={()=>changeTab(key)}>{label}</button>)}</div>{data&&<span className={s.muted}>{date(data.since)} — {date(data.until)}</span>}</div>
-  {cashTabs.includes(tab)?<CashWorkspace mode={tab as CashMode} createOpen={open} onCreateClose={()=>setOpen(false)}/>:q.isPending?<Skeleton/>:q.error?<ErrorState error={q.error} retry={()=>{void q.refetch()}}/>:data&&<>
+  <div className={s.toolbar}><div className={s.tabs} role="group" aria-label="Разделы расходов">{[['journal','Журнал'],['matrix','По статьям'],['cashflow','Движение денег'],['review','На проверке'],['imports','Выписка'],['payouts','Сверка'],['scenario','Текущие / плановые'],['overview','Удержания площадок'],['sources','Источники'],['rules','Правила разнесения']].map(([key,label])=><button key={key} type="button" aria-pressed={tab===key} onClick={()=>changeTab(key)}>{label}</button>)}</div>{data&&<span className={s.muted}>{date(data.since)} — {date(data.until)}</span>}</div>
+  {tab==='scenario'?<ExpenseStructure embedded/>:cashTabs.includes(tab)?<CashWorkspace mode={tab as CashMode} createOpen={open} onCreateClose={()=>setOpen(false)}/>:q.isPending?<Skeleton/>:q.error?<ErrorState error={q.error} retry={()=>{void q.refetch()}}/>:data&&<>
    {tab==='overview'&&<>
     <MetricTiles items={[
      {label:'Списания',help:{id:'finance-expenses.e087cc81'} as const,value:money(data.summary?.debits??data.articles.reduce((sum,a)=>sum+Math.max(0,-Number(a.amount)),0)),icon:ArrowUpRight,tone:'blue',note:'Все отрицательные операции без выручки'},
