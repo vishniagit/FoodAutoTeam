@@ -129,7 +129,7 @@ export function MarketplaceSalesReport({user,initialPeriod,onPeriod}:{user:User;
         <div className={styles.sourceNote}><span className={styles.realBadge}><i/>Реальные данные {names[item]}</span><span>{report?'Сохранённый отчёт · '+periodText(report.since,report.until):'Данные за период ещё не загружены'}</span></div><div className={styles.sheetHeading}>
           <div className={styles.sheetTitle}><Brand provider={item} small/><div><h2>{names[item]}</h2><p>{item==='wb'?'По дате продажи и возврата':item==='ym'?'По отчёту реализации':'По дате товарного начисления'} · До комиссий и удержаний</p></div></div>
           <div className={styles.actions}>
-            {canSync&&<button type="button" className={`fat-button fat-button-secondary ${styles.outlineButton}`} disabled={running||loading||!valid||!source?.configured||cooldown} onClick={()=>void sync(item)}><RefreshCw size={15}/>Обновить {names[item]}</button>}
+            {canSync&&<Button type="button" variant="secondary" className={styles.outlineButton} disabled={running||loading||!valid||!source?.configured||cooldown} onClick={()=>void sync(item)}><RefreshCw size={15}/>Обновить {names[item]}</Button>}
             {report&&<a className={`fat-button fat-button-primary ${styles.solidButton}`} href={'/api/marketplace-reports/csv?'+new URLSearchParams({since,until,provider:item})}><Download size={16}/>Скачать CSV</a>}
           </div>
         </div>
@@ -152,7 +152,7 @@ function PeriodForm({since,until,today,disabled,onApply}:{since:string;until:str
     <fieldset className={styles.dateFields}><legend>Начало и конец периода</legend>
       <label>Дата начала<input type="date" aria-label="Начало периода продаж" value={start} max={today} disabled={disabled} onChange={event=>setStart(event.target.value)} required/></label>
       <label>Дата окончания<input type="date" aria-label="Конец периода продаж" value={end} min={start} max={today} disabled={disabled} onChange={event=>setEnd(event.target.value)} required/></label>
-      <button type="submit" className={`fat-button fat-button-primary ${styles.solidButton}`} disabled={disabled||!valid}>Показать отчёт<ArrowRight size={16}/></button>
+      <Button type="submit" variant="primary" className={styles.solidButton} disabled={disabled||!valid}>Показать отчёт<ArrowRight size={16}/></Button>
       <span className={styles.periodHint}>Период до 31 дня.<br/>Выбор периода не запускает новую загрузку.</span>
     </fieldset>
     {!valid&&<p className={styles.validation} role="alert">Выберите период от 1 до 31 дня, без будущих дат.</p>}

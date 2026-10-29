@@ -5,7 +5,7 @@ import {ArrowUpRight, BarChart3, Package, Plus, RefreshCw, Search, ShieldAlert, 
 import type {User} from '../lib/types';
 import {formatDashboardMoney} from './roleDashboardCharts';
 import styles from './CommerceDashboard.module.css';
-import {Select} from '../ui';
+import {Select,Button} from '../ui';
 import {ContextHelp,HelpHeading,HelpAction} from '../ui/ContextHelp';
 
 type Row=Record<string,unknown>;
@@ -17,7 +17,7 @@ export function SalesOverview({rows,user,loading,busy,onAdd,onPrice,onRefresh}:{
  const matching=rows.filter(row=>[row.name,row.code].join(' ').toLocaleLowerCase('ru-RU').includes(query.trim().toLocaleLowerCase('ru-RU'))&&(filter==='all'||filter==='stock'&&!!row.stock_risk||filter==='ads'&&!!row.drr_exceeded_3_days||filter==='missing'&&numeric(row.cover_days)===null));
  const risky=rows.filter(row=>!!row.stock_risk).length,ads=rows.filter(row=>!!row.drr_exceeded_3_days).length,missing=rows.filter(row=>numeric(row.cover_days)===null).length;
  return <div className={styles.workspace}>
-  <header className={styles.hero}><div><span className={styles.eyebrow}><BarChart3 size={16}/> ПРОДАЖИ И ЗАПАС</span><HelpHeading as="h2" help={{id:'sales-overview.b81372a5'}}>Контроль продаж</HelpHeading><p>Цены, рекламные расходы и товары, которым нужно внимание.</p></div><div className={styles.actions}>{user.permissions.includes('sales.write')&&<><button className={`fat-button fat-button-secondary ${styles.secondary}`} disabled={busy} onClick={onPrice}>Проверить изменение цены</button><button className={`fat-button fat-button-primary ${styles.primary}`} disabled={busy} onClick={onAdd}><Plus size={16}/>Добавить дневные данные</button></>}<button className={`fat-icon-button ${styles.iconButton}`} disabled={busy} aria-label="Обновить показатели продаж" onClick={onRefresh}><RefreshCw size={17}/></button></div></header>
+  <header className={styles.hero}><div><span className={styles.eyebrow}><BarChart3 size={16}/> ПРОДАЖИ И ЗАПАС</span><HelpHeading as="h2" help={{id:'sales-overview.b81372a5'}}>Контроль продаж</HelpHeading><p>Цены, рекламные расходы и товары, которым нужно внимание.</p></div><div className={styles.actions}>{user.permissions.includes('sales.write')&&<><Button variant="secondary" className={styles.secondary} disabled={busy} onClick={onPrice}>Проверить изменение цены</Button><Button variant="primary" className={styles.primary} disabled={busy} onClick={onAdd}><Plus size={16}/>Добавить дневные данные</Button></>}<button className={`fat-icon-button ${styles.iconButton}`} disabled={busy} aria-label="Обновить показатели продаж" onClick={onRefresh}><RefreshCw size={17}/></button></div></header>
   {user.permissions.includes('marketplace_reports.read')&&<a className={"fat-link "+(styles.reportLink)} href="/reports/marketplaces"><span className={styles.reportBrands}><b>WB</b><b>O</b></span><span><strong>Отчёт по продажам WB и Ozon</strong><small>Выручка, возвраты, графики по дням и выгрузка CSV</small></span><ArrowUpRight size={22}/></a>}
   {loading?<div className={styles.loading} role="status">Загружаем показатели продаж…</div>:<>
    <div className={styles.metrics}>
