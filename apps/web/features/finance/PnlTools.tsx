@@ -1,9 +1,11 @@
 'use client';
 import {useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
+import type {ColumnDef} from '@tanstack/react-table';
 import {api} from '../../lib/api';
 import {helpMoney} from '../../lib/contextHelp';
 import {Button,DateInput,ErrorState,Select} from '../../ui';
+import {DataTable} from '../../ui/DataTable';
 import {GuardedDialog} from '../../ui/FormGuard';
 import {cents,exactInput,pnlDraft,pnlPayload} from './pnlEditor';
 import type {PnlEditor,PnlInput} from './pnlEditor';
@@ -37,6 +39,12 @@ export function PnlCopyPrevious({data,editor}:{data:PnlReport;editor:PnlEditor})
 }
 
 type Parsed={line:number;text:string;label?:string;target?:{code:string}|{article:PnlArticle};amount?:string;note:string;error?:string};
+const previewColumns=(source:string):ColumnDef<Parsed>[]=>[
+ {id:'line',header:'Строка',cell:({row:{original:row}})=>row.line},
+ {id:'label',header:'Статья',cell:({row:{original:row}})=><>{row.label??row.text}{row.error&&<small className={styles.fieldError}>{row.error}</small>}</>},
+ {id:'amount',header:'Сумма',meta:{className:styles.number},cell:({row:{original:row}})=>row.error?'—':helpMoney(row.amount!)},
+ {id:'note',header:'Основание',cell:({row:{original:row}})=>row.note||<small>будет «Импорт: {source}»</small>},
+];
 
 export function parsePnlTable(text:string,data:PnlReport,catalog:PnlArticle[],short:Record<string,string>):Parsed[]{
  const names=new Map<string,{code:string}|{article:PnlArticle}>();
@@ -75,7 +83,7 @@ export function PnlImport({data,editor,short}:{data:PnlReport;editor:PnlEditor;s
   <label>Строки таблицы<textarea rows={8} value={text} onChange={event=>{setSource('вставка из таблицы');setText(event.target.value)}} placeholder={'Амортизация\t12 500,00\tРасчёт бухгалтера за месяц\nНачисленные налоги\t48 000\tДекларация УСН'}/></label>
   <label>Или файл CSV<input type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" onChange={event=>void file(event.target.files?.[0])}/></label>
   {error!=null&&<ErrorState error={error as Error}/>}
-  {rows.length>0&&<div className={styles.tableViewport} role="region" aria-label="Предпросмотр вставки" tabIndex={0}><table className="fat-table"><thead><tr><th scope="col">Строка</th><th scope="col">Статья</th><th scope="col">Сумма</th><th scope="col">Основание</th></tr></thead><tbody>{rows.map(row=><tr key={row.line}><td>{row.line}</td><td>{row.label??row.text}{row.error&&<small className={styles.fieldError}>{row.error}</small>}</td><td className={styles.number}>{row.error?'—':helpMoney(row.amount!)}</td><td>{row.note||<small>будет «Импорт: {source}»</small>}</td></tr>)}</tbody></table></div>}
+  {rows.length>0&&<DataTable data={rows} columns={previewColumns(source)} label="Предпросмотр вставки" sortable={false} stickyHeader={false} frameClassName={styles.tableViewport} rowId={row=>String(row.line)}/>}
   <div className={styles.rowActions}><Button type="button" disabled={!valid.length} onClick={apply}>Перенести в форму: {valid.length}</Button>{rows.length>valid.length&&<small>Строки с ошибками пропускаются: {rows.length-valid.length}</small>}</div>
  </div></GuardedDialog></>;
 }

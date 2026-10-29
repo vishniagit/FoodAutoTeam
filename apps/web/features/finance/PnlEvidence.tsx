@@ -1,7 +1,9 @@
 'use client';
 import {useState,type ReactNode} from 'react';
 import Link from 'next/link';
+import type {ColumnDef} from '@tanstack/react-table';
 import {Badge,Dialog} from '../../ui';
+import {DataTable} from '../../ui/DataTable';
 import {helpMoney} from '../../lib/contextHelp';
 import type {PnlReport,PnlRow,PnlTotal,PnlIssue} from './pnl';
 import styles from './Pnl.module.css';
@@ -35,11 +37,22 @@ function RowEvidence({data,row}:{data:PnlReport;row:PnlRow}){
  {row.breakdown&&<section><h3>В том числе — уже учтено</h3><ul>{row.breakdown.codes.map(code=>{const detail=data.rows.find(row=>row.code===code);return detail?<li key={code}>{detail.label}: {detail.amount===null?'нет данных':helpMoney(detail.amount)}</li>:null})}</ul><p>Расшифровано: {helpMoney(row.breakdown.known_amount)}. Нераспределённый остаток: {row.breakdown.remainder===null?'неизвестен':helpMoney(row.breakdown.remainder)}.</p>{row.breakdown.warning&&<p className={styles.notice}>{row.breakdown.warning}</p>}<p>Расшифровка не меняет прибыль. Непроверенные строки препятствуют закрытию месяца.</p></section>}
  <section><h3>{row.custom?'Основание учёта':'Автоматический источник'}</h3><p>{row.auto.source}</p><p>{row.auto.calculation}</p>{!row.custom&&<p>Сумма источника: <strong>{row.auto.amount===null?'Нет данных':helpMoney(row.auto.amount)}</strong> · {row.auto.complete?'данные подтверждены':'источник неполный'}</p>}<Link className="fat-link" href={pnlHref(row.auto.href,data,row.code)}>Открыть исходные данные за период</Link></section>
  <PnlIssues issues={[...new Map([...(row.issues??[]),...(row.auto.issues??[])].map(issue=>[issue.code,issue])).values()]} data={data} code={row.code}/>
- {!!row.auto.details?.length&&<section><h3>Состав суммы из системы</h3><div className="fat-table-wrap"><table className="fat-table"><thead><tr><th>Источник / статья</th><th>Сумма</th></tr></thead><tbody>{row.auto.details.map((part,i)=><tr key={i} data-state={part.amount===null?'missing':undefined}><th>{part.href?<Link className="fat-link" href={pnlHref(part.href,data)}>{part.label}</Link>:part.label}{part.note&&<small className="fat-row-note">{part.note}</small>}</th><td>{part.amount===null?'Нет данных':helpMoney(part.amount)}</td></tr>)}</tbody></table></div></section>}{row.auto.details_note&&<p className="fat-muted">{row.auto.details_note}</p>}
+ {!!row.auto.details?.length&&<section><h3>Состав суммы из системы</h3><DataTable data={row.auto.details} columns={detailColumns(data)} label="Состав суммы из системы" sortable={false} stickyHeader={false} rowHeader="label" rowProps={part=>({'data-state':part.amount===null?'missing':undefined})}/></section>}{row.auto.details_note&&<p className="fat-muted">{row.auto.details_note}</p>}
  </>;
 }
+type DetailPart=NonNullable<PnlRow['auto']['details']>[number];
+const detailColumns=(data:PnlReport):ColumnDef<DetailPart>[]=>[
+ {id:'label',header:'Источник / статья',cell:({row:{original:part}})=><>{part.href?<Link className="fat-link" href={pnlHref(part.href,data)}>{part.label}</Link>:part.label}{part.note&&<small className="fat-row-note">{part.note}</small>}</>},
+ {id:'amount',header:'Сумма',cell:({row:{original:part}})=>part.amount===null?'Нет данных':helpMoney(part.amount)},
+];
+const termColumns=(data:PnlReport):ColumnDef<PnlRow>[]=>[
+ {id:'label',header:'Слагаемое',cell:({row:{original:row}})=><>{row.label}<small className="fat-row-note">{row.manual.mode==='replace'?'Ручной итог':row.manual.mode==='add'?'Система + ручное дополнение':'Из системы'}</small></>},
+ {id:'sign',header:'Направление',cell:({row:{original:row}})=>row.sign<0?'−':'+'},
+ {id:'amount',header:'Сумма',cell:({row:{original:row}})=>row.amount===null?'Нет данных':helpMoney(row.amount)},
+ {id:'state',header:'Данные',cell:({row:{original:row}})=><><PnlState row={row}/>{!row.complete&&<Link className="fat-link" href={pnlHref('/finance/pnl/manual',data,row.code)}>Заполнить</Link>}</>},
+];
 export function TotalEvidence({data,total}:{data:PnlReport;total:PnlTotal}){
  const terms=total.row_codes?.map(code=>data.rows.find(row=>row.code===code)).filter((row):row is PnlRow=>!!row)??[];
- return <><p>{total.formula}</p>{terms.length>0&&<div className="fat-table-wrap"><table className="fat-table"><thead><tr><th>Слагаемое</th><th>Направление</th><th>Сумма</th><th>Данные</th></tr></thead><tbody>{terms.map(row=><tr key={row.code} data-state={pnlState(row)}><th>{row.label}<small className="fat-row-note">{row.manual.mode==='replace'?'Ручной итог':row.manual.mode==='add'?'Система + ручное дополнение':'Из системы'}</small></th><td>{row.sign<0?'−':'+'}</td><td>{row.amount===null?'Нет данных':helpMoney(row.amount)}</td><td><PnlState row={row}/>{!row.complete&&<Link className="fat-link" href={pnlHref('/finance/pnl/manual',data,row.code)}>Заполнить</Link>}</td></tr>)}</tbody></table></div>}
+ return <><p>{total.formula}</p>{terms.length>0&&<DataTable data={terms} columns={termColumns(data)} label={'Слагаемые: '+total.label} sortable={false} stickyHeader={false} rowHeader="label" rowId={row=>row.code} rowProps={row=>({'data-state':pnlState(row)})}/>}
  <p><strong>{total.label}: {total.amount===null?'не подтверждено':helpMoney(total.amount)}</strong></p>{!total.complete&&<p className="fat-notice">{total.known_count===0?'Нет сумм для предварительного подсчёта.':<>Арифметика только по заполненным строкам: {helpMoney(total.draft_amount)}.</>} Недостающие строки не считаются нулями. Полный результат появится после их заполнения и проверки.</p>}</>;
 }

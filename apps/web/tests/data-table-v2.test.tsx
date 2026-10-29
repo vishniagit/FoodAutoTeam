@@ -45,6 +45,16 @@ describe('DataTable v2',()=>{
   expect(document.querySelectorAll('tbody tr.fat-row-alert')).toHaveLength(1);
   expect(screen.getByText('Какао').closest('tr')!.className).toBe('fat-row-alert');
  });
+ it('renders a report in fixed order with row headers, row attributes and an open details row',()=>{
+  const marked:ColumnDef<Row>[]=[{id:'name',accessorKey:'name',header:'Товар'},{id:'sum',accessorKey:'sum',header:'Сумма',meta:{className:'money'}}];
+  render(<DataTable data={rows} columns={marked} sortable={false} rowHeader="name" rowProps={r=>({id:'row-'+r.name,'data-sum':String(r.sum)})} rowAfter={(r,span)=>r.sum===300?<tr className="details"><td colSpan={span}>Подробности</td></tr>:null}/>);
+  expect(screen.queryByRole('button',{name:'Сумма'})).toBeNull();
+  expect(screen.getByRole('rowheader',{name:'Чай'}).getAttribute('scope')).toBe('row');
+  const row=screen.getByRole('rowheader',{name:'Кофе; молотый'}).closest('tr')!;
+  expect(row.id).toBe('row-Кофе; молотый');expect(row.dataset.sum).toBe('300');
+  expect(row.nextElementSibling!.className).toBe('details');expect((row.nextElementSibling!.firstChild as HTMLTableCellElement).colSpan).toBe(2);
+  expect(screen.getByRole('columnheader',{name:'Сумма'}).className).toBe('money');expect(screen.getByText('40').className).toBe('money');
+ });
  it('renders every row when the frame has no height',()=>{
   const many=Array.from({length:250},(_,i)=>({name:'SKU '+i,sum:i}));
   render(<DataTable data={many} columns={columns}/>);

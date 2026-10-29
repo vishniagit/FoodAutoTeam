@@ -33,6 +33,19 @@ function mount(view:'report'|'manual'|'plan'|'period',value=data()){
 }
 beforeEach(()=>{vi.mocked(api).mockReset()});
 describe('P&L for reports and manual input',()=>{
+ it('keeps the same amount inputs while typing, so focus stays in the field',async()=>{
+  mount('manual');await screen.findByRole('heading',{name:'Отчёт за месяц'});
+  fireEvent.change(screen.getByRole('combobox',{name:'Статус статей'}),{target:{value:'all'}});
+  const label='Начисленные налоги месяца — ручная сумма, ₽ за месяц',amount=screen.getByLabelText(label);
+  amount.focus();fireEvent.change(amount,{target:{value:'4'}});fireEvent.change(amount,{target:{value:'48'}});
+  expect(screen.getByLabelText(label)).toBe(amount);expect(document.activeElement).toBe(amount);
+ });
+ it('keeps the plan input while typing a plan',async()=>{
+  mount('plan');const plan=await screen.findByLabelText(/Себестоимость проданного товара/);
+  plan.focus();fireEvent.change(plan,{target:{value:'5'}});fireEvent.change(plan,{target:{value:'500'}});
+  expect(screen.getByLabelText(/Себестоимость проданного товара/)).toBe(plan);expect(document.activeElement).toBe(plan);
+  expect((plan as HTMLInputElement).value).toBe('500');
+ });
  it('switches a row to manual entry as soon as a sum is typed and returns it when cleared',async()=>{
   mount('manual');await screen.findByRole('heading',{name:'Отчёт за месяц'});
   fireEvent.change(screen.getByRole('combobox',{name:'Статус статей'}),{target:{value:'all'}});

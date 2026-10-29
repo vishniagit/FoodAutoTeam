@@ -41,6 +41,7 @@
 .fat-shell[data-ui=app-shell] :is(.fat-table,.fat-legacy-module table) :is(th,td){padding:var(--ui-cell-y) var(--ui-cell-x);vertical-align:middle;}
 .fat-shell[data-ui=app-shell] :is(.fat-table,.fat-legacy-module table) tr{height:var(--ui-row-height);}
 .fat-shell[data-ui=app-shell] .fat-table-wrap[data-sticky-header=true]{max-height:70dvh;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;}
+.fat-shell[data-ui=app-shell] .fat-table-wrap[data-full-height=true]{max-height:none;}
 .fat-shell[data-ui=app-shell] .fat-table-wrap[data-sticky-header=true] thead th{position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px var(--ds-border);}
 .fat-shell[data-ui=app-shell] .fat-table [data-sticky-column=true]{position:sticky;left:0;z-index:1;background:var(--ds-surface);min-width:210px;box-shadow:1px 0 var(--ds-border);}
 .fat-shell[data-ui=app-shell] .fat-table thead [data-sticky-column=true]{z-index:3;background:var(--ds-surface-soft);}

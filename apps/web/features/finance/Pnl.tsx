@@ -4,9 +4,11 @@ import Link from 'next/link';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {CalendarDays} from 'lucide-react';
+import type {ColumnDef} from '@tanstack/react-table';
 import {api} from '../../lib/api';
 import {helpMoney} from '../../lib/contextHelp';
 import {Badge,Button,DateInput,EmptyState,EntityHeader,ErrorState,KpiRow,Skeleton} from '../../ui';
+import {DataTable} from '../../ui/DataTable';
 import {SearchInput} from '../../ui/SearchInput';
 import {PnlSettingsForm} from './PnlForm';
 import {PnlReadiness} from './PnlReadiness';
@@ -15,7 +17,7 @@ import {PnlExplain,pnlHref} from './PnlEvidence';
 import {usePnlEditor} from './pnlEditor';
 import {PnlChannels,PnlPeriodView,PnlPlan,monthDelta} from './PnlReports';
 import {shiftMonth} from './PnlTools';
-import {dayName,dayRange,type PnlReport} from './pnl';
+import {dayName,dayRange,type PnlReport,type PnlRow} from './pnl';
 import styles from './Pnl.module.css';
 const articles=(count:number)=>{const tail=count%10,teen=count%100>=11&&count%100<=14;return count+' '+(teen||tail===0||tail>=5?'статей':tail===1?'статья':'статьи')};
 type View='report'|'period'|'auto'|'manual'|'plan'|'readiness';
@@ -74,7 +76,16 @@ function PnlProgress({data,dirty}:{data:PnlReport;dirty:boolean}){
  return <section className={styles.progress} aria-label="Недостающие данные P&L"><details><summary><span>{dirty?'По сохранённому отчёту: ':'Статьи подтверждены: '}<strong>{data.rows.length-missing.length} / {data.rows.length}</strong></span><Badge tone={missing.length?'warning':'success'}>{missing.length?'Требуют внимания: '+missing.length:'Все статьи проверены'}</Badge></summary>{missing.length>0?<><p className={styles.muted}>Нет суммы: {empty}. Неполные или непроверенные: {missing.length-empty}. По сохранённым данным.</p><ul>{missing.map(row=><li key={row.code}><div><strong>{row.label}</strong><p>{row.issues?.[0]?.title??row.auto.issues?.[0]?.title??row.auto.source}</p></div><Link className="fat-link" href={pnlHref('/finance/pnl/manual',data,row.code)}>Заполнить</Link></li>)}</ul></>:<p className={styles.muted}>Итоги подтверждены. Готовность закрытия также зависит от окончания месяца и параметров учёта.</p>}</details></section>;
 }
 const manualCodes=new Set(['other_income','writeoffs','depreciation','taxes','vat_adjustment']);
+const isManual=(row:PnlRow)=>!!row.custom||manualCodes.has(row.code)&&row.auto.amount===null;
+function sourceColumns(data:PnlReport):ColumnDef<PnlRow>[]{
+ return [
+  {id:'label',header:'Статья',cell:({row:{original:row}})=>row.label},
+  {id:'source',header:'Источник',cell:({row:{original:row}})=>{const manual=isManual(row);return <><span>{manual?'Ручной документ':row.auto.source}</span><small><Link className="fat-link" href={pnlHref(row.auto.href,data,row.code)}>{manual?'Открыть статью':'Проверить источник'}</Link></small></>}},
+  {id:'auto',header:'Из системы',meta:{className:styles.number},cell:({row:{original:row}})=><PnlExplain data={data} row={row}>{row.auto.amount===null?'—':helpMoney(row.auto.amount)}</PnlExplain>},
+  {id:'state',header:'Состояние',cell:({row:{original:row}})=>{const manual=isManual(row);return <><Badge tone={manual?row.complete?'success':'neutral':row.auto.complete?'success':row.auto.amount===null?'danger':'warning'}>{manual?row.complete?'Внесено вручную':'Заполнить вручную':row.auto.complete?'Источник полный':row.auto.amount===null?'Нет данных':'Неполные данные'}</Badge>{row.manual.mode!=='auto'&&!manual&&<small>В P&L есть ручная сумма</small>}</>}},
+ ];
+}
 function PnlSources({data}:{data:PnlReport}){
  const [search,setSearch]=useState('');const rows=data.rows.filter(row=>(row.label+' '+row.auto.source).toLocaleLowerCase('ru').includes(search.toLocaleLowerCase('ru')));
- return <><section className={styles.tablePanel}><div className={styles.tableTools}><div><h2>Источники сумм</h2><span className={styles.muted}>{rows.length} из {data.rows.length} статей · чтение сохранённых данных</span></div><SearchInput label="Поиск источника P&L" value={search} onValueChange={setSearch} placeholder="Найти источник"/></div>{!rows.length?<EmptyState title="Источники не найдены" description="Попробуйте другой запрос." action={<Button type="button" variant="secondary" onClick={()=>setSearch('')}>Сбросить поиск</Button>}/>:<div className={styles.tableViewport} role="region" aria-label="Источники P&L" tabIndex={0}><table className={'fat-table '+styles.sourcesTable}><thead><tr><th scope="col">Статья</th><th scope="col">Источник</th><th scope="col">Из системы</th><th scope="col">Состояние</th></tr></thead><tbody>{rows.map(row=>{const manual=!!row.custom||manualCodes.has(row.code)&&row.auto.amount===null;return <tr key={row.code}><th scope="row">{row.label}</th><td><span>{manual?'Ручной документ':row.auto.source}</span><small><Link className="fat-link" href={pnlHref(row.auto.href,data,row.code)}>{manual?'Открыть статью':'Проверить источник'}</Link></small></td><td className={styles.number}><PnlExplain data={data} row={row}>{row.auto.amount===null?'—':helpMoney(row.auto.amount)}</PnlExplain></td><td><Badge tone={manual?row.complete?'success':'neutral':row.auto.complete?'success':row.auto.amount===null?'danger':'warning'}>{manual?row.complete?'Внесено вручную':'Заполнить вручную':row.auto.complete?'Источник полный':row.auto.amount===null?'Нет данных':'Неполные данные'}</Badge>{row.manual.mode!=='auto'&&!manual&&<small>В P&L есть ручная сумма</small>}</td></tr>})}</tbody></table></div>}</section><details className={styles.panel}><summary>Полнота загрузок и основание себестоимости</summary><p>{data.cost_method}. Упаковку, фулфилмент и доставку не следует включать повторно.</p><ul className={styles.checklist}>{data.quality.map(source=><li key={source.key}><span>{source.label}<small>{source.description}</small></span><Badge tone={source.complete?'success':'warning'}>{source.complete?'Подтверждено':'Проверить'}</Badge><Link className="fat-link" href={pnlHref(source.href,data)}>Открыть</Link></li>)}</ul></details>{data.bank_tax_payments!==null&&<p className={styles.notice}>Налоговые платежи в журнале: {helpMoney(data.bank_tax_payments)}. Начисленный налог месяца подтверждается отдельно.</p>}</>;
+ return <><section className={styles.tablePanel}><div className={styles.tableTools}><div><h2>Источники сумм</h2><span className={styles.muted}>{rows.length} из {data.rows.length} статей · чтение сохранённых данных</span></div><SearchInput label="Поиск источника P&L" value={search} onValueChange={setSearch} placeholder="Найти источник"/></div>{!rows.length?<EmptyState title="Источники не найдены" description="Попробуйте другой запрос." action={<Button type="button" variant="secondary" onClick={()=>setSearch('')}>Сбросить поиск</Button>}/>:<DataTable data={rows} columns={sourceColumns(data)} label="Источники P&L" sortable={false} stickyHeader={false} rowHeader="label" className={styles.sourcesTable} frameClassName={styles.tableViewport} rowId={row=>row.code}/>}</section><details className={styles.panel}><summary>Полнота загрузок и основание себестоимости</summary><p>{data.cost_method}. Упаковку, фулфилмент и доставку не следует включать повторно.</p><ul className={styles.checklist}>{data.quality.map(source=><li key={source.key}><span>{source.label}<small>{source.description}</small></span><Badge tone={source.complete?'success':'warning'}>{source.complete?'Подтверждено':'Проверить'}</Badge><Link className="fat-link" href={pnlHref(source.href,data)}>Открыть</Link></li>)}</ul></details>{data.bank_tax_payments!==null&&<p className={styles.notice}>Налоговые платежи в журнале: {helpMoney(data.bank_tax_payments)}. Начисленный налог месяца подтверждается отдельно.</p>}</>;
 }

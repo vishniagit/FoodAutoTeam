@@ -4,11 +4,13 @@ import Link from 'next/link';
 import {useMutation,useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {helpMoney} from '../../lib/contextHelp';
+import type {ColumnDef} from '@tanstack/react-table';
 import {Button,EmptyState,ErrorState,Select,Skeleton} from '../../ui';
+import {DataTable} from '../../ui/DataTable';
 import {useFormGuard} from '../../ui/FormGuard';
 import {cents,exactInput} from './pnlEditor';
 import {fromCents,shiftMonth} from './PnlTools';
-import {monthName,monthRange,periodLayout,short,stageLabel,type PnlPeriod,type PnlPeriodValue,type PnlReport} from './pnl';
+import {monthName,monthRange,periodLayout,short,stageLabel,type PnlChannels as Channels,type PnlPeriod,type PnlPeriodValue,type PnlReport} from './pnl';
 import styles from './Pnl.module.css';
 
 const percent=(value:number)=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1,signDisplay:'exceptZero'}).format(value).replace('-','−')+' %';
@@ -16,15 +18,22 @@ export const periodValue=(value?:PnlPeriodValue|null)=>!value?null:value.amount?
 /** Exact difference of two decimal strings; null when either is unknown. */
 export const minus=(a:string|null|undefined,b:string|null|undefined)=>{const x=a==null?null:cents(a),y=b==null?null:cents(b);return x===null||y===null?null:fromCents(x-y)};
 
+type ChannelItem={kind:'row';row:Channels['rows'][number]}|{kind:'result'};
 /** Marketplace columns for the rows that have a split; company rows stay in "Не распределено". */
 export function PnlChannels({data}:{data:PnlReport}){
  const channels=data.channels;
  if(!channels?.accounts.length||!channels.rows.length)return null;
+ const money=(value:string|null|undefined)=>value==null?'—':helpMoney(value);
+ const columns:ColumnDef<ChannelItem>[]=[
+  {id:'label',header:'Статья',cell:({row:{original:item}})=>item.kind==='result'?'Результат распределённых строк':<>{item.row.sign<0?'− ':''}{item.row.label}</>},
+  ...channels.accounts.map((account):ColumnDef<ChannelItem>=>({id:'account-'+account.id,header:()=><>{account.label}{!account.complete&&<small>загружено не полностью</small>}</>,meta:{className:styles.number},cell:({row:{original:item}})=>item.kind==='result'?helpMoney(channels.result[account.id]??'0'):money(item.row.values[account.id])})),
+  {id:'unallocated',header:'Не распределено',meta:{className:styles.number},cell:({row:{original:item}})=>item.kind==='row'?money(item.row.unallocated):null},
+  {id:'amount',header:'Итого',meta:{className:styles.number},cell:({row:{original:item}})=>item.kind==='row'?money(item.row.amount):null},
+ ];
+ const items:ChannelItem[]=[...channels.rows.map(row=>({kind:'row' as const,row})),{kind:'result'}];
  return <details className={styles.panel}><summary>По площадкам <span className={styles.muted}>· {channels.accounts.length} кабинета</span></summary>
   <p className={styles.muted}>{channels.note}{channels.missing.length?' Без разбивки: '+channels.missing.join(', ')+'. Разделите ручную сумму по площадкам в «Заполнении».':''}</p>
-  <div className={styles.tableViewport} role="region" aria-label="P&L по площадкам" tabIndex={0}><table className={'fat-table '+styles.channelTable}><thead><tr><th scope="col">Статья</th>{channels.accounts.map(account=><th key={account.id} scope="col">{account.label}{!account.complete&&<small>загружено не полностью</small>}</th>)}<th scope="col">Не распределено</th><th scope="col">Итого</th></tr></thead>
-  <tbody>{channels.rows.map(row=><tr key={row.code}><th scope="row">{row.sign<0?'− ':''}{row.label}</th>{channels.accounts.map(account=><td key={account.id} className={styles.number}>{row.values[account.id]==null?'—':helpMoney(row.values[account.id]!)}</td>)}<td className={styles.number}>{row.unallocated==null?'—':helpMoney(row.unallocated)}</td><td className={styles.number}>{row.amount==null?'—':helpMoney(row.amount)}</td></tr>)}
-  <tr className={styles.subtotal}><th scope="row">Результат распределённых строк</th>{channels.accounts.map(account=><td key={account.id} className={styles.number}>{helpMoney(channels.result[account.id]??'0')}</td>)}<td/><td/></tr></tbody></table></div></details>;
+  <DataTable data={items} columns={columns} label="P&L по площадкам" sortable={false} stickyHeader={false} rowHeader="label" className={styles.channelTable} frameClassName={styles.tableViewport} rowId={item=>item.kind==='row'?item.row.code:'result'} rowClassName={item=>item.kind==='result'?styles.subtotal:undefined}/></details>;
 }
 
 const presets=[['3','3 месяца'],['6','6 месяцев'],['12','12 месяцев'],['ytd','С начала года'],['year','Прошлый год']] as const;
@@ -35,6 +44,29 @@ function range(month:string,preset:string):[string,string]{
  return [shiftMonth(month,1-Number(preset)),month];
 }
 
+type PeriodItem={kind:'row';row:PnlPeriod['rows'][number]}|{kind:'stage';stage:PnlPeriod['stages'][number]};
+type PeriodValues={rows:Record<string,PnlPeriodValue>;totals:Record<string,PnlPeriodValue>};
+const pick=(values:PeriodValues|undefined,item:PeriodItem)=>item.kind==='stage'?values?.totals[item.stage.key]:values?.rows[item.row.code];
+const cell=(value:string|null,preliminary:boolean)=>value==null?<span className={styles.none}>—</span>:<span className={preliminary?styles.draft:undefined}>{preliminary?'≈ ':''}{helpMoney(value)}</span>;
+const change=(now:string|null,old:string|null)=>{if(now==null||old==null||Number(old)===0)return '—';return percent((Number(now)-Number(old))/Math.abs(Number(old))*100)};
+/** A month's article sums are shown as entered; results and period totals mark preliminary values with «≈». */
+function periodCell(values:PeriodValues|undefined,item:PeriodItem,sum=false){
+ const value=pick(values,item);
+ if(item.kind==='stage'||sum)return cell(periodValue(value),sum?!value?.complete:!!value&&!value.complete);
+ return value&&!value.complete?<span className={styles.draft} title="Не подтверждено">{cell(value.amount,false)}</span>:cell(value?.amount??null,false);
+}
+function periodColumns(data:PnlPeriod,compare:boolean,before:PnlPeriod|undefined,loading:boolean):ColumnDef<PeriodItem>[]{
+ return [
+  {id:'label',header:'Статья',cell:({row:{original:item}})=>item.kind==='stage'?<span title={item.stage.label}>{stageLabel(item.stage.key,item.stage.label)}</span>:<span title={item.row.label}>{item.row.sign<0?'− ':''}{short[item.row.code]??item.row.label}</span>},
+  ...data.months.map((month):ColumnDef<PeriodItem>=>({id:month.month,header:()=><><Link className="fat-link" href={'/finance/pnl?month='+month.month} aria-label={'Открыть '+monthName(month.month)}>{monthName(month.month,true)}</Link>{month.status==='closed'?<small>закрыт</small>:<small>черновик</small>}</>,meta:{className:styles.number},cell:({row:{original:item}})=>periodCell(month,item)})),
+  {id:'total',header:'Итого',meta:{className:styles.number},cell:({row:{original:item}})=>periodCell(data.total,item,true)},
+  ...(compare?[
+   {id:'before',header:'Год назад',meta:{className:styles.number},cell:({row:{original:item}})=>loading?'…':periodCell(before?.total,item,true)},
+   {id:'change',header:'Изменение',meta:{className:styles.number},cell:({row:{original:item}})=>change(periodValue(pick(data.total,item)),periodValue(pick(before?.total,item)))},
+  ] satisfies ColumnDef<PeriodItem>[]:[]),
+ ];
+}
+
 /** Several months side by side, with an optional comparison against the same span a year earlier. */
 export function PnlPeriodView({month}:{month:string}){
  const [preset,setPreset]=useState('3'),[compare,setCompare]=useState(false);
@@ -42,20 +74,24 @@ export function PnlPeriodView({month}:{month:string}){
  const query=useQuery({queryKey:['pnl-period',since,until],queryFn:()=>api<PnlPeriod>('/pnl/period?since='+since+'&until='+until),refetchOnWindowFocus:false});
  const before=useQuery({queryKey:['pnl-period',shiftMonth(since,-12),shiftMonth(until,-12)],enabled:compare,queryFn:()=>api<PnlPeriod>('/pnl/period?since='+shiftMonth(since,-12)+'&until='+shiftMonth(until,-12)),refetchOnWindowFocus:false});
  const data=query.data;
- const cell=(value:string|null,preliminary:boolean)=>value==null?<span className={styles.none}>—</span>:<span className={preliminary?styles.draft:undefined}>{preliminary?'≈ ':''}{helpMoney(value)}</span>;
- const change=(now:string|null,old:string|null)=>{if(now==null||old==null||Number(old)===0)return '—';return percent((Number(now)-Number(old))/Math.abs(Number(old))*100)};
  return <section className={styles.tablePanel} aria-label="P&L по месяцам"><div className={styles.tableTools}><div><h2>Динамика по месяцам</h2><span className={styles.muted}>{monthRange(since,until)} · закрытые месяцы — из зафиксированных срезов</span></div>
   <Select label="Период" hideLabel value={preset} onChange={event=>setPreset(event.target.value)}>{presets.map(([value,label])=><option key={value} value={value}>{label}</option>)}</Select>
   <label className={styles.check}><input type="checkbox" checked={compare} onChange={event=>setCompare(event.target.checked)}/>Сравнить с прошлым годом</label>
   <a className="fat-button fat-button-secondary" href={'/api/pnl/period/export.xlsx?since='+since+'&until='+until} download>Скачать Excel</a></div>
-  {query.isPending?<Skeleton/>:query.error?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:!data?null:<div className={styles.tableViewport+' '+styles.fullViewport} role="region" aria-label="Статьи по месяцам" tabIndex={0}><table className={'fat-table '+styles.periodTable}><thead><tr><th scope="col">Статья</th>{data.months.map(item=><th key={item.month} scope="col"><Link className="fat-link" href={'/finance/pnl?month='+item.month} aria-label={'Открыть '+monthName(item.month)}>{monthName(item.month,true)}</Link>{item.status==='closed'?<small>закрыт</small>:<small>черновик</small>}</th>)}<th scope="col">Итого</th>{compare&&<><th scope="col">Год назад</th><th scope="col">Изменение</th></>}</tr></thead>
-  <tbody>{periodLayout(data.rows,data.stages).map(item=>{if(item.kind==='stage'){const stage=item.stage,total=data.total.totals[stage.key],old=before.data?.total.totals[stage.key];return <tr key={stage.key} className={stage.key==='net_profit'?styles.finalTotal:styles.subtotal}><th scope="row" title={stage.label}>{stageLabel(stage.key,stage.label)}</th>{data.months.map(month=>{const value=month.totals[stage.key];return <td key={month.month} className={styles.number}>{cell(periodValue(value),!!value&&!value.complete)}</td>})}<td className={styles.number}>{cell(periodValue(total),!total?.complete)}</td>{compare&&<><td className={styles.number}>{before.isPending?'…':cell(periodValue(old),!old?.complete)}</td><td className={styles.number}>{change(periodValue(total),periodValue(old))}</td></>}</tr>}
-   const row=item.row,total=data.total.rows[row.code],old=before.data?.total.rows[row.code];return <tr key={row.code}><th scope="row" title={row.label}>{row.sign<0?'− ':''}{short[row.code]??row.label}</th>{data.months.map(item=>{const value=item.rows[row.code];return <td key={item.month} className={styles.number+(value&&!value.complete?' '+styles.draft:'')} title={value&&!value.complete?'Не подтверждено':undefined}>{cell(value?.amount??null,false)}</td>})}<td className={styles.number}>{cell(periodValue(total),!total?.complete)}</td>{compare&&<><td className={styles.number}>{before.isPending?'…':cell(periodValue(old),!old?.complete)}</td><td className={styles.number}>{change(periodValue(total),periodValue(old))}</td></>}</tr>})}
-</tbody></table></div>}
+  {query.isPending?<Skeleton/>:query.error?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:!data?null:<DataTable data={periodLayout(data.rows,data.stages)} columns={periodColumns(data,compare,before.data,before.isPending)} label="Статьи по месяцам" sortable={false} stickyHeader={false} rowHeader="label" className={styles.periodTable} frameClassName={styles.tableViewport} fullHeight rowId={item=>item.kind==='stage'?'stage-'+item.stage.key:item.row.code} rowClassName={item=>item.kind==='stage'?item.stage.key==='net_profit'?styles.finalTotal:styles.subtotal:undefined}/>}
   {before.error&&<ErrorState error={before.error} retry={()=>void before.refetch()}/>}
   <p className={styles.filterNote}>«≈» — предварительная сумма только по заполненным строкам; недостающие строки не считаются нулями. Итого за период подтверждено, только если подтверждены все месяцы.</p>
  </section>;
 }
+
+type PlanItem={kind:'row';row:PnlReport['rows'][number];plan:string;invalid:boolean;disabled:boolean;set:(value:string)=>void}|{kind:'total';total:PnlReport['totals'][number]&{draft:string|null}};
+// Rows carry the form state, so the columns stay the same objects and an input keeps focus while typing.
+const planColumns:ColumnDef<PlanItem>[]=[
+ {id:'label',header:'Статья',cell:({row:{original:item}})=>item.kind==='total'?item.total.label:<label htmlFor={'pnl-plan-'+item.row.code}>{item.row.sign<0?'− ':''}{item.row.label}</label>},
+ {id:'plan',header:'План, ₽',meta:{className:styles.manualCell},cell:({row:{original:item}})=>item.kind==='total'?<div className={styles.number}>{helpMoney(item.total.draft!)}</div>:<input id={'pnl-plan-'+item.row.code} inputMode="decimal" disabled={item.disabled} value={item.plan} aria-invalid={item.invalid||undefined} onChange={event=>item.set(event.target.value)}/>},
+ {id:'fact',header:'Факт',meta:{className:styles.number},cell:({row:{original:item}})=>{if(item.kind==='row')return item.row.amount==null?'—':helpMoney(item.row.amount);const total=item.total;return total.amount!=null?helpMoney(total.amount):total.known_count?'≈ '+helpMoney(total.draft_amount):'—'}},
+ {id:'diff',header:'Отклонение',meta:{className:styles.number},cell:({row:{original:item}})=>{if(item.kind==='total')return null;const diff=item.plan.trim()?minus(item.row.amount,item.plan):null;return diff==null?'—':helpMoney(diff)}},
+];
 
 /** Plan per base article. Amounts are entered like the report shows them: expenses as positive numbers. */
 export function PnlPlan({data,saved}:{data:PnlReport;saved:(value:PnlReport)=>void}){
@@ -78,11 +114,7 @@ export function PnlPlan({data,saved}:{data:PnlReport;saved:(value:PnlReport)=>vo
  return <form className={styles.tablePanel} onSubmit={submit} aria-label="План P&L"><div className={styles.tableTools}><div><h2>План на месяц</h2><span className={styles.muted}>Суммы как в отчёте: расходы — положительными числами. Пустая статья — без плана.</span></div>
   {canWrite&&<><Button type="button" variant="secondary" size="small" onClick={()=>void fill('plan')}>План прошлого месяца</Button><Button type="button" variant="secondary" size="small" onClick={()=>void fill('fact')}>Факт прошлого месяца</Button></>}</div>
   {copy&&<p className={styles.filterNote} role="status">{copy}</p>}
-  <div className={styles.tableViewport+' '+styles.fullViewport}><table className={'fat-table '+styles.planTable}><thead><tr><th scope="col">Статья</th><th scope="col">План, ₽</th><th scope="col">Факт</th><th scope="col">Отклонение</th></tr></thead><tbody>
-  {data.rows.filter(row=>!row.custom).map(row=>{const plan=form[row.code],fact=row.amount,diff=plan?.trim()?minus(fact,plan):null;
-   return <tr key={row.code}><th scope="row"><label htmlFor={'pnl-plan-'+row.code}>{row.sign<0?'− ':''}{row.label}</label></th><td className={styles.manualCell}><input id={'pnl-plan-'+row.code} inputMode="decimal" disabled={!canWrite||save.isPending} value={plan} aria-invalid={invalid.includes(row.code)||undefined} onChange={event=>setForm({...form,[row.code]:event.target.value})}/></td><td className={styles.number}>{fact==null?'—':helpMoney(fact)}</td><td className={styles.number}>{diff==null?'—':helpMoney(diff)}</td></tr>})}
-  {totals.filter(total=>total.draft!=null).map(total=><tr key={total.key} className={styles.subtotal}><th scope="row">{total.label}</th><td className={styles.number}>{helpMoney(total.draft!)}</td><td className={styles.number}>{total.amount!=null?helpMoney(total.amount):total.known_count?'≈ '+helpMoney(total.draft_amount):'—'}</td><td/></tr>)}
-  </tbody></table></div>
+  <DataTable data={[...data.rows.filter(row=>!row.custom).map((row):PlanItem=>({kind:'row',row,plan:form[row.code]??'',invalid:invalid.includes(row.code),disabled:!canWrite||save.isPending,set:value=>setForm({...form,[row.code]:value})})),...totals.filter(total=>total.draft!=null).map((total):PlanItem=>({kind:'total',total}))]} columns={planColumns} label="План по статьям" sortable={false} stickyHeader={false} rowHeader="label" className={styles.planTable} frameClassName={styles.tableViewport} fullHeight rowId={item=>item.kind==='row'?item.row.code:'total-'+item.total.key} rowClassName={item=>item.kind==='total'?styles.subtotal:undefined}/>
   {invalid.length>0&&<p className={styles.fieldError} role="alert">Суммы плана — с точностью до копеек.</p>}
   {save.error&&<ErrorState error={save.error}/>}{save.isSuccess&&!dirty&&<p className={styles.saved} role="status">План сохранён.</p>}
   {canWrite?<div className={styles.saveBar} role="region" aria-label="Сохранение плана"><div><strong>{dirty?'Есть несохранённые изменения плана':'План сохранён'}</strong><small>План не меняет факт и доступен и для закрытого месяца</small></div><Button type="button" variant="secondary" disabled={!dirty||save.isPending} onClick={()=>setForm(base)}>Отменить</Button><Button type="submit" disabled={!dirty||!!invalid.length||save.isPending}>{save.isPending?'Сохранение…':'Сохранить план'}</Button></div>:<EmptyState title="План доступен для просмотра" description="Изменять план может сотрудник с правом записи финансов."/>}
