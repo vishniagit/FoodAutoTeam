@@ -11,15 +11,20 @@ week once (audit `telegram.weekly_report_sent`); `--force` sends again.
 Settings: TELEGRAM_BOT_TOKEN, TELEGRAM_REPORT_CHAT_IDS (comma separated chat
 ids, `chat:topic` for a topic of a forum group), optional TELEGRAM_API_URL,
 tenant in MARKETPLACE_TENANT_ID. In a group the bot needs the right to post.
+When the admin turns on the AI task «Комментарий к отчёту в Telegram», `send`
+adds two or three sentences from Codex under the totals (figures checked against
+the report); without it, or on any AI failure, the report goes out as before.
+`preview --ai` shows the comment too.
 """
 import argparse
+import asyncio
 import json
 import os
 import re
 import sys
 from datetime import date
 from sqlalchemy import create_engine, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 from apps.api.database import require_current_schema
 from apps.api.models import Audit
 from apps.api.services import telegram_report as tg
@@ -38,6 +43,18 @@ def sent_chats(db, tenant, week):
     return {str(d.get('chat_id')) for d in rows if d and d.get('week') == week}
 
 
+def ai_comment(engine, tenant, week):
+    from apps.api.services import ai_jobs
+    from apps.api.services.ai_codex import CodexProvider
+    try:
+        result = asyncio.run(ai_jobs.system_draft(sessionmaker(bind=engine), {'codex': CodexProvider()}, tenant,
+                                                  'weekly_comment', str(week), 'system:telegram-report'))
+    except Exception as error:  # the report never waits on the comment
+        print(json.dumps({'week': str(week), 'ai_comment': 'failed', 'error': type(error).__name__}), file=sys.stderr)
+        return None
+    return (result or {}).get('comment')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('operation', choices=('preview', 'chats', 'send'))
@@ -45,6 +62,7 @@ def main():
     parser.add_argument('--plain', action='store_true', help='compatibility flag: all previews use compact HTML')
     parser.add_argument('--final', action='store_true', help='send even if the sales are not fully loaded')
     parser.add_argument('--force', action='store_true', help='send again to chats that already got this week')
+    parser.add_argument('--ai', action='store_true', help='preview: add the AI comment when the task is on')
     args = parser.parse_args()
     if args.operation == 'chats':
         token, base = settings()
@@ -59,6 +77,7 @@ def main():
     with Session(engine) as db:
         report = tg.report(db, tenant, args.until)
         if args.operation == 'preview':
+            if args.ai and (comment := ai_comment(engine, tenant, report['until'])): report['comment'] = comment
             print(tg.plain_html(report))
             return 0
         token, base = settings()
@@ -72,6 +91,7 @@ def main():
         if not report['complete'] and not (args.final or args.force):
             print(json.dumps({'week': week, 'status': 'waiting_for_sales'}))
             return 0
+        if comment := ai_comment(engine, tenant, week): report['comment'] = comment
         failed = 0
         for chat in targets:
             try: method = tg.send(token, chat, report, base=base)
@@ -80,7 +100,8 @@ def main():
                 print(json.dumps({'week': week, 'chat_id': chat, 'status': 'failed', 'error': str(error)}, ensure_ascii=False))
                 continue
             db.add(Audit(tenant_id=tenant, actor='system:telegram-report', action=ACTION,
-                         detail={'week': week, 'chat_id': chat, 'method': method, 'complete': report['complete']}))
+                         detail={'week': week, 'chat_id': chat, 'method': method, 'complete': report['complete'],
+                                 'ai_comment': bool(report.get('comment'))}))
             db.commit()
             print(json.dumps({'week': week, 'chat_id': chat, 'status': 'sent', 'method': method}))
         return 1 if failed else 0

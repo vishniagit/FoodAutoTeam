@@ -8,8 +8,9 @@ written into business records until a person accepts the draft.
 import json
 import os
 import re
+import uuid
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Callable
 from fastapi import HTTPException
@@ -145,6 +146,41 @@ def day_prompt(facts):
             'Факты (JSON):\n' + json.dumps(facts, ensure_ascii=False, indent=1))
 
 
+# ---- weekly_comment: two or three sentences above the Monday sales report in Telegram ----
+
+class WeeklyComment(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    comment: str = Field(min_length=40, max_length=400)
+
+
+def week_source(db, user, subject_id):
+    from . import telegram_report as tg
+    try: until = date.fromisoformat(subject_id)
+    except ValueError: raise HTTPException(422, 'Неделя указывается датой её последнего дня') from None
+    r = tg.report(db, user['tenant_id'], until)
+    # Figures in the same form as the message shows them, so the comment repeats them exactly.
+    figure = lambda now, delta: f'{tg.money(now)}, {tg.percent(delta)}'
+    total = r['total']
+    facts = {'Период': tg.period(r['since'], r['until']), 'Сравнение с периодом': tg.period(r['previous_since'], r['previous_until']),
+             'Итого ' + total['name']: figure(total['now'], total['change']) if total['now'] is not None else 'нет данных'}
+    for channel in r['channels']:
+        facts[channel['name']] = figure(channel['now'], channel['change']) if channel['complete'] else 'отчёт продаж пока недоступен'
+        if channel['leaders']:
+            facts['Топ товаров ' + channel['name']] = [f"{p['name']}: {figure(p['now'], p['change'])}" for p in channel['leaders']]
+    if not r['complete']: facts['Данные'] = 'загружены не полностью'
+    return facts
+
+
+def week_prompt(facts):
+    return ('Задача: напиши короткий комментарий к еженедельному отчёту о продажах для команды магазина, на русском языке.\n'
+            'comment — 2–3 предложения: как изменились продажи в целом и по площадкам и какие товары выделяются ростом или '
+            'падением. Стрелка ↑ — рост, ↓ — падение, «нет сравнения» — сравнить не с чем. Используй только числа из фактов, '
+            'в том же виде; новых чисел и процентов не вычисляй. Без советов и причин, которых нет в данных. Если данные '
+            'загружены не полностью, скажи об этом.\n'
+            'Схема ответа: {"comment": str}\n\n'
+            'Факты (JSON):\n' + json.dumps(facts, ensure_ascii=False, indent=1))
+
+
 @dataclass(frozen=True)
 class TaskSpec:
     code: str
@@ -165,6 +201,8 @@ TASKS = {
                               'content_draft.v1', ContentDraft, content_source, content_prompt, content_check),
     'day_summary': TaskSpec('day_summary', 'Сводка дня', 'tasks.read', 'day', 'internal',
                             'day_summary.v1', DaySummary, day_source, day_prompt, personal=True),
+    'weekly_comment': TaskSpec('weekly_comment', 'Комментарий к отчёту в Telegram', 'marketplace_reports.read', 'week',
+                               'internal', 'weekly_comment.v1', WeeklyComment, week_source, week_prompt),
 }
 
 
@@ -273,6 +311,28 @@ async def run(session_factory: sessionmaker, providers, job_id):
                 job.status, job.error = 'failed', str(error)
         job.finished_at, job.lease_until = now(), None
         db.commit()
+
+
+async def system_draft(session_factory, providers, tenant, task_code, subject_id, actor):
+    """A draft the system asks for itself, with nobody to accept it: only when the admin turned the task on.
+    A finished draft for this subject is reused, so a retry later the same morning does not ask the model again."""
+    task = spec(task_code)
+    with session_factory() as db:
+        config = route(db, tenant, task)
+        if config is None or not config.enabled: return None
+        done = db.scalar(select(AIJob).where(AIJob.tenant_id == tenant, AIJob.task_code == task_code, AIJob.subject_id == subject_id,
+                                             AIJob.status == 'done').order_by(AIJob.created_at.desc()).limit(1))
+        if done: return done.result
+        for scope, scope_key in (('tenant', '*'), ('task', task_code), ('user', user_key(actor))):
+            ensure_budget(db, tenant, scope, scope_key)
+        # Leased as running so the queue runner does not pick it up while this call works on it.
+        job = AIJob(tenant_id=tenant, task_code=task_code, subject_type=task.subject_type, subject_id=subject_id, requested_by=actor,
+                    roles=[], idempotency_key=f'system:{uuid.uuid4()}', status='running', attempts=1, lease_until=now() + LEASE)
+        db.add(job); db.commit(); job_id = job.id
+    await run(session_factory, providers, job_id)
+    with session_factory() as db:
+        job = db.get(AIJob, job_id)
+        return job.result if job.status == 'done' else None
 
 
 def decide(db, user, job, decision, rating=None):

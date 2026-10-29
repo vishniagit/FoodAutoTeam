@@ -129,6 +129,8 @@ def plain_html(r):
     for channel in r['channels']:
         name = escape(channel['name'])
         lines.append(f'{name} — {money(channel["now"])} {percent(channel["change"])}' if channel['complete'] else f'{name} — отчёт продаж пока недоступен.')
+    if r.get('comment'):
+        lines.extend(['', f'🤖 <i>{escape(r["comment"])}</i>'])
     for channel in r['channels']:
         if not channel['leaders']: continue
         lines.extend(['', f'<b>Топ SKU {escape(channel["name"])}</b>'])
