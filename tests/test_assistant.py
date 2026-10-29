@@ -321,3 +321,49 @@ def test_codex_cli_runs_read_only_in_its_own_directory(tmp_path, monkeypatch):
     fake.write_text('#!/bin/sh\ncat > /dev/null\necho \'{"type":"turn.failed","error":"no auth"}\'\nexit 1\n')
     with pytest.raises(codex_cli.ConnectorError):
         asyncio.run(codex_cli.complete('вопрос'))
+
+
+def wait_answer(client, call_id, tries=100):
+    import time
+    for _ in range(tries):
+        state = client.get(f'/assistant/answers/{call_id}').json()
+        if state['status'] != 'pending': return state
+        time.sleep(0.05)
+    return state
+
+
+def test_background_question_returns_at_once_and_the_answer_is_polled(ready, monkeypatch):
+    gate = asyncio.Event()
+    async def slow(payload, timeout):
+        await gate.wait()
+        return {'status': 'completed', 'output': [message('Ответ из фона.')], 'usage': {'input_tokens': 1000, 'output_tokens': 100}}
+    monkeypatch.setattr(openai_responses, 'create_response', slow)
+    key = str(uuid.uuid4())
+    response = ready.post('/assistant/ask', json={'question': 'Как включить правило?', 'idempotency_key': key, 'background': True})
+    assert response.status_code == 202 and response.json()['status'] == 'pending'
+    call_id = response.json()['call_id']
+    assert ready.get(f'/assistant/answers/{call_id}').json() == {'status': 'pending'}
+    again = ready.post('/assistant/ask', json={'question': 'Как включить правило?', 'idempotency_key': key, 'background': True})
+    assert again.status_code == 202 and again.json()['call_id'] == call_id  # a retry does not ask twice
+    ready.portal.call(gate.set)
+    state = wait_answer(ready, call_id)
+    assert state['status'] == 'done' and state['message']['text'] == 'Ответ из фона.'
+    conversation = ready.get(f"/assistant/conversations/{state['conversation_id']}").json()
+    assert [m['role'] for m in conversation['messages']] == ['user', 'assistant']
+    done = ready.post('/assistant/ask', json={'question': 'Как включить правило?', 'idempotency_key': key, 'background': True})
+    assert done.status_code == 200 and done.json()['message']['id'] == state['message']['id']
+
+
+def test_background_failure_and_a_lost_answer_are_reported_to_the_poll(ready, monkeypatch):
+    monkeypatch.setattr(openai_responses, 'create_response', Fake(RateLimitError('openai_rate_limit', 429)))
+    response = ask(ready, background=True)
+    assert response.status_code == 202
+    state = wait_answer(ready, response.json()['call_id'])
+    assert state['status'] == 'failed' and 'Лимит' in state['error']
+    with database() as db:
+        row = db.get(AICall, response.json()['call_id'])
+        row.status, row.failure_code, row.created_at = 'reserved', None, now() - timedelta(minutes=11)
+        db.commit()
+    assert 'перезапускался' in ready.get(f"/assistant/answers/{response.json()['call_id']}").json()['error']
+    login(ready, 'head')
+    assert ready.get(f"/assistant/answers/{response.json()['call_id']}").status_code == 403

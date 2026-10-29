@@ -25152,6 +25152,47 @@
         }
       }
     },
+    "/assistant/answers/{call_id}": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Answer Status",
+        "description": "A background answer: pending, done with the stored reply, or failed with the reason.",
+        "operationId": "answer_status_assistant_answers__call_id__get",
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Call Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/ai/status": {
       "get": {
         "tags": [
@@ -40549,6 +40590,11 @@
             "maxLength": 120,
             "minLength": 8,
             "title": "Idempotency Key"
+          },
+          "background": {
+            "type": "boolean",
+            "title": "Background",
+            "default": false
           }
         },
         "additionalProperties": false,

@@ -47,13 +47,28 @@ export function AssistantButton({path}:{path:string}){
  return <><Button variant="secondary" aria-label="Помощник" title="Помощник" onClick={()=>setOpen(true)}><MessageCircleQuestion size={18} aria-hidden="true"/></Button><AssistantPanel open={open} onOpenChange={setOpen} path={path}/></>;
 }
 
+type Answered={conversation_id:string;message:AssistantMessage};
+type Answer={status:'pending'}|({status:'done'}&Answered)|{status:'failed';error:string};
+const pause=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
+/** The question is answered in the background on the server; the page asks every two seconds until the reply is stored. */
+export async function askInBackground(body:Record<string,unknown>,every=2000,limit=300):Promise<Answered>{
+ const sent=await api<Answered|{call_id:string;status:'pending'}>('/assistant/ask','POST',{...body,background:true});
+ if(!('call_id' in sent))return sent;
+ for(let tries=0;tries<limit;tries++){
+  await pause(every);
+  const state=await api<Answer>(`/assistant/answers/${sent.call_id}`);
+  if(state.status==='done')return {conversation_id:state.conversation_id,message:state.message};
+  if(state.status==='failed')throw new Error(state.error);
+ }
+ throw new Error('Ответ не пришёл за 10 минут. Задайте вопрос ещё раз.');
+}
 export function AssistantPanel({open,onOpenChange,path}:{open:boolean;onOpenChange:(value:boolean)=>void;path:string}){
  const client=useQueryClient();
  const [conversation,setConversation]=useState<string|null>(null),[thread,setThread]=useState<AssistantMessage[]>([]),[draft,setDraft]=useState(''),[view,setView]=useState<'chat'|'history'>('chat'),[failed,setFailed]=useState<{error:Error;question:string}|null>(null);
  const status=useQuery({queryKey:['assistant','status'],queryFn:()=>api<Status>('/assistant/status'),enabled:open});
  const history=useQuery({queryKey:['assistant','conversations'],queryFn:()=>api<{items:Conversation[]}>('/assistant/conversations'),enabled:open&&view==='history'});
  const close=()=>onOpenChange(false);
- const ask=useMutation({mutationFn:(question:string)=>api<{conversation_id:string;message:AssistantMessage}>('/assistant/ask','POST',{question,page:path.split('?')[0],conversation_id:conversation,idempotency_key:crypto.randomUUID()},{timeoutMs:240000}),
+ const ask=useMutation({mutationFn:(question:string)=>askInBackground({question,page:path.split('?')[0],conversation_id:conversation,idempotency_key:crypto.randomUUID()}),
   onMutate:question=>{setFailed(null);setDraft('');setThread(items=>[...items,{id:'pending-'+items.length,role:'user',text:question,sources:[],rating:null}]);},
   onSuccess:result=>{setConversation(result.conversation_id);setThread(items=>[...items,result.message]);void client.invalidateQueries({queryKey:['assistant']});},
   onError:(error,question)=>{setThread(items=>items.slice(0,-1));setDraft(question);setFailed({error,question});}});

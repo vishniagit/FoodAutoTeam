@@ -1,7 +1,7 @@
 import {render,screen,fireEvent,within,waitFor} from '@testing-library/react';
 import {describe,it,expect,vi,beforeEach} from 'vitest';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
-import {AssistantPanel,AnswerText,explainQuestion,suggestions} from '../features/workspace/Assistant';
+import {AssistantPanel,AnswerText,askInBackground,explainQuestion,suggestions} from '../features/workspace/Assistant';
 import {api} from '../lib/api';
 vi.mock('../lib/api',()=>({api:vi.fn()}));
 const status=(extra={})=>({available:true,problems:[],enabled:true,route_version:1,model:'gpt-6.1-sol',provider:'openai',configurable:true,
@@ -83,5 +83,16 @@ describe('system assistant panel',()=>{
   expect(screen.getByText(/<img src=x onerror=alert\(1\)> важно/)).toBeTruthy();
   expect(suggestions('/settings/rules')[0]).toBe('Какие правила сигналов сейчас выключены?');
   expect(suggestions('/unknown')).toContain('С чего начать настройку системы?');
+ });
+ it('asks in the background and polls until the answer is stored or has failed',async()=>{
+  const states=[{status:'pending'},{status:'done',conversation_id:'c9',message:{id:'m9',role:'assistant',text:'Готово',sources:[],rating:null}}];
+  vi.mocked(api).mockImplementation(async url=>url==='/assistant/ask'?{call_id:'k1',status:'pending'}:states.shift());
+  await expect(askInBackground({question:'Вопрос'},1)).resolves.toMatchObject({conversation_id:'c9',message:{text:'Готово'}});
+  expect(vi.mocked(api).mock.calls.map(([url])=>url)).toEqual(['/assistant/ask','/assistant/answers/k1','/assistant/answers/k1']);
+  expect(vi.mocked(api).mock.calls[0][2]).toMatchObject({question:'Вопрос',background:true});
+  vi.mocked(api).mockImplementation(async url=>url==='/assistant/ask'?{call_id:'k2',status:'pending'}:{status:'failed',error:'Лимит запросов'});
+  await expect(askInBackground({question:'Вопрос'},1)).rejects.toThrow('Лимит запросов');
+  vi.mocked(api).mockImplementation(async url=>url==='/assistant/ask'?{call_id:'k3',status:'pending'}:{status:'pending'});
+  await expect(askInBackground({question:'Вопрос'},1,3)).rejects.toThrow('10 минут');
  });
 });

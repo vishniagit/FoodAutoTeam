@@ -1,9 +1,13 @@
+import asyncio
+import logging
 import time
+from datetime import timedelta, timezone
 from decimal import Decimal
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, select, update
+from sqlalchemy.orm import Session
 from ..ai_models import AIBudget, AIMonthLedger, AIRouteConfig
 from ..assistant_models import AssistantConversation, AssistantMessage
 from ..models import now
@@ -14,6 +18,9 @@ from ..services.audit import log
 from .knowledge import readable_rows
 
 router = APIRouter(prefix='/assistant', tags=['assistant'])
+logger = logging.getLogger('slimteam.assistant')
+# A background answer still unsettled after this long was lost (the API restarted while Codex worked).
+LOST_AFTER = timedelta(minutes=10)
 
 
 def admin(user=Depends(require('team.write'))):
@@ -159,10 +166,17 @@ class AskInput(BaseModel):
     question: str = Field(min_length=2, max_length=2000)
     page: str | None = Field(default=None, pattern=r'^/[\w\-/.]{0,199}$')
     idempotency_key: str = Field(min_length=8, max_length=120)
+    # The page asks in the background and polls /assistant/answers/{call_id}, so no request waits for Codex.
+    background: bool = False
+
+
+def pending(response, call_id):
+    response.status_code = 202
+    return {'call_id': call_id, 'status': 'pending'}
 
 
 @router.post('/ask')
-async def ask(body: AskInput, request: Request, user=Depends(admin), db=Depends(db_session)):
+async def ask(body: AskInput, request: Request, response: Response, user=Depends(admin), db=Depends(db_session)):
     tenant = user['tenant_id']
     service.purge(db, tenant); db.commit()
     question = service.scrub(body.question.strip())
@@ -183,7 +197,9 @@ async def ask(body: AskInput, request: Request, user=Depends(admin), db=Depends(
     if not fresh:
         db.rollback()
         done = db.scalar(select(AssistantMessage).where(AssistantMessage.tenant_id == tenant, AssistantMessage.call_id == call.id))
-        if done is None: raise HTTPException(409, 'Этот вопрос уже отправлен; ответ ещё готовится или не получен')
+        if done is None:
+            if body.background: return pending(response, call.id)
+            raise HTTPException(409, 'Этот вопрос уже отправлен; ответ ещё готовится или не получен')
         own_conversation(db, user, done.conversation_id)
         return {'conversation_id': done.conversation_id, 'message': message_data(done)}
     db.commit()
@@ -192,9 +208,29 @@ async def ask(body: AskInput, request: Request, user=Depends(admin), db=Depends(
     sections = service.help_sections(readable_rows(db, user))
     db.commit()  # No transaction stays open while the model and the internal reads run.
     headers = {key: value for key in ('cookie', 'authorization') if (value := request.headers.get(key))}
+    # The person's own headers stay in memory for the data reads of this one answer and are never stored.
+    work = finish(request.app, user, call_id, conversation.id if conversation else None, question, body.page, history, sections, price, headers)
+    if not body.background: return await work
+    task = asyncio.create_task(work)
+    tasks = request.app.state.__dict__.setdefault('assistant_answers', set())
+    tasks.add(task)
+    task.add_done_callback(tasks.discard)
+    task.add_done_callback(lambda t: t.cancelled() or not t.exception() or isinstance(t.exception(), HTTPException)
+                           or logger.error('assistant answer failed: %s', type(t.exception()).__name__))
+    return pending(response, call_id)
+
+
+async def finish(app, user, call_id, conversation_id, question, page, history, sections, price, headers):
+    """Ask the model and store the exchange. Failures are settled on the AI call, where the poll reads them."""
     started = time.monotonic()
-    text, trace, spent_in, spent_out, outcome, failure = await service.answer(question, history, body.page, sections, price, request.app, headers)
+    text, trace, spent_in, spent_out, outcome, failure = await service.answer(question, history, page, sections, price, app, headers)
     latency, spent = int((time.monotonic() - started) * 1000), service.cost(price, spent_in, spent_out)
+    with Session(app.state.engine) as db:
+        return store(db, user, call_id, conversation_id, question, page, sections, text, trace, spent_in, spent_out, outcome, failure, latency, spent)
+
+
+def store(db, user, call_id, conversation_id, question, page, sections, text, trace, spent_in, spent_out, outcome, failure, latency, spent):
+    tenant = user['tenant_id']
     if outcome == 'uncertain':
         row = service.call_row(db, tenant, call_id)
         row.status, row.failure_code, row.tokens, row.attempts, row.latency_ms = 'uncertain', 'billing_uncertain', spent_in + spent_out, 1, latency
@@ -207,17 +243,35 @@ async def ask(body: AskInput, request: Request, user=Depends(admin), db=Depends(
         log(db, user, 'assistant.failed', {'call_id': call_id, 'failure': failure})
         db.commit()
         raise HTTPException(502, service.FAILURES.get(failure, 'Не удалось получить ответ ИИ.'))
-    if conversation is None:
+    if conversation_id is None:
         conversation = AssistantConversation(tenant_id=tenant, owner_id=user['id'], title=question[:80])
         db.add(conversation); db.flush()
     else:
-        conversation = own_conversation(db, user, conversation.id)
+        conversation = own_conversation(db, user, conversation_id)
         conversation.updated_at = now()
-    db.add(AssistantMessage(tenant_id=tenant, conversation_id=conversation.id, role='user', text=question, page=body.page, sources=[]))
-    reply = AssistantMessage(tenant_id=tenant, conversation_id=conversation.id, role='assistant', text=text, page=body.page,
+    db.add(AssistantMessage(tenant_id=tenant, conversation_id=conversation.id, role='user', text=question, page=page, sources=[]))
+    reply = AssistantMessage(tenant_id=tenant, conversation_id=conversation.id, role='assistant', text=text, page=page,
         sources=trace.sources(sections), call_id=call_id)
     db.add(reply)
     log(db, user, 'assistant.answered', {'call_id': call_id, 'conversation_id': conversation.id, 'help': trace.help,
         'data': trace.data, 'tokens': spent_in + spent_out, 'cost': str(spent)})
     db.commit()
     return {'conversation_id': conversation.id, 'message': message_data(reply)}
+
+
+@router.get('/answers/{call_id}')
+def answer_status(call_id: str, response: Response, user=Depends(admin), db=Depends(db_session)):
+    """A background answer: pending, done with the stored reply, or failed with the reason."""
+    response.headers['Cache-Control'] = 'no-store'
+    tenant = user['tenant_id']
+    done = db.scalar(select(AssistantMessage).where(AssistantMessage.tenant_id == tenant, AssistantMessage.call_id == call_id))
+    if done is not None:
+        own_conversation(db, user, done.conversation_id)
+        return {'status': 'done', 'conversation_id': done.conversation_id, 'message': message_data(done)}
+    call = service.call_row(db, tenant, call_id)
+    if call is None or call.task_code != service.TASK or call.user_key != user_key(user['id']): raise HTTPException(404, 'Вопрос не найден')
+    if call.status == 'reserved':
+        created = call.created_at if call.created_at.tzinfo else call.created_at.replace(tzinfo=timezone.utc)  # SQLite drops the zone
+        if now() - created < LOST_AFTER: return {'status': 'pending'}
+        return {'status': 'failed', 'error': 'Ответ не получен: сервер перезапускался. Задайте вопрос ещё раз.'}
+    return {'status': 'failed', 'error': service.FAILURES.get(call.failure_code or '', 'Не удалось получить ответ ИИ.')}

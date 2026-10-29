@@ -7719,6 +7719,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assistant/answers/{call_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Answer Status
+         * @description A background answer: pending, done with the stored reply, or failed with the reason.
+         */
+        get: operations["answer_status_assistant_answers__call_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/ai/status": {
         parameters: {
             query?: never;
@@ -13209,6 +13229,11 @@ export interface components {
             page?: string | null;
             /** Idempotency Key */
             idempotency_key: string;
+            /**
+             * Background
+             * @default false
+             */
+            background: boolean;
         };
         /** AssetInput */
         AssetInput: {
@@ -35165,6 +35190,37 @@ export interface operations {
                 "application/json": components["schemas"]["AskInput"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_status_assistant_answers__call_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
