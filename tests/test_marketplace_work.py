@@ -137,6 +137,25 @@ def test_persistent_429_preserves_old_data_and_source_interval(client,monkeypatc
     assert service.claim_job(app.state.engine) is None
 
 
+def test_wb_reviews_and_questions_share_the_feedbacks_limit(client,monkeypatch):
+    account=setup(client,monkeypatch)['wb'];reviews=capture(client,account,'reviews');questions=capture(client,account,'questions');due()
+    def stream(db,kind):return db.scalar(select(Stream).where(Stream.account_id==account['id'],Stream.kind==kind))
+    with Session(app.state.engine) as db:
+        stream(db,'reviews').next_request_at=now()+timedelta(minutes=10);db.commit()
+    # A recent reviews request holds the questions stream as well.
+    assert service.claim_job(app.state.engine) is None
+    due();lease=service.claim_job(app.state.engine);assert lease and lease['id'] in (reviews,questions)
+    async def limited(*args,**kwargs):
+        error=RateLimitError('blocked',429);error.retry_after=660;raise error
+    with patch.object(service,'fetch_page',limited):assert asyncio.run(service.process_one(app.state.engine,lease)) is None
+    with Session(app.state.engine) as db:
+        other='questions' if lease['kind']=='reviews' else 'reviews'
+        # A 429 on one of them holds the other one too.
+        assert (service.instant(stream(db,other).next_request_at)-now()).total_seconds()>600
+        db.execute(update(Account).values(next_request_at=now()-timedelta(seconds=1)));db.commit()
+    assert service.claim_job(app.state.engine) is None
+
+
 def test_stock_failure_retains_last_complete_snapshot(client,monkeypatch):
     account=setup(client,monkeypatch)['wb']
     finish(capture(client,account,'stocks'),[{'nmId':123,'chrtId':1,'warehouseId':2,'warehouseName':'Synthetic warehouse','quantity':4,'inWayToClient':2,'inWayFromClient':1}])
@@ -290,8 +309,11 @@ def test_basic_wb_token_uses_conservative_two_hour_pacing(monkeypatch):
     monkeypatch.setenv('WB_API_TOKEN','header.'+payload+'.signature')
     assert request_interval('wb','sales')==7201
     assert request_interval('wb','finance')==61
+    # Feedbacks and Questions: one request per 12 minutes for the category.
+    assert request_interval('wb','reviews')==request_interval('wb','questions')==721
     monkeypatch.setenv('WB_API_TOKEN','invalid')
     assert request_interval('wb','sales')==61
+    assert request_interval('wb','reviews')==30
 
 
 def test_basic_wb_schedule_cannot_be_configured_more_often(client,monkeypatch):

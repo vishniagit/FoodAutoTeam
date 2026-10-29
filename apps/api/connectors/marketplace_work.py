@@ -92,18 +92,35 @@ for _kind in ('catalog', 'orders', 'stocks', 'prices', 'sales', 'finance', 'funn
         Method('ym.'+_kind, 'POST', '/v2/campaigns', _kind), 120 if _kind in ('funnel','payments','ads') else 10 if _kind in ('sales', 'finance') else 4 if _kind == 'questions' else 2)
 
 
-def request_interval(provider, kind):
+# WB counts request limits per API category; streams of one category share it.
+WB_CATEGORIES = {'sales': 'statistics', 'orders': 'statistics', 'reviews': 'feedbacks', 'questions': 'feedbacks'}
+
+
+def wb_peers(kind):
+    """Other WB stream kinds whose requests count against the same category limit."""
+    category = WB_CATEGORIES.get(kind)
+    return tuple(other for other, value in WB_CATEGORIES.items() if value == category and other != kind) if category else ()
+
+
+def basic_wb_token():
     """Pacing only; decoded claims never authorize access to application data."""
-    if provider == 'wb' and kind in ('sales', 'orders'):
-        try:
-            encoded = os.environ.get('WB_API_TOKEN', '').split('.')[1]
-            claims = json.loads(base64.urlsafe_b64decode(encoded + '=' * (-len(encoded) % 4)))
-            if isinstance(claims, dict) and claims.get('acc') == 1:
-                # Conservative pacing for the basic token: this connected
-                # account returned a two-hour cooldown on statistics requests.
-                return 7201
-        except (IndexError, ValueError, TypeError):
-            pass
+    try:
+        encoded = os.environ.get('WB_API_TOKEN', '').split('.')[1]
+        claims = json.loads(base64.urlsafe_b64decode(encoded + '=' * (-len(encoded) % 4)))
+        return isinstance(claims, dict) and claims.get('acc') == 1
+    except (IndexError, ValueError, TypeError):
+        return False
+
+
+def request_interval(provider, kind):
+    if provider == 'wb' and kind in ('sales', 'orders') and basic_wb_token():
+        # Conservative pacing for the basic token: this connected
+        # account returned a two-hour cooldown on statistics requests.
+        return 7201
+    if provider == 'wb' and kind in ('reviews', 'questions') and basic_wb_token():
+        # Feedbacks and Questions, basic token: 5 requests an hour, one per
+        # 12 minutes, burst 1 (WB OpenAPI user-communication, 2026-10-18).
+        return 721
     return CONTRACTS[provider, kind][2]
 
 

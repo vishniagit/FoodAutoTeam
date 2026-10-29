@@ -11,7 +11,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 from ..models import SKU, now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceStream as Stream, MarketplaceJob as Job, MarketplacePage as Page, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceExpenseImport as ExpenseImport
-from ..connectors.marketplace_work import CONTRACTS, content_row, fetch_page, request_interval
+from ..connectors.marketplace_work import CONTRACTS, content_row, fetch_page, request_interval, wb_peers
 from ..connectors.marketplace_sales import configured
 from ..connectors.http import ConnectorError, RateLimitError, ResponseError
 from ..connectors.ozon_readonly import CapabilityError
@@ -198,10 +198,11 @@ def claim_job(engine, *, account_id=None):
             stream = db.scalar(select(Stream).where(Stream.id == job.stream_id, Stream.tenant_id == job.tenant_id))
             if busy or not stream or (not fetched and stream.next_request_at and instant(stream.next_request_at) > current):
                 db.rollback(); continue
-            if not fetched and account.provider == 'wb' and job.kind in ('sales', 'orders'):
-                # Both streams share the Statistics category's cooldown.
+            if not fetched and account.provider == 'wb' and wb_peers(job.kind):
+                # Streams of one WB category (sales and orders, reviews and
+                # questions) share its cooldown.
                 peer = db.scalar(select(func.max(Stream.next_request_at)).where(Stream.tenant_id == job.tenant_id,
-                    Stream.account_id == account.id, Stream.kind.in_(('sales', 'orders')), Stream.id != stream.id))
+                    Stream.account_id == account.id, Stream.kind.in_(wb_peers(job.kind))))
                 if peer and instant(peer) > current:
                     db.rollback(); continue
             changed = db.execute(update(Job).where(Job.id == job.id, Job.status.in_(ACTIVE), Job.next_attempt_at <= current,
@@ -649,7 +650,12 @@ async def process_one(engine, lease):
             if isinstance(error, RateLimitError):
                 stream.next_request_at = job.next_attempt_at
                 # WB counts limits per API category (ads, feedbacks, statistics…):
-                # a 429 holds only this stream. Ozon holds the whole account.
+                # a 429 holds this stream and the others of its category. Ozon
+                # holds the whole account.
+                if lease['provider'] == 'wb' and wb_peers(job.kind):
+                    db.execute(update(Stream).where(Stream.tenant_id == job.tenant_id, Stream.account_id == job.account_id,
+                        Stream.kind.in_(wb_peers(job.kind)), or_(Stream.next_request_at.is_(None), Stream.next_request_at < job.next_attempt_at))
+                        .values(next_request_at=job.next_attempt_at).execution_options(synchronize_session=False))
                 if lease['provider'] != 'wb':
                     db.execute(update(Account).where(Account.id == job.account_id, Account.tenant_id == job.tenant_id).values(next_request_at=job.next_attempt_at))
             # Final refusals need a person at once. Other failures wait six
