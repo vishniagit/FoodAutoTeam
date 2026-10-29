@@ -4,7 +4,7 @@ import {useRouter,useSearchParams} from 'next/navigation';
 import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Button,ErrorState,Skeleton,Select} from '../../ui';
+import {Button,ErrorState,Skeleton,Select,DateInput} from '../../ui';
 import {PageHeader} from '../../ui/PageHeader';
 import {useWorkspaceNavigation} from '../../ui/WorkspaceNavigationContext';
 import {useSession} from '../workspace/AppShell';
@@ -35,7 +35,7 @@ export function CalculationCenter({tab='overview'}:{tab?:CalculationTab}){
  return <div className={s.workspace}><PageHeader title={titles[tab]} subtitle="Источники → стоимость → прибыль → запас и бюджет"/>
   {!shell&&<nav className={s.links} aria-label="Блоки расчётного центра">{(Object.keys(paths) as CalculationTab[]).map(key=><Link key={key} href={paths[key]+scope} aria-current={tab===key?'page':undefined}>{titles[key]}</Link>)}</nav>}
   {query.isPending?<Skeleton/>:!query.data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:<>
-   <div className={s.toolbar}><Select label="Товар" value={sku} onChange={e=>context('sku',e.target.value)}><option value="">Выберите товар</option>{query.data.items.map(p=><option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</Select><label>Дата расчёта<input type="date" value={asOf} required onChange={e=>{if(e.target.value)context('as_of',e.target.value)}}/></label></div>
+   <div className={s.toolbar}><Select label="Товар" value={sku} onChange={e=>context('sku',e.target.value)}><option value="">Выберите товар</option>{query.data.items.map(p=><option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</Select><DateInput label="Дата расчёта" type="date" value={asOf} required onChange={e=>{if(e.target.value)context('as_of',e.target.value)}}/></div>
    {product&&<div className={s.notice}><strong>{product.name}</strong> · {product.code} · подтверждённая стоимость: {currency(product.cost)}{product.unit?' / '+product.unit:''}</div>}
    {tab==='overview'?<>
     <div className={s.grid}><div className={s.metric} data-help-anchor><span>Активных товаров<ContextHelp help={{id:'finance-calculation-center.fact-15f9bbbd',context:{value:query.data.total,unit:'number'}}}/></span><strong>{query.data.total}</strong></div><div className={s.metric} data-help-anchor><span>Стоимость подтверждена на дату<ContextHelp help={{id:'finance-calculation-center.fact-77d11ff5'}}/></span><strong>{query.data.total-query.data.missing}</strong></div><div className={s.metric} data-help-anchor><span>Требуют стоимости<ContextHelp help={{id:'finance-calculation-center.fact-418b1f4d',context:{value:query.data.missing,unit:'number'}}}/></span><strong className={s.negative}>{query.data.missing}</strong></div></div>

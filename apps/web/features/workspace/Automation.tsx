@@ -4,7 +4,7 @@ import styles from '../../ui/OverviewTiles.module.css';
 import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {GuardedForm} from '../../ui/FormGuard';
-import {EntityHeader,Badge,Button,ErrorState,Skeleton,InlineDisclosure} from '../../ui';
+import {EntityHeader,Badge,Button,ErrorState,Skeleton,InlineDisclosure,Select} from '../../ui';
 import {useSession} from './AppShell';
 import {ContextHelp} from '../../ui/ContextHelp';
 type Rule={code:string;name:string;role:string;mode:string;version:number;config:Record<string,number>;last_result:{signals:number;created:number;closed:number;pending?:number;groups?:number}|null};
@@ -31,7 +31,7 @@ function RuleCard({rule,saved,onSaved}:{rule:Rule;saved:boolean;onSaved:()=>void
  const save=useMutation({mutationFn:()=>api<{version:number}>('/v2/automation/rules','PATCH',{code:rule.code,version:basis.version,mode,config}),onSuccess:result=>{setBasis({version:result.version,mode,config});onSaved();void client.invalidateQueries({queryKey:['signal-rules']});}});
  return <section className="fat-panel fat-form-card"><GuardedForm draft={{mode,config}} clean={!changed} busy={save.isPending} error={save.error} reviewHref="/settings/automation" onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
   <div className="fat-record-line"><Badge>{rule.code}</Badge><small className="fat-muted">Ответственный: {user.role_names[rule.role]??rule.role}</small></div><h2>{rule.name}</h2>
-  <label>Режим<select value={mode} onChange={e=>setMode(e.target.value)}><option value="disabled">Выключено</option><option value="observe">Наблюдать</option><option value="active">Создавать задачи</option></select><small className="fat-field-help">{modeHelp[mode]}</small></label>
+  <Select label="Режим" aria-describedby={`automation-mode-${rule.code}`} value={mode} onChange={e=>setMode(e.target.value)}><option value="disabled">Выключено</option><option value="observe">Наблюдать</option><option value="active">Создавать задачи</option></Select><small id={`automation-mode-${rule.code}`} className="fat-field-help">{modeHelp[mode]}</small>
   {rule.code==='S2'&&<p className="fat-muted fat-caption">Проблема открывается и закрывается после двух подтверждений подряд. Повторная проверка сразу не считается новым подтверждением.</p>}
   {rule.code==='S13'&&<p className="fat-muted fat-caption">Обычный сбой должен длиться 6 часов. Окончательный отказ доступа требует внимания сразу; лимит запросов не создаёт задачу.</p>}
   {rule.code==='S3'&&<p className="fat-muted fat-caption">Товары и возможные причины собираются в одну задачу на неделю.</p>}

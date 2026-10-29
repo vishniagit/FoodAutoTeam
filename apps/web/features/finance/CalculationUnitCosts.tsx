@@ -4,7 +4,7 @@ import {responseHelpContext} from '../../lib/contextHelp';
 import {useState} from 'react';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Button,ErrorState,Select,Skeleton} from '../../ui';
+import {Button,ErrorState,Select,Skeleton,DateInput} from '../../ui';
 import {GuardedForm} from '../../ui/FormGuard';
 import {calculationRoot,currency} from './calculations';
 import s from './CalculationCenter.module.css';
@@ -58,7 +58,7 @@ export function CalculationUnitCosts({write}:{write:boolean}){
     <div className={s.fieldGrid}>
      <label className={s.check}><input type="radio" name="unit-cost-date" checked={mode==='history'} onChange={()=>setMode('history')}/>Для всей истории продаж{report.data?' — с '+day(report.data.history_start):''}</label>
      <label className={s.check}><input type="radio" name="unit-cost-date" checked={mode==='date'} onChange={()=>setMode('date')}/>Только с выбранной даты</label>
-     {mode==='date'&&<label>Действует с<input type="date" required max={report.data?.today} value={date} onChange={event=>setDate(event.target.value)}/></label>}
+     {mode==='date'&&<DateInput label="Действует с" type="date" required max={report.data?.today} value={date} onChange={event=>setDate(event.target.value)}/>}
      <label>Источник<input required minLength={3} maxLength={1000} value={source} onChange={event=>setSource(event.target.value)} placeholder="Файл, версия или ссылка на таблицу"/></label>
     </div>
     <p className={s.muted}>«Вся история» нужна, если себестоимость ещё не была подтверждена: иначе прошлые продажи останутся без неё. Для исправления цены, которая изменилась с какого-то дня, выберите дату.</p>

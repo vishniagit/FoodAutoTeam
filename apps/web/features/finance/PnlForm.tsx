@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import {Select} from '../../ui';
+import {Select,DateInput} from '../../ui';
 import type {PnlEditor} from './pnlEditor';
 import styles from './Pnl.module.css';
 export function PnlSettingsForm({editor}:{editor:PnlEditor}){
@@ -12,7 +12,7 @@ export function PnlSettingsForm({editor}:{editor:PnlEditor}){
  <Select disabled={readonly} label="Статус НДС" value={editor.form.settings.vat_status} onChange={e=>editor.change({...editor.form,settings:{...editor.form.settings,vat_status:e.target.value as typeof editor.form.settings.vat_status}})}><option value="unknown">Не подтверждён</option><option value="payer">Плательщик НДС</option><option value="not_payer">Не плательщик НДС</option></Select>
  <label>Налоговая ставка, % (если подтверждена)<input disabled={readonly} type="number" min="0" max="100" step="0.0001" value={editor.form.settings.tax_rate} onChange={e=>editor.change({...editor.form,settings:{...editor.form.settings,tax_rate:e.target.value}})}/></label>
  <label>Ставка НДС, % (если применима)<input disabled={readonly} type="number" min="0" max="100" step="0.0001" value={editor.form.settings.vat_rate} onChange={e=>editor.change({...editor.form,settings:{...editor.form.settings,vat_rate:e.target.value}})}/></label>
- <label>Настройки действуют с<input disabled={readonly} type="date" value={editor.form.settings.tax_effective_from} onChange={e=>editor.change({...editor.form,settings:{...editor.form.settings,tax_effective_from:e.target.value}})}/></label>
+ <DateInput label="Настройки действуют с" disabled={readonly} type="date" value={editor.form.settings.tax_effective_from} onChange={e=>editor.change({...editor.form,settings:{...editor.form.settings,tax_effective_from:e.target.value}})}/>
  <label>Примечание к учёту<textarea disabled={readonly} maxLength={1000} value={editor.form.settings.accounting_note} onChange={e=>editor.change({...editor.form,settings:{...editor.form.settings,accounting_note:e.target.value}})}/></label></div>
  <p className="fat-muted">Ставки сохраняются как основание учёта и не запускают автоматический налоговый расчёт. Начисленные налоги месяца укажите отдельной строкой по расчёту бухгалтера.</p>
  <label className={styles.check}><input disabled={readonly} type="checkbox" checked={editor.form.settings.business_expenses_confirmed} onChange={e=>editor.change({...editor.form,settings:{...editor.form.settings,business_expenses_confirmed:e.target.checked}})}/>Все расходы этого месяца внесены в журнал и проверены</label>

@@ -7,7 +7,7 @@ import type {User} from '../lib/types';
 import {MARKETPLACE_NAMES,MARKETPLACE_PROVIDERS} from '../lib/marketplaces';
 import styles from './MarketplaceSalesReport.module.css';
 import {ContextHelp,HelpHeading} from '../ui/ContextHelp';
-import {Button} from '../ui';
+import {Button,DateInput,Select} from '../ui';
 
 type Provider = 'wb' | 'ozon' | 'ym';
 type Totals = {sales_quantity:number; returns_quantity:number; sales_amount:string; returns_amount:string; net_quantity:number; net_amount:string};
@@ -150,8 +150,8 @@ function PeriodForm({since,until,today,disabled,onApply}:{since:string;until:str
   return <form className={styles.periodForm} onSubmit={event=>{event.preventDefault();if(valid)onApply(start,end);}} aria-label="Форма периода отчёта">
     <div className={styles.periodTop}><span className={styles.formLabel}><CalendarDays size={16}/>Период отчёта</span><div className={styles.presets} aria-label="Быстрый выбор периода">{presets.map(preset=><button className="fat-control" key={preset.label} type="button" disabled={disabled} aria-pressed={start===preset.start&&end===preset.end} onClick={()=>{setStart(preset.start);setEnd(preset.end);onApply(preset.start,preset.end);}}>{preset.label}</button>)}</div></div>
     <fieldset className={styles.dateFields}><legend>Начало и конец периода</legend>
-      <label>Дата начала<input type="date" aria-label="Начало периода продаж" value={start} max={today} disabled={disabled} onChange={event=>setStart(event.target.value)} required/></label>
-      <label>Дата окончания<input type="date" aria-label="Конец периода продаж" value={end} min={start} max={today} disabled={disabled} onChange={event=>setEnd(event.target.value)} required/></label>
+      <DateInput label="Дата начала" type="date" aria-label="Начало периода продаж" value={start} max={today} disabled={disabled} onChange={event=>setStart(event.target.value)} required/>
+      <DateInput label="Дата окончания" type="date" aria-label="Конец периода продаж" value={end} min={start} max={today} disabled={disabled} onChange={event=>setEnd(event.target.value)} required/>
       <Button type="submit" variant="primary" className={styles.solidButton} disabled={disabled||!valid}>Показать отчёт<ArrowRight size={16}/></Button>
       <span className={styles.periodHint}>Период до 31 дня.<br/>Выбор периода не запускает новую загрузку.</span>
     </fieldset>
@@ -258,7 +258,7 @@ function DetailsTable({report}:{report:Report}) {
     <div className={styles.tableHeading}><div><HelpHeading as="h3" help={{id:'marketplace-sales-report.e617cd3f'}}>Расшифровка</HelpHeading><p>{view==='products'?`${number(rows.length)} товаров`:`${number(rows.length)} дней с операциями`} · {periodText(report.since,report.until)}</p></div><div className={styles.tableTabs}><button className="fat-control" type="button" aria-pressed={view==='products'} onClick={()=>{setView('products');setPage(0);}}>По товарам</button><button className="fat-control" type="button" aria-pressed={view==='days'} onClick={()=>{setView('days');setPage(0);}}>По дням</button></div></div>
     {view==='products'&&<form className={styles.tableFilters} onSubmit={event=>event.preventDefault()} aria-label="Фильтры товаров">
       <label className={styles.search} htmlFor={searchId}><Search size={17}/><input id={searchId} type="search" aria-label="Поиск товара в отчёте" placeholder="Артикул или название" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/></label>
-      <label className={styles.sort}>Сортировка<select aria-label="Сортировка товаров отчёта" value={sort} onChange={event=>{setSort(event.target.value);setPage(0);}}><option value="net">По выручке после возвратов</option><option value="sales">По сумме продаж</option><option value="quantity">По количеству продаж</option></select></label>
+      <Select className={styles.sort} label="Сортировка" aria-label="Сортировка товаров отчёта" value={sort} onChange={event=>{setSort(event.target.value);setPage(0);}}><option value="net">По выручке после возвратов</option><option value="sales">По сумме продаж</option><option value="quantity">По количеству продаж</option></Select>
     </form>}
     <div className={styles.tableScroll}><AdaptiveTable><thead><tr><th>{view==='days'?'Дата':'Товар / артикул'}</th><th>Продано, шт.<ContextHelp help={{id:'marketplace-sales-report.b3c7955d'}}/></th><th>Продажи, ₽<ContextHelp help={{id:'marketplace-sales-report.aa6a1f8c'}}/></th><th>Возвраты, шт.<ContextHelp help={{id:'marketplace-sales-report.e3a11a6c'}}/></th><th>Возвраты, ₽<ContextHelp help={{id:'marketplace-sales-report.10283211'}}/></th><th>После возвратов, ₽<ContextHelp help={{id:'marketplace-sales-report.7f1eec16'}}/></th></tr></thead><tbody>{selected.map(row=><tr key={'day' in row?row.day:row.sku}>
       <td>{'day' in row?<strong>{shortDay(row.day)}</strong>:<><strong>{row.name||row.article||'Название недоступно'}</strong><small>Артикул {row.sku}{row.article&&row.name?' · Артикул '+row.article:''}</small></>}</td>

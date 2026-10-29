@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {useMutation,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
-import {Button,ErrorState} from '../../ui';
+import {Button,ErrorState,DateInput} from '../../ui';
 import {GuardedDialog,GuardedForm} from '../../ui/FormGuard';
 import {expenseFields,type ExpenseField,type ExpensePlan,type UnitExpenseRow} from './expensePlans';
 import s from './ExpensePlans.module.css';
@@ -28,7 +28,7 @@ export function ExpensePlanEditor({row,write,onClose}:{row:UnitExpenseRow;write:
     <legend>Плановые условия{row.plan?' · версия '+row.plan.revision:''}</legend>
     <p>Пустое поле сохраняет фактический расход. Введите 0 явно, если в плане этой статьи нет. Процентные ставки считаются от цены продавца, а не от выплаты площадки.</p>
     <div className={s.fields}>{expenseFields.map(field=>{const actual=row.expense_details.find(d=>d.key===field.expense),value=field.basis==='percent'?actual?.actual_share:actual?.actual_per_unit;return <label key={field.key}>{field.label}<input aria-label={field.label} inputMode="decimal" maxLength={24} disabled={field.key==='ads_pct'&&!row.ads_override_allowed&&!values[field.key]} value={values[field.key]} placeholder={value==null?'Нет фактических данных':'По факту: '+number(Number(value))} onChange={e=>change(field.key,e.target.value)}/>{field.key==='ads_pct'&&!row.ads_override_allowed&&<small>Источник рекламы согласуется в расходах.</small>}</label>})}</div>
-    <label>Планируется с<input required type="date" value={effective} onChange={e=>{setEffective(e.target.value);setAttempt(null);mutation.reset()}}/></label>
+    <DateInput label="Планируется с" required type="date" value={effective} onChange={e=>{setEffective(e.target.value);setAttempt(null);mutation.reset()}}/>
     <label>Основание плана<textarea required minLength={3} maxLength={1000} value={source} placeholder="Будущие тарифы, договорённость или сценарий" onChange={e=>{setSource(e.target.value);setAttempt(null);mutation.reset()}}/></label>
    </fieldset>
    {mutation.error&&<ErrorState error={mutation.error}/>}

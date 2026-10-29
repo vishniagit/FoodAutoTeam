@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import {useMutation} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Button,ErrorState,Select} from '../../ui';
+import {Button,ErrorState,Select,DateInput} from '../../ui';
 import {GuardedForm} from '../../ui/FormGuard';
 import {opexAmount} from './opex';
 import {cashKinds,cashRoot,prepareCashReceipt,uploadCashReceipt,type CashBody,type CashDictionary,type CashOperation} from './cash';
@@ -34,7 +34,7 @@ export function CashOperationForm({dictionary,operation,initial,submitOperation,
    <HelpField help={{id:'cash.payment'}}>Сумма, ₽<input value={fields.amount} onChange={event=>set('amount',event.target.value)} inputMode="decimal" required maxLength={22} autoFocus/></HelpField>
    <div className={s.chips} role="group" aria-label="Частые статьи">{dictionary.categories.filter(c=>['ads','services','fulfillment','delivery','tax','rent'].includes(c.code)).slice(0,6).map(c=><Button key={c.code} type="button" variant={fields.category_code===c.code?'primary':'secondary'} onClick={()=>category(c.code)}>{c.name}</Button>)}</div>
    <div className={s.grid}><Select label="Счёт" value={fields.account} onChange={event=>set('account',event.target.value)}>{dictionary.accounts.map(a=><option key={a.code} value={a.code}>{a.name}</option>)}</Select><Select label="Статья" value={fields.category_code} onChange={event=>category(event.target.value)} required><option value="">Выберите статью</option>{dictionary.categories.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</Select>
-    <HelpField help={{id:'cash.payment'}}>Дата платежа<input type="date" value={fields.paid_on} onChange={event=>set('paid_on',event.target.value)} required/></HelpField><HelpField help={{id:'cash.accrual'}}>Месяц начисления<input type="month" value={fields.period} onChange={event=>set('period',event.target.value)} required/></HelpField>
+    <DateInput help={{id:'cash.payment'}} label="Дата платежа" type="date" value={fields.paid_on} onChange={event=>set('paid_on',event.target.value)} required/><DateInput help={{id:'cash.accrual'}} label="Месяц начисления" type="month" value={fields.period} onChange={event=>set('period',event.target.value)} required/>
     <Select help={{id:'cash.payment'}} label="Направление" value={fields.direction} onChange={event=>set('direction',event.target.value)}><option value="out">Расход</option><option value="in">Поступление</option></Select><Select help={{id:'cash.kind'}} label="Назначение" value={fields.kind} onChange={event=>{const kind=event.target.value,first=dictionary.categories.find(c=>c.kind===kind);setFields({...fields,kind,category_code:first?.code??'',direction:['marketplace_income','other_income'].includes(kind)?'in':fields.direction})}}>{Object.entries(cashKinds).filter(([key])=>key!=='salary'||dictionary.payroll_access).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select>
    </div>
    <label>Контрагент<input value={fields.counterparty} onChange={event=>set('counterparty',event.target.value)} maxLength={300}/></label><label>Комментарий<textarea value={fields.note} onChange={event=>set('note',event.target.value)} maxLength={500} rows={2}/></label>

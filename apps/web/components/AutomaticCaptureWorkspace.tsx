@@ -3,7 +3,7 @@ import {useLayoutEffect,useRef,useState,type MutableRefObject} from 'react';
 import {api} from '../lib/api';
 import {date,roleNames,type User} from '../lib/types';
 import './AutomaticCaptureWorkspace.css';
-import {Select,Button,ErrorNote} from '../ui';
+import {Select,Button,ErrorNote,DateInput} from '../ui';
 import {HelpHeading} from '../ui/ContextHelp';
 
 type Kind='monthly_adoption'|'role_dashboard';
@@ -77,7 +77,7 @@ function Session({user,latest,notify}:{user:User;latest:MutableRefObject<User>;n
  {mayWrite&&options&&(!selected||source)&&<form onSubmit={e=>{e.preventDefault();void save();}}><fieldset disabled={locked}><legend>{selected?'Правка выбранной настройки':'Новая настройка — сбор исходно выключен'}</legend>
   <Select label="Тип снимка" value={kind} disabled={Boolean(selected)} onChange={e=>{setKind(e.target.value as Kind|'');setRoles([]);setRoleSource('');}}><option value="">Выберите явно</option><option value="role_dashboard">Ролевая панель</option><option value="monthly_adoption">Месячный отчёт</option></Select>
   <Select label="Ролевой профиль" value={role} disabled={Boolean(selected)} onChange={e=>{setRole(e.target.value);setProfileAccepted(false);}}><option value="">Выберите явно</option>{options.profiles.filter(p=>kind!=='monthly_adoption'||p.role==='head').map(p=><option key={p.role} value={p.role}>{roleNames[p.role]??p.role}</option>)}</Select>
-  <label><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/>Включить сбор после сохранения</label><label>Местное время запуска<input type="time" value={run} onChange={e=>setRun(e.target.value)}/></label>
+  <label><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/>Включить сбор после сохранения</label><DateInput label="Местное время запуска" type="time" value={run} onChange={e=>setRun(e.target.value)}/>
   <p>Календарь: {options.calendar?`${options.calendar.timezone}, версия ${options.calendar.version}`:'сохранённый календарь отсутствует'}. Месячный снимок выполняется только первого числа; очередь задач за прошлый месяц не восстанавливается.</p>
   {source?.configuration&&options.calendar&&(source.configuration.calendar_version!==options.calendar.version||source.configuration.calendar_hash!==options.calendar.calendar_hash)&&<p role="alert">Календарь изменился. Старое расписание требует явного подтверждения.</p>}
   <label><input type="checkbox" checked={calendarAccepted} disabled={!options.calendar} onChange={e=>setCalendarAccepted(e.target.checked)}/>Подтверждаю выбранный сохранённый календарь</label><label><input type="checkbox" checked={profileAccepted} disabled={!role} onChange={e=>setProfileAccepted(e.target.checked)}/>Подтверждаю текущие права выбранного профиля</label>

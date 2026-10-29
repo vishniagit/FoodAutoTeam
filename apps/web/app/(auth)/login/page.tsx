@@ -4,7 +4,7 @@ import {useSearchParams,useRouter} from 'next/navigation';
 import {api} from '../../../lib/api';
 import {localNext} from '../../../lib/localNext';
 import {roleNames} from '../../../lib/types';
-import {Button,ErrorState} from '../../../ui';
+import {Button,ErrorState,Select} from '../../../ui';
 import {Sprout,Package,TrendingUp,ListTodo,ArrowRight} from 'lucide-react';
 import styles from './Login.module.css';
 import {LocalLogin} from '../../../features/auth/LocalLogin';
@@ -25,7 +25,7 @@ export default function Login(){
    {error&&<ErrorState error={error}/>}
    <LocalLogin/>
    {oidc&&<a className="fat-button fat-button-primary" href="/api/auth/login">Войти через корпоративный аккаунт<ArrowRight size={17} aria-hidden="true"/></a>}
-   {demo&&<div className={styles.demo}><h2>Демо-вход</h2><p>Выберите роль, чтобы посмотреть доступные ей разделы.</p><label>Роль<select value={role} onChange={e=>setRole(e.target.value)}>{Object.entries(roleNames).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><Button variant="secondary" onClick={()=>void login()} disabled={busy} aria-busy={busy}>Открыть демо<ArrowRight size={17} aria-hidden="true"/></Button></div>}
+   {demo&&<div className={styles.demo}><h2>Демо-вход</h2><p>Выберите роль, чтобы посмотреть доступные ей разделы.</p><Select label="Роль" value={role} onChange={e=>setRole(e.target.value)}>{Object.entries(roleNames).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select><Button variant="secondary" onClick={()=>void login()} disabled={busy} aria-busy={busy}>Открыть демо<ArrowRight size={17} aria-hidden="true"/></Button></div>}
   </div></section>
  </main>;
 }

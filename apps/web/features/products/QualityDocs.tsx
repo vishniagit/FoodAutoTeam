@@ -79,7 +79,7 @@ function ReminderForm({p,done}:{p:Policy;done:()=>void}){const [v,setV]=useState
  const save=useMutation({mutationFn:()=>api('/quality-expiry/policy','PUT',{version,enabled:v.enabled,routes:v.routes}),onSuccess:done});
  return <GuardedForm draft={v} busy={save.isPending} error={save.error} reviewHref={"/products/documents"} className={own.form} onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
   <label className={own.check}><input type="checkbox" checked={v.enabled} onChange={e=>setV({...v,enabled:e.target.checked})}/>Ставить задачи о сроках документов</label>
-  <div className={own.terms}>{STEPS.map(([k,w])=><label key={k}>{w.charAt(0).toUpperCase()+w.slice(1)}<select value={v.routes[k]} disabled={!v.enabled} onChange={e=>setV({...v,routes:{...v.routes,[k]:e.target.value}})}>{p.allowed_roles.map(r=><option key={r} value={r}>{NAME[r]??r}</option>)}</select></label>)}</div>
+  <div className={own.terms}>{STEPS.map(([k,w])=><Select key={k} label={w.charAt(0).toUpperCase()+w.slice(1)} value={v.routes[k]} disabled={!v.enabled} onChange={e=>setV({...v,routes:{...v.routes,[k]:e.target.value}})}>{p.allowed_roles.map(r=><option key={r} value={r}>{NAME[r]??r}</option>)}</Select>)}</div>
   {save.error&&<ErrorState error={save.error}/>}<div className={own.tools}><Button type="submit" disabled={save.isPending}>Сохранить</Button><CancelChanges onCancel={done}/></div></GuardedForm>;}
 function DocumentHistory({id}:{id:string}){const q=useQuery({queryKey:['document-history',id],queryFn:()=>api<{items:{at:string;before:Record<string,string>|null;after:Record<string,string>}[]}>('/product-documents/'+id+'/history')});
  if(q.isPending)return <Skeleton/>;if(q.error)return <ErrorState error={q.error} retry={()=>void q.refetch()}/>;

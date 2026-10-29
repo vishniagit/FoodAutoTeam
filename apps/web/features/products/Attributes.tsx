@@ -78,7 +78,7 @@ function Editor({item,data,done}:{item:Item;data:Data;done:()=>void}){
   <p className="fat-muted">Изменённые поля сохранят новое значение. «Сверено» подтверждает прежнее значение после проверки. Для обоих действий укажите источник и дату.</p>
   {[...new Set(data.keys.map(k=>k.owner_role))].map(role=><fieldset key={role} className={own.part}><legend>{roleNames[role]??role}</legend><div className={workspace.attributeFields}>{data.keys.filter(k=>k.owner_role===role).map(k=>{const cur=item.values[k.key];const hint=(k.may_write?'Владелец: ':'Заполняет: ')+(roleNames[k.owner_role]??k.owner_role).toLowerCase();
    return <div key={k.key} className={workspace.attributeField}>
-    {k.type==='boolean'?<label>{k.label}<select value={v[k.key]} disabled={!k.may_write} onChange={e=>setV({...v,[k.key]:e.target.value})}>{!cur&&<option value="">Не указано</option>}<option value="yes">Да, обращаться бережно</option><option value="no">Нет</option></select></label>
+    {k.type==='boolean'?<Select label={k.label} value={v[k.key]} disabled={!k.may_write} onChange={e=>setV({...v,[k.key]:e.target.value})}>{!cur&&<option value="">Не указано</option>}<option value="yes">Да, обращаться бережно</option><option value="no">Нет</option></Select>
      :k.type==='integer'?<label>{k.label}<input inputMode="numeric" value={v[k.key]} disabled={!k.may_write} onChange={e=>setV({...v,[k.key]:e.target.value})}/></label>
      :<label>{k.label}<textarea rows={2} maxLength={500} value={v[k.key]} disabled={!k.may_write} onChange={e=>setV({...v,[k.key]:e.target.value})}/></label>}
     {errors[k.key]&&<p className={own.warn}>{errors[k.key]}</p>}

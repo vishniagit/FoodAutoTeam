@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api';
 import {date,roleNames,User} from '../lib/types';
-import {Select,Button,Skeleton} from '../ui';
+import {Select,Button,Skeleton,DateInput} from '../ui';
 import {HelpHeading} from '../ui/ContextHelp';
 
 type Settings={version:number;enabled:boolean;kinds:string[];timezone:'Europe/Moscow'|'UTC';quiet_start:number|null;quiet_end:number|null};
@@ -33,7 +33,7 @@ function NotificationSettingsWorkspaceSession({onRead,navigate,days,setDays}:{us
           <label className="notification-checkbox"><input type="checkbox" checked={draft.enabled} onChange={e=>setDraft({...draft,enabled:e.target.checked})}/>Выделять обычные уведомления</label>
           <fieldset><legend>Категории для выделения</legend>{Object.entries(names).map(([kind,label])=><label className="notification-checkbox" key={kind}><input type="checkbox" checked={draft.kinds.includes(kind)} onChange={e=>setDraft({...draft,kinds:e.target.checked?[...draft.kinds,kind]:draft.kinds.filter(k=>k!==kind)})}/>{label}</label>)}</fieldset>
           <Select label="Часовой пояс" value={draft.timezone} onChange={e=>setDraft({...draft,timezone:e.target.value as Settings['timezone']})}><option value="Europe/Moscow">Москва · UTC+3</option><option value="UTC">UTC</option></Select>
-          <div className="notification-time-pair"><label>Тихое время с<input type="time" value={time(draft.quiet_start)} onInput={e=>setDraft({...draft,quiet_start:minute(e.currentTarget.value)})}/></label><label>До<input type="time" value={time(draft.quiet_end)} onInput={e=>setDraft({...draft,quiet_end:minute(e.currentTarget.value)})}/></label></div>
+          <div className="notification-time-pair"><DateInput label="Тихое время с" type="time" value={time(draft.quiet_start)} onInput={e=>setDraft({...draft,quiet_start:minute(e.currentTarget.value)})}/><DateInput label="До" type="time" value={time(draft.quiet_end)} onInput={e=>setDraft({...draft,quiet_end:minute(e.currentTarget.value)})}/></div>
           <Button type="button" variant="secondary" className="secondary" onClick={()=>setDraft({...draft,quiet_start:null,quiet_end:null})}>Убрать тихое время</Button>
           <p className="panel-note">Укажите обе границы. Интервал может переходить через полночь; конец не входит в него.</p>
           <Button variant="primary" className="primary" disabled={busy}>{busy?'Сохранение…':'Сохранить настройки'}</Button>

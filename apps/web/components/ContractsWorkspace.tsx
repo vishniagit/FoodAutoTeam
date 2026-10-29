@@ -4,7 +4,7 @@ import {api} from '../lib/api';
 import {User,date} from '../lib/types';
 import {Dialog} from './Dialog';
 import {AttachmentsWorkspace} from './AttachmentsWorkspace';
-import {Select,Button} from '../ui';
+import {Select,Button,DateInput} from '../ui';
 import {HelpHeading} from '../ui/ContextHelp';
 type Clause='payment'|'quality'|'liability'|'delivery';
 type Deviation={clause:Clause;source_quote:string;comment:string;severe:boolean};
@@ -50,7 +50,7 @@ function ContractsWorkspaceSession({user,notify,onChange}:ContractsWorkspaceProp
    {editor.kind==='submit'&&<p>Руководитель получит задачу ручного согласования. Внесено замечаний: {editor.row!.deviations.length}.</p>}
    {editor.kind==='approve'&&<p>Подтвердите внутреннее согласование текущей версии. Существенных замечаний: {editor.row!.deviations.filter(d=>d.severe).length}. Это действие не подписывает договор.</p>}
    {['approve','reject'].includes(editor.kind)&&<label>Обоснование<textarea name="reason" required={editor.kind==='reject'} minLength={editor.kind==='reject'?3:undefined} maxLength={2000}/></label>}
-   {editor.kind==='sign'&&<><p>Зафиксируйте факт подписания вне приложения. Электронная подпись и отправка документов не выполняются.</p><label>Реквизиты подписанного экземпляра<input name="signed_reference" required minLength={3} maxLength={200}/></label><label>Фактическая дата подписания<input type="date" name="signed_on" required max={new Date().toISOString().slice(0,10)}/></label>{editor.row!.supplier_status==='contract'&&<label className="contract-checkbox"><input type="checkbox" name="activate_supplier"/>Перевести поставщика с этапа «Договор» в «Активен»</label>}</>}
+   {editor.kind==='sign'&&<><p>Зафиксируйте факт подписания вне приложения. Электронная подпись и отправка документов не выполняются.</p><label>Реквизиты подписанного экземпляра<input name="signed_reference" required minLength={3} maxLength={200}/></label><DateInput label="Фактическая дата подписания" type="date" name="signed_on" required max={new Date().toISOString().slice(0,10)}/>{editor.row!.supplier_status==='contract'&&<label className="contract-checkbox"><input type="checkbox" name="activate_supplier"/>Перевести поставщика с этапа «Договор» в «Активен»</label>}</>}
   </div>{error&&<div className="error" role="alert">{error}</div>}<Button variant="primary" className="primary" type="submit" disabled={busy}>Сохранить</Button></form></Dialog>}
  </>;
 }
