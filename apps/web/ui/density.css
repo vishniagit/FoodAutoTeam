@@ -75,6 +75,7 @@
  .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table td{display:block;padding:var(--space-1) 0;border:0;min-width:0;overflow-wrap:anywhere;}
  .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table td::before{content:attr(data-label);display:block;font-size:var(--font-12);font-weight:500;color:var(--ds-muted);margin-bottom:var(--space-1);}
  .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table td a{white-space:normal;overflow-wrap:anywhere;}
+ .fat-shell[data-ui=app-shell] .fat-table.fat-sales td a:not(.fat-button){white-space:normal;overflow-wrap:anywhere;}
  :is(.fat-shell[data-ui=app-shell],.fat-dialog,.adaptive-dialog)[data-density] :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){font-size:var(--font-16);}
  .fat-shell[data-ui=app-shell] .fat-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
  .fat-dialog.fat-side-panel{width:100%;padding:var(--space-4);}

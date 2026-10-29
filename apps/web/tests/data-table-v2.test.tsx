@@ -40,6 +40,11 @@ describe('DataTable v2',()=>{
   expect(text.replace('﻿','').split('\n')).toEqual(['Товар;Сумма','Чай;1200,5','"Кофе; молотый";300','Какао;40']);
   click.mockRestore();
  });
+ it('marks the rows asked for',()=>{
+  render(<DataTable data={rows} columns={columns} rowClassName={r=>r.sum<100?'fat-row-alert':undefined}/>);
+  expect(document.querySelectorAll('tbody tr.fat-row-alert')).toHaveLength(1);
+  expect(screen.getByText('Какао').closest('tr')!.className).toBe('fat-row-alert');
+ });
  it('renders every row when the frame has no height',()=>{
   const many=Array.from({length:250},(_,i)=>({name:'SKU '+i,sum:i}));
   render(<DataTable data={many} columns={columns}/>);
