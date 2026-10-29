@@ -14,12 +14,6 @@
 .metric span{font-size:13px;color:var(--ds-muted)}
 .links{display:flex;flex-wrap:wrap;gap:8px}
 .links a{padding:9px 12px;border:1px solid var(--neutral-200);border-radius:8px;text-decoration:none}
-.tableWrap{min-width:0;overflow:auto;max-width:100%}
-.table{width:100%;border-collapse:collapse;font-size:13px}
-.table th{text-align:left;color:var(--neutral-500);background:var(--neutral-50);font-weight:600;white-space:nowrap}
-.table th,.table td{padding:11px 10px;border-bottom:1px solid var(--neutral-200);vertical-align:top}
-.table td small{display:block;max-width:320px;color:var(--neutral-500);margin-top:4px}
-.table td:first-child{min-width:230px}
 .form{display:grid;gap:16px}
 .form fieldset{border:0;padding:0;margin:0;display:grid;gap:12px}
 .form label,.toolbar label{display:grid;gap:5px;font-size:13px;line-height:1.5;min-width:0}
@@ -96,21 +90,12 @@
  .bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);font-size:13px;gap:6px 12px}
  .bar>span,.bar>b{min-width:0;overflow-wrap:anywhere}
  .barTrack{grid-column:1/-1;grid-row:2;height:10px}
- .tableWrap{overflow:visible}
- .table{display:block;width:100%}
- .table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
- .table tbody{display:grid;gap:12px;width:100%}
- .table tr{display:grid;gap:10px;width:100%;min-width:0;padding:12px;border:1px solid var(--neutral-200);border-radius:8px;background:var(--fat-surface,var(--color-white))}
- .table tr{height:auto;min-height:0}
- .table td.emptyCell{display:none}
  .mobileStatus.mobileStatus.mobileStatus{display:block}
  .comparison{grid-template-columns:minmax(0,1fr)}
- .table td,.table td:first-child{white-space:normal;display:block;padding:0;border:0;min-width:0;width:100%;overflow-wrap:anywhere}
- .table td::before{content:attr(data-label);display:block;font-size:12px;font-weight:500;color:var(--neutral-500);line-height:1.4;margin-bottom:4px}
- .table td small{max-width:100%;line-height:1.5;white-space:normal}
- .table td a{display:inline-block;white-space:normal;overflow-wrap:anywhere;line-height:1.5}
  .pager{flex-wrap:wrap;font-size:13px}
  .empty{padding:18px 8px;overflow-wrap:anywhere;line-height:1.55}
  .history details{padding:12px}
  .line{grid-template-columns:minmax(0,1fr)}
 }
+/* Phone cards skip the empty cost and source cells; the title already says what is missing. */
+@media(max-width:800px){:global(.fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table) td:has(>.missing){display:none}}

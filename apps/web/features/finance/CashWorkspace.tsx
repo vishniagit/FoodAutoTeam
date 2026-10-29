@@ -1,5 +1,6 @@
 'use client';
-import {useState} from 'react';
+import {useMemo,useState} from 'react';
+import type {ColumnDef} from '@tanstack/react-table';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
@@ -8,6 +9,7 @@ import {GuardedDialog} from '../../ui/FormGuard';
 import {SearchInput} from '../../ui/SearchInput';
 import {ListCount} from '../../ui/ListToolbar';
 import {MobileRecordCard,MobileRecordList} from '../../ui/MobileList';
+import {DataTable} from '../../ui/DataTable';
 import {usePeriod} from '../../ui/PeriodPicker';
 import {useSession} from '../workspace/AppShell';
 import {FinancialChart} from './FinancialChart';
@@ -106,10 +108,16 @@ function Analytics({mode,period,scope,canConfirm}:{mode:'matrix'|'cashflow';peri
  </article>)}<Link className="fat-button fat-button-secondary" href="/finance/calculations/budget">Открыть сценарий бюджета на 30–60 дней</Link></section>;
 }
 
+type Category={category:string};
+const matrixColumns=(months:CashAnalytics['matrix']):ColumnDef<Category>[]=>{const total=(category:string,key:'actual'|'plan')=>cashMoney(cashSum(months.flatMap(m=>m.categories.filter(c=>c.category===category).map(c=>c[key]))));return [
+ {id:'category',header:'Статья',meta:{help:{id:'finance-cash-workspace.7fd6de20'}},cell:({row})=>row.original.category,footer:()=><>Всего<ContextHelp help={{id:'finance-cash-workspace.3b514390'}}/></>},
+ ...months.map((m):ColumnDef<Category>=>({id:m.period,header:()=><>{m.period.slice(0,7)}<small>Факт / план / отклонение<ContextHelp help={{id:'cash.difference'}}/></small></>,cell:({row})=>{const c=m.categories.find(c=>c.category===row.original.category);return <>{cashMoney(c?.actual??'0.00')}<small>{cashMoney(c?.plan??'0.00')} / {cashMoney(c?.difference??'0.00')}</small></>},footer:()=><>{cashMoney(m.actual)}<small>{cashMoney(m.plan)}</small></>})),
+ {id:'total',header:'Всего факт / план',meta:{help:{id:'finance-cash-workspace.e41e90e3'}},cell:({row})=><>{total(row.original.category,'actual')}<small>{total(row.original.category,'plan')}</small></>,footer:()=><>{cashMoney(cashSum(months.map(m=>m.actual)))}<small>{cashMoney(cashSum(months.map(m=>m.plan)))}</small></>}]};
+
 function Matrix({months,review}:{months:CashAnalytics['matrix'];review:number}){
- const categories=[...new Set(months.flatMap(m=>m.categories.map(c=>c.category)))];
+ const rows=useMemo(()=>[...new Set(months.flatMap(m=>m.categories.map(c=>c.category)))].map(category=>({category})),[months]),columns=useMemo(()=>matrixColumns(months),[months]);
  return <section className={s.workspace} aria-label="Платежи по статьям и месяцам"><p className={s.muted}>По месяцу начисления: факт, план и отклонение. Оплата производства и переводы показаны как отдельные статьи движения денег. Месячные планы из документов предварительные: проверьте годы и даты оплаты. Без даты платежа они не входят в прогноз денег.{review>0&&` Не разнесены: ${review}; они не включены в итоги.`}</p>{!months.length?<EmptyState title="Статьи расходов пока не заполнены" description="Добавьте операции или проверьте выбранный период."/>:<>
-  <div className={s.desktopMatrix}><div className={s.tableWrap} tabIndex={0} role="region" aria-label="Матрица статей"><table className={s.table}><thead><tr><th>Статья<ContextHelp help={{id:'finance-cash-workspace.7fd6de20'}}/></th>{months.map(m=><th key={m.period}>{m.period.slice(0,7)}<small>Факт / план / отклонение<ContextHelp help={{id:'cash.difference'}}/></small></th>)}<th>Всего факт / план<ContextHelp help={{id:'finance-cash-workspace.e41e90e3'}}/></th></tr></thead><tbody>{categories.map(category=><tr key={category}><th>{category}</th>{months.map(m=>{const c=m.categories.find(c=>c.category===category);return <td key={m.period}>{cashMoney(c?.actual??'0.00')}<small>{cashMoney(c?.plan??'0.00')} / {cashMoney(c?.difference??'0.00')}</small></td>})}<td>{cashMoney(cashSum(months.flatMap(m=>m.categories.filter(c=>c.category===category).map(c=>c.actual))))}<small>{cashMoney(cashSum(months.flatMap(m=>m.categories.filter(c=>c.category===category).map(c=>c.plan))))}</small></td></tr>)}<tr><th>Всего<ContextHelp help={{id:'finance-cash-workspace.3b514390'}}/></th>{months.map(m=><td key={m.period}>{cashMoney(m.actual)}<small>{cashMoney(m.plan)}</small></td>)}<td>{cashMoney(cashSum(months.map(m=>m.actual)))}<small>{cashMoney(cashSum(months.map(m=>m.plan)))}</small></td></tr></tbody></table></div></div>
+  <div className={s.desktopMatrix}><DataTable data={rows} columns={columns} label="Матрица статей" sortable={false} rowHeader="category" rowId={r=>r.category} className={s.table} empty="Статей за период нет."/></div>
   <div className={s.mobileMatrix}>{months.map(m=><details className={s.panel} key={m.period}><summary>{m.period.slice(0,7)} · Факт {cashMoney(m.actual)} · План {cashMoney(m.plan)}</summary><ContextHelp help={{id:'cash.difference',context:{source:'Месяц начисления '+m.period}}}/><ul className={s.months}>{m.categories.map(c=><li key={c.category}><strong>{c.category}</strong><span>Факт {cashMoney(c.actual)}<small>План {cashMoney(c.plan)} · отклонение {cashMoney(c.difference)}</small></span></li>)}</ul></details>)}</div>
  </>}</section>;
 }

@@ -14,7 +14,7 @@ import {useSession} from '../workspace/AppShell';
 import {change,Delta} from './Sales';
 import {download,decimal} from '../../lib/csv';
 import {story,unseen,type Effect,type Move} from './PriceEffect';
-import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {HelpHeading} from '../../ui/ContextHelp';
 import {responseHelpContext} from '../../lib/contextHelp';
 export type Grade='A'|'B'|'C';
 export type Demand='X'|'Y'|'Z';
@@ -31,6 +31,10 @@ export function moved(i:Pick<Item,'grade'|'previous_grade'>){if(!i.previous_grad
 export function stockNote(stock:Stock[]){return stock.map(s=>s.out?'нет на складах '+(SHOPS[s.provider]??s.provider):(SHOPS[s.provider]??s.provider)+(s.days?': на '+s.days+' дн.':': меньше чем на день')).join(' · ');}
 export const DEMAND:Record<Demand,string>={X:'ровный',Y:'колеблется',Z:'нерегулярный'};
 /** What to do with a cell of the ABC×XYZ matrix, in words. */
+type Cell={grade:Grade;matrix:Record<string,number>;picked:Demand|'';pick:(x:Demand)=>void};
+/** Groups × demand: a count opens those products; the filter state rides on the rows so the buttons keep focus. */
+const matrixColumns:ColumnDef<Cell>[]=[{id:'grade',header:'Группа',meta:{help:{id:'sales-abc.ae8ad7b5'}},cell:({row:{original:r}})=><Badge tone={GRADE_TONE[r.grade]}>{r.grade}</Badge>},
+ ...(['X','Y','Z'] as const).map((x):ColumnDef<Cell>=>({id:x,header:x+' · '+DEMAND[x],meta:{numeric:true},cell:({row:{original:r}})=>r.matrix[r.grade+x]?<button type="button" className="fat-link" aria-pressed={r.picked===x} onClick={()=>r.pick(x)}>{number(r.matrix[r.grade+x])}</button>:<span className="fat-muted">—</span>}))];
 export const ADVICE:[string,string][]=[['AX, BX','Держать запас без перебоев и заказывать регулярно — спрос предсказуем.'],['AY, AZ, BY','Нужен страховой запас: товар важный, а спрос скачет.'],['CX, CY','Заказывать понемногу и под спрос.'],['BZ, CZ','Проверить, нужен ли товар в ассортименте, или возить под заказ.']];
 /** The table as CSV rows. */
 export function rows(items:Item[]){return [['Артикул','Товар','Группа','Спрос','Колебания, %','Выручка, ₽','Доля, %','Накопленная доля, %','Выручка в прошлом периоде, ₽','Продано, шт.','Площадки','Запас'],
@@ -61,8 +65,7 @@ export function Abc({period:asked}:{period?:string}){const user=useSession(),pat
   <div className="fat-split" aria-hidden="true">{d.groups.map(g=><span key={g.grade} style={{flexGrow:Number(g.share),background:tone[g.grade]}}/>)}</div>
   <section className="fat-panel"><HelpHeading as="h2" help={{id:'sales-abc.6809c7cf'}}>Выручка и стабильность спроса</HelpHeading>
    <p className="fat-muted">Спрос — насколько ровно товар продаётся по неделям за последние {d.weeks} недель: X — ровно (колебания до 25 %), Y — колеблется (до 50 %), Z — нерегулярно. Нажмите на число, чтобы увидеть эти товары.</p>
-   <div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Группы и спрос"><table className="fat-table"><thead><tr><th>Группа<ContextHelp help={{id:'sales-abc.ae8ad7b5'}}/></th>{(['X','Y','Z'] as const).map(x=><th key={x} className="fat-num">{x} · {DEMAND[x]}</th>)}</tr></thead>
-    <tbody>{(['A','B','C'] as const).map(a=><tr key={a}><td><Badge tone={GRADE_TONE[a]}>{a}</Badge></td>{(['X','Y','Z'] as const).map(x=><td key={x} className="fat-num" data-label={x+' · '+DEMAND[x]}>{d.matrix[a+x]?<button type="button" className="fat-link" aria-pressed={grade===a&&demand===x} onClick={()=>{setGrade(a);setDemand(x);}}>{number(d.matrix[a+x])}</button>:<span className="fat-muted">—</span>}</td>)}</tr>)}</tbody></table></div>
+   <DataTable data={(['A','B','C'] as const).map(a=>({grade:a,matrix:d.matrix,picked:grade===a?demand:'',pick:(x:Demand)=>{setGrade(a);setDemand(x);}}))} columns={matrixColumns} label="Группы и спрос" stickyColumn="grade" rowHeader="grade" sortable={false} frameClassName="fat-borderless" rowId={r=>r.grade}/>
    <ul className="fat-list fat-compact">{ADVICE.map(([cells,text])=><li key={cells}><b>{cells}</b><small>{text}</small></li>)}</ul></section>
   {(look.short.length>0||look.slipped.length>0||d.gone.length>0||pricy.length>0)&&<section className="fat-panel"><HelpHeading as="h2" help={{id:'sales-abc.c748891b'}}>Что проверить</HelpHeading>
    {look.short.length>0&&<><HelpHeading as="h3" help={{id:'sales-abc.82e183d6'}}>Лидеры с малым запасом</HelpHeading><ul className="fat-list fat-compact">{look.short.map(i=><li key={i.code}><Name i={i}/><small>{decimal(i.share)} % выручки · {stockNote(i.stock)}</small></li>)}</ul></>}

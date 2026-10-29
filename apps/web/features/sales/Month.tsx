@@ -10,7 +10,9 @@ import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download} from '../../lib/csv';
 import {signed} from './PriceEffect';
-import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {HelpHeading} from '../../ui/ContextHelp';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 import {responseHelpContext} from '../../lib/contextHelp';
 type Sums={so_far:string;same_days:string;previous_month:string;daily_rate:string;forecast:string;vs_same_days:number|null;vs_previous_month:number|null};
 type Mover={id:string|null;code:string;name:string;revenue:string;previous:string;change:string};
@@ -22,6 +24,15 @@ export function running(rows:Month['by_day']){let a=0,p=0;return rows.map((r,i)=
 /** The month as CSV rows: one per marketplace and a total. */
 export function monthRows(d:Month){const line=(name:string,s:Sums)=>[name,s.so_far,s.same_days,s.vs_same_days===null?'':String(s.vs_same_days).replace('.',','),s.daily_rate,s.forecast,s.previous_month,s.vs_previous_month===null?'':String(s.vs_previous_month).replace('.',',')];
  return [['Площадка',`С начала месяца по ${d.until}, ₽`,'Те же дни прошлого месяца, ₽','Изменение, %',`В день за последние ${d.rate_days} дней, ₽`,'Прогноз на месяц, ₽','Прошлый месяц, ₽','Прогноз к прошлому месяцу, %'],...d.channels.map(c=>line(c.name,c)),line('Всего',d.total)];}
+/** Marketplaces and the total, in that order. */
+function monthColumns(done:boolean,previous:string):ColumnDef<Sums&{name:string;key:string}>[]{return [
+ {id:'name',header:'Площадка',meta:{help:{id:'sales-month.bf4f87eb'}},cell:({row:{original:c}})=>c.key==='total'?<strong>{c.name}</strong>:c.name},
+ {id:'so_far',header:'С начала месяца',meta:{numeric:true,help:{id:'sales-month.dc4a5f14'}},cell:({row:{original:c}})=>money(c.so_far)},
+ {id:'same_days',header:'К тем же дням',meta:{numeric:true,help:{id:'sales-month.8b5bcc56'}},cell:({row:{original:c}})=>signed(c.vs_same_days)},
+ {id:'daily_rate',header:'В день',meta:{numeric:true,help:{id:'sales-month.94682d7c'}},cell:({row:{original:c}})=>money(c.daily_rate)},
+ {id:'forecast',header:done?'Итог':'Прогноз',meta:{numeric:true},cell:({row:{original:c}})=><><strong>{money(c.forecast)}</strong><br/><small className="fat-delta">{signed(c.vs_previous_month)}</small></>},
+ {id:'previous_month',header:previous,meta:{numeric:true},cell:({row:{original:c}})=>money(c.previous_month)},
+];}
 /** The month so far against the same days of the previous one, and where it is heading. */
 export function SalesMonth(){const user=useSession(),path=usePathname();
  const query=useQuery({queryKey:['sales-month'],queryFn:()=>api<Month>('/v2/sales/month')});
@@ -45,8 +56,7 @@ export function SalesMonth(){const user=useSession(),path=usePathname();
    <Tooltip formatter={(v)=>money(String(v))} labelFormatter={(l)=>String(l)+'-е число'}/><Legend formatter={(v:string)=><span style={{color:'var(--chart-ink)'}}>{v}</span>}/>
    <Bar dataKey="actual" name={d.month[0].toUpperCase()+d.month.slice(1)} fill="var(--chart-1)" radius={[3,3,0,0]}/><Line dataKey="previous" name={d.previous.month[0].toUpperCase()+d.previous.month.slice(1)} stroke="var(--chart-5)" strokeWidth={2} dot={false}/></ComposedChart></ResponsiveContainer></div></section>
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'sales-month.b55ce06a'}}>По площадкам</HelpHeading><Button variant="secondary" onClick={()=>download(`month-${d.since}.csv`,monthRows(d))}>Скачать CSV</Button></div>
-   <div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Месяц по площадкам"><table className="fat-table fat-sales"><thead><tr><th>Площадка<ContextHelp help={{id:'sales-month.bf4f87eb'}}/></th><th className="fat-num">С начала месяца<ContextHelp help={{id:'sales-month.dc4a5f14'}}/></th><th className="fat-num">К тем же дням<ContextHelp help={{id:'sales-month.8b5bcc56'}}/></th><th className="fat-num">В день<ContextHelp help={{id:'sales-month.94682d7c'}}/></th><th className="fat-num">{done?'Итог':'Прогноз'}</th><th className="fat-num">{d.previous.month[0].toUpperCase()+d.previous.month.slice(1)}</th></tr></thead>
-   <tbody>{[...d.channels.map(c=>({...c,key:c.provider})),{...t,name:'Всего',key:'total'}].map(c=><tr key={c.key}><td>{c.key==='total'?<strong>{c.name}</strong>:c.name}</td><td className="fat-num" data-label="С начала месяца">{money(c.so_far)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-month.dc4a5f14'}}/></span></td><td className="fat-num" data-label="К тем же дням">{signed(c.vs_same_days)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-month.8b5bcc56'}}/></span></td><td className="fat-num" data-label="В день">{money(c.daily_rate)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-month.94682d7c'}}/></span></td><td className="fat-num" data-label={done?'Итог':'Прогноз'}><strong>{money(c.forecast)}</strong><br/><small className="fat-delta">{signed(c.vs_previous_month)}</small></td><td className="fat-num" data-label="Прошлый месяц">{money(c.previous_month)}</td></tr>)}</tbody></table></div></section>
+   <DataTable data={[...d.channels.map(c=>({...c,key:c.provider})),{...t,name:'Всего',key:'total'}]} columns={monthColumns(done,d.previous.month[0].toUpperCase()+d.previous.month.slice(1))} label="Месяц по площадкам" stickyColumn="name" cards="sales" sortable={false} rowId={c=>c.key}/></section>
   {(d.down.length>0||d.up.length>0)&&<div className="fat-grid">
    {d.down.length>0&&<section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'sales-month.ca0e16ab'}}>Больше всего отстают</HelpHeading><ul className="fat-list fat-compact">{d.down.map(m=><li key={m.code+(m.id??'')}>{m.id?<Link className="fat-link" href={'/products/'+m.id+'/sales'}>{m.name}</Link>:m.name}<small>{money(m.previous)} → {money(m.revenue)} · {money(m.change).replace('-','−')}</small></li>)}</ul></section>}
    {d.up.length>0&&<section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'sales-month.5d932aa7'}}>Больше всего прибавили</HelpHeading><ul className="fat-list fat-compact">{d.up.map(m=><li key={m.code+(m.id??'')}>{m.id?<Link className="fat-link" href={'/products/'+m.id+'/sales'}>{m.name}</Link>:m.name}<small>{money(m.previous)} → {money(m.revenue)} · +{money(m.change)}</small></li>)}</ul></section>}

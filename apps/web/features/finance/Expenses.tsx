@@ -3,24 +3,32 @@ import {ListCount} from '../../ui/ListToolbar';
 import {textMatches} from '../../lib/textSearch';
 import {useEffect,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
+import type {ColumnDef} from '@tanstack/react-table';
 import {ArrowDownLeft,ArrowUpRight,ChartNoAxesCombined,CircleHelp,Info,Plus} from 'lucide-react';
 import {api} from '../../lib/api';
 import {Button,EmptyState,EntityHeader,ErrorState,Skeleton,Badge} from '../../ui';
 import {MetricTiles} from '../../ui/OverviewTiles';
 import {PeriodPicker,usePeriod} from '../../ui/PeriodPicker';
 import {SearchInput} from '../../ui/SearchInput';
+import {DataTable} from '../../ui/DataTable';
 import Link from 'next/link';
 import {CashWorkspace,type CashMode} from './CashWorkspace';
 import {FinanceMonthPicker} from './FinanceMonthPicker';
 import {useSession} from '../workspace/AppShell';
 import {FinancialChart} from './FinancialChart';
 import s from './FinanceModules.module.css';
-import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {HelpHeading} from '../../ui/ContextHelp';
 import {responseHelpContext} from '../../lib/contextHelp';
 import {ExpenseStructure} from './ExpenseStructure';
 type ExpenseData={since:string;until:string;total:string;articles:{key:string;label:string;amount:string;unknown?:boolean}[];summary?:{debits:string;credits:string;net_expense:string;operations:number;unmatched:number};unmatched:number;imports:{id:string;source:string;channel:string;account:string;revision:number;rows:number;unmatched:number;updated_at:string}[];policies:unknown[]};
 const money=(value:string|number)=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(value));
 const date=(value:string)=>new Date(value.length===10?value+'T12:00:00':value).toLocaleDateString('ru-RU');
+const importColumns:ColumnDef<ExpenseData['imports'][number]>[]=[
+ {accessorKey:'source',header:'Документ / отчёт',meta:{help:{id:'finance-expenses.ca6983b8'}},cell:({row:{original:r}})=><>{r.source}<small>Версия {r.revision}</small></>},
+ {id:'channel',accessorFn:r=>r.channel==='manual'?'Вручную':r.channel,header:'Источник',meta:{help:{id:'finance-expenses.8290a3db'}},cell:({row,getValue})=><>{getValue<string>()}<small>{row.original.account||'Без счёта'}</small></>},
+ {accessorKey:'rows',header:'Строк',meta:{help:{id:'finance-expenses.8593c9fe'}}},
+ {accessorKey:'unmatched',header:'Без статьи',meta:{help:{id:'finance-expenses.6f4584d5'}},cell:({row:{original:r}})=>r.unmatched?<Badge tone="warning">{r.unmatched}</Badge>:'0'},
+ {accessorKey:'updated_at',header:'Загружен',meta:{help:{id:'finance-expenses.3ba57366'}},cell:({row})=>date(row.original.updated_at)}];
 export function Expenses(){
  const user=useSession(),period=usePeriod();
  const cashTabs=['journal','matrix','cashflow','review','imports','payouts'];
@@ -48,7 +56,7 @@ export function Expenses(){
    </>}
    {tab==='sources'&&<section className={s.panel} data-ui="panel"><div className={s.toolbar}><div><HelpHeading as="h2" help={{id:'finance-expenses.bf757825'}} data-ui="section-title">Источники операций</HelpHeading><p className={s.muted}>Последние 50 загрузок за всё время. Период выше применяется к обзору, а не к этому списку.</p></div><SearchInput className={s.search} label="Поиск источника расходов" placeholder="Документ, канал, счёт" value={search} onValueChange={setSearch}/></div>
     <ListCount shown={reports.length} total={data.imports.length}/>
-    {reports.length?<div className={s.table} role="region" aria-label="Источники расходов" tabIndex={0}><table><thead><tr><th>Документ / отчёт<ContextHelp help={{id:'finance-expenses.ca6983b8'}}/></th><th>Источник<ContextHelp help={{id:'finance-expenses.8290a3db'}}/></th><th>Строк<ContextHelp help={{id:'finance-expenses.8593c9fe'}}/></th><th>Без статьи<ContextHelp help={{id:'finance-expenses.6f4584d5'}}/></th><th>Загружен<ContextHelp help={{id:'finance-expenses.3ba57366'}}/></th></tr></thead><tbody>{reports.map(r=><tr key={r.id}><td>{r.source}<small>Версия {r.revision}</small></td><td>{r.channel==='manual'?'Вручную':r.channel}<small>{r.account||'Без счёта'}</small></td><td>{r.rows}</td><td>{r.unmatched?<Badge tone="warning">{r.unmatched}</Badge>:'0'}</td><td>{date(r.updated_at)}</td></tr>)}</tbody></table></div>:<EmptyState title={search?'Источники не найдены':'Загрузок пока нет'} description={search?'Измените запрос или очистите поиск.':'После загрузки операций здесь появится документ источника и версия загрузки.'} action={search?<Button variant="secondary" onClick={()=>setSearch('')}>Сбросить поиск</Button>:undefined}/>}</section>}
+    {reports.length?<DataTable data={reports} columns={importColumns} label="Источники расходов" rowId={r=>r.id}/>:<EmptyState title={search?'Источники не найдены':'Загрузок пока нет'} description={search?'Измените запрос или очистите поиск.':'После загрузки операций здесь появится документ источника и версия загрузки.'} action={search?<Button variant="secondary" onClick={()=>setSearch('')}>Сбросить поиск</Button>:undefined}/>}</section>}
    {tab==='rules'&&<><div className={s.notice}><Info size={16} aria-hidden="true"/><span>Правила переводят названия статей источника в статьи приложения. Здесь можно проверить выбранные данные и сохранить отдельный результат разнесения; финансовый реестр автоматически не перезаписывается.</span></div><Link className="fat-button fat-button-secondary" href="/tools/finance-mapping">Открыть правила разнесения</Link></>}
    <details className={s.panel}><summary>Как работать с расходами</summary><ol><li>Выберите период и проверьте списания, компенсации и итог.</li><li>Общие расходы бизнеса вносите на вкладке «Журнал» — они учитываются отдельно от удержаний площадок.</li><li>В «Источниках» найдите документ и проверьте загрузку; неизвестные статьи разберите в «Правилах разнесения».</li></ol><p className={s.muted}>Эта вкладка использует финансовый реестр. Черновики себестоимости партий и распределения общих счетов сюда автоматически не попадают. Расходы без SKU не распределяются на товары. Это расходы по датам операций, а не календарь денежных платежей.</p></details>
   </>}

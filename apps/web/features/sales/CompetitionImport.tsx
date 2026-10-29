@@ -6,11 +6,20 @@ import {money,timestamp} from '../../lib/format';
 import {marketplaceName} from '../../lib/marketplaces';
 import {Button,ErrorState,Select} from '../../ui';
 import {GuardedForm} from '../../ui/FormGuard';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 import styles from './Competition.module.css';
 
 type FileBody={file_name:string;content_base64:string;timezone:string};
 type Preview={preview_hash:string;rows:{sheet:string;row:number;name:string;own_provider:string;own_sku:string;seller:string;price:string;observed_at?:string;status:string;errors:string[]}[];summary:{ready:number;existing:number;duplicate:number;error:number};skipped:number;can_apply:boolean};
 const status:Record<string,string>={ready:'Готово к загрузке',existing:'Уже загружено',duplicate:'Повтор в файле',error:'Исправьте строку'};
+const rowColumns:ColumnDef<Preview['rows'][number]>[]=[
+ {id:'row',header:'Строка',cell:({row:{original:row}})=><>{row.sheet} · {row.row}</>},
+ {id:'own',header:'Наш товар',cell:({row:{original:row}})=><>{row.name||row.own_sku}<small className="fat-row-note">{marketplaceName(row.own_provider)} · {row.own_sku}</small></>},
+ {id:'seller',header:'Конкурент и цена',cell:({row:{original:row}})=><>{row.seller} · {money(row.status==='error'?null:row.price)}</>},
+ {id:'observed_at',header:'Дата проверки',cell:({row:{original:row}})=>timestamp(row.observed_at)},
+ {id:'status',header:'Результат',cell:({row:{original:row}})=><>{status[row.status]}{row.errors.map((message,i)=><small className="fat-row-note" key={i}>{message}</small>)}</>},
+];
 
 export function CompetitionImport({changed,offerId}:{changed:()=>void;offerId?:string}){
  const [body,setBody]=useState<FileBody|null>(null),[zone,setZone]=useState('Europe/Moscow'),[reading,setReading]=useState(false),[error,setError]=useState<Error|null>(null);
@@ -36,7 +45,7 @@ export function CompetitionImport({changed,offerId}:{changed:()=>void;offerId?:s
  <Button type="button" variant="secondary" disabled={!body||busy} onClick={()=>{apply.reset();preview.mutate()}}>Проверить файл</Button>
  {error&&<ErrorState error={error}/>} {preview.error&&<ErrorState error={preview.error}/>}
  {preview.data&&<section><h3>Проверка файла</h3><p role="status">Готово: {preview.data.summary.ready} · уже загружено: {preview.data.summary.existing} · повторов: {preview.data.summary.duplicate} · ошибок: {preview.data.summary.error}.</p>{preview.data.skipped>0&&<p className="fat-muted">Пропущено пустых строк шаблона: {preview.data.skipped}.</p>}
- <div className="fat-table-wrap"><table className="fat-table"><thead><tr><th>Строка</th><th>Наш товар</th><th>Конкурент и цена</th><th>Дата проверки</th><th>Результат</th></tr></thead><tbody>{preview.data.rows.map(row=><tr key={row.sheet+':'+row.row}><td>{row.sheet} · {row.row}</td><td>{row.name||row.own_sku}<small className="fat-row-note">{marketplaceName(row.own_provider)} · {row.own_sku}</small></td><td>{row.seller} · {money(row.status==='error'?null:row.price)}</td><td>{timestamp(row.observed_at)}</td><td>{status[row.status]}{row.errors.map((message,i)=><small className="fat-row-note" key={i}>{message}</small>)}</td></tr>)}</tbody></table></div>
+ <DataTable data={preview.data.rows} columns={rowColumns} label="Проверка файла" stickyHeader={false} sortable={false} rowId={row=>row.sheet+':'+row.row} empty="В файле нет строк с наблюдениями."/>
  {!preview.data.can_apply&&<p className="fat-notice">Исправьте строки с ошибками и проверьте файл заново. Данные из файла пока не сохранены.</p>}
  {ready&&<Button type="submit" disabled={busy}>Загрузить {preview.data.summary.ready} новых наблюдений</Button>}
  {!preview.data.summary.ready&&preview.data.can_apply&&<p>Все наблюдения из файла уже загружены.</p>}</section>}

@@ -30,6 +30,13 @@ function offerColumns(finance:boolean,compare:(offer:string)=>void):ColumnDef<It
  {id:'watches',header:'Наблюдения',accessorFn:r=>r.watches.filter(w=>w.enabled).length,enableGlobalFilter:false,cell:({row:{original:r}})=><>{r.watches.filter(w=>w.enabled).length}<small className="fat-row-note">сравнимых: {r.watches.filter(w=>w.comparable).length}</small></>},
  {id:'action',header:'Действие',enableSorting:false,enableGlobalFilter:false,cell:({row:{original:r}})=><><Button variant="secondary" onClick={()=>compare(r.offer_id)}>Сравнить</Button><small className="fat-row-note">{states[r.state]}</small>{r.signals?.slice(0,1).map(signal=><small className="fat-row-note" key={signal.code}>{signal.title}</small>)}</>},
 ];}
+const historyColumns:ColumnDef<Observation>[]=[
+ {id:'observed_at',header:'Дата проверки',cell:({row:{original:row}})=>timestamp(row.observed_at)},
+ {id:'source',header:'Источник',cell:({row:{original:row}})=>row.source==='file'?'Импорт файла':'Ручная проверка'},
+ {id:'price',header:'Конкурент',cell:({row:{original:row}})=>money(row.price)},
+ {id:'own_price',header:'Наша цена покупателя',cell:({row:{original:row}})=>money(row.own_price)},
+ {id:'condition',header:'Условия',cell:({row:{original:row}})=><>{row.condition==='regular'?'Общедоступная':'Карта / подписка'}{row.available!==true&&' · наличие не подтверждено'}</>},
+];
 const states:Record<string,string>={no_benchmark:'Добавьте наблюдения',reference_only:'Ориентир для сравнения',needs_floor:'Укажите допустимую цену',below_floor:'Ориентир ниже допустимой цены',review:'Можно рассмотреть',stale:'Проверьте свежесть цен'};
 const condition=(w:Watch)=>!w.enabled?'Наблюдение приостановлено':!w.latest?'Цена ещё не внесена':!w.fresh?'Наблюдение устарело':w.latest.available!==true?'Наличие не подтверждено':w.latest.condition!=='regular'?'Цена по карте или подписке':'Свежее наблюдение';
 const localNow=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
@@ -98,5 +105,5 @@ function FloorForm({item,done}:{item:Item;done:()=>void}){
 function History({watch}:{watch:Watch}){
  const query=useQuery({queryKey:['competition-history',watch.id],queryFn:()=>api<{items:Observation[]}>('/competition/watches/'+watch.id+'/history')});
  if(query.isPending)return <Skeleton/>;if(!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
- return <><p>{watch.seller} · {watch.region}. Последние 50 наблюдений.</p><CompetitionHistoryChart points={query.data.items} ownQuantity={watch.own_quantity} rivalQuantity={watch.rival_quantity} unit={units[watch.unit]}/>{!query.data.items.length?<p>Наблюдений пока нет.</p>:<div className="fat-table-wrap"><table className="fat-table"><thead><tr><th>Дата проверки</th><th>Источник</th><th>Конкурент</th><th>Наша цена покупателя</th><th>Условия</th></tr></thead><tbody>{query.data.items.map(row=><tr key={row.id}><td>{timestamp(row.observed_at)}</td><td>{row.source==='file'?'Импорт файла':'Ручная проверка'}</td><td>{money(row.price)}</td><td>{money(row.own_price)}</td><td>{row.condition==='regular'?'Общедоступная':'Карта / подписка'}{row.available!==true&&' · наличие не подтверждено'}</td></tr>)}</tbody></table></div>}</>;
+ return <><p>{watch.seller} · {watch.region}. Последние 50 наблюдений.</p><CompetitionHistoryChart points={query.data.items} ownQuantity={watch.own_quantity} rivalQuantity={watch.rival_quantity} unit={units[watch.unit]}/>{!query.data.items.length?<p>Наблюдений пока нет.</p>:<DataTable data={query.data.items} columns={historyColumns} label="История наблюдений" stickyHeader={false} sortable={false} rowId={row=>row.id}/>}</>;
 }

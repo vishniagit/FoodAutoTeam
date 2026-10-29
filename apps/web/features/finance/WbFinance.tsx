@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useMemo,useState} from 'react';
 import {NextAttempt} from '../../ui/NextAttempt';
 import Link from 'next/link';
 import {useRouter,useSearchParams} from 'next/navigation';
@@ -15,6 +15,8 @@ import {WbOperationsTable,WbProductsTable,WbReportsTable} from './WbFinanceTable
 import type {WbOverview,WbView} from './wbFinance';
 import {wbDay,wbFilters,wbMoment,wbMoney} from './wbFinance';
 import styles from './WbFinance.module.css';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
 import {responseHelpContext} from '../../lib/contextHelp';
 const TITLES={overview:'Финансы WB',reports:'Отчёты WB',products:'Товары WB',operations:'Операции WB'};
@@ -40,14 +42,29 @@ function Summary({data}:{data:WbOverview}){
   {label:'Валовая прибыль',help:wbMetricHelp(data,'profit'),value:price(t?.profit),note:data.ready&&!t?.cost_complete?'Нужна себестоимость товаров':data.ready&&t?.margin!=null?'Маржа '+number(t.margin)+' %':'После себестоимости · без общих расходов'},
  ]} help={{id:'finance-wb-finance.block',context:responseHelpContext(data)}}/>;
 }
+type WbLine=WbOverview['lines'][number];type WbWeek=WbOverview['weeks'][number];
+// Card titles keep their help in the header only and stay unlabelled on phones, as before.
+function lineColumns(currency:string):ColumnDef<WbLine>[]{return [
+ {id:'label',header:()=><>Статья<ContextHelp help={{id:'finance-wb-finance.7fd6de20'}}/></>,cell:({row:{original:r}})=>r.label},
+ {id:'amount',header:'Изменение начисления',meta:{numeric:true,help:{id:'finance-wb-finance.c63a0921'}},cell:({row:{original:r}})=>wbMoney(r.amount,currency)},
+ {id:'share',header:'Доля выручки',meta:{numeric:true,help:{id:'finance-wb-finance.496dafb6'}},cell:({row:{original:r}})=>r.share===null?'—':number(r.share)+' %'},
+];}
+function weekColumns(currency:string):ColumnDef<WbWeek>[]{return [
+ {id:'period',header:()=><>Период<ContextHelp help={{id:'finance-wb-finance.b2822e2b'}}/></>,cell:({row:{original:r}})=><>{wbDay(r.since)} — {wbDay(r.until)}</>},
+ {id:'revenue',header:'Выручка',meta:{numeric:true,help:{id:'finance-wb-finance.84a44d44'}},cell:({row:{original:r}})=>wbMoney(r.revenue,currency)},
+ {id:'deductions',header:'Удержания',meta:{numeric:true,help:{id:'finance-wb-finance.76b3ac76'}},cell:({row:{original:r}})=>wbMoney(r.deductions,currency)},
+ {id:'payout',header:'Начислено',meta:{numeric:true,help:{id:'finance-wb-finance.a3621bef'}},cell:({row:{original:r}})=>wbMoney(r.payout,currency)},
+ {id:'profit',header:'Валовая прибыль',meta:{numeric:true,help:{id:'finance-wb-finance.0f20fe39'}},cell:({row:{original:r}})=>wbMoney(r.profit,currency)},
+];}
 function Overview({data,params}:{data:WbOverview;params:string}){
+ const lines=useMemo(()=>lineColumns(data.currency),[data.currency]),weeks=useMemo(()=>weekColumns(data.currency),[data.currency]);
  if(!data.ready||!data.total)return <div className={styles.available}>{[{view:'reports',title:'Отчёты WB',text:'Номера, периоды и суммы проверенных отчётов',Icon:FileSpreadsheet},{view:'products',title:'Экономика товаров',text:'Выручка, удержания, себестоимость и прибыль',Icon:PackageSearch},{view:'operations',title:'Детализация операций',text:'Продажи, возвраты и услуги с выгрузкой CSV',Icon:ReceiptText}].map(({view,title,text,Icon})=><Link key={view} href={'/finance/wb/'+view+(params?'?'+new URLSearchParams([...new URLSearchParams(params)].map(([key,value])=>[key==='since'?'from':key==='until'?'to':key,value])):'')}><Icon size={23} aria-hidden="true"/><div><strong>{title}</strong><small>{text}</small></div></Link>)}</div>;
  const t=data.total;
  return <>
   <WbFinanceCharts data={data}/>
   <section className="fat-panel" aria-label="Сверка начисления WB"><HelpHeading as="h2" help={{id:'finance-wb-finance.7b4aaf06'}}>От выручки до начисления</HelpHeading><dl className={styles.flow}><div><dt>Выручка после возвратов<ContextHelp help={{id:'finance-wb-finance.209b8be0'}}/></dt><dd>{wbMoney(t.revenue,data.currency)}<small>Продажи минус возвраты</small></dd></div><div><dt>Минус удержания<ContextHelp help={{id:'finance-wb-finance.0e343a29'}}/></dt><dd>{wbMoney(t.deductions,data.currency)}<small>Комиссия, платёжные услуги и расходы WB</small></dd></div><div><dt>Плюс компенсации<ContextHelp help={{id:'finance-wb-finance.e1ebc66d'}}/></dt><dd>{wbMoney(t.compensation,data.currency)}<small>С учётом корректировок</small></dd></div><div><dt>Начислено к выплате<ContextHelp help={{id:'finance-wb-finance.8a7c91a3'}}/></dt><dd>{wbMoney(t.payout,data.currency)}<small>Выручка − удержания + компенсации</small></dd></div></dl><div className={styles.links}><Link className="fat-link" href="/finance/payouts/register">Сверить с банковским поступлением</Link><Link className="fat-link" href="/products/costs">Указать себестоимость</Link></div></section>
-  <section className="fat-panel fat-flush"><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'finance-wb-finance.3ad39814'}}>Удержания по статьям</HelpHeading></div><div className="fat-table-wrap fat-borderless" data-mobile-cards="true" tabIndex={0} role="region" aria-label="Статьи финансов WB"><table className="fat-table fat-sales"><thead><tr><th>Статья<ContextHelp help={{id:'finance-wb-finance.7fd6de20'}}/></th><th className="fat-num">Изменение начисления<ContextHelp help={{id:'finance-wb-finance.c63a0921'}}/></th><th className="fat-num">Доля выручки<ContextHelp help={{id:'finance-wb-finance.496dafb6'}}/></th></tr></thead><tbody>{data.lines.filter(row=>Number(row.amount)!==0).map(row=><tr key={row.key}><td>{row.label}</td><td className="fat-num" data-label="Изменение начисления">{wbMoney(row.amount,data.currency)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'finance-wb-finance.c63a0921'}}/></span></td><td className="fat-num" data-label="Доля выручки">{row.share===null?'—':number(row.share)+' %'}<span className="fat-mobile-column-help"><ContextHelp help={{id:'finance-wb-finance.496dafb6'}}/></span></td></tr>)}</tbody></table></div></section>
-  <section className="fat-panel fat-flush"><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'finance-wb-finance.362a9520'}}>Результат по неделям</HelpHeading></div><div className="fat-table-wrap fat-borderless" data-mobile-cards="true" tabIndex={0} role="region" aria-label="Финансы WB по неделям"><table className="fat-table fat-sales"><thead><tr><th>Период<ContextHelp help={{id:'finance-wb-finance.b2822e2b'}}/></th><th className="fat-num">Выручка<ContextHelp help={{id:'finance-wb-finance.84a44d44'}}/></th><th className="fat-num">Удержания<ContextHelp help={{id:'finance-wb-finance.76b3ac76'}}/></th><th className="fat-num">Начислено<ContextHelp help={{id:'finance-wb-finance.a3621bef'}}/></th><th className="fat-num">Валовая прибыль<ContextHelp help={{id:'finance-wb-finance.0f20fe39'}}/></th></tr></thead><tbody>{data.weeks.map(row=><tr key={row.since}><td>{wbDay(row.since)} — {wbDay(row.until)}</td><td className="fat-num" data-label="Выручка">{wbMoney(row.revenue,data.currency)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'finance-wb-finance.84a44d44'}}/></span></td><td className="fat-num" data-label="Удержания">{wbMoney(row.deductions,data.currency)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'finance-wb-finance.76b3ac76'}}/></span></td><td className="fat-num" data-label="Начислено">{wbMoney(row.payout,data.currency)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'finance-wb-finance.a3621bef'}}/></span></td><td className="fat-num" data-label="Валовая прибыль">{wbMoney(row.profit,data.currency)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'finance-wb-finance.0f20fe39'}}/></span></td></tr>)}</tbody></table></div></section>
+  <section className="fat-panel fat-flush"><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'finance-wb-finance.3ad39814'}}>Удержания по статьям</HelpHeading></div><DataTable data={data.lines.filter(row=>Number(row.amount)!==0)} columns={lines} label="Статьи финансов WB" mobileCards stickyHeader={false} sortable={false} className="fat-sales" frameClassName="fat-borderless" rowId={r=>r.key}/></section>
+  <section className="fat-panel fat-flush"><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'finance-wb-finance.362a9520'}}>Результат по неделям</HelpHeading></div><DataTable data={data.weeks} columns={weeks} label="Финансы WB по неделям" mobileCards stickyHeader={false} sortable={false} className="fat-sales" frameClassName="fat-borderless" rowId={r=>r.since}/></section>
  </>;
 }
 export function WbFinancePage({view='overview'}:{view?:WbView}){

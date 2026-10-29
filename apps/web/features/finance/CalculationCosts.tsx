@@ -1,12 +1,14 @@
 'use client';
 import {useState} from 'react';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
+import type {ColumnDef} from '@tanstack/react-table';
 import {api} from '../../lib/api';
 import {Button,ErrorState,Skeleton,Select,ErrorNote,DateInput} from '../../ui';
 import {GuardedForm} from '../../ui/FormGuard';
+import {DataTable} from '../../ui/DataTable';
 import {calculationRoot,currency,decimal,sixPlaces,type CalculationProduct,type CostLine,type CostVersion,type SourceRow} from './calculations';
 import s from './CalculationCenter.module.css';
-import {ContextHelp,HelpHeading,HelpField} from '../../ui/ContextHelp';
+import {HelpHeading,HelpField} from '../../ui/ContextHelp';
 
 const names:Record<CostLine['kind'],string>={product:'Закупка товара',component:'Компонент набора',packaging:'Упаковка',assembly:'Сборка',freight:'Входящая логистика',other:'Другие затраты'};
 const freshLine=(kind:CostLine['kind']='product'):CostLine=>({label:'',kind,quantity:'1',unit_price:'',unit:'шт.',source_ref:''});
@@ -46,4 +48,9 @@ function CostEditor({product,asOf,initial,expected,another}:{product:Calculation
  </GuardedForm></section>;
 }
 
-export function CostBreakdown({lines}:{lines:(CostLine&{amount:string})[]}){return <div className={s.tableWrap} tabIndex={0} role="region" aria-label="Состав себестоимости"><table className={s.table} role="table"><thead><tr><th>Статья<ContextHelp help={{id:'finance-calculation-costs.7fd6de20'}}/></th><th>Норма<ContextHelp help={{id:'finance-calculation-costs.2b944228'}}/></th><th>Цена<ContextHelp help={{id:'finance-calculation-costs.367e2792'}}/></th><th>Сумма<ContextHelp help={{id:'finance-calculation-costs.99d74083'}}/></th></tr></thead><tbody>{lines.map((line,i)=><tr key={i}><td data-label="Статья">{line.label}<small>{names[line.kind]} · {line.source_ref}</small><span className="fat-mobile-column-help"><ContextHelp help={{id:'finance-calculation-costs.7fd6de20'}}/></span></td><td data-label="Норма">{line.quantity} {line.unit}<span className="fat-mobile-column-help"><ContextHelp help={{id:'finance-calculation-costs.2b944228'}}/></span></td><td data-label="Цена">{currency(line.unit_price)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'finance-calculation-costs.367e2792'}}/></span></td><td data-label="Сумма">{currency(line.amount)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'finance-calculation-costs.99d74083'}}/></span></td></tr>)}</tbody></table></div>}
+const breakdownColumns:ColumnDef<CostLine&{amount:string}>[]=[
+ {id:'label',header:'Статья',meta:{help:{id:'finance-calculation-costs.7fd6de20'}},cell:({row:{original:l}})=><>{l.label}<small>{names[l.kind]} · {l.source_ref}</small></>},
+ {id:'quantity',header:'Норма',meta:{help:{id:'finance-calculation-costs.2b944228'}},cell:({row:{original:l}})=><>{l.quantity} {l.unit}</>},
+ {id:'price',header:'Цена',meta:{help:{id:'finance-calculation-costs.367e2792'}},cell:({row})=>currency(row.original.unit_price)},
+ {id:'amount',header:'Сумма',meta:{help:{id:'finance-calculation-costs.99d74083'}},cell:({row})=>currency(row.original.amount)}];
+export function CostBreakdown({lines}:{lines:(CostLine&{amount:string})[]}){return <DataTable data={lines} columns={breakdownColumns} label="Состав себестоимости" mobileCards sortable={false}/>}

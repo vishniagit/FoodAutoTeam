@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState,type ReactNode} from 'react';
+import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import Link from 'next/link';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
@@ -12,6 +12,8 @@ import {useModuleVisibility} from '../../ui/ModuleVisibilityContext';
 import {marketplaceProvider} from '../../lib/marketplaceContext';
 import {EntityHeader,ErrorState,Skeleton,Select,Button} from '../../ui';
 import {KpiRow} from '../../ui/KpiRow';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 import {PeriodPicker,usePeriod} from '../../ui/PeriodPicker';
 import {useSession} from '../workspace/AppShell';
 import styles from './MarketplaceWorkspace.module.css';
@@ -25,6 +27,20 @@ const titles:Record<AnalyticsKind,string>={orders:'Продажи',sales:'Реа
 const colors=['var(--market-ym)','var(--chart-1)','var(--chart-5)','var(--chart-2)'];
 const format=(value:Value|undefined,unit?:string)=>value===null||value===undefined?'—':unit==='money'?money(String(value)):unit==='percent'?number(Number(value))+' %':unit==='number'||typeof value==='number'?number(Number(value)):typeof value==='boolean'?value?'Да':'Нет':String(value);
 
+type Point=MarketplaceAnalyticsData['series'][number];
+function seriesColumns(data:MarketplaceAnalyticsData,history:boolean):ColumnDef<Point>[]{return [
+ {id:'date',header:'Дата',cell:({row:{original:p}})=>p.date},
+ ...(history?[{id:'_source',header:'Площадка',cell:({row:{original:p}}:{row:{original:Point}})=>data.sources.find(s=>s.account_id===p.account_id)?.name??'—'} satisfies ColumnDef<Point>]:[]),
+ ...data.lines.map((l):ColumnDef<Point>=>({id:'line:'+l.key,header:l.label,cell:({row:{original:p}})=>format(p.values[l.key],l.unit)})),
+ {id:'_complete',header:'Покрытие',cell:({row:{original:p}})=>p.complete?'Подтверждено':'Частично или неизвестно'},
+];}
+/** Source rows in the API order; `open` rides on the row so the button keeps focus. */
+type SourceRow={row:Record<string,Value>;open:(id:string)=>void};
+function sourceColumns(columns:Column[]):ColumnDef<SourceRow>[]{return [
+ {id:'_provider',header:'Площадка',cell:({row:{original:{row}}})=>row.provider==='ym'?'Яндекс Маркет':row.provider==='wb'?'WB':'Ozon'},
+ ...columns.map((c):ColumnDef<SourceRow>=>({id:'column:'+c.key,header:c.label,cell:({row:{original:{row}}})=><>{c.key==='name'&&row.sku_id?<Link className="fat-link" href={'/products/'+encodeURIComponent(String(row.sku_id))}>{format(row[c.key])}</Link>:format(row[c.key],c.unit)}{c.key==='name'&&row.offer_id&&<small className="fat-row-note">{row.offer_id}</small>}</>})),
+ {id:'_source',header:'Источник',cell:({row:{original:{row,open}}})=>row.id&&<Button variant="secondary" onClick={()=>void open(String(row.id))}>Исходная запись</Button>},
+];}
 /** Shared filters live in the URL and never trigger source generation. */
 export function MarketplaceWorkspace({kind,children,extraKinds=[],keepLegacyForYandex=false,providerDetails}:{kind:AnalyticsKind;children?:ReactNode;extraKinds?:AnalyticsKind[];keepLegacyForYandex?:boolean;providerDetails?:ReactNode}){
  const params=useSearchParams(),router=useRouter(),path=usePathname(),provider=marketplaceProvider(params);
@@ -53,6 +69,7 @@ export function MarketplaceAnalytics({kind}:{kind:AnalyticsKind}){
  const permitted=kind==='finance'||kind==='payments'?user.permissions.includes('finance.read'):kind==='quality'||kind==='stocks'?user.permissions.includes('catalog.read'):kind==='reviews'||kind==='questions'?user.permissions.includes('reviews.read'):kind==='orders'||kind==='sales'?user.permissions.includes('marketplace_reports.read'):user.permissions.includes('sales.read');
  const enabled=permitted&&!(yandexOnly&&provider!=='all'&&provider!=='ym');
  const query=useQuery({queryKey:['marketplace-analytics',user.tenant_id,user.id,user.permissions,key],queryFn:()=>api<MarketplaceAnalyticsData>('/marketplace-work/analytics?'+key),enabled});
+ const rawColumns=useMemo(()=>sourceColumns(query.data?.columns??[]),[query.data]);
  if(!enabled)return null;
  if(query.isPending)return <Skeleton/>;
  if(query.error||!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
@@ -83,11 +100,11 @@ export function MarketplaceAnalytics({kind}:{kind:AnalyticsKind}){
   {(kind==='stocks'||kind==='prices')&&<p className="fat-muted">История наблюдений: {data.history_started_at?timestamp(data.history_started_at):'с первого успешного снимка после обновления'}. Прошлые значения не восстанавливаются.{points.length<2&&' Пока точек меньше двух, показан текущий состав.'}</p>}
   {points.length>0&&data.lines.length>0&&<>
    {charts.map(chart=><div key={chart.key}><h3>{chart.title}</h3><div className={styles.chart}><ResponsiveContainer width="100%" height="100%"><LineChart data={chart.points} margin={{top:10,right:15,left:0,bottom:5}}><CartesianGrid vertical={false}/><XAxis dataKey="date" tickFormatter={v=>history?String(v).slice(5,10):String(v)} minTickGap={22}/><YAxis width={70}/><Tooltip labelFormatter={l=>String(l)} formatter={(v,name)=>[format(v===null?null:Number(v),data.lines.find(l=>l.key===name)?.unit),data.lines.find(l=>l.key===name)?.label??String(name)]}/><Legend formatter={name=>data.lines.find(l=>l.key===name)?.label??String(name)}/>{data.lines.map((line,i)=><Line key={line.key} dataKey={line.key} stroke={i===0&&['wb','ozon','ym'].includes(chart.provider)?'var(--market-'+chart.provider+')':colors[i%colors.length]} strokeWidth={2} dot={chart.points.length<2} connectNulls={false} isAnimationActive={false}/>)}</LineChart></ResponsiveContainer></div></div>)}
-   <details><summary>Таблица значений графика</summary><div className="fat-table-wrap"><table className="fat-table"><thead><tr><th>Дата</th>{history&&<th>Площадка</th>}{data.lines.map(l=><th key={l.key}>{l.label}</th>)}<th>Покрытие</th></tr></thead><tbody>{data.series.map((p,i)=><tr key={p.date+':'+i}><td>{p.date}</td>{history&&<td>{data.sources.find(s=>s.account_id===p.account_id)?.name??'—'}</td>}{data.lines.map(l=><td key={l.key}>{format(p.values[l.key],l.unit)}</td>)}<td>{p.complete?'Подтверждено':'Частично или неизвестно'}</td></tr>)}</tbody></table></div></details>
+   <details><summary>Таблица значений графика</summary><DataTable data={data.series} columns={seriesColumns(data,history)} label="Таблица значений графика" stickyHeader={false} sortable={false} rowHeader="date"/></details>
   </>}
   {data.groups.length>0&&<details open><summary>{kind==='orders'?'Товары с наибольшим числом заказанных единиц':kind==='payments'?'Платёжные поручения Маркета':'Структура расходов'}</summary><ul className="fat-list">{data.groups.map(g=><li key={g.key}>{g.label}<small>{g.amount!==undefined?money(g.amount):number(g.units??0)+' ед. · отменено '+number(g.cancelled_units??0)}</small></li>)}</ul></details>}
   {data.weekly.length>0&&<details><summary>Услуги по неделям</summary><ul className="fat-list">{data.weekly.map(w=><li key={w.date}>Неделя с {w.date}<small>{money(w.amount)}{!w.complete&&' · неполные данные'}</small></li>)}</ul></details>}
-  {data.columns.length>0&&<details open><summary>Исходные строки · {data.rows.length}</summary><div className="fat-table-wrap" tabIndex={0} role="region" aria-label={'Таблица: '+data.title}><table className="fat-table"><thead><tr><th>Площадка</th>{data.columns.map(c=><th key={c.key}>{c.label}</th>)}<th>Источник</th></tr></thead><tbody>{displayRows.map((row,i)=><tr key={String(row.id??row.offer_id??i)+':'+i}><td>{row.provider==='ym'?'Яндекс Маркет':row.provider==='wb'?'WB':'Ozon'}</td>{data.columns.map(c=><td key={c.key} data-label={c.label}>{c.key==='name'&&row.sku_id?<Link className="fat-link" href={'/products/'+encodeURIComponent(String(row.sku_id))}>{format(row[c.key])}</Link>:format(row[c.key],c.unit)}{c.key==='name'&&row.offer_id&&<small className="fat-row-note">{row.offer_id}</small>}</td>)}<td>{row.id&&<Button variant="secondary" onClick={()=>void open(String(row.id))}>Исходная запись</Button>}</td></tr>)}</tbody></table></div>{data.rows.length>shown&&<Button variant="secondary" onClick={()=>setShown(shown+50)}>Ещё строки ({data.rows.length-shown})</Button>}{!data.rows.length&&<p className="fat-muted">Загруженных строк за период нет. Статус покрытия указан выше.</p>}</details>}
+  {data.columns.length>0&&<details open><summary>Исходные строки · {data.rows.length}</summary><DataTable data={displayRows.map(row=>({row,open}))} columns={rawColumns} label={'Таблица: '+data.title} stickyHeader={false} sortable={false} empty="Загруженных строк за период нет. Статус покрытия указан выше."/>{data.rows.length>shown&&<Button variant="secondary" onClick={()=>setShown(shown+50)}>Ещё строки ({data.rows.length-shown})</Button>}</details>}
   {raw!==null&&<details open><summary>Исходная запись</summary><pre className={styles.raw}>{JSON.stringify(raw,null,2)}</pre><Button variant="secondary" onClick={()=>setRaw(null)}>Закрыть запись</Button></details>}{rawError!==null&&<ErrorState error={rawError} retry={()=>setRawError(null)}/>}
   {kind==='quality'&&<p><Link className="fat-link" href="/tools/marketplace-offers">Подтвердить сопоставление и упаковку</Link> · <Link className="fat-link" href="/finance/calculations/costs">Заполнить себестоимость</Link></p>}
  </section>;

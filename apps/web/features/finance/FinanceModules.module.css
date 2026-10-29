@@ -37,12 +37,6 @@
 .breakdown li span{min-width:0;overflow-wrap:anywhere;}
 .breakdown small{display:block;font-size:var(--font-12);color:var(--ds-muted);}
 .breakdown b{font-weight:600;white-space:nowrap;}
-.table{overflow-x:auto;min-width:0;}
-.table table{width:100%;border-collapse:collapse;font-size:12px;}
-.table th{text-align:left;color:var(--ds-muted);font-size:var(--font-12);font-weight:500;white-space:nowrap;}
-.table th,.table td{padding:var(--ui-cell-y,11px) var(--ui-cell-x,10px);border-bottom:1px solid var(--ds-border);vertical-align:top;}
-.table td:first-child{overflow-wrap:anywhere;max-width:300px;min-width:150px;}
-.table td small{display:block;font-size:var(--font-12);color:var(--ds-muted);margin-top:3px;}
 .form{display:grid;gap:var(--ui-gap,14px);font-size:13px;}
 .form fieldset{display:grid;gap:12px;padding:0;border:0;margin:0;min-width:0;}
 .form label{display:grid;gap:5px;color:var(--ds-muted);font-size:12px;min-width:0;}
@@ -61,6 +55,6 @@
 .summary span{font-size:var(--font-12);color:var(--ds-muted);}
 .summary strong{font-size:14px;overflow-wrap:anywhere;}
 @media(max-width:1050px){.grid{grid-template-columns:1fr;}}
-@media(max-width:650px){.panel,.record{padding:12px;}.recordHead{flex-direction:column;gap:10px;}.recordHead>.actions{width:100%;}.numbers{gap:var(--ui-gap,14px);}.pair{grid-template-columns:1fr;}.summary{grid-template-columns:1fr;}.tabs button{min-height:44px;}.toolbar{align-items:stretch;}.search{max-width:none;flex-basis:100%;}.notice{padding:10px;}.table th,.table td{padding:10px 8px;}}
+@media(max-width:650px){.panel,.record{padding:12px;}.recordHead{flex-direction:column;gap:10px;}.recordHead>.actions{width:100%;}.numbers{gap:var(--ui-gap,14px);}.pair{grid-template-columns:1fr;}.summary{grid-template-columns:1fr;}.tabs button{min-height:44px;}.toolbar{align-items:stretch;}.search{max-width:none;flex-basis:100%;}.notice{padding:10px;}}
 
 @media(max-width:650px){.tabs{flex-wrap:nowrap;overflow-x:auto;max-width:100%;min-width:0;scrollbar-width:thin;padding-bottom:4px}.tabs button{flex:0 0 auto;white-space:nowrap}.toolbar:has(>.tabs){min-width:0}.toolbar>.tabs{width:100%}}

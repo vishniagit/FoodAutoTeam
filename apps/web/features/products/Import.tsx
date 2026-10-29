@@ -13,10 +13,17 @@ import list from './Pipeline.module.css';
 import own from '../tasks/TaskTime.module.css';
 import styles from './Import.module.css';
 import {Upload} from 'lucide-react';
-import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {HelpHeading} from '../../ui/ContextHelp';
 import {useConfirm} from '../../ui/Confirm';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 type Field='code'|'name'|'category'|'brand'|'ean'|'price'|'cost'|'stock'|'ingredients'|'allergens'|'energy_kcal'|'protein_g'|'fat_g'|'carbs_g'|'net_weight_g'|'shelf_life_days'|'storage'|'manufacturer_name'|'manufacturer_address'|'source_note'|'dispatch_lead_days'|'sale_pack_units'|'pallet_capacity_units'|'fragile_handling'|'handling_note'|'visual_brief'|'positioning_note'|'document_kind'|'document_number'|'document_from'|'document_until'|'document_url';
 type Inspect={source_sha256:string;sheets:string[];headers:string[];sample_rows:{row:number;cells:Record<string,string>}[];maximum_rows:number};
+/** The first rows of the file as they are, under the file's own headers. */
+function sampleColumns(headers:string[]):ColumnDef<Inspect['sample_rows'][number]>[]{return [
+ {id:'row',header:'Строка',meta:{help:{id:'products-import.9f0ad4c8'}},cell:({row:{original:r}})=>r.row},
+ ...headers.map((h):ColumnDef<Inspect['sample_rows'][number]>=>({id:'header:'+h,header:h,cell:({row:{original:r}})=>r.cells[h]})),
+];}
 type Account={id:string;system:'onec'|'wb'|'ozon';name:string};
 type Candidate={sku_id:string;sku_version:number;code:string;name:string;ean:string|null;reasons:string[];changes?:{field:string;before:string|null;after:string}[]};
 type Row={row:number;facts:Partial<Record<Field,string>>;candidates:Candidate[];links:{system:string;account_name:string;external_id:string;existing_sku_id:string|null}[];
@@ -101,7 +108,7 @@ export function Import(){
     {[[0,8,'Основные данные'],[8,21,'Пищевая информация'],[21,28,'Особенности товара'],[28,FIELDS.length,'Документы качества']].map(([start,end,title],index)=><details key={title} open={index===0?true:undefined}><summary>{title} · сопоставлено {FIELDS.slice(Number(start),Number(end)).filter(([k])=>mapping[k]).length}</summary><div className={styles.mapping}>{FIELDS.slice(Number(start),Number(end)).map(([k,l])=><Select key={k} label={l} disabled={check.isPending||apply.isPending} value={mapping[k]??''} onChange={e=>{setMapping({...mapping,[k]:e.target.value});setPreview(null);}}><option value="">— нет в файле —</option>{d.headers.map(h=><option key={h}>{h}</option>)}</Select>)}</div></details>)}
     {accounts.error&&<ErrorState error={accounts.error} retry={()=>void accounts.refetch()}/>}
     {(accounts.data??[]).length>0&&<details><summary>Колонки с кодами площадок и 1С</summary><div className={styles.mapping}>{accounts.data!.map(a=><Select key={a.id} label={`${SYSTEM[a.system]} · ${a.name}`} value={links[a.id]??''} onChange={e=>{setLinks({...links,[a.id]:e.target.value});setPreview(null);}}><option value="">— нет —</option>{d.headers.map(h=><option key={h}>{h}</option>)}</Select>)}</div></details>}
-    {d.sample_rows.length>0&&<details><summary>Первые строки файла</summary><div className="fat-table-wrap"><table className="fat-table"><thead><tr><th>Строка<ContextHelp help={{id:'products-import.9f0ad4c8'}}/></th>{d.headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{d.sample_rows.map(r=><tr key={r.row}><td>{r.row}</td>{d.headers.map(h=><td key={h}>{r.cells[h]}</td>)}</tr>)}</tbody></table></div></details>}
+    {d.sample_rows.length>0&&<details><summary>Первые строки файла</summary><DataTable data={d.sample_rows} columns={sampleColumns(d.headers)} label="Первые строки файла" stickyHeader={false} sortable={false} rowHeader="row" rowId={r=>String(r.row)}/></details>}
     {check.error&&<ErrorState error={check.error}/>}
     <Button disabled={check.isPending||!!fileError||accounts.isPending||!!accounts.error||!(mapping.code||mapping.name||mapping.ean)} onClick={()=>check.mutate()}>{check.isPending?'Сверяем…':'Сверить со справочником'}</Button></>
    :<p className="fat-muted">В этой строке нет заголовков — укажите другую строку или лист.</p>}</section>}

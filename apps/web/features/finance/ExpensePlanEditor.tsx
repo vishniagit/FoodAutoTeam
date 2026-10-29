@@ -1,14 +1,20 @@
 'use client';
 import {useState} from 'react';
 import {useMutation,useQueryClient} from '@tanstack/react-query';
+import type {ColumnDef} from '@tanstack/react-table';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
 import {Button,ErrorState,DateInput} from '../../ui';
 import {GuardedDialog,GuardedForm} from '../../ui/FormGuard';
+import {DataTable} from '../../ui/DataTable';
 import {expenseFields,type ExpenseField,type ExpensePlan,type UnitExpenseRow} from './expensePlans';
 import s from './ExpensePlans.module.css';
 
 type Payload={expected_id:string|null;request_key:string;effective_on:string;source_ref:string;overrides:Record<ExpenseField,string|null>};
+const detailColumns:ColumnDef<UnitExpenseRow['expense_details'][number]>[]=[
+ {id:'label',header:'Расход площадки',cell:({row})=>row.original.label},
+ {id:'actual',header:'Текущие условия, ₽/ед.',cell:({row:{original:d}})=>d.actual_per_unit==null?'—':money(d.actual_per_unit)},
+ {id:'plan',header:'Расчёт, ₽/ед.',cell:({row:{original:d}})=><>{d.per_unit==null?'—':money(d.per_unit)}{d.planned&&<small>план</small>}</>}];
 export function ExpensePlanEditor({row,write,onClose}:{row:UnitExpenseRow;write:boolean;onClose:()=>void}){
  const client=useQueryClient(),[values,setValues]=useState<Record<ExpenseField,string>>(()=>Object.fromEntries(expenseFields.map(f=>[f.key,row.plan?.overrides[f.key]??''])) as Record<ExpenseField,string>);
  const [effective,setEffective]=useState(row.plan?.effective_on??new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'})),[source,setSource]=useState(row.plan?.source_ref??'');
@@ -22,7 +28,7 @@ export function ExpensePlanEditor({row,write,onClose}:{row:UnitExpenseRow;write:
  return <GuardedDialog open onOpenChange={open=>{if(!open)onClose()}} title={'Расходы и план · '+row.name} description="Фактические удержания и отдельные плановые ставки товара">
   <p>{row.code} · {row.provider==='ym'?'Яндекс Маркет':row.provider.toUpperCase()}</p>
   {!row.source_complete&&<p className={s.notice}>Полного финансового основания нет. План можно сохранить отдельно; рассчитанный результат появится после загрузки отчёта.</p>}
-  <div className={s.scroll} role="region" aria-label="Расходы товара" tabIndex={0}><table className={s.details}><thead><tr><th>Расход площадки</th><th>Текущие условия, ₽/ед.</th><th>Расчёт, ₽/ед.</th></tr></thead><tbody>{row.expense_details.map(d=><tr key={d.key}><th>{d.label}</th><td>{d.actual_per_unit==null?'—':money(d.actual_per_unit)}</td><td>{d.per_unit==null?'—':money(d.per_unit)}{d.planned&&<small>план</small>}</td></tr>)}</tbody></table></div>
+  <DataTable data={row.expense_details} columns={detailColumns} label="Расходы товара" sortable={false} stickyHeader={false} rowHeader="label" rowId={d=>d.key}/>
   <GuardedForm draft={{values,effective,source}} busy={mutation.isPending} clean={mutation.isSuccess} uncertainResult={uncertain} error={mutation.error} onSubmit={submit}>
    <fieldset disabled={!write||!row.id||mutation.isPending||uncertain} className={s.editor}>
     <legend>Плановые условия{row.plan?' · версия '+row.plan.revision:''}</legend>

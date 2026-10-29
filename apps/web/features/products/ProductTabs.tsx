@@ -1,4 +1,5 @@
 'use client';
+import {useMemo} from 'react';
 import Link from 'next/link';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
@@ -13,6 +14,8 @@ import {ProductTaskDialog} from './ProductTask';
 import {ProductDuplicates} from './Duplicates';
 import {PROVIDER_COLORS,Delta,change} from '../sales/Sales';
 import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 type Channel={units:number;returns:number;revenue?:string};
 type Week={since:string;until:string;channels:Record<string,Channel>};
 type Stock={providers:{provider:string;total:number;warehouses:{name:string;units:number}[];empty:number;updated_at:string|null}[];missing:string[]};
@@ -28,11 +31,19 @@ function FunnelPanel({f}:{f:Funnel}){const steps:[string,number,number,string|nu
  return <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'products-product-tabs.5d25e71c'}}>Воронка WB за неделю</HelpHeading><p className="fat-muted">7 дней до {short(f.until)} против 7 дней до этого, по данным WB{f.rating?` · оценка карточки WB ${number(f.rating)} из 10`:''}.</p>
   <dl className="fat-econ">{steps.map(([label,now,before,conv,convBefore])=><div key={label}><dt>{label}</dt><dd><strong>{number(now)}</strong> <Delta value={before?change(now,before):null}/>{conv&&<small>{conv}{convBefore?` · было ${convBefore}`:''}</small>}</dd></div>)}</dl></section>;}
 const units=(w:Week)=>Object.values(w.channels).reduce((s,c)=>s+c.units,0);
+/** Weekly sales, newest first; revenue only when the finance report has it. */
+function weekColumns(providers:string[],finance:boolean):ColumnDef<Week>[]{return [
+ {id:'week',header:'Неделя',meta:{help:{id:'products-product-tabs.9207563d'}},cell:({row:{original:w}})=><>{short(w.since)} — {short(w.until)}</>},
+ ...providers.map((p):ColumnDef<Week>=>({id:'p-'+p,header:`${NAMES[p]??p}, шт.`,meta:{numeric:true,help:{id:'products-product-tabs.ecc3859d'}},cell:({row:{original:w}})=>number(w.channels[p]?.units??0)})),
+ {id:'units',header:'Всего, шт.',meta:{numeric:true,help:{id:'products-product-tabs.05934804'}},cell:({row:{original:w}})=><strong>{number(units(w))}</strong>},
+ {id:'returns',header:'Возвраты',meta:{numeric:true,help:{id:'products-product-tabs.74a7af05'}},cell:({row:{original:w}})=>number(Object.values(w.channels).reduce((s,c)=>s+c.returns,0))},
+ ...(finance?[{id:'revenue',header:'Выручка',meta:{numeric:true,help:{id:'products-product-tabs.84a44d44'}},cell:({row:{original:w}}:{row:{original:Week}})=>money(Object.values(w.channels).reduce((s,c)=>s+Number(c.revenue??0),0))} satisfies ColumnDef<Week>]:[]),
+];}
 export function ProductSales({id,weeks,funnel}:{id:string;weeks:Week[];funnel?:Funnel|null}){
- const providers=[...new Set(weeks.flatMap(w=>Object.keys(w.channels)))].sort().reverse();
+ const providers=useMemo(()=>[...new Set(weeks.flatMap(w=>Object.keys(w.channels)))].sort().reverse(),[weeks]);
+ const finance=providers.some(p=>weeks.some(w=>w.channels[p]?.revenue!==undefined)),columns=useMemo(()=>weekColumns(providers,finance),[providers,finance]);
  if(!providers.length)return <EmptyState title="Продаж за 8 недель нет" description="Площадки не прислали продаж этого товара. Проверьте связи с предложениями и загрузки." href={'/products/'+id+'/channels'} label="Маркетплейсы товара"/>;
  const last=weeks[weeks.length-1],before=weeks.slice(-4,-1);const usual=before.reduce((s,w)=>s+units(w),0)/3;
- const finance=providers.some(p=>weeks.some(w=>w.channels[p]?.revenue!==undefined));
  return <>
  <div className="fat-kpis">
   <article className="fat-kpi fat-kpi-main"><span>Последняя неделя · {short(last.since)} — {short(last.until)}</span><strong>{number(units(last))} шт.</strong><small><Delta value={usual?change(units(last),usual):null}/> к обычной неделе ({number(Math.round(usual))} шт.)</small></article>
@@ -41,8 +52,7 @@ export function ProductSales({id,weeks,funnel}:{id:string;weeks:Week[];funnel?:F
  <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'products-product-tabs.b8779710'}}>По неделям</HelpHeading><div className="fat-legend">{providers.map(p=><span key={p}><i style={{background:PROVIDER_COLORS[p]}}/>{NAMES[p]}</span>)}</div>
   <div className="fat-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={weeks.map(w=>({week:short(w.since),...Object.fromEntries(providers.map(p=>[p,w.channels[p]?.units??0]))}))} margin={{left:0,right:8,top:8,bottom:0}}><CartesianGrid vertical={false} stroke="var(--chart-grid)"/><XAxis dataKey="week" tickLine={false} axisLine={false} fontSize={11}/><YAxis tickLine={false} axisLine={false} fontSize={11} width={40} allowDecimals={false}/><Tooltip formatter={(v,name)=>[number(Number(v))+' шт.',NAMES[String(name)]??String(name)]}/>{providers.map((p,i)=><Bar key={p} dataKey={p} stackId="s" fill={PROVIDER_COLORS[p]} radius={i===providers.length-1?[3,3,0,0]:0}/>)}</BarChart></ResponsiveContainer></div>
  </section>
- <section className="fat-panel fat-flush"><div className="fat-table-wrap fat-borderless" style={{borderTop:0}} tabIndex={0} role="region" aria-label="Продажи товара по неделям"><table className="fat-table fat-sales"><thead><tr><th>Неделя<ContextHelp help={{id:'products-product-tabs.9207563d'}}/></th>{providers.map(p=><th key={p} className="fat-num">{NAMES[p]}, шт.<ContextHelp help={{id:'products-product-tabs.ecc3859d'}}/></th>)}<th className="fat-num">Всего, шт.<ContextHelp help={{id:'products-product-tabs.05934804'}}/></th><th className="fat-num">Возвраты<ContextHelp help={{id:'products-product-tabs.74a7af05'}}/></th>{finance&&<th className="fat-num">Выручка<ContextHelp help={{id:'products-product-tabs.84a44d44'}}/></th>}</tr></thead>
-  <tbody>{[...weeks].reverse().map(w=><tr key={w.since}><td>{short(w.since)} — {short(w.until)}</td>{providers.map(p=><td key={p} className="fat-num" data-label={NAMES[p]}>{number(w.channels[p]?.units??0)}</td>)}<td className="fat-num" data-label="Всего"><strong>{number(units(w))}</strong></td><td className="fat-num" data-label="Возвраты">{number(Object.values(w.channels).reduce((s,c)=>s+c.returns,0))}<span className="fat-mobile-column-help"><ContextHelp help={{id:'products-product-tabs.74a7af05'}}/></span></td>{finance&&<td className="fat-num" data-label="Выручка">{money(Object.values(w.channels).reduce((s,c)=>s+Number(c.revenue??0),0))}<span className="fat-mobile-column-help"><ContextHelp help={{id:'products-product-tabs.84a44d44'}}/></span></td>}</tr>)}</tbody></table></div></section>
+ <section className="fat-panel fat-flush"><DataTable data={[...weeks].reverse()} columns={columns} label="Продажи товара по неделям" stickyColumn="week" cards="sales" stickyHeader={false} sortable={false} rowId={w=>w.since}/></section>
  {funnel&&<FunnelPanel f={funnel}/>}
  <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'products-product-tabs.60ab12fd'}}>Если продажи падают — что проверить</HelpHeading><ul className="fat-checklist">
   <li><Link className="fat-link" href={'/products/'+id+'/stock'}>Остаток на складах площадок</Link><small>Товар мог закончиться на части складов — покупателям дальше везти, и площадка показывает его реже.</small></li>

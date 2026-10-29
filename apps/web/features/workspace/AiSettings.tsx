@@ -5,11 +5,22 @@ import {api} from '../../lib/api';
 import {Badge,ErrorState} from '../../ui';
 import {number,timestamp} from '../../lib/format';
 import styles from './AiSettings.module.css';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 
 type Journal={days:number;tasks:{code:string;label:string;total:number;done:number;failed:number;accepted:number;rejected:number;median_seconds:number|null}[];recent:{id:string;label:string;status:string;created_at:string;decision:string|null;error:string|null}[]};
 const STATUS:Record<string,string>={queued:'В очереди',running:'Готовится',done:'Готово',failed:'Ошибка'};
 const DECISION:Record<string,string>={accepted:'подходит',rejected:'не подходит'};
 const wait=(seconds:number|null)=>seconds==null?'—':seconds<90?number(seconds)+' с':number(Math.round(seconds/60))+' мин';
+/** Journal rows in the order of the switches above. */
+const journalColumns:ColumnDef<Journal['tasks'][number]>[]=[
+ {id:'label',header:'Функция',accessorKey:'label'},
+ {id:'total',header:'Запусков',cell:({row:{original:t}})=>number(t.total)},
+ {id:'failed',header:'Ошибок',cell:({row:{original:t}})=>number(t.failed)},
+ {id:'accepted',header:'Подходит',cell:({row:{original:t}})=>number(t.accepted)},
+ {id:'rejected',header:'Не подходит',cell:({row:{original:t}})=>number(t.rejected)},
+ {id:'wait',header:'Обычно готово за',cell:({row:{original:t}})=>wait(t.median_seconds)},
+];
 type Status={provider_ready:boolean;configurable:boolean;daily_limit:number;used_today:number;tasks:{code:string;label:string;enabled:boolean;version:number}[]};
 
 /** Admin switches for the queued AI drafts (Codex on the server, ChatGPT subscription). */
@@ -38,8 +49,7 @@ function AiJournal(){
  if(query.error)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
  if(!d||!d.tasks.some(task=>task.total))return null;
  return <details className={styles.journal}><summary>Журнал за {d.days} дней</summary>
-  <div className="fat-table-wrap"><table className="fat-table"><thead><tr><th>Функция</th><th>Запусков</th><th>Ошибок</th><th>Подходит</th><th>Не подходит</th><th>Обычно готово за</th></tr></thead>
-   <tbody>{d.tasks.map(task=><tr key={task.code}><td>{task.label}</td><td>{number(task.total)}</td><td>{number(task.failed)}</td><td>{number(task.accepted)}</td><td>{number(task.rejected)}</td><td>{wait(task.median_seconds)}</td></tr>)}</tbody></table></div>
+  <DataTable data={d.tasks} columns={journalColumns} label="Журнал ИИ-функций" stickyHeader={false} sortable={false} rowId={t=>t.code}/>
   <h3>Последние запуски</h3>
   <ul className={styles.recent}>{d.recent.map(job=><li key={job.id}><span>{job.label}</span><span>{timestamp(job.created_at)}</span><span data-status={job.status}>{STATUS[job.status]??job.status}{job.decision&&' · '+DECISION[job.decision]}</span>{job.error&&<small>{job.error}</small>}</li>)}</ul>
  </details>;

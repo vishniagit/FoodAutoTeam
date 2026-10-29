@@ -10,12 +10,20 @@ import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInpu
 import list from '../products/Pipeline.module.css';
 import styles from './Suppliers.module.css';
 import {ManufacturerProfile} from '../discovery/ManufacturerProfile';
-import {ContextHelp} from '../../ui/ContextHelp';
 import {useConfirm} from '../../ui/Confirm';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 type Quote={id:string;sku_id:string;sku_name:string;sku_code:string;quantity:number;unit_price:string;currency:string;unit_rub:string|null;total_rub:string;rate_date:string;source:string};
 type Supplier={id:string;name:string;country:string;language:string;lead_days:number;moq:number;pack_size:number;status:string;status_label:string;version:number;next:string;
  moves:{status:string;label:string}[];quality:string|null;received:number;quotes:Quote[];samples:{open:number;accepted:number;rejected:number};orders:{open:number;sum:string;all:number};contract:string|null};
 type Data={items:Supplier[];statuses:{key:string;label:string;count:number}[];products:{id:string;name:string;code:string}[];can:{write:boolean;samples:boolean}};
+const quoteColumns:ColumnDef<Quote>[]=[
+ {id:'sku',header:'Товар',meta:{help:{id:'supply-suppliers.638867d5'}},cell:({row:{original:q}})=><>{q.sku_name}<small>{q.sku_code}</small></>},
+ {id:'quantity',header:'Партия',meta:{help:{id:'supply-suppliers.f52b7237'}},cell:({row:{original:q}})=><>{q.quantity} шт.</>},
+ {id:'price',header:'Цена',meta:{help:{id:'supply-suppliers.367e2792'}},cell:({row:{original:q}})=><>{q.unit_price} {q.currency}</>},
+ {id:'unit',header:'Полная за ед.',meta:{help:{id:'supply-suppliers.78638dc5'}},cell:({row:{original:q}})=><><b>{q.unit_rub} ₽</b><small>всего {q.total_rub} ₽</small></>},
+ {id:'source',header:'Источник',meta:{help:{id:'supply-suppliers.8290a3db'}},cell:({row:{original:q}})=><>{q.source}<small>курс на {new Date(q.rate_date).toLocaleDateString('ru-RU')}</small></>},
+];
 const TONE:Record<string,'neutral'|'warning'|'success'|'error'>={active:'success',blocked:'error',contract:'warning',evaluation:'warning'};
 const decimal=(x:string)=>x.replace(/\s/g,'').replace(',','.');
 const rub=(x:number)=>x.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
@@ -49,8 +57,7 @@ export function Suppliers({focus}:{focus?:string}={}){
      {d.can.samples?<Link className="fat-link" href="/products/samples">Образцы: в работе {s.samples.open}, принято {s.samples.accepted}</Link>:<span>Образцы: в работе {s.samples.open}, принято {s.samples.accepted}</span>}
      <Link className="fat-link" href={'/supply/orders?supplier='+s.id}>{s.orders.open?`Открытых заказов ${s.orders.open} на ${s.orders.sum} ₽`:`Заказов всего ${s.orders.all}`}</Link></small>
     {s.quotes.length>0&&<details className={styles.quotes} open={!!focus}><summary>Предложения · за единицу с доставкой и пошлинами</summary>
-     <div className="fat-table-wrap" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Предложения поставщика"><table className="fat-table"><thead><tr><th>Товар<ContextHelp help={{id:'supply-suppliers.638867d5'}}/></th><th>Партия<ContextHelp help={{id:'supply-suppliers.f52b7237'}}/></th><th>Цена<ContextHelp help={{id:'supply-suppliers.367e2792'}}/></th><th>Полная за ед.<ContextHelp help={{id:'supply-suppliers.78638dc5'}}/></th><th>Источник<ContextHelp help={{id:'supply-suppliers.8290a3db'}}/></th></tr></thead>
-      <tbody>{s.quotes.map(q=><tr key={q.id}><td>{q.sku_name}<small>{q.sku_code}</small></td><td>{q.quantity} шт.</td><td>{q.unit_price} {q.currency}</td><td><b>{q.unit_rub} ₽</b><small>всего {q.total_rub} ₽</small></td><td>{q.source}<small>курс на {new Date(q.rate_date).toLocaleDateString('ru-RU')}</small></td></tr>)}</tbody></table></div></details>}
+     <DataTable data={s.quotes} columns={quoteColumns} label="Предложения поставщика" stickyColumn="sku" sortable={false} rowId={q=>q.id}/></details>}
     {s.next&&<p className={list.next}>Дальше: {s.next}</p>}
    </div>
    {d.can.write&&<div className={list.actions}>

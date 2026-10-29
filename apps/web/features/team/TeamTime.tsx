@@ -1,4 +1,5 @@
 'use client';
+import {useMemo} from 'react';
 import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
@@ -9,7 +10,9 @@ import {EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} from '../../ui'
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {hm} from '../tasks/TaskTime';
-import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {HelpHeading} from '../../ui/ContextHelp';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 import {responseHelpContext} from '../../lib/contextHelp';
 type Group={minutes:number;tasks:number};
 type Report={days:number;start:string;end:string;scope:'all'|'own';total:number;entries:number;tasks:number;people:(Group&{who:string})[];kinds:(Group&{kind:string})[];
@@ -18,10 +21,17 @@ const PERIODS=[7,30,90];
 const short=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 /** Share of the total, in whole percent; «меньше 1 %» rather than a misleading zero. */
 export function share(part:number,total:number){if(!total||!part)return '—';const p=part*100/total;return p<1?'меньше 1 %':Math.round(p)+' %';}
-function Rows({rows,total,first}:{rows:{name:string;minutes:number;tasks:number}[];total:number;first:string}){
- return <section className="fat-panel fat-flush"><div className="fat-table-wrap fat-borderless" style={{borderTop:0}} tabIndex={0} role="region" aria-label="Учёт времени команды"><table className="fat-table fat-sales"><thead><tr><th>{first}</th><th className="fat-num">Время<ContextHelp help={{id:'team-team-time.c80d7e81'}}/></th><th className="fat-num">Доля<ContextHelp help={{id:'team-team-time.4afa2a08'}}/></th><th className="fat-num">Задач<ContextHelp help={{id:'team-team-time.56c9e82e'}}/></th><th className="fat-num">В среднем на задачу<ContextHelp help={{id:'team-team-time.2102be94'}}/></th></tr></thead>
- <tbody>{rows.map(r=><tr key={r.name}><td>{r.name}</td><td className="fat-num" data-label="Время">{hm(r.minutes)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'team-team-time.c80d7e81'}}/></span></td><td className="fat-num" data-label="Доля">{share(r.minutes,total)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'team-team-time.4afa2a08'}}/></span></td>
-  <td className="fat-num" data-label="Задач">{number(r.tasks)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'team-team-time.56c9e82e'}}/></span></td><td className="fat-num" data-label="В среднем на задачу">{hm(Math.round(r.minutes/r.tasks))}<span className="fat-mobile-column-help"><ContextHelp help={{id:'team-team-time.2102be94'}}/></span></td></tr>)}</tbody></table></div></section>;}
+type TimeRow={name:string;minutes:number;tasks:number};
+/** Time by person or by kind of work; the share is of the period's total. */
+function timeColumns(first:string,total:number):ColumnDef<TimeRow>[]{return [
+ {id:'name',header:first,accessorKey:'name'},
+ {id:'minutes',header:'Время',accessorKey:'minutes',meta:{numeric:true,help:{id:'team-team-time.c80d7e81'}},cell:({row:{original:r}})=>hm(r.minutes)},
+ {id:'share',header:'Доля',accessorKey:'minutes',meta:{numeric:true,help:{id:'team-team-time.4afa2a08'}},cell:({row:{original:r}})=>share(r.minutes,total)},
+ {id:'tasks',header:'Задач',accessorKey:'tasks',meta:{numeric:true,help:{id:'team-team-time.56c9e82e'}},cell:({row:{original:r}})=>number(r.tasks)},
+ {id:'average',header:'В среднем на задачу',accessorFn:r=>r.minutes/r.tasks,meta:{numeric:true,help:{id:'team-team-time.2102be94'}},cell:({row:{original:r}})=>hm(Math.round(r.minutes/r.tasks))},
+];}
+function Rows({rows,total,first}:{rows:TimeRow[];total:number;first:string}){const columns=useMemo(()=>timeColumns(first,total),[first,total]);
+ return <section className="fat-panel fat-flush"><DataTable data={rows} columns={columns} label="Учёт времени команды" stickyColumn="name" cards="sales" stickyHeader={false} rowId={r=>r.name}/></section>;}
 /** Where the team's hours go: recorded time by person, by kind of work and the longest tasks. */
 export function TeamTime({period:asked}:{period?:string}){const user=useSession(),path=usePathname(),router=useRouter();
  const days=PERIODS.includes(Number(asked))?Number(asked):30;

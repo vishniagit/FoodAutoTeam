@@ -1,4 +1,5 @@
-.field{display:grid;gap:6px;min-width:0;}
+.field{display:grid;gap:6px;}
+@layer controls{.field{min-width:0;}}
 .control{position:relative;display:block;min-width:0;}
 .control.control select,.control.control input{width:100%;padding-right:32px!important;}
 .control.control select{appearance:none;background-image:none;}

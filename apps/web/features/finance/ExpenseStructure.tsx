@@ -3,12 +3,14 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
+import type {ColumnDef} from '@tanstack/react-table';
 import {api} from '../../lib/api';
 import {routes,allowed} from '../../lib/nav';
 import {number} from '../../lib/format';
-import {helpMoney} from '../../lib/contextHelp';
+import {helpMoney,type HelpReference} from '../../lib/contextHelp';
 import {Badge,EmptyState,EntityHeader,ErrorState,KpiRow,Skeleton,Tabs,Button} from '../../ui';
-import {ContextHelp,HelpHeading,HelpLabel} from '../../ui/ContextHelp';
+import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {DataTable} from '../../ui/DataTable';
 import {PeriodPicker,usePeriod} from '../../ui/PeriodPicker';
 import {FinanceMonthPicker} from './FinanceMonthPicker';
 import {useSession} from '../workspace/AppShell';
@@ -39,20 +41,26 @@ export function ExpenseStructure({embedded=false}:{embedded?:boolean}={}){
   <section className={s.panel} aria-label="Статьи расходов"><HelpHeading as="h2" help={{id:'finance-structure.overview'}}>Статьи расходов</HelpHeading><p>Рост доли расходов отмечен знаком «+». {basis.mode==='plan'?'Сравнение с текущими расходами за тот же период':'Предыдущий период'}: {data.previous.since} — {data.previous.until}. Оплата производства, переводы и тело займов показаны в движении денег и повторно не списываются из прибыли.</p>
    {data.groups.map(group=><details id={'structure-'+group.key} className={s.group} key={group.key} open={opened===group.key} onToggle={event=>{const open=event.currentTarget.open;setOpened(current=>open?group.key:current===group.key?'':current)}}><summary>{group.label} · {shareLabel(groups.find(g=>g.key===group.key)?.share)}</summary>
     {group.key==='marketplace'&&<><div className={s.filters} role="group" aria-label="Площадка удержаний">{[['all','Все'],['wb','WB'],['ozon','Ozon'],['ym','Яндекс Маркет']].map(([key,label])=><Button variant="secondary" type="button" key={key} aria-pressed={provider===key} onClick={()=>setProvider(key)}>{label}</Button>)}</div><p>Отбор меняет только статьи площадок. Доли относятся к выручке выбранной площадки; итог бизнеса остаётся общим.</p></>}
-    <StructureTable data={data} rows={data.rows.filter(r=>r.group===group.key)} provider={group.key==='marketplace'?provider:'all'}/>
+    <StructureTable data={data} rows={data.rows.filter(r=>r.group===group.key)} provider={group.key==='marketplace'?provider:'all'} label={'Статьи: '+group.label}/>
    </details>)}
   </section><ExpenseStructureMonths data={data}/>
  </div>;
 }
-function StructureTable({data,rows,provider}:{data:ExpenseStructureReport;rows:StructureRow[];provider:string}){
- return <div className={s.tableWrap}><table className={s.table}><thead><tr><th>Статья</th><th>₽</th><th>% выручки</th><th><HelpLabel help={{id:'finance-structure.per-unit'}}>₽ на шт.</HelpLabel></th><th><HelpLabel help={{id:'finance-structure.change'}}>К прошлому, п. п.</HelpLabel></th><th>Источник</th></tr></thead><tbody>{rows.map(row=>{
+type Line={row:StructureRow;amount:string|null;share:string|null;complete:boolean;perUnit:string|null|undefined;change:number|null;help:HelpReference;source:string};
+const structureColumns:ColumnDef<Line>[]=[
+ {id:'label',header:'Статья',cell:({row:{original:{row,help}}})=><><span>{row.href?<Link className="fat-link" href={row.href}>{row.label}</Link>:row.label}<ContextHelp help={help}/></span>{row.included===false&&<small>Источник исключён из прибыли</small>}{row.coverage!=null&&<small>Себестоимость: {row.coverage} % выручки</small>}</>},
+ {id:'amount',header:'₽',cell:({row:{original:l}})=><>{l.amount==null?'—':helpMoney(l.amount)}{!l.complete&&<Badge tone="warning">{l.amount==null?'нет данных':'оценка'}</Badge>}</>},
+ {id:'share',header:'% выручки',cell:({row})=>shareLabel(row.original.share)},
+ {id:'perUnit',header:'₽ на шт.',meta:{help:{id:'finance-structure.per-unit'}},cell:({row:{original:l}})=>l.perUnit==null?'—':helpMoney(l.perUnit,'RUB',6)},
+ {id:'change',header:'К прошлому, п. п.',meta:{help:{id:'finance-structure.change'}},cell:({row:{original:{change}}})=><span className={change!=null&&change>0?s.growth:change!=null&&change<0?s.decline:undefined}>{change==null?'—':(change>0?'+':'')+number(change)}</span>},
+ {id:'source',header:'Источник',cell:({row})=>row.original.source}];
+function StructureTable({data,rows,provider,label}:{data:ExpenseStructureReport;rows:StructureRow[];provider:string;label:string}){
+ const lines=rows.map((row):Line=>{
   const parts=provider==='all'?null:row.providers?.filter(p=>p.provider===provider),part=parts?.[0];
   const amount=parts?part?.amount??null:row.amount,share=parts?part?.share??null:row.share,complete=parts?part?.complete??false:row.complete;
   const change=parts?shareChange(part?.share,part?.previous_share):shareChange(row.share,row.previous_share);
-  return <tr key={row.key}><th><span>{row.href?<Link className="fat-link" href={row.href}>{row.label}</Link>:row.label}<ContextHelp help={structureHelp(data,{...row,amount,share,complete,source:provider==='all'?row.source:provider==='wb'?'WB':'Ozon'},parts?part?.revenue??null:data.total.revenue)}/></span>{row.included===false&&<small>Источник исключён из прибыли</small>}{row.coverage!=null&&<small>Себестоимость: {row.coverage} % выручки</small>}</th>
-   <td data-label="₽">{amount==null?'—':helpMoney(amount)}{!complete&&<Badge tone="warning">{amount==null?'нет данных':'оценка'}</Badge>}</td>
-   <td data-label="% выручки">{shareLabel(share)}</td><td data-label="₽ на шт.">{(parts?part?.per_unit:row.per_unit)==null?'—':helpMoney((parts?part?.per_unit:row.per_unit)!,'RUB',6)}</td>
-   <td data-label="К прошлому, п. п." className={change!=null&&change>0?s.growth:change!=null&&change<0?s.decline:undefined}>{change==null?'—':(change>0?'+':'')+number(change)}</td>
-   <td data-label="Источник">{provider==='all'?row.source:part?.estimate?'оценка WB':part?(data.scenario?.mode==='plan'?'План / отчёт ':'отчёт ')+(provider==='wb'?'WB':provider==='ym'?'Яндекс Маркета':'Ozon'):'нет данных'}</td></tr>;
- })}</tbody></table></div>;
+  return {row,amount,share,complete,change,perUnit:parts?part?.per_unit:row.per_unit,help:structureHelp(data,{...row,amount,share,complete,source:provider==='all'?row.source:provider==='wb'?'WB':'Ozon'},parts?part?.revenue??null:data.total.revenue),
+   source:provider==='all'?row.source:part?.estimate?'оценка WB':part?(data.scenario?.mode==='plan'?'План / отчёт ':'отчёт ')+(provider==='wb'?'WB':provider==='ym'?'Яндекс Маркета':'Ozon'):'нет данных'};
+ });
+ return <DataTable data={lines} columns={structureColumns} label={label} mobileCards sortable={false} rowId={l=>l.row.key} className={s.table}/>;
 }

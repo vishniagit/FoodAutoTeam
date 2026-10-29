@@ -1,7 +1,7 @@
 'use client';
 import {ListCount} from '../../ui/ListToolbar';
 import {textMatches} from '../../lib/textSearch';
-import {useRef,useState} from 'react';
+import {useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import styles from '../../ui/OverviewTiles.module.css';
 import Image from 'next/image';
@@ -15,6 +15,8 @@ import {EntityHeader,Tabs,Badge,Button,ErrorState,EmptyState,Skeleton} from '../
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {ContextHelp,HelpHeading,HelpField} from '../../ui/ContextHelp';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 type Index={value:number;color:string|null;label:string|null;external_price:string|null;external_source:string|null;wb_price:string|null};
 export type Channel={provider:string;name:string;current_price:string;seller_price:string;buyer_price:string|null;payout:string;units_week:number;realised:string;keep:string;fixed:string;buyer_ratio:string|null;commission_percent:number|null;actions:string[];cost?:string|null;index?:Index};
 type Preview={id:string;name:string;code:string;photo_url:string|null;channels:Channel[];history:{since:string;until:string;channels:Record<string,{units:number;price:string}>}[];finance:boolean};
@@ -25,15 +27,26 @@ const day=(v:string)=>new Date(v+'T00:00:00').toLocaleDateString('ru-RU',{day:'n
 /** Payout and profit per unit for a price, from the coefficients of the server. */
 export function calc(c:Channel,price:number){const seller=price*Number(c.realised);const payout=seller*Number(c.keep)-Number(c.fixed);
  return {seller,payout,buyer:c.buyer_ratio?seller*Number(c.buyer_ratio):null,profit:c.cost?payout-Number(c.cost):null};}
+type Pick=PriceRow&{channels:string[];total:number};
+/** Products by units sold over the week, most first. */
+const pickColumns:ColumnDef<Pick>[]=[
+ {id:'name',header:'Товар',accessorFn:p=>p.name+' '+p.code,meta:{help:{id:'sales-price-preview.638867d5'}},cell:({row:{original:p}})=><div className="fat-product-cell">{p.photo_url?<Image src={p.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/sales/prices/preview?sku='+encodeURIComponent(p.id)}>{p.name}</Link><small>{p.code}</small></div></div>},
+ {id:'channels',header:'Площадки',enableSorting:false,meta:{help:{id:'sales-price-preview.c7397f0b'}},cell:({row:{original:p}})=>[...p.channels].sort().reverse().map(c=><Badge key={c} tone={c}>{NAMES[c]??c}</Badge>)},
+ {id:'total',header:'Продано за неделю',accessorKey:'total',meta:{numeric:true,help:{id:'sales-price-preview.b62b971d'}},cell:({row:{original:p}})=>number(p.total)},
+];
+type Week=Preview['history'][number];
+function weekColumns(channels:Channel[]):ColumnDef<Week>[]{return [
+ {id:'week',header:'Неделя',meta:{help:{id:'sales-price-preview.9207563d'}},cell:({row:{original:w}})=><>{day(w.since)} – {day(w.until)}</>},
+ ...channels.map((c):ColumnDef<Week>=>({id:c.provider,header:c.name+': цена · шт.',meta:{numeric:true,help:{id:'sales-price-preview.5482af08'}},cell:({row:{original:w}})=>{const x=w.channels[c.provider];return x?<>{money(x.price)} · <strong>{number(x.units)}</strong></>:<span className="fat-muted">—</span>;}})),
+];}
 function Picker(){const [q,setQ]=useState('');const query=useQuery({queryKey:['sales-prices'],queryFn:()=>api<{items:PriceRow[]}>('/v2/sales/prices')});
  if(query.isPending)return <Skeleton/>;if(!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
- const products=new Map<string,PriceRow&{channels:string[];total:number}>();
+ const products=new Map<string,Pick>();
  for(const p of query.data.items){const x=products.get(p.id)??{...p,channels:[],total:0};x.channels.push(p.provider);x.total+=p.units;products.set(p.id,x);}
  const rows=[...products.values()].filter(p=>textMatches(q,p.name,p.code)).sort((a,b)=>b.total-a.total);
  return <section className="fat-panel fat-flush"><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'sales-price-preview.bcfdb554'}}>Выберите товар</HelpHeading><SearchInput label="Поиск товара" placeholder="Название или артикул" value={q} onValueChange={setQ}/></div>
   <ListCount shown={rows.length} total={products.size}/>
-  {rows.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Предпросмотр цены"><table className="fat-table fat-sales"><thead><tr><th>Товар<ContextHelp help={{id:'sales-price-preview.638867d5'}}/></th><th>Площадки<ContextHelp help={{id:'sales-price-preview.c7397f0b'}}/></th><th className="fat-num">Продано за неделю<ContextHelp help={{id:'sales-price-preview.b62b971d'}}/></th></tr></thead>
-  <tbody>{rows.map(p=><tr key={p.id}><td><div className="fat-product-cell">{p.photo_url?<Image src={p.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/sales/prices/preview?sku='+encodeURIComponent(p.id)}>{p.name}</Link><small>{p.code}</small></div></div></td><td data-label="Площадки">{p.channels.sort().reverse().map(c=><Badge key={c} tone={c}>{NAMES[c]??c}</Badge>)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-price-preview.c7397f0b'}}/></span></td><td className="fat-num" data-label="За неделю">{number(p.total)}</td></tr>)}</tbody></table></div>:<EmptyState title={q?'Товар не найден':'Нет товаров для расчёта'} description={q?'Попробуйте другое название или артикул.':'Расчёт появится после загрузки продаж и цен площадок.'} action={q?<Button variant="secondary" onClick={()=>setQ('')}>Сбросить поиск</Button>:undefined} href={q?undefined:'/settings/integrations'} label="Подключения"/>}</section>;}
+  {rows.length?<DataTable data={rows} columns={pickColumns} label="Предпросмотр цены" stickyColumn="name" cards="sales" rowId={p=>p.id}/>:<EmptyState title={q?'Товар не найден':'Нет товаров для расчёта'} description={q?'Попробуйте другое название или артикул.':'Расчёт появится после загрузки продаж и цен площадок.'} action={q?<Button variant="secondary" onClick={()=>setQ('')}>Сбросить поиск</Button>:undefined} href={q?undefined:'/settings/integrations'} label="Подключения"/>}</section>;}
 function ChannelCard({c,price,setPrice,index,disabled=false}:{c:Channel;price:number;setPrice:(v:number)=>void;index:number|null;disabled?:boolean}){
  const now=calc(c,Number(c.current_price)),after=calc(c,price||0);const units=c.units_week;
  const base=after.profit!==null&&now.profit!==null?'profit':'payout';const unitNow=base==='profit'?now.profit!:now.payout,unitAfter=base==='profit'?after.profit!:after.payout;
@@ -57,6 +70,7 @@ function Product({sku}:{sku:string}){const user=useSession();const [prices,setPr
  const task=useMutation({mutationFn:({provider,price,note}:{provider:string;price:number;note:string})=>api<{task_id:string;title:string}>('/v2/sales/prices/'+encodeURIComponent(sku)+'/task','POST',{provider,price,note})});
  const status=(task.error as {status?:number}|null)?.status,uncertain=!!task.error&&(!status||status===408||status>=500);
  useFormGuard({prices,note},task.isPending,!!task.data,uncertain);
+ const weeks=useMemo(()=>weekColumns(query.data?.channels??[]),[query.data]);
  if(query.isPending)return <Skeleton/>;if(!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
  const d=query.data;if(!d.channels.length)return <EmptyState title="Нет продаж за 4 недели" description="Расчёт строится по фактическим продажам товара." href="/sales/prices/preview" label="Другой товар"/>;
  const price=(c:Channel)=>prices[c.provider]??Number(c.current_price);
@@ -76,8 +90,7 @@ function Product({sku}:{sku:string}){const user=useSession();const [prices,setPr
    <div className="fat-row">{changed.map(c=><Button key={c.provider} disabled={task.isPending||uncertain} onClick={async()=>{if(pending.current||uncertain)return;pending.current=true;try{await task.mutateAsync({provider:c.provider,price:price(c),note})}catch{/* Error is displayed with the draft. */}finally{pending.current=false}}}>Задача: {c.name} {money(c.current_price)} → {money(price(c))}</Button>)}</div>
    {uncertain&&<p className="fat-notice">Результат создания задачи неизвестен. <Link className="fat-link" href="/tasks?view=open" target="_blank">Проверьте задачи</Link> перед повтором.</p>}
    {task.data&&<p className="fat-notice">Задача создана: <Link className="fat-link" href={'/tasks/'+task.data.task_id}>{task.data.title}</Link></p>}{task.error&&<ErrorState error={task.error}/>}</section>}
-  <section className="fat-panel fat-flush"><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'sales-price-preview.3f290e3d'}}>Цена и продажи по неделям</HelpHeading></div><div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Предпросмотр цены"><table className="fat-table fat-sales"><thead><tr><th>Неделя<ContextHelp help={{id:'sales-price-preview.9207563d'}}/></th>{d.channels.map(c=><th key={c.provider} className="fat-num">{c.name}: цена · шт.<ContextHelp help={{id:'sales-price-preview.5482af08'}}/></th>)}</tr></thead>
-   <tbody>{[...d.history].reverse().map(w=><tr key={w.since}><td data-label="Неделя">{day(w.since)} – {day(w.until)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-price-preview.9207563d'}}/></span></td>{d.channels.map(c=>{const x=w.channels[c.provider];return <td key={c.provider} className="fat-num" data-label={c.name}>{x?<>{money(x.price)} · <strong>{number(x.units)}</strong></>:<span className="fat-muted">—</span>}</td>;})}</tr>)}</tbody></table></div>
+  <section className="fat-panel fat-flush"><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'sales-price-preview.3f290e3d'}}>Цена и продажи по неделям</HelpHeading></div><DataTable data={[...d.history].reverse()} columns={weeks} label="Предпросмотр цены" stickyColumn="week" cards="sales" sortable={false} rowId={w=>w.since} empty="Продаж по неделям ещё нет."/>
    <p className="fat-muted fat-footnote" style={{padding:'0 16px 12px'}}>Средняя цена продавца по фактическим продажам. По неделям, когда цена менялась, видно, как на это реагировали продажи.</p></section>
  </>;}
 export function PricePreview({sku}:{sku:string|null}){const user=useSession(),path=usePathname();

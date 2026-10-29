@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {createContext,useContext,useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import {useRouter,useSearchParams} from 'next/navigation';
 import {salesHref,salesRange} from '../../lib/salesContext';
@@ -11,6 +11,8 @@ import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,DateInput} from
 import {useSession} from '../workspace/AppShell';
 import styles from './SalesReport.module.css';
 import {HelpHeading} from '../../ui/ContextHelp';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 type Totals={sales_quantity:number;returns_quantity:number;sales_amount:string;returns_amount:string;net_quantity:number;net_amount:string};
 type Row=Totals&{sku:string;article:string;name:string;product_id?:string|null};
 type Report={provider:string;since:string;until:string;updated_at:string;notes:string;totals:Totals;operation_count:number;daily:(Totals&{day:string})[];products:Row[]};
@@ -39,10 +41,22 @@ export function arrange(rows:Row[],q:string,sort:Sort){const words=q.toLowerCase
  const value=(r:Row)=>sort==='name'?0:sort==='returns_share'?returnsShare(r)??-1:Number(r[sort]);
  return sort==='name'?[...found].sort((a,b)=>(a.name||a.article).localeCompare(b.name||b.article,'ru')):[...found].sort((a,b)=>value(b)-value(a));}
 const today=()=>iso(new Date());
+/** The report keeps its own product order; the header buttons read it from here so they keep focus when it changes. */
+const SortContext=createContext<{sort:Sort;setSort:(sort:Sort)=>void}>({sort:'net_amount',setSort:()=>undefined});
+function SortHead({k,label}:{k:Sort;label:string}){const {sort,setSort}=useContext(SortContext);return <button className={"fat-sort-button "+(styles.sort)} onClick={()=>setSort(k)}>{label}{sort===k?' ↓':''}</button>;}
+/** Figures keep `fat-num` rather than `numeric`: the report's own phone cards align them left. */
+const reportColumns:ColumnDef<Row>[]=[
+ {id:'name',header:()=><SortHead k="name" label="Товар"/>,cell:({row:{original:r}})=><>{r.product_id?<Link className="fat-link" href={'/products/'+r.product_id+'/sales'}><strong>{r.name||r.article||r.sku}</strong></Link>:<strong>{r.name||r.article||r.sku}</strong>}<small className={styles.sub}>{r.article&&r.article!==r.name?r.article+' · ':''}SKU {r.sku}</small></>},
+ {id:'sales_quantity',header:()=><SortHead k="sales_quantity" label="Продано, шт."/>,meta:{className:'fat-num',label:'Продано'},cell:({row:{original:r}})=>r.sales_quantity},
+ {id:'returns_quantity',header:()=><SortHead k="returns_quantity" label="Возвраты, шт."/>,meta:{className:'fat-num',label:'Возвраты'},cell:({row:{original:r}})=>r.returns_quantity},
+ {id:'returns_share',header:()=><SortHead k="returns_share" label="Доля возвратов"/>,meta:{className:'fat-num',label:'Доля возвратов'},cell:({row:{original:r}})=>{const share=returnsShare(r);return share===null?'—':share>=15?<Badge tone="error">{share} %</Badge>:share+' %';}},
+ {id:'net_amount',header:()=><SortHead k="net_amount" label="Итог, ₽"/>,meta:{className:'fat-num',label:'Итог'},cell:({row:{original:r}})=><strong>{rub(r.net_amount)}</strong>},
+];
 /** Sales from the marketplace reports: totals, days and products for a period, with CSV. */
 export function SalesReport(){const params=useSearchParams();return <ReportWorkspace key={[params.get('from'),params.get('to'),params.get('provider')].join(':')}/>;}
 function ReportWorkspace(){const user=useSession(),client=useQueryClient();const now=today();const ready=presets(now),params=useSearchParams(),router=useRouter(),asked=salesRange(params);const requestedProblem=asked?invalid(asked.since,asked.until,now):'';
  const [period,setPeriod]=useState<{since:string;until:string}|null>(()=>asked&&!requestedProblem?asked:null);const [draft,setDraft]=useState({since:'',until:''});const [channel,setChannel]=useState<'wb'|'ozon'|'ym'>(()=>params.get('provider')==='ym'?'ym':params.get('provider')==='ozon'?'ozon':'wb');const [q,setQ]=useState('');const [sort,setSort]=useState<Sort>('net_amount');const [job,setJob]=useState<Job|null>(null);const [more,setMore]=useState(false);
+ const columns=useMemo(()=>reportColumns.map(c=>({...c,meta:{...c.meta,sort:c.id===sort?'descending' as const:undefined}})),[sort]);
  const latest=useQuery({queryKey:['sales-report-latest'],queryFn:()=>api<Data|null>('/marketplace-reports/latest'),enabled:period===null});
  const active=period??(latest.data?{since:latest.data.since,until:latest.data.until}:latest.isSuccess?{since:ready[1].since,until:ready[1].until}:null);
  const query=useQuery({queryKey:['sales-report',active?.since,active?.until],queryFn:()=>api<Data>('/marketplace-reports?'+new URLSearchParams(active!)),enabled:!!active});
@@ -57,7 +71,6 @@ function ReportWorkspace(){const user=useSession(),client=useQueryClient();const
  const rows=report?arrange(report.products,q,sort):[];const peak=report?Math.max(1,...report.daily.map(x=>Math.abs(Number(x.net_amount)))):1;
  const running=job&&(job.status==='running'||job.status==='queued');
  const choose=(p:{since:string;until:string})=>{setPeriod(p);setDraft(p);setJob(null);router.replace('/sales/report?'+new URLSearchParams({from:p.since,to:p.until,provider:channel}),{scroll:false});};
- const head=(k:Sort,label:string,num=true)=><th className={num?'fat-num':undefined} aria-sort={sort===k?'descending':undefined}><button className={"fat-sort-button "+(styles.sort)} onClick={()=>setSort(k)}>{label}{sort===k?' ↓':''}</button></th>;
  return <>{header}
   {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   {requestedProblem&&<p className="fat-notice">Запрошенный период не применён: {requestedProblem}. Ниже явно указан период загруженного отчёта; выберите даты до 31 дня.</p>}
@@ -86,10 +99,7 @@ function ReportWorkspace(){const user=useSession(),client=useQueryClient();const
    <section className={styles.products} data-help-anchor><div className={styles.tableHead}><HelpHeading as="h2" help={{id:'sales-sales-report.5179979d'}}>Товары · {NAMES[source.provider]} · {report.products.length}</HelpHeading>
     <SearchInput type="search" value={q} onValueChange={setQ} placeholder="Название, артикул или SKU" label="Поиск товара"/>
     <a className="fat-button fat-button-secondary" href={'/api/marketplace-reports/csv?'+new URLSearchParams({since:d.since,until:d.until,provider:source.provider})}>Скачать CSV</a></div>
-    {rows.length?<><div className="fat-table-wrap" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Отчёт о продажах"><table className={"fat-table "+styles.table}><thead><tr>{head('name','Товар',false)}{head('sales_quantity','Продано, шт.')}{head('returns_quantity','Возвраты, шт.')}{head('returns_share','Доля возвратов')}{head('net_amount','Итог, ₽')}</tr></thead>
-     <tbody>{(more||q?rows:rows.slice(0,20)).map(r=>{const share=returnsShare(r);return <tr key={r.sku} data-ui="record-card"><td>{r.product_id?<Link className="fat-link" href={'/products/'+r.product_id+'/sales'}><strong>{r.name||r.article||r.sku}</strong></Link>:<strong>{r.name||r.article||r.sku}</strong>}<small className={styles.sub}>{r.article&&r.article!==r.name?r.article+' · ':''}SKU {r.sku}</small></td>
-      <td className="fat-num" data-label="Продано">{r.sales_quantity}</td><td className="fat-num" data-label="Возвраты">{r.returns_quantity}</td>
-      <td className="fat-num" data-label="Доля возвратов">{share===null?'—':share>=15?<Badge tone="error">{share} %</Badge>:share+' %'}</td><td className="fat-num" data-label="Итог"><strong>{rub(r.net_amount)}</strong></td></tr>;})}</tbody></table></div>{!more&&!q&&rows.length>20&&<Button variant="secondary" onClick={()=>setMore(true)}>Показать все {rows.length}</Button>}</>
+    {rows.length?<><SortContext.Provider value={{sort,setSort}}><DataTable data={more||q?rows:rows.slice(0,20)} columns={columns} label="Отчёт о продажах" stickyColumn="name" sortable={false} className={styles.table} rowId={r=>r.sku} rowProps={()=>({'data-ui':'record-card'})}/></SortContext.Provider>{!more&&!q&&rows.length>20&&<Button variant="secondary" onClick={()=>setMore(true)}>Показать все {rows.length}</Button>}</>
      :<EmptyState title={q?'Товаров по запросу нет':'Продаж за период нет'} description={q?'Попробуйте другое название, артикул или SKU.':'Выберите другой период или загрузите отчёт площадки.'} action={q?<Button variant="secondary" onClick={()=>setQ('')}>Показать все товары</Button>:undefined}/>}
     <p className="fat-muted">{report.notes}</p></section></>
    :<EmptyState title={`Отчёта ${NAMES[source?.provider??'wb']} за этот период нет`} description={canSync?'Нажмите «Загрузить отчёты за период» — данные придут из кабинета площадки.':'Попросите руководителя или финансиста загрузить отчёты за этот период.'}/>}
