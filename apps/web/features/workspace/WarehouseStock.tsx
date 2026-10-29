@@ -14,7 +14,9 @@ import {useSession} from '../workspace/AppShell';
 import {SupplySummary,SupplySkeleton} from './SupplyTiles';
 import {SearchInput} from '../../ui/SearchInput';
 import styles from './Supply.module.css';
-import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {HelpHeading} from '../../ui/ContextHelp';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 type Product={code:string;name_1c:string;sku:{id:string;name:string;status:string;stock:number}|null;total:string;warehouses:Record<string,string>};
 type Overview={snapshot:{id:string;as_of:string;source:string;filename:string;author:string;loaded_at:string;total:string;warnings:string[]}|null;warehouses:{name:string;total:string;articles:number}[];products:Product[];
  history:{id:string;as_of:string;source:string;filename:string;rows:number;total:string;author:string;loaded_at:string}[]};
@@ -24,6 +26,14 @@ const SOURCE:Record<string,string>={file:'файл',api:'API',integration:'1С �
 const date=(value:string)=>new Date(value+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
 const base64=(f:File)=>new Promise<string>((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]??'');r.onerror=()=>fail(r.error);r.readAsDataURL(f);});
 /** Own warehouse stock from the 1C report «Ведомость по товарам на складах», matched to catalog products by article. */
+/** Table columns, one per 1C warehouse; the totals row sums the rows left after the search and the filter. */
+function stockColumns(warehouses:string[]):ColumnDef<Product>[]{const sum=(rows:{original:Product}[],value:(p:Product)=>string|undefined)=>number(rows.reduce((t,r)=>t+Number(value(r.original)??0),0));return [
+ {id:'code',header:'Артикул',accessorKey:'code',meta:{help:{id:'workspace-warehouse-stock.049d1a26'}},footer:'Итого'},
+ {id:'name_1c',header:'Номенклатура 1С',accessorKey:'name_1c',meta:{help:{id:'workspace-warehouse-stock.15040777'}}},
+ {id:'sku',header:'Товар в справочнике',accessorFn:p=>p.sku?.name??'',meta:{help:{id:'workspace-warehouse-stock.a6520961'}},cell:({row:{original:p}})=>p.sku?<><Link className="fat-link" href={'/products/'+p.sku.id+'/stock'}>{p.sku.name}</Link>{p.sku.status==='archived'&&<> <Badge>В архиве</Badge></>}</>:<Badge tone="warning">Нет в справочнике</Badge>},
+ ...warehouses.map(w=>({id:'w-'+w,header:w,accessorFn:(p:Product)=>Number(p.warehouses[w]??0),meta:{numeric:true},cell:({row:{original:p}}:{row:{original:Product}})=>p.warehouses[w]?number(p.warehouses[w]):'—',footer:({table}:{table:{getFilteredRowModel:()=>{rows:{original:Product}[]}}})=>sum(table.getFilteredRowModel().rows,p=>p.warehouses[w])}) satisfies ColumnDef<Product>),
+ {id:'total',header:'Итого',accessorFn:p=>Number(p.total),meta:{numeric:true,help:{id:'workspace-warehouse-stock.d27a4757'}},cell:({row:{original:p}})=><strong>{number(p.total)}</strong>,footer:({table})=>sum(table.getFilteredRowModel().rows,p=>p.total)},
+];}
 export function WarehouseStock(){const user=useSession(),path=usePathname(),client=useQueryClient();const write=user.permissions.includes('catalog.write');
  const [filter,setFilter]=useState<'all'|'linked'|'unknown'>('all'),[q,setQ]=useState('');const [file,setFile]=useState<{name:string;data:string}|null>(null);
  const query=useQuery({queryKey:['supply-warehouse'],queryFn:()=>api<Overview>('/v2/supply/warehouse')});
@@ -59,10 +69,7 @@ export function WarehouseStock(){const user=useSession(),path=usePathname(),clie
   <div className={styles.toolbar}><div><HelpHeading as="h2" help={{id:'workspace-warehouse-stock.5179979d'}} id="warehouse-title">Товары <span>{number(rows.length)}</span></HelpHeading><span className={styles.caption}>Остаток товара в справочнике — сумма по всем складам</span></div><SearchInput className={styles.search} label="Поиск товара" placeholder="Артикул или название" value={q} onValueChange={setQ}/></div>
   <div className={styles.filters} role="group" aria-label="Сопоставление">{([['all','Все',data.products.length],['linked','В справочнике',linked],['unknown','Нет в справочнике',data.products.length-linked]] as const).map(([value,label,count])=><button className="fat-control" key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label}<span>{number(count)}</span></button>)}</div>
   <ListCount shown={rows.length} total={data.products.length}/>
-  {rows.length?<section className="fat-panel fat-flush" aria-labelledby="warehouse-title"><div className="fat-table-wrap fat-borderless" tabIndex={0} role="region" aria-label="Остатки по складам"><table className="fat-table">
-   <thead><tr><th>Артикул<ContextHelp help={{id:'workspace-warehouse-stock.049d1a26'}}/></th><th>Номенклатура 1С<ContextHelp help={{id:'workspace-warehouse-stock.15040777'}}/></th><th>Товар в справочнике<ContextHelp help={{id:'workspace-warehouse-stock.a6520961'}}/></th>{data.warehouses.map(w=><th className="fat-num" key={w.name}>{w.name}</th>)}<th className="fat-num">Итого<ContextHelp help={{id:'workspace-warehouse-stock.d27a4757'}}/></th></tr></thead>
-   <tbody>{rows.map(p=><tr key={p.code}><td>{p.code}</td><td>{p.name_1c}</td><td data-label="Товар в справочнике">{p.sku?<><Link className="fat-link" href={'/products/'+p.sku.id+'/stock'}>{p.sku.name}</Link>{p.sku.status==='archived'&&<> <Badge>В архиве</Badge></>}</>:<Badge tone="warning">Нет в справочнике</Badge>}<span className="fat-mobile-column-help"><ContextHelp help={{id:'workspace-warehouse-stock.a6520961'}}/></span></td>
-    {data.warehouses.map(w=><td className="fat-num" data-label={w.name} key={w.name}>{p.warehouses[w.name]?number(p.warehouses[w.name]):'—'}</td>)}<td className="fat-num" data-label="Итого"><strong>{number(p.total)}</strong><span className="fat-mobile-column-help"><ContextHelp help={{id:'workspace-warehouse-stock.d27a4757'}}/></span></td></tr>)}</tbody></table></div></section>
+  {rows.length?<section className="fat-panel fat-flush" aria-labelledby="warehouse-title"><DataTable data={rows} columns={stockColumns(data.warehouses.map(w=>w.name))} label="Остатки по складам" stickyColumn="code"/></section>
   :<EmptyState title="Нет товаров по фильтру" description="Попробуйте другое название или вернитесь ко всем товарам." action={<Button variant="secondary" onClick={()=>{setQ('');setFilter('all');}}>Сбросить поиск и фильтр</Button>}/>}
   <p className={styles.footnote}>Загружено {timestamp(s.loaded_at)} · {SOURCE[s.source]??s.source}{s.filename?` «${s.filename}»`:''}. Сопоставление — по артикулу 1С и коду товара. Артикулы, которых нет в справочнике, хранятся и сопоставятся сами, когда товар с таким кодом появится. {user.permissions.includes('integrations.read')&&<>1С может отправлять остатки сама — ключ и инструкция в <Link className="fat-link" href="/settings/onec">Настройках</Link>.</>}{data.history.length>1&&<> Предыдущие загрузки: {data.history.slice(1,4).map(h=>`${date(h.as_of)} (${number(h.total)} шт.)`).join(', ')}.</>}</p>
   {s.warnings.map(w=><p className={styles.notice} key={w}><TriangleAlert size={17} aria-hidden="true"/>{w}</p>)}

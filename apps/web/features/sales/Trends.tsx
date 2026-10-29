@@ -12,9 +12,10 @@ import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download} from '../../lib/csv';
 import {DateRangeForm} from '../../ui/DateRangeForm';
-import {MobileListMore,useMobileRows} from '../../ui/MobileList';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 import {TrendsChart} from './TrendsChart';
-import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {HelpHeading} from '../../ui/ContextHelp';
 import {responseHelpContext} from '../../lib/contextHelp';
 export type TrendStatus='stopped'|'down'|'up'|'new'|'steady'|'few';
 export type TrendChannel={provider:'wb'|'ozon'|'ym';name:string;before:number;after:number;change:number|null;status:TrendStatus;stock:number|null;days:number|null;out:boolean};
@@ -38,11 +39,20 @@ function Spark({units,half}:{units:number[];half:number}){const top=Math.max(1,.
 /** The list as CSV rows. */
 export function trendRows(items:TrendItem[],weeks:string[],names:Record<string,string>){return [['Артикул','Товар','Динамика',...weeks.map(w=>'Интервал с '+w),'Предыдущий период, шт.','Выбранный период, шт.','Изменение, %','Запас на складах площадок','Что проверить'],
  ...items.map(i=>[i.code,i.name,names[i.status],...i.units.map(String),String(i.before),String(i.after),i.change===null?'':String(i.change),stockLine(i),trendNote(i)])];}
+/** Table columns; change sorts products that did not sell before above the growth. */
+function trendColumns(d:Trends,names:Record<TrendStatus,string>):ColumnDef<TrendItem>[]{return [
+ {id:'name',header:'Товар',accessorFn:i=>`${i.name} ${i.code}`,meta:{help:{id:'sales-trends.638867d5'}},cell:({row:{original:i}})=>{const note=trendNote(i,d.short_days);return <div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+encodeURIComponent(i.id)+'/sales?'+new URLSearchParams({from:d.since,to:d.until})}>{i.name}</Link><small><Badge tone={TONE[i.status]}>{names[i.status]}</Badge>{note&&<> {note}</>}</small></div></div>;}},
+ {id:'units',header:'По интервалам',enableSorting:false,enableGlobalFilter:false,meta:{help:{id:'sales-trends.d61ce25c'},csv:i=>i.units.join(' ')},cell:({row:{original:i}})=><Spark units={i.units} half={d.half}/>},
+ {id:'before',header:'Предыдущий период',accessorKey:'before',enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-trends.4c4d30f4'}},cell:({row:{original:i}})=><>{number(i.before)} шт.<br/><small className="fat-muted">{money(i.revenue_before)}</small></>},
+ {id:'after',header:'Выбранный период',accessorKey:'after',enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-trends.be7d6215'}},cell:({row:{original:i}})=><>{number(i.after)} шт.<br/><small className="fat-muted">{money(i.revenue_after)}</small></>},
+ {id:'change',header:'Изменение',accessorFn:i=>i.change??Infinity,enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-trends.8ed60891'}},cell:({row:{original:i}})=><><strong className={i.change!==null&&i.change<0?'fat-negative':undefined}>{signed(i.change)}</strong>{i.channels.length>1&&<><br/><small className="fat-muted">{i.channels.map(c=>`${c.name} ${signed(c.change)}`).join(' · ')}</small></>}</>},
+ {id:'stock',header:'Запас на складах',accessorFn:i=>stockLine(i),enableSorting:false,enableGlobalFilter:false,meta:{help:{id:'sales-trends.462a2154'}}},
+];}
 /** Products growing, falling, new or no longer selling: the last 4 weeks against the 4 before. */
 export function SalesTrends(){const user=useSession(),path=usePathname(),params=useSearchParams(),router=useRouter();const [shown,setShown]=useState<TrendStatus|'main'|'all'>('main');
  const dates=new URLSearchParams();const provider=marketplaceProvider(params);if(provider!=='all')dates.set('provider',provider);if(params?.get('from'))dates.set('since',params.get('from')!);if(params?.get('to'))dates.set('until',params.get('to')!);
  const dateQuery=dates.toString(),query=useQuery({queryKey:['sales-trends',user.tenant_id,user.id,user.roles,user.permissions,dateQuery],queryFn:()=>api<Trends>('/v2/sales/trends'+(dateQuery?'?'+dateQuery:''))});
- const filtered=(query.data?.items??[]).filter(i=>shown==='all'||(shown==='main'?MAIN.includes(i.status):i.status===shown)),mobileRows=useMobileRows(filtered,dateQuery+'|'+shown);
+ const filtered=(query.data?.items??[]).filter(i=>shown==='all'||(shown==='main'?MAIN.includes(i.status):i.status===shown));
  const applyPeriod=(since:string,until:string)=>{const next=new URLSearchParams(params?.toString()??'');next.set('from',since);next.set('to',until);next.delete('period');router.push((path??'/sales/trends')+'?'+next.toString(),{scroll:false});};
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
  const header=<EntityHeader title="Динамика продаж" description="Продажи активных товаров: выбранный период против предыдущего периода такой же длины"/>;
@@ -65,13 +75,7 @@ export function SalesTrends(){const user=useSession(),path=usePathname(),params=
   <section className="fat-panel fat-flush"><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'sales-trends.5179979d'}}>Товары · {list.length}</HelpHeading><div className="fat-row">
     <div className="fat-chips" role="group" aria-label="Динамика"><button className="fat-control" aria-pressed={shown==='main'} onClick={()=>setShown('main')}>Заметные</button>{MAIN.filter(k=>count[k]).map(k=><button key={k} className="fat-control" aria-pressed={shown===k} onClick={()=>setShown(k)}>{names[k]} · {count[k]}</button>)}<button className="fat-control" aria-pressed={shown==='all'} onClick={()=>setShown('all')}>Все активные · {d.items.length}</button></div>
     <Button variant="secondary" onClick={()=>download('sales-trends-'+d.since+'-'+d.until+'.csv',trendRows(list,d.weeks,names))}>Скачать CSV</Button></div></div>
-   {list.length?<div className="fat-table-wrap fat-borderless" data-sticky-header="true" data-sticky-first="true" tabIndex={0} role="region" aria-label="Динамика по товарам"><table className="fat-table fat-sales"><thead><tr><th>Товар<ContextHelp help={{id:'sales-trends.638867d5'}}/></th><th>По интервалам<ContextHelp help={{id:'sales-trends.d61ce25c'}}/></th><th className="fat-num">Предыдущий период<ContextHelp help={{id:'sales-trends.4c4d30f4'}}/></th><th className="fat-num">Выбранный период<ContextHelp help={{id:'sales-trends.be7d6215'}}/></th><th className="fat-num">Изменение<ContextHelp help={{id:'sales-trends.8ed60891'}}/></th><th>Запас на складах<ContextHelp help={{id:'sales-trends.462a2154'}}/></th></tr></thead>
-   <tbody>{mobileRows.rows.map(i=>{const note=trendNote(i,d.short_days);return <tr key={i.id}><td><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+encodeURIComponent(i.id)+'/sales?'+new URLSearchParams({from:d.since,to:d.until})}>{i.name}</Link><small><Badge tone={TONE[i.status]}>{names[i.status]}</Badge>{note&&<> {note}</>}</small></div></div></td>
-    <td data-label="По интервалам"><Spark units={i.units} half={d.half}/><span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-trends.d61ce25c'}}/></span></td>
-    <td className="fat-num" data-label="Предыдущий период">{number(i.before)} шт.<br/><small className="fat-muted">{money(i.revenue_before)}</small><span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-trends.4c4d30f4'}}/></span></td>
-    <td className="fat-num" data-label="Выбранный период">{number(i.after)} шт.<br/><small className="fat-muted">{money(i.revenue_after)}</small><span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-trends.be7d6215'}}/></span></td>
-    <td className="fat-num" data-label="Изменение"><strong className={i.change!==null&&i.change<0?'fat-negative':undefined}>{signed(i.change)}</strong>{i.channels.length>1&&<><br/><small className="fat-muted">{i.channels.map(c=>`${c.name} ${signed(c.change)}`).join(' · ')}</small></>}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-trends.8ed60891'}}/></span></td>
-    <td data-label="Запас на складах">{stockLine(i)}<span className="fat-mobile-column-help"><ContextHelp help={{id:'sales-trends.462a2154'}}/></span></td></tr>;})}</tbody></table></div>
-   :<p className="fat-muted fat-pad">Под этот отбор товаров нет.</p>}<MobileListMore remaining={mobileRows.remaining} onMore={mobileRows.more}/></section>
+   {list.length?<DataTable data={list} columns={trendColumns(d,names)} label="Динамика по товарам" stickyColumn="name" cards="sales" search="Товар или артикул"/>
+   :<p className="fat-muted fat-pad">Под этот отбор товаров нет.</p>}</section>
   <p className="fat-muted fat-footnote">Показаны только активные товары. «Растёт» и «Падает» — изменение на {d.step} % и больше между равными периодами, от {d.min_units} проданных штук суммарно. Малые столбики — интервалы до 7 дней; граница разделяет периоды. Выручка по цене продавца, без вычета возвратов. Запас — сейчас, на складах площадки; его темп оценивается по последним {d.stop_days??14} дням выбранного периода. Акции, реклама и наличие также влияют на продажи.</p>
  </>;}
