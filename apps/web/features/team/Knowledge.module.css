@@ -43,7 +43,7 @@
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
 .roles{display:flex;flex-wrap:wrap;gap:6px 16px;border:0;padding:0;margin:0;}
 .roles legend{font-size:13px;margin-bottom:6px;}
-.roles label{display:flex!important;align-items:center;gap:6px;font-size:13px;}
+.roles label{display:flex;align-items:center;gap:6px;font-size:13px;}
 .roles input{width:16px;height:16px;padding:0;}
 .part{display:grid;gap:8px;border:1px solid var(--fat-border);border-radius:12px;padding:10px 12px;margin:0;}
 .part legend{font-size:13px;color:var(--fat-muted);padding:0 4px;}

@@ -9,7 +9,7 @@
 .empty {display:grid;place-items:center;min-height:160px;text-align:center;padding:24px;color:var(--fat-muted,var(--ds-muted));font-size:var(--font-12);line-height:1.8;}
 @media(max-width:650px) {.card {padding:18px;border-radius:var(--ui-radius);}}
 
-.card.card {padding:var(--ui-panel-padding);border-radius:var(--ui-radius);background:var(--ds-surface);box-shadow:none;}
+.card {padding:var(--ui-panel-padding);border-radius:var(--ui-radius);background:var(--ds-surface);box-shadow:none;}
 
 .card {margin-bottom:18px;}
-@media(max-width:650px) {.card.card {padding:14px;}}
+@media(max-width:650px) {.card {padding:14px;}}

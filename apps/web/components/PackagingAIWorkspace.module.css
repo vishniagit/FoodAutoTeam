@@ -91,7 +91,7 @@
 .previewButton{display:block;border:0;background:none;padding:0;cursor:zoom-in;width:100%;}
 .resultActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:10px;border-top:1px solid var(--fat-border,var(--ds-border));}
 .resultActions>:first-child{flex-basis:100%;}
-.pendingCard{justify-content:center;border-style:dashed !important;background:var(--ds-surface-hover) !important;min-height:300px;animation:packaging-pulse 2s ease-in-out infinite;}
+.pendingCard{justify-content:center;border-style:dashed;background:var(--ds-surface-hover);min-height:300px;animation:packaging-pulse 2s ease-in-out infinite;}
 .pendingCard>div{display:grid;place-items:center;gap:10px;color:var(--ds-brand);font-size:13px;font-weight:600;}
 .largePreview img{width:100%;height:auto;max-height:65vh;object-fit:contain;}
 

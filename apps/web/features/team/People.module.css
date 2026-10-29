@@ -30,10 +30,10 @@
 .form{display:grid;gap:12px;}
 .choose{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px 14px;border:1px solid var(--fat-border);border-radius:12px;padding:10px 12px;margin:0;}
 .choose legend{font-size:13px;color:var(--fat-muted);padding:0 4px;}
-.choose label{display:flex!important;align-items:flex-start;gap:8px;font-size:13px;}
+.choose label{display:flex;align-items:flex-start;gap:8px;font-size:13px;}
 .choose input,.toggle input{width:16px;height:16px;padding:0;margin-top:2px;flex:none;}
 .choose small{display:block;color:var(--fat-muted);font-size:12px;}
-.toggle{display:flex!important;align-items:center;gap:8px;}
+.toggle{display:flex;align-items:center;gap:8px;}
 .warn{margin:0;padding:8px 12px;border-radius:10px;background:var(--ds-warning-soft);color:var(--ds-warning);font-size:13px;}
 @media(max-width:800px){
  .person{grid-template-columns:minmax(0,1fr);padding:14px;}

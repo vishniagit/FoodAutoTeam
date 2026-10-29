@@ -4,7 +4,7 @@
 .accepted{background:var(--ds-success);}
 .counts{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--fat-muted);font-size:12px;}
 .counts b{color:var(--fat-text);font-weight:600;}
-.check{display:flex!important;align-items:flex-start;gap:8px;font-size:14px;}
+.check{display:flex;align-items:flex-start;gap:8px;font-size:14px;}
 .check input{width:16px;height:16px;padding:0;margin-top:2px;flex:none;}
 .warn{margin:0;padding:8px 12px;border-radius:10px;background:var(--ds-warning-soft);color:var(--ds-warning);font-size:13px;}
 .flowHelp{margin:8px 0 14px;color:var(--fat-muted);font-size:var(--font-12);}.flowHelp summary{cursor:pointer;color:var(--fat-primary);}.flowHelp p{font-size:12px;line-height:1.7;}
