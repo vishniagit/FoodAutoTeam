@@ -1,3 +1,4 @@
+@layer legacy{
 /* Scoped workspace controls; global panels intentionally do not supply form styles. */
 .monthly-adoption-workspace {display:grid;gap:22px;min-width:0}
 .monthly-adoption-workspace .panel {padding:24px;min-width:0}
@@ -29,3 +30,4 @@
 .monthly-adoption-workspace caption {text-align:left;font-weight:600;padding:8px 0}
 .monthly-adoption-workspace .panel>p>button {margin-left:12px}
 @media(max-width:600px){.monthly-adoption-workspace .monthly-adoption-answer dl{grid-template-columns:1fr;gap:4px}.monthly-adoption-workspace .monthly-adoption-answer dd{margin-bottom:10px}}
+}

@@ -1,3 +1,4 @@
+@layer legacy{
 /* Workspace compatibility rules. Theme values come from foundation.css. */
 
 /* modern-workspace.css */
@@ -270,4 +271,4 @@ button,a,input,select,textarea,summary{outline-offset:3px}:where(button,a,input,
 @media(max-width:800px){
  .adaptive-dialog-body label:has(input[type=checkbox],input[type=radio]),.shell .content label:has(input[type=checkbox],input[type=radio]){min-height:48px;display:flex;align-items:center;gap:12px;touch-action:manipulation}
 }
-
+}
