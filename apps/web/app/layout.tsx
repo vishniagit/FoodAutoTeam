@@ -10,7 +10,8 @@ import '../ui/workspace.css';
 import '../ui/foundation.css';
 import '../ui/density.css';
 import '../ui/modern.css';
-const workspaceFont=localFont({src:'../../../assets/fonts/NotoSans-Regular.ttf',variable:'--font-workspace',weight:'100 900',display:'swap',preload:false});
+// 107 KB web cut of the PDF font (app/fonts/README.md); still not preloaded, see 4ece2ab.
+const workspaceFont=localFont({src:'./fonts/NotoSans-Web.woff2',variable:'--font-workspace',weight:'300 800',display:'swap',preload:false});
 export const metadata: Metadata = { title: 'FoodAutoTeam — рабочее пространство', description: 'Единая платформа для продуктовой команды', manifest: '/manifest.webmanifest', appleWebApp:{ capable:true, title:'FoodAutoTeam', statusBarStyle:'default' }, icons:{apple:'/icon-192.png'} };
 export const viewport: Viewport = { themeColor: [{media:'(prefers-color-scheme: light)',color:'#5b4bd9'},{media:'(prefers-color-scheme: dark)',color:'#14182a'}], width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 import {Polyfills} from './Polyfills';
