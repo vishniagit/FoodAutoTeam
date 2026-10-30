@@ -26,6 +26,7 @@ import {ProductSupply} from './ProductSupply';
 import styles from './ProductCard.module.css';
 import {useModuleVisibility} from '../../ui/ModuleVisibilityContext';
 const ProductContext=createContext<Product|null>(null);
+const known=(value:string)=>value==='—'?<span className={styles.unknown}>—</span>:value;
 function useProduct(){const product=useContext(ProductContext);if(!product)throw new Error('Product layout missing');return product;}
 export function ProductLayout({id,children}:{id:string;children:ReactNode}){
  const {visible}=useModuleVisibility();
@@ -34,15 +35,17 @@ export function ProductLayout({id,children}:{id:string;children:ReactNode}){
  if(query.isPending)return <Skeleton/>;
  if(!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
  const p=query.data,finance=user.permissions.includes('finance.read');
- const metrics:KpiItem[]=[{label:'Продажи, шт.',help:{id:'products-product-card.6738f365',context:{value:p.units,unit:'number'}} as const,value:number(p.units),icon:ShoppingBag,href:productHref(id,params,'sales'),note:!p.sales_complete?'Период загружен не полностью':'За выбранный период'},
-  ...(finance?[{label:'Выручка',help:{id:'products-product-card.84a44d44',context:{value:p.revenue,unit:'money',rounding:true}} as const,value:money(p.revenue),icon:Wallet,href:productHref(id,params,'sales')}]:[{label:'Запас, шт.',help:{id:'products-product-card.e61a21e2',context:{value:p.stock,unit:'number'}} as const,value:number(p.stock),icon:Boxes,href:productHref(id,params,'stock')}]),
-  {label:'Дней запаса',help:{id:'products-product-card.0d0c8853',context:{value:p.days_stock,unit:'number'}} as const,value:number(p.days_stock),icon:CalendarDays,href:productHref(id,params,'stock'),note:number(p.stock)+' шт. · '+(!p.stock_complete?'источники неполны или устарели':'по остаткам площадок')},
-  ...(finance?[{label:'Маржа по базовой цене',help:{id:'products-product-card.20ca552c',context:{value:p.margin,unit:'percent'}} as const,value:percent(p.margin),icon:Percent,href:productHref(id,params,'economics'),note:p.margin!=null?'При указанной себестоимости':!p.cost?'Укажите себестоимость':!p.price?'Укажите базовую цену':'Нет данных для расчёта'}]:[])];
+ const metrics:KpiItem[]=[{label:'Продажи, шт.',help:{id:'products-product-card.6738f365',context:{value:p.units,unit:'number'}} as const,value:known(number(p.units)),icon:ShoppingBag,href:productHref(id,params,'sales'),note:!p.sales_complete?'Загружено не всё':'За выбранный период'},
+  ...(finance?[{label:'Выручка',help:{id:'products-product-card.84a44d44',context:{value:p.revenue,unit:'money',rounding:true}} as const,value:known(money(p.revenue)),icon:Wallet,href:productHref(id,params,'sales')}]:[{label:'Запас, шт.',help:{id:'products-product-card.e61a21e2',context:{value:p.stock,unit:'number'}} as const,value:known(number(p.stock)),icon:Boxes,href:productHref(id,params,'stock')}]),
+  {label:'Дней запаса',help:{id:'products-product-card.0d0c8853',context:{value:p.days_stock,unit:'number'}} as const,value:known(number(p.days_stock)),icon:CalendarDays,href:productHref(id,params,'stock'),note:number(p.stock)+' шт. · '+(!p.stock_complete?'источники неполны':p.days_stock!=null?'по остаткам площадок':!p.sales_complete?'продажи ещё загружаются':'нет продаж за период')},
+  ...(finance?[{label:'Маржа по базовой цене',help:{id:'products-product-card.20ca552c',context:{value:p.margin,unit:'percent'}} as const,value:known(percent(p.margin)),icon:Percent,href:productHref(id,params,'economics'),note:p.margin!=null?'При указанной себестоимости':!p.cost?'Укажите себестоимость':!p.price?'Укажите базовую цену':'Нет данных для расчёта'}]:[])];
  return <ProductContext.Provider key={id} value={p}>
   {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   <div data-ui="product-header" className={styles.header}>
-   <EntityHeader title={p.name} description={p.code+(p.brand?' · '+p.brand:'')} period={<PeriodPicker/>} menu={<Link className="fat-link" href={catalogHref(params)}>Товары</Link>}/>
-   <section className={styles.hero} aria-label="Товар"><div className={styles.photo}>{p.photo_url?<Image src={p.photo_url} alt="" width={64} height={64} unoptimized/>:<Package size={28} aria-hidden="true"/>}</div><div className={styles.identity}><div className={styles.badges}><Badge tone={p.status==='active'?'success':'neutral'}>{p.status==='active'?'В работе':p.status==='archived'?'Архив':'Черновик'}</Badge>{Object.keys(p.channels).map(provider=><Badge key={provider} tone={provider}>{provider==='wb'?'WB':provider==='ym'?'Яндекс Маркет':'Ozon'}</Badge>)}</div><small className={styles.updated} role="status">{query.isFetching?'Обновляем показатели выбранного периода…':'Обновлено: '+timestamp(p.updated_at)}</small></div></section>
+   <div className={styles.top}><div className={styles.photo}>{p.photo_url?<Image src={p.photo_url} alt="" width={72} height={72} unoptimized/>:<Package size={28} aria-hidden="true"/>}</div><div className={styles.identity}>
+    <EntityHeader title={p.name} description={p.code+(p.brand?' · '+p.brand:'')} period={<PeriodPicker/>} menu={<Link className="fat-link" href={catalogHref(params)}>Товары</Link>}/>
+    <div className={styles.meta}><span className={styles.status} data-status={p.status}><i aria-hidden="true"/>{p.status==='active'?'В работе':p.status==='archived'?'Архив':'Черновик'}</span>{Object.keys(p.channels).map(provider=><Badge key={provider} tone={provider}>{provider==='wb'?'WB':provider==='ym'?'Яндекс Маркет':'Ozon'}</Badge>)}<small className={styles.updated} role="status">{query.isFetching?'Обновляем показатели выбранного периода…':'Обновлено '+timestamp(p.updated_at)}</small></div>
+   </div></div>
    <KpiRow items={metrics} label="Показатели товара" help={{id:'products-product-card.block'}}/>
   </div>
   <Tabs active={path} items={PRODUCT_TABS.filter(([tab])=>tab!=='content'||user.permissions.includes('content.read')).map(([tab,label])=>({label,href:productHref(id,params,tab)}))}/>

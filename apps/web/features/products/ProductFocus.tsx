@@ -3,7 +3,8 @@ import Link from 'next/link';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
-import {Badge,Skeleton} from '../../ui';
+import {ChevronRight} from 'lucide-react';
+import {Skeleton} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import {DEMAND,stockNote,type Item} from '../sales/Abc';
 import {kindsNote,type Stuck,type StuckItem} from '../supply/Stuck';
@@ -15,6 +16,7 @@ import {schemeNote,type FeeItem,type OzonFees} from '../finance/OzonFees';
 import {signed as trendSigned,trendNote,type TrendItem,type Trends} from '../sales/Trends';
 import {channelNote,type ChannelItem,type Channels} from '../sales/Channels';
 import {HelpHeading} from '../../ui/ContextHelp';
+import ov from './ProductOverview.module.css';
 /** FBS logistics per unit above FBO by at least this many roubles is worth a look. */
 export const FBS_GAP=20;
 const FEE_DAYS=28,HALF=4;
@@ -60,6 +62,6 @@ export function ProductFocus({id}:{id:string}){const user=useSession(),can=(p:st
  const points=focus(id,{abc:abc.data?.items.find(i=>i.id===id),stuck:stuck.data?.items.find(i=>i.id===id),wb:wb.data?.items.filter(i=>i.id===id),moves:moves.data?.items.filter(item=>item.id===id),funnel:funnel.data?.items.find(i=>i.id===id),ozon:turnover.data?.items.find(i=>i.id===id&&i.provider==='ozon'),fees:fees.data?.items.find(i=>i.id===id),trend:trends.data?.items.find(i=>i.id===id),channel:channels.data?.items.find(i=>i.id===id)});
  const loading=queries.some(q=>q.isPending),failed=queries.some(q=>q.isError);
  return <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'products-product-focus.16cdb4a5'}}>Что важно по товару</HelpHeading>
-  {loading?<Skeleton/>:points.length?<ul className="fat-list fat-compact">{points.map(p=><li key={p.key}><span><Badge tone={p.tone}>{p.title}</Badge></span><small>{p.text} <Link className="fat-link" href={p.href}>Подробнее</Link></small></li>)}</ul>
+  {loading?<Skeleton/>:points.length?<ul className={ov.points}>{points.map(p=><li key={p.key}><Link className={ov.point} href={p.href}><i className={ov.dot} data-tone={p.tone} aria-hidden="true"/><strong>{p.title}</strong><span>{p.text}</span><ChevronRight size={16} aria-hidden="true"/></Link></li>)}</ul>
    :<p className="fat-muted">{failed?'Часть проверок не загрузилась. Обновите страницу, чтобы проверить товар.':'Явных проблем в продажах и запасе нет.'}</p>}
 </section>;}
