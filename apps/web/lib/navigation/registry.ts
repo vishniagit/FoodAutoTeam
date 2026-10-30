@@ -44,7 +44,7 @@ export const workspaceRegistry:WorkspaceSource[]=[
     "groups": [
       {
         "id": "work",
-        "label": "Работа"
+        "label": "Текущие"
       },
       {
         "id": "setup",

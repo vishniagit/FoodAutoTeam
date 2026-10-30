@@ -38,3 +38,8 @@ it('keeps the calendar in mobile shortcuts and marks only one destination',async
  render(<AppShell><h1>Экран</h1></AppShell>);const nav=await screen.findByRole('navigation',{name:'Мобильная навигация'});
  expect(within(nav).getByRole('link',{name:'Календарь'}).getAttribute('href')).toBe('/tasks/calendar');expect(within(nav).queryByRole('button',{name:'Поиск'})).toBeNull();expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
 });
+it('puts the role, the rail toggle and sign-out into the sidebar profile',async()=>{
+ render(<AppShell><h1>Экран</h1></AppShell>);const role=await screen.findByText('Руководитель');expect(role.closest('aside')).toBeTruthy();expect(screen.getByRole('button',{name:'Выйти'})).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Свернуть панель'}));const expand=screen.getByRole('button',{name:'Развернуть панель'});expect(within(screen.getByRole('navigation',{name:'Личное пространство'})).getByRole('link',{name:'Календарь'}).getAttribute('title')).toBe('Календарь');fireEvent.click(expand);
+ expect(screen.getByRole('button',{name:'Свернуть панель'})).toBeTruthy();
+});

@@ -53,3 +53,23 @@ it.each(['/settings','/tools/effort','/settings/tools'])('collapses the Settings
  expect(links.length).toBeLessThanOrEqual(13);expect(links.filter(link=>link.getAttribute('href')==='/settings/modules')).toHaveLength(1);expect(links.filter(link=>link.getAttribute('href')==='/settings/tools')).toHaveLength(1);expect(settings.queryByRole('link',{name:'Усилия команды'})).toBeNull();
  if(path!=='/settings')expect(settings.getByRole('link',{name:'Служебные инструменты'}).getAttribute('aria-current')).toBe('page');
 });
+
+describe('sidebar clusters and icons',()=>{
+ const clusters=()=>[...document.querySelectorAll('[data-ui=workspace-sidebar] > div > p')].map(p=>p.textContent);
+ it('groups sections under clusters in registry order and drops an empty cluster',()=>{
+  const view=render(<WorkspaceSidebar path="/sales/trends" permissions={permissions} roles={['admin']} entries={workspaceSections(permissions,['admin'])}/>);
+  expect(clusters()).toEqual(['Работа','Продажи и деньги','Управление']);view.unmount();
+  show('/sales/reviews',['reviews.read']);expect(clusters()).toEqual(['Продажи и деньги']);
+ });
+ it('gives every child page an icon that no sibling page shares',()=>{
+  render(<WorkspaceSidebar path="/" permissions={permissions} roles={['admin']} entries={workspaceSections(permissions,['admin'])}/>);
+  for(const button of screen.getAllByRole('button',{name:/^Подменю: /})){
+   fireEvent.click(button);const links=within(screen.getByRole('list',{name:button.getAttribute('aria-label')!})).getAllByRole('link');
+   const icons=links.map(link=>link.querySelector('svg')?.getAttribute('class'));expect(icons.every(Boolean)).toBe(true);expect(new Set(icons).size).toBe(icons.length);
+  }
+ });
+ it('keeps names in tooltips in the collapsed rail',()=>{
+  render(<WorkspaceSidebar path="/finance/pnl" permissions={permissions} entries={entries()} rail/>);
+  const finance=screen.getByRole('link',{name:'Финансы'});expect(finance.getAttribute('title')).toBe('Финансы');expect(finance.getAttribute('aria-current')).toBe('page');expect(finance.textContent).toBe('');expect(screen.queryByRole('button',{name:/^Подменю/})).toBeNull();
+ });
+});

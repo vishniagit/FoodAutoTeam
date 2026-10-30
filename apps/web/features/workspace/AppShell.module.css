@@ -1,55 +1,44 @@
 .shell.shell[data-ui=app-shell]{--shell-sidebar:248px;grid-template-columns:var(--shell-sidebar) minmax(0,1fr)}
-.shell.shell[data-ui=app-shell] :global(.fat-sidebar){width:var(--shell-sidebar);background:var(--ds-surface);padding:var(--space-4) var(--space-3) var(--space-3)}
-.shell.shell[data-ui=app-shell] :global(.fat-sidebar-scroll){padding-top:var(--space-2);display:grid;gap:var(--space-4);align-content:start}
-.shell.shell[data-ui=app-shell] :global(.fat-workspace-label){padding:var(--space-4) var(--space-2);margin:var(--space-2) 0 0;gap:var(--space-2)}
-.shell.shell[data-ui=app-shell] :global(.fat-workspace-label)>div{display:flex;align-items:center;gap:var(--space-1);flex-wrap:wrap}
-.shell.shell[data-ui=app-shell] :global(.fat-workspace-label) strong{font-size:var(--font-12);line-height:1.45}.demo{display:inline-flex;padding:var(--space-1) var(--space-1);border-radius:var(--radius-sm);background:var(--ds-brand-soft);color:var(--ds-brand);font-size:var(--font-12)}
+/* The light navigation surface must override the older dark sidebar palette (workspace.css, foundation.css). */
+.shell.shell[data-ui=app-shell] :global(.fat-sidebar){--fat-text:var(--ds-text);--fat-muted:var(--ds-muted);--fat-border:var(--ds-border);--fat-primary:var(--ds-brand);width:var(--shell-sidebar);gap:0;padding:var(--space-3) var(--space-2) var(--space-2);border-right:1px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text)}
+.shell.shell[data-ui=app-shell] :global(.fat-sidebar-scroll){display:grid;gap:0;align-content:start;padding:0 0 var(--space-2)}
+/* Brand and team: one compact row. */
+.brandRow{display:flex;align-items:center;gap:var(--space-1);min-width:0;padding-bottom:var(--space-1)}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:var(--space-1);border-radius:var(--radius-md);color:var(--ds-text)}.brand:hover{background:var(--ds-surface-hover)}
+.logo{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:var(--radius-md);background:var(--ds-brand-soft);color:var(--ds-brand)}
+.brandText{display:grid;min-width:0;line-height:1.3}.brandText>strong{font-size:var(--font-14);font-weight:700;letter-spacing:-.2px}
+.brandText>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ds-muted);font-size:var(--font-12)}
+.demo{flex:none;margin-right:var(--space-1);padding:1px 6px;border-radius:var(--radius-sm);background:var(--ds-brand-soft);color:var(--ds-brand);font-size:11px;font-weight:600;line-height:1.5}
+/* Profile: who is signed in, plus the collapse and sign-out icon buttons. */
+.profile,.dialogProfile{display:flex;align-items:center;gap:var(--space-2);min-width:0;border-top:1px solid var(--ds-border)}
+.profile{gap:2px;padding:var(--space-2) var(--space-1) 0}.profile>.who{margin-left:6px;font-size:13px}.dialogProfile{padding-top:var(--space-3)}
+.avatar{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--ds-surface-soft);color:var(--ds-text);font-size:var(--font-12);font-weight:600}
+.who{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--font-14);font-weight:500}
+.iconButton{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:var(--radius-md);color:var(--ds-muted)}.iconButton:hover{background:var(--ds-surface-hover);color:var(--ds-text)}
+.shell :is(.brand,.iconButton):focus-visible{outline:2px solid var(--ds-brand);outline-offset:-2px}
+.more{display:grid;gap:var(--space-2)}
 .shell.shell[data-ui=app-shell] :global(.fat-topbar){height:56px;min-height:56px;padding:var(--space-2) var(--space-6);display:flex;gap:var(--space-4);border-bottom:1px solid var(--ds-border);background:var(--ds-surface)}
 .search{display:flex;align-items:center;gap:var(--space-2);flex:1;max-width:620px;min-width:0;min-height:36px;padding:var(--space-1) var(--space-3);border:1px solid var(--ds-border);border-radius:var(--radius-md);background:var(--ds-canvas);color:var(--ds-muted);text-align:left;cursor:pointer;font-size:var(--font-14)}.search>span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.search svg{flex:none}.search kbd{font:inherit;font-size:var(--font-12);padding:var(--space-1) var(--space-1);border:1px solid var(--ds-border);border-radius:var(--radius-sm);background:var(--ds-surface)}
 .shell.shell[data-ui=app-shell] :global(.fat-topbar)>nav{margin-left:auto;width:auto;flex:none;display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:var(--space-2)}
 .mobileBrand,.section{display:none}.shell.shell[data-ui=app-shell] :global(.fat-content){padding:var(--space-3) var(--space-6) 40px}
 .shell.shell[data-ui=app-shell] [data-ui=page-header]{align-items:flex-start;gap:var(--space-4)}.shell [data-ui=page-header]>div:first-child{min-width:0}.shell [data-ui=page-actions]{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--space-2);min-width:0}
 .shell :global(.fat-button)[href='/sales/prices']:has(+[data-ui=page-header]){display:none}
-.more{display:grid;gap:var(--space-4)}.more nav{display:grid;gap:var(--space-1)}
 @media(max-width:800px){
  .shell.shell[data-ui=app-shell]{grid-template-columns:minmax(0,1fr)}
  .shell.shell[data-ui=app-shell] :global(.fat-topbar){height:56px;min-height:56px;padding:var(--space-2) var(--space-3);gap:var(--space-2)}
  .shell.shell .mobileBrand{display:grid;place-items:center;flex:none;color:var(--ds-brand)}.shell.shell .section{display:block;flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--font-14);font-weight:600}
  .search{flex:none;width:36px;height:36px;padding:var(--space-2);border:0;background:transparent}.search>span,.search kbd{display:none}
- .shell.shell .create{display:inline-flex}.shell.shell .create>span,.shell.shell :global(.fat-profile){display:none}
+ .shell.shell .create{display:inline-flex}.shell.shell .create>span{display:none}
  .shell.shell[data-ui=app-shell] :global(.fat-topbar)>nav{margin:0;gap:0}.shell.shell[data-ui=app-shell] :global(.fat-topbar)>nav button{min-width:36px;width:36px;padding:var(--space-2)}
  .shell.shell[data-ui=app-shell] :global(.fat-content){padding:var(--space-3) var(--space-3) calc(156px + env(safe-area-inset-bottom,0))}
  .shell.shell [data-ui=quick-add]{display:none}
  .shell.shell[data-ui=app-shell] [data-ui=page-header]{gap:var(--space-2)}.shell [data-ui=page-actions]{gap:var(--space-1)}
 }
-
-/* The light navigation surface must override the older dark sidebar palette. */
-.shell.shell[data-ui=app-shell] :global(.fat-sidebar){--fat-text:var(--ds-text);--fat-muted:var(--ds-muted);--fat-border:var(--ds-border);--fat-primary:var(--ds-brand);border-right:1px solid var(--ds-border);color:var(--ds-text)}
-.shell.shell[data-ui=app-shell] :global(.fat-workspace-label){background:var(--ds-surface-soft);border-color:var(--ds-border)}
-.shell.shell[data-ui=app-shell] :global(.fat-workspace-label) strong{color:var(--ds-text)}
-.shell.shell[data-ui=app-shell] :global(.fat-workspace-avatar){background:var(--ds-brand-soft);color:var(--ds-brand)}
-.shell.shell[data-ui=app-shell] :global(.fat-sidebar) nav a{color:var(--ds-muted)}
-.shell.shell[data-ui=app-shell] :global(.fat-sidebar) nav a:hover{background:var(--ds-surface-soft);color:var(--ds-text)}
-.shell.shell[data-ui=app-shell] :global(.fat-sidebar) nav a[aria-current=page]{background:var(--ds-brand-soft);color:var(--ds-brand);box-shadow:none}
-.shell.shell[data-ui=app-shell] :global(.fat-sidebar) small{color:var(--ds-brand)}
-.shell.shell[data-ui=app-shell] :global(.fat-sidebar) footer button{color:var(--ds-muted);border-color:transparent;background:transparent}
-
-.shell.shell[data-ui=app-shell] :global(.fat-sidebar)>nav{flex:none;display:grid;gap:var(--space-1)}
-/* Collapsible sidebar (wide screens): a 64px rail of section icons; names move to tooltips
-   and accessible labels. Phones keep the bottom navigation. */
-.shell.shell[data-ui=app-shell] :global(.fat-sidebar footer .fat-rail-toggle){justify-content:flex-start;color:var(--ds-muted)}
+/* Collapsible sidebar (wide screens): a 64px rail of icons; names move to tooltips and accessible labels. Phones keep the bottom navigation. */
 @media(min-width:801px){
  .shell.shell[data-ui=app-shell]{transition:grid-template-columns .2s ease}
  .shell.shell[data-ui=app-shell][data-rail]{--shell-sidebar:64px}
- .shell.shell[data-ui=app-shell][data-rail] :global(.fat-sidebar){padding-inline:var(--space-2)}
- .shell.shell[data-ui=app-shell][data-rail] :is(:global(.fat-brand)>span,:global(.fat-workspace-label),:global(.fat-nav-link)>span,:global(.fat-sidebar) footer button>span){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
- .shell.shell[data-ui=app-shell][data-rail] :is(:global(.fat-brand),:global(.fat-nav-link),:global(.fat-sidebar) footer button,[data-ui=workspace-sidebar] a){justify-content:center;padding-inline:0}
+ .shell[data-rail] :is(.brandText,.demo,.who){display:none}
+ .shell[data-rail] .brand{flex:none;margin-inline:auto}.shell[data-rail] .profile{flex-direction:column;padding-inline:0}
  .shell.shell[data-ui=app-shell][data-rail] :global(.fat-sidebar-scroll){scrollbar-width:none}
 }
-@media(max-width:800px){.shell.shell[data-ui=app-shell] :global(.fat-rail-toggle){display:none}}
-/* The team label is context, not navigation: one quiet line instead of a card. */
-.shell.shell[data-ui=app-shell] :global(.fat-workspace-label){padding:var(--space-1) var(--space-2);margin:var(--space-2) 0 0;background:transparent;border:0}
-.shell.shell[data-ui=app-shell] :global(.fat-workspace-avatar){width:24px;height:24px;font-size:11px}
-.shell.shell[data-ui=app-shell] :global(.fat-sidebar-scroll){gap:var(--space-2)}
-.shell.shell[data-ui=app-shell] :global(.fat-workspace-label)>div{flex-wrap:nowrap;min-width:0}
-.shell.shell[data-ui=app-shell] :global(.fat-workspace-label) strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
