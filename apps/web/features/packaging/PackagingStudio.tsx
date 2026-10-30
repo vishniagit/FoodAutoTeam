@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
-import {Sparkles,ImagePlus,LoaderCircle,Package,Download,SlidersHorizontal,X,RefreshCw,ArrowUpRight,Columns2,ArrowDown,ArrowUp,Upload,FileText,RotateCcw} from 'lucide-react';
+import {Sparkles,ImagePlus,LoaderCircle,Download,SlidersHorizontal,X,RefreshCw,ArrowUpRight,Columns2,ArrowDown,ArrowUp,Upload,FileText,RotateCcw} from 'lucide-react';
 import {api} from '../../lib/api';
 import {selectedProduct,scopedHref} from '../../lib/productContext';
 import type {User} from '../../lib/types';
@@ -149,7 +149,7 @@ function StudioSession({user,id,kind,initialForm,onChoose}:{user:User;id?:string
  function openProject(value:PackagingProject){setProject(value);setLarge(false);resultPanel.current?.scrollIntoView?.({block:'start',behavior:reducedScroll()})}
  return <>
   <EntityHeader title={label.title} description={label.description} primary={cards?undefined:<Button disabled={chooseLocked} onClick={()=>setChooser(true)}>{sku?'Изменить товар':'Выбрать товар'}</Button>} menu={<Link className="fat-link" href={scoped('/products/editor')}>Изображения</Link>}/>
-  {sku?<ProductScope sku={sku.id} name={sku.name} code={sku.code} compact/>:id?skuQuery.error?<ErrorState error={skuQuery.error} retry={()=>{void skuQuery.refetch()}}/>:<Skeleton/>:<div className={s.notice}><Package size={16} aria-hidden="true"/> Выберите товар для сохранения. Идею можно описать уже сейчас.</div>}
+  {sku?<ProductScope sku={sku.id} name={sku.name} code={sku.code} compact/>:id?skuQuery.error?<ErrorState error={skuQuery.error} retry={()=>{void skuQuery.refetch()}}/>:<Skeleton/>:null}
   <div className={s.studio}>
    {!write&&<p className={s.readOnly}>Режим просмотра: можно открыть и скачать сохранённые варианты.</p>}
    <div className={s.columns}>

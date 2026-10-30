@@ -1,13 +1,12 @@
 'use client';
 
-import {responseHelpContext} from '../../lib/contextHelp';
 import {ProductGuide} from './ProductGuide';
 import {useRef,useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select} from '../../ui';
+import {Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select} from '../../ui';
 import {ReasonForm,IdeaForm,LaunchForm,type Ask} from './Pipeline';
 import list from './Pipeline.module.css';
 import styles from './Ideas.module.css';
@@ -36,7 +35,7 @@ function IdeasWorkspace(){const user=useSession(),pending=useRef(false),[sort,se
  const refresh=()=>{void client.invalidateQueries({queryKey:['ideas-registry']});void client.invalidateQueries({queryKey:['pipeline']});};
  const act=useMutation({mutationFn:(run:()=>Promise<unknown>)=>run(),onSettled:refresh});
  const perform=(run:()=>Promise<unknown>)=>{if(pending.current)return;pending.current=true;act.mutate(run,{onSettled:()=>{pending.current=false}})};
- const header=<EntityHeader title="Идеи" description="Оценка каждой идеи по факторам, экономика и решение комитета" action={<div className="fat-row">{query.data?.can.edit&&<Button onClick={()=>setCreate(true)}>Добавить идею</Button>}<Link className="fat-button fat-button-secondary" href="/products/new">Новинки по стадиям</Link></div>}/>;
+ const header=<EntityHeader title="Идеи" description="Оценка каждой идеи по факторам, экономика и решение комитета" action={query.data?.can.edit?<Button onClick={()=>setCreate(true)}>Добавить идею</Button>:undefined} menu={<><Link className="fat-button fat-button-ghost" href="/products/new">Новинки по стадиям</Link>{query.data?.can.decide&&<Link className="fat-button fat-button-ghost" href="/tasks/approvals">Согласования</Link>}</>}/>;
  if(query.isPending)return <>{header}<ProductGuide section="ideas"/><Skeleton/></>;
  if(!query.data)return <>{header}<ProductGuide section="ideas"/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,words=q.toLocaleLowerCase('ru').split(/\s+/).filter(Boolean);
@@ -46,21 +45,19 @@ function IdeasWorkspace(){const user=useSession(),pending=useRef(false),[sort,se
  const buttons=(i:Idea)=>{
   if(i.status==='draft'&&d.can.edit)return <><Button variant="secondary" onClick={()=>setEdit(i)}>Пересчитать</Button>
    <Button variant="secondary" disabled={act.isPending||!i.margin_ok} title={i.margin_ok?undefined:'Маржа ниже порога — измените цену, себестоимость или комиссию'} onClick={()=>perform(()=>decide(i,'submit'))}>На комитет</Button></>;
-  if(i.status==='committee'&&d.can.decide)return <><Link className="fat-button fat-button-secondary" href="/tasks/approvals">Согласования</Link><Button variant="secondary" onClick={()=>setAsk({title:'Утвердить идею',label:'Комментарий',submit:'Утвердить',value:'Берём в работу',run:r=>decide(i,'approve',r)})}>Утвердить</Button>
+  if(i.status==='committee'&&d.can.decide)return <><Button variant="secondary" onClick={()=>setAsk({title:'Утвердить идею',label:'Комментарий',submit:'Утвердить',value:'Берём в работу',run:r=>decide(i,'approve',r)})}>Утвердить</Button>
    <Button variant="secondary" onClick={()=>setAsk({title:'Отклонить идею',label:'Почему отклоняем',submit:'Отклонить',run:r=>decide(i,'reject',r)})}>Отклонить</Button></>;
-  if(i.status==='approved')return i.sku_id&&user.permissions.includes('catalog.read')?<Link className="fat-button fat-button-secondary" href={'/products/'+i.sku_id}>Карточка товара</Link>:i.launch?<Link className="fat-button fat-button-secondary" href="/products/new">Открыть заявку на запуск</Link>:user.permissions.includes('catalog.write')?<Button variant="secondary" onClick={()=>setLaunch(i)}>Создать заявку на запуск</Button>:null;
+  if(i.status==='approved')return i.sku_id&&user.permissions.includes('catalog.read')?null:i.launch?<Link className="fat-button fat-button-secondary" href="/products/new">Открыть заявку на запуск</Link>:user.permissions.includes('catalog.write')?<Button variant="secondary" onClick={()=>setLaunch(i)}>Создать заявку на запуск</Button>:null;
   return null;};
  return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}<ProductGuide section="ideas"/>
-  <div className={ops.summary} data-ui="metrics"><article data-help-anchor><span>Всего идей<ContextHelp help={{id:'products-ideas.fact-77f35aed',context:{...responseHelpContext(d),value:d.items.length,unit:'number'}}}/></span><strong data-ui="metric-value">{d.items.length}</strong></article><article data-tone="warning" data-help-anchor><span>На комитете<ContextHelp help={{id:'products-ideas.fact-8429de2b',context:{...responseHelpContext(d),value:d.items.filter(i=>i.status==='committee').length,unit:'number'}}}/></span><strong data-ui="metric-value">{d.items.filter(i=>i.status==='committee').length}</strong></article><article data-tone="success" data-help-anchor><span>Утверждены<ContextHelp help={{id:'products-ideas.fact-0ac833d4',context:{...responseHelpContext(d),value:d.items.filter(i=>i.status==='approved').length,unit:'number'}}}/></span><strong data-ui="metric-value">{d.items.filter(i=>i.status==='approved').length}</strong></article></div>
-  <div className={styles.filters}>
+  {!!d.items.length&&<><div className={styles.filters}>
    <div className="fat-chips" role="group" aria-label="Статус идеи"><button className="fat-control" aria-pressed={!status} onClick={()=>setStatus('')}>Все · {d.items.length}</button>
     {STATUSES.map(([k,label])=><button className="fat-control" key={k} aria-pressed={status===k} onClick={()=>setStatus(k)}>{label} · {d.items.filter(i=>i.status===k).length}</button>)}</div>
-  </div><div className={ops.toolbar}><SearchInput type="search" label="Поиск по идеям" value={q} onValueChange={setQ} maxLength={120} placeholder="Название или концепция"/><Select label="Сортировка идей" value={sort} onChange={e=>setSort(e.target.value)}><option value="score">По оценке</option><option value="margin">По марже</option><option value="title">По названию</option></Select>{(q||status)&&<Button variant="secondary" onClick={()=>{setQ('');setStatus('')}}>Сбросить фильтры</Button>}</div><div className={ops.resultCount}><p>Показано {shown.length} из {d.items.length}</p></div>
-  <p className="fat-muted">Оценка — сумма введённых командой баллов по факторам с весами, от −20 до 100. Рыночные данные в неё не входят.</p>
+  </div><div className={ops.toolbar}><SearchInput type="search" label="Поиск по идеям" value={q} onValueChange={setQ} maxLength={120} placeholder="Название или концепция"/><Select label="Сортировка идей" value={sort} onChange={e=>setSort(e.target.value)}><option value="score">По оценке</option><option value="margin">По марже</option><option value="title">По названию</option></Select>{(q||status)&&<Button variant="secondary" onClick={()=>{setQ('');setStatus('')}}>Сбросить фильтры</Button>}</div><div className={ops.resultCount}><p>Показано {shown.length} из {d.items.length} · оценка — баллы команды по факторам с весами, от −20 до 100, без рыночных данных</p></div></>}
   {act.error&&<ErrorState error={act.error}/>}
   {shown.length?<ul className={ops.list+' '+ops.compact}>{shown.map(i=><li key={i.id} className={ops.item} data-ui="record-card">
    <div className={list.body}>
-    <div className={ops.head}><div><strong>{i.title}</strong><Badge tone={TONE[i.status]??'neutral'}>{i.status_label}</Badge></div><span className={ops.score}>Оценка {n(i.score)}</span></div>
+    <div className={ops.head}><div>{i.sku_id&&user.permissions.includes('catalog.read')?<Link className={list.title} href={'/products/'+i.sku_id}>{i.title}</Link>:<strong>{i.title}</strong>}<span className={list.state} data-tone={TONE[i.status]??'neutral'}>{i.status_label}</span></div><span className={ops.score}>Оценка {n(i.score)}</span></div>
     <p className={ops.concept}>{i.concept}</p>
     <dl className={ops.economics}><div><dt>Цена<ContextHelp help={{id:'products-ideas.367e2792'}}/></dt><dd>{n(i.price)} ₽</dd></div><div><dt>Себестоимость<ContextHelp help={{id:'products-ideas.24993fca'}}/></dt><dd>{n(i.cost)} ₽</dd></div><div><dt>Комиссия<ContextHelp help={{id:'products-ideas.ad692ce4'}}/></dt><dd>{n(i.fees_pct)} %</dd></div><div data-low={!i.margin_ok}><dt>Маржа · порог {n(i.min_margin_pct)} %<ContextHelp help={{id:'products-ideas.15ec06f7'}}/></dt><dd>{n(i.margin)} %</dd></div><div><dt>Прибыль с единицы<ContextHelp help={{id:'products-ideas.c3f31765'}}/></dt><dd>{n(i.profit)} ₽</dd></div></dl>
     {i.status==='rejected'&&i.reason&&<p className={styles.reason}>Причина отказа: {i.reason}</p>}

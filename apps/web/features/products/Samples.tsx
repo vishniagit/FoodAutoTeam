@@ -9,7 +9,7 @@ import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
+import {Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
 import {ReasonForm,type Ask} from './Pipeline';
 import list from './Pipeline.module.css';
 import styles from './Samples.module.css';
@@ -48,11 +48,11 @@ function SamplesWorkspace({sku}:{sku:string}){const client=useQueryClient();cons
   return null;};
  return <>{header}{sku&&<ProductScope sku={sku}/>}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   {d.product&&<p className={styles.scope}>Образцы товара <Link className="fat-link" href={'/products/'+d.product.id}>{d.product.name}</Link> · <Link className="fat-link" href="/products/samples">все образцы</Link></p>}
-  <ListToolbar label="Поиск образца" placeholder="Товар, поставщик или трек-номер" search={search} onSearch={setSearch} view={view} onView={setView} views={VIEWS.map(([key,title])=>[key,title,count(key)])} shown={shown.length} total={d.items.length} initialView="open" reset={()=>{setSearch('');setView('open')}}/>
+  {!!d.items.length&&<ListToolbar label="Поиск образца" placeholder="Товар, поставщик или трек-номер" search={search} onSearch={setSearch} view={view} onView={setView} views={VIEWS.map(([key,title])=>[key,title,count(key)])} shown={shown.length} total={d.items.length} initialView="open" reset={()=>{setSearch('');setView('open')}}/>}
   {act.error&&<ErrorState error={act.error}/>}
   {shown.length?<ul className={list.list}>{shown.map(s=><li key={s.id} className={list.item}>
    <div className={list.body}>
-    <div className={list.head}><strong>{s.sku_name}</strong><Badge tone={TONE[s.status]??'neutral'}>{s.stage}</Badge></div>
+    <div className={list.head}><strong>{s.sku_name}</strong><span className={list.state} data-tone={TONE[s.status]??'neutral'}>{s.stage}</span></div>
     <small className={list.meta}><span>{s.sku_code}</span><span>Поставщик: {s.supplier_name}</span><span>{s.quantity} шт.</span>
      <span className={s.late?styles.late:undefined}>{OPEN.slice(0,3).includes(s.status)?(s.late?'Просрочен: ждали к '+date(s.due_on):'Ждём к '+date(s.due_on)):'Срок был '+date(s.due_on)}</span>
      {s.tracking&&<span>Трек: {s.tracking}</span>}{s.assignee_name&&<span>Ведёт: {s.assignee_name}</span>}</small>

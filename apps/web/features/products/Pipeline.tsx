@@ -8,7 +8,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import styles from './Pipeline.module.css';
 import {CircleCheck,Circle} from 'lucide-react';
 type Fact={label:string;value:string};
@@ -35,7 +35,7 @@ export function Pipeline(){const user=useSession();const client=useQueryClient()
  const query=useQuery({queryKey:['pipeline'],queryFn:()=>api<Data>('/v2/products/pipeline')});
  const refresh=()=>{void client.invalidateQueries({queryKey:['pipeline']});void client.invalidateQueries({queryKey:['products']});};
  const act=useMutation({mutationFn:(run:()=>Promise<unknown>)=>run(),onSettled:refresh});
- const header=<EntityHeader title="Новые продукты" description="От идеи до первых недель продаж: на какой стадии каждая новинка и что сделать дальше" action={query.data?.can.ideas?<Button onClick={()=>setIdea(true)}>Новая идея</Button>:undefined}/>;
+ const header=<EntityHeader title="Новые продукты" description="От идеи до первых продаж: стадия и следующий шаг каждой новинки" action={query.data?.can.ideas?<Button onClick={()=>setIdea(true)}>Новая идея</Button>:undefined} menu={<><Link className="fat-button fat-button-ghost" href="/products/ideas">Реестр идей с оценками</Link><Link className="fat-button fat-button-ghost" href="/products/samples">Образцы от поставщиков</Link></>}/>;
  if(query.isPending)return <>{header}<ProductGuide section="new"/><Skeleton/></>;
  if(!query.data)return <>{header}<ProductGuide section="new"/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,can=d.can,shown=d.items.filter(i=>!stage||i.stage===stage);
@@ -50,22 +50,22 @@ export function Pipeline(){const user=useSession();const client=useQueryClient()
   if(i.kind==='request'&&i.status==='pending'&&can.launch)return <><Button variant="secondary" onClick={()=>setAsk({title:'Одобрить заявку на запуск',label:'Что проверено',submit:'Одобрить',value:'Данные заявки проверены',run:r=>requestAction(i,'approve',r)})}>Одобрить</Button>
    <Button variant="secondary" onClick={()=>setAsk({title:'Отклонить заявку',label:'Почему отклоняем',submit:'Отклонить',run:r=>requestAction(i,'reject',r)})}>Отклонить</Button></>;
   if(i.kind==='request'&&i.status==='approved'&&can.launch)return <Button variant="secondary" onClick={()=>setAsk({title:'Создать черновик товара',label:'Комментарий',submit:'Создать черновик',value:'Заводим черновик для подготовки к запуску',run:r=>requestAction(i,'create_draft',r)})}>Создать черновик товара</Button>;
-  if(i.kind==='launch')return <Link className="fat-button fat-button-secondary" href={'/products/'+i.id+'/sales'}>Продажи товара</Link>;
-  if(i.kind==='draft')return <><Link className="fat-button fat-button-secondary" href={'/products/'+i.id}>Карточка товара</Link>{i.done===i.total&&!i.approval&&<Link className="fat-button fat-button-secondary" href="/tasks/approvals">Согласования</Link>}</>;
+  if(i.kind==='draft'&&i.done===i.total&&!i.approval)return <Link className="fat-button fat-button-secondary" href="/tasks/approvals">Согласования</Link>;
   return null;};
+ const open=(i:Item)=>i.kind==='launch'?'/products/'+i.id+'/sales':i.kind==='draft'?'/products/'+i.id:'';
+ const summary=[funnelNote(d),'запущено из идей: '+d.launched,'отклонено идей: '+d.rejected].filter(Boolean).join(' · ');
  return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}<ProductGuide section="new"/>
-  <div className="fat-chips" role="group" aria-label="Стадии" data-help-anchor><ContextHelp help={{id:'pipeline.stage'}}/><button className="fat-control" aria-pressed={!stage} onClick={()=>setStage('')}>Все · {d.items.length}</button>{d.stages.map(s=><button className="fat-control" key={s.key} aria-pressed={stage===s.key} onClick={()=>setStage(s.key)}>{s.label} · {s.count}</button>)}</div>
-  {funnelNote(d)&&<p className="fat-notice">{funnelNote(d)}</p>}
-  <p className="fat-muted">Запущено из идей: {d.launched} · отклонено идей: {d.rejected} · <Link className="fat-link" href="/products/ideas">реестр идей с оценками</Link> · <Link className="fat-link" href="/products/samples">образцы от поставщиков</Link></p>
+  <div className="fat-chips" role="group" aria-label="Стадии" data-help-anchor><button className="fat-control" aria-pressed={!stage} onClick={()=>setStage('')}>Все · {d.items.length}</button>{d.stages.filter(s=>s.count||stage===s.key).map(s=><button className="fat-control" key={s.key} aria-pressed={stage===s.key} onClick={()=>setStage(s.key)}>{s.label} · {s.count}</button>)}<ContextHelp help={{id:'pipeline.stage'}}/></div>
+  <p className={styles.summary}>{summary.charAt(0).toUpperCase()+summary.slice(1)}</p>
   {act.error&&<ErrorState error={act.error}/>}
   {shown.length?<ul className={styles.list}>{shown.map(i=><li key={i.kind+i.id} className={styles.item}>
    <div className={styles.body}>
-    <div className={styles.head}><strong>{i.title}</strong><Badge tone={i.kind==='launch'?i.tone??'neutral':i.stage==='draft'?'success':i.stage==='committee'||i.stage==='request'?'warning':'neutral'}>{i.kind==='launch'&&i.status?LAUNCH[i.status as Launch]:ONE[i.stage]}</Badge>{i.stale&&<Badge tone="warning">{`${i.days} ${dayWord(i.days??0)} на стадии`}</Badge>}</div>
+    <div className={styles.head}>{open(i)?<Link className={styles.title} href={open(i)}>{i.title}</Link>:<strong>{i.title}</strong>}<span className={styles.state} data-tone={i.kind==='launch'?i.tone??'neutral':i.stage==='draft'?'success':i.stage==='committee'||i.stage==='request'?'warning':'neutral'}>{i.kind==='launch'&&i.status?LAUNCH[i.status as Launch]:ONE[i.stage]}</span>{i.stale&&<span className={styles.state} data-tone="warning">{`${i.days} ${dayWord(i.days??0)} на стадии`}</span>}</div>
     {i.concept&&<p className={styles.concept}>{i.concept}</p>}
     {i.facts&&<small className={styles.meta}>{i.facts.map(f=><span key={f.label}>{f.label}: {f.value}</span>)}{i.idea_title&&i.idea_title!==i.title&&<span>идея «{i.idea_title}»</span>}</small>}
     {i.checks&&<><small className={styles.meta}><span>Готово {i.done} из {i.total}</span>{i.approval&&<span>согласование: {i.approval==='pending'?'идёт':i.approval==='approved'?'утверждено':'отклонено'}</span>}</small>
      <ul className={styles.checks}>{i.checks.map(c=><li key={c.label} data-done={c.done}><span aria-hidden="true">{c.done?<CircleCheck size={15} strokeWidth={1.8}/>:<Circle size={15} strokeWidth={1.8}/>}</span>{c.href==='/products/costs'&&!user.permissions.includes('finance.read')?<span title="Заполняет финансист или руководитель">{c.label} · финансисту</span>:<Link className="fat-link" href={checkHref(i,c.href)}>{c.label}</Link>}<small>{c.value}</small></li>)}</ul></>}
-    <p className={styles.next}><ContextHelp help={{id:i.kind==='launch'?'pipeline.launch-state':i.stale?'pipeline.stale':'pipeline.facts',context:{value:i.days,unit:'number',source:'Стадия: '+i.stage,warnings:d.stale_days?.[i.stage]!=null?['Порог стадии: '+d.stale_days[i.stage]+' дней.']:[]}}}/>Дальше: {i.next}</p>
+    <p className={styles.next}>Дальше: {i.next}<ContextHelp help={{id:i.kind==='launch'?'pipeline.launch-state':i.stale?'pipeline.stale':'pipeline.facts',context:{value:i.days,unit:'number',source:'Стадия: '+i.stage,warnings:d.stale_days?.[i.stage]!=null?['Порог стадии: '+d.stale_days[i.stage]+' дней.']:[]}}}/></p>
    </div>
    <div className={styles.actions}>{buttons(i)}</div>
   </li>)}</ul>:<EmptyState title={stage?'На этой стадии новинок нет':'Новинок пока нет'} description="Новинка начинается с идеи: название, концепция, ожидаемая цена и себестоимость."/>}
