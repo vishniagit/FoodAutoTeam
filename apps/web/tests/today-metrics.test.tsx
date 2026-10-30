@@ -24,7 +24,7 @@ it('keeps incomplete sales free of invented declines and charts',async()=>{
 });
 it('uses a measured daily series and the equal previous period',async()=>{
  const data=report();data.revenue={value:'0',delta:'-100',complete:true,daily:points.map(p=>({...p,value:'0'}))};
- const view=mount(data);await screen.findByText('-100 % к прошлому периоду');
+ const view=mount(data);await screen.findByText('−100 % к прошлому периоду');
  expect(view.container.querySelector('[aria-label="Динамика: Выручка за 30 закрытых дней"]')).toBeTruthy();
  expect(vi.mocked(api).mock.calls.map(([path])=>path)).toEqual(['/v2/me/metrics?until=2026-10-19']);
  expect(screen.getByText('Выручка за 30 закрытых дней').closest('a')?.getAttribute('href')).toBe('/sales?from=2026-09-20&to=2026-10-19');
@@ -40,7 +40,7 @@ it('shows orders for 30 complete Moscow days and leaves unknown margin unfilled'
 });
 it('compares weighted margin and stock only when both values are known',async()=>{
  const data=report();data.margin={value:'25',delta:'5.5',daily:points,gaps:[]};data.stock={previous:12,daily:points};mount(data);
- await screen.findByText('+5,5 п. п. к прошлому периоду');expect(screen.getByText('-3 к началу периода')).toBeTruthy();
+ await screen.findByText('+5,5 п. п. к прошлому периоду');expect(screen.getByText('−3 к началу периода')).toBeTruthy();
 });
 it('shows known margin without inventing a comparison or complete daily series',async()=>{
  const data=report();data.margin={...data.margin!,known:'12.3',cost_coverage:'98',cost_missing_count:1,cost_missing_revenue_share:'1.5'};

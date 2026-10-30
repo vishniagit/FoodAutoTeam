@@ -17,6 +17,7 @@ import type {ColumnDef} from '@tanstack/react-table';
 import {PeriodPicker,usePeriod} from '../../ui/PeriodPicker';
 import {useSession} from '../workspace/AppShell';
 import styles from './MarketplaceWorkspace.module.css';
+import {PageFiltersContext,type FilterSlot} from '../../ui/PageHeader';
 
 export type AnalyticsKind='orders'|'sales'|'finance'|'stocks'|'prices'|'quality'|'funnel'|'payments'|'ads'|'promos'|'reviews'|'questions';
 type Value=string|number|boolean|null;
@@ -44,15 +45,18 @@ function sourceColumns(columns:Column[]):ColumnDef<SourceRow>[]{return [
 /** Shared filters live in the URL and never trigger source generation. */
 export function MarketplaceWorkspace({kind,children,extraKinds=[],keepLegacyForYandex=false,providerDetails}:{kind:AnalyticsKind;children?:ReactNode;extraKinds?:AnalyticsKind[];keepLegacyForYandex?:boolean;providerDetails?:ReactNode}){
  const params=useSearchParams(),router=useRouter(),path=usePathname(),provider=marketplaceProvider(params);
- const user=useSession(),{visible}=useModuleVisibility(),[details,setDetails]=useState(false);
+ const user=useSession(),{visible}=useModuleVisibility(),[details,setDetails]=useState(false),[,setClaims]=useState(0),[slot]=useState<FilterSlot>(()=>{let owner:string|null=null,alone=false;return {claim:id=>{owner??=id;alone=false;return owner===id},release:id=>{if(owner===id){owner=null;setClaims(n=>n+1)}},check:()=>{if(owner===null&&!alone){alone=true;setClaims(n=>n+1)}},orphan:()=>alone}});
+ // Content without a page header keeps the filters above it.
+ useEffect(()=>slot.check());
  useEffect(()=>{if(params.get('from')||params.get('to'))return;const end=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'}),choice=params.get('period'),days=choice==='7'?7:choice==='90'?90:30,start=choice==='0'?end.slice(0,8)+'01':new Date(Date.parse(end+'T12:00:00Z')-(days-1)*86400000).toISOString().slice(0,10),next=new URLSearchParams(params.toString());next.set('from',start);next.set('to',end);next.set('period',choice??'30');router.replace(path+'?'+next,{scroll:false});},[params,path,router]);
  const change=(value:string)=>{const next=new URLSearchParams(params.toString());next.set('provider',value);for(const key of ['campaign','model','warehouse','page'])next.delete(key);router.push(path+'?'+next,{scroll:false});};
  const native=!!children&&(provider!=='ym'||keepLegacyForYandex||['orders','sales','finance','stocks','prices'].includes(kind))&&!(provider==='ym'&&['campaign','model','warehouse'].some(key=>!!params.get(key)));
  const analytics=<><MarketplaceAnalytics kind={kind}/>{extraKinds.map(extra=><MarketplaceAnalytics key={extra} kind={extra}/>)}</>;
+ const toolbar=<div className={styles.toolbar} role="group" aria-label="Отбор по площадке и периоду"><Select label="Площадка" hideLabel value={provider} onChange={event=>change(event.target.value)}><option value="all">Все площадки</option><option value="wb">WB</option><option value="ozon">Ozon</option><option value="ym">Яндекс Маркет</option></Select><PeriodPicker standalone/>{user.permissions.includes('integrations.read')&&visible('/settings/integrations')&&<Link className="fat-link" href="/settings/integrations">Подключения</Link>}</div>;
  return <MarketplaceLayoutContext.Provider value={true}><div className={styles.workspace} data-ui="marketplace-workspace" data-provider={provider}>
-  <div className={styles.toolbar} aria-label="Отбор по площадке и периоду"><Select label="Площадка" value={provider} onChange={event=>change(event.target.value)}><option value="all">Все площадки</option><option value="wb">WB</option><option value="ozon">Ozon</option><option value="ym">Яндекс Маркет</option></Select><PeriodPicker standalone/>{user.permissions.includes('integrations.read')&&visible('/settings/integrations')&&<Link className="fat-link" href="/settings/integrations">Подключения</Link>}</div>
-  {native?kind==='ads'&&provider==='ozon'?<><EntityHeader title={titles[kind]}/><p className="fat-notice">Рекламная аналитика Ozon недоступна: отдельный ключ Ozon Performance ещё не подключён.</p></>:children:<><EntityHeader title={titles[kind]} description={(provider==='all'?'Все площадки':marketplaceName(provider))+' · загруженные данные кабинета'}/>{analytics}</>}
-  {native&&<details className={styles.evidence} onToggle={event=>setDetails(event.currentTarget.open)}><summary>Источники и подробности</summary>{details&&<div className={styles.evidenceBody}>{analytics}{provider==='ym'&&providerDetails}</div>}</details>}
+  <PageFiltersContext.Provider value={{slot,filters:toolbar}}>{slot.orphan()&&toolbar}
+    {native?kind==='ads'&&provider==='ozon'?<><EntityHeader title={titles[kind]}/><p className="fat-notice">Рекламная аналитика Ozon недоступна: отдельный ключ Ozon Performance ещё не подключён.</p></>:children:<><EntityHeader title={titles[kind]} description={(provider==='all'?'Все площадки':marketplaceName(provider))+' · загруженные данные кабинета'}/>{analytics}</>}
+  {native&&<details className={styles.evidence} onToggle={event=>setDetails(event.currentTarget.open)}><summary>Источники и подробности</summary>{details&&<div className={styles.evidenceBody}>{analytics}{provider==='ym'&&providerDetails}</div>}</details>}</PageFiltersContext.Provider>
  </div></MarketplaceLayoutContext.Provider>;
 }
 

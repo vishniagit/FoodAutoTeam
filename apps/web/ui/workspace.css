@@ -856,3 +856,6 @@ body {background:var(--ds-canvas);color:var(--ds-text);font-family:var(--font-wo
 .fat-mobile-column-help{display:none}
 @media(max-width:700px){.fat-mobile-column-help{display:inline-flex;align-self:start}}
 .fat-error-note.fat-error-note.fat-error-note.fat-error-note{display:flex;align-items:flex-start;gap:var(--space-2);margin:0 0 var(--space-3);padding:var(--space-2) var(--space-3);border:1px solid color-mix(in oklch,var(--ds-danger) 35%,var(--ds-surface));border-radius:var(--radius-sm);background:color-mix(in oklch,var(--ds-danger) 7%,var(--ds-surface));color:var(--ds-danger);font-size:var(--font-14);line-height:1.5;overflow-wrap:anywhere;}.fat-error-note>svg{flex:none;margin-top:3px;}
+/* Notices are a calm line with a warning edge, not a filled yellow box, so the page content stays the focus. */
+.fat .fat-notice.fat-notice{border:0;border-inline-start:3px solid var(--warning);border-radius:0 var(--radius-sm) var(--radius-sm) 0;background:color-mix(in srgb,var(--ds-warning-soft) 50%,transparent);color:var(--ds-text);padding:8px 12px;font-size:13px;line-height:1.5}
+.fat .fat-notice.fat-notice a{color:var(--ds-brand)}

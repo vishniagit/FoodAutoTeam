@@ -5,14 +5,16 @@ import {themeScript,THEME_KEY} from '../lib/theme';
 
 beforeEach(()=>{localStorage.clear();document.documentElement.removeAttribute('data-theme');});
 
-it('cycles system, light and dark and remembers the choice',()=>{
+it('offers system, light and dark by name and remembers the choice',()=>{
  render(<ThemeToggle/>);
- fireEvent.click(screen.getByRole('button',{name:'Тема: как в системе'}));
+ expect(screen.getByRole('button',{name:'Как в системе'}).getAttribute('aria-pressed')).toBe('true');
+ fireEvent.click(screen.getByRole('button',{name:'Светлая'}));
  expect(document.documentElement.dataset.theme).toBe('light');
- fireEvent.click(screen.getByRole('button',{name:'Тема: светлая'}));
+ fireEvent.click(screen.getByRole('button',{name:'Тёмная'}));
  expect(document.documentElement.dataset.theme).toBe('dark');
  expect(localStorage.getItem(THEME_KEY)).toBe('dark');
- fireEvent.click(screen.getByRole('button',{name:'Тема: тёмная'}));
+ expect(screen.getByRole('button',{name:'Тёмная'}).getAttribute('aria-pressed')).toBe('true');
+ fireEvent.click(screen.getByRole('button',{name:'Как в системе'}));
  expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
  expect(localStorage.getItem(THEME_KEY)).toBeNull();
 });

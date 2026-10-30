@@ -61,6 +61,7 @@ export function ContextHelp({help,definition}:{help?:HelpReference;definition?:H
  useEffect(()=>{
   const button=trigger.current;if(!button)return;
   const anchor=button.closest<HTMLElement>('[data-help-anchor]')??button.closest<HTMLElement>('th,td,dt,h1,h2,h3')??button.parentElement??button;
+  anchor.setAttribute('data-help-host','');
   const hiddenMobileLabel=()=>button.parentElement?.classList.contains('fat-mobile-column-help')&&getComputedStyle(button.parentElement).display==='none';
   const enter=(event:PointerEvent)=>{if(event.pointerType==='touch'||hiddenMobileLabel()||!readHoverHelp())return;hover.current.anchor=true;clearTimer('close');if(mode.current==='closed'){clearTimer('open');timers.current.open=setTimeout(()=>{if(readHoverHelp())show('peek')},500)}};
   const unsubscribe=subscribeHoverHelp(()=>{if(!readHoverHelp()){clearTimer('open');hover.current.anchor=false;if(openedByHover.current)show('closed')}});

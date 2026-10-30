@@ -9,3 +9,10 @@
 .trigger.trigger.trigger{padding:0;border:0;background:transparent;box-shadow:none;min-height:0}
 .trigger.trigger.trigger:hover,.trigger.trigger.trigger[aria-expanded=true]{background:var(--ds-surface-soft,var(--info-soft))}
 .trigger svg{flex-shrink:0;width:16px;height:16px}
+/* Quiet help: outside headings the (i) appears when its row, cell, field or card is hovered or focused,
+   so a page reads as content first; on touch screens table cells keep it behind a long press. */
+@media (hover:hover){
+ .trigger{transition:opacity .12s}
+ :global([data-help-host]):not(:hover,:focus-within) .trigger:not(:is(h1,h2,h3,summary) .trigger,[aria-expanded=true]){opacity:0}
+}
+@media (hover:none){:is(th,td,dt) .trigger:not([aria-expanded=true]){opacity:0}}

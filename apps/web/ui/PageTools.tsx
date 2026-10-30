@@ -17,7 +17,7 @@ export function PageTools({path,permissions}:{path:string;permissions:string[]})
 /** Page help and presentation controls live beside the heading, not above it. The panel is a
  * native popover anchored to its button: light dismiss, Escape and the top layer come from the
  * browser; CSS anchor positioning keeps it on screen. */
-export function PageOptions({path,compact,onCompact,children}:{path:string;compact:boolean;onCompact:(value:boolean)=>void;children?:ReactNode}){
+export function PageOptions({path,compact,onCompact,theme,children}:{path:string;compact:boolean;onCompact:(value:boolean)=>void;theme?:ReactNode;children?:ReactNode}){
  const guide=getPageGuide(path);
  const [helpOpen,setHelpOpen]=useState(false);
  const id=useId(),panel=useRef<HTMLDivElement>(null);
@@ -27,7 +27,7 @@ export function PageOptions({path,compact,onCompact,children}:{path:string;compa
   <div id={id} popover="auto" ref={panel} className={styles.popover} data-page-popover>
   {children&&<div className={styles.extras} onClick={event=>{if((event.target as HTMLElement).closest('a,button'))close();}}>{children}</div>}
   <details className={styles.help} onToggle={event=>setHelpOpen(event.currentTarget.open)}><summary>Как работать</summary><strong>{guide.title}</strong><p>{guide.purpose}</p><ol className={styles.steps}>{guide.steps.map(step=><li key={step}>{step}</li>)}</ol>{helpOpen&&<InstructionLink path={path}/>}</details>
-  <strong>Плотность интерфейса</strong><div className={styles.options} role="group" aria-label="Плотность интерфейса">{[{value:false,label:'Просторный'},{value:true,label:'Компактный'}].map(option=><button type="button" className="fat-control" key={option.label} aria-pressed={compact===option.value} onClick={()=>onCompact(option.value)}><span>{option.label}</span>{compact===option.value&&<Check size={16} aria-hidden="true"/>}</button>)}</div><small className={styles.note}>Выбор сохраняется в этом браузере.</small>
+  <strong>Плотность интерфейса</strong><div className={styles.options} role="group" aria-label="Плотность интерфейса">{[{value:false,label:'Просторный'},{value:true,label:'Компактный'}].map(option=><button type="button" className="fat-control" key={option.label} aria-pressed={compact===option.value} onClick={()=>onCompact(option.value)}><span>{option.label}</span>{compact===option.value&&<Check size={16} aria-hidden="true"/>}</button>)}</div>{theme&&<><strong className={styles.group}>Тема</strong><div className={styles.options} role="group" aria-label="Тема">{theme}</div></>}<small className={styles.note}>Выбор сохраняется в этом браузере.</small>
   <HoverHelpToggle/><small className={styles.note}>Быстрое переключение: Ctrl + Alt + H.</small>
  </div></div>;
 }
