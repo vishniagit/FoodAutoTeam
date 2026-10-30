@@ -3,10 +3,11 @@ import {ListToolbar} from '../../ui/ListToolbar';
 import {textMatches} from '../../lib/textSearch';
 import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {useState} from 'react';
+import {Ellipsis} from 'lucide-react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
+import {ActionMenu,Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput,type ActionMenuItem} from '../../ui';
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
@@ -30,7 +31,7 @@ export function Clients({deal,step,customer}:{deal?:string;step?:string;customer
  const refresh=()=>{setAsk(null);void client.invalidateQueries({queryKey:['crm']});};
  const move=useMutation({mutationFn:(d:Deal)=>api('/crm/deals/'+d.id,'PATCH',{version:d.version,stage:d.next}),onSuccess:refresh});
  const d=query.data;
- const header=<EntityHeader title="Клиенты и сделки" description="Оптовые и корпоративные клиенты: сделки по этапам, суммы, сроки и следующий шаг" action={d?.can.write?<div className="fat-row"><Button variant="secondary" onClick={()=>setAsk({kind:'customer',customer:null})}>Новый клиент</Button>{d.customers.some(c=>c.active)&&<Button onClick={()=>setAsk({kind:'deal',deal:null})}>Новая сделка</Button>}</div>:undefined}/>;
+ const header=<EntityHeader title="Клиенты и сделки" description="Оптовые и корпоративные клиенты: сделки по этапам, суммы, сроки и следующий шаг" action={d?.can.write?d.customers.some(c=>c.active)?<Button onClick={()=>setAsk({kind:'deal',deal:null})}>Новая сделка</Button>:d.customers.length?<Button onClick={()=>setAsk({kind:'customer',customer:null})}>Новый клиент</Button>:undefined:undefined} menu={d?.can.write&&(d.customers.some(c=>c.active)||!d.customers.length)?<Button variant="ghost" onClick={event=>{event.currentTarget.closest('details')?.removeAttribute('open');setAsk({kind:'customer',customer:null});}}>Новый клиент</Button>:undefined}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!d)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const focus=target(d.deals,deal,step);
@@ -45,11 +46,11 @@ export function Clients({deal,step,customer}:{deal?:string;step?:string;customer
   {(focus||customer)&&<p className="fat-muted">{focus?'Показана одна сделка':'Сделки одного клиента'} · <Link className="fat-link" href="/sales/clients">все сделки</Link></p>}
   {move.error&&<ErrorState error={move.error}/>}
   {view==='customers'?(customers.length?<ul className={list.list}>{customers.map(c=><li key={c.id} className={list.item}><div className={list.body}>
-    <div className={list.head}><strong>{c.name}</strong>{!c.active&&<Badge tone="neutral">В архиве</Badge>}</div>
+    <div className={list.head}>{c.deals>0?<Link className="fat-link" href={'/sales/clients?customer='+c.id}><strong>{c.name}</strong></Link>:<strong>{c.name}</strong>}{!c.active&&<Badge tone="neutral">В архиве</Badge>}</div>
     <small className={list.meta}>{c.company&&<span>{c.company}</span>}{c.phone&&<a className="fat-link" href={'tel:'+c.phone.replace(/[^\d+]/g,'')}>{c.phone}</a>}{c.email&&<a className="fat-link" href={'mailto:'+c.email}>{c.email}</a>}{c.source&&c.source!=='manual'&&<span>откуда: {c.source}</span>}</small>
     <small className={own.counts}><span>Сделок <b>{c.deals}</b></span>{Number(c.open_amount)>0&&<span>в работе <b>{rub(c.open_amount)}</b></span>}{Number(c.won_amount)>0&&<span>выиграно <b>{rub(c.won_amount)}</b></span>}</small>
     {c.note&&<p className={list.next}>{c.note}</p>}
-   </div><div className={list.actions}>{c.deals>0&&<Link className="fat-button fat-button-secondary" href={'/sales/clients?customer='+c.id}>Сделки</Link>}{d.can.write&&<><Button variant="secondary" onClick={()=>setAsk({kind:'customer',customer:c})}>Изменить</Button>{c.active&&<Button onClick={()=>setAsk({kind:'deal',deal:null,customer:c.id})}>Новая сделка</Button>}</>}</div></li>)}</ul>
+   </div>{d.can.write&&<div className={list.actions}><ActionMenu label={<Ellipsis size={16} aria-hidden="true"/>} ariaLabel={'Действия: '+c.name} variant="ghost" items={[{key:'edit',label:'Изменить',onSelect:()=>setAsk({kind:'customer',customer:c})},...(c.active?[{key:'deal',label:'Новая сделка',onSelect:()=>setAsk({kind:'deal',deal:null,customer:c.id})}]:[])]}/></div>}</li>)}</ul>
     :<EmptyState title={scopedCustomers.length?'Клиенты не найдены':'Клиентов пока нет'} action={scopedCustomers.length?<Button variant="secondary" onClick={()=>setQ('')}>Сбросить поиск</Button>:d.can.write?<Button onClick={()=>setAsk({kind:'customer',customer:null})}>Добавить первого клиента</Button>:undefined} description={scopedCustomers.length?'Измените запрос или очистите поиск.':'Добавьте оптового покупателя, магазин или дистрибьютора.'}/>)
    :deals.length?<ul className={list.list}>{deals.map(x=>{const next=planned(x)[0],last=x.history[0];return <li key={x.id} className={list.item+(focus===x.id?' '+own.focus:'')}><div className={list.body}>
     <div className={list.head}><strong>{x.title}</strong><Badge tone={TONE[x.stage]??'neutral'}>{x.stage_name}</Badge>{x.late&&<Badge tone="error">Срок прошёл</Badge>}</div>
@@ -58,15 +59,19 @@ export function Clients({deal,step,customer}:{deal?:string;step?:string;customer
     {next?<p className={list.next}>Дальше: {next.kind_name.toLowerCase()} {next.task?.due&&<>до {day(next.task.due)} </>}— {next.text} <Link className="fat-link" href={'/tasks/'+next.task!.id}>задача</Link></p>
      :last?<p className="fat-muted">Последнее: {last.kind_name.toLowerCase()} {day(last.at)} — {last.text}</p>:!['won','lost'].includes(x.stage)&&<p className={list.next}>Следующий шаг не запланирован</p>}
     {x.history.length>0&&<details><summary>История · {x.history.length}</summary><ul className={styles.history}>{x.history.map(h=><li key={h.id}><b>{h.kind_name}</b> {day(h.at)}{h.who?' · '+h.who:''}: {h.text}{h.task&&<> · <Link className="fat-link" href={'/tasks/'+h.task.id}>{h.task.open?'задача открыта':'задача закрыта'}</Link></>}</li>)}</ul></details>}
-   </div><div className={list.actions}>{x.can&&<>{x.next&&<Button disabled={move.isPending} onClick={()=>move.mutate(x)}>{x.next==='won'?'Выиграна':'→ '+x.next_name}</Button>}
-    <Button variant="secondary" onClick={()=>setAsk({kind:'step',deal:x})}>Записать</Button>
-    {!['won','lost'].includes(x.stage)&&<><Button variant="secondary" onClick={()=>setAsk({kind:'deal',deal:x})}>Изменить</Button><Button variant="secondary" onClick={()=>setAsk({kind:'lost',deal:x})}>Проиграна</Button></>}
-    {x.stage==='lost'&&<Button variant="secondary" onClick={()=>setAsk({kind:'reopen',deal:x})}>Вернуть в работу</Button>}</>}</div></li>;})}</ul>
+   </div>{x.can&&<div className={list.actions}>{x.next&&<Button variant="secondary" disabled={move.isPending} onClick={()=>move.mutate(x)}>{x.next==='won'?'Выиграна':'→ '+x.next_name}</Button>}
+    <ActionMenu label={<Ellipsis size={16} aria-hidden="true"/>} ariaLabel={'Действия: '+x.title} variant="ghost" items={dealActions(x,setAsk)}/></div>}</li>;})}</ul>
    :<EmptyState title={d.deals.length?'Сделок по этому фильтру нет':'Сделок пока нет'} action={d.deals.length?<Button variant="secondary" onClick={()=>{setQ('');setView('all');}}>Показать все сделки</Button>:d.can.write?<Button onClick={()=>setAsk(d.customers.some(c=>c.active)?{kind:'deal',deal:null}:{kind:'customer',customer:null})}>{d.customers.some(c=>c.active)?'Создать первую сделку':'Добавить первого клиента'}</Button>:undefined} description={d.customers.length?'В этом фильтре сделок нет.':'Сначала добавьте клиента, затем — сделку с ним.'}/>}
   <Dialog open={!!ask} onOpenChange={o=>{if(!o)setAsk(null);}} title={!ask?'':ask.kind==='customer'?(ask.customer?'Клиент · '+ask.customer.name:'Новый клиент'):ask.kind==='deal'?(ask.deal?'Сделка · '+ask.deal.title:'Новая сделка'):ask.kind==='step'?'Записать по сделке · '+ask.deal.title:ask.kind==='lost'?'Сделка проиграна':'Вернуть сделку в работу'}>
    {ask?.kind==='customer'&&<CustomerForm c={ask.customer} done={refresh}/>}{ask?.kind==='deal'&&<DealForm x={ask.deal} customer={ask.customer} data={d} done={refresh}/>}
    {ask?.kind==='step'&&<StepForm x={ask.deal} done={refresh}/>}{(ask?.kind==='lost'||ask?.kind==='reopen')&&<StageForm x={ask.deal} lost={ask.kind==='lost'} done={refresh}/>}</Dialog>
  </>;}
+/** A deal's less frequent actions: record a step, edit, mark lost or reopen. */
+function dealActions(x:Deal,setAsk:(ask:Ask)=>void):ActionMenuItem[]{const open=!['won','lost'].includes(x.stage);return [
+ {key:'step',label:'Записать звонок или заметку',onSelect:()=>setAsk({kind:'step',deal:x})},
+ ...(open?[{key:'edit',label:'Изменить',onSelect:()=>setAsk({kind:'deal',deal:x})},{key:'lost',label:'Проиграна',onSelect:()=>setAsk({kind:'lost',deal:x})}]:[]),
+ ...(x.stage==='lost'?[{key:'reopen',label:'Вернуть в работу',onSelect:()=>setAsk({kind:'reopen',deal:x})}]:[]),
+];}
 function CustomerForm({c,done}:{c:Customer|null;done:()=>void}){const [v,setV]=useState({name:c?.name??'',company:c?.company??'',email:c?.email??'',phone:c?.phone??'',source:c?.source&&c.source!=='manual'?c.source:'',note:c?.note??'',active:c?.active??true});
  const set=(k:'name'|'company'|'email'|'phone'|'source'|'note')=>(e:{target:{value:string}})=>setV({...v,[k]:e.target.value});
  const save=useMutation({mutationFn:()=>{const body={name:v.name.trim(),company:v.company.trim(),email:v.email.trim(),phone:v.phone.trim(),source:v.source.trim()||'manual',note:v.note.trim()};return c?api('/crm/customers/'+c.id,'PUT',{...body,version:c.version,active:v.active}):api('/crm/customers','POST',body);},onSuccess:done});

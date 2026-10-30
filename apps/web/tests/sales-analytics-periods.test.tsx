@@ -26,7 +26,7 @@ it('sends both dates and exposes platform chart data with missing days distinct 
  mount(<SalesTrends/>);await screen.findByText('Активный товар');
  expect(api).toHaveBeenCalledWith('/v2/sales/trends?since=2026-09-10&until=2026-09-19');
  expect(screen.getByRole('link',{name:'Активный товар'}).getAttribute('href')).toBe('/products/active-one/sales?from=2026-09-10&to=2026-09-19');
- expect(screen.getByText(/Текущий или предыдущий период загружен не полностью/)).toBeTruthy();
+ expect(screen.getByText(/загружен не полностью — динамика предварительная/)).toBeTruthy();
  fireEvent.click(screen.getByText('Данные графика по дням'));
  const chart=screen.getByRole('region',{name:'Продажи площадок по дням'});expect(within(chart).getByText('Нет загрузки')).toBeTruthy();expect(within(chart).getByText('0 шт.')).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Выручка'}));expect(within(chart).getByText('Нет загрузки')).toBeTruthy();

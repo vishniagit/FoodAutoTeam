@@ -3,7 +3,7 @@ import styles from './Funnel.module.css';
 import {useState} from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import {usePathname,useSearchParams,useRouter} from 'next/navigation';
+import {usePathname,useSearchParams} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number} from '../../lib/format';
@@ -54,10 +54,10 @@ const funnelColumns:ColumnDef<FunnelItem>[]=[
  {id:'sum',header:'Заказано на',accessorFn:i=>i.now.orderSum,enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-funnel.8e8e72e8'}},cell:({row:{original:i}})=>money(i.now.orderSum)},
  {id:'ready',header:'Доставка',accessorFn:i=>i.now.ready_hours||Infinity,enableGlobalFilter:false,meta:{numeric:true,help:{id:'sales-funnel.dcbcbc1d'}},cell:({row:{original:i}})=>ready(i.now.ready_hours)},
 ];
-export function SalesFunnel({fixedProvider}:{fixedProvider?:'wb'|'ozon'}={}){const user=useSession(),path=usePathname();const [filter,setFilter]=useState('');const params=useSearchParams(),router=useRouter();const [selection,setSelection]=useState<'wb'|'ozon'>(params.get('provider')==='ozon'?'ozon':'wb');const provider=fixedProvider??selection;const setProvider=(value:'wb'|'ozon')=>{setSelection(value);const next=new URLSearchParams(params.toString());next.set('provider',value);router.push(path+'?'+next,{scroll:false});};
+export function SalesFunnel({fixedProvider}:{fixedProvider?:'wb'|'ozon'}={}){const user=useSession(),path=usePathname();const [filter,setFilter]=useState('');const params=useSearchParams();const [selection,setProvider]=useState<'wb'|'ozon'>(params.get('provider')==='ozon'?'ozon':'wb');const provider=fixedProvider??selection;
  const query=useQuery({queryKey:['sales-funnel',provider],queryFn:()=>api<Funnel>('/v2/sales/funnel?provider='+provider)});
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
- const header=<><EntityHeader title={fixedProvider?'Воронка продаж · '+(fixedProvider==='wb'?'WB':'Ozon'):'Воронка продаж'} description="Открытия карточек, корзины и заказы за неделю по выбранной площадке"/>{!fixedProvider&&<Select label="Площадка" value={provider} onChange={event=>setProvider(event.target.value==='ozon'?'ozon':'wb')}><option value="wb">WB</option><option value="ozon">Ozon</option></Select>}<SourceNotices sources={query.data?.sources}/></>;
+ const header=<><EntityHeader title={fixedProvider?'Воронка продаж · '+(fixedProvider==='wb'?'WB':'Ozon'):'Воронка продаж'} description="Открытия карточек, корзины и заказы за неделю по выбранной площадке" action={fixedProvider?undefined:<Select label="Площадка" value={provider} onChange={event=>setProvider(event.target.value==='ozon'?'ozon':'wb')}><option value="wb">WB</option><option value="ozon">Ozon</option></Select>}/><SourceNotices sources={query.data?.sources?.filter(source=>source.provider===provider)}/></>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data;
@@ -73,9 +73,9 @@ export function SalesFunnel({fixedProvider}:{fixedProvider?:'wb'|'ozon'}={}){con
    {label:'Заказано на',help:{id:'sales-funnel.8e8e72e8',context:{value:t.now.orderSum,unit:'money',rounding:true}} as const,value:money(t.now.orderSum),note:<><Delta value={change(t.now.orderSum,t.before.orderSum)}/> к прошлой неделе</>},
   ]} help={{id:'sales-funnel.block',context:responseHelpContext(d)}}/>
   {flagged.length>0&&<section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'sales-funnel.8f9f970d'}}>Где теряются покупатели</HelpHeading>
-   <p className="fat-muted">Среди карточек, которые открыли хотя бы {d.min_opens} раз, обычно кладут в корзину {pct(d.norm.to_cart)} открывших, а заказывают {pct(d.norm.to_order)} положивших{d.norm.ready_hours?`; заказ доходит до пункта выдачи за ${ready(d.norm.ready_hours)}`:''}. Ниже — карточки заметно хуже этого.</p>
-   {(['cart','order','delivery'] as const).map(f=>{const list=flagged.filter(i=>i.flags.includes(f));return list.length>0&&<div key={f}><h3>{FLAG[f].name} · {list.length}</h3><p className="fat-muted">{FLAG[f].why}</p>
-    <ul className="fat-list fat-compact">{list.map(i=><li key={i.id}><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small>{f==='cart'?`${pct(i.now.to_cart)} в корзину при ${number(i.now.openCount)} открытиях`:f==='order'?`${pct(i.now.to_order)} из корзины в заказ · в корзине ${number(i.now.cartCount)} шт.${i.flags.includes('delivery')?' · доставка '+ready(i.now.ready_hours):''}`:`доставка ${ready(i.now.ready_hours)} · из корзины в заказ ${pct(i.now.to_order)}`}</small></li>)}</ul></div>;})}
+   <p className="fat-muted">Обычно в корзину кладут {pct(d.norm.to_cart)}, из корзины заказывают {pct(d.norm.to_order)}{d.norm.ready_hours?`, доставка — ${ready(d.norm.ready_hours)}`:''} (карточки от {d.min_opens} открытий). Ниже — заметно хуже.</p>
+   {(['cart','order','delivery'] as const).map(f=>{const list=flagged.filter(i=>i.flags.includes(f));return list.length>0&&<details key={f} className={styles.flag}><summary>{FLAG[f].name} · {list.length}</summary><p className="fat-muted">{FLAG[f].why}</p>
+    <ul className="fat-list fat-compact">{list.map(i=><li key={i.id}><Link className="fat-link" href={'/products/'+i.id+'/sales'}>{i.name}</Link><small>{f==='cart'?`${pct(i.now.to_cart)} в корзину при ${number(i.now.openCount)} открытиях`:f==='order'?`${pct(i.now.to_order)} из корзины в заказ · в корзине ${number(i.now.cartCount)} шт.${i.flags.includes('delivery')?' · доставка '+ready(i.now.ready_hours):''}`:`доставка ${ready(i.now.ready_hours)} · из корзины в заказ ${pct(i.now.to_order)}`}</small></li>)}</ul></details>;})}
   </section>}
   <section className="fat-panel fat-flush"><div className={`fat-panel-head ${styles.toolbar}`}><HelpHeading as="h2" help={{id:'sales-funnel.a0d17d23'}}>Карточки · {shown.length}</HelpHeading><div className={`fat-row ${styles.controls}`}><div className="fat-chips" role="group" aria-label="Отбор">{FILTERS.map(([k,label])=><button key={k} className="fat-control" aria-pressed={filter===k} onClick={()=>setFilter(k)}>{label}</button>)}</div>
     <Button variant="secondary" onClick={()=>download(`${provider}-funnel-${d.period?.now?.start??''}.csv`,funnelRows(shown))}>Скачать CSV</Button></div></div>
@@ -85,4 +85,4 @@ export function SalesFunnel({fixedProvider}:{fixedProvider?:'wb'|'ozon'}={}){con
  </>;}
 
 /** Shared selector keeps each marketplace funnel in its own source units. */
-export function FunnelPlatforms(){const params=useSearchParams(),provider=params.get('provider');return provider==='wb'||provider==='ozon'?<SalesFunnel key={provider} fixedProvider={provider}/>:<><SalesFunnel fixedProvider="wb"/><SalesFunnel fixedProvider="ozon"/></>;}
+export function FunnelPlatforms(){const params=useSearchParams(),provider=params.get('provider');return provider==='wb'||provider==='ozon'?<SalesFunnel key={provider} fixedProvider={provider}/>:<SalesFunnel/>;}

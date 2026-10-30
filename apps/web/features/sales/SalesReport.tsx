@@ -53,7 +53,7 @@ const reportColumns:ColumnDef<Row>[]=[
  {id:'net_amount',header:()=><SortHead k="net_amount" label="Итог, ₽"/>,meta:{className:'fat-num',label:'Итог'},cell:({row:{original:r}})=><strong>{rub(r.net_amount)}</strong>},
 ];
 /** Sales from the marketplace reports: totals, days and products for a period, with CSV. */
-export function SalesReport(){const params=useSearchParams();return <ReportWorkspace key={[params.get('from'),params.get('to'),params.get('provider')].join(':')}/>;}
+export function SalesReport(){const params=useSearchParams();return <><EntityHeader title="Отчёт о продажах" description="Продажи и возвраты по отчётам площадок за выбранный период: итоги, дни и товары" menu={<Link className="fat-button fat-button-ghost" href={salesHref('/sales','/sales/report',params)}>Сводка продаж</Link>}/><ReportWorkspace key={[params.get('from'),params.get('to'),params.get('provider')].join(':')}/></>;}
 function ReportWorkspace(){const user=useSession(),client=useQueryClient();const now=today();const ready=presets(now),params=useSearchParams(),router=useRouter(),asked=salesRange(params);const requestedProblem=asked?invalid(asked.since,asked.until,now):'';
  const [period,setPeriod]=useState<{since:string;until:string}|null>(()=>asked&&!requestedProblem?asked:null);const [draft,setDraft]=useState({since:'',until:''});const [channel,setChannel]=useState<'wb'|'ozon'|'ym'>(()=>params.get('provider')==='ym'?'ym':params.get('provider')==='ozon'?'ozon':'wb');const [q,setQ]=useState('');const [sort,setSort]=useState<Sort>('net_amount');const [job,setJob]=useState<Job|null>(null);const [more,setMore]=useState(false);
  const columns=useMemo(()=>reportColumns.map(c=>({...c,meta:{...c.meta,sort:c.id===sort?'descending' as const:undefined}})),[sort]);
@@ -62,24 +62,23 @@ function ReportWorkspace(){const user=useSession(),client=useQueryClient();const
  const query=useQuery({queryKey:['sales-report',active?.since,active?.until],queryFn:()=>api<Data>('/marketplace-reports?'+new URLSearchParams(active!)),enabled:!!active});
  const sync=useMutation({mutationFn:()=>api<Job>('/marketplace-reports/sync','POST',{...active,provider:'all'}),onSuccess:setJob});
  useEffect(()=>{if(!job||job.status!=='running'&&job.status!=='queued')return;const t=setTimeout(async()=>{try{const next=await api<Job>('/marketplace-reports/jobs/'+job.id);setJob(next);if(next.status!=='running'&&next.status!=='queued')void client.invalidateQueries({queryKey:['sales-report']});}catch{setJob(null);}},3000);return()=>clearTimeout(t);},[job,client]);
- const header=<EntityHeader title="Отчёт о продажах" description="Продажи и возвраты по отчётам площадок за выбранный период: итоги, дни и товары" action={<Link className="fat-button fat-button-secondary" href={salesHref('/sales','/sales/report',params)}>Сводка продаж</Link>}/>;
- if(latest.error&&!period)return <>{header}<ErrorState error={latest.error} retry={()=>void latest.refetch()}/></>;
- if(latest.isPending&&!period||!active||query.isPending)return <>{header}<Skeleton/></>;
- if(!query.data)return <>{header}<ErrorState error={query.error??latest.error} retry={()=>void query.refetch()}/></>;
+  if(latest.error&&!period)return <ErrorState error={latest.error} retry={()=>void latest.refetch()}/>;
+ if(latest.isPending&&!period||!active||query.isPending)return <Skeleton/>;
+ if(!query.data)return <ErrorState error={query.error??latest.error} retry={()=>void query.refetch()}/>;
  const d=query.data,canSync=user.permissions.includes('marketplace_reports.sync'),dates=draft.since||draft.until?draft:{since:d.since,until:d.until},problem=invalid(dates.since,dates.until,now);
  const source=d.sources.find(s=>s.provider===channel)??d.sources[0],report=source?.report??null;
  const rows=report?arrange(report.products,q,sort):[];const peak=report?Math.max(1,...report.daily.map(x=>Math.abs(Number(x.net_amount)))):1;
  const running=job&&(job.status==='running'||job.status==='queued');
  const choose=(p:{since:string;until:string})=>{setPeriod(p);setDraft(p);setJob(null);router.replace('/sales/report?'+new URLSearchParams({from:p.since,to:p.until,provider:channel}),{scroll:false});};
- return <>{header}
+ return <>
   {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   {requestedProblem&&<p className="fat-notice">Запрошенный период не применён: {requestedProblem}. Ниже явно указан период загруженного отчёта; выберите даты до 31 дня.</p>}
   <section data-ui="filters" className={styles.period} aria-label="Период">
    <div className="fat-chips" role="group" aria-label="Готовые периоды">{ready.map(p=><button className="fat-control" key={p.key} aria-pressed={p.since===d.since&&p.until===d.until} onClick={()=>choose(p)}>{p.label}</button>)}</div>
-   <form className={styles.dates} onSubmit={e=>{e.preventDefault();if(!problem)choose(dates);}}>
+   <details className={styles.custom}><summary>Свои даты</summary><form className={styles.dates} onSubmit={e=>{e.preventDefault();if(!problem)choose(dates);}}>
     <DateInput label="С" value={dates.since} max={now} onChange={e=>setDraft({...dates,since:e.target.value})}/>
     <DateInput label="По" value={dates.until} max={now} onChange={e=>setDraft({...dates,until:e.target.value})}/>
-    <Button type="submit" variant="secondary" disabled={!!problem}>Показать</Button>{problem&&<small className={styles.bad}>{problem}</small>}</form>
+    <Button type="submit" variant="secondary" disabled={!!problem}>Показать</Button>{problem&&<small className={styles.bad}>{problem}</small>}</form></details>
    <p className={styles.current}>{day(d.since)} — {day(d.until)}</p>
   </section>
   <ul className={styles.channels}>{d.sources.map(s=>{const r=s.report;return <li key={s.provider} data-on={s.provider===channel}>
@@ -87,7 +86,7 @@ function ReportWorkspace(){const user=useSession(),client=useQueryClient();const
     {r?<><strong>{rub(r.totals.net_amount)}</strong><small>Продано {r.totals.sales_quantity} шт. на {rub(r.totals.sales_amount)} · возвраты {r.totals.returns_quantity} шт. на {rub(r.totals.returns_amount)}</small><small>Обновлено {when(r.updated_at)}</small></>
      :<><strong className={styles.none}>Нет отчёта</strong><small>{s.error??(s.configured?'За этот период отчёт ещё не загружали':'Ключ API площадки не подключён')}</small></>}</button></li>;})}</ul>
   {canSync&&<div className={styles.sync}><Button variant="secondary" onClick={()=>sync.mutate()} disabled={!!running||sync.isPending}>{running?'Загружаем…':'Загрузить отчёты за период'}</Button>
-   <small>Отчёты читаются из кабинетов площадок по API; ничего не отправляется. Площадка ограничивает частоту запросов, большие периоды загружаются в фоне.</small>
+   <small>Только чтение из кабинетов; большие периоды грузятся в фоне.</small>
    {job&&<p className={styles.job} role="status">{running?job.progress:job.status==='done'?'Отчёты загружены.':Object.entries(job.results).map(([p,x])=>`${NAMES[p]??p}: ${x.ok?'загружено':x.error??'ошибка'}`).join(' · ')}</p>}
    {sync.error&&<ErrorState error={sync.error}/>}</div>}
   {source?.error&&report&&<p className="fat-notice" role="status">{source.error}</p>}
@@ -95,7 +94,7 @@ function ReportWorkspace(){const user=useSession(),client=useQueryClient();const
   {report?<>
    {report.daily.length>1&&<section data-ui="panel" className={styles.days} aria-label="По дням" data-help-anchor><HelpHeading as="h2" help={{id:'sales-sales-report.9a5f19d0'}}>По дням · {NAMES[source.provider]}</HelpHeading><ol tabIndex={0} aria-label={`Дневные продажи · ${NAMES[source.provider]}`}>{report.daily.map(x=>{const v=Number(x.net_amount);return <li key={x.day} title={`${day(x.day)}: ${rub(v)}`}>
     <span className={styles.barBox}><span className={v<0?styles.neg:styles.pos} style={{height:Math.max(2,Math.round(Math.abs(v)*100/peak))+'%'}}/></span><small>{new Date(x.day+'T12:00:00').getDate()}</small></li>;})}</ol>
-    <p className="fat-muted">Высота — продажи за вычетом возвратов за день. Наведите на столбик, чтобы увидеть сумму.</p></section>}
+    <p className="fat-muted">Продажи за вычетом возвратов; сумма — при наведении.</p></section>}
    <section className={styles.products} data-help-anchor><div className={styles.tableHead}><HelpHeading as="h2" help={{id:'sales-sales-report.5179979d'}}>Товары · {NAMES[source.provider]} · {report.products.length}</HelpHeading>
     <SearchInput type="search" value={q} onValueChange={setQ} placeholder="Название, артикул или SKU" label="Поиск товара"/>
     <a className="fat-button fat-button-secondary" href={'/api/marketplace-reports/csv?'+new URLSearchParams({since:d.since,until:d.until,provider:source.provider})}>Скачать CSV</a></div>

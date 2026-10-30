@@ -17,6 +17,7 @@ import type {ColumnDef} from '@tanstack/react-table';
 import {TrendsChart} from './TrendsChart';
 import {HelpHeading} from '../../ui/ContextHelp';
 import {responseHelpContext} from '../../lib/contextHelp';
+import styles from './Trends.module.css';
 export type TrendStatus='stopped'|'down'|'up'|'new'|'steady'|'few';
 export type TrendChannel={provider:'wb'|'ozon'|'ym';name:string;before:number;after:number;change:number|null;status:TrendStatus;stock:number|null;days:number|null;out:boolean};
 export type TrendItem={id:string;code:string;name:string;photo_url:string|null;status:TrendStatus;units:number[];before:number;after:number;change:number|null;revenue_before:string;revenue_after:string;channels:TrendChannel[];short:boolean;out_of_stock:boolean};
@@ -56,17 +57,17 @@ export function SalesTrends(){const user=useSession(),path=usePathname(),params=
  const applyPeriod=(since:string,until:string)=>{const next=new URLSearchParams(params?.toString()??'');next.set('from',since);next.set('to',until);next.delete('period');router.push((path??'/sales/trends')+'?'+next.toString(),{scroll:false});};
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
  const header=<EntityHeader title="Динамика продаж" description="Продажи активных товаров: выбранный период против предыдущего периода такой же длины"/>;
- const top=<>{header}<Tabs active={path} items={tabs}/><DateRangeForm since={params?.get('from')??query.data?.since??''} until={params?.get('to')??query.data?.until??''} max={new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'})} pending={query.isFetching} onApply={applyPeriod}/></>;
- if(query.isPending)return <>{top}<Skeleton/></>;
- if(query.error||!query.data)return <>{top}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ const range=<details className={styles.custom}><summary>Свои даты</summary><DateRangeForm since={params?.get('from')??query.data?.since??''} until={params?.get('to')??query.data?.until??''} max={new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'})} pending={query.isFetching} onApply={applyPeriod}/></details>;
+ const top=<>{header}<Tabs active={path} items={tabs}/></>;
+ if(query.isPending)return <>{top}{range}<Skeleton/></>;
+ if(query.error||!query.data)return <>{top}{range}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data;
- if(!d.items.length)return <>{top}<EmptyState title="Продаж активных товаров за выбранные периоды нет" description="Продажи WB и Ozon не загружены или товары не связаны с карточками площадок." href="/settings/integrations" label="Подключения"/></>;
+ if(!d.items.length)return <>{top}{range}<EmptyState title="Продаж активных товаров за выбранные периоды нет" description="Продажи WB и Ozon не загружены или товары не связаны с карточками площадок." href="/settings/integrations" label="Подключения"/></>;
  const names=Object.fromEntries(d.statuses.map(s=>[s.key,s.name])) as Record<TrendStatus,string>,count=Object.fromEntries(d.statuses.map(s=>[s.key,s.count])) as Record<TrendStatus,number>;
  const list=filtered,short=d.items.filter(i=>i.short);
  const NOTE:Record<string,string>={stopped:`в последние ${d.stop_days??14} дней периода — ни одной продажи`,down:`продажи упали на ${d.step} % и больше`,up:`продажи выросли на ${d.step} % и больше`,new:'не продавались, теперь продаются'};
  return <>{top}
-  {(d.complete===false||d.previous_complete===false)&&<p className="fat-notice">Текущий или предыдущий период загружен не полностью. Динамика предварительная; пропуски на графике не означают отсутствие продаж.</p>}
-  <p className="fat-muted">Период: {d.since} — {d.until}{d.previous&&<> · сравнение: {d.previous.since} — {d.previous.until}</>}</p>
+  <div className={styles.period}><p className="fat-muted">Период: {d.since} — {d.until}{d.previous&&<> · сравнение: {d.previous.since} — {d.previous.until}</>}{(d.complete===false||d.previous_complete===false)&&<> · <strong>загружен не полностью — динамика предварительная</strong></>}</p>{range}</div>
   <KpiRow items={MAIN.map(k=>({label:names[k],value:k==='stopped'&&count[k]?<span className="fat-negative">{number(count[k])}</span>:number(count[k]),note:NOTE[k]}))} help={{id:'sales-trends.block',context:responseHelpContext(d)}}/>
   <TrendsChart data={d}/>
   {short.length>0&&<section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'sales-trends.f9b31857'}}>Растут быстрее запаса</HelpHeading><p>Продажи выросли, а запаса на складах площадок при темпе последних {d.stop_days??14} дней выбранного периода хватит меньше чем на {d.short_days} дней. Проверьте, есть ли товар на своём складе и в пути.</p>

@@ -52,10 +52,10 @@ export function SalesGeo({period:asked,sku}:{period?:string;sku?:string}){const 
  if(!d.units)return <>{header}<Tabs active={path} items={tabs}/>{chips}{product}<EmptyState title="Продаж на Wildberries за период нет" description={d.product?'Этот товар не продавался на Wildberries за выбранные дни.':'Wildberries не прислал продаж за выбранные дни.'}/></>;
  const units=d.units??0,ship=d.shipped!,shipped=ship.seller+ship.wb+ship.other,top=core(d.regions??[]);
  return <>{header}<Tabs active={path} items={tabs}/>{chips}{product}
-  {!d.complete&&<p className="fat-notice">За часть дней Wildberries ещё не прислал продажи — цифры вырастут после загрузки.</p>}
+  {!d.complete&&<p className="fat-muted">За часть дней Wildberries ещё не прислал продажи — цифры вырастут после загрузки.</p>}
   <KpiRow items={[
    {label:`Продано за ${d.days} дней`,value:number(units)+' шт.',note:<><Delta value={change(units,d.previous_units??0)}/> к прошлым {d.days} дням</>},
-   {label:'Регионов с покупками',help:{id:'sales-geo.43746757'} as const,value:number(d.region_count??0),note:<>половину продаж дают {top.length===1?'один регион':`${top.length} ${top.length<5?'региона':'регионов'}`}: {top.map(r=>r.name).join(', ')}</>},
+   {label:'Регионов с покупками',help:{id:'sales-geo.43746757'} as const,value:number(d.region_count??0),note:<span title={top.map(r=>r.name).join(', ')}>половину продаж дают {top.length===1?'один регион':`${top.length} ${top.length<5?'региона':'регионов'}`}: {top.slice(0,2).map(r=>r.short??r.name).join(', ')}{top.length>2?' и др.':''}</span>},
    {label:'За пределами России',help:{id:'sales-geo.8ee068eb'} as const,value:part(d.abroad??0,units),note:number(d.abroad??0)+' шт.'+((d.countries?.length??0)>1?' · '+d.countries!.filter(c=>c.name!=='Россия').slice(0,3).map(c=>c.name).join(', '):'')},
    {label:'Отгружено со своего склада',help:{id:'sales-geo.ed68493c'} as const,value:part(ship.seller,shipped),note:`${number(ship.seller)} шт. своим складом · ${number(ship.wb)} шт. со складов WB`},
   ]} help={{id:'sales-geo.block',context:responseHelpContext(d)}}/>
