@@ -7,7 +7,7 @@ import {useState} from 'react';
 import {usePathname} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {EntityHeader,Tabs,Button,ErrorState,Skeleton} from '../../ui';
+import {EntityHeader,Tabs,Button,ErrorState,Skeleton,Select} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {HelpHeading} from '../../ui/ContextHelp';
@@ -26,7 +26,7 @@ export function Notifications(){const user=useSession(),path=usePathname();
  const copy=()=>{void navigator.clipboard?.writeText(current.text).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),2000);});};
  return <div className={styles.workspace}>{header}<Tabs active={path} items={tabs}/>
  {!d.channel&&<p className="fat-notice">Канал рассылки ещё не выбран (Telegram или Битрикс24), поэтому сводки никуда не отправляются. Ниже — какой она была бы сегодня утром: собрана из тех же данных, что «Мой день». Канал выбирается в <Link className="fat-link" href="/tools/notification-settings">настройках уведомлений</Link>.</p>}
- {current&&<>{d.items.length>1&&<div className="fat-chips" role="group" aria-label="Роль">{d.items.map(i=><button className="fat-control" key={i.role} aria-pressed={i.role===current.role} onClick={()=>setRole(i.role)}>{i.role_name}</button>)}</div>}
+ {current&&<>{d.items.length>1&&<div style={{maxWidth:320,marginBottom:'var(--space-4)'}}><Select label="Сводка для роли" value={current.role} onChange={e=>setRole(e.target.value)}>{d.items.map(i=><option key={i.role} value={i.role}>{i.role_name}</option>)}</Select></div>}
  <MetricTiles label="Сводка уведомлений роли" items={[{label:'Сотрудников с ролью',help:{id:'settings-notifications.fea44352'} as const,value:current.people,icon:Users,featured:true},{label:'Открытых задач',help:{id:'settings-notifications.0f4f4fb7'} as const,value:current.tasks.open,icon:ListTodo,tone:'blue',note:`На сегодня — ${current.tasks.today}`},{label:'Просрочено',help:{id:'settings-notifications.e978d577'} as const,value:current.tasks.overdue,icon:Clock3,tone:current.tasks.overdue?'rose':'mint'}]} help={{id:'settings-notifications.block',context:responseHelpContext(d)}}/>
  <section className="fat-panel" data-help-anchor><h2>{current.role_name}</h2>
   <p className="fat-muted">{current.people?`Получат сотрудники с этой ролью: ${current.people}.`:'Эта роль пока никому не назначена — сводку некому получать. Назначить: «Команда → Сотрудники».'}</p>

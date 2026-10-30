@@ -7,6 +7,7 @@ import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {useSession} from '../workspace/AppShell';
 import {Badge,Button,EntityHeader,ErrorState,Skeleton} from '../../ui';
 import styles from './System.module.css';
+import set from './Settings.module.css';
 import {DeploymentPreparation} from './DeploymentPreparation';
 import {Cleanup,Speed} from './SystemExtras';
 import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
@@ -45,7 +46,7 @@ export function System(){const user=useSession();const client=useQueryClient();c
    <ul className={styles.dead}>{o.dead_letters.map(d=><li key={d.id}><div><b>{d.event_type}</b><small>{ERRORS[d.error_code??'']??d.error_code??'причина не записана'} · попыток {d.total_attempts}{d.requeues?` · повторов вручную ${d.requeues}`:''}</small></div>
     {write&&(d.requeues<h.settings.max_requeues?<Button variant="secondary" onClick={()=>setRetry(d)}>Повторить</Button>:<small>Лимит повторов исчерпан</small>)}</li>)}</ul>
    {o.dead_letters_truncated&&<p className="fat-muted">Показаны первые 100.</p>}</section>}
-  <section data-ui="panel" className={styles.panel} data-help-anchor><HelpHeading as="h2" help={{id:'settings-system.9024ff42'}}>Последние циклы</HelpHeading>{h.worker.cycles.length?<ul className={styles.cycles}>{h.worker.cycles.map(c=><li key={c.id}><span>{time(c.started_at)}</span><Badge tone={c.status==='failed'?'error':c.status==='running'?'warning':'success'}>{STATUS[c.status]??c.status}</Badge>
+  <section data-ui="panel" className={styles.panel} data-help-anchor><HelpHeading as="h2" help={{id:'settings-system.9024ff42'}}>Последние циклы</HelpHeading>{h.worker.cycles.length?<ul className={styles.cycles}>{h.worker.cycles.map(c=><li key={c.id}><span>{time(c.started_at)}</span><span className={set.state} data-tone={c.status==='failed'?'error':c.status==='running'?'warning':'success'}><i aria-hidden="true"/>{STATUS[c.status]??c.status}</span>
    {c.error_code&&<small>{ERRORS[c.error_code]??c.error_code}</small>}{c.summary?.processed?<small>обработано {c.summary.processed}</small>:null}</li>)}</ul>:<p className="fat-muted">Циклов ещё не было.</p>}
    {Object.keys(o.by_type).length>0&&<details><summary>В очереди по типам</summary><ul className={styles.types}>{Object.entries(o.by_type).map(([k,n])=><li key={k}><code>{k}</code> · {n}</li>)}</ul></details>}</section>
   {write&&<DeploymentPreparation/>}

@@ -7,9 +7,9 @@ import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {GuardedDialog as Dialog,GuardedForm} from '../../ui/FormGuard';
 import {api} from '../../lib/api';
 import {roleNames} from '../../lib/types';
-import {Badge,Button,EntityHeader,ErrorState,Skeleton,Select,DateInput} from '../../ui';
+import {Button,EntityHeader,ErrorState,Skeleton,Select,DateInput} from '../../ui';
 import {useSession} from '../workspace/AppShell';
-import list from '../products/Pipeline.module.css';
+import list from './Settings.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
 import {HelpHeading,ContextHelp} from '../../ui/ContextHelp';
@@ -44,20 +44,20 @@ export function Launch(){const user=useSession(),client=useQueryClient();const [
  const header=<EntityHeader title="Запуск системы" description="Что настроить и проверить, прежде чем команда каждый день работает в системе"/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
- const d=query.data,s=d.summary;const link=(key:string)=>WHERE[key]&&<Link className="fat-button fat-button-secondary" href={WHERE[key][0]}>{WHERE[key][1]}</Link>;
+ const d=query.data,s=d.summary;const link=(key:string)=>WHERE[key]&&<Link className="fat-button fat-button-secondary" href={WHERE[key][0]}>{WHERE[key][1]}</Link>;const state=(label:string,tone:string)=><span className={list.state} data-tone={tone}><i aria-hidden="true"/>{label}</span>;const owner=(x:Owner)=>'Ответственный: '+(roleNames[x.owner_role??'head']??x.owner_role);
  return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   {d.demo_session&&<p className="fat-notice">Вы в демо-режиме: сотрудники с демо-входом не считаются настоящими.</p>}
   <div data-ui="metrics" className={own.tiles}><article data-warn={s.configuration_ready<s.configuration_total} data-help-anchor><span>Настроено<ContextHelp help={{id:'settings-launch.fact-90435f3d',context:{...responseHelpContext(d),value:s.configuration_ready,unit:'number'}}}/></span><strong data-ui="metric-value">{s.configuration_ready} из {s.configuration_total}</strong></article>
    <article data-warn={s.human_confirmed<s.human_total} data-help-anchor><span>Проверено командой<ContextHelp help={{id:'settings-launch.fact-5e89b575',context:{...responseHelpContext(d),value:s.human_confirmed,unit:'number'}}}/></span><strong data-ui="metric-value">{s.human_confirmed} из {s.human_total}</strong></article><article data-bad={s.remaining>0} data-help-anchor><span>Осталось<ContextHelp help={{id:'settings-launch.fact-76a8eb13',context:{...responseHelpContext(d),value:s.remaining,unit:'number'}}}/></span><strong data-ui="metric-value">{s.remaining}</strong></article></div>
   <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'settings-launch.7f17c7c6'}}>Настройки</HelpHeading><p className="fat-muted">Система проверяет это сама по сохранённым данным.</p>
-   <ul className={list.list}>{[...d.configuration].sort((a,b)=>Number(a.state==='ready')-Number(b.state==='ready')).map(x=>{const [label,tone]=STATE[x.state];return <li key={x.key} className={list.item}><div className={list.body}>
-    <div className={list.head}><strong>{x.title}</strong><Badge tone={tone}>{label}</Badge></div><small className={list.meta}><span>{facts(x)}</span></small></div>
-    <p className={list.next}>Следующий шаг: {x.next_step??x.description} Роль ответственного: {roleNames[x.owner_role??'head']??x.owner_role}.</p><div className={list.actions}>{x.state!=='ready'&&link(x.key)}</div></li>;})}</ul></section>
+   <ul className={list.items}>{[...d.configuration].sort((a,b)=>Number(a.state==='ready')-Number(b.state==='ready')).map(x=>{const [label,tone]=STATE[x.state];return <li key={x.key}><div>
+    <div className={list.head}><strong>{x.title}</strong>{state(label,tone)}</div>{facts(x)&&<small className={list.note}>{facts(x)}</small>}
+    <small className={list.note}>{x.state==='ready'?x.description:'Следующий шаг: '+(x.next_step??x.description)} {owner(x)}.</small></div><div className={list.actions}>{x.state!=='ready'&&link(x.key)}</div></li>;})}</ul></section>
   <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'settings-launch.f5f86fc1'}}>Проверки командой</HelpHeading><p className="fat-muted">Это система проверить не может: руководитель отмечает, кто проверил, что получилось и до какого числа это верно.</p>
-   <ul className={list.list}>{[...d.confirmations].sort((a,b)=>Number(a.status==='confirmed')-Number(b.status==='confirmed')).map(x=>{const [label,tone]=STATUS[x.status];return <li key={x.key} className={list.item}><div className={list.body}>
-    <div className={list.head}><strong>{x.title}</strong><Badge tone={tone}>{label}</Badge></div>
-    <small className={list.meta}><span>{x.description}</span><span>Роль ответственного: {roleNames[x.owner_role??'head']??x.owner_role}</span>{x.observed_on&&<span>проверено {day(x.observed_on)}</span>}{x.expires_on&&<span>действует до {day(x.expires_on)}</span>}</small>
-    {x.evidence_note&&<p className={list.next}>{x.evidence_note}{x.source_note?` · ${x.source_note}`:''}</p>}</div>
+   <ul className={list.items}>{[...d.confirmations].sort((a,b)=>Number(a.status==='confirmed')-Number(b.status==='confirmed')).map(x=>{const [label,tone]=STATUS[x.status];return <li key={x.key}><div>
+    <div className={list.head}><strong>{x.title}</strong>{state(label,tone)}</div>
+    <small className={list.note}>{[x.description,owner(x),x.observed_on&&'проверено '+day(x.observed_on),x.expires_on&&'действует до '+day(x.expires_on)].filter(Boolean).join(' · ')}</small>
+    {x.evidence_note&&<small className={list.note}>{x.evidence_note}{x.source_note?` · ${x.source_note}`:''}</small>}</div>
     <div className={list.actions}>{link(x.key)}{write&&<Button variant={x.status==='confirmed'?'secondary':'primary'} onClick={()=>setAsk(x)}>Отметить</Button>}</div></li>;})}</ul></section>
   <Dialog open={!!ask} onOpenChange={o=>{if(!o)setAsk(null);}} title={ask?.title??''}>{ask&&<CheckForm x={ask} done={()=>{setAsk(null);void client.invalidateQueries({queryKey:['onboarding']});}}/>}</Dialog>
  </>;}
