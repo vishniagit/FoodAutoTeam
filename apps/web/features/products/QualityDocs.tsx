@@ -15,9 +15,11 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput,ErrorNote} from '../../ui';
+import {Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput,ErrorNote} from '../../ui';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
+import {StateDot,Summary,none} from './ProductList';
 import {useSession} from '../workspace/AppShell';
-import list from './Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
 import {HelpHeading,ContextHelp} from '../../ui/ContextHelp';
@@ -43,19 +45,22 @@ function QualityDocsWorkspace({doc,sku,embedded=false}:{doc?:string;sku?:string;
  const d={...all,items:selected,summary:sku||doc?stateCounts(selected,Object.keys(all.summary) as Item['state'][]):all.summary},s=d.summary;
  const groups:[string,string,(i:Item)=>boolean][]=[['attention','Требуют внимания',i=>i.state!=='valid'],['valid','Действуют',i=>i.state==='valid'],['all','Все',()=>true]];
  const shown=d.items.filter(i=>!doc||i.documents.some(x=>x.id===doc)).filter(i=>!sku||i.sku_id===sku).filter(groups.find(g=>g[0]===view)![2]).filter(i=>textMatches(q,i.name,i.code,...i.documents.map(x=>x.number+' '+x.kind_name)));
+ const status=(i:Item)=><><StateDot tone={TONE[i.state]}>{i.state_name}</StateDot>{i.until&&<small className={workspace.sub}>{i.state==='expired'?'Истёк':'Действует до'} {day(i.until)}{i.days_left!==null&&i.days_left>=0&&` · осталось ${i.days_left} дн.`}</small>}</>;
+ const docs=(i:Item)=><ul className={workspace.docs}>{i.documents.map(x=><li key={x.id} data-current={x.current}><b>{x.kind_name} {x.number}</b> · {day(x.valid_from)} — {day(x.valid_until)}{!x.current&&' · не действует'} · <a className="fat-link" href={x.file_ref} target="_blank" rel="noreferrer">открыть</a>{x.file_ref.startsWith('/api/')&&<> · <a className="fat-link" href={x.file_ref+'?inline=true'} target="_blank" rel="noreferrer">просмотр</a></>}{d.can.write&&<Button variant="ghost" size="small" onClick={()=>{setEditing(x);setAdd(i.sku_id);}}>Изменить</Button>}<Button variant="ghost" size="small" onClick={()=>setHistory(x)}>История</Button></li>)}</ul>;
+ const columns:ColumnDef<Item>[]=[
+  {id:'name',header:'Товар',cell:({row:{original:i}})=><span className={workspace.name}><Link className="fat-link" href={'/products/'+i.sku_id+'/documents'}>{i.name}</Link><small className={workspace.sub}>{i.code}</small></span>},
+  {id:'state',header:'Состояние',cell:({row:{original:i}})=>status(i)},
+  ...(d.items.some(i=>i.documents.length)?[{id:'docs',header:'Документы',cell:({row:{original:i}})=>i.documents.length?docs(i):none} satisfies ColumnDef<Item>]:[]),
+  ...(d.can.write?[{id:'add',header:()=><span className="fat-sr">Действие</span>,cell:({row:{original:i}})=><Button variant="secondary" size="small" onClick={()=>setAdd(i.sku_id)}>{i.state==='missing'?'Добавить':'Новый документ'}</Button>} satisfies ColumnDef<Item>]:[]),
+ ];
  return <>{header}{!embedded&&(selectedSku&&<ProductScope sku={selectedSku}/>)}{!embedded&&!selectedSku&&<ProductGuide section="documents"/>}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
-  {!embedded&&<div data-ui="metrics" className={workspace.metrics}><article data-bad={s.missing>0} data-help-anchor><span>Нет документа<ContextHelp help={{id:'products-quality-docs.fact-15da5dce',context:{...responseHelpContext(d),value:s.missing,unit:'number'}}}/></span><strong data-ui="metric-value">{s.missing}</strong></article><article data-bad={s.expired>0} data-help-anchor><span>Истёк<ContextHelp help={{id:'products-quality-docs.fact-76b518e6',context:{...responseHelpContext(d),value:s.expired,unit:'number'}}}/></span><strong data-ui="metric-value">{s.expired}</strong></article>
-   <article data-warn={s.soon>0}><span>Истекает за {d.soon_days} дней</span><strong data-ui="metric-value">{s.soon}</strong></article><article data-help-anchor><span>Действует<ContextHelp help={{id:'products-quality-docs.fact-d0a5abb1',context:{...responseHelpContext(d),value:s.valid,unit:'number'}}}/></span><strong data-ui="metric-value">{s.valid}</strong></article></div>}
+  {!embedded&&<Summary items={[{label:'Нет документа',value:s.missing,tone:'error',help:<ContextHelp help={{id:'products-quality-docs.fact-15da5dce',context:{...responseHelpContext(d),value:s.missing,unit:'number'}}}/>},{label:'Истёк',value:s.expired,tone:'error',help:<ContextHelp help={{id:'products-quality-docs.fact-76b518e6',context:{...responseHelpContext(d),value:s.expired,unit:'number'}}}/>},{label:`Истекает за ${d.soon_days} дней`,value:s.soon,tone:'warning'},{label:'Действует',value:s.valid,tone:'success',help:<ContextHelp help={{id:'products-quality-docs.fact-d0a5abb1',context:{...responseHelpContext(d),value:s.valid,unit:'number'}}}/>}]}/>}
   {!embedded&&(doc||sku)&&<p className="fat-muted">{doc?'Показан товар документа из задачи':'Показан один товар'} · <Link className="fat-link" href="/products/documents">все товары</Link></p>}
   {!embedded&&<ListToolbar label="Поиск документа" placeholder="Товар, артикул, вид или номер документа" search={q} onSearch={setQ} view={view} onView={setView} views={groups.map(([key,title,match])=>[key,title,d.items.filter(match).length])} shown={shown.length} total={d.items.length} initialView={doc||sku?'all':'attention'} reset={()=>{setQ('');setView(doc||sku?'all':'attention')}}/>}
-  <p className="fat-muted">Карточку товара согласуют к публикации только при действующей декларации или сертификате. Протокол испытаний хранится рядом, но его одного недостаточно.</p>
-  {!sku&&!doc&&<Reminders/>}
-  {shown.length?<ul className={list.list}>{shown.map(i=><li key={i.sku_id} className={list.item}><div className={list.body}>
-   <div className={list.head}><Link className="fat-link" href={'/products/'+i.sku_id+'/documents'}><strong>{i.name}</strong></Link><Badge tone={TONE[i.state]}>{i.state_name}</Badge></div>
-   <small className={list.meta}><span>{i.code}</span>{i.until&&<span>{i.state==='expired'?'Истёк':'Действует до'} {day(i.until)}{i.days_left!==null&&i.days_left>=0&&` · осталось ${i.days_left} дн.`}</span>}</small>
-   {i.documents.length>0&&<ul className={styles.history}>{i.documents.map(x=><li key={x.id} data-current={x.current}><b>{x.kind_name} {x.number}</b> · {day(x.valid_from)} — {day(x.valid_until)}{!x.current&&' · не действует'} · <a className="fat-link" href={x.file_ref} target="_blank" rel="noreferrer">открыть</a>{x.file_ref.startsWith('/api/')&&<> · <a className="fat-link" href={x.file_ref+'?inline=true'} target="_blank" rel="noreferrer">просмотр</a></>}{d.can.write&&<Button variant="ghost" size="small" onClick={()=>{setEditing(x);setAdd(i.sku_id);}}>Изменить</Button>}<Button variant="ghost" size="small" onClick={()=>setHistory(x)}>История</Button></li>)}</ul>}
-  </div><div className={list.actions}>{d.can.write&&<Button variant={i.state==='valid'?'secondary':'primary'} onClick={()=>setAdd(i.sku_id)}>{i.state==='missing'?'Добавить':'Новый документ'}</Button>}</div></li>)}</ul>
+  {(embedded||selectedSku)&&<p className={workspace.note}>Карточку товара согласуют к публикации только при действующей декларации или сертификате. Протокол испытаний хранится рядом, но его одного недостаточно.</p>}
+  {shown.length?embedded?shown.map(i=><div key={i.sku_id} className={workspace.embedded}>{status(i)}{i.documents.length>0&&docs(i)}</div>):<DataTable data={shown} columns={columns} label="Документы качества по товарам" rowId={i=>i.sku_id} sortable={false} stickyHeader={false} mobileCards/>
    :<EmptyState title={!d.items.length?(sku||doc?'Товар не найден':'Товаров пока нет'):q.trim()?'Документы не найдены':view==='attention'?'Все документы действуют':'Действующих документов пока нет'} description={!d.items.length?'Откройте каталог и проверьте доступные товары.':q.trim()?'Измените запрос или снимите фильтр состояния.':'Посмотрите все товары и документы в текущем контексте.'} action={d.items.length?<Button variant="secondary" onClick={()=>{setQ('');setView('all')}}>Показать все товары</Button>:<Link className="fat-button fat-button-secondary" href="/products">Открыть каталог</Link>}/>}
+  {!sku&&!doc&&<Reminders/>}
   <Dialog open={add!==false} onOpenChange={o=>{if(!o){setAdd(false);setEditing(null);}}} title="Документ качества">{add!==false&&<Form data={d} sku={add} document={editing} done={changedSku=>{setAdd(false);setEditing(null);void invalidateProductFacts(client,changedSku);}}/>}</Dialog>
   <Dialog open={!!history} onOpenChange={o=>{if(!o)setHistory(null);}} title="История документа">{history&&<DocumentHistory id={history.id}/>}</Dialog>
  </>;}
@@ -69,10 +74,10 @@ export function plan(p:{enabled:boolean;routes:Record<string,string>}){if(!p.ena
 function Reminders(){const user=useSession(),client=useQueryClient();const [edit,setEdit]=useState(false);
  const canRead=user.permissions.includes('compliance.read');
  const query=useQuery({queryKey:['quality-expiry-policy'],queryFn:()=>api<Policy>('/quality-expiry/policy'),enabled:canRead});
- if(!canRead)return <p className="fat-muted">Правила напоминаний доступны сотрудникам с правом чтения документов качества.</p>;
- if(query.isPending)return <p role="status" className="fat-muted">Загружаем правила напоминаний…</p>;
+ if(!canRead)return <p className={workspace.reminders}>Правила напоминаний доступны сотрудникам с правом чтения документов качества.</p>;
+ if(query.isPending)return <p role="status" className={workspace.reminders}>Загружаем правила напоминаний…</p>;
  if(!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;const p=query.data,can=user.permissions.includes('automation.write');
- return <div className={own.reminders}>{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}<p><b>Напоминания о сроках.</b> {plan(p)}</p>{can&&!edit&&<Button variant="secondary" onClick={()=>setEdit(true)}>Настроить</Button>}
+ return <div className={workspace.reminders}>{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}<p><b>Напоминания о сроках.</b> {plan(p)}</p>{can&&!edit&&<Button variant="ghost" size="small" onClick={()=>setEdit(true)}>Настроить</Button>}
   {edit&&<ReminderForm p={p} done={()=>{setEdit(false);void client.invalidateQueries({queryKey:['quality-expiry-policy']});}}/>}</div>;}
 function ReminderForm({p,done}:{p:Policy;done:()=>void}){const [v,setV]=useState({enabled:p.enabled,routes:{...p.routes}});
  const [version]=useState(p.version);

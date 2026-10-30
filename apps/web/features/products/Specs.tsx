@@ -13,8 +13,10 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select} from '../../ui';
-import list from './Pipeline.module.css';
+import {Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select} from '../../ui';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
+import {StateDot,Summary,none} from './ProductList';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
 import {HelpHeading,ContextHelp} from '../../ui/ContextHelp';
@@ -51,18 +53,20 @@ function SpecsWorkspace({sku}:{sku?:string}={}){const client=useQueryClient();co
  const d={...all,items:selected,summary:sku?stateCounts(selected,Object.keys(all.summary) as Item['state'][]):all.summary},s=d.summary;
  const groups:[string,string,(i:Item)=>boolean][]=[['attention','Нужно дозаполнить',i=>i.state!=='complete'],['complete','Заполнено',i=>i.state==='complete'],['all','Все',()=>true]];
  const shown=d.items.filter(i=>!sku||i.sku_id===sku).filter(groups.find(g=>g[0]===view)![2]).filter(i=>textMatches(q,i.name,i.code,i.category,(i.allergens??[]).join(' ')));
+ const columns:ColumnDef<Item>[]=[
+  {id:'name',header:'Товар',cell:({row:{original:i}})=><span className={workspace.name}><Link className="fat-link" href={'/products/'+i.sku_id}>{i.name}</Link><small className={workspace.sub}>{[i.code,i.category].filter(Boolean).join(' · ')}</small></span>},
+  {id:'state',header:'Состояние',cell:({row:{original:i}})=>{const [label,tone]=STATE[i.state];return <><StateDot tone={tone}>{label}</StateDot>{i.energy_gap!==null&&i.energy_gap>15&&<small className={workspace.warnText}>Энергия не сходится с БЖУ</small>}{i.missing_names.length>0&&i.state!=='empty'&&<small className={workspace.sub}>Не хватает: {i.missing_names.join(', ')}</small>}</>;}},
+  ...(d.items.some(i=>i.allergens!==null)?[{id:'allergens',header:'Аллергены',cell:({row:{original:i}})=>i.allergens===null?<span className={workspace.none}>не указаны</span>:i.allergens.length?i.allergens.join(', '):'нет'} satisfies ColumnDef<Item>]:[]),
+  ...(d.items.some(i=>i.energy_kcal!==null||i.protein_g!==null)?[{id:'facts',header:'На 100 г',cell:({row:{original:i}})=>i.energy_kcal===null&&i.protein_g===null?none:<span className={workspace.values}><span><b>{i.energy_kcal??'—'}</b> ккал</span><span>Б <b>{i.protein_g??'—'}</b></span><span>Ж <b>{i.fat_g??'—'}</b></span><span>У <b>{i.carbs_g??'—'}</b></span></span>} satisfies ColumnDef<Item>]:[]),
+  ...(d.items.some(i=>i.net_weight_g||i.shelf_life_days)?[{id:'pack',header:'Вес и срок',cell:({row:{original:i}})=>i.net_weight_g||i.shelf_life_days?[i.net_weight_g&&Number(i.net_weight_g)+' г',i.shelf_life_days&&'годен '+i.shelf_life_days+' дн.'].filter(Boolean).join(' · '):none} satisfies ColumnDef<Item>]:[]),
+  ...(d.can.write?[{id:'edit',header:()=><span className="fat-sr">Действие</span>,cell:({row:{original:i}})=><Button variant="secondary" size="small" onClick={()=>setEdit(i)}>{i.state==='empty'?'Заполнить':'Изменить'}</Button>} satisfies ColumnDef<Item>]:[]),
+ ];
  return <>{header}{sku&&<ProductScope sku={sku}/>}{!sku&&<ProductGuide section="specs"/>}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
-  <div data-ui="metrics" className={workspace.metrics}><article data-bad={s.empty>0} data-help-anchor><span>Не заполнено<ContextHelp help={{id:'products-specs.fact-c280c40d',context:{...responseHelpContext(d),value:s.empty,unit:'number'}}}/></span><strong data-ui="metric-value">{s.empty}</strong></article><article data-warn={s.partial>0} data-help-anchor><span>Частично<ContextHelp help={{id:'products-specs.fact-804e2540',context:{...responseHelpContext(d),value:s.partial,unit:'number'}}}/></span><strong data-ui="metric-value">{s.partial}</strong></article>
-   <article data-warn={s.unconfirmed>0} data-help-anchor><span>Ждёт подтверждения<ContextHelp help={{id:'products-specs.fact-7ac8761f',context:{...responseHelpContext(d),value:s.unconfirmed,unit:'number'}}}/></span><strong data-ui="metric-value">{s.unconfirmed}</strong></article><article data-help-anchor><span>Заполнено<ContextHelp help={{id:'products-specs.fact-0a8462df',context:{...responseHelpContext(d),value:s.complete,unit:'number'}}}/></span><strong data-ui="metric-value">{s.complete}</strong></article></div>
+  <Summary items={[{label:'Не заполнено',value:s.empty,tone:'error',help:<ContextHelp help={{id:'products-specs.fact-c280c40d',context:{...responseHelpContext(d),value:s.empty,unit:'number'}}}/>},{label:'Частично',value:s.partial,tone:'warning',help:<ContextHelp help={{id:'products-specs.fact-804e2540',context:{...responseHelpContext(d),value:s.partial,unit:'number'}}}/>},{label:'Ждёт подтверждения',value:s.unconfirmed,tone:'warning',help:<ContextHelp help={{id:'products-specs.fact-7ac8761f',context:{...responseHelpContext(d),value:s.unconfirmed,unit:'number'}}}/>},{label:'Заполнено',value:s.complete,tone:'success',help:<ContextHelp help={{id:'products-specs.fact-0a8462df',context:{...responseHelpContext(d),value:s.complete,unit:'number'}}}/>}]}/>
   <ListToolbar label="Поиск товара" placeholder="Товар, артикул, категория или аллерген" search={q} onSearch={setQ} view={view} onView={setView} views={groups.map(([key,title,match])=>[key,title,d.items.filter(match).length])} shown={shown.length} total={d.items.length} initialView={sku?'all':'attention'} reset={()=>{setQ('');setView(sku?'all':'attention')}}/>
   {sku&&<p className="fat-muted">Показан один товар · <Link className="fat-link" href="/products/specs">все товары</Link></p>}
-  <p className="fat-muted">Данные берите с упаковки или из технических условий производителя. «Подтверждаю» ставит тот, кто сверил данные с источником, — без этого информация считается черновой.</p>
-  {shown.length?<ul className={list.list}>{shown.map(i=>{const [label,tone]=STATE[i.state];return <li key={i.sku_id} className={list.item}><div className={list.body}>
-   <div className={list.head}><Link className="fat-link" href={'/products/'+i.sku_id}><strong>{i.name}</strong></Link><Badge tone={tone}>{label}</Badge>{i.energy_gap!==null&&i.energy_gap>15&&<Badge tone="warning">Энергия не сходится с БЖУ</Badge>}</div>
-   <small className={list.meta}><span>{i.code}</span><span>{i.category}</span>{i.net_weight_g&&<span>{Number(i.net_weight_g)} г</span>}{i.shelf_life_days&&<span>годен {i.shelf_life_days} дн.</span>}</small><small className={list.meta}>Аллергены: {i.allergens===null?'не указаны':i.allergens.length?i.allergens.join(', '):'нет'}</small>
-   {(i.energy_kcal!==null||i.protein_g!==null)&&<small className={own.counts}><span>На 100 г: <b>{i.energy_kcal??'—'}</b> ккал</span><span>Б <b>{i.protein_g??'—'}</b></span><span>Ж <b>{i.fat_g??'—'}</b></span><span>У <b>{i.carbs_g??'—'}</b></span></small>}
-   {i.missing_names.length>0&&i.state!=='empty'&&<p className={list.next}>Не хватает: {i.missing_names.join(', ')}</p>}
-  </div><div className={list.actions}>{d.can.write&&<Button variant={i.state==='complete'?'secondary':'primary'} onClick={()=>setEdit(i)}>{i.state==='empty'?'Заполнить':'Изменить'}</Button>}</div></li>;})}</ul>
+  {sku&&<p className={workspace.note}>Данные берите с упаковки или из технических условий производителя. «Подтверждаю» ставит тот, кто сверил данные с источником, — без этого информация считается черновой.</p>}
+  {shown.length?<DataTable data={shown} columns={columns} label="Пищевая информация товаров" rowId={i=>i.sku_id} sortable={false} stickyHeader={false} mobileCards/>
    :<EmptyState title={!d.items.length?(sku?'Товар не найден':'Товаров пока нет'):q.trim()?'Товары не найдены':view==='attention'?'Дозаполнять нечего':'Заполненных товаров пока нет'} description={!d.items.length?'Откройте каталог и проверьте доступные товары.':q.trim()?'Измените запрос или снимите фильтр состояния.':'Посмотрите все товары и их пищевую информацию.'} action={d.items.length?<Button variant="secondary" onClick={()=>{setQ('');setView('all')}}>Показать все товары</Button>:<Link className="fat-button fat-button-secondary" href="/products">Открыть каталог</Link>}/>}
   <Dialog open={!!edit} onOpenChange={o=>{if(!o)setEdit(null);}} title={'Пищевая информация · '+(edit?.name??'')}>{edit&&<Editor item={edit} data={d} done={()=>{setEdit(null);void invalidateProductFacts(client,edit!.sku_id);}}/>}</Dialog>
  </>;}

@@ -13,8 +13,10 @@ import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {roleNames} from '../../lib/types';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
-import list from './Pipeline.module.css';
+import {Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
+import {StateDot,Summary,none} from './ProductList';
 import styles from '../supply/Suppliers.module.css';
 import own from '../supply/Lots.module.css';
 type Value={value:number|boolean|string;version:number;source_kind:string;source:string;source_ref:string;effective_on:string;stale:boolean};
@@ -45,17 +47,19 @@ function AttributesWorkspace({sku}:{sku?:string}={}){const client=useQueryClient
  const groups:[string,string,(i:Item)=>boolean][]=[['stale','Проверить',i=>i.state==='stale'],['filled','Заполнено',i=>i.state!=='empty'],['empty','Нет данных',i=>i.state==='empty'],['all','Все',()=>true]];
  const current=groups.find(g=>g[0]===view)??groups[3];
  const items=d.items.filter(i=>!sku||i.sku_id===sku).filter(current[2]).filter(i=>textMatches(q,i.name,i.code,i.category,...Object.values(i.values).map(v=>String(v.value))));
+ const can=d.keys.some(k=>k.may_write);
+ const columns:ColumnDef<Item>[]=[
+  {id:'name',header:'Товар',cell:({row:{original:i}})=><span className={workspace.name}><Link className="fat-link" href={'/products/'+i.sku_id}>{i.name}</Link><small className={workspace.sub}>{[i.code,i.category].filter(Boolean).join(' · ')}</small></span>},
+  {id:'state',header:'Состояние',cell:({row:{original:i}})=>{const [label,tone]=STATE[i.state];return <><StateDot tone={tone}>{label}</StateDot>{i.filled>0&&<small className={workspace.sub}>заполнено {i.filled} из {d.keys.length}</small>}{i.stale.length>0&&<small className={workspace.warnText}>Сверить: {i.stale.map(k=>keys[k]?.label.toLowerCase()).join(', ')}</small>}</>;}},
+  ...(d.items.some(i=>i.filled>0)?[{id:'values',header:'Значения',cell:({row:{original:i}})=>i.filled>0?<span className={workspace.values}>{d.keys.filter(k=>i.values[k.key]).map(k=><span key={k.key}>{k.label}: <b>{shown(k,i.values[k.key].value)}</b>{i.values[k.key].stale?' · сверить':''}</span>)}</span>:none} satisfies ColumnDef<Item>]:[]),
+  ...(can?[{id:'edit',header:()=><span className="fat-sr">Действие</span>,cell:({row:{original:i}})=><Button variant="secondary" size="small" onClick={()=>setEdit(i)}>{i.filled?'Изменить':'Заполнить'}</Button>} satisfies ColumnDef<Item>]:[]),
+ ];
  return <>{header}{sku&&<ProductScope sku={sku}/>}{!sku&&<ProductGuide section="attributes"/>}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
-  <div data-ui="metrics" className={workspace.metrics}><article data-help-anchor data-warn={s.stale>0}><span>Товар изменился после записи<ContextHelp help={{id:'readiness.verified'}}/></span><strong data-ui="metric-value">{s.stale}</strong></article><article data-help-anchor><span>Заполнено<ContextHelp help={{id:'readiness.verified'}}/></span><strong data-ui="metric-value">{s.filled}</strong></article><article data-help-anchor><span>Нет данных<ContextHelp help={{id:'readiness.verified'}}/></span><strong data-ui="metric-value">{s.empty}</strong></article></div>
+  <Summary items={[{label:'Товар изменился после записи',value:s.stale,tone:'warning',help:<ContextHelp help={{id:'readiness.verified'}}/>},{label:'Заполнено',value:s.filled},{label:'Нет данных',value:s.empty}]}/>
   <ListToolbar label="Поиск товара" placeholder="Товар, артикул, категория или особенность" search={q} onSearch={setQ} view={view} onView={setView} views={groups.map(([key,title,match])=>[key,title,d.items.filter(match).length])} shown={items.length} total={d.items.length} initialView="all" reset={()=>{setQ('');setView('all')}}/>
   {sku&&<p className="fat-muted">Показан один товар · <Link className="fat-link" href="/products/attributes">все товары</Link></p>}
-  <p className="fat-muted">Каждое поле заполняет своя роль — закупщик, логист, дизайнер или менеджер; руководитель может всё. «Проверить» значит, что карточку товара меняли после записи и значение стоит сверить.</p>
-  {items.length?<ul className={list.list}>{items.map(i=>{const [label,tone]=STATE[i.state];const can=d.keys.some(k=>k.may_write);return <li key={i.sku_id} className={list.item}><div className={list.body}>
-   <div className={list.head}><Link className="fat-link" href={'/products/'+i.sku_id}><strong>{i.name}</strong></Link><Badge tone={tone}>{label}</Badge></div>
-   <small className={list.meta}><span>{i.code}</span><span>{i.category}</span>{i.filled>0&&<span>заполнено {i.filled} из {d.keys.length}</span>}</small>
-   {i.filled>0&&<small className={own.counts}>{d.keys.filter(k=>i.values[k.key]).map(k=><span key={k.key}>{k.label}: <b>{shown(k,i.values[k.key].value)}</b>{i.values[k.key].stale?' · сверить':''}</span>)}</small>}
-   {i.stale.length>0&&<p className={list.next}>Сверить: {i.stale.map(k=>keys[k]?.label.toLowerCase()).join(', ')}</p>}
-  </div><div className={list.actions}>{can&&<Button variant={i.state==='stale'?'primary':'secondary'} onClick={()=>setEdit(i)}>{i.filled?'Изменить':'Заполнить'}</Button>}</div></li>;})}</ul>
+  {sku&&<p className={workspace.note}>Каждое поле заполняет своя роль — закупщик, логист, дизайнер или менеджер; руководитель может всё. «Проверить» значит, что карточку товара меняли после записи и значение стоит сверить.</p>}
+  {items.length?<DataTable data={items} columns={columns} label="Особенности товаров" rowId={i=>i.sku_id} sortable={false} stickyHeader={false} mobileCards/>
    :<EmptyState title={!d.items.length?(sku?'Товар не найден':'Товаров пока нет'):q.trim()?'Товары не найдены':'Товаров с таким состоянием нет'} description={!d.items.length?'Откройте каталог и проверьте доступные товары.':'Измените запрос или посмотрите все товары в текущем контексте.'} action={d.items.length?<Button variant="secondary" onClick={()=>{setQ('');setView('all')}}>Показать все товары</Button>:<Link className="fat-button fat-button-secondary" href="/products">Открыть каталог</Link>}/>}
   <Dialog open={!!edit} onOpenChange={o=>{if(!o)setEdit(null);}} title={'Особенности · '+(edit?.name??'')}>{edit&&<Editor item={edit} data={d} done={()=>{setEdit(null);void invalidateProductFacts(client,edit!.sku_id);}}/>}</Dialog>
  </>;}

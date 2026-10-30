@@ -19,3 +19,5 @@
  .item{grid-template-columns:minmax(0,1fr);padding:14px;}
  .save{padding-top:0;}
 }
+.count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin:8px 0 12px;font-size:13px;color:var(--fat-muted);}
+.fields small.hint{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--fat-muted);}

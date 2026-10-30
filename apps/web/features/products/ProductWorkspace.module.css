@@ -15,3 +15,26 @@
 
 .attributeFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
 .attributeField{display:grid;gap:6px;align-content:start;min-width:0}
+
+.guide:not([open]){margin:0 0 12px;padding:0;border:0;background:none}
+.summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px;margin:4px 0 12px;font-size:13px;color:var(--ds-muted)}
+.summary>span{display:inline-flex;align-items:baseline;gap:6px}
+.summary strong{font-size:15px;font-weight:650;color:var(--ds-text);font-variant-numeric:tabular-nums}
+.summary [data-tone=error] strong{color:var(--ds-danger)}.summary [data-tone=warning] strong{color:var(--ds-warning)}.summary [data-tone=success] strong{color:var(--ds-success)}
+.state{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-size:13px}
+.state>i{width:8px;height:8px;border-radius:50%;background:var(--ds-border-strong);flex:none}
+.state[data-tone=error]>i{background:var(--ds-danger)}.state[data-tone=warning]>i{background:var(--ds-warning)}.state[data-tone=success]>i{background:var(--ds-success)}
+.none{color:var(--ds-muted)}
+.sub{display:block;margin-top:3px;font-size:12px;line-height:1.5;color:var(--ds-muted);overflow-wrap:anywhere}
+.warnText{display:block;margin-top:3px;font-size:12px;line-height:1.5;color:var(--ds-warning)}
+.name{display:block;min-width:0;max-width:440px}.name a{font-weight:600;overflow-wrap:anywhere}
+.values{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--ds-muted)}.values b{color:var(--ds-text);font-weight:600}
+.docs{display:grid;gap:6px;margin:0;padding:0;list-style:none;font-size:12px;line-height:1.5}.docs li{color:var(--ds-muted)}.docs li[data-current=true] b{color:var(--ds-text)}
+.links{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px}
+.more summary{cursor:pointer;font-size:13px;color:var(--ds-brand);white-space:nowrap}.more[open] summary{margin-bottom:6px}
+.note{margin:0 0 10px;font-size:12px;line-height:1.6;color:var(--ds-muted)}
+.reminders{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:14px 0 0;font-size:12px;line-height:1.6;color:var(--ds-muted)}.reminders p{margin:0}.reminders form{flex-basis:100%}
+.count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin:8px 0;font-size:12px;color:var(--ds-muted)}
+.embedded{display:grid;gap:8px;margin:4px 0 0}
+.inline{display:block;min-width:200px;max-width:360px;font-size:13px;line-height:1.6}.inline a{display:inline}
+.name.name{min-width:200px}.name.name a{white-space:normal}

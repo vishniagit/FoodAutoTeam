@@ -16,6 +16,7 @@ import {PROVIDER_COLORS,Delta,change} from '../sales/Sales';
 import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
 import {DataTable} from '../../ui/DataTable';
 import ov from './ProductOverview.module.css';
+import t from './ProductTabs.module.css';
 import type {ColumnDef} from '@tanstack/react-table';
 type Channel={units:number;returns:number;revenue?:string};
 type Week={since:string;until:string;channels:Record<string,Channel>};
@@ -55,21 +56,22 @@ export function ProductSales({id,weeks,funnel}:{id:string;weeks:Week[];funnel?:F
  </section>
  <section className="fat-panel fat-flush"><DataTable data={[...weeks].reverse()} columns={columns} label="Продажи товара по неделям" stickyColumn="week" cards="sales" stickyHeader={false} sortable={false} rowId={w=>w.since}/></section>
  {funnel&&<FunnelPanel f={funnel}/>}
- <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'products-product-tabs.60ab12fd'}}>Если продажи падают — что проверить</HelpHeading><ul className="fat-checklist">
+ <details className={'fat-panel '+t.tips}><summary>Если продажи падают — что проверить</summary><ul className="fat-checklist">
   <li><Link className="fat-link" href={'/products/'+id+'/stock'}>Остаток на складах площадок</Link><small>Товар мог закончиться на части складов — покупателям дальше везти, и площадка показывает его реже.</small></li>
   <li><Link className="fat-link" href="/sales/prices">Цена и участие в акциях</Link><small>Сравните цену с прошлой неделей и с конкурентами.</small></li>
   <li><Link className="fat-link" href="/sales/reviews">Свежие отзывы и рейтинг</Link><small>Несколько плохих отзывов подряд заметно снижают продажи.</small></li>
   <li><Link className="fat-link" href="/sales/ads">Реклама WB</Link><small>Сколько потрачено на товар за неделю и сколько заказов принесла реклама. Рекламу Ozon сайт пока не загружает.</small></li>
- </ul></section>
+ </ul></details>
  </>;}
 export function ProductStock({id,data}:{id:string;data:Stock}){
  if(!data.providers.length)return <EmptyState title="Остатки не загружены" description={data.missing.length?`Нет данных по ${data.missing.map(p=>NAMES[p]??p).join(', ')}: у подключения нет доступа к остаткам.`:'Товар не связан с предложениями площадок.'} href={data.missing.length?'/settings/integrations':'/products/'+id+'/channels'} label={data.missing.length?'Подключения':'Маркетплейсы товара'}/>;
  return <>
  <div className="fat-kpis">{data.providers.map(p=><article className="fat-kpi" key={p.provider}><span>{NAMES[p.provider]??p.provider}</span><strong>{number(p.total)} шт.</strong><small>на {p.warehouses.length} складах{p.empty?` · пусто на ${p.empty}`:''} · {timestamp(p.updated_at)}</small></article>)}
   {data.missing.map(p=><article className="fat-kpi" key={p}><span>{NAMES[p]??p}</span><strong>нет данных</strong><small><Link className="fat-link" href="/settings/integrations">нет доступа к остаткам</Link></small></article>)}</div>
- {data.providers.map(p=><section className="fat-panel fat-flush" key={p.provider} data-help-anchor><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'products-product-tabs.64cddf71'}}><Badge tone={p.provider}>{p.provider==='wb'?'WB':p.provider==='ym'?'Яндекс Маркет':'Ozon'}</Badge> Склады с остатком</HelpHeading></div>
-  {p.warehouses.length?<ul className="fat-warehouses">{p.warehouses.map(w=><li key={w.name}><span>{w.name}</span><i style={{width:Math.max(4,w.units*100/Math.max(...p.warehouses.map(x=>x.units)))+'%',background:PROVIDER_COLORS[p.provider]}}/><strong>{number(w.units)}</strong></li>)}</ul>:<p className="fat-muted" style={{padding:'0 20px 20px'}}>Товара нет ни на одном складе.</p>}
- </section>)}
+ <section className="fat-panel fat-flush" data-help-anchor><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'products-product-tabs.64cddf71'}}>Склады с остатком</HelpHeading></div>
+  {data.providers.map(p=><div className={t.group} key={p.provider}><h3><i style={{background:PROVIDER_COLORS[p.provider]}} aria-hidden="true"/>{NAMES[p.provider]??p.provider}</h3>
+  {p.warehouses.length?<ul className="fat-warehouses">{p.warehouses.map(w=><li key={w.name}><span>{w.name}</span><i style={{width:Math.max(4,w.units*100/Math.max(...p.warehouses.map(x=>x.units)))+'%',background:PROVIDER_COLORS[p.provider]}}/><strong>{number(w.units)}</strong></li>)}</ul>:<p className={t.empty}>Товара нет ни на одном складе.</p>}</div>)}
+ </section>
  </>;}
 type Price={provider:string;units:number;units_before:number;seller_price:string|null;previous_price:string|null;price_change:number|null;buyer_price:string|null;marketplace_discount:number|null;payout:string|null;payout_share:number|null;includes_logistics:boolean;cost?:string|null;version?:number;profit?:string|null;margin?:number|null;current_price?:string|null;promo_price?:string|null;commission_percent?:number|null;price_index?:string|null;price_index_label?:string|null;index_value?:number|null;external_price?:string|null;external_source?:string|null;actions?:string[]};
 export function ProductEconomics({id}:{id:string}){const user=useSession();const canEdit=user.permissions.includes('catalog.write')||user.roles.includes('finance');
