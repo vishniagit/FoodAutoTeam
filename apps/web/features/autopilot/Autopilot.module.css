@@ -1,5 +1,7 @@
 .workspace{min-width:0}.workspace :global(.fat-button){white-space:nowrap;overflow-wrap:normal;word-break:normal}.workspace :global(button){word-break:normal}
-.readiness{scroll-margin-top:80px}.readiness :global(td[data-label=Экономика]){min-width:190px}.readiness :global(td[data-label=Товар]){min-width:180px}.code{display:block;color:var(--ds-muted);font-size:var(--font-12)}
+.control{display:grid;gap:8px;margin:0}.control>p{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0}.line{font-size:var(--font-12);color:var(--ds-muted)}.line strong{color:var(--ds-text)}
+.economics{border:0;background:none;padding:0;font:inherit;font-size:var(--font-12);font-weight:600;color:var(--fat-primary);cursor:pointer;text-align:left}.economics:hover{text-decoration:underline}
+.readiness{scroll-margin-top:80px}.readiness :global(td[data-label=Экономика]){min-width:150px}.readiness :global(td[data-label=Товар]){min-width:180px}.code{display:block;color:var(--ds-muted);font-size:var(--font-12)}
 .reason{font-size:var(--font-12);line-height:1.45}.reason details{margin-top:4px}.reason summary{color:var(--ds-brand);cursor:pointer;width:fit-content}.reason ul{padding-left:16px;margin:8px 0}.mobileDetails,.mobileCause{display:none}
 @media(max-width:650px){
  .readiness.readiness.readiness :global(.fat-table tbody tr){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px;min-height:0}

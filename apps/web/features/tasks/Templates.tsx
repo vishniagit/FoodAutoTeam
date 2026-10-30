@@ -9,7 +9,7 @@ import {useMutation,useQuery} from '@tanstack/react-query';
 import {PagedEmployeePicker,type EmployeeSelection} from '../../components/PagedEmployeePicker';
 import {api} from '../../lib/api';
 import {roleNames} from '../../lib/types';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
+import {Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import {useNotice} from '../../ui/Toast';
 import list from '../products/Pipeline.module.css';
@@ -20,7 +20,7 @@ export function term(minutes:number){const d=Math.max(1,Math.round(minutes/1440)
 /** Standard tasks: who does them, by when, which steps and when they count as done — and a quick way to start one. */
 export function Templates(){const user=useSession();const [role,setRole]=useState(''),[search,setSearch]=useState('');const [pick,setPick]=useState<Template|null>(null);
  const query=useQuery({queryKey:['task-templates'],queryFn:()=>api<{rows:Template[]}>('/task-types')});
- const header=<EntityHeader title="Шаблоны" description="Повторяющаяся работа с готовыми шагами: кто делает, за какой срок и когда задача считается выполненной" action={<Link className="fat-button fat-button-secondary" href="/tasks">Все задачи</Link>}/>;
+ const header=<EntityHeader title="Шаблоны" description="Готовые задачи с шагами: нажмите на шаблон, чтобы поставить задачу" menu={<Link className="fat-link" href="/tasks">Все задачи</Link>}/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const rows=query.data.rows,manager=user.roles.some(r=>r==='head'||r==='admin'),write=user.permissions.includes('tasks.write');
@@ -31,10 +31,10 @@ export function Templates(){const user=useSession();const [role,setRole]=useStat
   {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   <ListToolbar label="Поиск типовой задачи" placeholder="Название, исполнитель или шаг" search={search} onSearch={setSearch} view={role} onView={setRole} viewLabel="Исполнитель" views={[["","Все роли",rows.length],...roles.map(r=>[r,roleNames[r]??r,rows.filter(x=>x.role===r).length] as const)]} shown={shown.length} total={rows.length} initialView="" reset={()=>{setSearch('');setRole('')}}/>
   {shown.length?<ul className={list.list}>{shown.map(t=><li key={t.code} className={list.item}><div className={list.body}>
-   <div className={list.head}><strong>{t.title}</strong>{t.automatic_resolution_supported&&<Badge tone="success">Ставит и закрывает система</Badge>}</div>
-   <small className={list.meta}><span>{roleNames[t.role]??t.role}</span><span>срок {term(t.calendar_sla_minutes)}</span><span>шагов: {t.checklist.length}</span></small>
+   <div className={list.head}><strong>{write&&(manager||user.roles.includes(t.role))?<button type="button" className={own.pick} aria-label={'Поставить задачу: '+t.title} onClick={()=>setPick(t)}>{t.title}</button>:t.title}</strong></div>
+   <small className={list.meta}><span>{roleNames[t.role]??t.role}</span><span>срок {term(t.calendar_sla_minutes)}</span><span>шагов: {t.checklist.length}</span>{t.automatic_resolution_supported&&<span>ставит и закрывает система</span>}</small>
    <p className={list.next}>{t.checklist.map(s=>s.label).join(' → ')}. Готово, когда: {t.autoclose_criterion.charAt(0).toLowerCase()+t.autoclose_criterion.slice(1)}.</p></div>
-   <div className={list.actions}>{write&&(manager||user.roles.includes(t.role))&&<Button variant="secondary" onClick={()=>setPick(t)}>Поставить задачу</Button>}</div></li>)}</ul>:<EmptyState title="Типовые задачи не найдены" description="Измените поиск или выберите все роли." action={<Button variant="secondary" onClick={()=>{setSearch('');setRole('')}}>Сбросить фильтры</Button>}/>}
+</li>)}</ul>:<EmptyState title="Типовые задачи не найдены" description="Измените поиск или выберите все роли." action={<Button variant="secondary" onClick={()=>{setSearch('');setRole('')}}>Сбросить фильтры</Button>}/>}
   <p className="fat-muted fat-footnote">Сроки — начальные значения, команда может их уточнить при постановке. Задачи, которые ставит система, закрываются сами, когда причины больше нет; задачи, поставленные вручную по шаблону, закрывает человек.</p>
   <Dialog open={!!pick} onOpenChange={o=>{if(!o)setPick(null);}} title={pick?.title??''}>{pick&&<Start t={pick}/>}</Dialog>
  </>;}

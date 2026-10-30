@@ -23,14 +23,14 @@ export function Recurring(){const user=useSession(),client=useQueryClient();cons
  const query=useQuery({queryKey:['task-schedules'],queryFn:()=>api<{items:Schedule[];can_write:boolean}>('/v2/tasks/schedules')});
  const toggle=useMutation({mutationFn:(s:Schedule)=>api('/v2/tasks/schedules/'+s.id,'PUT',{...body(s),active:!s.active,version:s.version}),onSettled:()=>void client.invalidateQueries({queryKey:['task-schedules']})});
  const writable=!!query.data?.can_write;
- const header=<><EntityHeader title="Повторяющиеся" description="Задачи, которые нужно делать регулярно: каждый день, в день недели или раз в месяц. Московское время (UTC+3). В назначенный день задача сама появится в очереди." action={writable?<Button onClick={()=>setEditing('new')}>Новая повторяющаяся задача</Button>:undefined}/><Link className="fat-button fat-button-secondary" href="/tasks">← Все задачи</Link></>;
+ const header=<><EntityHeader title="Повторяющиеся" description="В назначенный день задача сама появится в очереди · московское время (UTC+3)" action={writable?<Button onClick={()=>setEditing('new')}>Новая повторяющаяся задача</Button>:undefined} menu={<Link className="fat-link" href="/tasks">Все задачи</Link>}/></>;
  const dialog=<Dialog open={!!editing} onOpenChange={open=>{if(!open)setEditing(null);}} title={editing==='new'?'Новая повторяющаяся задача':'Изменить повторяющуюся задачу'}>{editing&&<ScheduleForm key={editing==='new'?'new':editing.id} schedule={editing==='new'?null:editing} roles={Object.entries(roleNames).filter(([role])=>user.roles.some(r=>r==='admin'||r==='head')||user.roles.includes(role))} done={()=>{setEditing(null);void client.invalidateQueries({queryKey:['task-schedules']});}}/>}</Dialog>;
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const items=query.data.items,shown=items.filter(s=>(view==='all'||(view==='active')===s.active)&&textMatches(search,s.title,s.role_name,s.product?.name,...s.steps));
  const views=[['all','Все',items.length],['active','Работают',items.filter(s=>s.active).length],['off','Остановлены',items.filter(s=>!s.active).length]] as const;
  return <>{header}
-  {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}<p className="fat-muted">Остановка запрещает новые запуски. Уже созданные задачи остаются в очереди и сохраняют свои сроки.</p>
+  {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   {toggle.error&&<ErrorState error={toggle.error}/>}
   <ListToolbar label="Поиск повторяющейся задачи" placeholder="Название, роль, товар или шаг" search={search} onSearch={setSearch} view={view} onView={setView} views={views} shown={shown.length} total={items.length} initialView="all" reset={()=>{setSearch('');setView('all')}}/>
   {shown.length?<ul className={styles.list}>{shown.map(s=><li key={s.id} className={styles.item} data-active={s.active}>
@@ -40,6 +40,7 @@ export function Recurring(){const user=useSession(),client=useQueryClient();cons
    {writable&&<div className={styles.actions}><Button variant="secondary" onClick={()=>setEditing(s)}>Изменить</Button><Button variant="secondary" disabled={toggle.isPending} onClick={()=>toggle.mutate(s)}>{s.active?'Остановить':'Возобновить'}</Button></div>}
   </li>)}</ul>
   :<EmptyState title={items.length?'Повторения не найдены':'Повторяющихся задач пока нет'} action={items.length?<Button variant="secondary" onClick={()=>{setSearch('');setView('all')}}>Сбросить фильтры</Button>:writable?<Button onClick={()=>setEditing('new')}>Настроить повторение</Button>:undefined} description={items.length?'Измените поиск или снимите фильтр состояния.':'Например: каждый понедельник сверить остатки, 1-го числа проверить сроки сертификатов.'}/>}
+  {items.length>0&&<p className="fat-muted fat-footnote">Остановка запрещает новые запуски. Уже созданные задачи остаются в очереди и сохраняют свои сроки.</p>}
   {dialog}
  </>;}
 const body=(s:Schedule):Body=>({title:s.title,role:s.role,priority:s.priority,every:s.every,weekday:s.weekday,monthday:s.monthday,due_days:s.due_days,sku_id:s.product?.id??null,active:s.active,steps:s.steps});

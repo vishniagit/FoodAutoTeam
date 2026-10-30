@@ -12,20 +12,21 @@
 .who small{color:var(--fat-muted);}
 .avatar{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--ds-brand-soft);color:var(--ds-brand);font-weight:600;font-size:13px;}
 .badges{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px;}
-.role{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--ds-brand-soft);color:var(--ds-brand);}
+.badges{color:var(--fat-muted);font-size:var(--font-12);}
+.state{display:inline-flex;align-items:center;gap:6px;}.state i{width:7px;height:7px;border-radius:50%;background:var(--ds-warning);}.state[data-tone=rose] i{background:var(--ds-danger);}
 .load{display:flex;gap:18px;margin:0;}
 .load div{display:grid;gap:0;text-align:right;}
 .load dt{font-size:var(--font-12);color:var(--fat-muted);}
 .load dd{margin:0;font-weight:600;font-size:16px;}
 .load dd[data-bad=true]{color:var(--ds-danger);}
-.title{margin:20px 0 8px;font-size:17px;}
+.more{margin:16px 0 0;}.more>summary{cursor:pointer;font-weight:600;color:var(--fat-primary);width:fit-content;}.more[open]>summary{margin-bottom:12px;}
 .roles{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;}
-.roles li{background:var(--fat-panel);border:1px solid var(--fat-border);border-radius:var(--ui-radius);padding:14px 16px;display:grid;gap:4px;align-content:start;min-width:0;overflow-wrap:anywhere;}
+.roles li{padding:0;display:grid;gap:4px;align-content:start;min-width:0;overflow-wrap:anywhere;}
 .roles li>div:not(:first-child){font-size:13px;}
 .roleHead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;justify-content:space-between;}
 .roleHead a{font-size:12px;color:var(--fat-primary);}
 .who2{color:var(--fat-muted);}
-.none{color:var(--ds-danger);}
+.none{color:var(--ds-muted);}
 .form{display:grid;gap:12px;}
 .choose{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px 14px;border:1px solid var(--fat-border);border-radius:12px;padding:10px 12px;margin:0;}
 .choose legend{font-size:13px;color:var(--fat-muted);padding:0 4px;}

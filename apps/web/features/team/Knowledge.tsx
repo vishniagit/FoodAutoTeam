@@ -52,7 +52,7 @@ function KnowledgeView({link}:{link?:string}){const client=useQueryClient();cons
    <aside className={landing?styles.search:styles.side}>
     <SearchInput type="search" value={q} maxLength={160} label="Поиск по базе знаний" placeholder="Приёмка, этикетка, возврат" onValueChange={setQ}/>
     <div className="fat-chips" role="group" aria-label="Документы">{views.map(([k,label,n])=><button className="fat-control" key={k} aria-pressed={view===k} onClick={()=>{setView(k);setOld(null);}}>{label} · {n}</button>)}</div>
-    <p className="fat-muted" role="status">Показано: {found.length} из {pool.length}</p>
+    {!landing&&<p className="fat-muted" role="status">Показано: {found.length} из {pool.length}</p>}
     {!landing&&(found.length?<ul className={styles.list}>{found.map(({doc,hit})=><li key={doc.id}><button className="fat-record-option" aria-current={doc.id===current?.id} onClick={()=>{setOpen(doc.id);setOld(null);if(window.matchMedia('(max-width:800px)').matches)requestAnimationFrame(()=>window.document.getElementById('kb-doc')?.scrollIntoView({block:'start'}));}}>
      <strong>{doc.title}</strong><small>{hit?<>Раздел «{hit}»</>:doc.owner}{doc.review!=='ok'&&!doc.archived&&<span className={styles.flag} data-review={doc.review}>{REVIEW[doc.review]}</span>}</small></button></li>)}</ul>
      :<p className="fat-muted">{q?'Документы не найдены. Измените запрос.':'Документов с таким состоянием нет.'}</p>)}

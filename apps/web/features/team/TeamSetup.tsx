@@ -28,6 +28,7 @@ function TeamSetupWorkspace({user}:{user:ReturnType<typeof useSession>}){
  const distribute=useMutation({mutationFn:()=>api<{assigned:number}>('/v2/team/setup/assign','POST',{}),onSuccess:async r=>{notice(`Назначено задач: ${r.assigned}. Уже назначенные задачи сохранены.`);await refresh()}});
  const renew=useMutation({mutationFn:(person:Member)=>api<Invitation>('/v2/team/setup/members/'+person.id+'/invitation','POST',{version:person.version,account_version:person.account_version}),onSuccess:async r=>{setLink(r);notice('Новая ссылка готова. Предыдущая больше не действует.');await refresh()},onError:()=>{void query.refetch()}});
  const d=query.data;
+ if(!open)return <p className={styles.closed}><Button variant="secondary" size="small" aria-expanded={false} onClick={()=>setOpen(true)}>Настроить команду</Button><span>Личные входы сотрудников и распределение задач из очереди</span></p>;
  return <section className={styles.panel} aria-labelledby="team-setup-title" data-help-anchor><div className={styles.head}><div><HelpHeading as="h2" help={{id:'team-team-setup.dceefd9d'}} id="team-setup-title">Личные входы и распределение задач</HelpHeading><p>Подключите сотрудников, выберите роли и передайте им задачи из очереди.</p></div><Button variant="secondary" onClick={()=>setOpen(!open)} aria-expanded={open}>{open?'Свернуть':'Настроить команду'}</Button></div>
   {open&&(query.isPending?<Skeleton/>:!d?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:<>
    {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}

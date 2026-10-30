@@ -3,10 +3,10 @@
 .search{display:grid;gap:10px;max-width:640px;}
 .guideGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;list-style:none;margin:16px 0 0;padding:0;}
 .guideGrid li{display:flex;min-width:0;}
-.guideCard{display:flex;flex-direction:column;gap:10px;width:100%;padding:18px;background:var(--fat-panel);border:1px solid var(--fat-border);border-radius:var(--ui-radius);color:inherit;text-decoration:none;overflow-wrap:anywhere;}
+.guideCard{display:flex;flex-direction:column;gap:6px;width:100%;padding:14px 16px;background:var(--fat-panel);border:1px solid var(--fat-border);border-radius:var(--ui-radius);color:inherit;text-decoration:none;overflow-wrap:anywhere;}
 .guideCard:hover{border-color:var(--fat-primary);}
-.guideCard h3{margin:0;font-size:17px;}
-.guideCard p{margin:0;color:var(--fat-muted);font-size:14px;line-height:1.5;}
+.guideCard h3{margin:0;font-size:15px;}
+.guideCard p{margin:0;color:var(--fat-muted);font-size:13px;line-height:1.5;}
 .guideCard span{margin-top:auto;color:var(--fat-primary);font-size:13px;font-weight:600;}
 .otherDocs{display:grid;gap:12px;list-style:none;margin:16px 0 0;padding:0;}
 .otherDocs li{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;overflow-wrap:anywhere;}
