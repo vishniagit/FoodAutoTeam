@@ -1,13 +1,13 @@
 'use client';
 import Link from 'next/link';
 import {useQuery} from '@tanstack/react-query';
-import {AlertTriangle,Boxes,CheckCheck,ClipboardCheck,Coins,PlugZap} from 'lucide-react';
+import {AlertTriangle,Boxes,CheckCheck,ChevronRight,ClipboardCheck,Coins,PlugZap} from 'lucide-react';
 import {api} from '../../lib/api';
 import {number} from '../../lib/format';
 import {PageHeader,ErrorState,Skeleton} from '../../ui';
 import {useSession} from './AppShell';
 import {TodayMetrics} from './TodayMetrics';
-import {AiDraft} from '../../ui/AiDraft';
+import {DaySummary} from './DaySummary';
 import {NearestTasks,type DayTask} from './DayTasks';
 import styles from './MyDay.module.css';
 import {HelpHeading,ContextHelp} from '../../ui/ContextHelp';
@@ -32,24 +32,27 @@ export function MyDay(){
  const low=day.kpis.find(item=>item.label==='Заканчиваются'),cost=attention.data?.kinds.find(item=>item.key==='cost')?.count??0;
  const decisionIds=new Set(day.decisions.map(task=>task.id));
  const grouped=Object.values(day.signals.filter(task=>!decisionIds.has(task.id)).reduce<Record<string,DayTask[]>>((groups,task)=>{(groups[task.source]??=[]).push(task);return groups},{}));
+ const more=day.tasks.length===100?'+':'';
  const cards=[
-  ...(errors.length&&can('integrations.read')?[{key:'data',count:errors.length,icon:PlugZap,title:'Проверить подключения '+providers.join(' и '),note:`Ошибок загрузки: ${number(errors.length)}`,action:'Подключения',href:'/settings/integrations',tone:'danger'}]:[]),
-  ...(Number(low?.value)>0&&can('procurement.read')?[{key:'stock',count:Number(low!.value),icon:Boxes,title:'Проверить запас товаров',note:`Меньше 21 дня: ${number(low!.value)}`,action:'Заказать',href:'/supply',tone:'warning'}]:[]),
-  ...(cost&&can('finance.read')?[{key:'cost',count:cost,icon:Coins,title:'Указать себестоимость',note:`Товаров без себестоимости: ${number(cost)}`,action:'Себестоимость',href:'/products/costs',tone:'warning'}]:[]),
-  ...(day.approvals.length?[{key:'approval',count:day.approvals.length,icon:ClipboardCheck,title:'Согласовать запросы',note:`Ожидают вашего решения: ${number(day.approvals.length)}`,action:'Согласовать',href:'/tasks/approvals',tone:'warning'}]:[]),
-  ...(day.decisions.length?[{key:'decision',count:day.decisions.length,icon:AlertTriangle,title:'Решить вопросы по задачам',note:`Ожидают решения: ${number(day.decisions.length)}`,action:'Задачи',href:'/tasks?scope=team&status=waiting',tone:'warning'}]:[]),
-  ...grouped.filter(group=>!(['marketplace_sync','v2.s13'].includes(group[0].source)&&errors.length)&&!(group[0].source==='v2.s2'&&Number(low?.value)>0)).map(group=>({key:'signal:'+group[0].source,count:group.length,icon:AlertTriangle,title:signalTitle(group[0].source),note:`Открытых задач: ${number(group.length)}${day.tasks.length===100?'+':''}`,action:'Задачи',href:'/tasks?scope=team&source='+encodeURIComponent(group[0].source),tone:'warning'})),
+  ...(errors.length&&can('integrations.read')?[{key:'data',count:errors.length,icon:PlugZap,title:'Проверить подключения '+providers.join(' и '),note:`Ошибок загрузки: ${number(errors.length)}`,href:'/settings/integrations',tone:'danger'}]:[]),
+  ...(Number(low?.value)>0&&can('procurement.read')?[{key:'stock',count:Number(low!.value),icon:Boxes,title:'Проверить запас товаров',note:`Меньше 21 дня: ${number(low!.value)}`,href:'/supply',tone:'warning'}]:[]),
+  ...(cost&&can('finance.read')?[{key:'cost',count:cost,icon:Coins,title:'Указать себестоимость',note:`Товаров без себестоимости: ${number(cost)}`,href:'/products/costs',tone:'warning'}]:[]),
+  ...(day.approvals.length?[{key:'approval',count:day.approvals.length,icon:ClipboardCheck,title:'Согласовать запросы',note:`Ожидают вашего решения: ${number(day.approvals.length)}`,href:'/tasks/approvals',tone:'warning'}]:[]),
+  ...(day.decisions.length?[{key:'decision',count:day.decisions.length,icon:AlertTriangle,title:'Решить вопросы по задачам',note:`Ожидают решения: ${number(day.decisions.length)}`,href:'/tasks?scope=team&status=waiting',tone:'warning'}]:[]),
+  ...grouped.filter(group=>!(['marketplace_sync','v2.s13'].includes(group[0].source)&&errors.length)&&!(group[0].source==='v2.s2'&&Number(low?.value)>0)).map(group=>({key:'signal:'+group[0].source,count:group.length,icon:AlertTriangle,title:signalTitle(group[0].source),note:`Открытых задач: ${number(group.length)}${more}`,href:'/tasks?scope=team&source='+encodeURIComponent(group[0].source),tone:'warning'})),
  ].filter(card=>visible(card.href)).slice(0,5);
  return <div className={styles.workspace}>
   <PageHeader title={'Сегодня, '+date} subtitle={greeting+'! Вот что требует вашего внимания.'}/>
-  <AiDraft taskCode="day_summary" subjectId={at.toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'})} title="Сводка дня от ИИ"/>
   {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
-  <section className={styles.decisions} aria-labelledby="today-decisions" data-ui="today-decisions" data-help-anchor><div className={styles.sectionHead}><HelpHeading as="h2" help={{id:'workspace-my-day.7d5aef44'}} id="today-decisions">Нужно решить</HelpHeading>{visible('/operations')&&<Link className="fat-link" href="/operations">Все сигналы · {number(day.signals.length)}{day.tasks.length===100?'+':''}</Link>}</div>
-   {cards.length?<div className={styles.cards}>{cards.map(card=><article className={styles.card} data-help-anchor data-tone={card.tone} key={card.key}><card.icon size={20} aria-hidden="true"/><div className={styles.cardText}><h3 title={card.title}>{card.title}</h3><p>{card.note}<ContextHelp help={{id:card.key==='stock'?'home.stock':card.key==='cost'?'home.cost':card.key==='data'?'home.data':'home.signal',context:{value:card.count,unit:'number',source:'Сводка на '+day.generated_at,warnings:[card.note]}}}/></p></div><span className={styles.mobileCount} aria-hidden="true">{number(card.count)}</span><Link className="fat-button fat-button-secondary" href={card.href}>{card.action}</Link></article>)}</div>:<p className={styles.calm}><CheckCheck size={20} aria-hidden="true"/>Срочных решений нет. Можно заняться запланированными задачами.</p>}
-   {attention.error&&<p className={styles.note}>Не удалось проверить заполнение товаров. <button className="fat-link-button" onClick={()=>void attention.refetch()}>Повторить</button></p>}
-  </section>
+  <div className={styles.work}>
+   <section className={styles.decisions} aria-labelledby="today-decisions" data-ui="today-decisions" data-help-anchor><div className={styles.sectionHead}><HelpHeading as="h2" help={{id:'workspace-my-day.7d5aef44'}} id="today-decisions">Нужно решить</HelpHeading>{visible('/operations')&&<Link className="fat-link" href="/operations">Все сигналы · {number(day.signals.length)}{more}</Link>}</div>
+    {cards.length?<ul className={styles.rows}>{cards.map(card=><li key={card.key} data-tone={card.tone} data-help-anchor><Link className={styles.row} href={card.href}><card.icon size={18} aria-hidden="true"/><span className={styles.rowTitle}>{card.title}</span><span className="fat-sr">{card.note}</span><span className={styles.count} aria-hidden="true">{number(card.count)}{card.key.startsWith('signal:')?more:''}</span><ChevronRight className={styles.chevron} size={16} aria-hidden="true"/></Link><span className={styles.rowHelp}><ContextHelp help={{id:card.key==='stock'?'home.stock':card.key==='cost'?'home.cost':card.key==='data'?'home.data':'home.signal',context:{value:card.count,unit:'number',source:'Сводка на '+day.generated_at,warnings:[card.note]}}}/></span></li>)}</ul>:<p className={styles.calm}><CheckCheck size={18} aria-hidden="true"/>Срочных решений нет. Можно заняться запланированными задачами.</p>}
+    {attention.error&&<p className={styles.note}>Не удалось проверить заполнение товаров. <button className="fat-link-button" onClick={()=>void attention.refetch()}>Повторить</button></p>}
+   </section>
+   {can('tasks.read')&&visible('/tasks?scope=mine')&&<NearestTasks items={mine.data?.items??[]} total={mine.data?.total} pending={mine.isPending} error={mine.error} retry={()=>void mine.refetch()} canCreate={can('tasks.write')} teamMissing={day.team_setup?.eligible_people===0} unassigned={day.team_setup?.unassigned}/>}
+  </div>
+  <DaySummary subjectId={at.toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'})}/>
   <TodayMetrics day={day}/>
-  {can('tasks.read')&&visible('/tasks?scope=mine')&&<NearestTasks items={mine.data?.items??[]} total={mine.data?.total} pending={mine.isPending} error={mine.error} retry={()=>void mine.refetch()} canCreate={can('tasks.write')} teamMissing={day.team_setup?.eligible_people===0} unassigned={day.team_setup?.unassigned}/>}
-  <section className={styles.health} aria-label="Данные"><strong>Данные<ContextHelp help={{id:'home.data'}}/></strong><span>{counted(day.integrations.filter(source=>source.status==='ready').length,['загрузка','загрузки','загрузок'])} · {counted(errors.length,['ошибка','ошибки','ошибок'])}</span>{can('integrations.read')&&visible('/settings/integrations')&&<Link className="fat-link" href="/settings/integrations">Подробнее</Link>}</section>
+  <section className={styles.health} aria-label="Данные"><span className={styles.healthLabel}>Данные<ContextHelp help={{id:'home.data'}}/></span><span>{counted(day.integrations.filter(source=>source.status==='ready').length,['загрузка','загрузки','загрузок'])} · {counted(errors.length,['ошибка','ошибки','ошибок'])}</span>{can('integrations.read')&&visible('/settings/integrations')&&<Link className="fat-link" href="/settings/integrations">Подробнее</Link>}</section>
  </div>;
 }

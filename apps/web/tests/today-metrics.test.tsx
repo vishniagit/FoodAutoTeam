@@ -18,22 +18,22 @@ function mount(data=report()){
 beforeEach(()=>{vi.mocked(api).mockReset();session.permissions=['marketplace_reports.read','sales.read','catalog.read','finance.read','procurement.read']});
 it('keeps incomplete sales free of invented declines and charts',async()=>{
  const view=mount();await screen.findByText(/неполные данные/);
- const revenue=screen.getByText('Выручка за 30 закрытых дней').closest('article')!;
+ const revenue=screen.getByText('Выручка').closest('article')!;
  expect(within(revenue).queryByText(/к прошлому периоду/)).toBeNull();
- expect(view.container.querySelector('[aria-label="Динамика: Выручка за 30 закрытых дней"]')).toBeNull();
+ expect(view.container.querySelector('[aria-label="Динамика: Выручка"]')).toBeNull();
 });
 it('uses a measured daily series and the equal previous period',async()=>{
  const data=report();data.revenue={value:'0',delta:'-100',complete:true,daily:points.map(p=>({...p,value:'0'}))};
  const view=mount(data);await screen.findByText('−100 % к прошлому периоду');
- expect(view.container.querySelector('[aria-label="Динамика: Выручка за 30 закрытых дней"]')).toBeTruthy();
+ expect(view.container.querySelector('[aria-label="Динамика: Выручка"]')).toBeTruthy();
  expect(vi.mocked(api).mock.calls.map(([path])=>path)).toEqual(['/v2/me/metrics?until=2026-10-19']);
- expect(screen.getByText('Выручка за 30 закрытых дней').closest('a')?.getAttribute('href')).toBe('/sales?from=2026-09-20&to=2026-10-19');
+ expect(screen.getByText('Выручка').closest('a')?.getAttribute('href')).toBe('/sales?from=2026-09-20&to=2026-10-19');
 });
 it('shows orders for 30 complete Moscow days and leaves unknown margin unfilled',async()=>{
  mount();await screen.findByText('42');
  expect(screen.getByText(/Единицы в заказах, без отмен/)).toBeTruthy();
  expect(screen.queryByText('Последняя полная неделя WB')).toBeNull();
- const margin=screen.getByText('Маржа за 30 дней').closest('article')!;
+ const margin=screen.getByText('Маржа').closest('article')!;
  expect(within(margin).getByText('—')).toBeTruthy();
  expect(within(margin).queryByText('0 %')).toBeNull();
  expect(screen.getByText('Риск нехватки товара').closest('article')!.textContent).toContain('9');
@@ -44,14 +44,14 @@ it('compares weighted margin and stock only when both values are known',async()=
 });
 it('shows known margin without inventing a comparison or complete daily series',async()=>{
  const data=report();data.margin={...data.margin!,known:'12.3',cost_coverage:'98',cost_missing_count:1,cost_missing_revenue_share:'1.5'};
- mount(data);await screen.findByText(/Неполная: без 1 товаров/);
- const tile=screen.getByText('Маржа за 30 дней').closest('article')!;
+ mount(data);await screen.findByText('Неполная · 1 без себестоимости');
+ const tile=screen.getByText('Маржа').closest('article')!;
  expect(tile.textContent).toContain('12,3');expect(tile.textContent).toContain('1,5 % выручки');
  expect(within(tile).queryByText(/к прошлому периоду/)).toBeNull();
 });
 it('does not expose financial tiles to a role without financial reads',async()=>{
  session.permissions=['catalog.read'];mount();await screen.findByText('9');
- expect(screen.queryByText('Выручка за 30 закрытых дней')).toBeNull();expect(screen.queryByText('Маржа за 30 дней')).toBeNull();expect(screen.queryByText('Заказано за 30 закрытых дней')).toBeNull();
+ expect(screen.queryByText('Выручка')).toBeNull();expect(screen.queryByText('Маржа')).toBeNull();expect(screen.queryByText('Заказано')).toBeNull();
 });
 it('keeps missing days as gaps in a sparkline instead of joining or filling them',()=>{
  const {container}=render(<Sparkline label="История" values={[2,3,null,8,9]}/>);
@@ -63,4 +63,14 @@ it.each([404,501])('shows a neutral deployment message for an unavailable metric
  vi.mocked(api).mockRejectedValue(Object.assign(new Error('Ошибка запроса'),{status}));const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
  render(<QueryClientProvider client={client}><TodayMetrics day={day}/></QueryClientProvider>);await screen.findByText('Показатели появятся после обновления сервера');
  expect(screen.queryByRole('button',{name:'Повторить'})).toBeNull();expect(screen.queryByText('Не удалось загрузить показатель')).toBeNull();expect(vi.mocked(api)).toHaveBeenCalledTimes(1);
+});
+it('shows a skeleton instead of a dash while the report loads and a muted dash for incomplete orders',async()=>{
+ let resolve:(value:TodayReport)=>void=()=>{};vi.mocked(api).mockReturnValue(new Promise(done=>{resolve=done}));
+ const client=new QueryClient({defaultOptions:{queries:{retry:false}}});render(<QueryClientProvider client={client}><TodayMetrics day={day}/></QueryClientProvider>);
+ const revenue=screen.getByText('Выручка').closest('article')!;
+ expect(within(revenue).getByRole('img',{name:'Загружается'})).toBeTruthy();expect(within(revenue).queryByText('—')).toBeNull();expect(screen.queryByText(/загружается/)).toBeNull();
+ const data=report();data.orders={value:null,delta:null,complete:false,daily:points,providers:[]};resolve(data);
+ await screen.findByText('Неполная история заказов');
+ expect(within(screen.getByText('Заказано').closest('article')!).getByText('—')).toBeTruthy();
+ expect(screen.queryAllByRole('img',{name:'Загружается'})).toHaveLength(0);
 });

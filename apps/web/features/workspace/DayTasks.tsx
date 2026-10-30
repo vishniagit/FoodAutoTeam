@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import Link from 'next/link';
 import {AlarmClock,ArrowUpRight,CheckCheck,Plus,Zap,CalendarDays} from 'lucide-react';
-import {Badge,CollapsiblePanel,ExpandableList,ErrorState,Button} from '../../ui';
+import {Badge,CollapsiblePanel,ExpandableList,ErrorState,Button,Skeleton} from '../../ui';
 import {timestamp} from '../../lib/format';
 import {SearchInput} from '../../ui/SearchInput';
 import styles from './DayTasks.module.css';
@@ -26,6 +26,6 @@ export function DayTasks({title,items,storageKey,canCreate=false,signals=false}:
 export function NearestTasks({items,total,pending,error,retry,canCreate,teamMissing=false,unassigned}:{items:DayTask[];total?:number;pending:boolean;error:Error|null;retry:()=>void;canCreate:boolean;teamMissing?:boolean;unassigned?:number}){
  const {visible}=useModuleVisibility();
  return <section className={styles.nearest} aria-labelledby="today-tasks" data-ui="today-tasks" data-help-anchor><div className={styles.nearestHead}><HelpHeading as="h2" help={{id:'workspace-day-tasks.a47c14c1'}} id="today-tasks">Мои задачи{total!==undefined&&<span> · {total}</span>}</HelpHeading><Link className="fat-link" href="/tasks?scope=mine">Все задачи</Link></div>
-  {pending?<p role="status">Загружаем ваши задачи…</p>:error?<ErrorState error={error} retry={retry}/>:items.length?<ul className={styles.nearestList}>{items.slice(0,5).map(task=><li key={task.id}><Link href={'/tasks/'+task.id}><span>{task.title}</span><time dateTime={task.due_at}>{timestamp(task.due_at)}</time><ArrowUpRight size={16} aria-hidden="true"/></Link></li>)}</ul>:teamMissing?<div className={styles.nearestEmpty}><p>Задачи не назначены: добавьте команду.{unassigned?` Без исполнителя: ${unassigned}.`:''}</p>{visible('/team/people')&&<Link className="fat-link" href="/team/people?setup=1">Настроить команду и роли</Link>}</div>:<div className={styles.nearestEmpty}><CheckCheck size={20} aria-hidden="true"/><p>У вас нет назначенных открытых задач.</p>{canCreate&&<Link className="fat-link" href="/tasks?scope=mine&create=1">Создать задачу</Link>}</div>}
+  {pending?<Skeleton lines={3} label="Загружаем ваши задачи"/>:error?<ErrorState error={error} retry={retry}/>:items.length?<ul className={styles.nearestList}>{items.slice(0,5).map(task=><li key={task.id}><Link href={'/tasks/'+task.id}><span>{task.title}</span><time dateTime={task.due_at}>{timestamp(task.due_at)}</time><ArrowUpRight size={16} aria-hidden="true"/></Link></li>)}</ul>:teamMissing?<div className={styles.nearestEmpty}><p>Задачи не назначены: добавьте команду.{unassigned?` Без исполнителя: ${unassigned}.`:''}</p>{visible('/team/people')&&<Link className="fat-link" href="/team/people?setup=1">Настроить команду и роли</Link>}</div>:<div className={styles.nearestEmpty}><CheckCheck size={20} aria-hidden="true"/><p>У вас нет назначенных открытых задач.</p>{canCreate&&<Link className="fat-link" href="/tasks?scope=mine&create=1">Создать задачу</Link>}</div>}
  </section>;
 }
