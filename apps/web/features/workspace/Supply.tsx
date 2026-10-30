@@ -1,28 +1,32 @@
 'use client';
 import {ListCount} from '../../ui/ListToolbar';
 import {textMatches} from '../../lib/textSearch';
-import {useState,type CSSProperties} from 'react';
-import {ArrowUpRight,Truck,ShoppingBag,PackageCheck,CircleHelp,Package} from 'lucide-react';
+import {useState} from 'react';
+import {ShoppingBag} from 'lucide-react';
 import Link from 'next/link';
 import {useRouter,usePathname} from 'next/navigation';
 import {useQuery,useMutation} from '@tanstack/react-query';
+import type {ColumnDef} from '@tanstack/react-table';
 import {api} from '../../lib/api';
 import {number,money} from '../../lib/format';
-import {EntityHeader,Button,Tabs,Dialog,ErrorState,EmptyState,Select,DateInput} from '../../ui';
+import {EntityHeader,Button,Tabs,Dialog,ErrorState,EmptyState,Select,DateInput,Skeleton} from '../../ui';
+import {DataTable} from '../../ui/DataTable';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from './AppShell';
-import {SupplySummary,SupplySkeleton} from './SupplyTiles';
 import {SearchInput} from '../../ui/SearchInput';
-import {useMobileRows,MobileListMore,MobileRecordList,MobileRecordCard} from '../../ui/MobileList';
+import {useMobileRows,MobileListMore} from '../../ui/MobileList';
 import {SupplyAnalytics} from './SupplyAnalytics';
 import styles from './Supply.module.css';
-import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {ContextHelp} from '../../ui/ContextHelp';
 type Recommendation={enough:boolean;id:string;code:string;name:string;version:number;parameter_version?:number|null;stock:number|null;days_stock:string|null;quantity:number|null;estimate_quantity?:number|null;parameters_complete?:boolean;missing_parameters?:string[];reason:string|null;note:string|null;supplier_id:string|null;supplier_version:number|null;supplier_name:string|null;lead_days:number|null;moq:number|null;pack_size:number|null};
 type Supplier={id:string;name:string;version:number;moq:number;pack_size:number;lead_days:number};
 type Line={sku_id:string;sku_version:number;parameter_version?:number|null;supplier_id:string;supplier_version:number;quantity:number;unit_cost:string;expected_on:string};
 type Preview={items:{sku:string;supplier:string;quantity:number;unit_cost:string;amount:string;expected_on:string}[];total:string};
 const byUrgency=(a:Recommendation,b:Recommendation)=>Number(a.days_stock??Infinity)-Number(b.days_stock??Infinity)||(b.quantity??0)-(a.quantity??0)||a.name.localeCompare(b.name,'ru');
 type Filter='all'|'order'|'enough'|'unknown';
+const fig=(value:number|string|null|undefined)=>value==null?<span className={styles.none}>—</span>:number(value);
+const PARAMETERS='Заполните параметры закупки';
+function state(p:Recommendation,missing:boolean){const needs=(p.quantity??0)>0,tone=missing?'slate':!needs?'mint':p.days_stock!==null&&Number(p.days_stock)<14?'rose':'amber';return {tone,label:missing?'Нужны данные':!needs?'Запаса хватает':tone==='rose'?'Запас заканчивается':'Нужно заказать'};}
 export function Supply(){
  const user=useSession(),path=usePathname();
  const canOrder=user.permissions.includes('procurement.order.write');
@@ -31,40 +35,31 @@ export function Supply(){
  const tabs=routes.filter(i=>(i.href==='/supply'||i.href.startsWith('/supply/'))&&allowed(i,user.permissions)).map(i=>i.href==='/supply'?{...i,label:'Что заказать'}:i);
  const items=query.data?.items??[];
  const ready=items.filter(p=>p.quantity!==null&&(p.quantity>0||p.enough)).sort(byUrgency),unknown=items.filter(p=>p.quantity===null||(p.quantity===0&&!p.enough)).sort(byUrgency);
- const order=ready.filter(p=>(p.quantity??0)>0),enough=ready.filter(p=>p.quantity===0);
+ const order=ready.filter(p=>(p.quantity??0)>0),enough=ready.filter(p=>p.quantity===0),missing=new Set(unknown.map(p=>p.id));
  const selectedProducts=order.filter(p=>selected.includes(p.id));
  const rows=(filter==='order'?order:filter==='enough'?enough:filter==='unknown'?unknown:[...ready,...unknown]).filter(p=>textMatches(search,p.name,p.code,p.supplier_name));
  const mobile=useMobileRows(rows,filter+'|'+search,30);
- const toggle=(id:string,on:boolean)=>setSelected(current=>on?[...new Set([...current,id])]:current.filter(value=>value!==id));
- const filters:{value:Filter;label:string;count:number}[]=[{value:'all',label:'Все товары',count:items.length},{value:'order',label:'Нужно заказать',count:order.length},{value:'enough',label:'Запаса хватает',count:enough.length},{value:'unknown',label:'Нет данных',count:unknown.length}];
- return <><EntityHeader title="Пополнение" description="Планируйте закупки и следите за запасом товаров" action={canOrder?<Button disabled={!selectedProducts.length} aria-describedby="supply-selection-hint" onClick={()=>setWizard(true)}><ShoppingBag size={17} aria-hidden="true"/>Сформировать заказы{selectedProducts.length?` (${selectedProducts.length})`:''}</Button>:undefined}/><Tabs active={path} items={tabs}/>
- {query.isPending?<SupplySkeleton/>:query.error||!query.data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:<div className={styles.workspace}>
-  <SupplySummary eyebrow="ПЛАН ЗАКУПОК" title="Пополняйте запас вовремя" description="Рекомендации по загруженным продажам и остаткам" metrics={[{label:'Нужно заказать',help:{id:'workspace-supply.92597326'} as const,value:order.length,icon:ShoppingBag},{label:'Запаса хватает',help:{id:'workspace-supply.1aaad9ee'} as const,value:enough.length,icon:PackageCheck},{label:'Нет данных',help:{id:'workspace-supply.d0dd940c'} as const,value:unknown.length,icon:CircleHelp}]}/>
-  {(()=>{const incomplete=items.filter(p=>p.parameters_complete===false).length;return incomplete>0&&<p className="fat-notice" role="note">{query.data.suppliers.length?<>У {number(incomplete)} из {number(items.length)} товаров нет поставщика или условий закупки, поэтому показан только ориентир по запасу, и заказ по ним не собрать. <Link className="fat-link" href="/supply/parameters">Заполнить параметры закупки</Link></>:<>Поставщиков пока нет, поэтому рекомендации — только ориентир по запасу, и заказ не собрать. Сначала добавьте поставщика, затем параметры закупки товаров. <Link className="fat-link" href="/supply/suppliers">Добавить поставщика</Link></>}</p>})()}
-  {canOrder&&<details className={styles.help}><summary>Как сформировать заказ</summary><ol><li><strong>Выберите товары</strong><span>Отметьте нужные позиции в карточках.</span></li><li><strong>Проверьте условия</strong><span>Укажите поставщика, цену и дату поставки.</span></li><li><strong>Отправьте на согласование</strong><span>Будут созданы черновики и задачи руководителю.</span></li></ol></details>}
-  <details className={styles.help}><summary>Аналитика закупок и график запаса</summary><SupplyAnalytics items={items}/></details>
-  <div className={styles.toolbar}><div><HelpHeading as="h2" help={{id:'workspace-supply.c0bb527f'}} id="supply-products-title">Рекомендации к закупке <span>{number(rows.length)}</span></HelpHeading><span className={styles.caption}>Сначала товары с наименьшим запасом в днях</span></div><SearchInput className={styles.search} label="Поиск товара для закупки" placeholder="Товар, артикул или поставщик" value={search} onValueChange={setSearch}/></div>
-  <div className={styles.filters} role="group" aria-label="Фильтр рекомендаций">{filters.map(item=><button className="fat-control" key={item.value} type="button" aria-pressed={filter===item.value} onClick={()=>setFilter(item.value)}>{item.label}<span>{number(item.count)}</span></button>)}</div>
-  {canOrder&&<div className={styles.selectionBar} data-active={selectedProducts.length>0}><p id="supply-selection-hint" role="status">{selectedProducts.length?`Выбрано товаров: ${selectedProducts.length}. Нажмите «Сформировать заказы», чтобы проверить условия.`:'Отметьте товары в карточках — после этого станет доступна кнопка «Сформировать заказы».'}</p>{selectedProducts.length>0&&<div><Button variant="secondary" onClick={()=>setSelected([])}>Снять выбор</Button><Button onClick={()=>setWizard(true)}>Перейти к оформлению</Button></div>}</div>}
-  <ListCount shown={mobile.shown} total={items.length}/>
-  {rows.length?mobile.mobile?<><MobileRecordList>{mobile.rows.map(p=><MobileRecordCard key={p.id} title={<Link className="fat-link" href={'/products/'+p.id}>{p.name}</Link>} identity={<>{p.code}{p.parameters_complete===false&&<span>· Заполните параметры закупки</span>}</>} metrics={[{label:'Запас, шт.',value:number(p.stock)},{label:'Хватит, дн.',value:number(p.days_stock)},{label:p.parameters_complete===false?'Ориентир, шт.':'Заказать, шт.',value:number(p.parameters_complete===false?p.estimate_quantity:p.quantity)}]}>
-    {p.parameters_complete===false&&<p>Ориентир по запасу без подтверждённых условий поставки. <Link className="fat-link" href="/supply/parameters">Заполнить параметры закупки</Link></p>}
-    {p.reason&&<p>{p.reason}</p>}{p.note&&<p>{p.note}</p>}{p.supplier_name&&<p>Поставщик: {p.supplier_name} · срок {number(p.lead_days)} дн. · мин. заказ {number(p.moq)} шт.</p>}
-    {canOrder&&(p.quantity??0)>0&&<label className={styles.selection}><input aria-label={'Выбрать '+p.name} type="checkbox" checked={selectedProducts.some(item=>item.id===p.id)} onChange={e=>toggle(p.id,e.target.checked)}/><span>В заказ</span></label>}
-    <Link className="fat-link" href={'/products/'+p.id+'/channels'}>Проверить данные</Link>
-   </MobileRecordCard>)}</MobileRecordList><MobileListMore remaining={mobile.remaining} onMore={mobile.more}/></>:<><section className={styles.grid} aria-labelledby="supply-products-title">{mobile.rows.map((p,index)=>{
-   const needsOrder=(p.quantity??0)>0,missing=unknown.includes(p);
-   const tone=missing?'slate':!needsOrder?'mint':p.days_stock!==null&&Number(p.days_stock)<14?'rose':'amber';
-   return <article data-ui="record-card" key={p.id} className={styles.tile} data-tone={tone} data-selected={selectedProducts.some(item=>item.id===p.id)} style={{'--tile-delay':`${Math.min(index,8)*45}ms`} as CSSProperties}>
-    <div className={styles.tileHead}><span className={styles.icon}><Package size={23} strokeWidth={1.8} aria-hidden="true"/></span><span className={styles.status} data-tone={tone}><i aria-hidden="true"/>{missing?'Нужны данные':!needsOrder?'Запаса хватает':tone==='rose'?'Запас заканчивается':'Нужно заказать'}</span></div>
-    <h3 className={styles.productName}><Link className="fat-link" href={'/products/'+p.id}>{p.name}</Link></h3><span className={styles.code}>{p.code}</span>
-    <dl className={styles.metrics}><div><dt>Запас, шт.<ContextHelp help={{id:'workspace-supply.e61a21e2'}}/></dt><dd>{number(p.stock)}</dd></div><div><dt>Хватит, дн.<ContextHelp help={{id:'workspace-supply.74fdc5cd'}}/></dt><dd>{number(p.days_stock)}</dd></div><div className={styles.accentMetric}><dt>{p.parameters_complete===false?'Ориентир, шт.':'Заказать, шт.'}</dt><dd>{number(p.parameters_complete===false?p.estimate_quantity:p.quantity)}</dd></div></dl>
-    {p.parameters_complete===false&&<p className={styles.note}>Ориентир по запасу без подтверждённых условий. <Link className="fat-link" href="/supply/parameters">Заполнить параметры закупки</Link></p>}
-    {missing?<div className={styles.dataNote}><CircleHelp size={16} aria-hidden="true"/><span>{p.reason??p.note??'Проверьте источники продаж и остатков'}</span></div>:<><div className={styles.supplier}><Truck size={16} aria-hidden="true"/><span>{p.supplier_name??'Поставщик не выбран'}</span></div><div className={styles.conditions}><span>Срок поставки: {number(p.lead_days)} дн.</span><span>Мин. заказ: {number(p.moq)} шт.</span><span>Упаковка: {number(p.pack_size)} шт.</span></div></>}
-    {p.note&&<p className={styles.note}>{p.note}</p>}
-    <div className={styles.tileFooter}>{canOrder&&!missing&&<label className={styles.selection}><input aria-label={'Выбрать '+p.name} type="checkbox" checked={selectedProducts.some(item=>item.id===p.id)} disabled={!needsOrder} onChange={e=>toggle(p.id,e.target.checked)}/><span>{needsOrder?'В заказ':'Заказ не нужен'}</span></label>}<Link className={`fat-button fat-button-secondary ${styles.tileLink}`} href={'/products/'+p.id+(missing?'/channels':'')} aria-label={`${missing?'Проверить данные':'Открыть товар'}: ${p.name}`}>{missing?'Проверить данные':'Открыть товар'}<ArrowUpRight size={16} aria-hidden="true"/></Link></div>
-   </article>;
-  })}</section><MobileListMore remaining={mobile.remaining} step={mobile.step} onMore={mobile.more}/></>:<EmptyState title={items.length?'Товары не найдены':'Пока нечего рассчитать'} description={items.length?'Измените поиск или выберите другой фильтр.':'Рекомендации появятся, когда для товаров будут загружены продажи за 30 дней и остатки на всех площадках.'} href={!items.length&&user.permissions.includes('integrations.read')?'/settings/integrations':undefined} label="Проверить загрузку данных" action={items.length?<Button variant="secondary" onClick={()=>{setSearch('');setFilter('all')}}>Сбросить фильтры</Button>:undefined}/>}
+ const toggle=(ids:string[],on:boolean)=>setSelected(current=>on?[...new Set([...current,...ids])]:current.filter(value=>!ids.includes(value)));
+ const filters:{value:Filter;label:string;count:number;tone?:string}[]=[{value:'all',label:'Все',count:items.length},{value:'order',label:'Нужно заказать',count:order.length,tone:'amber'},{value:'enough',label:'Запаса хватает',count:enough.length,tone:'mint'},{value:'unknown',label:'Нет данных',count:unknown.length,tone:'slate'}];
+ const pageOrder=mobile.rows.filter(p=>(p.quantity??0)>0).map(p=>p.id),incomplete=items.filter(p=>p.parameters_complete===false).length;
+ const columns:ColumnDef<Recommendation>[]=[
+  ...(canOrder&&order.length?[{id:'pick',header:()=><input type="checkbox" aria-label="Выбрать все товары к заказу на странице" checked={pageOrder.length>0&&pageOrder.every(id=>selected.includes(id))} disabled={!pageOrder.length} onChange={e=>toggle(pageOrder,e.target.checked)}/>,meta:{label:'В заказ',className:styles.cPick},cell:({row:{original:p}})=>(p.quantity??0)>0&&<input type="checkbox" aria-label={'Выбрать '+p.name} checked={selected.includes(p.id)} onChange={e=>toggle([p.id],e.target.checked)}/>} satisfies ColumnDef<Recommendation>]:[]),
+  {id:'name',header:'Товар',meta:{className:styles.cName},cell:({row:{original:p}})=><Link className="fat-link" href={'/products/'+p.id}>{p.name}</Link>},
+  {id:'code',header:'Артикул',meta:{className:styles.cCode},cell:({row:{original:p}})=>p.code},
+  {id:'stock',header:'Запас, шт',meta:{numeric:true,className:styles.cNum,help:{id:'workspace-supply.e61a21e2'}},cell:({row:{original:p}})=>fig(p.stock)},
+  {id:'days',header:'Хватит, дн',meta:{numeric:true,className:styles.cNum,help:{id:'workspace-supply.74fdc5cd'}},cell:({row:{original:p}})=>fig(p.days_stock)},
+  {id:'quantity',header:'Ориентир к заказу, шт',meta:{numeric:true,className:styles.cNum},cell:({row:{original:p}})=>{const value=p.parameters_complete===false?p.estimate_quantity:p.quantity;return value?<strong>{number(value)}</strong>:fig(value)}},
+  {id:'state',header:'Статус',meta:{className:styles.cWide+' '+styles.cState},cell:({row:{original:p}})=>{const gap=missing.has(p.id),s=state(p,gap),why=gap?p.reason??p.note??'Проверьте источники продаж и остатков':p.note;return gap?<span className={styles.state} data-tone={s.tone} title={s.label}><i aria-hidden="true"/><span className="fat-sr">{s.label}: </span><Link className={styles.why} href={p.parameters_complete===false&&p.reason===PARAMETERS?'/supply/parameters':'/products/'+p.id+'/channels'} aria-label={why+' — '+(p.reason===PARAMETERS?'заполнить параметры закупки':'проверить данные')+': '+p.name}>{why}</Link></span>:<><span className={styles.state} data-tone={s.tone}><i aria-hidden="true"/>{s.label}</span>{why&&<small>{why}</small>}</>}},
+  ...(items.some(p=>p.supplier_name)?[{id:'supplier',header:'Поставщик',meta:{className:styles.cWide},cell:({row:{original:p}})=>p.supplier_name?<>{p.supplier_name}<small>{number(p.lead_days)} дн. · от {number(p.moq)} шт. · уп. {number(p.pack_size)}</small></>:fig(null)} satisfies ColumnDef<Recommendation>]:[]),
+ ];
+ const pick=canOrder?<div className={styles.pick}><span id="supply-selection-hint" role="status">{selectedProducts.length?`Выбрано: ${selectedProducts.length}`:query.data?order.length?'Выберите товары в таблице':'Нет товаров к заказу':''}</span>{selectedProducts.length>0&&<button type="button" className="fat-link-button" onClick={()=>setSelected([])}>Снять выбор</button>}<Button disabled={!selectedProducts.length} aria-describedby="supply-selection-hint" onClick={()=>setWizard(true)}><ShoppingBag size={17} aria-hidden="true"/>Сформировать заказы{selectedProducts.length?` (${selectedProducts.length})`:''}</Button></div>:undefined;
+ return <><EntityHeader title="Пополнение" description="Планируйте закупки и следите за запасом товаров" action={pick}/><Tabs active={path} items={tabs}/>
+ {query.isPending?<Skeleton/>:query.error||!query.data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:<div className={styles.workspace}>
+  {incomplete>0&&<p className={'fat-notice '+styles.line} role="note">{query.data.suppliers.length?<><span>У {number(incomplete)} из {number(items.length)} товаров нет поставщика или условий закупки — по ним только ориентир, заказ не собрать.</span><Link className="fat-link" href="/supply/parameters">Заполнить параметры закупки</Link></>:<><span>Поставщиков пока нет — показан только ориентир по запасу, заказ не собрать.</span><Link className="fat-link" href="/supply/suppliers">Добавить поставщика</Link></>}</p>}
+  <div className={styles.bar}><div className={styles.filter}><div className={styles.segments} role="group" aria-label="Фильтр рекомендаций">{filters.map(item=><button key={item.value} type="button" aria-pressed={filter===item.value} onClick={()=>setFilter(item.value)}>{item.tone&&<i data-tone={item.tone} aria-hidden="true"/>}{item.label}<strong>{number(item.count)}</strong></button>)}</div><ContextHelp help={{id:'workspace-supply.c0bb527f'}}/></div><SearchInput className={styles.search} label="Поиск товара для закупки" placeholder="Товар, артикул или поставщик" value={search} onValueChange={setSearch}/></div>
+  {rows.length?<div className={styles.list}><div className={styles.count}><ListCount shown={mobile.shown} total={items.length}/><span>Сначала товары с наименьшим запасом в днях</span></div><DataTable data={mobile.rows} columns={columns} label="Рекомендации к закупке" rowId={p=>p.id} sortable={false} mobileCards fullHeight className={styles.table} rowProps={p=>({'data-selected':selected.includes(p.id)||undefined})}/><MobileListMore remaining={mobile.remaining} step={mobile.step} onMore={mobile.more}/></div>:<EmptyState title={items.length?'Товары не найдены':'Пока нечего рассчитать'} description={items.length?'Измените поиск или выберите другой фильтр.':'Рекомендации появятся, когда для товаров будут загружены продажи за 30 дней и остатки на всех площадках.'} href={!items.length&&user.permissions.includes('integrations.read')?'/settings/integrations':undefined} label="Проверить загрузку данных" action={items.length?<Button variant="secondary" onClick={()=>{setSearch('');setFilter('all')}}>Сбросить фильтры</Button>:undefined}/>}
+  <div className={styles.more}>{canOrder&&<details className={styles.help}><summary>Как сформировать заказ</summary><ol><li><strong>Выберите товары</strong><span>Отметьте нужные позиции в таблице.</span></li><li><strong>Проверьте условия</strong><span>Укажите поставщика, цену и дату поставки.</span></li><li><strong>Отправьте на согласование</strong><span>Будут созданы черновики и задачи руководителю.</span></li></ol></details>}
+  <details className={styles.help}><summary>Аналитика закупок и график запаса</summary><SupplyAnalytics items={items}/></details></div>
   <Dialog open={wizard} onOpenChange={setWizard} title="Заказы поставщикам" description="Сначала проверьте состав и условия. После подтверждения будут созданы черновики заказов для согласования.">{wizard&&<OrderWizard products={selectedProducts} suppliers={query.data.suppliers}/>}</Dialog>
  </div>}</>;
 }
