@@ -1,17 +1,18 @@
 'use client';
 import {ListCount} from '../../ui/ListToolbar';
 import {textMatches} from '../../lib/textSearch';
-import {useMemo,useState} from 'react';
-import {Warehouse,Package,TriangleAlert,Upload} from 'lucide-react';
+import {useMemo,useState,type ReactNode} from 'react';
+import {TriangleAlert,Upload} from 'lucide-react';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {number,timestamp} from '../../lib/format';
-import {EntityHeader,Tabs,Badge,Button,ErrorState,EmptyState} from '../../ui';
+import {EntityHeader,Tabs,Button,ErrorState,EmptyState,KpiRow} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
-import {SupplySummary,SupplySkeleton} from './SupplyTiles';
+import {SupplySkeleton} from './SupplyTiles';
+import compact from './StockList.module.css';
 import {SearchInput} from '../../ui/SearchInput';
 import styles from './Supply.module.css';
 import {HelpHeading} from '../../ui/ContextHelp';
@@ -30,7 +31,7 @@ const base64=(f:File)=>new Promise<string>((ok,fail)=>{const r=new FileReader();
 function stockColumns(warehouses:string[]):ColumnDef<Product>[]{const sum=(rows:{original:Product}[],value:(p:Product)=>string|undefined)=>number(rows.reduce((t,r)=>t+Number(value(r.original)??0),0));return [
  {id:'code',header:'Артикул',accessorKey:'code',meta:{help:{id:'workspace-warehouse-stock.049d1a26'}},footer:'Итого'},
  {id:'name_1c',header:'Номенклатура 1С',accessorKey:'name_1c',meta:{help:{id:'workspace-warehouse-stock.15040777'}}},
- {id:'sku',header:'Товар в справочнике',accessorFn:p=>p.sku?.name??'',meta:{help:{id:'workspace-warehouse-stock.a6520961'}},cell:({row:{original:p}})=>p.sku?<><Link className="fat-link" href={'/products/'+p.sku.id+'/stock'}>{p.sku.name}</Link>{p.sku.status==='archived'&&<> <Badge>В архиве</Badge></>}</>:<Badge tone="warning">Нет в справочнике</Badge>},
+ {id:'sku',header:'Товар в справочнике',accessorFn:p=>p.sku?.name??'',meta:{help:{id:'workspace-warehouse-stock.a6520961'}},cell:({row:{original:p}})=>p.sku?<><Link className="fat-link" href={'/products/'+p.sku.id+'/stock'}>{p.sku.name}</Link>{p.sku.status==='archived'&&<span className="fat-muted"> · в архиве</span>}</>:<span className={compact.unknown}>нет в справочнике</span>},
  ...warehouses.map(w=>({id:'w-'+w,header:w,accessorFn:(p:Product)=>Number(p.warehouses[w]??0),meta:{numeric:true},cell:({row:{original:p}}:{row:{original:Product}})=>p.warehouses[w]?number(p.warehouses[w]):'—',footer:({table}:{table:{getFilteredRowModel:()=>{rows:{original:Product}[]}}})=>sum(table.getFilteredRowModel().rows,p=>p.warehouses[w])}) satisfies ColumnDef<Product>),
  {id:'total',header:'Итого',accessorFn:p=>Number(p.total),meta:{numeric:true,help:{id:'workspace-warehouse-stock.d27a4757'}},cell:({row:{original:p}})=><strong>{number(p.total)}</strong>,footer:({table})=>sum(table.getFilteredRowModel().rows,p=>p.total)},
 ];}
@@ -43,15 +44,14 @@ export function WarehouseStock(){const user=useSession(),path=usePathname(),clie
  const tabs=routes.filter(i=>(i.href==='/supply'||i.href.startsWith('/supply/'))&&allowed(i,user.permissions)).map(i=>i.href==='/supply'?{...i,label:'Что заказать'}:i);
  const data=query.data;
  const rows=useMemo(()=>{return (data?.products??[]).filter(p=>(filter==='all'||(filter==='linked')===Boolean(p.sku))&&textMatches(q,p.code,p.name_1c,p.sku?.name));},[data,filter,q]);
- const header=<EntityHeader title="Свой склад (1С)" description="Остатки из 1С по складам, сопоставленные с товарами по артикулу"/>;
+ const head=(primary?:ReactNode)=><EntityHeader title="Свой склад (1С)" description="Остатки из 1С по складам, сопоставленные с товарами по артикулу" primary={primary}/>,header=head();
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><SupplySkeleton/></>;
  if(query.error||!data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const pick=async(f:File|undefined)=>{if(!f)return;load.reset();const next={name:f.name,data:await base64(f)};setFile(next);check.mutate(next);};
  const report=check.data,linked=data.products.filter(p=>p.sku).length;
- const upload=write&&<section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'workspace-warehouse-stock.0ad260e6'}}>Загрузить остатки</HelpHeading>
-  <p className="fat-muted">В 1С сформируйте «Ведомость по товарам на складах» с группировкой Склад → Номенклатура.Артикул → Номенклатура и сохраните как Excel (.xls или .xlsx). Подойдёт и текст отчёта (.txt). Каждая загрузка — полный снимок на дату: товар, которого нет в новом отчёте, получает нулевой остаток.</p>
-  <label className="fat-button fat-button-secondary"><Upload size={16} aria-hidden="true"/>Выбрать файл<input className="fat-sr" type="file" accept=".xls,.xlsx,.txt,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain" onChange={e=>{void pick(e.target.files?.[0]);e.target.value='';}}/></label>
-  {check.isPending&&<p className="fat-muted">Проверяем файл…</p>}{check.error&&<ErrorState error={check.error}/>}{load.error&&<ErrorState error={load.error}/>}
+ const how=<p className="fat-muted">В 1С сформируйте «Ведомость по товарам на складах» с группировкой Склад → Номенклатура.Артикул → Номенклатура и сохраните как Excel (.xls или .xlsx). Подойдёт и текст отчёта (.txt). Каждая загрузка — полный снимок на дату: товар, которого нет в новом отчёте, получает нулевой остаток.</p>;
+ const picker=(label:string,primary:boolean)=><label className={'fat-button '+(primary?'fat-button-primary':'fat-button-secondary')}><Upload size={16} aria-hidden="true"/>{label}<input className="fat-sr" type="file" accept=".xls,.xlsx,.txt,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain" onChange={e=>{void pick(e.target.files?.[0]);e.target.value='';}}/></label>;
+ const progress=<>{check.isPending&&<p className="fat-muted">Проверяем файл…</p>}{check.error&&<ErrorState error={check.error}/>}{load.error&&<ErrorState error={load.error}/>}
   {load.data&&<p>Остатки на {date(load.data.as_of)} загружены: {number(load.data.matched)} товаров обновлено{load.data.unmatched.length?`, ${number(load.data.unmatched.length)} артикулов нет в справочнике`:''}.</p>}
   {report&&file&&<div>
    <p><b>{file.name}</b> · остатки на {date(report.as_of)} · {number(report.articles)} артикулов · {number(report.total)} шт.</p>
@@ -59,13 +59,15 @@ export function WarehouseStock(){const user=useSession(),path=usePathname(),clie
    <p>Найдено в справочнике: <b>{number(report.matched)}</b>. Нет в справочнике: <b>{number(report.unmatched.length)}</b>. Остаток изменится у {number(report.changes.length)} товаров{report.zeroed?`, из них ${number(report.zeroed)} пропали из отчёта и получат 0`:''}.</p>
    {report.warnings.map(w=><p className={styles.notice} key={w}><TriangleAlert size={17} aria-hidden="true"/>{w}</p>)}
    {report.unchanged?<p className="fat-muted">Этот отчёт уже загружен, изменений нет.</p>:<div className="fat-row"><Button disabled={load.isPending} onClick={()=>load.mutate()}>{load.isPending?'Загружаем…':'Загрузить остатки'}</Button><Button variant="secondary" onClick={()=>{setFile(null);check.reset();}}>Отмена</Button></div>}
-  </div>}
- </section>;
+  </div>}</>;
+ const active=check.isPending||!!check.error||!!load.error||!!load.data||!!(report&&file);
+ const upload=write&&<section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'workspace-warehouse-stock.0ad260e6'}}>Загрузить остатки</HelpHeading>{how}{picker('Выбрать файл',false)}{progress}</section>;
  if(!data.snapshot)return <>{header}<Tabs active={path} items={tabs}/><div className={styles.workspace}>{upload}<EmptyState title="Остатки ещё не загружались" description="Загрузите ведомость из 1С или настройте отправку из 1С через API."/></div></>;
  const s=data.snapshot;
- return <>{header}<Tabs active={path} items={tabs}/><div className={styles.workspace}>
-  <SupplySummary eyebrow={'ОСТАТКИ НА '+date(s.as_of).toUpperCase()} title="Свой склад" description={data.warehouses.map(w=>w.name).join(', ')} metrics={[{label:'Всего, шт.',help:{id:'workspace-warehouse-stock.05934804'} as const,value:Number(s.total),icon:Warehouse},{label:'Артикулов в 1С',help:{id:'workspace-warehouse-stock.6447196a'} as const,value:data.products.length,icon:Package},{label:'Нет в справочнике',help:{id:'workspace-warehouse-stock.5ccbb508'} as const,value:data.products.length-linked,icon:TriangleAlert}]}/>
-  {upload}
+ return <>{head(write?picker('Загрузить из 1С',true):undefined)}<Tabs active={path} items={tabs}/><div className={styles.workspace}>
+  <KpiRow visible={3} items={[{label:'Всего, шт.',help:{id:'workspace-warehouse-stock.05934804'},value:number(s.total),note:'на '+date(s.as_of)+' · '+data.warehouses.map(w=>w.name).join(', ')},{label:'Артикулов в 1С',help:{id:'workspace-warehouse-stock.6447196a'},value:number(data.products.length)},{label:'Нет в справочнике',help:{id:'workspace-warehouse-stock.5ccbb508'},value:number(data.products.length-linked),tone:data.products.length>linked?'amber':undefined}]}/>
+  {write&&active&&<section className="fat-panel" aria-label="Загрузка остатков">{progress}</section>}
+  {write&&<details className={compact.how}><summary>Как выгрузить остатки из 1С</summary>{how}</details>}
   <div className={styles.toolbar}><div><HelpHeading as="h2" help={{id:'workspace-warehouse-stock.5179979d'}} id="warehouse-title">Товары <span>{number(rows.length)}</span></HelpHeading><span className={styles.caption}>Остаток товара в справочнике — сумма по всем складам</span></div><SearchInput className={styles.search} label="Поиск товара" placeholder="Артикул или название" value={q} onValueChange={setQ}/></div>
   <div className={styles.filters} role="group" aria-label="Сопоставление">{([['all','Все',data.products.length],['linked','В справочнике',linked],['unknown','Нет в справочнике',data.products.length-linked]] as const).map(([value,label,count])=><button className="fat-control" key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label}<span>{number(count)}</span></button>)}</div>
   <ListCount shown={rows.length} total={data.products.length}/>

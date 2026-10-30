@@ -6,7 +6,9 @@ import {productHref} from '../../lib/productContext';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {useSupplyRequest} from './useSupplyRequest';
-import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
+import {Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
+import {DataTable} from '../../ui/DataTable';
+import type {ColumnDef} from '@tanstack/react-table';
 import list from './SupplyOperations.module.css';
 import {SupplyDialog as Dialog,SupplySummary,SupplyToolbar,useSupplyGuard,useSupplyScope,supplyMatches} from './SupplyWorkspace';
 import styles from './Suppliers.module.css';
@@ -19,6 +21,7 @@ type Item={sku_id:string;sku_version:number;name:string;code:string;state:'none'
 type Supplier={id:string;name:string;version:number;lead_days:number;moq:number;pack_size:number};
 type Data={items:Item[];suppliers:Supplier[];prices:{supplier_id:string;sku_id:string;unit:string}[];summary:Record<Item['state'],number>;today:string;can:{write:boolean}};
 const TONE:Record<Item['state'],'neutral'|'warning'|'success'|'error'>={none:'error',single:'warning',covered:'success'};
+const RANK:Record<Item['state'],number>={none:0,single:1,covered:2};
 /** Terms in words; the supplier's general terms fill what the product leaves empty. */
 export function terms(b:{lead_days:number|null;moq:number|null;pack_units:number|null},s?:{lead_days:number;moq:number;pack_size:number}){
  const lead=b.lead_days??s?.lead_days,moq=b.moq??s?.moq,pack=b.pack_units??s?.pack_size;
@@ -31,11 +34,11 @@ type Ask={item:Item;binding?:Binding};
 export function Sourcing(props:{supplier?:string;sku?:string}={}){const scope=useSupplyScope();return <SourcingWorkspace key={scope+'|'+(props.sku??'all')+':'+(props.supplier??'')} {...props}/>;}
 function SourcingWorkspace({supplier,sku}:{supplier?:string;sku?:string}={}){const scope=useSupplyScope(),params=useSearchParams(),client=useQueryClient();const [view,setView]=useState(supplier||sku?'all':'attention');const [q,setQ]=useState('');const [ask,setAsk]=useState<Ask|null>(null);
  const query=useQuery({queryKey:['sourcing',scope],queryFn:()=>api<Data>('/v2/supply/sourcing')});
- const header=<EntityHeader title="Кто поставляет" description="Основной и резервные поставщики каждого товара и условия именно для него" action={<Link className="fat-button fat-button-secondary" href="/supply/suppliers">Поставщики</Link>}/>;
+ const header=<EntityHeader title="Кто поставляет" description="Основной и резервные поставщики каждого товара и условия именно для него" menu={<Link className="fat-link" href="/supply/suppliers">Поставщики</Link>}/>;
  if(query.isPending)return <>{header}{sku&&<ProductScope sku={sku}/>}<Skeleton/></>;
  if(!query.data)return <>{header}{sku&&<ProductScope sku={sku}/>}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const all=query.data,items=all.items.filter(item=>(!sku||item.sku_id===sku)&&(!supplier||item.bindings.some(binding=>binding.supplier_id===supplier)));
- const d={...all,items,summary:sku||supplier?stateCounts(items,Object.keys(all.summary) as Item['state'][]):all.summary},s=d.summary,by=Object.fromEntries(d.suppliers.map(x=>[x.id,x]));
+ const d={...all,items,summary:sku||supplier?stateCounts(items,Object.keys(all.summary) as Item['state'][]):all.summary},s=d.summary,columns=sourcingColumns(d,params,setAsk);
  const groups:[string,string,(i:Item)=>boolean][]=[['attention','Требуют внимания',i=>i.state!=='covered'],['none','Нет актуального основного',i=>i.state==='none'],['single','Без резервного',i=>i.state==='single'],['covered','Есть резерв',i=>i.state==='covered'],['all','Все',()=>true]];
  const shown=d.items.filter(i=>!supplier||i.bindings.some(b=>b.supplier_id===supplier)).filter(i=>!sku||i.sku_id===sku).filter(groups.find(g=>g[0]===view)![2]).filter(i=>supplyMatches(q,i.name,i.code,...i.bindings.map(b=>b.supplier)));
  return <>{header}{sku&&<ProductScope sku={sku}/>}
@@ -43,18 +46,20 @@ function SourcingWorkspace({supplier,sku}:{supplier?:string;sku?:string}={}){con
   {sku&&<p className="fat-muted">Показан один товар · <Link className="fat-link" href="/supply/sourcing">все товары</Link></p>}
   {supplier&&<p className="fat-muted">Только товары поставщика «{d.suppliers.find(x=>x.id===supplier)?.name??'—'}» · <Link className="fat-link" href="/supply/sourcing">все товары</Link> · <Link className="fat-link" href={'/supply/suppliers/'+supplier}>карточка поставщика</Link></p>}
   <SupplyToolbar label="Поиск товара" placeholder="Товар, артикул или поставщик" search={q} onSearch={setQ} view={view} onView={setView} views={groups.map(([k,label,f])=>[k,label,d.items.filter(f).length])} shown={shown.length} total={d.items.length} initialView={supplier||sku?'all':'attention'} reset={()=>{setQ('');setView(supplier||sku?'all':'attention')}}/>
-  <details className={own.flowHelp}><summary>Как работают основной и резервный поставщики</summary><p className="fat-muted">Заказы и рекомендации закупки опираются на основного поставщика. Резервный нужен, если основной сорвёт поставку. Условия для товара важнее общих условий поставщика: пустое поле берётся из карточки поставщика.</p></details>
-  {shown.length?<ul className={list.list}>{shown.map(i=><li key={i.sku_id} className={list.item}><div className={list.body}>
-   <div className={list.head}><Link className="fat-link" href={productHref(i.sku_id,params,'supply')}><strong>{i.name}</strong></Link><Badge tone={TONE[i.state]}>{i.state_name}</Badge></div>
-   <small className={list.meta}><span>{i.code}</span></small>
-   {i.bindings.length>0&&<ul className={styles.history}>{i.bindings.map(b=><li key={b.id} className={b.state!=='active'||b.supplier_blocked?own.off:undefined}><b>{b.role}{b.state!=='active'?' · приостановлен':''}{b.supplier_blocked?' · поставщик заблокирован':''}:</b> <Link className="fat-link" href={'/supply/suppliers/'+b.supplier_id}>{b.supplier}</Link>
-    {terms(b,by[b.supplier_id])&&<> · {terms(b,by[b.supplier_id])}</>}{b.price&&<> · по КП {Number(b.price).toLocaleString('ru-RU')} ₽/шт.</>}{b.conditions&&<> · {b.conditions}</>}{b.outdated&&<> · <Badge tone="warning">Условия устарели</Badge></>}
-    {d.can.write&&<button type="button" className={"fat-link-button "+(own.link)} onClick={()=>setAsk({item:i,binding:b})}>{b.outdated?'обновить условия':'изменить'}</button>}</li>)}</ul>}
-   <p className={own.next}>{i.state==='none'?'Следующий шаг: назначьте основного поставщика или обновите устаревшие условия.':i.state==='single'?'Следующий шаг: добавьте резервного поставщика на случай срыва.':'Поставщики назначены. Проверьте закупку с актуальными условиями.'}</p>
-  </div><div className={list.actions}>{d.can.write&&<Button variant={i.state==='none'?'primary':'secondary'} onClick={()=>setAsk({item:i})}>{i.state==='none'?'Назначить поставщика':'Добавить поставщика'}</Button>}</div></li>)}</ul>
-   :<EmptyState title={d.items.length?'Товаров по этому фильтру нет':'Товаров нет'} description="Назначьте основного и резервного поставщика для товара из реестра." action={d.items.length?<Button variant="secondary" onClick={()=>{setQ('');setView('all');}}>Показать все товары</Button>:<Link className="fat-button fat-button-secondary" href="/products">Открыть товары</Link>}/>}
+  <details className={own.flowHelp}><summary>Как работают основной и резервный поставщики</summary><p className="fat-muted">Заказы и рекомендации закупки опираются на основного поставщика. Резервный нужен, если основной сорвёт поставку. Условия для товара важнее общих условий поставщика: пустое поле берётся из карточки поставщика.</p><p className="fat-muted">Нет основного — назначьте основного поставщика или обновите устаревшие условия. Без резервного — добавьте резервного на случай срыва. Есть резерв — проверьте закупку с актуальными условиями.</p></details>
+  {shown.length?<DataTable data={shown} columns={columns} label="Поставщики товаров" stickyColumn="name" cards="sales" rowId={i=>i.sku_id} frameClassName={list.frame}/>
+   :<EmptyState title={d.items.length?'Товаров по этому фильтру нет':'Товаров нет'} description="Назначьте основного и резервного поставщика для товара из реестра." action={d.items.length?<Button variant="secondary" onClick={()=>{setQ('');setView('all');}}>Показать все товары</Button>:<Link className="fat-link" href="/products">Открыть товары</Link>}/>}
   <Dialog open={!!ask} onOpenChange={o=>{if(!o)setAsk(null);}} title={ask?.binding?'Условия поставщика для товара':'Поставщик товара'}>{ask&&<Form {...ask} data={d} done={()=>{setAsk(null);for(const key of ['sourcing','supply-recommendations','product-supply'])void client.invalidateQueries({queryKey:[key]});}}/>}</Dialog>
  </>;}
+/** Columns of the sourcing table: product, state in words, suppliers with their terms and the edit links. */
+function sourcingColumns(d:Data,params:Parameters<typeof productHref>[1],setAsk:(a:Ask)=>void):ColumnDef<Item>[]{const by=Object.fromEntries(d.suppliers.map(x=>[x.id,x]));return [
+ {id:'name',header:'Товар',accessorFn:i=>i.name+' '+i.code,cell:({row:{original:i}})=><div className={list.product}><Link className="fat-link" href={productHref(i.sku_id,params,'supply')}>{i.name}</Link><small>{i.code}</small></div>},
+ {id:'state',header:'Состояние',accessorFn:i=>RANK[i.state],cell:({row:{original:i}})=><span className={list.state} data-tone={TONE[i.state]}><i aria-hidden="true"/>{i.state_name}</span>},
+ {id:'bindings',header:'Поставщики и условия',accessorFn:i=>i.bindings.map(b=>b.supplier).join(' '),enableSorting:false,cell:({row:{original:i}})=><div className={list.bindings}>{i.bindings.length>0?<ul className={styles.history}>{i.bindings.map(b=><li key={b.id} className={b.state!=='active'||b.supplier_blocked?own.off:undefined}><b>{b.role}{b.state!=='active'?' · приостановлен':''}{b.supplier_blocked?' · поставщик заблокирован':''}:</b> <Link className="fat-link" href={'/supply/suppliers/'+b.supplier_id}>{b.supplier}</Link>
+    {terms(b,by[b.supplier_id])&&<> · {terms(b,by[b.supplier_id])}</>}{b.price&&<> · по КП {Number(b.price).toLocaleString('ru-RU')} ₽/шт.</>}{b.conditions&&<> · {b.conditions}</>}{b.outdated&&<> · <span className={list.stale}>условия устарели</span></>}
+    {d.can.write&&<button type="button" className={"fat-link-button "+(own.link)} onClick={()=>setAsk({item:i,binding:b})}>{b.outdated?'обновить условия':'изменить'}</button>}</li>)}</ul>:!d.can.write&&<span className="fat-muted">—</span>}
+  {d.can.write&&<button type="button" className="fat-link-button" onClick={()=>setAsk({item:i})}>{i.state==='none'?'Назначить поставщика':'Добавить поставщика'}</button>}</div>},
+];}
 function Form({item,binding:b,data,done}:Ask&{data:Data;done:()=>void}){
  const taken=new Set(item.bindings.map(x=>x.supplier_id));const free=data.suppliers.filter(s=>b?s.id===b.supplier_id:!taken.has(s.id));
  const [v,setV]=useState(()=>({supplier:b?.supplier_id??free[0]?.id??'',role:b?.assignment??(item.state==='none'?'primary':'reserve'),active:b?b.state==='active':true,lead:b?.lead_days==null?'':String(b.lead_days),moq:b?.moq==null?'':String(b.moq),pack:b?.pack_units==null?'':String(b.pack_units),conditions:b?.conditions??'',source:b?.source_ref??'',on:b?.effective_on??data.today}));

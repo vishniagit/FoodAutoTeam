@@ -1,16 +1,18 @@
 'use client';
-import {useState} from 'react';
+import {useState,type ReactNode} from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {usePathname} from 'next/navigation';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {money,number,timestamp} from '../../lib/format';
-import {Badge,Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} from '../../ui';
+import {Button,EntityHeader,Tabs,ErrorState,EmptyState,Skeleton,KpiRow} from '../../ui';
 import {routes,allowed} from '../../lib/nav';
 import {useSession} from '../workspace/AppShell';
 import {download} from '../../lib/csv';
-import {HelpHeading} from '../../ui/ContextHelp';
+import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import ops from './SupplyOperations.module.css';
+import {SupplyChips} from './SupplyWorkspace';
 import {responseHelpContext} from '../../lib/contextHelp';
 import {DataTable} from '../../ui/DataTable';
 import type {ColumnDef} from '@tanstack/react-table';
@@ -32,7 +34,7 @@ const URGENCY:Record<Kind,number>=Object.fromEntries(ORDER.map((k,i)=>[k,i])) as
 /** Table columns; «Что с запасом» sorts by the most urgent kind, then by units. */
 function stuckColumns(valueKnown:boolean):ColumnDef<StuckItem>[]{return [
  {id:'name',header:'Товар',accessorFn:i=>i.name+' '+i.code,meta:{help:{id:'supply-stuck.638867d5'}},cell:({row:{original:i}})=><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id}>{i.name}</Link><small>{i.code}{i.markable?' · товар с обязательной маркировкой':''}</small></div></div>},
- {id:'kinds',header:'Что с запасом',accessorFn:i=>-URGENCY[i.kind]*1e9+i.units,enableGlobalFilter:false,meta:{help:{id:'supply-stuck.1037d3f4'}},cell:({row:{original:i}})=>ORDER.filter(k=>i.kinds[k]).map(k=><div key={k}><Badge tone={KIND_TONE[k]}>{KIND_NAME[k]}</Badge> {number(i.kinds[k]!)} шт.</div>)},
+ {id:'kinds',header:'Что с запасом',accessorFn:i=>-URGENCY[i.kind]*1e9+i.units,enableGlobalFilter:false,meta:{help:{id:'supply-stuck.1037d3f4'}},cell:({row:{original:i}})=>ORDER.filter(k=>i.kinds[k]).map(k=><div key={k}><span className={ops.state} data-tone={KIND_TONE[k]}><i aria-hidden="true"/>{KIND_NAME[k]}</span> <span className="fat-muted">{number(i.kinds[k]!)} шт.</span></div>)},
  {id:'warehouses',header:'Склады Ozon',accessorFn:i=>i.warehouses.map(w=>place(w.name)).join(' '),enableSorting:false,meta:{help:{id:'supply-stuck.abe71dea'}},cell:({row:{original:i}})=><small>{i.warehouses.slice(0,4).map(w=>place(w.name)+' — '+number(w.units)+' шт.'+(Object.keys(i.kinds).length>1?' ('+KIND_NAME[w.kind].toLowerCase()+')':'')).join(' · ')}{i.warehouses.length>4?` · ещё ${i.warehouses.length-4}`:''}</small>},
  {id:'available',header:'Доступно к продаже',accessorKey:'available',enableGlobalFilter:false,meta:{numeric:true,help:{id:'supply-stuck.ca042ac9'}},cell:({row:{original:i}})=>i.available?number(i.available)+' шт.':<span className="fat-negative">нет</span>},
  ...(valueKnown?[{id:'value',header:'По цене продажи',accessorFn:(i:StuckItem)=>i.value!==null?Number(i.value):-1,enableGlobalFilter:false,meta:{numeric:true,help:{id:'supply-stuck.7ba78d68'}},cell:({row:{original:i}}:{row:{original:StuckItem}})=>i.value!==null?money(i.value):<span className="fat-muted">продаж не было</span>} satisfies ColumnDef<StuckItem>]:[]),
@@ -41,7 +43,7 @@ function stuckColumns(valueKnown:boolean):ColumnDef<StuckItem>[]{return [
 export function StuckStock(){const user=useSession(),path=usePathname();const [kind,setKind]=useState<Kind|''>('');
  const query=useQuery({queryKey:['supply-stuck'],queryFn:()=>api<Stuck>('/v2/supply/stuck')});
  const tabs=routes.filter(i=>(i.href==='/supply'||i.href.startsWith('/supply/'))&&allowed(i,user.permissions)).map(i=>i.href==='/supply'?{...i,label:'Что заказать'}:i);
- const header=<EntityHeader title="Проблемный запас Ozon" description="Товар на складах Ozon, который нельзя продать как есть: истекает срок, ждёт вывоза, брак или не продаётся"/>;
+ const head=(menu?:ReactNode)=><EntityHeader title="Проблемный запас Ozon" description="Товар на складах Ozon, который нельзя продать как есть: истекает срок, ждёт вывоза, брак или не продаётся" menu={menu}/>,header=head();
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data;
@@ -49,12 +51,11 @@ export function StuckStock(){const user=useSession(),path=usePathname();const [k
  if(!d.loaded)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Остатки Ozon ещё не загружены" description="Как только загрузка остатков пройдёт, здесь появится запас, который нельзя продать." href="/settings/integrations" label="Подключения"/></>;
  if(!d.items.length)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Проблемного запаса нет" description={`По остаткам Ozon на ${timestamp(d.updated_at)} весь запас на складах доступен к продаже.`}/></>;
  const shown=d.items.filter(i=>!kind||i.kinds[kind]);
- return <>{header}<Tabs active={path} items={tabs}/>
+ return <>{head(<Button variant="ghost" onClick={event=>{download('ozon-problem-stock.csv',stuckRows(shown));event.currentTarget.closest('details')?.removeAttribute('open');}}>Скачать CSV</Button>)}<Tabs active={path} items={tabs}/>
   <KpiRow items={d.kinds.map(k=>({label:k.name,value:number(k.units)+' шт.',note:`${number(k.products)} ${k.products%10===1&&k.products%100!==11?'товар':k.products%10>=2&&k.products%10<=4&&(k.products%100<12||k.products%100>14)?'товара':'товаров'}${k.value!==null&&Number(k.value)>0?' · ≈ '+money(k.value):''}`}))} help={{id:'supply-stuck.block',context:responseHelpContext(d)}}/>
-  <section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'supply-stuck.d7b9db3a'}}>Что делать</HelpHeading><ul className="fat-list fat-compact">{d.kinds.map(k=><li key={k.kind}><span><Badge tone={KIND_TONE[k.kind]}>{k.name}</Badge></span><small>{k.advice}</small></li>)}</ul>
-   <p className="fat-muted">Сайт ничего не меняет в кабинете Ozon: вывоз, утилизацию и документы оформляют там.</p></section>
-  <section className="fat-panel fat-flush"><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'supply-stuck.5179979d'}}>Товары · {shown.length}</HelpHeading><div className="fat-row"><div className="fat-chips" role="group" aria-label="Что с запасом"><button className="fat-control" aria-pressed={!kind} onClick={()=>setKind('')}>Все</button>{d.kinds.map(k=><button key={k.kind} className="fat-control" aria-pressed={kind===k.kind} onClick={()=>setKind(k.kind)}>{k.name} · {k.products}</button>)}</div>
-    <Button variant="secondary" onClick={()=>download('ozon-problem-stock.csv',stuckRows(shown))}>Скачать CSV</Button></div></div>
+  <details className={ops.why} data-help-anchor><summary>Что делать с каждым видом запаса</summary><ContextHelp help={{id:'supply-stuck.d7b9db3a'}}/><ul className={ops.advice}>{d.kinds.map(k=><li key={k.kind}><span className={ops.state} data-tone={KIND_TONE[k.kind]}><i aria-hidden="true"/><b>{k.name}</b></span> — {k.advice}</li>)}</ul>
+   <p className="fat-muted">Сайт ничего не меняет в кабинете Ozon: вывоз, утилизацию и документы оформляют там.</p></details>
+  <section className="fat-panel fat-flush"><div className="fat-panel-head"><HelpHeading as="h2" help={{id:'supply-stuck.5179979d'}}>Товары · {shown.length}</HelpHeading><div className="fat-row"><SupplyChips label="Что с запасом" value={kind} onChange={setKind} options={[['','Все'],...d.kinds.map(k=>[k.kind,k.name+' · '+k.products] as const)]}/></div></div>
    <DataTable data={shown} columns={stuckColumns(d.value_known)} label="Проблемный запас по товарам" stickyColumn="name" cards="sales" search="Товар, артикул или склад"/></section>
   <p className="fat-muted fat-footnote">По остаткам Ozon на {timestamp(d.updated_at)}. Состояние запаса — как его называет Ozon. {d.value_known?`Сумма — штуки по средней цене продажи товара на Ozon за ${d.price_days} дней с учётом возвратов, это не себестоимость. `:''}{d.unlinked_units>0?`Ещё ${number(d.unlinked_units)} шт. — по предложениям Ozon, не связанным с товарами. `:''}Правило S16 в разделе «Автоматизация» может ставить логисту задачу по каждому товару и закрывать её, когда запас уйдёт.</p>
  </>;}

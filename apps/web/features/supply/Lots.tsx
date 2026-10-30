@@ -32,7 +32,7 @@ export function reference(today:string,seed:string){return 'СП-'+today.slice(2
 export function Lots(props:{lot?:string;disposal?:string;sku?:string}={}){const scope=useSupplyScope();return <LotsWorkspace key={scope+'|'+(props.sku??'all')+':'+(props.lot??'')+':'+(props.disposal??'')} {...props}/>;}
 function LotsWorkspace({lot,disposal,sku}:{lot?:string;disposal?:string;sku?:string}={}){const scope=useSupplyScope(),params=useSearchParams(),client=useQueryClient();const [proof,setProof]=useState<Lot|null>(null);const focus=!!(lot||disposal);const [view,setView]=useState(focus||sku?'all':'attention');const [ask,setAsk]=useState<Ask|null>(null);const [q,setQ]=useState('');
  const query=useQuery({queryKey:['lots',scope],queryFn:()=>api<Data>('/v2/supply/lots')});
- const header=<EntityHeader title="Партии и сроки годности" description="Что осталось от каждой принятой партии, сколько срока годности осталось, карантин и списания" action={<Link className="fat-button fat-button-secondary" href={sku?'/supply/orders?sku='+encodeURIComponent(sku):'/supply/orders'}>Заказы поставщикам</Link>}/>;
+ const header=<EntityHeader title="Партии и сроки годности" description="Что осталось от каждой принятой партии, сколько срока годности осталось, карантин и списания" menu={<Link className="fat-link" href={sku?'/supply/orders?sku='+encodeURIComponent(sku):'/supply/orders'}>Заказы поставщикам</Link>}/>;
  if(query.isPending)return <>{header}{sku&&<ProductScope sku={sku}/>}<Skeleton/></>;
  if(!query.data)return <>{header}{sku&&<ProductScope sku={sku}/>}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const all=query.data,items=all.items.filter(item=>(!sku||item.sku_id===sku)&&(!focus||item.id===lot||item.disposals.some(x=>x.id===disposal)));
