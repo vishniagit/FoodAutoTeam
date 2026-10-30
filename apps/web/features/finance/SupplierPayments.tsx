@@ -8,6 +8,8 @@ import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Select,DateInput} from '../../ui';
+import {ActionMenu} from '../../ui/FormControls';
+import {Ellipsis} from 'lucide-react';
 import list from '../products/Pipeline.module.css';
 import styles from '../supply/Suppliers.module.css';
 import own from './SupplierPayments.module.css';
@@ -50,9 +52,9 @@ export function SupplierPayments({order}:{order?:string}={}){const client=useQue
   <div data-ui="metrics" className={own.tiles}><article data-help-anchor data-bad={Number(s.overdue)>0}><span>Просрочено<ContextHelp help={{id:'supplier-payment.overdue',context:{value:s.overdue,unit:'money'}}}/></span><strong data-ui="metric-value">{rub(s.overdue)}</strong></article><article data-help-anchor><span>На этой неделе<ContextHelp help={{id:'supplier-payment.week',context:{value:s.week,unit:'money'}}}/></span><strong data-ui="metric-value">{rub(s.week)}</strong></article>
    <article data-help-anchor data-warn={s.no_plan>0}><span>Без графика<ContextHelp help={{id:'supplier-payment.no-plan',context:{value:s.no_plan,unit:'number'}}}/></span><strong data-ui="metric-value">{s.no_plan}</strong></article><article data-help-anchor><span>Ждут подтверждения<ContextHelp help={{id:'supplier-payment.unconfirmed',context:{value:s.unconfirmed,unit:'number'}}}/></span><strong data-ui="metric-value">{s.unconfirmed}</strong></article></div>
   <ListToolbar label="Поиск платежа" placeholder="Товар, поставщик или документ" search={search} onSearch={setSearch} view={view} onView={setView} views={groups.map(([key,title,match])=>[key,title,d.items.filter(match).length])} shown={shown.length} total={d.items.length} initialView="open" reset={()=>{setSearch('');setView('open')}}/>
-  <p className="fat-muted">После согласования заказа закупщик или финансист задаёт график оплат, финансист его подтверждает и отмечает оплаты по платёжкам. Отсюда ничего не платится и в банк не уходит.</p>
   {shown.length?<ul className={list.list}>{shown.map(i=><Row key={i.order_id} i={i} d={d} act={kind=>setAsk({item:i,kind})}/>)}</ul>
    :<EmptyState title={d.items.length?'Платежей по этому фильтру нет':'Согласованных заказов нет'} action={d.items.length?<Button variant="secondary" onClick={()=>{setSearch('');setView('all')}}>Показать все заказы</Button>:<Link className="fat-button fat-button-secondary" href="/supply/orders">Открыть заказы поставщикам</Link>} description="Графики оплат появляются у заказов после согласования руководителем."/>}
+  <details className="fat-muted fat-footnote"><summary>Как работают графики оплат</summary><p>После согласования заказа закупщик или финансист задаёт график оплат, финансист его подтверждает и отмечает оплаты по платёжкам. Отсюда ничего не платится и в банк не уходит.</p></details>
   {d.pagination&&<div className="fat-block-actions"><Button variant="secondary" disabled={!offset} onClick={()=>setOffset(n=>Math.max(0,n-25))}>Предыдущие заказы</Button><span>Страница {offset/25+1}</span><Button variant="secondary" disabled={!d.pagination.has_more} onClick={()=>setOffset(n=>n+25)}>Следующие заказы</Button></div>}
   <Dialog open={!!ask} onOpenChange={o=>{if(!o)setAsk(null);}} title={ask?{terms:'График оплат',refresh:'Обновить график по заказу',confirm:'Подтвердить график',payment:'Отметить оплату',cancel:'Отменить график'}[ask.kind]:''}>
    {ask&&<Form {...ask} today={d.today} done={()=>{setAsk(null);void client.invalidateQueries({queryKey:['supplier-payments']});}}/>}</Dialog>
@@ -64,6 +66,7 @@ function Row({i,d,act}:{i:Item;d:Data;act:(k:Kind)=>void}){const p=i.plan,stale=
  else{if((i.state==='none'||i.state==='draft'||i.state==='cancelled')&&d.can.terms)actions.push('terms');
   if(i.state==='draft'&&d.can.pay)actions.push('confirm');if(i.state==='ready'&&d.can.pay)actions.push('payment');
   if((i.state==='draft'||i.state==='ready')&&d.can.pay)actions.push('cancel');}
+ const names={terms:i.plan?'Изменить график':'Задать график',refresh:'Обновить по заказу',confirm:'Подтвердить',payment:'Отметить оплату',cancel:'Отменить график'},main=(['payment','confirm','refresh','terms'] as Kind[]).find(k=>actions.includes(k)),rest=actions.filter(k=>k!==main);
  return <li className={list.item}><div className={list.body}>
   <div className={list.head}><strong>{i.supplier}</strong><Badge tone={i.late?'error':stale?'warning':TONE[i.state]??'neutral'}>{i.late?'Просрочена оплата':stale?'Заказ изменился':d.statuses[i.state]}</Badge></div>
   <small className={list.meta}><Link className="fat-link" href={'/supply/orders/'+i.order_id}>{i.sku_name}</Link><span>{i.quantity} шт. · {i.order_status}</span><span>Сумма {rub(i.total)}</span><span>Поставка {day(i.expected_on)}</span>{p&&<span>Основание: {p.source_ref}</span>}</small>
@@ -74,7 +77,7 @@ function Row({i,d,act}:{i:Item;d:Data;act:(k:Kind)=>void}){const p=i.plan,stale=
   {i.state==='ready'&&i.next_due&&<p className={list.next}>Дальше: оплатить {rub(i.remaining)}, ближайший срок {day(i.next_due)}</p>}
   {i.state==='none'&&<p className={list.next}>Дальше: задать график оплат{i.task_id&&<> · <Link className="fat-link" href={'/tasks/'+i.task_id}>задача финансисту</Link></>}</p>}
   {i.state==='draft'&&!stale&&<p className={list.next}>Дальше: финансист подтверждает график</p>}
- </div><div className={list.actions}>{actions.map(k=><Button key={k} variant={k==='payment'||k==='confirm'?'primary':'secondary'} onClick={()=>act(k)}>{{terms:i.plan?'Изменить график':'Задать график',refresh:'Обновить по заказу',confirm:'Подтвердить',payment:'Отметить оплату',cancel:'Отменить график'}[k]}</Button>)}</div></li>;}
+ </div><div className={list.actions}>{main&&<Button variant={main==='payment'||main==='confirm'?'primary':'secondary'} size="small" onClick={()=>act(main)}>{names[main]}</Button>}{rest.length>0&&<ActionMenu variant="ghost" label={<Ellipsis size={16} aria-hidden="true"/>} ariaLabel={'Ещё действия с графиком: '+i.supplier} items={rest.map(k=>({key:k,label:names[k],onSelect:()=>act(k)}))}/>}</div></li>;}
 function Form({item:i,kind,today,done}:Ask&{today:string;done:()=>void}){
  const ready=templates(i.total,today,i.expected_on);const p=i.plan;
  const [stages,setStages]=useState<Draft[]>(()=>p&&p.status!=='cancelled'?p.stages.map(s=>({id:s.stage_id,label:s.label,due_on:s.due_on,amount:s.amount})):ready[1].stages);

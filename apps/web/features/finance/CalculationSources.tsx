@@ -35,9 +35,8 @@ export function CalculationSources({products,write}:{products:CalculationProduct
   {inline}
   {requested.error&&<ErrorState error={requested.error}/>}
   {imports.error&&<ErrorState error={imports.error} retry={()=>void imports.refetch()}/>}
-  <div className={s.grid+' '+s.documents}>{imports.data?.items.map(item=><button className={s.metric} key={item.id} onClick={()=>{setBatch(item.id)}} aria-pressed={batch===item.id}><span>{item.name}</span><strong>{item.metadata.rows}</strong><span>строк · {new Date(item.created_at).toLocaleDateString('ru-RU')}</span></button>)}</div>
   <section className={s.panel}><div className={s.toolbar}>
-   <Select label="Документ" value={batch} onChange={e=>{setBatch(e.target.value)}}><option value="">Все документы</option>{imports.data?.items.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</Select>
+   <Select label="Документ" value={batch} onChange={e=>{setBatch(e.target.value)}}><option value="">Все документы · {imports.data?.items.length??0}</option>{imports.data?.items.map(item=><option key={item.id} value={item.id}>{item.name} · {item.metadata.rows} строк · {new Date(item.created_at).toLocaleDateString('ru-RU')}</option>)}</Select>
    <Select label="Блок" value={kind} onChange={e=>{setKind(e.target.value)}}>{Object.entries(kinds).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select>
    <Select help={{id:'calculation.source-row'}} label="Состояние" value={status} onChange={e=>{setStatus(e.target.value)}}><option value="">Все</option>{Object.entries(states).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select>
    <label>Найти строку<input value={search} onChange={e=>{setSearch(e.target.value)}} placeholder="Код или название"/></label>

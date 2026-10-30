@@ -10,7 +10,7 @@ import type {WbOverview} from './wbFinance';
 import {wbMoney} from './wbFinance';
 import styles from './WbFinance.module.css';
 type Preview={job_id?:string;preview_hash:string;file_sha256:string;rows:number;payout:string;currency:string;report_id:string};
-export function WbFinanceImport({data}:{data:WbOverview}){const user=useSession(),[open,setOpen]=useState(false);if(!user.permissions.includes('finance.write'))return null;return <><Button variant="secondary" disabled={!data.accounts.length} onClick={()=>setOpen(true)}>Загрузить полный отчёт из файла</Button><GuardedDialog open={open} onOpenChange={setOpen} title="Импорт полного отчёта WB">{open&&<ImportForm data={data}/>}</GuardedDialog></>}
+export function WbFinanceImport({data}:{data:WbOverview}){const user=useSession(),[open,setOpen]=useState(false);if(!user.permissions.includes('finance.write'))return null;return <><Button variant="ghost" disabled={!data.accounts.length} onClick={()=>setOpen(true)}>Загрузить полный отчёт из файла</Button><GuardedDialog open={open} onOpenChange={setOpen} title="Импорт полного отчёта WB">{open&&<ImportForm data={data}/>}</GuardedDialog></>}
 function ImportForm({data}:{data:WbOverview}){
  const fileVersion=useRef(0);
  const client=useQueryClient(),[manifest,setManifest]=useState({account_id:data.accounts[0]?.id??'',report_id:'',since:data.since,until:data.until,currency:data.currency,report_type:1,expected_rows:0,expected_payout:'',source_ref:'',full_report_confirmed:false}),[file,setFile]=useState<{filename:string;content:string}|null>(null),[fileError,setFileError]=useState<Error|null>(null),[preview,setPreview]=useState<Preview|null>(null);

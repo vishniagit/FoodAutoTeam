@@ -1,15 +1,16 @@
 'use client';
-import {useMemo,useState} from 'react';
+import {useCallback,useMemo,useState} from 'react';
 import type {ColumnDef} from '@tanstack/react-table';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Button,EmptyState,ErrorState,Select,Skeleton} from '../../ui';
+import {ActionMenu} from '../../ui/FormControls';
+import {Ellipsis,SlidersHorizontal} from 'lucide-react';
 import {useNotice} from '../../ui/Toast';
 import {GuardedDialog} from '../../ui/FormGuard';
 import {SearchInput} from '../../ui/SearchInput';
 import {ListCount} from '../../ui/ListToolbar';
-import {MobileRecordCard,MobileRecordList} from '../../ui/MobileList';
 import {DataTable} from '../../ui/DataTable';
 import {usePeriod} from '../../ui/PeriodPicker';
 import {useSession} from '../workspace/AppShell';
@@ -24,12 +25,14 @@ import s from './CashWorkspace.module.css';
 import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
 import {responseHelpContext} from '../../lib/contextHelp';
 export type CashMode='journal'|'matrix'|'cashflow'|'imports'|'review'|'payouts';
+export type CashCreate='expense'|'recurring'|'paste';
 
-export function CashWorkspace({mode,createOpen=false,onCreateClose}:{mode:CashMode;createOpen?:boolean;onCreateClose?:()=>void}){
+/** `tools={false}` when the page header already offers the create, recurring and paste actions through `createOpen`. */
+export function CashWorkspace({mode,createOpen=false,onCreateClose,tools=true}:{mode:CashMode;createOpen?:boolean|CashCreate;onCreateClose?:()=>void;tools?:boolean}){
  const user=useSession(),client=useQueryClient(),period=usePeriod(),write=user.permissions.includes('finance.write');
  const scope=JSON.stringify([user.id,user.tenant_id,user.demo,user.permissions]);
  const dictionary=useQuery({queryKey:['cash',scope,'dictionary'],queryFn:()=>api<CashDictionary>(cashRoot+'/dictionary')});
- const [dialog,setDialog]=useState<'expense'|'recurring'|'paste'|CashOperation|null>(null),[notice,inline]=useNotice();
+ const [dialog,setDialog]=useState<CashCreate|CashOperation|null>(null),[notice,inline]=useNotice(),active=dialog??(createOpen===true?'expense':createOpen||null);
  const refresh=()=>{void client.invalidateQueries({queryKey:['cash']});void client.invalidateQueries({queryKey:['finance-overview']})};
  const close=()=>{setDialog(null);onCreateClose?.();refresh()};
  const done=()=>{notice('Данные сохранены.');close();refresh()};
@@ -37,7 +40,7 @@ export function CashWorkspace({mode,createOpen=false,onCreateClose}:{mode:CashMo
  if(dictionary.error||!dictionary.data)return <ErrorState error={dictionary.error} retry={()=>void dictionary.refetch()}/>;
  const d=dictionary.data;
  return <div className={s.workspace} data-sensitive="bank-ledger">
-  {write&&<div className={s.actions}><Button onClick={()=>setDialog('expense')}>Добавить операцию</Button><Button variant="secondary" onClick={()=>setDialog('recurring')}>Повторяющийся платёж</Button><Button variant="secondary" onClick={()=>setDialog('paste')}>Вставить из Excel</Button></div>}
+  {write&&tools&&<div className={s.actions}><Button onClick={()=>setDialog('expense')}>Добавить операцию</Button><Button variant="secondary" onClick={()=>setDialog('recurring')}>Повторяющийся платёж</Button><Button variant="secondary" onClick={()=>setDialog('paste')}>Вставить из Excel</Button></div>}
   {!d.payroll_access&&<p className={s.muted}>Зарплатные операции доступны по отдельному личному допуску.</p>}
   {inline}
   {mode==='review'&&<HelpHeading as="h2" help={{id:'cash.review'}}>Операции на проверке</HelpHeading>}
@@ -45,33 +48,47 @@ export function CashWorkspace({mode,createOpen=false,onCreateClose}:{mode:CashMo
   {(mode==='matrix'||mode==='cashflow')&&<Analytics mode={mode} period={period} scope={scope} canConfirm={write&&d.payroll_access}/>}
   {mode==='imports'&&<CashImports scope={scope} write={write} dictionary={d} onApplied={refresh}/>}
   {mode==='payouts'&&<CashPayouts scope={scope} write={write} onDone={refresh}/>}
-  <GuardedDialog open={write&&(!!dialog||createOpen)} onOpenChange={open=>{if(!open)close()}} title={dialog==='recurring'?'Повторяющийся платёж':dialog==='paste'?'Вставка операций из Excel':dialog&&typeof dialog==='object'?'Редактирование операции':'Быстрый расход'}>
-   {dialog==='recurring'?<CashRecurringForm dictionary={d} onDone={done}/>:dialog==='paste'?<CashPasteForm dictionary={d} onDone={done}/>:write&&(!!dialog||createOpen)?<CashOperationForm key={typeof dialog==='object'&&dialog?dialog.id:'new'} dictionary={d} operation={typeof dialog==='object'&&dialog?dialog:undefined} onDone={done}/>:null}
+  <GuardedDialog open={write&&!!active} onOpenChange={open=>{if(!open)close()}} title={active==='recurring'?'Повторяющийся платёж':active==='paste'?'Вставка операций из Excel':active&&typeof active==='object'?'Редактирование операции':'Быстрый расход'}>
+   {active==='recurring'?<CashRecurringForm dictionary={d} onDone={done}/>:active==='paste'?<CashPasteForm dictionary={d} onDone={done}/>:write&&active?<CashOperationForm key={typeof active==='object'?active.id:'new'} dictionary={d} operation={typeof active==='object'?active:undefined} onDone={done}/>:null}
   </GuardedDialog>
  </div>;
 }
 
+/** Journal columns; the operation name opens its details row, edits sit in the row menu. */
+function journalColumns({dictionary,review,write,opened,toggle,edit,remove}:{dictionary:CashDictionary;review:boolean;write:boolean;opened:Set<string>;toggle:(id:string)=>void;edit:(row:CashOperation)=>void;remove:(row:CashOperation)=>void}):ColumnDef<CashOperation>[]{return [
+ {id:'paid_on',header:'Дата',accessorKey:'paid_on',cell:({row:{original:r}})=>r.paid_on},
+ {id:'operation',header:'Операция',accessorFn:r=>r.counterparty||r.category,cell:({row:{original:r}})=><><button type="button" className="fat-link" aria-expanded={opened.has(r.id)} onClick={()=>toggle(r.id)}>{r.counterparty||r.category||'Без статьи'}</button><small>{dictionary.accounts.find(a=>a.code===r.account)?.name??r.account}{r.planned?' · План':''}{r.review?' · Требует проверки':''}</small></>},
+ {id:'category',header:'Статья',accessorKey:'category',cell:({row:{original:r}})=>r.category||<span className={s.muted}>Без статьи</span>},
+ {id:'period',header:'Начисление',accessorKey:'period',meta:{help:{id:'cash.accrual'}},cell:({row:{original:r}})=>r.period.slice(0,7)},
+ {id:'amount',header:'Сумма',accessorFn:r=>(r.direction==='in'?1:-1)*Number(r.amount),meta:{numeric:true,help:{id:'cash.payment'}},cell:({row:{original:r}})=>(r.direction==='in'?'+':'−')+cashMoney(r.amount)},
+ ...(write?[{id:'actions',header:()=><span className="fat-sr">Действия</span>,enableSorting:false,cell:({row:{original:r}})=><ActionMenu variant="ghost" label={<Ellipsis size={16} aria-hidden="true"/>} ariaLabel={'Действия с операцией: '+(r.counterparty||r.category||'без статьи')} items={[{key:'edit',label:review?'Разнести операцию':'Изменить',onSelect:()=>edit(r)},{key:'remove',label:'Удалить',onSelect:()=>remove(r)}]}/>} satisfies ColumnDef<CashOperation>]:[]),
+];}
 function Journal({review,dictionary,period,scope,write,edit,refresh}:{review:boolean;dictionary:CashDictionary;period:string;scope:string;write:boolean;edit:(row:CashOperation)=>void;refresh:()=>void}){
- const [search,setSearch]=useState(''),[account,setAccount]=useState(''),[category,setCategory]=useState(''),[kind,setKind]=useState(''),[page,setPage]=useState({key:'',offset:0}),[remove,setRemove]=useState<CashOperation|null>(null);
+ const [search,setSearch]=useState(''),[account,setAccount]=useState(''),[category,setCategory]=useState(''),[kind,setKind]=useState(''),[page,setPage]=useState({key:'',offset:0}),[remove,setRemove]=useState<CashOperation|null>(null),[opened,setOpened]=useState<Set<string>>(()=>new Set());
  const key=[search,account,category,kind,period].join('|'),offset=page.key===key?page.offset:0;
  const query=useQuery({queryKey:['cash',scope,'journal',review,key,offset],queryFn:({signal})=>api<CashJournal>(cashRoot+'?'+new URLSearchParams({q:search,account,category,kind,review:String(review),offset:String(offset)})+period,'GET',undefined,{signal})});
  const deletion=useMutation({mutationFn:(row:CashOperation)=>api(cashRoot+'/operations/'+row.id+'?version='+row.version,'DELETE'),onSuccess:()=>{setRemove(null);refresh()}});
  const reset=()=>{setSearch('');setAccount('');setCategory('');setKind('');setPage({key:'',offset:0})};
+ const toggle=useCallback((id:string)=>setOpened(old=>{const next=new Set(old);if(!next.delete(id))next.add(id);return next}),[]),[more,setMore]=useState(false);
+ const columns=useMemo(()=>journalColumns({dictionary,review,write,opened,toggle,edit,remove:setRemove}),[dictionary,review,write,opened,toggle,edit]);
+ const filters=account||category||kind;
+ const details=(row:CashOperation,span:number)=>opened.has(row.id)?<tr><td colSpan={span}><div className={s.details}>
+  <p>Назначение: {cashKinds[row.kind]??row.kind}</p>{row.note&&<p>{row.note}</p>}{row.vat&&<p>НДС: {cashMoney(row.vat)}</p>}
+  {!!Object.keys(row.source).length&&<p className={s.muted}>Источник: {String(row.source.sheet??'Импорт')} · строка {String(row.source.line??row.source.source_line??'—')}</p>}
+  <CashAttachments identity={row.id} scope={scope}/>
+  <CashHistory identity={row.id} scope={scope}/>
+  {write&&row.planned&&!row.links.settled_by&&<CashSettle operation={row} scope={scope} onDone={refresh}/>}
+  {row.links.settled_by&&<p>План закрыт фактической оплатой.</p>}{row.links.closes_plan&&<p>Оплата закрывает плановый платёж.</p>}
+ </div></td></tr>:null;
+ const selects=<><Select label="Счёт операций" value={account} onChange={event=>setAccount(event.target.value)}><option value="">Все счета</option>{dictionary.accounts.map(a=><option key={a.code} value={a.code}>{a.name}</option>)}</Select><Select label="Статья операций" value={category} onChange={event=>setCategory(event.target.value)}><option value="">Все статьи</option>{dictionary.categories.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</Select><Select label="Назначение операций" value={kind} onChange={event=>setKind(event.target.value)}><option value="">Все назначения</option>{Object.entries(cashKinds).filter(([key])=>key!=='salary'||dictionary.payroll_access).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select></>;
  return <section className={s.workspace} aria-label={review?'Операции на проверке':'Журнал движения денег'}>
-  <div className={s.toolbar}><SearchInput label="Поиск операции" placeholder="Контрагент или назначение" value={search} onValueChange={setSearch}/><Select label="Счёт операций" value={account} onChange={event=>setAccount(event.target.value)}><option value="">Все счета</option>{dictionary.accounts.map(a=><option key={a.code} value={a.code}>{a.name}</option>)}</Select><Select label="Статья операций" value={category} onChange={event=>setCategory(event.target.value)}><option value="">Все статьи</option>{dictionary.categories.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</Select><Select label="Назначение операций" value={kind} onChange={event=>setKind(event.target.value)}><option value="">Все назначения</option>{Object.entries(cashKinds).filter(([key])=>key!=='salary'||dictionary.payroll_access).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select></div>
-  {(search||account||category||kind)&&<Button variant="secondary" onClick={reset}>Сбросить фильтры операций</Button>}
+  <div className={s.toolbar}><SearchInput label="Поиск операции" placeholder="Контрагент или назначение" value={search} onValueChange={setSearch}/><Button variant="secondary" className={s.filterToggle} aria-expanded={more||!!filters} onClick={()=>setMore(!more)}><SlidersHorizontal size={16} aria-hidden="true"/>Фильтры{filters?' · '+[account,category,kind].filter(Boolean).length:''}</Button><div className={s.filters} data-open={more||!!filters}>{selects}</div></div>
+  {(search||filters)&&<Button variant="ghost" size="small" onClick={reset}>Сбросить фильтры операций</Button>}
   {query.isPending?<Skeleton/>:query.error?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:query.data&&<>
-   {offset>0?<p className={s.muted} role="status">Операции {offset+1}–{offset+query.data.items.length} из {query.data.count}</p>:<ListCount shown={query.data.items.length} total={query.data.count}/>}
    {!!query.data.protected_review_count&&<p className={s.warning}>Владелец должен проверить ещё {query.data.protected_review_count} строк импорта. Они скрыты до разнесения, поскольку могут содержать зарплатные данные.</p>}
-   {query.data.items.length?<MobileRecordList>{query.data.items.map(row=><MobileRecordCard key={row.id} title={row.counterparty||row.category||'Без статьи'} identity={<>{row.paid_on} · {dictionary.accounts.find(a=>a.code===row.account)?.name??row.account}{row.planned?' · План':''}{row.review?' · Требует проверки':''}</>} metrics={[{label:row.direction==='in'?'Поступление':'Платёж',help:{id:'cash.payment',context:{value:row.amount,unit:'money',source:'Журнал операций по дате '+row.paid_on}},value:(row.direction==='in'?'+':'−')+cashMoney(row.amount)},{label:'Статья',value:row.category||'Без статьи'},{label:'Начисление',value:row.period.slice(0,7),help:{id:'cash.accrual'}}]}>
-    <p>Назначение: {cashKinds[row.kind]??row.kind}</p>{row.note&&<p>{row.note}</p>}{row.vat&&<p>НДС: {cashMoney(row.vat)}</p>}
-    {!!Object.keys(row.source).length&&<p className={s.muted}>Источник: {String(row.source.sheet??'Импорт')} · строка {String(row.source.line??row.source.source_line??'—')}</p>}
-    <CashAttachments identity={row.id} scope={scope}/>
-    <CashHistory identity={row.id} scope={scope}/>
-    {write&&row.planned&&!row.links.settled_by&&<CashSettle operation={row} scope={scope} onDone={refresh}/>}
-    {row.links.settled_by&&<p>План закрыт фактической оплатой.</p>}{row.links.closes_plan&&<p>Оплата закрывает плановый платёж.</p>}
-    {write&&<div className={s.actions}><Button variant="secondary" onClick={()=>edit(row)}>{review?'Разнести операцию':'Изменить'}</Button><Button variant="ghost" onClick={()=>setRemove(row)}>Удалить</Button></div>}
-   </MobileRecordCard>)}</MobileRecordList>:<EmptyState title={review?'Операций на проверке нет':'Операций за период нет'} description="Измените период или фильтры. Новую выписку можно проверить на вкладке «Выписка»."/>}
+   {offset>0?<p className={s.muted} role="status">Операции {offset+1}–{offset+query.data.items.length} из {query.data.count}</p>:<ListCount shown={query.data.items.length} total={query.data.count}/>}
+   {query.data.items.length?<DataTable data={query.data.items} columns={columns} label={review?'Операции на проверке':'Операции журнала'} mobileCards sortable={false} rowId={r=>r.id} rowAfter={details} rowProps={r=>({'data-open':opened.has(r.id)||undefined,onClick:event=>{if(!(event.target as HTMLElement).closest('a,button,summary,input,select,textarea,details,[role=menu]'))toggle(r.id)}})}/>
+    :<EmptyState title={review?'Операций на проверке нет':'Операций за период нет'} description="Измените период или фильтры. Новую выписку можно проверить на вкладке «Выписка»."/>}
    {(offset>0||query.data.has_more)&&<div className={s.actions}><Button variant="secondary" disabled={!offset} onClick={()=>setPage({key,offset:Math.max(0,offset-15)})}>Предыдущие операции</Button>{query.data.has_more&&<Button variant="secondary" onClick={()=>setPage({key,offset:offset+15})}>Следующие 15 операций</Button>}</div>}
   </>}
   <GuardedDialog open={!!remove} onOpenChange={open=>{if(!open&&!deletion.isPending)setRemove(null)}} title="Удалить операцию?">{remove&&<div data-sensitive="bank-operation"><p>Операция на {cashMoney(remove.amount)} будет исключена из журнала и итогов. История сохранится.</p>{deletion.error&&<ErrorState error={deletion.error}/>}<Button disabled={deletion.isPending} onClick={()=>deletion.mutate(remove)}>Удалить операцию</Button></div>}</GuardedDialog>

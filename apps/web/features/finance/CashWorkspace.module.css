@@ -2,3 +2,6 @@
 @media(max-width:700px){.grid{grid-template-columns:1fr}.toolbar>label{flex:1 1 100%}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.desktopMatrix{display:none}.mobileMatrix{display:grid;gap:10px}.form :is(input,textarea){font-size:16px}.actions>*{max-width:100%}.panel{padding:12px}}
 
 .desktopMatrix{min-width:0;max-width:100%}
+.filters{display:contents}.filters>*{flex:1 1 150px;min-width:0}.toolbar .filterToggle.filterToggle.filterToggle{display:none}
+.details{display:grid;gap:6px;font-size:13px;line-height:1.6;min-width:0;overflow-wrap:anywhere}.details p{margin:0}
+@media(max-width:700px){.toolbar .filterToggle.filterToggle.filterToggle{display:inline-flex}.filters{display:none}.filters[data-open=true]{display:grid;gap:8px;flex:1 1 100%}}

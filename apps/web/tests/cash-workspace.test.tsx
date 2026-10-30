@@ -65,11 +65,11 @@ it('keeps unconfirmed cash balances unknown and explains missing coverage',async
 });
 it('hides creation tools from a reader',async()=>{
  session.permissions=['finance.read'];mount();await screen.findByText('Синтетический контрагент');expect(screen.queryByRole('button',{name:'Добавить операцию'})).toBeNull();
- const details=screen.getByText('Подробнее').closest('details')!;details.open=true;expect(within(details).queryByRole('button',{name:'Изменить'})).toBeNull();
+ expect(screen.queryByLabelText(/Действия с операцией/)).toBeNull();fireEvent.click(screen.getByRole('button',{name:'Синтетический контрагент'}));expect(screen.getByText('Синтетическая операция')).toBeTruthy();expect(screen.queryByRole('menuitem',{name:'Изменить'})).toBeNull();
 });
 it('retains the original version after an editing conflict',async()=>{
  vi.mocked(api).mockImplementation(async(path,method)=>{if(method==='PATCH')throw Object.assign(Error('Данные изменились'),{status:409});return base(path)});
- mount();await screen.findByText('Синтетический контрагент');fireEvent.click(screen.getByText('Подробнее'));fireEvent.click(screen.getByRole('button',{name:'Изменить'}));
+ mount();await screen.findByText('Синтетический контрагент');fireEvent.click(screen.getByLabelText('Действия с операцией: Синтетический контрагент'));fireEvent.click(screen.getByRole('menuitem',{name:'Изменить'}));
  fireEvent.change(screen.getByLabelText('Сумма, ₽'),{target:{value:'200,01'}});fireEvent.click(screen.getByRole('button',{name:'Сохранить операцию'}));await screen.findByText('Данные изменились');
  expect(screen.getByLabelText('Сумма, ₽')).toHaveProperty('value','200,01');expect(screen.getByRole('button',{name:'Сохранить операцию'})).toHaveProperty('disabled',true);
  const body=vi.mocked(api).mock.calls.find(([,method])=>method==='PATCH')?.[2];expect(body).toMatchObject({version:3,amount:'200.01'});

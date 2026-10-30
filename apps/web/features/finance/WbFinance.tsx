@@ -1,5 +1,5 @@
 'use client';
-import {useMemo,useState} from 'react';
+import {useMemo,useState,type ReactNode} from 'react';
 import {NextAttempt} from '../../ui/NextAttempt';
 import Link from 'next/link';
 import {useRouter,useSearchParams} from 'next/navigation';
@@ -22,13 +22,15 @@ import {responseHelpContext} from '../../lib/contextHelp';
 const TITLES={overview:'Финансы WB',reports:'Отчёты WB',products:'Товары WB',operations:'Операции WB'};
 function DateRange({data,onApply}:{data:WbOverview;onApply:(since:string,until:string)=>void}){
  const [since,setSince]=useState(data.since),[until,setUntil]=useState(data.until);
- return <form className={styles.toolbar} aria-label="Период финансов WB" onSubmit={event=>{event.preventDefault();onApply(since,until)}}>
-  <DateInput label="Начало периода" value={since} max={until} required onChange={event=>setSince(event.target.value)}/><DateInput label="Конец периода" value={until} min={since} required onChange={event=>setUntil(event.target.value)}/><Button type="submit">Показать</Button>
+ return <form className={styles.period} aria-label="Период финансов WB" onSubmit={event=>{event.preventDefault();onApply(since,until)}}>
+  <DateInput label="Начало периода" value={since} max={until} required onChange={event=>setSince(event.target.value)}/><DateInput label="Конец периода" value={until} min={since} required onChange={event=>setUntil(event.target.value)}/><Button type="submit" variant="secondary">Показать</Button>
  </form>;
 }
 function SourceState({data}:{data:WbOverview}){
  const source=data.source,waiting=['retry','queued','running'].includes(source.status),label=data.ready?'Данные периода полные':!data.connected?'Кабинет WB не подключён':waiting?'Отчёт загружается':!source.enabled?'Загрузка выключена':'Нет полного отчёта за период';
- return <section className={styles.source} aria-label="Полнота финансов WB"><div><div className={styles.sourceTitle}><ShieldCheck className={styles.sourceIcon} size={21} aria-hidden="true"/><strong>{label}</strong><Badge tone={data.ready?'success':'warning'}>{data.ready?'Проверено':'Суммы скрыты'}</Badge></div><p>{data.ready?source.origin==='cabinet'?'Показан полный отчёт из файла, сверенный с контрольным количеством и начислением кабинета.':'Показаны суммы только из полностью загруженных финансовых отчётов.':'Частично сохранённые страницы не используются для финансовых показателей.'}</p>{source.error&&<p>{source.error.startsWith('Площадка ограничила')?'WB временно ограничил частоту запросов. Загрузка продолжится автоматически.':source.error}</p>}</div><dl className={styles.sourceMeta}><div><dt>Последнее завершение<ContextHelp help={{id:'finance-wb-finance.77cc9b39'}}/></dt><dd>{wbMoment(source.updated_at)}</dd></div>{!data.ready&&source.next_attempt_at&&<div><dt>Следующая попытка<ContextHelp help={{id:'finance-wb-finance.58f12fbb'}}/></dt><dd><NextAttempt value={source.next_attempt_at}/></dd></div>}</dl></section>;
+ const note=source.error&&(source.error.startsWith('Площадка ограничила')?'WB временно ограничил частоту запросов. Загрузка продолжится автоматически.':source.error);
+ if(data.ready)return <p className={styles.sourceLine} aria-label="Полнота финансов WB"><ShieldCheck size={16} aria-hidden="true"/><strong>{label}</strong><span>{source.origin==='cabinet'?'полный отчёт из файла сверен с кабинетом':'суммы только из полностью загруженных отчётов'}</span><span>обновлено {wbMoment(source.updated_at)}<ContextHelp help={{id:'finance-wb-finance.77cc9b39'}}/></span>{note&&<span>{note}</span>}</p>;
+ return <section className={styles.source} aria-label="Полнота финансов WB"><div><div className={styles.sourceTitle}><ShieldCheck className={styles.sourceIcon} size={21} aria-hidden="true"/><strong>{label}</strong><Badge tone={data.ready?'success':'warning'}>{data.ready?'Проверено':'Суммы скрыты'}</Badge></div><p>{data.ready?source.origin==='cabinet'?'Показан полный отчёт из файла, сверенный с контрольным количеством и начислением кабинета.':'Показаны суммы только из полностью загруженных финансовых отчётов.':'Частично сохранённые страницы не используются для финансовых показателей.'}</p>{note&&<p>{note}</p>}</div><dl className={styles.sourceMeta}><div><dt>Последнее завершение<ContextHelp help={{id:'finance-wb-finance.77cc9b39'}}/></dt><dd>{wbMoment(source.updated_at)}</dd></div>{!data.ready&&source.next_attempt_at&&<div><dt>Следующая попытка<ContextHelp help={{id:'finance-wb-finance.58f12fbb'}}/></dt><dd><NextAttempt value={source.next_attempt_at}/></dd></div>}</dl></section>;
 }
 function Waiting({data}:{data:WbOverview}){return <>
  <section className={'fat-panel '+styles.waiting}><h2>{data.quality.length?'Нужна проверка данных WB':data.connected?'Ждём полный финансовый отчёт':'Подключите кабинет WB'}</h2><p>{data.quality.length?data.quality.join(' '):'После завершения загрузки здесь появятся выручка, удержания, начисления к выплате и экономика товаров. Предварительные суммы не показываются.'}</p><ol className={styles.steps}><li data-done={data.connected}><CheckCircle2 size={18} aria-hidden="true"/>Кабинет {data.connected?'найден':'не подключён'}</li><li data-done={data.source.pages>0}><FileSpreadsheet size={18} aria-hidden="true"/>{number(data.source.pages)} страниц · {number(data.source.loaded_rows)} строк</li><li data-done={false}><Clock3 size={18} aria-hidden="true"/>Проверка полноты ещё не завершена</li></ol><p style={{marginTop:16}}><Link className="fat-link" href="/settings/integrations">Проверить подключение</Link></p></section>
@@ -70,16 +72,15 @@ function Overview({data,params}:{data:WbOverview;params:string}){
 export function WbFinancePage({view='overview'}:{view?:WbView}){
  const router=useRouter(),search=useSearchParams(),params=wbFilters(new URLSearchParams(search.toString())).toString();
  const query=useQuery({queryKey:['wb-finance',params],queryFn:()=>api<WbOverview>('/v2/finance/wb'+(params?'?'+params:'')),refetchInterval:60000});
- const header=<EntityHeader title={TITLES[view]} description="Отчёты реализации, удержания и результат товаров по данным WB"/>;
- if(query.isPending)return <>{header}<Skeleton/></>;
- if(query.error||!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
+ const header=(menu?:ReactNode)=><EntityHeader title={TITLES[view]} description="Отчёты реализации, удержания и результат товаров по данным WB" menu={menu}/>;
+ if(query.isPending)return <>{header()}<Skeleton/></>;
+ if(query.error||!query.data)return <>{header()}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const data=query.data,change=(key:string,value:string)=>{const next=new URLSearchParams(search.toString());if(value)next.set(key,value);else next.delete(key);next.delete('report');router.push('/finance/wb'+(view==='overview'?'':'/'+view)+'?'+next,{scroll:false})};
  const apply=(since:string,until:string)=>{const next=new URLSearchParams(search.toString());next.set('from',since);next.set('to',until);next.delete('report');router.push('/finance/wb'+(view==='overview'?'':'/'+view)+'?'+next,{scroll:false})};
  const effective=new URLSearchParams(params);effective.set('since',data.since);effective.set('until',data.until);effective.set('currency',data.currency);
- return <div className={styles.workspace}>{header}
+ return <div className={styles.workspace}>{header(<WbFinanceImport data={data}/>)}
   <DateRange key={data.since+'|'+data.until} data={data} onApply={apply}/>
   {(data.currencies.length>1||data.accounts.length>1||search.get('account_id')||data.selected_report)&&<div className={styles.tableActions}>{data.currencies.length>1&&<Select label="Валюта отчёта" value={data.currency} onChange={event=>change('currency',event.target.value)}>{data.currencies.map(value=><option key={value}>{value}</option>)}</Select>}{data.accounts.length>1&&<Select label="Кабинет WB" value={search.get('account_id')??''} onChange={event=>change('account_id',event.target.value)}><option value="">Все кабинеты</option>{data.accounts.map(account=><option key={account.id} value={account.id}>{account.label}</option>)}</Select>}{search.get('account_id')&&<Button variant="secondary" onClick={()=>change('account_id','')}>Все кабинеты</Button>}{data.selected_report&&<Button variant="secondary" onClick={()=>change('report','')}>Снять отбор отчёта</Button>}</div>}
-  <WbFinanceImport data={data}/>
   <SourceState data={data}/><Summary data={data}/>
   {!data.ready&&<Waiting data={data}/>}
   {view==='overview'?<Overview data={data} params={effective.toString()}/>:view==='reports'?<WbReportsTable key={effective.toString()} data={data} params={effective.toString()}/>:view==='products'?<WbProductsTable key={effective.toString()} data={data} params={effective.toString()}/>:<WbOperationsTable key={effective.toString()} data={data} params={effective.toString()}/>}
