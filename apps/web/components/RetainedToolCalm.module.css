@@ -1,0 +1,33 @@
+/* Calm presentation of the retained service tools (embedded Workspace only).
+   The class is repeated to outrank the wrapper rules in RetainedTool.module.css and the legacy sheets. */
+.calm.calm.calm :global(.panel){box-shadow:none}
+.calm.calm.calm :global(div:not([class])>.panel+.panel){margin-top:var(--space-4)}
+.calm.calm.calm :global(.panel .panel){border:0;border-top:1px solid var(--ds-border);border-radius:0;background:transparent;box-shadow:none;padding:var(--space-3) 0;margin:0}
+.calm.calm.calm :global(:is(h2,h3,.panel-heading)+p:not(.error):not([role=alert])),.calm.calm.calm :global(.panel-note){color:var(--ds-muted);font-size:var(--font-12);line-height:var(--line-normal);max-width:100ch}
+.calm.calm.calm :global(.panel>p){max-width:100ch}
+.calm.calm.calm :global(.panel form),.calm.calm.calm :global(.panel>:is(label,.fat-field)){max-width:48rem}
+.calm.calm.calm>:is(button,.fat-button),.calm.calm.calm :global(:is(form,fieldset,.panel,.analytics-workspace,.operating-workspace,div:not([class]))>:is(button,.fat-button)){justify-self:start}
+.calm.calm.calm :global(label:has(>input:is([type=checkbox],[type=radio])):not(:has(>:not(input)))){display:flex;flex-direction:row;align-items:center;gap:var(--space-2);justify-content:flex-start}
+.calm.calm.calm :global(label>input:is([type=checkbox],[type=radio])){order:-1;width:auto;min-height:0;flex:none;margin:0}
+.calm.calm.calm :global(.tag),.calm.calm.calm :global(.fat-badge){display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:transparent;color:var(--ds-text);font-size:var(--font-12);font-weight:500;white-space:nowrap}
+.calm.calm.calm :global(.tag)::before,.calm.calm.calm :global(.fat-badge)::before{content:"";width:7px;height:7px;border-radius:50%;flex:none;background:var(--ds-muted)}
+.calm.calm.calm :global(.tag.gray),.calm.calm.calm :global(.fat-badge.fat-neutral){color:var(--ds-muted)}
+.calm.calm.calm :global(.tag.green)::before,.calm.calm.calm :global(.fat-badge.fat-success)::before{background:var(--ds-success)}
+.calm.calm.calm :global(.tag.orange)::before,.calm.calm.calm :global(.fat-badge.fat-warning)::before{background:var(--ds-warning)}
+.calm.calm.calm :global(.tag.red)::before,.calm.calm.calm :global(.fat-badge:is(.fat-danger,.fat-error))::before{background:var(--ds-danger)}
+.calm.calm.calm :global(.info-strip){padding:0;margin:0;border:0;background:transparent;gap:var(--space-2);align-items:flex-start;color:var(--ds-muted)}
+.calm.calm.calm :global(.info-strip>svg){width:16px;height:16px;margin-top:2px}
+.calm.calm.calm :global(.info-strip p){margin:0;font-size:var(--font-12)}
+.calm.calm.calm :global(.operation-card){background:var(--ds-surface);transition:none}
+.calm.calm.calm :global(.operation-card:hover){transform:none;box-shadow:none}
+.calm.calm.calm :global(details>summary){cursor:pointer;color:var(--ds-muted);font-size:var(--font-12);width:fit-content}
+.calm.calm.calm :global(.tool-row-link){display:inline-flex;align-items:center;gap:var(--space-2);padding:0;border:0;background:none;color:var(--ds-brand);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.calm.calm.calm :global(.tool-row-link:hover){text-decoration:underline}
+.calm.calm.calm :global(.tool-row-link>svg){flex:none;color:var(--ds-muted)}
+.calm.calm.calm :global(td p){margin:0}
+.calm.calm.calm :global(td .error){padding:0;border:0;background:none;color:var(--ds-danger);font-size:var(--font-12)}
+.calm.calm.calm :global(td .muted){color:var(--ds-muted)}
+.calm.calm.calm :global(.adaptive-records[data-layout=cards] tbody>tr){height:auto}
+.calm.calm.calm :global(.operating-hero .eyebrow){display:none}
+.calm.calm.calm :global(.operating-hero h2){margin:0 0 var(--space-1);font-size:var(--font-18)}
+.calm.calm.calm :global(label:has(>input[type=file])){display:grid;gap:var(--space-1);justify-items:start}
