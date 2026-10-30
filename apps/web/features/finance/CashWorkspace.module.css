@@ -5,3 +5,14 @@
 .filters{display:contents}.filters>*{flex:1 1 150px;min-width:0}.toolbar .filterToggle.filterToggle.filterToggle{display:none}
 .details{display:grid;gap:6px;font-size:13px;line-height:1.6;min-width:0;overflow-wrap:anywhere}.details p{margin:0}
 @media(max-width:700px){.toolbar .filterToggle.filterToggle.filterToggle{display:inline-flex}.filters{display:none}.filters[data-open=true]{display:grid;gap:8px;flex:1 1 100%}}
+/* Phone journal cards: the operation is the title, the row menu sits in its corner, figures go two per line. */
+@media(max-width:800px){
+ :global(.fat-shell[data-ui=app-shell]) .journal[data-mobile-cards=true] :global(.fat-table) tbody tr{position:relative;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2) var(--space-3);}
+ :global(.fat-shell[data-ui=app-shell]) .journal[data-mobile-cards=true] :global(.fat-table) td{padding:0;}
+ :global(.fat-shell[data-ui=app-shell]) .journal[data-mobile-cards=true] :global(.fat-table) td{position:relative;}
+ :global(.fat-shell[data-ui=app-shell]) .journal[data-mobile-cards=true] :global(.fat-table) td :global(.fat-mobile-column-help){position:absolute;top:-6px;right:0;}
+ :global(.fat-shell[data-ui=app-shell]) .journal[data-mobile-cards=true] :global(.fat-table) td[colspan]{grid-column:1/-1;}
+ :global(.fat-shell[data-ui=app-shell]) .journal[data-mobile-cards=true] :global(.fat-table) td:nth-child(2){order:-1;grid-column:1/-1;padding-right:44px;}
+ :global(.fat-shell[data-ui=app-shell]) .journal[data-mobile-cards=true] :global(.fat-table) td:nth-child(2)::before,:global(.fat-shell[data-ui=app-shell]) .journal[data-mobile-cards=true] :global(.fat-table) td:nth-child(6)::before{content:none;}
+ :global(.fat-shell[data-ui=app-shell]) .journal[data-mobile-cards=true] :global(.fat-table) td:nth-child(6){position:absolute;top:var(--space-2);right:var(--space-2);}
+}

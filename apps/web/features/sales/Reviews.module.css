@@ -1,0 +1,2 @@
+/* Phone: the three views share one row instead of wrapping onto two. */
+@media(max-width:600px){.views.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;}.views.views button{padding:var(--space-1) var(--space-2);line-height:1.25;}}

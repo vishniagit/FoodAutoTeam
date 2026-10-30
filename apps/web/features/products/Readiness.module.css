@@ -12,3 +12,15 @@
 .checks li small{grid-column:2;color:var(--fat-muted);font-size:12px;overflow-wrap:anywhere;}
 .pick.pick.pick{display:none}
 @media(max-width:600px){.chips.chips{display:none}.pick.pick.pick{display:grid}.pick select{width:100%}}
+/* Phone cards: product on top, readiness and content side by side, missing data last. */
+@media(max-width:800px){
+ :global(.fat-shell[data-ui=app-shell]) .cards[data-mobile-cards=true] :global(.fat-table) tbody tr{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2) var(--space-3);}
+ :global(.fat-shell[data-ui=app-shell]) .cards[data-mobile-cards=true] :global(.fat-table) td{padding:0;}
+ :global(.fat-shell[data-ui=app-shell]) .cards[data-mobile-cards=true] :global(.fat-table) td{position:relative;}
+ :global(.fat-shell[data-ui=app-shell]) .cards[data-mobile-cards=true] :global(.fat-table) td :global(.fat-mobile-column-help){position:absolute;top:-6px;right:0;}
+ :global(.fat-shell[data-ui=app-shell]) .cards[data-mobile-cards=true] :global(.fat-table) td:first-child{grid-column:1/-1;}
+ :global(.fat-shell[data-ui=app-shell]) .cards[data-mobile-cards=true] :global(.fat-table) td:first-child::before{content:none;}
+ :global(.fat-shell[data-ui=app-shell]) .cards[data-mobile-cards=true] :global(.fat-table) td:nth-child(3){order:1;grid-column:1/-1;}
+ :global(.fat-shell[data-ui=app-shell]) .cards[data-mobile-cards=true] :global(.fat-table) td:nth-child(4) :global(.fat-link){font-size:var(--font-14);}
+ :global(.fat-shell[data-ui=app-shell]) .cards[data-mobile-cards=true] :global(.fat-table) td:has(details[open]){grid-column:1/-1;}
+}

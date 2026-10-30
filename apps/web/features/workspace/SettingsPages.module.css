@@ -34,3 +34,14 @@
  .items>li{grid-template-columns:minmax(0,1fr);}
  .actions{justify-content:flex-start;}
 }
+/* Phone cards: two facts per line; a cell with notes and the title cell take the whole width. */
+@media(max-width:800px){
+ :global(.fat-shell[data-ui=app-shell]) .cards[data-mobile-cards=true] :global(.fat-table) tbody tr{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2) var(--space-3);}
+ :global(.fat-shell[data-ui=app-shell]) .cards[data-mobile-cards=true] :global(.fat-table) td{padding:0;}
+ :global(.fat-shell[data-ui=app-shell]) .cards[data-mobile-cards=true] :global(.fat-table) td{position:relative;}
+ :global(.fat-shell[data-ui=app-shell]) .cards[data-mobile-cards=true] :global(.fat-table) td :global(.fat-mobile-column-help){position:absolute;top:-6px;right:0;}
+ :global(.fat-shell[data-ui=app-shell]) .cards[data-mobile-cards=true] :global(.fat-table) td::before{margin-bottom:2px;}
+ :global(.fat-shell[data-ui=app-shell]) .cards[data-mobile-cards=true] :global(.fat-table) td:has(> small){grid-column:1/-1;}
+ :global(.fat-shell[data-ui=app-shell]) .titled.cards[data-mobile-cards=true] :global(.fat-table) td:first-child,:global(.fat-shell[data-ui=app-shell]) .rules.cards[data-mobile-cards=true] :global(.fat-table) td:nth-child(2){order:-1;grid-column:1/-1;}
+ :global(.fat-shell[data-ui=app-shell]) .titled.cards[data-mobile-cards=true] :global(.fat-table) td:first-child::before,:global(.fat-shell[data-ui=app-shell]) .rules.cards[data-mobile-cards=true] :global(.fat-table) td:nth-child(2)::before{content:none;}
+}

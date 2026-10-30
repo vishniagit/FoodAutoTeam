@@ -111,12 +111,18 @@
 .rowMenu{justify-self:end;}
 .rowMenu .menu.menu{margin:0;}
 .more{display:flex;justify-content:center;padding-top:var(--space-3);}
+.column .reveal.reveal.reveal.reveal{display:none;}
 
 @media(max-width:800px){
  .search{flex-basis:100%;}
  .view{margin-left:auto;}
  .view svg{display:none;}
  .hint{display:none;}
+ .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;}
+ .tabs .tab.tab{min-height:40px;}
+ .title{-webkit-line-clamp:2;}
+ .column .reveal.reveal.reveal.reveal{display:inline-flex;margin-left:auto;}
+ .column[data-collapsed=true]>:is(.cards,.doneToggle){display:none;}
  .filters{grid-template-columns:repeat(2,minmax(0,1fr));}
  .filters select{min-height:44px;font-size:var(--font-16);}
  .bulk{top:auto;bottom:76px;}

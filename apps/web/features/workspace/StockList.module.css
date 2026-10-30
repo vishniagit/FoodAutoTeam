@@ -29,3 +29,6 @@
 .how summary:hover {color:var(--ds-text);}
 .how p {margin:var(--space-2) 0 0;max-width:900px;}
 @media(max-width:540px) {.state {min-width:0;}}
+.pick.pick.pick {display:none;}
+@media(max-width:800px) {.frame :global(.fat-table.fat-sales) td:is(:has(> :global(.fat-muted):only-child),:has(> :global(.fat-muted):first-child + :global(.fat-mobile-column-help):last-child)) {display:none;}}
+@media(max-width:600px) {.chips.chips.chips {display:none;}.pick.pick.pick {display:grid;}.pick select {width:100%;}}
