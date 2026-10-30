@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Button,EmptyState,ErrorState,Select,Skeleton} from '../../ui';
+import {useNotice} from '../../ui/Toast';
 import {GuardedDialog} from '../../ui/FormGuard';
 import {SearchInput} from '../../ui/SearchInput';
 import {ListCount} from '../../ui/ListToolbar';
@@ -28,17 +29,17 @@ export function CashWorkspace({mode,createOpen=false,onCreateClose}:{mode:CashMo
  const user=useSession(),client=useQueryClient(),period=usePeriod(),write=user.permissions.includes('finance.write');
  const scope=JSON.stringify([user.id,user.tenant_id,user.demo,user.permissions]);
  const dictionary=useQuery({queryKey:['cash',scope,'dictionary'],queryFn:()=>api<CashDictionary>(cashRoot+'/dictionary')});
- const [dialog,setDialog]=useState<'expense'|'recurring'|'paste'|CashOperation|null>(null),[notice,setNotice]=useState('');
+ const [dialog,setDialog]=useState<'expense'|'recurring'|'paste'|CashOperation|null>(null),[notice,inline]=useNotice();
  const refresh=()=>{void client.invalidateQueries({queryKey:['cash']});void client.invalidateQueries({queryKey:['finance-overview']})};
  const close=()=>{setDialog(null);onCreateClose?.();refresh()};
- const done=()=>{setNotice('Данные сохранены.');close();refresh()};
+ const done=()=>{notice('Данные сохранены.');close();refresh()};
  if(dictionary.isPending)return <Skeleton/>;
  if(dictionary.error||!dictionary.data)return <ErrorState error={dictionary.error} retry={()=>void dictionary.refetch()}/>;
  const d=dictionary.data;
  return <div className={s.workspace} data-sensitive="bank-ledger">
   {write&&<div className={s.actions}><Button onClick={()=>setDialog('expense')}>Добавить операцию</Button><Button variant="secondary" onClick={()=>setDialog('recurring')}>Повторяющийся платёж</Button><Button variant="secondary" onClick={()=>setDialog('paste')}>Вставить из Excel</Button></div>}
   {!d.payroll_access&&<p className={s.muted}>Зарплатные операции доступны по отдельному личному допуску.</p>}
-  {notice&&<p role="status">{notice}</p>}
+  {inline}
   {mode==='review'&&<HelpHeading as="h2" help={{id:'cash.review'}}>Операции на проверке</HelpHeading>}
   {(mode==='journal'||mode==='review')&&<Journal key={mode+scope} review={mode==='review'} dictionary={d} period={period} scope={scope} write={write} edit={setDialog} refresh={refresh}/>}
   {(mode==='matrix'||mode==='cashflow')&&<Analytics mode={mode} period={period} scope={scope} canConfirm={write&&d.payroll_access}/>}

@@ -6,6 +6,7 @@ import {money,timestamp} from '../../lib/format';
 import {marketplaceName} from '../../lib/marketplaces';
 import {Button,ErrorState,Select} from '../../ui';
 import {GuardedForm} from '../../ui/FormGuard';
+import {useNotice} from '../../ui/Toast';
 import {DataTable} from '../../ui/DataTable';
 import type {ColumnDef} from '@tanstack/react-table';
 import styles from './Competition.module.css';
@@ -22,12 +23,12 @@ const rowColumns:ColumnDef<Preview['rows'][number]>[]=[
 ];
 
 export function CompetitionImport({changed,offerId}:{changed:()=>void;offerId?:string}){
- const [body,setBody]=useState<FileBody|null>(null),[zone,setZone]=useState('Europe/Moscow'),[reading,setReading]=useState(false),[error,setError]=useState<Error|null>(null);
+ const [notice,inline]=useNotice(),[body,setBody]=useState<FileBody|null>(null),[zone,setZone]=useState('Europe/Moscow'),[reading,setReading]=useState(false),[error,setError]=useState<Error|null>(null);
  const preview=useMutation({mutationFn:()=>api<Preview>('/competition/imports/preview','POST',body)});
- const apply=useMutation({mutationFn:()=>api<{created:number;existing:number}>('/competition/imports/apply','POST',{...body,preview_hash:preview.data?.preview_hash}),onSuccess:changed});
+ const apply=useMutation({mutationFn:()=>api<{created:number;existing:number}>('/competition/imports/apply','POST',{...body,preview_hash:preview.data?.preview_hash}),onSuccess:r=>{notice(`Загружено наблюдений: ${r.created}. Уже существовало: ${r.existing}.`);changed()}});
  const busy=reading||preview.isPending||apply.isPending;
  async function select(event:ChangeEvent<HTMLInputElement>){
-  const file=event.target.files?.[0];setError(null);setBody(null);preview.reset();apply.reset();if(!file)return;
+  const file=event.target.files?.[0];setError(null);setBody(null);preview.reset();apply.reset();notice('');if(!file)return;
   if(file.size>2*1024*1024){setError(new Error('Файл больше 2 МБ'));return}
   setReading(true);
   try{
@@ -40,15 +41,15 @@ export function CompetitionImport({changed,offerId}:{changed:()=>void;offerId?:s
  <p>Загрузите наблюдения из Excel или CSV. Шаблон содержит ваши площадки и SKU; заполните данные выбранных конкурентов. Пустые строки шаблона пропускаются.</p>
  <a className="fat-button fat-button-secondary" href={'/api/competition/import-template'+(offerId?'?offer_id='+encodeURIComponent(offerId):'')} download>Скачать шаблон CSV</a>
  <label>Файл с ценами конкурентов<input type="file" accept=".csv,.xlsx" onChange={event=>void select(event)}/></label>
- <Select label="Часовой пояс дат файла" value={zone} onChange={e=>{setZone(e.target.value);if(body)setBody({...body,timezone:e.target.value});preview.reset();apply.reset()}}><option value="Europe/Moscow">Москва</option><option value="UTC">UTC</option></Select>
+ <Select label="Часовой пояс дат файла" value={zone} onChange={e=>{setZone(e.target.value);if(body)setBody({...body,timezone:e.target.value});preview.reset();apply.reset();notice('')}}><option value="Europe/Moscow">Москва</option><option value="UTC">UTC</option></Select>
  <p className="fat-muted">До 2 МБ и 500 наблюдений. Количество — в кг, л или шт.; для 500 г укажите 0,5 кг. Дату проверки запишите текстом: 24.10.2026 12:30 или ISO с часовым поясом. Укажите, общедоступна ли цена. Формулы замените значениями.</p>
- <Button type="button" variant="secondary" disabled={!body||busy} onClick={()=>{apply.reset();preview.mutate()}}>Проверить файл</Button>
+ <Button type="button" variant="secondary" disabled={!body||busy} onClick={()=>{apply.reset();notice('');preview.mutate()}}>Проверить файл</Button>
  {error&&<ErrorState error={error}/>} {preview.error&&<ErrorState error={preview.error}/>}
  {preview.data&&<section><h3>Проверка файла</h3><p role="status">Готово: {preview.data.summary.ready} · уже загружено: {preview.data.summary.existing} · повторов: {preview.data.summary.duplicate} · ошибок: {preview.data.summary.error}.</p>{preview.data.skipped>0&&<p className="fat-muted">Пропущено пустых строк шаблона: {preview.data.skipped}.</p>}
  <DataTable data={preview.data.rows} columns={rowColumns} label="Проверка файла" stickyHeader={false} sortable={false} rowId={row=>row.sheet+':'+row.row} empty="В файле нет строк с наблюдениями."/>
  {!preview.data.can_apply&&<p className="fat-notice">Исправьте строки с ошибками и проверьте файл заново. Данные из файла пока не сохранены.</p>}
  {ready&&<Button type="submit" disabled={busy}>Загрузить {preview.data.summary.ready} новых наблюдений</Button>}
  {!preview.data.summary.ready&&preview.data.can_apply&&<p>Все наблюдения из файла уже загружены.</p>}</section>}
- {apply.error&&<ErrorState error={apply.error}/>} {apply.data&&<p className="fat-notice" role="status">Загружено наблюдений: {apply.data.created}. Уже существовало: {apply.data.existing}.</p>}
+ {apply.error&&<ErrorState error={apply.error}/>} {inline}
  </GuardedForm>;
 }

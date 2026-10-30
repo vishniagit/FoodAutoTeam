@@ -7,6 +7,7 @@ import {number} from '../../lib/format';
 import {Badge,Button,ErrorState,Skeleton} from '../../ui';
 import styles from './System.module.css';
 import {HelpHeading} from '../../ui/ContextHelp';
+import {useNotice} from '../../ui/Toast';
 type Bucket={upper_bound_ms:number|null;count:number};
 type Series={method:string;route_template:string;status_class:string;count:number;latency_mean_ms:number};
 type Metrics={since:string;no_data:boolean;recorded_requests:number;latency_mean_ms:number|null;latency_buckets:Bucket[];series:Series[]};
@@ -33,16 +34,16 @@ export function Speed(){const query=useQuery({queryKey:['request-metrics'],query
     <p className="fat-muted">Считается с последнего перезапуска сервера и только по вашей организации.</p></>;})()}
  </section>;}
 /** Cleaning up the service log of background cycles: how long to keep it and removing what is older, in batches. */
-export function Cleanup({write}:{write:boolean}){const client=useQueryClient();const [plan,setPlan]=useState<Plan|null>(null);const [key,setKey]=useState(()=>crypto.randomUUID());const [done,setDone]=useState<number|null>(null);
+export function Cleanup({write}:{write:boolean}){const client=useQueryClient();const [plan,setPlan]=useState<Plan|null>(null);const [key,setKey]=useState(()=>crypto.randomUUID());const [notice,inline]=useNotice();
  const query=useQuery({queryKey:['retention'],queryFn:()=>api<Cleanup>('/retention')});
- const look=useMutation({mutationFn:()=>api<Plan>('/retention/preview','POST'),onSuccess:p=>{setPlan(p);setDone(null);setKey(crypto.randomUUID());}});
+ const look=useMutation({mutationFn:()=>api<Plan>('/retention/preview','POST'),onSuccess:p=>{setPlan(p);notice('');setKey(crypto.randomUUID());}});
  const run=useMutation({mutationFn:()=>api<{deleted_count:number}>('/retention/plans/'+plan!.id+'/execute','POST',{version:plan!.version,policy_version:plan!.policy_version,idempotency_key:key}),
-  onSuccess:r=>{setDone(r.deleted_count);setPlan(null);void client.invalidateQueries({queryKey:['retention']});void client.invalidateQueries({queryKey:['queue-health']});}});
+  onSuccess:r=>{notice(`Удалено записей: ${number(r.deleted_count)}.`);setPlan(null);void client.invalidateQueries({queryKey:['retention']});void client.invalidateQueries({queryKey:['queue-health']});}});
  return <section data-ui="panel" className={styles.panel} data-help-anchor><HelpHeading as="h2" help={{id:'settings-system-extras.0cccf20f'}}>Служебная история</HelpHeading>{query.error&&query.data&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   {query.isPending?<Skeleton/>:!query.data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:(()=>{const p=query.data.policy;
    return <><p>Фоновая обработка записывает каждый свой цикл. Записи старше {p.days} дн. можно удалить — на работу системы это не влияет, журнал действий сотрудников не затрагивается.</p>
     {!p.enabled&&<p className="fat-muted">Удаление выключено — включите его в настройках ниже.</p>}
-    {done!==null&&<p role="status" className={styles.saved}>Удалено записей: {number(done)}.</p>}
+    {inline}
     {plan?<p>Старше {when(plan.cutoff)}: {number(plan.eligible_count)} записей. {plan.eligible_count?`За раз удалим ${number(plan.selected_count)}.`:'Удалять нечего.'}</p>:null}
     <div className="fat-row"><Button variant="secondary" disabled={look.isPending} onClick={()=>look.mutate()}>Найти старые записи</Button>
      {write&&p.enabled&&plan&&plan.selected_count>0&&<Button disabled={run.isPending} onClick={()=>run.mutate()}>Удалить {number(plan.selected_count)}</Button>}</div>

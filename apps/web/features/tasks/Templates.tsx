@@ -11,6 +11,7 @@ import {api} from '../../lib/api';
 import {roleNames} from '../../lib/types';
 import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import {useSession} from '../workspace/AppShell';
+import {useNotice} from '../../ui/Toast';
 import list from '../products/Pipeline.module.css';
 import own from './TaskTime.module.css';
 type Template={code:string;title:string;role:string;calendar_sla_minutes:number;checklist:{key:string;label:string}[];autoclose_criterion:string;automatic_resolution_supported:boolean};
@@ -37,11 +38,11 @@ export function Templates(){const user=useSession();const [role,setRole]=useStat
   <p className="fat-muted fat-footnote">Сроки — начальные значения, команда может их уточнить при постановке. Задачи, которые ставит система, закрываются сами, когда причины больше нет; задачи, поставленные вручную по шаблону, закрывает человек.</p>
   <Dialog open={!!pick} onOpenChange={o=>{if(!o)setPick(null);}} title={pick?.title??''}>{pick&&<Start t={pick}/>}</Dialog>
  </>;}
-function Start({t}:{t:Template}){const user=useSession(),[employee,setEmployee]=useState<EmployeeSelection|null>(null);const router=useRouter(),[created,setCreated]=useState<string|null>(null);const [v,setV]=useState({title:t.title,days:String(Math.max(1,Math.round(t.calendar_sla_minutes/1440)))});
+function Start({t}:{t:Template}){const user=useSession(),[employee,setEmployee]=useState<EmployeeSelection|null>(null);const router=useRouter(),[created,setCreated]=useState<string|null>(null),[notice,inline]=useNotice();const [v,setV]=useState({title:t.title,days:String(Math.max(1,Math.round(t.calendar_sla_minutes/1440)))});
  const days=Number(v.days),ok=v.title.trim().length>=3&&Number.isInteger(days)&&days>=1&&days<=365;
- const save=useMutation({mutationFn:()=>api<{id:string}>('/task-types/'+t.code+'/create','POST',{title:v.title.trim(),due_minutes:days*1440,...(employee?{assignee_id:employee.id}:{})}),onSuccess:r=>setCreated(r.id)});
+ const save=useMutation({mutationFn:()=>api<{id:string}>('/task-types/'+t.code+'/create','POST',{title:v.title.trim(),due_minutes:days*1440,...(employee?{assignee_id:employee.id}:{})}),onSuccess:r=>{setCreated(r.id);notice('Задача создана.',{href:'/tasks/'+r.id,label:'Открыть задачу'})}});
  useEffect(()=>{if(created)router.push('/tasks/'+created)},[created,router]);
- if(created)return <p role="status">Задача создана. <Link className="fat-link" href={'/tasks/'+created}>Открыть задачу</Link></p>;
+ if(created)return inline;
  const status=(save.error as {status?:number}|null)?.status,locked=save.isPending||!!save.error&&(!status||status===408||status>=500);
  return <><GuardedForm draft={{v,employee}} busy={save.isPending} error={save.error} reviewHref={"/tasks"} unsafeCreate={true} className={own.form} onSubmit={e=>{e.preventDefault();return save.mutateAsync();}}>
   <p className="fat-muted">Исполнитель — {roleNames[t.role]??t.role}. Шаги появятся в задаче чек-листом.</p>

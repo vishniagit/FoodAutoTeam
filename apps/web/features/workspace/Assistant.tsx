@@ -8,6 +8,7 @@ import {routeFor} from '../../lib/nav';
 import {toolByPath} from '../../lib/retainedTools';
 import {Button,Dialog,ErrorState,Skeleton} from '../../ui';
 import styles from './Assistant.module.css';
+import {useNotice} from '../../ui/Toast';
 
 export type AssistantSource={kind:'help'|'data';title:string;href:string};
 export type AssistantMessage={id:string;role:'user'|'assistant';text:string;sources:AssistantSource[];rating:1|-1|null;created_at?:string};
@@ -115,8 +116,8 @@ export function AssistantPanel({open,onOpenChange,path}:{open:boolean;onOpenChan
 }
 
 function AssistantSettings({status}:{status:Status}){
- const client=useQueryClient(),[limit,setLimit]=useState(status.budget.monthly_limit??''),[enabled,setEnabled]=useState(status.enabled);
- const save=useMutation({mutationFn:()=>api<Status>('/assistant/settings','PUT',{enabled,monthly_limit:limit||'0',route_version:status.route_version}),onSuccess:data=>client.setQueryData(['assistant','status'],data)});
+ const [notice,note]=useNotice(),client=useQueryClient(),[limit,setLimit]=useState(status.budget.monthly_limit??''),[enabled,setEnabled]=useState(status.enabled);
+ const save=useMutation({mutationFn:()=>api<Status>('/assistant/settings','PUT',{enabled,monthly_limit:limit||'0',route_version:status.route_version}),onSuccess:data=>{client.setQueryData(['assistant','status'],data);notice('Сохранено')}});
  const configurable=status.configurable;
  // Opened once when there is something to fix; saving must not fold the form under the administrator.
  const [initiallyOpen]=useState(!status.available&&configurable);
@@ -126,7 +127,7 @@ function AssistantSettings({status}:{status:Status}){
    <label><input type="checkbox" checked={enabled} onChange={event=>setEnabled(event.target.checked)}/>Помощник включён</label>
    <label className={styles.limit}>Лимит в месяц, ₽<input type="number" inputMode="decimal" min="0" step="0.01" required value={limit} onChange={event=>setLimit(event.target.value)}/></label>
    <Button type="submit" variant="secondary" disabled={save.isPending}>Сохранить</Button>
-   {save.error&&<p role="alert" className={styles.error}>{save.error.message}</p>}{save.isSuccess&&<p role="status">Сохранено</p>}
+   {save.error&&<p role="alert" className={styles.error}>{save.error.message}</p>}{note}
   </form>:<p className="fat-muted">Включить помощник можно после настройки сервера: {status.problems.filter(problem=>!problem.includes('выключен')).join(' ')}</p>}
  </details>;
 }

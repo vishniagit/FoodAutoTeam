@@ -35,3 +35,10 @@ function ToastItem({toast,onClose}:{toast:Toast;onClose:()=>void}){
 export function useToast():Show{return useContext(ToastContext)??(()=>{});}
 /** The shared region, or null when the caller must show the message itself. */
 export function useToastRegion():Show|null{return useContext(ToastContext);}
+/** A confirmation of the person's own action (saved, created, sent): the shared toast inside the app,
+ * inline text where there is no region (isolated tests, legacy shells). An empty text clears the inline one. */
+export function useNotice(){
+ const region=useContext(ToastContext),[text,setText]=useState('');
+ const notice=useCallback((value:string,action?:Toast['action'])=>{if(region&&value)region({text:value,action});else setText(value);},[region]);
+ return [notice,text?<p role="status" className={styles.inline}>{text}</p>:null] as const;
+}

@@ -5,6 +5,7 @@ import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import {useFormGuard} from '../../ui/FormGuard';
+import {useNotice} from '../../ui/Toast';
 import {useSession} from '../workspace/AppShell';
 import styles from './Fill.module.css';
 type Field='ean'|'category'|'brand';
@@ -17,7 +18,7 @@ const start=(i:Item):Draft=>Object.fromEntries(i.missing.map(f=>[f,i.suggest[f]?
 const filled=(d:Draft)=>Object.values(d).some(v=>v?.trim());
 const valid=(d:Draft)=>(!d.ean?.trim()||/^\d{13}$/.test(d.ean.trim()))&&(!d.category?.trim()||d.category.trim().length>=2);
 export function Fill(){
- const confirm=useConfirm();
+ const confirm=useConfirm(),[notice,inline]=useNotice();
  const user=useSession(),client=useQueryClient(),writable=user.permissions.includes('catalog.write');
  const query=useQuery({queryKey:['products-fill'],queryFn:({signal})=>api<Data>('/v2/products/fill','GET',undefined,{signal})});
  const [drafts,setDrafts]=useState<Record<string,Edit>>({}),[errors,setErrors]=useState<Record<string,Error>>({}),[busy,setBusy]=useState<string[]>([]),[bulk,setBulk]=useState(false),[result,setResult]=useState('');
@@ -40,10 +41,10 @@ export function Fill(){
   catch(error){if(alive.current)setErrors(old=>({...old,[i.id]:error instanceof Error?error:new Error('Не удалось сохранить данные')}));return false}
   finally{requests.current.delete(i.id);if(alive.current)setBusy(b=>b.filter(id=>id!==i.id))}
  }
- async function one(i:Item){if(batch.current||requests.current.size||!writable)return;const edit={item:i,values:{...draft(i)}};if(!filled(edit.values)||!valid(edit.values))return;if(await save(edit)){setResult('Данные товара «'+i.name+'» сохранены');await refresh()}}
+ async function one(i:Item){if(batch.current||requests.current.size||!writable)return;const edit={item:i,values:{...draft(i)}};if(!filled(edit.values)||!valid(edit.values))return;if(await save(edit)){setResult('');notice('Данные товара «'+i.name+'» сохранены');await refresh()}}
  const ready=items.filter(i=>filled(draft(i))&&valid(draft(i)));
  async function all(){if(batch.current||requests.current.size||!writable)return;batch.current=true;setBulk(true);const work=ready.map(i=>({item:i,values:{...draft(i)}}));let ok=0,attempted=0;
-  try{for(const edit of work){if(!alive.current)break;attempted++;if(await save(edit))ok++}if(alive.current){setResult(`Сохранено: ${ok} из ${attempted}${ok<attempted?'. Ошибки показаны у товаров; их правки сохранены.':''}`);await refresh()}}
+  try{for(const edit of work){if(!alive.current)break;attempted++;if(await save(edit))ok++}if(alive.current){const text=`Сохранено: ${ok} из ${attempted}`;if(ok<attempted){notice('');setResult(text+'. Ошибки показаны у товаров; их правки сохранены.')}else{setResult('');notice(text)}await refresh()}}
   finally{batch.current=false;if(alive.current)setBulk(false)}
  }
  return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
@@ -57,7 +58,7 @@ export function Fill(){
    {writable&&<div className={styles.save}><Button variant="secondary" disabled={!filled(v)||!valid(v)||writeLocked} onClick={()=>void one(i)}>Сохранить</Button>{drafts[i.id]&&<Button variant="ghost" disabled={locked} onClick={async()=>{if(await confirm({title:'Отменить правки товара «'+i.name+'»?',confirmLabel:'Отменить правки',cancelLabel:'Оставить',danger:true}))forget(i.id)}}>Отменить правки</Button>}</div>}
    {errors[i.id]&&<div className={styles.error} role="alert"><p>{errors[i.id].message}</p>{(errors[i.id] as {status?:number}).status===409&&<Link className="fat-link" href={'/products/'+i.id+'/data'} target="_blank">Просмотреть актуальные данные</Link>}</div>}
   </li>})}</ul></>:<EmptyState title="Все данные заполнены" description="У рабочих товаров есть штрихкод, категория и бренд." href="/products" label="Открыть каталог"/>}
-  {result&&<p role="status">{result}</p>}
+  {result&&<p role="status">{result}</p>}{inline}
  </>;
 }
 

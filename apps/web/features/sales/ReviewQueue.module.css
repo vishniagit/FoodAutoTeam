@@ -2,7 +2,6 @@
 .summary b{color:var(--fat-text);font-weight:600;}
 .bad,.bad b{color:var(--ds-danger);}
 .good,.good b{color:var(--ds-success);}
-.ok{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--ds-success-soft);color:var(--ds-success);font-size:14px;}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:16px;align-items:start;margin-top:12px;}
 .card{gap:10px;min-width:0;}
 .code{font-weight:400;color:var(--fat-muted);}

@@ -4,6 +4,7 @@ import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import type {ColumnDef} from '@tanstack/react-table';
 import {api} from '../../lib/api';
 import {Button,ErrorState,Skeleton,Select,ErrorNote,DateInput} from '../../ui';
+import {useNotice} from '../../ui/Toast';
 import {GuardedForm} from '../../ui/FormGuard';
 import {DataTable} from '../../ui/DataTable';
 import {calculationRoot,currency,decimal,sixPlaces,type CalculationProduct,type CostLine,type CostVersion,type SourceRow} from './calculations';
@@ -28,10 +29,10 @@ export function CalculationCosts({product,asOf,sourceRow,write}:{product:Calcula
 
 function CostEditor({product,asOf,initial,expected,another}:{product:CalculationProduct;asOf:string;initial?:SourceRow;expected:number;another:()=>void}){
  const client=useQueryClient(),[baseVersion]=useState(expected),[lines,setLines]=useState<CostLine[]>(()=>[{...freshLine(),label:product.name,unit_price:initial?.payload.cost?sixPlaces(initial.payload.cost):''}]);
- const [effective,setEffective]=useState(initial?.payload.effective_on??''),[unit,setUnit]=useState(initial?.payload.unit??''),[state,setState]=useState<'planned'|'confirmed'>('planned'),[source,setSource]=useState(initial?initial.sheet+', строка '+initial.source_line:''),[notice,setNotice]=useState(''),[key]=useState(()=>crypto.randomUUID());
+ const [effective,setEffective]=useState(initial?.payload.effective_on??''),[unit,setUnit]=useState(initial?.payload.unit??''),[state,setState]=useState<'planned'|'confirmed'>('planned'),[source,setSource]=useState(initial?initial.sheet+', строка '+initial.source_line:''),[notice,inline]=useNotice(),[key]=useState(()=>crypto.randomUUID());
  type Payload={expected_version:number;effective_on:string;unit:string;state:string;source_ref:string;source_row_id:string|null;lines:CostLine[];request_key:string};
  const [attempt,setAttempt]=useState<Payload|null>(null);
- const save=useMutation({mutationFn:(body:Payload)=>api<CostVersion>(calculationRoot+'/products/'+product.id+'/costs','POST',body),onSuccess:()=>{setNotice('Версия стоимости сохранена.');for(const key of ['calculation-overview','calculation-costs','calculation-source-rows','products-costs','finance-overview'])void client.invalidateQueries({queryKey:[key]})},onError:error=>{if([400,422].includes((error as Error&{status?:number}).status??0))setAttempt(null)}});
+ const save=useMutation({mutationFn:(body:Payload)=>api<CostVersion>(calculationRoot+'/products/'+product.id+'/costs','POST',body),onSuccess:()=>{notice('Версия стоимости сохранена.');for(const key of ['calculation-overview','calculation-costs','calculation-source-rows','products-costs','finance-overview'])void client.invalidateQueries({queryKey:[key]})},onError:error=>{if([400,422].includes((error as Error&{status?:number}).status??0))setAttempt(null)}});
  const conflict=(save.error as {status?:number})?.status===409;
  const components=useQuery({queryKey:['calculation-overview',asOf],queryFn:()=>api<{items:CalculationProduct[]}>(calculationRoot+'?as_of='+asOf)});
  const [componentError,setComponentError]=useState('');
@@ -44,7 +45,7 @@ function CostEditor({product,asOf,initial,expected,another}:{product:Calculation
    <Button type="button" variant="secondary" disabled={lines.length>=100} onClick={()=>setLines([...lines,freshLine('packaging')])}>Добавить упаковку или расход</Button>
   </fieldset>
   <p className={s.muted}>Норма × цена по каждой статье. Если закупочная цена уже включает упаковку, не добавляйте её повторно. Точный итог рассчитывается сервером.</p>
-  {componentError&&<ErrorNote>{componentError}</ErrorNote>}{save.error&&<ErrorState error={save.error}/>} {notice&&<p role="status" className={s.notice}>{notice}</p>}<Button type="submit" disabled={save.isPending||conflict||save.isSuccess}>{save.isPending?'Сохраняем…':attempt&&!save.isSuccess?'Повторить сохранение':'Сохранить версию стоимости'}</Button>{save.isSuccess&&<Button type="button" variant="secondary" onClick={another}>Новая версия стоимости</Button>}{conflict&&<p role="alert">Стоимость изменилась. Сверьте историю и откройте форму заново.</p>}
+  {componentError&&<ErrorNote>{componentError}</ErrorNote>}{save.error&&<ErrorState error={save.error}/>} {inline}<Button type="submit" disabled={save.isPending||conflict||save.isSuccess}>{save.isPending?'Сохраняем…':attempt&&!save.isSuccess?'Повторить сохранение':'Сохранить версию стоимости'}</Button>{save.isSuccess&&<Button type="button" variant="secondary" onClick={another}>Новая версия стоимости</Button>}{conflict&&<p role="alert">Стоимость изменилась. Сверьте историю и откройте форму заново.</p>}
  </GuardedForm></section>;
 }
 

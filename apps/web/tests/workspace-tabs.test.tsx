@@ -38,16 +38,17 @@ describe('workspace structure',()=>{
  });
 });
 describe('shared workspace tabs',()=>{
- it('keeps product and date in mobile navigation and allows form guards to cancel it',()=>{
+ it('keeps product and date in the phone section sheet, whose links form guards can cancel',()=>{
   location.path='/finance/calculations';location.query='sku=sku-a&as_of=2026-10-22';render(<WorkspaceTabs permissions={['finance.read']}/>);
-  const picker=screen.getByRole('combobox',{name:'Раздел: Расчётный центр'});
-  const target=within(screen.getByRole('navigation',{name:'Вкладки: Расчётный центр'})).getByRole('link',{name:'Расчёт закупки'});
+  const picker=screen.getByRole("button",{name:"Раздел: Расчётный центр"});
+  const panel=document.getElementById(picker.getAttribute('popovertarget')??'')!;expect(panel.getAttribute('popover')).toBe('auto');
+  const sheet=within(within(panel).getByRole('navigation',{name:'Раздел: Расчётный центр',hidden:true}));
+  const target=sheet.getByRole('link',{name:'Расчёт закупки',hidden:true});
   const navigation=vi.fn((event:Event)=>event.preventDefault());target.addEventListener('click',navigation);
-  const option=within(picker).getByRole('option',{name:'Расчёт закупки'}) as HTMLOptionElement;
-  fireEvent.change(picker,{target:{value:option.value}});
+  fireEvent.click(target);
   expect(navigation).toHaveBeenCalledOnce();
   expect(target.getAttribute('href')).toBe('/finance/calculations/procurement?sku=sku-a&as_of=2026-10-22');
-  expect((picker as HTMLSelectElement).value).toBe('/finance/calculations?sku=sku-a&as_of=2026-10-22');
+  expect(sheet.getByRole('link',{current:'page',hidden:true}).getAttribute('href')).toBe('/finance/calculations?sku=sku-a&as_of=2026-10-22');
  });
  it.each(['/','/tasks','/products','/settings'])('omits cross-page tabs on %s',path=>{
   location.path=path;const {container}=render(<WorkspaceTabs permissions={permissions}/>);expect(container.textContent).toBe('');expect(screen.queryByRole('navigation')).toBeNull();
@@ -69,7 +70,7 @@ describe('shared workspace tabs',()=>{
  it('keeps content object tabs without restoring section navigation',()=>{
   location.path='/products/cards';render(<WorkspaceTabs permissions={permissions}/>);
   expect(screen.getByRole('region',{name:'Объект: Карточки'})).toBeTruthy();
-  expect(screen.getByRole('link',{current:'page'}).getAttribute('href')).toBe('/products/cards');
+  expect(within(screen.getByRole('navigation',{name:'Вкладки: Карточки'})).getByRole('link',{current:'page'}).getAttribute('href')).toBe('/products/cards');
  });
  it('keeps five review tabs inside one object and marks the exact current page',()=>{
   location.path='/sales/reviews/templates';render(<WorkspaceTabs permissions={['reviews.read']}/>);

@@ -5,6 +5,7 @@ import {useState} from 'react';
 import {useInfiniteQuery,useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Button,ErrorState,Skeleton,Select,ErrorNote} from '../../ui';
+import {useNotice} from '../../ui/Toast';
 import {GuardedDialog,GuardedForm} from '../../ui/FormGuard';
 import {useSession} from '../workspace/AppShell';
 import {calculationRoot,currency,type CalculationProduct,type ImportBatch,type ImportPayload,type SourceRow} from './calculations';
@@ -16,7 +17,7 @@ const reviewedCodes:Record<string,string>={'1201019135':'1201019142','1205011106
 const states:Record<string,string>={review:'Нужна сверка',linked:'Связь подтверждена',applied:'Стоимость сохранена',rejected:'Отклонено',development:'В разработке'};
 export function CalculationSources({products,write}:{products:CalculationProduct[];write:boolean}){
  const client=useQueryClient(),session=useSession(),navigation=useSearchParams();
- const [batch,setBatch]=useState(''),[kind,setKind]=useState('cost'),[status,setStatus]=useState(''),[search,setSearch]=useState(''),[unmatched,setUnmatched]=useState(navigation.get('unmatched')==='1'),[upload,setUpload]=useState(false),[selected,setSelected]=useState<SourceRow|null>(null),[notice,setNotice]=useState('');
+ const [batch,setBatch]=useState(''),[kind,setKind]=useState('cost'),[status,setStatus]=useState(''),[search,setSearch]=useState(''),[unmatched,setUnmatched]=useState(navigation.get('unmatched')==='1'),[upload,setUpload]=useState(false),[selected,setSelected]=useState<SourceRow|null>(null),[notice,inline]=useNotice();
  const linkedRow=navigation.get('source_row');
  const [dismissed,setDismissed]=useState<string|null>(null);
  const requested=useQuery({queryKey:['calculation-requested-row',linkedRow],enabled:!!linkedRow&&write,queryFn:()=>api<SourceRow>(calculationRoot+'/rows/'+encodeURIComponent(linkedRow!))});
@@ -31,7 +32,7 @@ export function CalculationSources({products,write}:{products:CalculationProduct
  const refresh=()=>{void client.invalidateQueries({queryKey:['calculation-source-rows']});void client.invalidateQueries({queryKey:['calculation-imports']})};
  return <div className={s.workspace}>
   <div className={s.actions}>{write&&<Button onClick={()=>setUpload(true)}>Загрузить XLSX / CSV</Button>}<span className={s.muted}>Исходная строка сохраняется вместе с листом, номером и результатом сверки.</span></div>
-  {notice&&<p role="status" className={s.notice}>{notice}</p>}
+  {inline}
   {requested.error&&<ErrorState error={requested.error}/>}
   {imports.error&&<ErrorState error={imports.error} retry={()=>void imports.refetch()}/>}
   <div className={s.grid+' '+s.documents}>{imports.data?.items.map(item=><button className={s.metric} key={item.id} onClick={()=>{setBatch(item.id)}} aria-pressed={batch===item.id}><span>{item.name}</span><strong>{item.metadata.rows}</strong><span>строк · {new Date(item.created_at).toLocaleDateString('ru-RU')}</span></button>)}</div>
@@ -53,8 +54,8 @@ export function CalculationSources({products,write}:{products:CalculationProduct
    {rows.hasNextPage&&<Button variant="secondary" disabled={rows.isFetchingNextPage} onClick={()=>void rows.fetchNextPage()}>{rows.isFetchingNextPage?'Загружаем…':'Показать ещё 15'}</Button>}
 
   </>}
-  {write&&<GuardedDialog open={upload} onOpenChange={setUpload} title="Загрузка документов команды">{upload&&<ImportForm done={()=>{setUpload(false);setNotice('Документ загружен в очередь сверки. Стоимость товаров пока не изменена.');refresh()}}/>}</GuardedDialog>}
-  {reviewing&&<GuardedDialog open onOpenChange={open=>{if(!open)closeReview()}} title="Сверка строки источника"><ResolveForm key={reviewing.id+':'+reviewing.version} row={reviewing} products={products} promote={session.permissions.includes('ideas.write')} done={()=>{closeReview();setNotice('Решение по строке сохранено.');refresh()}}/></GuardedDialog>}
+  {write&&<GuardedDialog open={upload} onOpenChange={setUpload} title="Загрузка документов команды">{upload&&<ImportForm done={()=>{setUpload(false);notice('Документ загружен в очередь сверки. Стоимость товаров пока не изменена.');refresh()}}/>}</GuardedDialog>}
+  {reviewing&&<GuardedDialog open onOpenChange={open=>{if(!open)closeReview()}} title="Сверка строки источника"><ResolveForm key={reviewing.id+':'+reviewing.version} row={reviewing} products={products} promote={session.permissions.includes('ideas.write')} done={()=>{closeReview();notice('Решение по строке сохранено.');refresh()}}/></GuardedDialog>}
  </div>;
 }
 

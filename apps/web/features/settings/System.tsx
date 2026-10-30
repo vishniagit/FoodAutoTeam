@@ -10,6 +10,7 @@ import styles from './System.module.css';
 import {DeploymentPreparation} from './DeploymentPreparation';
 import {Cleanup,Speed} from './SystemExtras';
 import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
+import {useNotice} from '../../ui/Toast';
 type Settings={version:number;batch_size:number;max_attempts:number;max_requeues:number;retry_seconds:number;retry_cap_seconds:number;heartbeat_stale_seconds:number};
 type Cycle={id:string;started_at:string;finished_at:string|null;status:string;error_code:string;summary:Record<string,number>};
 type Dead={id:string;event_id:string;event_type:string;attempts:number;total_attempts:number;error_code:string|null;requeues:number;version:number};
@@ -30,7 +31,7 @@ export function verdict(h:Pick<Health,'worker'|'outbox'>):{tone:'success'|'warni
 const STATUS:Record<string,string>={succeeded:'Успешно',failed:'Ошибка',running:'Идёт'};
 const time=(x:string)=>new Date(x.endsWith('Z')||x.includes('+')?x:x+'Z').toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 /** System state for the head and admin: is background processing alive, what is queued and what failed. */
-export function System(){const user=useSession();const client=useQueryClient();const write=user.permissions.includes('automation.write');const [retry,setRetry]=useState<Dead|null>(null);const [saved,setSaved]=useState(false);
+export function System(){const user=useSession();const client=useQueryClient();const write=user.permissions.includes('automation.write');const [retry,setRetry]=useState<Dead|null>(null);const [notice,inline]=useNotice();
  const query=useQuery({queryKey:['queue-health'],queryFn:()=>api<Health>('/queue-health'),refetchInterval:30000});
  const header=<EntityHeader title="Система" description="Работает ли фоновая обработка: напоминания, задачи по событиям, пересчёты"/>;
  if(query.isPending)return <>{header}<Skeleton/></>;
@@ -51,7 +52,7 @@ export function System(){const user=useSession();const client=useQueryClient();c
   <Speed/>
   <Cleanup write={write}/>
   <p className="fat-muted">Загрузка данных с площадок — в <Link className="fat-link" href="/settings/integrations">Подключениях</Link>.</p>
-  {write&&<details data-ui="panel" className={styles.panel}><summary>Настройки обработки</summary><SettingsForm value={h.settings} edit={()=>setSaved(false)} done={async()=>{await client.invalidateQueries({queryKey:['queue-health']});setSaved(true);}}/>{saved&&<p role="status" className={styles.saved}>Настройки сохранены</p>}</details>}
+  {write&&<details data-ui="panel" className={styles.panel}><summary>Настройки обработки</summary><SettingsForm value={h.settings} edit={()=>notice('')} done={async()=>{await client.invalidateQueries({queryKey:['queue-health']});notice('Настройки сохранены');}}/>{inline}</details>}
   <Dialog open={!!retry} onOpenChange={x=>{if(!x)setRetry(null);}} title="Повторить событие">{retry&&<RetryForm dead={retry} done={()=>{setRetry(null);void client.invalidateQueries({queryKey:['queue-health']});}}/>}</Dialog>
  </>;}
 function RetryForm({dead,done}:{dead:Dead;done:()=>void}){const [reason,setReason]=useState('');const [key]=useState(()=>'requeue-'+crypto.randomUUID());

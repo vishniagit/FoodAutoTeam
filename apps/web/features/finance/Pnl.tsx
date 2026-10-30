@@ -8,6 +8,7 @@ import type {ColumnDef} from '@tanstack/react-table';
 import {api} from '../../lib/api';
 import {helpMoney} from '../../lib/contextHelp';
 import {Badge,Button,DateInput,EmptyState,EntityHeader,ErrorState,KpiRow,Skeleton} from '../../ui';
+import {useNotice} from '../../ui/Toast';
 import {DataTable} from '../../ui/DataTable';
 import {SearchInput} from '../../ui/SearchInput';
 import {PnlSettingsForm} from './PnlForm';
@@ -37,7 +38,7 @@ export function Pnl({view='report'}:{view?:View}){
  return <PnlWorkspace key={month+':'+view} data={query.data} view={view} saved={value=>client.setQueryData(['pnl',month],value)} refresh={()=>void query.refetch()} refreshing={query.isFetching} loadError={query.error}/>;
 }
 function PnlWorkspace({data,view,saved,refresh,refreshing,loadError}:{data:PnlReport;view:View;saved:(data:PnlReport)=>void;refresh:()=>void;refreshing:boolean;loadError:Error|null}){
- const editor=usePnlEditor(data,saved),[editing,setEditing]=useState(view==='manual'),[reveal,setReveal]=useState<string>(),[settingsOpen,setSettingsOpen]=useState(()=>typeof window!=='undefined'&&window.location.hash==='#pnl-settings');
+ const [notice,inline]=useNotice(),editor=usePnlEditor(data,value=>{saved(value);notice('Сохранено. Итоги пересчитаны.')}),[editing,setEditing]=useState(view==='manual'),[reveal,setReveal]=useState<string>(),[settingsOpen,setSettingsOpen]=useState(()=>typeof window!=='undefined'&&window.location.hash==='#pnl-settings');
  const previous=useQuery({queryKey:['pnl',shiftMonth(data.month,-1)],queryFn:()=>api<PnlReport>('/pnl/'+shiftMonth(data.month,-1)),enabled:view==='report',refetchOnWindowFocus:false,retry:false});
  const tableView=view==='report'||view==='manual',empty=data.rows.every(row=>row.amount===null)&&!data.rows.some(row=>row.manual.mode!=='auto');
  const viewportRoot=useRef<HTMLDivElement>(null);
@@ -67,7 +68,7 @@ function PnlWorkspace({data,view,saved,refresh,refreshing,loadError}:{data:PnlRe
  </form>:view==='auto'?<PnlSources data={data}/>:view==='plan'?<PnlPlan key={data.month} data={data} saved={saved}/>:<PnlReadiness data={data} saved={saved}/>}
  {view==='report'&&!editing&&<PnlChannels data={data}/>}
  {editor.stale&&editor.dirty&&<section className={styles.notice} role="status"><p>На сервере изменились данные. Ваш ввод сохранён в таблице.</p><div className={styles.rowActions}>{editor.canAcceptSources&&<Button type="button" variant="secondary" onClick={editor.acceptSources}>Принять обновлённые источники</Button>}<Button type="button" variant="secondary" onClick={()=>editor.reload()}>Перечитать актуальную форму</Button><Button type="button" variant="ghost" onClick={refresh}>Обновить данные</Button></div></section>}
- {editor.save.error&&<ErrorState error={editor.save.error}/>}{editor.uncertain&&<p className={styles.notice} role="status">Результат сохранения неизвестен. Обновите данные и перечитайте форму перед новой записью.</p>}{editor.save.isSuccess&&<p role="status" className={styles.saved}>Сохранено. Итоги пересчитаны.</p>}
+ {editor.save.error&&<ErrorState error={editor.save.error}/>}{editor.uncertain&&<p className={styles.notice} role="status">Результат сохранения неизвестен. Обновите данные и перечитайте форму перед новой записью.</p>}{inline}
  {editing&&canEdit&&(editor.dirty||view==='report'||editor.save.isPending)&&<div className={styles.saveBar} role="region" aria-label="Сохранение P&L"><div><strong>{editor.dirty?'Есть несохранённые изменения':'Изменений нет'}</strong><small>{articles(editor.changedCodes.size)}{editor.settingsChanged?' · параметры учёта':''} · итоги пересчитываются после сохранения</small></div><Button type="button" variant="secondary" disabled={editor.save.isPending} onClick={cancel}>{editor.dirty?'Отменить изменения':'Завершить редактирование'}</Button><Button type="submit" form="pnl-month-form" disabled={!editor.dirty||editor.stale||editor.save.isPending||editor.uncertain}>{editor.save.isPending?'Сохранение…':'Сохранить и пересчитать'}</Button></div>}
  </div>;
 }

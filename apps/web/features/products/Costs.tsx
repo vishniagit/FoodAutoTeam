@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {useFormGuard} from '../../ui/FormGuard';
+import {useNotice} from '../../ui/Toast';
 import {money,number} from '../../lib/format';
 import {Button,EntityHeader,ErrorState,EmptyState,Skeleton} from '../../ui';
 import styles from './Fill.module.css';
@@ -21,7 +22,7 @@ export function parse(text:string,rows:Pick<Row,'id'|'code'|'ean'>[]){const by=n
   const row=by.get(cells[0].toUpperCase()),cost=amount(cells[cells.length-1]);
   if(row===null){bad.push('Неоднозначный артикул: '+cells[0]);continue;}if(!row){unknown.push(cells[0]);continue;}if(!cost){bad.push(line);continue;}found[row.id]=cost;}
  return {found,unknown,bad};}
-export function Costs(){const client=useQueryClient();
+export function Costs(){const client=useQueryClient(),[notice,inline]=useNotice();
  const query=useQuery({queryKey:['products-costs'],queryFn:()=>api<Data>('/v2/products/costs')});
  const [drafts,setDrafts]=useState<Record<string,string>>({}),[basis,setBasis]=useState<Record<string,Row>>({});const pending=useRef(false),alive=useRef(true);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[]);const [paste,setPaste]=useState('');const [all,setAll]=useState(false);
@@ -37,7 +38,7 @@ export function Costs(){const client=useQueryClient();
  const invalid=rows.filter(r=>drafts[r.id]!==undefined&&drafts[r.id].trim()!==''&&amount(drafts[r.id])===null);
  const save=async()=>{if(pending.current||!d.can_edit)return;pending.current=true;setBusy(true);setError(null);
   try{const r=await api<{saved:number;failed:{id:string;message:string}[]}>('/v2/products/costs','POST',{items:changed.map(r=>({id:r.id,version:r.version,cost:amount(drafts[r.id])}))});
-   if(!alive.current)return;setResult(`Сохранено: ${r.saved}${r.failed.length?`. Не сохранено: ${r.failed.length} — ${r.failed[0].message}`:''}`);
+   if(!alive.current)return;if(r.failed.length){notice('');setResult(`Сохранено: ${r.saved}. Не сохранено: ${r.failed.length} — ${r.failed[0].message}`)}else{setResult('');notice(`Сохранено: ${r.saved}`)}
    setBasis(s=>Object.fromEntries(Object.entries(s).filter(([id])=>r.failed.some(f=>f.id===id))));
    setDrafts(s=>Object.fromEntries(Object.entries(s).filter(([id])=>r.failed.some(f=>f.id===id))));
    await Promise.all([client.invalidateQueries({queryKey:['products-costs']}),client.invalidateQueries({queryKey:['products']}),client.invalidateQueries({queryKey:['products-attention']}),client.invalidateQueries({queryKey:['finance-overview']})]);}
@@ -47,11 +48,11 @@ export function Costs(){const client=useQueryClient();
   {d.can_edit&&<section className="fat-panel" style={{marginTop:16}} data-help-anchor><HelpHeading as="h2" help={{id:'products-costs.60585ce8'}}>Вставить из таблицы</HelpHeading>
    <label>Строки «артикул — себестоимость» (из Excel: два столбца; можно через точку с запятой)<textarea rows={4} disabled={busy} value={paste} placeholder={'1201010201\t85,50\n1203010202\t120'} onChange={e=>setPaste(e.target.value)}/></label>
    {parsed&&<p className="fat-muted">Найдено товаров: {Object.keys(parsed.found).length}{parsed.unknown.length>0&&<> · нет в каталоге: {parsed.unknown.slice(0,5).join(', ')}{parsed.unknown.length>5?` и ещё ${parsed.unknown.length-5}`:''}</>}{parsed.bad.length>0&&<> · не разобрано строк: {parsed.bad.length}</>}</p>}
-   <Button variant="secondary" disabled={busy||!parsed||!Object.keys(parsed.found).length} onClick={()=>{if(parsed&&!pending.current){setBasis(s=>({...s,...Object.fromEntries(rows.filter(r=>parsed.found[r.id]&&!s[r.id]).map(r=>[r.id,r]))}));setDrafts(s=>({...s,...parsed.found}));setPaste('');setResult(`Подставлено в список: ${Object.keys(parsed.found).length}. Проверьте и сохраните.`);}}}>Подставить в список</Button>
+   <Button variant="secondary" disabled={busy||!parsed||!Object.keys(parsed.found).length} onClick={()=>{if(parsed&&!pending.current){setBasis(s=>({...s,...Object.fromEntries(rows.filter(r=>parsed.found[r.id]&&!s[r.id]).map(r=>[r.id,r]))}));setDrafts(s=>({...s,...parsed.found}));setPaste('');notice('');setResult(`Подставлено в список: ${Object.keys(parsed.found).length}. Проверьте и сохраните.`);}}}>Подставить в список</Button>
   </section>}
   <div className={styles.bar}><div className="fat-chips" role="group" aria-label="Какие товары"><button className="fat-control" aria-pressed={!all} onClick={()=>setAll(false)}>Без себестоимости · {d.missing}</button><button className="fat-control" aria-pressed={all} onClick={()=>setAll(true)}>Все · {d.items.length}</button></div>
    {d.can_edit&&<Button disabled={!changed.length||invalid.length>0||busy} onClick={()=>void save()}>Сохранить изменённые · {changed.length}</Button>}</div>
-  {result&&<p role="status">{result}</p>}{error&&<ErrorState error={error}/>}
+  {result&&<p role="status">{result}</p>}{inline}{error&&<ErrorState error={error}/>}
   {invalid.length>0&&<p className={styles.error} role="alert">Проверьте себестоимость у товаров: {invalid.slice(0,3).map(r=>r.name).join(', ')} — нужна сумма больше нуля, например 85,50.</p>}
   {!d.can_edit&&<p className="fat-muted">Менять себестоимость может финансист или менеджер каталога.</p>}
   {shown.length?<ul className={styles.list}>{shown.map(r=><li key={r.id} className={styles.item}>

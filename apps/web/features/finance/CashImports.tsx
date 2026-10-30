@@ -3,6 +3,7 @@ import {useState} from 'react';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Button,EmptyState,ErrorState,Select,Skeleton} from '../../ui';
+import {useNotice} from '../../ui/Toast';
 import {GuardedDialog} from '../../ui/FormGuard';
 import {MobileListMore,MobileRecordCard,MobileRecordList,useMobileRows} from '../../ui/MobileList';
 import {CashOperationForm} from './CashOperationForm';
@@ -12,7 +13,7 @@ import {HelpHeading} from '../../ui/ContextHelp';
 const problemNames:Record<string,string>={invalid_money:'Текст или неверное число в денежной колонке',invalid_date:'Не распознана дата платежа',invalid_period:'Не распознан месяц начисления',multiple_movements:'Несколько направлений движения в одной строке',negative_movement:'Отрицательная сумма движения'};
 
 export function CashImports({scope,write,dictionary,onApplied}:{scope:string;write:boolean;dictionary:CashDictionary;onApplied:()=>void}){
- const client=useQueryClient(),[source,setSource]=useState(''),[preview,setPreview]=useState<CashImport|null>(null),[file,setFile]=useState<File|null>(null),[notice,setNotice]=useState('');
+ const client=useQueryClient(),[source,setSource]=useState(''),[preview,setPreview]=useState<CashImport|null>(null),[file,setFile]=useState<File|null>(null),[hint,setHint]=useState(''),[notice,inline]=useNotice();
  const imports=useQuery({queryKey:['cash',scope,'imports'],queryFn:()=>api<{items:CashImport[]}>(cashRoot+'/imports')});
  const sources=useQuery({queryKey:['cash',scope,'calculation-imports'],queryFn:()=>api<{items:{id:string;name:string}[]}>('/calculation-center/imports'),enabled:write});
  const load=useMutation({mutationFn:async(mode:'source'|'file')=>{
@@ -22,17 +23,17 @@ export function CashImports({scope,write,dictionary,onApplied}:{scope:string;wri
   const response=await fetch('/api'+cashRoot+'/imports/file?filename='+encodeURIComponent(file.name),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file,cache:'no-store'});
   if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(typeof data.detail==='string'?data.detail:'Не удалось прочитать выписку')}
   return response.json() as Promise<CashImport>;
- },onSuccess:result=>{setPreview(result);setNotice('Предпросмотр готов. Проверьте проблемы и расхождения перед применением.');void client.invalidateQueries({queryKey:['cash',scope,'imports']})}});
- const apply=useMutation({mutationFn:(item:CashImport)=>api<{created:number;invalid:number;unchanged:boolean}>(cashRoot+'/imports/'+item.id+'/apply','POST',{version:item.version}),onSuccess:result=>{setNotice(result.unchanged?'Выписка уже применена; повторных операций нет.':`Добавлено операций: ${result.created}. Неоднозначные строки остались в проверке источника.`);setPreview(null);onApplied()}});
+ },onSuccess:result=>{setPreview(result);notice('');setHint('Предпросмотр готов. Проверьте проблемы и расхождения перед применением.');void client.invalidateQueries({queryKey:['cash',scope,'imports']})}});
+ const apply=useMutation({mutationFn:(item:CashImport)=>api<{created:number;invalid:number;unchanged:boolean}>(cashRoot+'/imports/'+item.id+'/apply','POST',{version:item.version}),onSuccess:result=>{setHint('');notice(result.unchanged?'Выписка уже применена; повторных операций нет.':`Добавлено операций: ${result.created}. Неоднозначные строки остались в проверке источника.`);setPreview(null);onApplied()}});
  const selected=preview;
  return <section className={s.workspace} aria-label="Импорт и проверка выписки">
   <p className={s.muted}>Сначала создайте предпросмотр, затем явно примените проверенную выписку. Повторная загрузка не создаёт дублей. План затрат остаётся планом, ДДС используется для сверки.</p>
   {write&&<div className={s.grid}><form className={s.panel+' '+s.form} onSubmit={event=>{event.preventDefault();load.mutate('source')}}><HelpHeading as="h2" help={{id:'finance-cash-imports.48d80968'}}>Документ команды</HelpHeading><Select label="Документ выписки" value={source} onChange={event=>setSource(event.target.value)} required><option value="">Выберите загруженный документ</option>{sources.data?.items.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</Select><p className={s.muted}>Проверяются листы «затраты факт», «план затрат» и «ДДС».</p>{sources.error&&<ErrorState error={sources.error} retry={()=>void sources.refetch()}/>}<Button type="submit" disabled={load.isPending||!source}>Проверить документ</Button></form>
    <form className={s.panel+' '+s.form} onSubmit={event=>{event.preventDefault();load.mutate('file')}}><HelpHeading as="h2" help={{id:'finance-cash-imports.1fba6fee'}}>Новая выписка</HelpHeading><label>Файл XLSX или CSV до 10 МБ<input type="file" accept=".xlsx,.csv" required onChange={event=>setFile(event.target.files?.[0]??null)}/></label><Button type="submit" disabled={load.isPending||!file}>Проверить файл</Button></form></div>}
-  {load.error&&<ErrorState error={load.error}/>} {apply.error&&<ErrorState error={apply.error}/>}{notice&&<p role="status">{notice}</p>}
+  {load.error&&<ErrorState error={load.error}/>} {apply.error&&<ErrorState error={apply.error}/>}{hint&&<p role="status">{hint}</p>}{inline}
   {selected&&<ImportDetails item={selected} write={write} busy={apply.isPending} apply={()=>apply.mutate(selected)}/>}
   {selected?.payroll_access&&selected.applied&&<ImportReview item={selected} scope={scope} write={write} dictionary={dictionary} onResolved={onApplied}/>}
-  <section className={s.panel} data-help-anchor><HelpHeading as="h2" help={{id:'finance-cash-imports.1eaa151e'}}>Проверенные загрузки</HelpHeading>{imports.isPending?<Skeleton/>:imports.error?<ErrorState error={imports.error} retry={()=>void imports.refetch()}/>:!imports.data?.items.length?<EmptyState title="Выписки ещё не проверялись" description="Создайте предпросмотр документа или новой выписки."/>:<ul className={s.months}>{imports.data.items.map(item=><li key={item.id}><div><strong>{item.name}</strong><small>{item.operations} операций · {item.invalid_rows} проблемных строк · {item.applied?'Применена':'Предпросмотр'}</small></div><Button variant="secondary" onClick={()=>{setPreview(item);apply.reset();setNotice('')}}>Проверить результат</Button></li>)}</ul>}</section>
+  <section className={s.panel} data-help-anchor><HelpHeading as="h2" help={{id:'finance-cash-imports.1eaa151e'}}>Проверенные загрузки</HelpHeading>{imports.isPending?<Skeleton/>:imports.error?<ErrorState error={imports.error} retry={()=>void imports.refetch()}/>:!imports.data?.items.length?<EmptyState title="Выписки ещё не проверялись" description="Создайте предпросмотр документа или новой выписки."/>:<ul className={s.months}>{imports.data.items.map(item=><li key={item.id}><div><strong>{item.name}</strong><small>{item.operations} операций · {item.invalid_rows} проблемных строк · {item.applied?'Применена':'Предпросмотр'}</small></div><Button variant="secondary" onClick={()=>{setPreview(item);apply.reset();setHint('');notice('')}}>Проверить результат</Button></li>)}</ul>}</section>
  </section>;
 }
 type ReviewRow=Omit<Partial<CashOperation>,'paid_on'|'period'>&{source_key:string;paid_on:string|null;period:string|null;issues:{code:string;column?:string}[]};

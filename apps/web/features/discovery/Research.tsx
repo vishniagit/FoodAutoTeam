@@ -6,6 +6,7 @@ import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {Sparkles,ArrowRight,Bookmark} from 'lucide-react';
 import {api} from '../../lib/api';
 import {Badge,Button,EntityHeader,EmptyState,ErrorState,Skeleton,Select,ErrorNote} from '../../ui';
+import {useNotice} from '../../ui/Toast';
 import {GuardedDialog,GuardedForm} from '../../ui/FormGuard';
 import {SupplierField} from './SupplierField';
 import {initialBrief,labels,type Brief,type Candidate,type Overview,type Search,type Settings} from './types';
@@ -17,7 +18,7 @@ export function Research(){
  const [brief,setBrief]=useState<Brief>(initialBrief),[requirements,setRequirements]=useState(''),[offset,setOffset]=useState(0),[dialog,setDialog]=useState<'manual'|'settings'|null>(null);
  const [createdSearch,setCreatedSearch]=useState<Search|null>(null),navigatedSearch=useRef('');
  const [decision,setDecision]=useState<Candidate|null>(null),[promote,setPromote]=useState<Candidate|null>(null),[compare,setCompare]=useState<string[]>([]);
- const key=useRef(crypto.randomUUID()),savedKey=useRef(crypto.randomUUID());
+ const key=useRef(crypto.randomUUID()),savedKey=useRef(crypto.randomUUID()),[notice,inline]=useNotice();
  const overview=useQuery({queryKey:['discovery',offset],queryFn:()=>api<Overview>('/v2/discovery?limit=25&offset='+offset)});
  const active=useQuery({queryKey:['discovery-search',selected],queryFn:()=>api<Search>('/v2/discovery/searches/'+encodeURIComponent(selected)),enabled:!!selected,refetchInterval:q=>['queued','running'].includes(q.state.data?.status??'')?2500:false});
  const refresh=()=>{void client.invalidateQueries({queryKey:['discovery']});void client.invalidateQueries({queryKey:['discovery-search']})};
@@ -26,7 +27,7 @@ export function Research(){
  const create=useMutation({mutationFn:()=>api<Search>('/v2/discovery/searches','POST',{request_key:key.current,brief:payload}),onSuccess:r=>{key.current=crypto.randomUUID();refresh();setCompare([]);setCreatedSearch(r)}});
  // Unmount the submitted form before navigation so its pending-write guard cannot cancel the successful transition.
  useEffect(()=>{if(createdSearch&&navigatedSearch.current!==createdSearch.id){navigatedSearch.current=createdSearch.id;router.push('/products/discovery?research='+encodeURIComponent(createdSearch.id))}},[createdSearch,router]);
- const save=useMutation({mutationFn:()=>api('/v2/discovery/saved','POST',{request_key:savedKey.current,title:brief.query.slice(0,200),brief:payload,weekly:false}),onSuccess:()=>{savedKey.current=crypto.randomUUID();refresh()}});
+ const save=useMutation({mutationFn:()=>api('/v2/discovery/saved','POST',{request_key:savedKey.current,title:brief.query.slice(0,200),brief:payload,weekly:false}),onSuccess:()=>{savedKey.current=crypto.randomUUID();notice('Поиск сохранён. Мониторинг можно включить в списке ниже.');refresh()}});
  const cancel=useMutation({mutationFn:()=>api('/v2/discovery/searches/'+selected+'/cancel','POST',{version:active.data!.version}),onSuccess:refresh});
  const schedule=useMutation({mutationFn:(v:{id:string;version:number;weekly:boolean})=>api('/v2/discovery/saved/'+v.id,'PATCH',{version:v.version,weekly:v.weekly}),onSuccess:refresh});
  const data=overview.data,run=active.data,chosen=(run?.candidates??[]).filter(c=>compare.includes(c.id));
@@ -41,7 +42,7 @@ export function Research(){
     <div className={styles.pair}><label>Категория<input value={brief.category} onChange={set('category')} maxLength={100} placeholder="Бакалея, напитки, снеки…"/></label><label>Обязательные требования — по одному в строке<textarea value={requirements} onChange={e=>setRequirements(e.target.value)} maxLength={3000} rows={2} placeholder={'Дой-пак\nБез добавленного сахара'}/></label></div></fieldset>
     {create.error&&<ErrorState error={create.error}/>}<div className={styles.actions}>{data.can_write&&<><Button type="submit" disabled={create.isPending||!data.settings.configured||!data.settings.enabled}><Sparkles size={16}/>{create.isPending?'Создаём исследование…':'Найти с ИИ'}</Button><Button type="button" variant="secondary" disabled={save.isPending||brief.query.trim().length<5} onClick={()=>save.mutate()}><Bookmark size={15}/>Сохранить поиск</Button><Button type="button" variant="ghost" onClick={()=>setDialog('manual')}>Добавить источник</Button></>}</div>
     <p className={styles.muted}>Просмотр и заполнение брифа ничего не отправляют. Новый поиск использует резерв до {data.settings.run_reserve} ₽. Стоимость оценивается по настроенным тарифам.</p>
-   </GuardedForm>}{save.error&&<ErrorState error={save.error}/>} {save.isSuccess&&<p role="status">Поиск сохранён. Мониторинг можно включить в списке ниже.</p>}</details>
+   </GuardedForm>}{save.error&&<ErrorState error={save.error}/>} {inline}</details>
    <aside className={styles.panel}><HelpHeading as="h2" help={{id:'discovery-research.75006d9d'}}>Контроль поиска</HelpHeading><div className={styles.metrics}><span>Запуски: <strong>{data.settings.usage.runs} / {data.settings.monthly_runs}</strong></span><span>Резерв: <strong>{Number(data.settings.usage.reserved).toLocaleString('ru-RU')} / {Number(data.settings.monthly_budget).toLocaleString('ru-RU')} ₽</strong></span></div><Badge tone={data.settings.configured&&data.settings.enabled?'success':'warning'}>{data.settings.enabled?'Поиск включён':'Поиск выключен'}</Badge>{data.settings.can_configure&&<Button variant="secondary" onClick={()=>setDialog('settings')}>Настроить лимиты</Button>}<p className={styles.muted}>Сведения из источников ещё нужно проверить. Найденная страница сама по себе не подтверждает надёжность предприятия.</p></aside></div>
    {!!data.saved.length&&<details className={styles.panel}><summary>Сохранённые поиски · {data.saved.length}</summary>{schedule.error&&<ErrorState error={schedule.error}/>}<ul className={styles.history}>{data.saved.map(s=><li key={s.id}><div className={styles.heading}><button type="button" onClick={()=>{setBrief(s.brief);setRequirements(s.brief.requirements.join('\n'))}}><strong>{s.title}</strong><small>{s.weekly?'Мониторинг раз в неделю':'По запросу'}{s.next_run_at?' · следующий '+new Date(s.next_run_at).toLocaleDateString('ru-RU'):''}</small>{s.last_error&&<small role="status">{s.last_error}</small>}</button>{data.can_write&&<Button size="small" variant="secondary" disabled={schedule.isPending} onClick={()=>schedule.mutate({id:s.id,version:s.version,weekly:!s.weekly})}>{s.weekly?'Остановить':'Следить еженедельно'}</Button>}{s.last_search_id&&<Button size="small" variant="ghost" onClick={()=>open(s.last_search_id!)}>Результат</Button>}</div></li>)}</ul></details>}
    <div className={styles.layout}><section className={styles.workspace} aria-live="polite" data-help-anchor>

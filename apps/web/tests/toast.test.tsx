@@ -1,6 +1,6 @@
 import {act,fireEvent,render,screen} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-import {ToastProvider,useToast} from '../ui/Toast';
+import {ToastProvider,useNotice,useToast} from '../ui/Toast';
 
 function Trigger(){const toast=useToast();return <button onClick={()=>toast({text:'Сохранено',action:{href:'/tasks',label:'Открыть'}})}>Сохранить</button>;}
 beforeEach(()=>{vi.useFakeTimers();});
@@ -24,4 +24,14 @@ it('keeps at most three messages and closes one on request',()=>{
 
 it('drops messages silently outside a provider',()=>{
  render(<Trigger/>);expect(()=>fireEvent.click(screen.getByRole('button',{name:'Сохранить'}))).not.toThrow();
+});
+
+function Saver(){const [notice,inline]=useNotice();return <><button onClick={()=>notice('Профиль сохранён')}>Сохранить</button><div data-testid="page">{inline}</div></>;}
+it('sends a confirmation to the shared region inside the app and shows it inline elsewhere',()=>{
+ const {unmount}=render(<ToastProvider><Saver/></ToastProvider>);
+ fireEvent.click(screen.getByRole('button',{name:'Сохранить'}));
+ expect(screen.getByText('Профиль сохранён').closest('[popover]')).toBeTruthy();expect(screen.getByTestId('page').textContent).toBe('');
+ unmount();render(<Saver/>);
+ fireEvent.click(screen.getByRole('button',{name:'Сохранить'}));
+ expect(screen.getByTestId('page').querySelector('[role=status]')?.textContent).toBe('Профиль сохранён');
 });

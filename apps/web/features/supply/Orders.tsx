@@ -11,6 +11,7 @@ import list from '../products/Pipeline.module.css';
 import styles from './Suppliers.module.css';
 import ship from './Shipments.module.css';
 import own from './Orders.module.css';
+import {useNotice} from '../../ui/Toast';
 type Kind='approve'|'ship'|'receive'|'reschedule'|'cancel';
 type Order={id:string;version:number;status:string;stage:string;late:boolean;sku_id:string;sku_name:string;sku_code:string;supplier_id:string;supplier_name:string;quantity:number;accepted:number;defective:number;outstanding:number;
  expected_on:string;created_on:string;approved:boolean;note:string;next:string;actions:Kind[];unit_cost?:string;total?:string;
@@ -48,7 +49,7 @@ function RiskNote({o,date,today}:{o:Order;date:string;today:string}){const q=use
  if(q.error||!q.data)return <p className="fat-muted">Оценить нехватку не получилось.</p>;
  const r=risk(q.data,today,o.expected_on<today?today:o.expected_on,date);return <p className={r.tone==='bad'?ship.warn:'fat-muted'} role="status">{r.text} <small>По продажам за 30 дней и остаткам на площадках, без времени на отгрузку на площадку.</small></p>;}
 /** Orders to suppliers: stage, dates, money and receipts; one order when `focus` is set. */
-export function Orders({focus,supplier,sku}:{focus?:string;supplier?:string;sku?:string}){const client=useQueryClient();const [view,setView]=useState('open'),[search,setSearch]=useState('');const [create,setCreate]=useState(false);const [ask,setAsk]=useState<Ask|null>(null);const [made,setMade]=useState<string|null>(null);
+export function Orders({focus,supplier,sku}:{focus?:string;supplier?:string;sku?:string}){const client=useQueryClient();const [view,setView]=useState('open'),[search,setSearch]=useState('');const [create,setCreate]=useState(false);const [ask,setAsk]=useState<Ask|null>(null);const [made,setMade]=useState<string|null>(null),[notice,inline]=useNotice();
  const query=useQuery({queryKey:['purchase-orders',supplier??'',sku??''],queryFn:()=>api<Data>('/v2/supply/orders'+(supplier||sku?'?'+new URLSearchParams({...supplier?{supplier}:{},...sku?{sku}:{}}):''))});
  const refresh=()=>{for(const queryKey of ['purchase-orders','supply-recommendations','supply-warehouse','products','product-stock','product-supply','lots','tasks-v2','day'])void client.invalidateQueries({queryKey:[queryKey]});};
  const header=<EntityHeader title="Заказы поставщикам" description="Что заказали, у кого, на какую сумму, когда ждём и сколько уже приняли" action={query.data?.can.create&&!focus?<Button onClick={()=>setCreate(true)}>Новый заказ</Button>:undefined}/>;
@@ -65,10 +66,10 @@ export function Orders({focus,supplier,sku}:{focus?:string;supplier?:string;sku?
    <p className={own.summary}><span>В работе <b>{views[0][2]}</b></span>{d.late>0&&<span className={own.late}>Срок прошёл <b>{d.late}</b></span>}{d.open_sum!==null&&<span>На сумму <b>{rub(d.open_sum)}</b></span>}</p>
    {(supplier||sku)&&<p className="fat-muted">Только {supplier?'поставщик':'товар'} «{by??'—'}» · <Link className="fat-link" href="/supply/orders">показать все</Link></p>}
    <ListToolbar label="Поиск заказа" placeholder="Товар, артикул или поставщик" search={search} onSearch={setSearch} view={view} onView={setView} views={views} shown={shown.length} total={scoped.length} initialView="open" reset={()=>{setSearch('');setView('open')}}/><details className={own.flowHelp}><summary>Как проходит заказ и что меняет приёмка</summary><p className="fat-muted">Заказ проходит путь: согласование руководителем → оплата (финансы получают задачу) → отгрузка поставщиком → приёмка на склад. При приёмке остаток товара растёт на годные единицы, брак и недостача превращаются в задачи закупщику и логисту. Что и сколько заказать, подсказывает <Link className="fat-link" href="/supply">раздел «Закупки»</Link>.</p></details></>}
-  {made&&!focus&&<p className={ship.warn} role="status">Заказ создан и ждёт согласования руководителя.</p>}
+  {inline}
   {shown.length?<ul className={list.list}>{shown.map(o=><Row key={o.id} o={o} open={!!focus||o.id===made} cost={d.can.cost} act={kind=>setAsk({order:o,kind})}/>)}</ul>
    :<EmptyState title={focus?'Заказ не найден':scoped.length?'Заказы не найдены':'Заказов пока нет'} description={focus?'Заказ отсутствует в доступном списке.':scoped.length?'Измените запрос или посмотрите все заказы в текущем контексте.':'Создайте заказ из рекомендаций закупок или вручную.'} action={!focus&&scoped.length?<Button variant="secondary" onClick={()=>{setSearch('');setView('all')}}>Показать все заказы</Button>:undefined}/>}
-  <Dialog open={create} onOpenChange={setCreate} title="Новый заказ поставщику">{create&&<CreateForm data={d} supplier={supplier} sku={sku} done={id=>{setCreate(false);setView('open');setMade(id);refresh();}}/>}</Dialog>
+  <Dialog open={create} onOpenChange={setCreate} title="Новый заказ поставщику">{create&&<CreateForm data={d} supplier={supplier} sku={sku} done={id=>{setCreate(false);setView('open');setMade(id);notice('Заказ создан и ждёт согласования руководителя.');refresh();}}/>}</Dialog>
   <Dialog open={!!ask} onOpenChange={open=>{if(!open)setAsk(null);}} title={ask?TITLES[ask.kind]:''}>{ask&&<ActForm {...ask} today={d.today} cost={d.can.cost} done={()=>{setAsk(null);refresh();}}/>}</Dialog>
  </>;}
 function Row({o,open,cost,act}:{o:Order;open:boolean;cost:boolean;act:(k:Kind)=>void}){const bar=share(o),tasks=o.tasks.filter(t=>t.open);

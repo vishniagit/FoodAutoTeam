@@ -14,6 +14,7 @@ import styles from './Suppliers.module.css';
 import own from './Lots.module.css';
 import {ProductScope} from '../products/ProductScope';
 import {Upload} from 'lucide-react';
+import {useNotice} from '../../ui/Toast';
 type Disposal={id:string;version:number;reference:string;quantity:number;reason:string;way:string;status:string;status_name:string;actions:('approve'|'reject'|'execute')[]};
 type Lot={id:string;version:number;lot:string;state:'ok'|'soon'|'expired'|'quarantine'|'empty';sku_id:string;sku_name:string;sku_code:string;supplier:string;order_id:string;received_on:string;
  received:number;defective:number;remaining:number;expires_on:string;days_left:number;life_left:number;quarantine_reason:string;note:string;cost:{unit:string;status:string}|null;actions:('quarantine'|'release'|'dispose')[];disposals:Disposal[]};
@@ -69,13 +70,13 @@ const STATES:Record<string,string>={matched:'штрихкод совпал с т
 export function base64(dataUrl:string){const i=dataUrl.indexOf(',');return i>=0?dataUrl.slice(i+1):dataUrl;}
 function Evidence({lot}:{lot:Lot}){const scope=useSupplyScope(),client=useQueryClient();
  const query=useQuery({queryKey:['receipt-evidence',scope,lot.id],queryFn:()=>api<Proof>('/receipt-evidence/'+lot.id)});
- const [v,setV]=useState({barcode:'',note:'',file:null as null|{name:string;type:string;data:string}});const [check,setCheck]=useState<string|null>(null);const [ok,setOk]=useState(''),[fileError,setFileError]=useState(''),[reading,setReading]=useState(false);
+ const [v,setV]=useState({barcode:'',note:'',file:null as null|{name:string;type:string;data:string}});const [check,setCheck]=useState<string|null>(null);const [notice,inline]=useNotice(),[fileError,setFileError]=useState(''),[reading,setReading]=useState(false);
  const preview=useMutation({mutationFn:()=>api<{state:string}>('/receipt-evidence/'+lot.id+'/barcode-preview','POST',{barcode:v.barcode.trim()}),onSuccess:r=>setCheck(r.state)});
  const identity=useSupplyRequest();
  const save=useMutation({mutationFn:()=>api('/receipt-evidence/'+lot.id+'/record','POST',identity({receipt_version:query.data!.context.receipt_version,sku_version:query.data!.context.sku_version,note:v.note.trim(),
-  barcode:v.barcode.trim()||null,...(v.file?{file_name:v.file.name,mime_type:v.file.type,content_base64:v.file.data}:{})})),onSuccess:()=>{setOk('Подтверждение сохранено.');setV({barcode:'',note:'',file:null});setCheck(null);void client.invalidateQueries({queryKey:['receipt-evidence',scope,lot.id]});}});
+  barcode:v.barcode.trim()||null,...(v.file?{file_name:v.file.name,mime_type:v.file.type,content_base64:v.file.data}:{})})),onSuccess:()=>{notice('Подтверждение сохранено.');setV({barcode:'',note:'',file:null});setCheck(null);void client.invalidateQueries({queryKey:['receipt-evidence',scope,lot.id]});}});
  useSupplyGuard(v,save.isPending||reading||preview.isPending);
- const pick=(f:File|undefined)=>{if(!f||reading||save.isPending)return;setFileError('');setOk('');if(!['image/png','image/jpeg'].includes(f.type)){setFileError('Поддерживаются только PNG и JPEG.');return;}if(!f.size||f.size>5*1024*1024){setFileError('Выберите непустой файл до 5 МБ.');return;}setReading(true);const r=new FileReader();r.onload=()=>{setV(x=>({...x,file:{name:f.name,type:f.type,data:base64(String(r.result))}}));setReading(false);};r.onerror=()=>{setReading(false);setFileError('Не удалось прочитать файл. Выберите его повторно.');};r.readAsDataURL(f);};
+ const pick=(f:File|undefined)=>{if(!f||reading||save.isPending)return;setFileError('');notice('');if(!['image/png','image/jpeg'].includes(f.type)){setFileError('Поддерживаются только PNG и JPEG.');return;}if(!f.size||f.size>5*1024*1024){setFileError('Выберите непустой файл до 5 МБ.');return;}setReading(true);const r=new FileReader();r.onload=()=>{setV(x=>({...x,file:{name:f.name,type:f.type,data:base64(String(r.result))}}));setReading(false);};r.onerror=()=>{setReading(false);setFileError('Не удалось прочитать файл. Выберите его повторно.');};r.readAsDataURL(f);};
  if(query.isPending)return <Skeleton/>;if(!query.data)return <ErrorState error={query.error}/>;
  const d=query.data,photo=(id:string|null)=>d.photos.find(p=>p.id===id);
  return <div className={own.form}>
@@ -83,7 +84,7 @@ function Evidence({lot}:{lot:Lot}){const scope=useSupplyScope(),client=useQueryC
   {d.items.length>0?<ul className={styles.history}>{d.items.map(i=><li key={i.id}>{new Date(i.created_at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · {i.note}
    {i.snapshot?.barcode?.state&&<> · {STATES[i.snapshot.barcode.state]??i.snapshot.barcode.state}</>}{photo(i.attachment_id)&&<> · <a className="fat-link" href={'/api/receipt-evidence/'+lot.id+'/photos/'+i.attachment_id+'/download'}>фото</a></>}</li>)}</ul>
    :<p className="fat-muted">Подтверждений приёмки ещё нет.</p>}
-  {d.can_record&&<form className={own.form} onSubmit={e=>{e.preventDefault();if(!save.isPending&&!reading){setOk('');save.mutate();}}}><fieldset className={list.fields} disabled={save.isPending}>
+  {d.can_record&&<form className={own.form} onSubmit={e=>{e.preventDefault();if(!save.isPending&&!reading){notice('');save.mutate();}}}><fieldset className={list.fields} disabled={save.isPending}>
    <div className={own.tools}><HelpField help={{id:'receipt.evidence'}}>Штрихкод с упаковки<input value={v.barcode} inputMode="numeric" maxLength={13} onChange={e=>{setV({...v,barcode:e.target.value});setCheck(null);}} placeholder="13 цифр"/></HelpField>
     <Button type="button" variant="secondary" disabled={!v.barcode.trim()||preview.isPending} onClick={()=>preview.mutate()}>Проверить</Button></div>
    {preview.error&&<ErrorState error={preview.error}/>}{check&&<p className={check==='matched'?own.okLine:own.warn}>{STATES[check]??check}</p>}
@@ -91,7 +92,7 @@ function Evidence({lot}:{lot:Lot}){const scope=useSupplyScope(),client=useQueryC
    {reading&&<p role="status">Читаем файл…</p>}{fileError&&<p role="alert" className={own.warn}>{fileError}</p>}{v.file&&<div className="fat-row"><span className={own.fileNote}>Выбрано: {v.file.name}</span><Button type="button" variant="ghost" onClick={()=>setV({...v,file:null})}>Убрать файл</Button></div>}
    <HelpField help={{id:'receipt.evidence'}}>Что подтверждаем<textarea rows={2} value={v.note} onChange={e=>setV({...v,note:e.target.value})} required minLength={3} maxLength={2000} placeholder="Например: пересчитали коробки, упаковка целая"/></HelpField>
    {!v.barcode.trim()&&!v.file&&<p className="fat-muted">Нужен штрихкод или фото.</p>}
-   {save.error&&<ErrorState error={save.error}/>}{ok&&<p className={own.okLine} role="status">{ok}</p>}
+   {save.error&&<ErrorState error={save.error}/>}{inline}
    <Button type="submit" disabled={save.isPending||reading||(!v.barcode.trim()&&!v.file)}>Сохранить подтверждение</Button></fieldset></form>}
  </div>;}
 function Form({ask,today,done}:{ask:Ask;today:string;done:()=>void}){const l=ask.lot,max=free(l);

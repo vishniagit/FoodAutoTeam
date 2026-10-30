@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {useMutation,useQuery} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Button,Badge,Skeleton,ErrorState,Select,DateInput} from '../../ui';
+import {useNotice} from '../../ui/Toast';
 import {GuardedForm} from '../../ui/FormGuard';
 import {type Kind,type Provider,type Mode,type Settings,type Policy,type Control,type Status,type Product,type Action,labels,states,defaults,explain} from './model';
 import styles from '../discovery/Research.module.css';
@@ -23,9 +24,9 @@ export function PolicyEditor({policies,capabilities,done}:{policies:Policy[];cap
 
 function RuleForm({kind,provider,policy,capability,done}:{kind:Kind;provider:Provider;policy?:Policy;capability?:Status['capabilities'][number];done:()=>void}){
  const [mode,setMode]=useState<Mode>(policy?.mode??'observe'),[settings,setSettings]=useState<Settings>({...defaults,...policy?.settings}),[saved,setSaved]=useState(false);
- const [category,setCategory]=useState(''),[article,setArticle]=useState('commission');
+ const [category,setCategory]=useState(''),[article,setArticle]=useState('commission'),[notice,inline]=useNotice();
  const categories=useQuery({queryKey:['autopilot','finance-categories',provider],queryFn:()=>api<{items:{category:string;count:number}[]}>('/v2/autopilot/finance-categories?provider='+provider),enabled:kind==='finance'});
- const save=useMutation({mutationFn:()=>api('/v2/autopilot/policies/'+kind+'/'+provider,'PUT',{version:policy?.version??0,mode,settings}),onSuccess:()=>{setSaved(true);done()}});
+ const save=useMutation({mutationFn:()=>api('/v2/autopilot/policies/'+kind+'/'+provider,'PUT',{version:policy?.version??0,mode,settings}),onSuccess:()=>{setSaved(true);notice('Правило сохранено.');done()}});
  const field=(key:keyof Settings,value:string|number)=>{setSaved(false);setSettings(previous=>({...previous,[key]:value}))};
  return <GuardedForm draft={{mode,settings}} clean={saved||mode===(policy?.mode??'observe')&&JSON.stringify(settings)===JSON.stringify({...defaults,...policy?.settings})} busy={save.isPending} error={save.error} reviewHref="/operations/autopilot" onSubmit={event=>{event.preventDefault();return save.mutateAsync()}} className={styles.form}>
   <Select help={{id:'autopilot.mode'}} label="Режим" value={mode} onChange={event=>{setSaved(false);setMode(event.target.value as Mode)}}><option value="observe">Наблюдать</option><option value="approval">Выполнять после согласования</option><option value="auto">Выполнять автоматически в пределах правил</option><option value="disabled">Выключить</option></Select>
@@ -38,7 +39,7 @@ function RuleForm({kind,provider,policy,capability,done}:{kind:Kind;provider:Pro
   {['purchase','shipment'].includes(kind)&&<><div className={styles.pair}><HelpField help={{id:'autopilot.target-stock'}}>Целевой запас, дней<input type="number" min="7" max="180" value={settings.target_stock_days} onChange={event=>field('target_stock_days',Number(event.target.value))}/></HelpField><HelpField help={{id:'autopilot.safety'}}>Страховой запас, дней<input type="number" min="0" max="90" value={settings.safety_days} onChange={event=>field('safety_days',Number(event.target.value))}/></HelpField></div><HelpField help={{id:'autopilot.shelf'}}>Минимальный остаточный срок годности, дней<input type="number" min="1" max="730" value={settings.min_shelf_days} onChange={event=>field('min_shelf_days',Number(event.target.value))}/></HelpField></>}
   {kind==='shipment'&&<div className={styles.pair}><label>Откуда<input value={settings.origin_label} onChange={event=>field('origin_label',event.target.value)}/></label><label>Куда<input value={settings.destination_label} onChange={event=>field('destination_label',event.target.value)}/></label></div>}
   {kind==='finance'&&<fieldset><legend>Сопоставление статей источника</legend>{categories.error&&<ErrorState error={categories.error}/>}<div className={styles.pair}><Select label="Категория из загруженных операций" value={category} onChange={event=>setCategory(event.target.value)}><option value="">Выберите категорию</option>{categories.data?.items.map(item=><option key={item.category} value={item.category}>{item.category} · {item.count}</option>)}</Select><Select label="Статья учёта" value={article} onChange={event=>setArticle(event.target.value)}>{Object.entries({revenue:'Выручка',returns:'Возвраты',commission:'Комиссия',logistics:'Логистика',storage:'Хранение',ads:'Реклама',other:'Прочее',tax:'Налоги',compensation:'Компенсация'}).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select></div><Button type="button" variant="secondary" disabled={!category} onClick={()=>{setSaved(false);setSettings(previous=>({...previous,finance_map:{...previous.finance_map,[category]:article}}))}}>Назначить статью</Button>{Object.entries(settings.finance_map).map(([source,target])=><p key={source}>{source} → {target} <Button type="button" variant="ghost" onClick={()=>{setSaved(false);setSettings(previous=>({...previous,finance_map:Object.fromEntries(Object.entries(previous.finance_map).filter(([key])=>key!==source))}))}}>Убрать</Button></p>)}</fieldset>}
-  <Button type="submit" disabled={save.isPending}>Сохранить правило</Button>{save.error&&<ErrorState error={save.error}/>} {saved&&<p role="status">Правило сохранено.</p>}
+  <Button type="submit" disabled={save.isPending}>Сохранить правило</Button>{save.error&&<ErrorState error={save.error}/>} {inline}
  </GuardedForm>;
 }
 

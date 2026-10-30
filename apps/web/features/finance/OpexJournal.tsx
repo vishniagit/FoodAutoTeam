@@ -3,6 +3,7 @@ import {useId,useState} from 'react';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {ActionMenu,Button,DateInput,EmptyState,ErrorState,KpiRow,Skeleton,ErrorNote} from '../../ui';
+import {useNotice} from '../../ui/Toast';
 import {GuardedDialog,GuardedForm} from '../../ui/FormGuard';
 import {usePeriod} from '../../ui/PeriodPicker';
 import {useSession} from '../workspace/AppShell';
@@ -18,13 +19,13 @@ const status=(error:unknown)=>(error as {status?:number}|null)?.status;
 export function OpexJournal(props:Props){const period=usePeriod();return <Journal key={period} period={period} {...props}/>}
 function Journal({period,createOpen,onAdd,onCreateClose}:Props&{period:string}){
  const user=useSession(),client=useQueryClient(),write=user.permissions.includes('finance.write');
- const [offset,setOffset]=useState(0),[selected,setSelected]=useState<OpexEntry|null>(null),[removing,setRemoving]=useState<OpexEntry|null>(null),[notice,setNotice]=useState('');
+ const [offset,setOffset]=useState(0),[selected,setSelected]=useState<OpexEntry|null>(null),[removing,setRemoving]=useState<OpexEntry|null>(null),[warning,setWarning]=useState(''),[notice,inline]=useNotice();
  const query=useQuery({queryKey:['opex',period,offset],queryFn:()=>api<OpexReport>('/v2/finance/opex?offset='+offset+period)}),data=query.data;
  const close=()=>{setSelected(null);onCreateClose()};
  function refresh(){void client.invalidateQueries({queryKey:['opex']});void client.invalidateQueries({queryKey:['finance-overview']})}
- function saved(entry:OpexEntry){close();setOffset(0);setNotice('Расход сохранён.'+(data&&(entry.day<data.since||entry.day>data.until)?' Дата вне выбранного периода — измените период, чтобы увидеть запись.':''));refresh()}
+ function saved(entry:OpexEntry){close();setOffset(0);const outside=!!data&&(entry.day<data.since||entry.day>data.until);setWarning(outside?'Расход сохранён. Дата вне выбранного периода — измените период, чтобы увидеть запись.':'');notice(outside?'':'Расход сохранён.');refresh()}
  return <div className={s.journal}>
-  {notice&&<p role="status" className={s.notice}>{notice}</p>}
+  {warning&&<p role="status" className={s.notice}>{warning}</p>}{inline}
   {query.isPending?<Skeleton/>:!data?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:<>
    {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
    {data.count>0&&<><KpiRow label="Операционные расходы" items={[{label:'Расходы за период',help:opexMetricHelp(data,'total'),value:opexMoney(data.total),note:day(data.since)+' — '+day(data.until)},{label:'В среднем за месяц',help:opexMetricHelp(data,'monthly_average'),value:opexMoney(data.monthly_average),note:'Календарных месяцев: '+data.months+' · включая неполные'}]} help={{id:'finance-opex-journal.block',context:responseHelpContext(data)}}/>
@@ -35,7 +36,7 @@ function Journal({period,createOpen,onAdd,onCreateClose}:Props&{period:string}){
    </section>
   </>}
   {write&&<GuardedDialog open={createOpen||!!selected} onOpenChange={open=>{if(!open)close()}} title={selected?'Изменить расход':'Добавить расход'}>{(createOpen||selected)&&<ExpenseForm key={selected?.id??'new'} entry={selected} suggestions={data?.suggestions??[]} done={saved}/>}</GuardedDialog>}
-  {write&&removing&&<GuardedDialog open onOpenChange={open=>{if(!open)setRemoving(null)}} title="Удалить расход"><DeleteExpense entry={removing} done={()=>{setRemoving(null);setNotice('Расход удалён из журнала и итогов.');refresh()}}/></GuardedDialog>}
+  {write&&removing&&<GuardedDialog open onOpenChange={open=>{if(!open)setRemoving(null)}} title="Удалить расход"><DeleteExpense entry={removing} done={()=>{setRemoving(null);setWarning('');notice('Расход удалён из журнала и итогов.');refresh()}}/></GuardedDialog>}
  </div>;
 }
 function ExpenseForm({entry,suggestions,done}:{entry:OpexEntry|null;suggestions:string[];done:(entry:OpexEntry)=>void}){

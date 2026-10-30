@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {useFormGuard} from '../../ui/FormGuard';
+import {useNotice} from '../../ui/Toast';
 import {Badge,Button,EntityHeader,ErrorState,EmptyState,Skeleton,Stars,Select} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import styles from './ReviewQueue.module.css';
@@ -26,7 +27,7 @@ export function after(ids:string[],id:string){const i=ids.indexOf(id);const rest
 const short=(v:string)=>new Date(v+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 const FILTERS=[['all','Все'],['safety','Безопасность'],['negative','Оценка 1–3'],['drafts','С черновиком'],['quick','Пятёрки без текста']] as const;
 /** Answering reviews one by one: template, edit, copy to the cabinet, mark answered, next. */
-export function ReviewQueue({focus}:{focus?:string}){const user=useSession(),client=useQueryClient();const [filter,setFilter]=useState('all');const [current,setCurrent]=useState<string|null>(focus??null);const [done,setDone]=useState(0);const [note,setNote]=useState('');const leaveRef=useRef(()=>true);
+export function ReviewQueue({focus}:{focus?:string}){const user=useSession(),client=useQueryClient();const [filter,setFilter]=useState('all');const [current,setCurrent]=useState<string|null>(focus??null);const [done,setDone]=useState(0);const [notice,inline]=useNotice();const leaveRef=useRef(()=>true);
  const query=useQuery({queryKey:['sales-reviews'],queryFn:()=>api<Overview>('/v2/sales/reviews')});
  const tpl=useQuery({queryKey:['review-templates'],queryFn:()=>api<{items:Template[]}>('/v2/sales/review-templates')});
  const header=<EntityHeader title="Черновики ответов" description="По одному: выбрать шаблон, поправить, скопировать в кабинет площадки и отметить отправку" action={<Link className="fat-button fat-button-secondary" href="/sales/reviews">Все отзывы</Link>}/>;
@@ -34,20 +35,20 @@ export function ReviewQueue({focus}:{focus?:string}){const user=useSession(),cli
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const all=query.data.open,list=all.filter(r=>pick(r,filter)),count=(f:string)=>all.filter(r=>pick(r,f)).length;
  const shown=list.find(r=>r.id===current)??all.find(r=>r.id===current&&focus===current)??list[0]??null;
- const next=(id:string)=>{setNote('');setCurrent(after(list.map(r=>r.id),id));};
+ const next=(id:string)=>{notice('');setCurrent(after(list.map(r=>r.id),id));};
  const write=user.permissions.includes('reviews.write');
  return <>{header}
   {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   <p className={styles.summary}><span>Ждут ответа <b>{all.length}</b></span>{query.data.summary.safety_open>0&&<span className={styles.bad}>Безопасность <b>{query.data.summary.safety_open}</b></span>}<span>С черновиком <b>{count('drafts')}</b></span>{done>0&&<span className={styles.good}>Отмечено сейчас <b>{done}</b></span>}</p>
-  <div className="fat-chips" role="group" aria-label="Какие отзывы">{FILTERS.map(([k,label])=><button className="fat-control" key={k} aria-pressed={filter===k} onClick={()=>{if(!leaveRef.current())return;setFilter(k);setCurrent(null);setNote('');}}>{label} · {count(k)}</button>)}</div>
-  {note&&<p className={styles.ok} role="status">{note}</p>}
+  <div className="fat-chips" role="group" aria-label="Какие отзывы">{FILTERS.map(([k,label])=><button className="fat-control" key={k} aria-pressed={filter===k} onClick={()=>{if(!leaveRef.current())return;setFilter(k);setCurrent(null);notice('');}}>{label} · {count(k)}</button>)}</div>
+  {inline}
   {shown?<div className={styles.layout}>
    <Answer key={shown.id} leaveRef={leaveRef} r={shown} templates={(tpl.data?.items??[]).filter(t=>t.active)} write={write} position={list.indexOf(shown)+1} total={list.length}
-    answered={()=>{setDone(n=>n+1);next(shown.id);void client.invalidateQueries({queryKey:['sales-reviews']});}} skip={()=>next(shown.id)} saved={()=>{setNote('Черновик сохранён.');void client.invalidateQueries({queryKey:['sales-reviews']});}}/>
-   <nav className={styles.queue} aria-label="Очередь отзывов"><ol>{list.map(r=><li key={r.id}><button className="fat-record-option" aria-current={r.id===shown.id||undefined} onClick={()=>{if(!leaveRef.current())return;setNote('');setCurrent(r.id);}}>
+    answered={()=>{setDone(n=>n+1);next(shown.id);void client.invalidateQueries({queryKey:['sales-reviews']});}} skip={()=>next(shown.id)} saved={()=>{notice('Черновик сохранён.');void client.invalidateQueries({queryKey:['sales-reviews']});}}/>
+   <nav className={styles.queue} aria-label="Очередь отзывов"><ol>{list.map(r=><li key={r.id}><button className="fat-record-option" aria-current={r.id===shown.id||undefined} onClick={()=>{if(!leaveRef.current())return;notice('');setCurrent(r.id);}}>
     <span className={'fat-stars fat-stars-'+r.rating}><Stars value={r.rating}/></span>{r.safety_flag&&<Badge tone="error">Безопасность</Badge>}{r.draft&&<small className={styles.tag}>черновик</small>}
     <span className={styles.line}>{r.text.trim()||'Без текста'}</span><small>{r.name} · {short(r.day)}</small></button></li>)}</ol></nav>
-  </div>:<EmptyState action={all.length?<Button variant="secondary" onClick={()=>{setFilter('all');setCurrent(null);setNote('');}}>Показать все отзывы</Button>:undefined} title={all.length?'Здесь пусто':'На все отзывы ответили'} description={all.length?'В этом фильтре отзывов нет — выберите другой.':'Новые отзывы появятся после загрузки с площадок.'} href={all.length?undefined:'/sales/reviews'} label="Все отзывы"/>}
+  </div>:<EmptyState action={all.length?<Button variant="secondary" onClick={()=>{setFilter('all');setCurrent(null);notice('');}}>Показать все отзывы</Button>:undefined} title={all.length?'Здесь пусто':'На все отзывы ответили'} description={all.length?'В этом фильтре отзывов нет — выберите другой.':'Новые отзывы появятся после загрузки с площадок.'} href={all.length?undefined:'/sales/reviews'} label="Все отзывы"/>}
   <p className="fat-muted">Сайт сам ничего не публикует: ответ копируется и вставляется в кабинете площадки, затем отмечается здесь. Тексты шаблонов правятся в разделе <Link className="fat-link" href="/sales/reviews/templates">«Шаблоны ответов»</Link>.</p>
  </>;}
 function Answer({r,templates,write,position,total,answered,skip,saved,leaveRef}:{r:Review;templates:Template[];write:boolean;position:number;total:number;answered:()=>void;skip:()=>void;saved:()=>void;leaveRef:MutableRefObject<()=>boolean>}){

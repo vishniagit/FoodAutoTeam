@@ -6,6 +6,7 @@ import {api} from '../../lib/api';
 import {helpMoney} from '../../lib/contextHelp';
 import type {ColumnDef} from '@tanstack/react-table';
 import {Button,EmptyState,ErrorState,Select,Skeleton} from '../../ui';
+import {useNotice} from '../../ui/Toast';
 import {DataTable} from '../../ui/DataTable';
 import {useFormGuard} from '../../ui/FormGuard';
 import {cents,exactInput} from './pnlEditor';
@@ -96,10 +97,10 @@ const planColumns:ColumnDef<PlanItem>[]=[
 /** Plan per base article. Amounts are entered like the report shows them: expenses as positive numbers. */
 export function PnlPlan({data,saved}:{data:PnlReport;saved:(value:PnlReport)=>void}){
  const baseOf=(report:PnlReport)=>Object.fromEntries(report.rows.filter(row=>!row.custom).map(row=>[row.code,report.budget?.lines[row.code]??''])),base=baseOf(data);
- const [form,setForm]=useState<Record<string,string>>(base),[copy,setCopy]=useState<string|null>(null);
+ const [form,setForm]=useState<Record<string,string>>(base),[copy,setCopy]=useState<string|null>(null),[notice,inline]=useNotice();
  const dirty=JSON.stringify(form)!==JSON.stringify(base);
  const invalid=Object.entries(form).filter(([,value])=>value.trim()&&cents(value)===null).map(([code])=>code);
- const save=useMutation({mutationFn:()=>api<PnlReport>('/pnl/'+data.month+'/budget','PUT',{budget_version:data.budget?.version??0,lines:Object.entries(form).filter(([,value])=>value.trim()).map(([code,value])=>({code,amount:exactInput(value)}))}),onSuccess:value=>{saved(value);setForm(baseOf(value))}});
+ const save=useMutation({mutationFn:()=>api<PnlReport>('/pnl/'+data.month+'/budget','PUT',{budget_version:data.budget?.version??0,lines:Object.entries(form).filter(([,value])=>value.trim()).map(([code,value])=>({code,amount:exactInput(value)}))}),onSuccess:value=>{saved(value);setForm(baseOf(value));notice('План сохранён.')}});
  useFormGuard(form,save.isPending,!dirty,false);
  const fill=async(kind:'plan'|'fact')=>{
   const previous=shiftMonth(data.month,-1);setCopy('Загрузка: '+monthName(previous)+'…');
@@ -116,7 +117,7 @@ export function PnlPlan({data,saved}:{data:PnlReport;saved:(value:PnlReport)=>vo
   {copy&&<p className={styles.filterNote} role="status">{copy}</p>}
   <DataTable data={[...data.rows.filter(row=>!row.custom).map((row):PlanItem=>({kind:'row',row,plan:form[row.code]??'',invalid:invalid.includes(row.code),disabled:!canWrite||save.isPending,set:value=>setForm({...form,[row.code]:value})})),...totals.filter(total=>total.draft!=null).map((total):PlanItem=>({kind:'total',total}))]} columns={planColumns} label="План по статьям" sortable={false} stickyHeader={false} rowHeader="label" className={styles.planTable} frameClassName={styles.tableViewport} fullHeight rowId={item=>item.kind==='row'?item.row.code:'total-'+item.total.key} rowClassName={item=>item.kind==='total'?styles.subtotal:undefined}/>
   {invalid.length>0&&<p className={styles.fieldError} role="alert">Суммы плана — с точностью до копеек.</p>}
-  {save.error&&<ErrorState error={save.error}/>}{save.isSuccess&&!dirty&&<p className={styles.saved} role="status">План сохранён.</p>}
+  {save.error&&<ErrorState error={save.error}/>}{inline}
   {canWrite?<div className={styles.saveBar} role="region" aria-label="Сохранение плана"><div><strong>{dirty?'Есть несохранённые изменения плана':'План сохранён'}</strong><small>План не меняет факт и доступен и для закрытого месяца</small></div><Button type="button" variant="secondary" disabled={!dirty||save.isPending} onClick={()=>setForm(base)}>Отменить</Button><Button type="submit" disabled={!dirty||!!invalid.length||save.isPending}>{save.isPending?'Сохранение…':'Сохранить план'}</Button></div>:<EmptyState title="План доступен для просмотра" description="Изменять план может сотрудник с правом записи финансов."/>}
  </form>;
 }

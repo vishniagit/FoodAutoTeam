@@ -14,6 +14,7 @@ import {Badge,Button,ErrorState,EmptyState,Skeleton,Select,ActionMenu} from '../
 import {useSession} from '../workspace/AppShell';
 import {TaskDetail,TaskPreview} from './TaskDetail';
 import {useChange} from './useTaskChange';
+import {useNotice} from '../../ui/Toast';
 import {type Bucket,type Item,type Queue,VIEWS,PAGE,STATUS,URGENCY,ACTION,tone,due,taskSourceName,taskTitle} from './taskModel';
 import styles from './Tasks.module.css';
 export function TaskQueue(){const managedNavigation=useWorkspaceNavigation();const user=useSession(),router=useRouter(),params=useSearchParams();
@@ -39,7 +40,7 @@ export function TaskQueue(){const managedNavigation=useWorkspaceNavigation();con
  const query=useQuery({queryKey:['tasks-v2',closed,scope,loaded,request.toString()],queryFn:({signal})=>api<Queue>('/v2/tasks'+(request.size?'?'+request:''),'GET',undefined,{signal}),placeholderData:previous=>previous});
  const completedRequest=new URLSearchParams(request);completedRequest.set('closed','true');completedRequest.delete('view');completedRequest.set('status','done');
  const completed=useQuery({queryKey:['tasks-v2','board-done',scope,completedRequest.toString()],queryFn:({signal})=>api<Queue>('/v2/tasks?'+completedRequest,'GET',undefined,{signal}),enabled:layout==='board'&&!closed,placeholderData:previous=>previous});
- const [selected,setSelected]=useState<string[]>([]);const [result,setResult]=useState('');const [limit,setLimit]=useState(PAGE);
+ const [selected,setSelected]=useState<string[]>([]);const [result,setResult]=useState(''),[notice,inline]=useNotice();const [limit,setLimit]=useState(PAGE);
  const set=(key:string,value:string)=>{const next=new URLSearchParams(params.toString());if(key!=='q'){if(search.trim())next.set('q',search.trim());else next.delete('q');}if(value)next.set(key,value);else next.delete(key);if(key==='view'&&(value==='closed')!==closed)next.delete('status');setSelected([]);setResult('');setLimit(PAGE);router.push('/tasks'+(next.size?'?'+next:''));};
  const change=useChange();
  useEffect(()=>{const element=board.current;if(!element)return;const measure=()=>element.style.setProperty('--board-top',Math.round(element.getBoundingClientRect().top+window.scrollY)+'px');measure();const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(measure):null;observer?.observe(element.closest('main')??element.parentElement!);window.addEventListener('resize',measure);return()=>{observer?.disconnect();window.removeEventListener('resize',measure)}},[layout,filtersOpen,closed,query.isPending]);
@@ -61,12 +62,12 @@ export function TaskQueue(){const managedNavigation=useWorkspaceNavigation();con
  const bulk=async(status:string)=>{if(bulkLock.current||change.isPending)return;bulkLock.current=true;setBulkBusy(true);
   let ok=0,failed=0;try{for(const t of chosen.filter(t=>status!=='in_progress'||t.status==='open')){if(!alive.current)break;const controller=new AbortController();bulkAbort.current=controller;try{await api('/tasks/'+t.id,'PATCH',{version:t.version,status},{signal:controller.signal});ok++;}catch{failed++;}}
    if(!alive.current)return;
-   setSelected([]);setResult(`Изменено задач: ${ok}${failed?`, не удалось: ${failed} — проверьте актуальный статус и повторите`:''}`);
+   setSelected([]);if(failed)setResult(`Изменено задач: ${ok}, не удалось: ${failed} — проверьте актуальный статус и повторите`);else notice(`Изменено задач: ${ok}`);
    await Promise.all([client.invalidateQueries({queryKey:['tasks-v2']}),client.invalidateQueries({queryKey:['task']}),client.invalidateQueries({queryKey:['day']})]);
   }finally{bulkLock.current=false;bulkAbort.current=null;if(alive.current)setBulkBusy(false);}};
  const destinations=(t:Item)=>!writable||!t.can_update?[]:({open:['in_progress'],in_progress:['waiting','done'],waiting:['in_progress',...(user.permissions.includes('tasks.approve')?['done']:[])]} as Record<string,string[]>)[t.status]??[];
  const draggedTask=shown.find(t=>t.id===dragged);
- const move=async(t:Item,target:string)=>{if(moveLock.current||bulkBusy||change.isPending||!destinations(t).includes(target))return;moveLock.current=true;setDragged(null);setDropTarget(null);setResult('');try{await change.mutateAsync({task:t,status:target});setResult(`Задача «${taskTitle(t.title)}» → ${STATUS[target]}`);}catch{/* The mutation error is displayed below; a refetch restores the current status. */}finally{moveLock.current=false;}};
+ const move=async(t:Item,target:string)=>{if(moveLock.current||bulkBusy||change.isPending||!destinations(t).includes(target))return;moveLock.current=true;setDragged(null);setDropTarget(null);setResult('');try{await change.mutateAsync({task:t,status:target});notice(`Задача «${taskTitle(t.title)}» → ${STATUS[target]}`);}catch{/* The mutation error is displayed below; a refetch restores the current status. */}finally{moveLock.current=false;}};
  const drop=(event:DragEvent<HTMLElement>,target:string)=>{event.preventDefault();const task=shown.find(t=>t.id===(dragged??event.dataTransfer.getData('text/plain')));setDragged(null);setDropTarget(null);if(task)void move(task,target);};
  const switchLayout=(next:'board'|'cards'|'list')=>{setLayout(next);const values=new URLSearchParams(params);values.set('layout',next);router.replace('/tasks?'+values,{scroll:false});};
  const viewSwitch=<div className={styles.view} role="group" aria-label="Вид задач"><button className="fat-control" aria-pressed={layout==='board'} onClick={()=>switchLayout('board')}><Columns3 size={15} aria-hidden="true"/>Доска</button><button className="fat-control" aria-pressed={layout==='list'} onClick={()=>switchLayout('list')}><List size={15} aria-hidden="true"/>Список</button><button className="fat-control" aria-pressed={layout==='cards'} onClick={()=>switchLayout('cards')}><LayoutGrid size={15} aria-hidden="true"/>Карточки</button></div>;
@@ -117,7 +118,7 @@ export function TaskQueue(){const managedNavigation=useWorkspaceNavigation();con
   <Select label="Порядок" value={sort} onChange={e=>set('sort',e.target.value)}><option value="due">Сначала ближайший срок</option><option value="priority">Сначала высокий приоритет</option><option value="newest">Сначала новые</option></Select>
   </div>
  </div>
- {result&&<p className="fat-notice" role="status">{result}</p>}
+ {result&&<p className="fat-notice" role="status">{result}</p>}{inline}
  {change.error&&<ErrorState error={change.error}/>}
  {chosen.length>0&&<div className={styles.bulk}><span>Выбрано: {chosen.length}</span>{chosen.some(t=>t.status==='open')&&<Button disabled={bulkBusy||change.isPending} onClick={()=>void bulk('in_progress')}>Взять в работу</Button>}<Button variant="secondary" disabled={bulkBusy||change.isPending} onClick={()=>void bulk('cancelled')}>Отменить</Button><Button variant="secondary" disabled={bulkBusy} onClick={()=>setSelected([])}>Снять выбор</Button></div>}
  {layout!=='board'&&<p className={styles.resultCount} role="status">{resultSummary}</p>}
