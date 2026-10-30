@@ -8,3 +8,9 @@
 .pages{display:grid;gap:var(--space-1)}.childLink{display:block;border-radius:var(--radius-sm);padding:var(--space-2) var(--space-2);color:var(--ds-muted);font-size:var(--font-14);line-height:1.45;overflow-wrap:anywhere}
 .childLink:hover{background:var(--ds-brand-soft);color:var(--ds-brand)}.childLink[aria-current=page]{background:var(--ds-brand-soft);color:var(--ds-brand);font-weight:600}
 .menu[data-appearance=dialog] .childLink{min-height:44px}.menu[data-appearance=dialog] .rootRow{min-height:48px}
+/* Desktop sidebar: denser rows so an open section fits a 900 px screen; the phone dialog keeps 44 px targets. */
+.menu[data-appearance=sidebar]{gap:2px}
+.menu[data-appearance=sidebar] .rootRow{min-height:36px;padding-block:var(--space-1)}
+.menu[data-appearance=sidebar] .pages{gap:1px}
+.menu.menu[data-appearance=sidebar] .childLink.childLink{min-height:30px;padding:5px var(--space-2);line-height:1.35}
+.menu[data-appearance=sidebar] .group{margin-top:var(--space-3)}

@@ -1,4 +1,25 @@
 .quality li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
 .quality li>div{min-width:0;overflow-wrap:anywhere}
 .quality:global(.fat-todo) li :global(.fat-button){max-width:100%;min-height:44px;white-space:normal;scroll-margin-block:100px}
-@media(max-width:650px){.quality li{grid-template-columns:minmax(0,1fr)}}
+.quality ol{padding:0 16px 4px}
+.ask.ask{color:var(--ds-brand);text-decoration:underline;text-underline-offset:3px;font-size:inherit}
+.expenses{margin:0 0 var(--space-3);font-size:13px}
+.expenses dl{display:grid;grid-template-columns:max-content max-content minmax(0,1fr) auto;align-items:center;gap:6px 20px;margin:0}
+.expenses dl>div{display:contents}
+.expenses dt{display:flex;align-items:center;gap:2px}
+.expenses dd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:0;color:var(--ds-muted)}
+.expenses dt+dd{justify-content:flex-end;font-weight:600;color:var(--ds-text);font-variant-numeric:tabular-nums}
+.expenses dd:last-child{gap:4px 20px}
+.expenses b{font-weight:600;color:var(--ds-text);font-variant-numeric:tabular-nums}
+.expenses small{font-size:var(--font-12)}
+.fold{position:relative;margin:0 0 var(--space-3);border:1px solid var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface)}
+.fold>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 44px 8px 16px;font-size:13px;font-weight:600;cursor:pointer}
+.fold[open]>summary{border-bottom:1px solid var(--ds-border)}
+.fold>summary::after{content:'';flex-shrink:0;width:7px;height:7px;margin:0 2px 3px auto;border:solid var(--ds-muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.fold[open]>summary::after{margin-bottom:-3px;transform:rotate(-135deg)}
+.help{position:absolute;top:8px;right:8px}
+.fold :global(.fat-footnote){padding:0 16px 12px}
+.dot,.status .dot{flex-shrink:0;width:8px;height:8px;border-radius:50%;background:var(--ds-warning)}
+.dot[data-complete=true]{background:var(--ds-muted)}
+.status{display:flex;align-items:center;gap:8px;margin:0 0 var(--space-3);font-size:13px;color:var(--ds-muted)}
+@media(max-width:650px){.quality li{grid-template-columns:minmax(0,1fr)}.expenses dl{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.expenses dt+dd~dd{grid-column:1/-1}.expenses dd:empty{display:none}.expenses dl>div+div dt{margin-top:6px}}

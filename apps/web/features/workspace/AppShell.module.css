@@ -47,3 +47,9 @@
  .shell.shell[data-ui=app-shell][data-rail] :global(.fat-sidebar-scroll){scrollbar-width:none}
 }
 @media(max-width:800px){.shell.shell[data-ui=app-shell] :global(.fat-rail-toggle){display:none}}
+/* The team label is context, not navigation: one quiet line instead of a card. */
+.shell.shell[data-ui=app-shell] :global(.fat-workspace-label){padding:var(--space-1) var(--space-2);margin:var(--space-2) 0 0;background:transparent;border:0}
+.shell.shell[data-ui=app-shell] :global(.fat-workspace-avatar){width:24px;height:24px;font-size:11px}
+.shell.shell[data-ui=app-shell] :global(.fat-sidebar-scroll){gap:var(--space-2)}
+.shell.shell[data-ui=app-shell] :global(.fat-workspace-label)>div{flex-wrap:nowrap;min-width:0}
+.shell.shell[data-ui=app-shell] :global(.fat-workspace-label) strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
