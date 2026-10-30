@@ -236,13 +236,27 @@ class UnitCostRow(ExactInput):
     status: str = Field(default='', max_length=100)
     cost: str | None = Field(default=None, max_length=40)
     source_cost: str | None = Field(default=None, max_length=40)
+    source_code: str | None = Field(default=None, max_length=64)
+    correction_note: str = Field(default='', max_length=1000)
+    cost_cell: str | None = Field(default=None, max_length=20, pattern=r'^[A-Z]{1,3}[0-9]{1,7}$')
+    formula: str | None = Field(default=None, max_length=2000)
+    issues: list[str] = Field(default_factory=list, max_length=30)
 
 
 class UnitCostPreviewInput(ExactInput):
     sheet: str = Field(min_length=1, max_length=200)
     rows: list[UnitCostRow] = Field(min_length=1, max_length=5000)
-    # None: from the first marketplace sale, so past profit gets the cost too.
+    # Preview defaults to today; backdating the whole history is explicit.
     effective_on: date | None = None
+    whole_history: bool = False
+
+    @field_validator('*', mode='before')
+    @classmethod
+    def no_float(cls, value, info):
+        if info.field_name == 'whole_history':
+            if type(value) is not bool: raise ValueError('Выбор всей истории передавайте логическим значением')
+            return value
+        return super().no_float(value)
 
     @model_validator(mode='after')
     def unique_lines(self):
@@ -262,3 +276,9 @@ class UnitCostApplyInput(UnitCostPreviewInput):
     def unique_codes(self):
         if len(set(self.codes)) != len(self.codes): raise ValueError('Повтор кода в выборе')
         return self
+
+
+class UnitCostReviewInput(UnitCostPreviewInput):
+    name: str = Field(min_length=1, max_length=200)
+    source_ref: str = Field(min_length=3, max_length=1000)
+    note: str = Field(default='', max_length=1000)

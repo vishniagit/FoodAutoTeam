@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from ..calculation_models import CalculationImport as Batch, CalculationSourceRow as Row, CalculationRecord as Record
-from ..calculation_schemas import CalculationCostInput, CalculationRecordInput, BudgetInput, BudgetRecordInput, ForecastInput, ForecastRecordInput, CalculationOrderInput, BulkCostInput, UnitCostPreviewInput, UnitCostApplyInput
+from ..calculation_schemas import CalculationCostInput, CalculationRecordInput, BudgetInput, BudgetRecordInput, ForecastInput, ForecastRecordInput, CalculationOrderInput, BulkCostInput, UnitCostPreviewInput, UnitCostApplyInput, UnitCostReviewInput
 from ..security import db_session, require
 from ..services import calculation_center as service, calculation_import as reader, unit_cost_upload as unit_costs
 
@@ -148,11 +148,15 @@ def confirm_bulk(body: BulkCostInput, user=Depends(require('finance.write')), db
 
 @router.post('/unit-costs/read-file')
 async def read_unit_costs(request: Request, filename: str = Query(min_length=1, max_length=200),
-                          user=Depends(require('finance.write'))):
+                          user=Depends(require('finance.write')), db=Depends(db_session)):
     service.whole_workspace(user)
-    try: sheets = unit_costs.detect(reader.read_file(await request.body(), filename))
+    from ..services.unit_cost_review import reconcile
+    try:
+        book = reader.read_file(await request.body(), filename)
+        sheets = unit_costs.detect(book)
+        review = reconcile(db, user, book, sheets)
     except (ValueError, UnicodeError) as exc: raise HTTPException(422, str(exc)) from None
-    return {'name': filename, 'sheets': sheets}
+    return {'name': filename, 'sheets': sheets, 'review': review}
 
 
 @router.post('/unit-costs/preview')
@@ -163,6 +167,13 @@ def preview_unit_costs(body: UnitCostPreviewInput, user=Depends(require('finance
 @router.post('/unit-costs', status_code=201)
 def apply_unit_costs(body: UnitCostApplyInput, user=Depends(require('finance.write')), db=Depends(db_session)):
     result = unit_costs.apply(db, user, body)
+    commit(db)
+    return result
+
+
+@router.post('/unit-costs/review', status_code=201)
+def review_unit_costs(body: UnitCostReviewInput, user=Depends(require('finance.write')), db=Depends(db_session)):
+    result = unit_costs.review(db, user, body)
     commit(db)
     return result
 

@@ -336,12 +336,14 @@ def save_cost(db, user, sku_id, body, *, bulk_evidence=None):
             dependency_snapshot.append({'sku_id': component.id, 'cost_id': current.id, 'version': current.version, 'unit': current.unit})
     try: result = math.cost(body.lines)
     except ValueError as exc: raise HTTPException(422, str(exc)) from None
+    baseline = {'legacy_before': str(sku.cost)} if body.state == 'confirmed' and sku.cost > 0 and not any(r.state == 'confirmed' for r in costs_for(db, user['tenant_id'], [sku_id])) else {}
     row = Cost(tenant_id=user['tenant_id'], sku_id=sku_id, version=latest + 1, effective_on=body.effective_on, state=body.state,
                unit=body.unit, currency='RUB', unit_cost=Decimal(result['unit_cost']), source_ref=body.source_ref,
                source_row_id=body.source_row_id, lines=result['lines'], snapshot={'algorithm': math.ALGORITHM,
                'sku_version': sku.version, 'dependencies': dependency_snapshot, 'source_payload': source.payload if source else None,
                **(bulk_evidence or {})},
                request_key=str(body.request_key), request_hash=request_hash, created_by=user['id'])
+    row.snapshot = {**row.snapshot, **baseline}
     db.add(row); db.flush()
     # Keep the old catalog editable contracts intact. Only publish a confirmed
     # cost that is effective now; historic and future versions stay dated evidence.

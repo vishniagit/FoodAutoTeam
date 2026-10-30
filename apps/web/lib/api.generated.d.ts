@@ -13091,6 +13091,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calculation-center/unit-costs/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Unit Costs */
+        post: operations["review_unit_costs_calculation_center_unit_costs_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -17700,6 +17717,11 @@ export interface components {
             rows: components["schemas"]["UnitCostRow"][];
             /** Effective On */
             effective_on?: string | null;
+            /**
+             * Whole History
+             * @default false
+             */
+            whole_history: boolean;
             /** Name */
             name: string;
             /** Source Ref */
@@ -17727,6 +17749,11 @@ export interface components {
             rows: components["schemas"]["UnitCostRow"][];
             /** Effective On */
             effective_on?: string | null;
+            /**
+             * Whole History
+             * @default false
+             */
+            whole_history: boolean;
         };
         /** UnitCostRow */
         UnitCostRow: {
@@ -17748,6 +17775,19 @@ export interface components {
             cost?: string | null;
             /** Source Cost */
             source_cost?: string | null;
+            /** Source Code */
+            source_code?: string | null;
+            /**
+             * Correction Note
+             * @default
+             */
+            correction_note: string;
+            /** Cost Cell */
+            cost_cell?: string | null;
+            /** Formula */
+            formula?: string | null;
+            /** Issues */
+            issues?: string[];
         };
         /** Upload */
         Upload: {
@@ -20095,6 +20135,29 @@ export interface components {
              * Format: uuid
              */
             idempotency_key: string;
+        };
+        /** UnitCostReviewInput */
+        UnitCostReviewInput: {
+            /** Sheet */
+            sheet: string;
+            /** Rows */
+            rows: components["schemas"]["UnitCostRow"][];
+            /** Effective On */
+            effective_on?: string | null;
+            /**
+             * Whole History
+             * @default false
+             */
+            whole_history: boolean;
+            /** Name */
+            name: string;
+            /** Source Ref */
+            source_ref: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
     };
     responses: never;
@@ -46303,6 +46366,39 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_unit_costs_calculation_center_unit_costs_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitCostReviewInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

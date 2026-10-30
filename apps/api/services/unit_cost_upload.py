@@ -5,7 +5,6 @@ so a corrected copy of the team workbook or a two-column CSV both work. Rows
 become calculation evidence and confirmed cost versions through the same CAS,
 audit and catalog publication as the manual group confirmation.
 """
-import re
 from collections import Counter
 from decimal import Decimal, InvalidOperation
 from uuid import uuid5
@@ -16,47 +15,10 @@ from ..calculation_models import CalculationSourceRow as Row, CalculationRecord 
 from ..calculation_schemas import BulkCostInput
 from ..marketplace_work_models import MarketplaceFact as Fact
 from . import calculation_center as center
-from .calculation_import import canonical, decimal_value
-
-HEADER_ROWS = 10
-CODE = re.compile(r'^(код\s*sku.*|код\s*товара|код|артикул|sku|code)$')
-COST = re.compile(r'^(себестоимость.*|себес.*|cost)$')
-NAME = re.compile(r'^(наименование|название|товар|name)$')
-STATUS = re.compile(r'^(статус|status)$')
-PREFERRED = 'юнит прогноз вбозон'
+from .unit_cost_workbook import detect, duplicate_codes
+from .product_cost_history import legacy_before
+from .calculation_import import decimal_value
 GROUP = 100
-
-
-def header_key(value):
-    return re.sub(r'\s+', ' ', str(value or '').replace('\xa0', ' ')).strip().casefold()
-
-
-def detect(book):
-    """Every sheet with a code and a cost header, with its usable rows."""
-    sheets = []
-    for sheet in book['sheets']:
-        for row in sheet['rows'][:HEADER_ROWS]:
-            columns = {}
-            for cell in row['cells']:
-                key, column = header_key(cell.get('v')), re.sub(r'\d', '', cell['cell'])
-                for field, pattern in (('code', CODE), ('cost', COST), ('name', NAME), ('status', STATUS)):
-                    if field not in columns and pattern.match(key): columns[field] = column
-            if 'code' not in columns or 'cost' not in columns: continue
-            rows = []
-            for data in sheet['rows']:
-                if data['r'] <= row['r']: continue
-                cells = {re.sub(r'\d', '', c['cell']): c.get('v') for c in data['cells']}
-                code = canonical(cells.get(columns['code']))
-                if not code or not re.fullmatch(r'[0-9A-Za-zА-Яа-я._-]{3,64}', code): continue
-                raw_cost = cells.get(columns['cost'])
-                rows.append({'line': data['r'], 'code': code, 'name': str(cells.get(columns.get('name')) or '')[:500],
-                             'status': str(cells.get(columns.get('status')) or '')[:100], 'cost': decimal_value(raw_cost),
-                             'source_cost': None if raw_cost is None else str(raw_cost)[:40]})
-            if rows: sheets.append({'name': sheet['name'], 'header_line': row['r'], 'columns': columns, 'rows': rows})
-            break
-    if not sheets: raise ValueError('Не найден лист с колонками «Код SKU» и «Себестоимость»')
-    sheets.sort(key=lambda s: (s['name'].strip().casefold() != PREFERRED, -len(s['rows'])))
-    return sheets
 
 
 def history_start(db, tenant, today):
@@ -75,42 +37,82 @@ def money6(value):
 def preview(db, user, body):
     center.allowed(user, 'finance.write'); center.whole_workspace(user)
     today = center.business_today(db, user['tenant_id'])
-    effective = body.effective_on or history_start(db, user['tenant_id'], today)
+    effective = body.effective_on or (history_start(db, user['tenant_id'], today) if body.whole_history else today)
     if effective > today: raise HTTPException(422, 'Будущую стоимость сохраняйте как план')
     skus = {s.code.casefold(): s for s in db.scalars(select(SKU).where(SKU.tenant_id == user['tenant_id']).limit(center.CAP + 1))}
     if len(skus) > center.CAP: raise HTTPException(422, 'Каталог превышает предел сопоставления')
     histories = {}
     for row in center.costs_for(db, user['tenant_id'], [s.id for s in skus.values()]): histories.setdefault(row.sku_id, []).append(row)
-    costs = Counter((row.code, money6(row.cost)) for row in body.rows)
-    codes = Counter(row.code for row in body.rows)
+    conflicts = duplicate_codes([r.model_dump() for r in body.rows])
     items, seen = [], set()
     for row in body.rows:
         sku, value = skus.get(row.code.casefold()), money6(row.cost)
         history = histories.get(sku.id, []) if sku else []
         current = center.dated_cost(history, effective)
+        current_value = current.unit_cost if current else legacy_before(history)
+        if current_value is None and sku and not any(r.state == 'confirmed' for r in history) and sku.cost > 0:
+            current_value = sku.cost
         later = [r for r in history if r.state == 'confirmed' and r.effective_on > effective]
         item = {'line': row.line, 'code': row.code, 'name': row.name, 'cost': None if value is None else format(value, 'f'),
                 'sku_id': sku.id if sku else None, 'sku_name': sku.name if sku else None, 'sku_status': sku.status if sku else None,
                 'expected_version': max((r.version for r in history), default=0),
-                'current': center.math.amount(current.unit_cost, 6) if current else None,
+                'current': center.math.amount(current_value, 6) if current_value is not None else None,
                 'later': [{'effective_on': r.effective_on.isoformat(), 'cost': center.math.amount(r.unit_cost, 6)} for r in later],
-                'unit': next((r.unit for r in reversed(history) if r.state == 'confirmed'), 'шт')}
-        if value is None: item['state'] = 'invalid'
+                'unit': next((r.unit for r in reversed(history) if r.state == 'confirmed'), 'шт'),
+                'cost_cell': row.cost_cell, 'formula': row.formula, 'issues': row.issues,
+                'edited': bool(row.correction_note) or (row.source_cost is None and value is not None)
+                          or (row.source_code is not None and row.source_code != row.code)
+                          or (row.source_cost is not None and money6(decimal_value(row.source_cost)) != value)}
+        code = row.code.casefold()
+        if code in conflicts: item['state'] = 'conflict'
+        elif value is None: item['state'] = 'invalid'
         elif sku is None: item['state'] = 'unmatched'
-        elif codes[row.code] > 1 and len([1 for key in costs if key[0] == row.code]) > 1: item['state'] = 'conflict'
-        elif row.code in seen: item['state'] = 'repeat'
-        elif current is None: item['state'] = 'new'
-        elif current.unit_cost == value: item['state'] = 'same'
+        elif code in seen: item['state'] = 'repeat'
+        elif current_value is None: item['state'] = 'new'
+        elif current_value == value: item['state'] = 'same'
         else: item['state'] = 'changed'
-        if value is not None and sku is not None: seen.add(row.code)
+        if value is not None and sku is not None: seen.add(code)
         items.append(item)
     states = Counter(item['state'] for item in items)
+    basis = {code: {'sku_id': skus[code].id, 'sku_version': skus[code].version,
+                    'registered_cost': str(skus[code].cost),
+                    'cost_version': max((r.version for r in histories.get(skus[code].id, [])), default=0)}
+             if code in skus else None for code in sorted({row.code.casefold() for row in body.rows})}
     return {'effective_on': effective.isoformat(), 'history_start': history_start(db, user['tenant_id'], today).isoformat(),
             'today': today.isoformat(), 'items': items, 'summary': dict(states),
-            'fingerprint': center.digest({'sheet': body.sheet, 'rows': [r.model_dump(mode='json') for r in body.rows], 'effective_on': effective})}
+            'fingerprint': center.digest({'sheet': body.sheet, 'rows': [r.model_dump(mode='json') for r in body.rows], 'effective_on': effective, 'basis': basis})}
+
+
+def evidence(body, items, effective=None):
+    originals = {row.line: row for row in body.rows}
+    rows = []
+    for item in items:
+        original = originals[item['line']]
+        issues = list(item['issues'])
+        if item['state'] in ('conflict', 'invalid'):
+            issues.append({'conflict': 'Конфликт цены или комплектации: проверьте повтор кода',
+                           'invalid': 'Нет положительной стоимости'}[item['state']])
+        if effective is None: issues.extend(['Нужно подтвердить единицу товара или состав набора', 'Нужно подтвердить дату действия стоимости'])
+        rows.append({'sheet': body.sheet, 'source_line': item['line'], 'kind': 'cost', 'code': item['code'],
+            'name': item['name'] or item['code'], 'cost': item['cost'],
+            'unit': item['unit'] if effective else None, 'effective_on': effective,
+            'cost_cell': item['cost_cell'], 'formulas': {item['cost_cell']: item['formula']} if item['cost_cell'] and item['formula'] is not None else {},
+            'raw': {'code': original.source_code or original.code, 'name': original.name, 'cost': original.source_cost},
+            'manual_correction': {'code': original.code, 'cost': original.cost, 'note': original.correction_note} if item['edited'] else None,
+            'issues': list(dict.fromkeys(issues))})
+    return rows
+
+
+def review(db, user, body):
+    """Append review evidence only, without cost publication or catalog changes."""
+    report = preview(db, user, body)
+    result = center.import_save(db, user, center_import(body, evidence(body, report['items']), None))
+    return {**result, 'prices_confirmed': False}
 
 
 def apply(db, user, body):
+    if body.effective_on is None and not body.whole_history:
+        raise HTTPException(422, 'Укажите дату действия стоимости или явно выберите всю историю продаж')
     receipt = db.scalar(select(Record).where(Record.tenant_id == user['tenant_id'], Record.request_key == str(body.request_key)))
     if receipt:
         if receipt.kind != 'unit_cost_upload' or receipt.request_hash != center.digest(body.model_dump(mode='json')):
@@ -124,10 +126,7 @@ def apply(db, user, body):
     if len({item['code'] for item in chosen}) != len(selected):
         raise HTTPException(422, 'Можно применить только новые или изменённые строки с найденным товаром')
     effective = report['effective_on']
-    rows = [{'sheet': body.sheet[:200], 'source_line': item['line'], 'kind': 'cost', 'code': item['code'], 'name': item['name'] or item['code'],
-             'cost': item['cost'], 'unit': item['unit'], 'effective_on': effective,
-             'raw': {'code': item['code'], 'name': item['name'], 'cost': next((r.source_cost for r in body.rows if r.line == item['line']), None)},
-             'issues': []} for item in chosen]
+    rows = evidence(body, chosen, effective)
     batch = center.import_save(db, user, center_import(body, rows, effective))
     stored = {row.source_line: row for row in db.scalars(select(Row).where(Row.tenant_id == user['tenant_id'], Row.import_id == batch['id']))}
     note = (body.note or f'Юнит-экономика «{body.name}», лист «{body.sheet}», действует с {effective}')[:1000]
@@ -149,4 +148,6 @@ def apply(db, user, body):
 def center_import(body, rows, effective):
     from ..domains.calculation_center import ImportInput
     return ImportInput(name=body.name, source_ref=body.source_ref, rows=rows,
-                       metadata={'reader': 'unit-costs-v1', 'sheet': body.sheet, 'effective_on': effective, 'request_key': str(body.request_key)})
+                       metadata={'reader': 'unit-costs-v1', 'sheet': body.sheet, 'effective_on': effective,
+                                 'prices_confirmed': effective is not None, 'note': body.note,
+                                 **({'request_key': str(body.request_key)} if effective else {})})

@@ -104,10 +104,14 @@ def column_name(index):
 
 
 def normalize(book):
+    from .unit_cost_workbook import layout, sheet_rows, PREFERRED, header_key
     result = []
     for sheet in book['sheets']:
         name = sheet['name'].strip()
         if name in ('EXPORT_LOG', 'README'): continue
+        mapping = layout(sheet)
+        costs = {r['line']: r for r in sheet_rows(sheet, mapping)} if mapping else {}
+        primary = header_key(name) == PREFERRED
         headers = {}
         for row in sheet['rows']:
             cells = {re.sub(r'\d', '', c['cell']): c.get('v') for c in row['cells']}
@@ -116,9 +120,18 @@ def normalize(book):
             item = {'sheet': name, 'source_line': row['r'], 'kind': 'evidence', 'code': '', 'name': '', 'cost': None,
                     'unit': None, 'effective_on': None, 'raw': cells, 'issues': [], 'formulas':
                     {c['cell']: c.get('formula', c.get('f')) for c in row['cells'] if 'formula' in c or 'f' in c}}
-            if name == 'юнит прогноз вбозон' and row['r'] > 3 and canonical(cells.get('B')).isdigit():
-                item.update(kind='cost', code=canonical(cells.get('B')), name=cells.get('I') or '',
-                            cost=decimal_value(cells.get('O')), old_article=cells.get('C'), product_status=cells.get('D'))
+            if row['r'] in costs:
+                source = costs[row['r']]
+                item.update(kind='cost', code=source['code'], name=source['name'], cost=source['cost'],
+                            cost_cell=source['cost_cell'], source_cost=source['source_cost'],
+                            source_columns=mapping['columns'], product_status=source['status'])
+                item['issues'].extend(source['issues'])
+                item['unit'] = cells.get(mapping['columns'].get('unit'))
+                item['effective_on'] = cells.get(mapping['columns'].get('effective_on'))
+                if primary: item['old_article'] = cells.get('C')
+            elif primary and row['r'] > mapping['header_line'] and cells.get(mapping['columns'].get('name')):
+                item.update(kind='candidate', name=cells[mapping['columns']['name']],
+                            cost=decimal_value(cells.get(mapping['columns']['cost'])))
             elif name == 'Себес' and 5 <= row['r'] <= 50 and cells.get('C'):
                 item.update(kind='cost', name=cells['C'], cost=decimal_value(cells.get('K')), onec_code=canonical(cells.get('B')),
                             old_article=cells.get('A'), historical_unit_cost=decimal_value(cells.get('I')), packaging=decimal_value(cells.get('J')))

@@ -40257,6 +40257,45 @@
           }
         }
       }
+    },
+    "/calculation-center/unit-costs/review": {
+      "post": {
+        "tags": [
+          "calculation-center"
+        ],
+        "summary": "Review Unit Costs",
+        "operationId": "review_unit_costs_calculation_center_unit_costs_review_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnitCostReviewInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -53095,6 +53134,11 @@
             ],
             "title": "Effective On"
           },
+          "whole_history": {
+            "type": "boolean",
+            "title": "Whole History",
+            "default": false
+          },
           "name": {
             "type": "string",
             "maxLength": 200,
@@ -53175,6 +53219,11 @@
               }
             ],
             "title": "Effective On"
+          },
+          "whole_history": {
+            "type": "boolean",
+            "title": "Whole History",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -53235,6 +53284,57 @@
               }
             ],
             "title": "Source Cost"
+          },
+          "source_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Code"
+          },
+          "correction_note": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Correction Note",
+            "default": ""
+          },
+          "cost_cell": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "pattern": "^[A-Z]{1,3}[0-9]{1,7}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Cell"
+          },
+          "formula": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Issues"
           }
         },
         "additionalProperties": false,
@@ -59873,6 +59973,69 @@
           "idempotency_key"
         ],
         "title": "Input"
+      },
+      "UnitCostReviewInput": {
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Sheet"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/UnitCostRow"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Rows"
+          },
+          "effective_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective On"
+          },
+          "whole_history": {
+            "type": "boolean",
+            "title": "Whole History",
+            "default": false
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "source_ref": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Source Ref"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sheet",
+          "rows",
+          "name",
+          "source_ref"
+        ],
+        "title": "UnitCostReviewInput"
       }
     }
   }

@@ -46,7 +46,7 @@ def save(db, user, items):
         claim(db, sku, item.version)
         sku.cost = item.cost
         from .product_cost_history import record_legacy_edit
-        record_legacy_edit(db, user, sku)
+        record_legacy_edit(db, user, sku, before)
         invalidate_approvals(db, sku, user)
         log(db, user, 'catalog.cost_updated', {'id': sku.id, 'before': str(before), 'after': str(item.cost), 'bulk': True})
         saved += 1

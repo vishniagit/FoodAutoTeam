@@ -1,4 +1,4 @@
-import {fireEvent,render,screen} from '@testing-library/react';
+import {fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {beforeEach,describe,expect,it,vi} from 'vitest';
 import {CalculationCenter} from '../features/finance/CalculationCenter';
@@ -32,6 +32,21 @@ describe('calculation workspace',()=>{
   vi.mocked(api).mockImplementation(async()=>({items:[{id:'new',version:2,effective_on:'2026-10-21',state:'planned',unit:'набор',unit_cost:'300',source_ref:'Другой счёт',lines:[],snapshot:{dependencies:[]}}]}));
   await client.invalidateQueries({queryKey:['calculation-costs','sku']});
   expect((screen.getByLabelText('Единица продажи') as HTMLInputElement).value).toBe('набор 6 шт.');
+ });
+ it('reuses a saved composition as an editable new version and keeps its fractional quantities',async()=>{
+  const version={id:'cost-v4',version:4,effective_on:'2026-10-01',state:'confirmed',unit:'набор',unit_cost:'285.92',source_ref:'Расчёт упаковки',source_row_id:null,snapshot:{dependencies:[]},created_at:'2026-10-01',lines:[{label:'Товар',kind:'product',quantity:'1',unit_price:'246',unit:'набор',source_ref:'Счёт',amount:'246'},{label:'Этикетка',kind:'packaging',quantity:'0.008',unit_price:'4990',unit:'рулон',source_ref:'Норма этикетки',amount:'39.92'}]};
+  vi.mocked(api).mockImplementation(async(path,method)=>path.endsWith('/costs')?method==='POST'?{...version,id:'cost-v5',version:5}:{items:[version]}:{items:[product]});
+  show(<CalculationCosts product={product} asOf="2026-10-21" write/>);
+  fireEvent.click(await screen.findByText('Использовать сохранённый состав'));
+  fireEvent.click(screen.getByRole('button',{name:'Подставить состав для правки'}));
+  expect((screen.getAllByLabelText('Норма расхода')[1] as HTMLInputElement).value).toBe('0.008');
+  expect((screen.getByLabelText('Единица продажи') as HTMLInputElement).value).toBe('набор');
+  fireEvent.change(screen.getAllByLabelText('Цена за единицу, ₽')[1],{target:{value:'5100'}});
+  fireEvent.click(screen.getByRole('button',{name:'Сохранить версию стоимости'}));
+  await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([path,method])=>path.endsWith('/costs')&&method==='POST')).toBe(true));
+  const body=vi.mocked(api).mock.calls.find(([path,method])=>path.endsWith('/costs')&&method==='POST')?.[2];
+  expect(body).toMatchObject({expected_version:4,state:'planned',effective_on:'2026-10-21',source_row_id:null,lines:[{label:'Товар',quantity:'1',unit_price:'246'},{label:'Этикетка',quantity:'0.008',unit_price:'5100'}]});
+  expect(version.lines[1].unit_price).toBe('4990');
  });
  it('clears stale economics after an input changes and saves the calculated snapshot',async()=>{
   vi.mocked(api).mockImplementation(async(path,method)=>path.endsWith('/preview')?preview:path.endsWith('/records')&&method==='POST'?{id:'saved'}:{items:[]});
