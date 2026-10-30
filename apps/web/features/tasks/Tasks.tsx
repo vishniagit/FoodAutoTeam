@@ -1,8 +1,8 @@
 'use client';
-import Link from 'next/link';
 import {Download,Plus} from 'lucide-react';
 import {useRouter,useSearchParams} from 'next/navigation';
-import {useQueryClient} from '@tanstack/react-query';
+import {useQuery,useQueryClient} from '@tanstack/react-query';
+import {api} from '../../lib/api';
 import {taskQueueHref} from '../../lib/taskNavigation';
 import {GuardedDialog} from '../../ui/FormGuard';
 import {Button,EntityHeader} from '../../ui';
@@ -10,12 +10,14 @@ import {useSession} from '../workspace/AppShell';
 import {CreateTask} from './TaskCreate';
 import {TaskDetail} from './TaskDetail';
 import {TaskQueue} from './TaskQueue';
+import {taskTitle,type Detail} from './taskModel';
 import styles from './Tasks.module.css';
 export function Tasks({id}:{id?:string}){const user=useSession(),client=useQueryClient(),router=useRouter(),params=useSearchParams();
+ const task=useQuery({queryKey:['task',id],queryFn:()=>api<Detail>('/v2/tasks/'+id),enabled:!!id});
  const create=params.get('create')==='1',queueHref=taskQueueHref(id?params.get('queue'):params.toString());
  const createHref=queueHref+(queueHref.includes('?')?'&':'?')+'create=1';
  const dialog=<GuardedDialog open={create&&user.permissions.includes('tasks.write')} onOpenChange={open=>{if(!open)router.push(queueHref);}} title="Новая задача"><CreateTask onCreated={()=>{void client.invalidateQueries({queryKey:['tasks-v2']});void client.invalidateQueries({queryKey:['day']});router.push(queueHref);}}/></GuardedDialog>;
  const exported=new URLSearchParams([...params.entries()].filter(([key])=>['role','source','status','q','scope'].includes(key)));const view=params.get('view')??'';if(view==='closed')exported.set('closed','true');else if(view)exported.set('view',view);
- const action=<div className={styles.headerActions}>{!id&&<a className="fat-button fat-button-secondary" download href={'/api/v2/tasks/export'+(exported.size?'?'+exported:'')}><Download size={16} aria-hidden="true"/>Экспорт CSV</a>}{user.permissions.includes('tasks.write')&&<Button onClick={()=>router.push(createHref)}><Plus size={16} aria-hidden="true"/><span>Создать задачу</span></Button>}</div>;
- if(id)return <><EntityHeader title="Задача" action={action}/><Link className="fat-button fat-button-secondary" href={queueHref}>← Все задачи</Link><TaskDetail id={id}/>{dialog}</>;
- return <div className={styles.workspace}><EntityHeader title={params.get('scope')==='mine'?'Мои задачи':'Задачи команды'} action={action}/><TaskQueue key={params.get('scope')??'team'}/>{dialog}</div>;}
+ const primary=user.permissions.includes('tasks.write')?<Button onClick={()=>router.push(createHref)}><Plus size={16} aria-hidden="true"/><span>Создать задачу</span></Button>:undefined;
+ if(id)return <div className={styles.detail}><EntityHeader title={task.data?taskTitle(task.data.title):'Задача'}/><TaskDetail id={id}/>{dialog}</div>;
+ return <div className={styles.workspace}><EntityHeader title={params.get('scope')==='mine'?'Мои задачи':'Задачи команды'} primary={primary} menu={<a className="fat-link" download href={'/api/v2/tasks/export'+(exported.size?'?'+exported:'')}><Download size={16} aria-hidden="true"/>Экспорт CSV</a>}/><TaskQueue key={params.get('scope')??'team'}/>{dialog}</div>;}

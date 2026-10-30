@@ -12,21 +12,21 @@ const first={id:'t1',title:'Проверить остатки',status:'open',sta
 const second={...first,id:'t2',title:'Ответить поставщику',due_at:'2026-10-20T12:00:00Z',bucket:'later',priority:'high',version:4};
 const queue={items:[first,second],closed:false,more:false,closed_days:30,buckets:{overdue:1,today:0,week:0,later:1},roles:[],sources:[]};
 function mount(){const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});const tree=()=> <QueryClientProvider client={client}><Tasks/></QueryClientProvider>;const result=render(tree());return {...result,refresh:()=>result.rerender(tree())};}
-beforeEach(()=>{nav.query='view=open&layout=list';nav.push.mockReset().mockImplementation((url:string)=>{nav.query=url.split('?')[1]??'';});session.permissions=['tasks.read','tasks.write'];vi.mocked(api).mockReset().mockImplementation(async(path)=>{if(String(path).split('?')[0]==='/v2/tasks')return queue;if(path==='/v2/tasks/t1')return {...first,context:{facts:[{label:'Остаток',value:'3 шт.'}],quote:null,title:null,lines:[]}};return {};});});
-it('loads context only when expanded and preserves selection between cards and list',async()=>{
+beforeEach(()=>{nav.query='view=open&layout=list';nav.push.mockReset().mockImplementation((url:string)=>{nav.query=url.split('?')[1]??'';});session.permissions=['tasks.read','tasks.write'];vi.mocked(api).mockReset().mockImplementation(async(path)=>{if(String(path).split('?')[0]==='/v2/tasks')return queue;if(String(path).startsWith('/discussions/'))return {items:[]};if(path==='/v2/tasks/t1')return {...first,assignees:[],history:[],related:[],object_ref:null,checklist:[],checklist_fixed:false,context:{facts:[{label:'Остаток',value:'3 шт.'}],quote:null,title:null,lines:[]}};return {};});});
+const openTask=(title:string)=>{const menu=screen.getByRole('button',{name:'Действия: '+title});fireEvent.click(menu);fireEvent.click(within(menu.closest('details')!).getByRole('menuitem',{name:'Открыть'}));};
+it('loads details only when a task is opened and preserves selection between cards and list',async()=>{
  mount();const region=await screen.findByRole('region',{name:'Очередь задач'});
  expect(vi.mocked(api)).not.toHaveBeenCalledWith('/v2/tasks/t1');
  fireEvent.click(within(region).getByRole('checkbox',{name:'Выбрать: Проверить остатки'}));
  fireEvent.click(screen.getByRole('button',{name:'Список'}));
  expect(region.getAttribute('data-layout')).toBe('list');
  expect((within(region).getByRole('checkbox',{name:'Выбрать: Проверить остатки'}) as HTMLInputElement).checked).toBe(true);
- const details=within(region).getAllByRole('button',{name:'Детали'})[0];fireEvent.click(details);
- await screen.findByText('3 шт.');expect(details.getAttribute('aria-expanded')).toBe('true');
+ openTask('Проверить остатки');await screen.findByText('3 шт.');
  expect(vi.mocked(api).mock.calls.every(call=>call[1]!=='PATCH')).toBe(true);
- fireEvent.click(details);expect(screen.queryByText('3 шт.')).toBeNull();
 });
 it('filters status, searches assignees and sorts priority through URL state',async()=>{
  const view=mount();await screen.findByRole('region',{name:'Очередь задач'});
+ expect(screen.getByRole('link',{name:'Экспорт CSV'}).getAttribute('href')).toBe('/api/v2/tasks/export?view=open');
  fireEvent.change(screen.getByLabelText('Порядок'),{target:{value:'priority'}});view.refresh();
  expect(within(screen.getByRole('region',{name:'Очередь задач'})).getAllByRole('listitem')[0].textContent).toContain('Ответить поставщику');
  fireEvent.change(screen.getByLabelText('Статус'),{target:{value:'waiting'}});view.refresh();
@@ -44,10 +44,11 @@ it('locks bulk changes, submits versions and reports partial failure',async()=>{
  release();await screen.findByText('Изменено задач: 1, не удалось: 1 — проверьте актуальный статус и повторите');
  await waitFor(()=>expect(vi.mocked(api).mock.calls.filter(c=>c[1]==='PATCH')).toHaveLength(2));
 });
-it('keeps preview available without granting editing controls',async()=>{
+it('keeps task details available without granting editing controls',async()=>{
  session.permissions=['tasks.read'];mount();const region=await screen.findByRole('region',{name:'Очередь задач'});
  expect(within(region).queryByRole('checkbox')).toBeNull();expect(screen.queryByRole('button',{name:'Создать задачу'})).toBeNull();expect(within(region).queryByRole('button',{name:'Взять в работу'})).toBeNull();
- fireEvent.click(within(region).getAllByRole('button',{name:'Детали'})[0]);await screen.findByText('3 шт.');
+ const menu=within(region).getByRole('button',{name:'Действия: Проверить остатки'}).closest('details')!;expect(within(menu).getAllByRole('menuitem').map(item=>item.textContent)).toEqual(['Открыть']);
+ openTask('Проверить остатки');await screen.findByText('3 шт.');
 });
 it('provides a useful exit from an empty closed queue and clears closed-only status',async()=>{
  nav.query='view=closed&status=done';vi.mocked(api).mockResolvedValue({...queue,items:[],closed:true});const view=mount();
@@ -99,7 +100,7 @@ it('drags an editable card only to an allowed column and saves its current versi
 });
 it('supports keyboard and mobile status selection and protects approval permission',async()=>{
  nav.query='';const waiting={...first,status:'waiting',status_name:'На согласовании',next:null};vi.mocked(api).mockResolvedValue({...queue,items:[waiting]});mount();
- const menu=await screen.findByRole('button',{name:'Переместить: '+first.title});fireEvent.click(menu);expect(screen.queryByRole('menuitem',{name:'Завершена'})).toBeNull();
+ const menu=await screen.findByRole('button',{name:'Действия: '+first.title});fireEvent.click(menu);expect(screen.queryByRole('menuitem',{name:'Завершена'})).toBeNull();
  expect(screen.getByRole('menuitem',{name:'В работе'})).toBeTruthy();fireEvent.click(within(menu.closest('details')!).getByRole('menuitem',{name:'В работе'}));
  await waitFor(()=>expect(vi.mocked(api)).toHaveBeenCalledWith('/tasks/t1','PATCH',{version:7,status:'in_progress'}));
 });
@@ -108,7 +109,7 @@ it('does not enable dragging or status selection for read-only users',async()=>{
 });
 it('keeps the card in place and shows the server error after a rejected move',async()=>{
  nav.query='';vi.mocked(api).mockImplementation(async(path,method)=>{if(method==='PATCH')throw new Error('Задача изменилась. Обновите страницу');return queue;});mount();
- const menu=await screen.findByRole('button',{name:'Переместить: '+first.title});fireEvent.click(menu);fireEvent.click(within(menu.closest('details')!).getByRole('menuitem',{name:'В работе'}));
+ const menu=await screen.findByRole('button',{name:'Действия: '+first.title});fireEvent.click(menu);fireEvent.click(within(menu.closest('details')!).getByRole('menuitem',{name:'В работе'}));
  await screen.findByText('Задача изменилась. Обновите страницу');expect(within(screen.getByRole('region',{name:'К выполнению'})).getByText(first.title)).toBeTruthy();
 });
 it('loads completed cards into the final kanban column',async()=>{
@@ -129,9 +130,9 @@ it('uses readable source and Ozon names without rewriting stored tasks on read',
 it('waits for refreshed columns before allowing another move',async()=>{
  nav.query='';let patched=false;let release!:()=>void;const refreshed=new Promise<void>(resolve=>{release=resolve;});
  vi.mocked(api).mockImplementation(async(path,method)=>{if(method==='PATCH'){patched=true;return {};}if(String(path).includes('closed=true'))return {...queue,items:[]};if(patched){await refreshed;return {...queue,items:[{...first,status:'in_progress',status_name:'В работе',version:8}]};}return {...queue,items:[first]};});
- mount();const menu=await screen.findByRole('button',{name:'Переместить: '+first.title});fireEvent.click(menu);fireEvent.click(within(menu.closest('details')!).getByRole('menuitem',{name:'В работе'}));
+ mount();const menu=await screen.findByRole('button',{name:'Действия: '+first.title});fireEvent.click(menu);fireEvent.click(within(menu.closest('details')!).getByRole('menuitem',{name:'В работе'}));
  await waitFor(()=>expect(patched).toBe(true));expect(menu.getAttribute('aria-disabled')).toBe('true');release();
- await waitFor(()=>expect(screen.getByRole('button',{name:'Переместить: '+first.title}).getAttribute('aria-disabled')).toBeNull());
+ await waitFor(()=>expect(screen.getByRole('button',{name:'Действия: '+first.title}).getAttribute('aria-disabled')).toBeNull());
  expect(within(screen.getByRole('region',{name:'В работе'})).getByText(first.title)).toBeTruthy();
 });
 
