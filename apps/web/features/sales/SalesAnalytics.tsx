@@ -1,19 +1,20 @@
 'use client';
-import {useState} from 'react';
-import {CalendarDays,TrendingUp,TrendingDown} from 'lucide-react';
-import {MetricTiles} from '../../ui/OverviewTiles';
+import {useId,useState} from 'react';
+import {ChevronDown} from 'lucide-react';
 import {AnalyticsBarChart} from '../../ui/AnalyticsBarChart';
-import {money,number} from '../../lib/format';
+import {number} from '../../lib/format';
 import {salesMovement,salesSummary,type SalesProduct,type SalesFocus} from './analytics';
-import styles from '../../ui/OverviewTiles.module.css';
-import {HelpHeading} from '../../ui/ContextHelp';
+import {ContextHelp} from '../../ui/ContextHelp';
+import {useDisplayPreferences} from '../../ui/DisplayControls';
+import css from './Sales.module.css';
+const CLOSED={open:false};
 
+/** Rarely needed on a daily look, so it stays folded until opened; the choice is remembered in this browser. */
 export function SalesAnalytics({products,since,until,net,complete,previousComplete}:{products:SalesProduct[];since:string;until:string;net:string;complete:boolean;previousComplete:boolean}){
- const [focus,setFocus]=useState<SalesFocus>('impact'),s=salesSummary(products,since,until,net);
- return <><MetricTiles label="Отклонения продаж" items={[
-  {label:'Выручка в день',help:{id:'sales-sales-analytics.8557a263',context:{value:s.daily,unit:'money',rounding:true}} as const,value:money(s.daily),icon:CalendarDays,tone:'blue',note:`По ${number(s.days)} календарным дням периода${complete?'':' · данные неполные'}`},
-  {label:'Товары с ростом выручки',help:{id:'sales-sales-analytics.17edf85a',context:{value:s.growth,unit:'number'}} as const,value:number(s.growth),icon:TrendingUp,tone:'mint',note:'Включая товары с продажами только в текущем периоде'},
-  {label:'Товары с падением выручки',help:{id:'sales-sales-analytics.5fb17176',context:{value:s.drop,unit:'number'}} as const,value:number(s.drop),icon:TrendingDown,tone:s.drop?'rose':'mint',note:'По сравнению с предыдущим периодом'},
- ]} help={{id:'sales-sales-analytics.block'}}/><div className={styles.toolbar}><HelpHeading as="h2" help={{id:'sales-sales-analytics.955ef428'}}>Что изменило выручку</HelpHeading><div className="fat-segmented" role="group" aria-label="Отклонения выручки">{([['impact','Влияние'],['growth','Рост'],['drop','Падение']] as const).map(([key,label])=><button className="fat-control" key={key} aria-pressed={focus===key} onClick={()=>setFocus(key)}>{label}</button>)}</div></div>
- <AnalyticsBarChart title="Вклад товаров в изменение выручки" description="До 6 товаров · разница в рублях к предыдущему периоду" rows={salesMovement(products,focus).map(p=>({...p,color:p.value<0?'var(--chart-5)':'var(--chart-2)'}))} unit="money" valueLabel="Изменение выручки" empty={focus==='drop'?'По загруженным данным падений выручки нет.':focus==='growth'?'По загруженным данным роста выручки нет.':'По загруженным данным выручка товаров не изменилась.'} note={'Положительные значения — рост, отрицательные — падение. График учитывает весь выбранный период.'+(complete&&previousComplete?'':' Сравнение предварительное: текущий или предыдущий период загружен не полностью.')} help={{id:'sales-sales-analytics.99ee136e'}}/></>;
+ const [focus,setFocus]=useState<SalesFocus>('impact'),s=salesSummary(products,since,until,net),id=useId(),{values:{open},setOption}=useDisplayPreferences('sales-changes',CLOSED);
+ return <section className={css.changes} aria-label="Что изменило выручку">
+  <div className={css.changesHead}><h2><button type="button" aria-expanded={open} aria-controls={id} onClick={()=>setOption('open',!open)}><ChevronDown size={18} aria-hidden="true"/>Что изменило выручку</button><ContextHelp help={{id:'sales-sales-analytics.955ef428'}}/></h2><small title="Товары с выручкой выше или ниже, чем в равном предыдущем периоде; рост включает товары с продажами только в текущем периоде">растут {number(s.growth)} · падают {number(s.drop)}</small>
+   {open&&<div className="fat-segmented" role="group" aria-label="Отклонения выручки">{([['impact','Влияние'],['growth','Рост'],['drop','Падение']] as const).map(([key,label])=><button className="fat-control" key={key} aria-pressed={focus===key} onClick={()=>setFocus(key)}>{label}</button>)}</div>}</div>
+  <div id={id} hidden={!open}>{open&&<AnalyticsBarChart title="Вклад товаров в изменение выручки" description="До 6 товаров · разница в рублях к предыдущему периоду" rows={salesMovement(products,focus).map(p=>({...p,color:p.value<0?'var(--chart-5)':'var(--chart-2)'}))} unit="money" valueLabel="Изменение выручки" empty={focus==='drop'?'По загруженным данным падений выручки нет.':focus==='growth'?'По загруженным данным роста выручки нет.':'По загруженным данным выручка товаров не изменилась.'} note={'Положительные значения — рост, отрицательные — падение. График учитывает весь выбранный период.'+(complete&&previousComplete?'':' Сравнение предварительное: текущий или предыдущий период загружен не полностью.')} help={{id:'sales-sales-analytics.99ee136e'}}/>}</div>
+ </section>;
 }

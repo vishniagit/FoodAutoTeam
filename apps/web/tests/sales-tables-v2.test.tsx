@@ -37,6 +37,14 @@ it('sales: the header buttons reorder the products and keep focus',async()=>{
  expect(within(table).getByRole('columnheader',{name:'WB'})).toBeTruthy();
  expect(within(within(table).getAllByRole('row')[1]).getAllByRole('cell').map(c=>c.getAttribute('data-label')).slice(1)).toEqual(['WB','Выручка','Шт.','К прошлому']);
 });
+it('sales: platforms are one compact table with share, units and the comparison',async()=>{
+ wrap(<Sales/>);
+ const table=await screen.findByRole('table',{name:'Площадки'});
+ expect(within(table).getAllByRole('columnheader').map(h=>h.textContent)).toEqual(['Площадка','Выручка','Доля','Шт.','Средняя','К прошлому']);
+ const cells=within(within(table).getByRole('row',{name:/^WB/})).getAllByRole('cell').map(c=>c.textContent);
+ expect(cells.slice(1,3)).toEqual(['100 %','6']);
+ expect(screen.getAllByText('0 % к прошлому')).toHaveLength(3);
+});
 it('abc: a count of the groups × demand matrix filters the products and keeps focus',async()=>{
  wrap(<Abc/>);
  const matrix=await screen.findByRole('region',{name:'Группы и спрос'});
