@@ -39,6 +39,22 @@ it('submits search explicitly, preserves the period and resets pagination',async
  const search=screen.getByRole('textbox',{name:'Поиск по товару'});fireEvent.change(search,{target:{value:'печенье'}});expect(nav.push).not.toHaveBeenCalled();fireEvent.submit(search.closest('form')!);
  const params=new URL('http://test'+nav.push.mock.calls[0][0]).searchParams;expect(params.get('q')).toBe('печенье');expect(params.get('period')).toBe('7');expect(params.get('from')).toBe('2026-10-01');expect(params.has('offset')).toBe(false);
 });
+it('applies search after a pause in typing without a separate submit button',async()=>{
+ nav.query='period=7';mount();await screen.findByRole('region',{name:'Товары'});expect(screen.queryByRole('button',{name:'Найти'})).toBeNull();
+ vi.useFakeTimers();try{fireEvent.change(screen.getByRole('textbox',{name:'Поиск по товару'}),{target:{value:'печенье '}});expect(nav.push).not.toHaveBeenCalled();vi.advanceTimersByTime(500);}finally{vi.useRealTimers()}
+ const params=new URL('http://test'+nav.push.mock.calls[0][0]).searchParams;expect(params.get('q')).toBe('печенье');expect(params.get('period')).toBe('7');
+});
+it('filters by marketplace with one select instead of per-marketplace chips',async()=>{
+ mount();await screen.findByRole('region',{name:'Товары'});expect(screen.queryByRole('button',{name:/^Только /})).toBeNull();
+ const marketplace=await screen.findByRole('combobox',{name:'Площадка'});await within(marketplace).findByRole('option',{name:'WB · 1'});fireEvent.change(marketplace,{target:{value:'ozon'}});expect(new URLSearchParams(nav.query).get('provider')).toBe('ozon');
+});
+it('keeps rows compact: hides zero chips, the all-clear line and dash badges',async()=>{
+ vi.mocked(api).mockResolvedValue({items:[{...product,days_stock:null,stock:null,attention:[]}],total:1});
+ mount();const table=await screen.findByRole('region',{name:'Товары'});await screen.findByRole('combobox',{name:'Площадка'});
+ expect(screen.queryByRole('button',{name:/^Мало запаса/})).toBeNull();expect(screen.queryByText(/Без замечаний/)).toBeNull();
+ const days=table.querySelector('tbody td[data-label="Дней запаса"]')!;expect(days.textContent).toBe('—');expect(days.querySelector('.fat-badge')).toBeNull();
+ expect(within(table).getByRole('link',{name:'Печенье без сахара'}).getAttribute('title')).toBe('Печенье без сахара');
+});
 it('puts missing cost and low stock in visible chips with real counts',async()=>{
  const view=mount();await screen.findByRole('button',{name:'Без себестоимости 1'});
  const group=screen.getByRole('group',{name:'Проблемы товаров'});fireEvent.click(within(group).getByRole('button',{name:'Без себестоимости 1'}));view.refresh();
@@ -46,7 +62,7 @@ it('puts missing cost and low stock in visible chips with real counts',async()=>
  expect(screen.getByRole('button',{name:'Мало запаса 1'})).toBeTruthy();
 });
 it('clears the problem, marketplace and stock filters while keeping the period',async()=>{
- nav.query='q=test&status=archived&problem=cost&stock=low&provider=wb&offset=25&period=90';mount();await screen.findByRole('button',{name:'Сбросить поиск и фильтры'});fireEvent.click(screen.getAllByRole('button',{name:'Сбросить поиск и фильтры'})[0]);const params=new URLSearchParams(nav.query);expect(params.get('period')).toBe('90');for(const key of ['q','status','problem','stock','provider','offset'])expect(params.has(key)).toBe(false);
+ nav.query='q=test&status=archived&problem=cost&stock=low&provider=wb&offset=25&period=90';mount();await screen.findByRole('button',{name:'Сбросить'});fireEvent.click(screen.getByRole('button',{name:'Сбросить'}));const params=new URLSearchParams(nav.query);expect(params.get('period')).toBe('90');for(const key of ['q','status','problem','stock','provider','offset'])expect(params.has(key)).toBe(false);
 });
 it('offers only permitted actions to a catalog reader and resolves actual marketplace links',async()=>{
  session.permissions=['catalog.read'];mount();const region=await screen.findByRole('region',{name:'Товары'});expect(within(region).queryByRole('checkbox')).toBeNull();expect(within(region).queryByText('Выручка')).toBeNull();

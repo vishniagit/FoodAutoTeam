@@ -100,7 +100,7 @@ test('new workspace routes, search, task action and responsive product card',asy
  await page.screenshot({path:testInfo.outputPath('my-day.png'),fullPage:true});
  await page.goto('/products');
  await expect(page.getByRole('heading',{name:'Товары',exact:true})).toBeVisible();
- await page.getByRole('link',{name:'Гранола с миндалём ST-001',exact:true}).click();
+ await page.getByRole('link',{name:'Гранола с миндалём',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Гранола с миндалём',exact:true})).toBeVisible();
  await page.screenshot({path:testInfo.outputPath('product.png'),fullPage:true});
  const product=page.url();
@@ -248,9 +248,9 @@ test('product search has a visible action and resets empty filters without losin
  expect(params.has('q')).toBe(false);expect(params.has('status')).toBe(false);
  expect(params.get('from')).toBe('2026-10-01');expect(params.get('to')).toBe('2026-10-07');
  await page.getByLabel('Поиск по товару',{exact:true}).fill('Гранола');
- await page.getByRole('button',{name:'Найти товары',exact:true}).click();
+ await page.getByLabel('Поиск по товару',{exact:true}).press('Enter');
  await expect(page).toHaveURL(/q=/);
- await expect(page.locator('.fat-table').getByRole('link',{name:'Гранола с миндалём ST-001',exact:true})).toBeVisible();
+ await expect(page.locator('.fat-table').getByRole('link',{name:'Гранола с миндалём',exact:true})).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
