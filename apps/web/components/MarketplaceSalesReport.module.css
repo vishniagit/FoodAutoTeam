@@ -90,7 +90,7 @@
 .chartDetail > strong { margin-right:auto; color:var(--ds-muted); font-size:var(--font-12); }
 .chartDetail span { display:flex; align-items:center; gap:6px; color:var(--ds-muted); }
 .chartDetail b { color:var(--ds-muted); font-size:var(--font-12); font-weight:600; }
-.smallBadge { font-size:var(--font-12); font-weight:600; padding:6px 8px; border-radius:6px; color:var(--report-accent); background:var(--report-soft); white-space:nowrap; }
+.smallBadge { font-size:var(--font-12); font-weight:600; padding:6px 8px; border-radius:6px; color:var(--ds-text); background:var(--report-soft); white-space:nowrap; }
 .leaders { list-style:none; margin:24px 0 18px; padding:0; display:grid; gap:18px; }
 .leaders li { display:flex; align-items:start; gap:12px; }
 .rank { flex-shrink:0; color:var(--ds-muted); font-size:var(--font-12); font-variant-numeric:tabular-nums; padding-top:2px; }
