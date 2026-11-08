@@ -72,7 +72,26 @@ def accounts_of(db, tenant):
     return {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant).order_by(Account.provider, Account.label))}
 
 
+def active_since(db, tenant, account_id):
+    """The account's first day of activity, when a loaded window before it proves there was none.
+
+    A cabinet opened mid-month has nothing to load before its first order or
+    settlement. Without a successful load covering earlier days (WB and Ozon
+    history simply starts where loading started) nothing is assumed.
+    """
+    kinds = ('orders', 'finance', 'sales')
+    first = db.scalar(select(func.min(Fact.day)).where(Fact.tenant_id == tenant, Fact.account_id == account_id, Fact.kind.in_(kinds)))
+    if first is None: return None
+    proof = db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.account_id == account_id, Job.kind.in_(kinds),
+                                           Job.status == 'done', Job.since < first).limit(1))
+    return first if proof else None
+
+
 def complete(db, tenant, account_id, kind, since, until):
+    started = active_since(db, tenant, account_id)
+    if started and started > since:
+        if started > until: return True  # the account had not started yet
+        since = started
     jobs = db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id == account_id, Job.kind == kind, Job.status == 'done',
                                         Job.since <= until, Job.until >= since))
     return coverage(list(jobs), since, until)
@@ -80,6 +99,8 @@ def complete(db, tenant, account_id, kind, since, until):
 
 def loaded_through(db, tenant, account_id, kind, since, until):
     """The last day up to which the period is covered without gaps, or None."""
+    started = active_since(db, tenant, account_id)
+    if started and started > since: since = min(started, until)
     jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id == account_id, Job.kind == kind, Job.status == 'done',
                                              Job.since <= until, Job.until >= since)))
     ends = sorted({min(job.until, until) for job in jobs if job.until >= since}, reverse=True)

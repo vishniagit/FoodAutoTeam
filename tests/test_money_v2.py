@@ -236,3 +236,27 @@ def test_wb_report_that_lags_the_period_says_how_far_it_is_loaded(client):
     data=client.get(f'/v2/finance/overview?since={start}&until={through}').json()
     assert next(p for p in data['providers'] if p['provider']=='wb')['source']=='финансовый отчёт WB'
     assert not any(g['key']=='access:wb' for g in data['gaps'])
+
+
+def test_days_before_a_proven_account_start_need_no_load(client):
+    from datetime import date
+    from apps.api.models import now
+    from apps.api.marketplace_work_models import MarketplaceAccount as Account, MarketplaceStream as Stream, MarketplaceJob as Job, MarketplaceFact as Fact
+    from apps.api.services import money_v2
+    with Session(app.state.engine) as db:
+        account = Account(tenant_id='demo', provider='ym', account_key='start-proof', label='Synthetic', secret_ref='synthetic'); db.add(account); db.flush()
+        stream = Stream(tenant_id='demo', account_id=account.id, kind='orders', interval_minutes=60); db.add(stream); db.flush()
+        def job(kind, since, until):
+            row = Job(tenant_id='demo', account_id=account.id, stream_id=stream.id, kind=kind, since=since, until=until, status='done', next_attempt_at=now())
+            db.add(row); db.flush(); return row
+        sales = job('sales', date(2026, 8, 6), date(2026, 8, 31))
+        db.add(Fact(tenant_id='demo', account_id=account.id, kind='sales', source_id='s1', external_sku='x', day=date(2026, 8, 6), category='sale',
+                    amount=1, quantity=1, raw={}, payload_hash='h', revision=1, job_id=sales.id)); db.flush()
+        # Without a load proving the empty days before 6 August, the month is incomplete.
+        assert not money_v2.complete(db, 'demo', account.id, 'sales', date(2026, 8, 1), date(2026, 8, 31))
+        job('orders', date(2026, 7, 24), date(2026, 8, 22))
+        assert money_v2.complete(db, 'demo', account.id, 'sales', date(2026, 8, 1), date(2026, 8, 31))
+        assert money_v2.complete(db, 'demo', account.id, 'sales', date(2026, 7, 1), date(2026, 7, 31))
+        assert not money_v2.complete(db, 'demo', account.id, 'sales', date(2026, 9, 1), date(2026, 9, 30))
+        db.rollback()
+
