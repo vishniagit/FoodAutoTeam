@@ -4,7 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 
 from ..connectors.http import ResponseError
 from ..marketplace_work_models import MarketplaceFact as Fact
@@ -46,6 +46,37 @@ def money(value):
             raise ValueError()
         return amount
     except (ValueError, InvalidOperation): raise ResponseError('invalid_yandex_money') from None
+
+
+def campaign_inactive(db, job, raw):
+    """A closed month without a realization report is not a data gap when the campaign sold nothing.
+
+    Market publishes no report for a campaign/month without deliveries. The month
+    counts as inactive only when orders of this account are fully loaded for the
+    month and the one before it (deliveries lag orders) and none of them belongs
+    to the campaign. Days before the account's first activity need no orders load.
+    """
+    from datetime import timedelta
+    from .marketplace_work import coverage, legacy
+    from ..marketplace_work_models import MarketplaceJob as Job
+    try: first = date.fromisoformat(str(raw.get('_report_month'))+'-01')
+    except ValueError: return False
+    last = date(first.year+first.month//12, first.month%12+1, 1)-timedelta(days=1)
+    if last >= legacy.today(): return False
+    before = date(first.year-(first.month == 1), (first.month-2) % 12+1, 1)
+    started = db.scalar(select(func.min(Fact.day)).where(Fact.tenant_id == job.tenant_id, Fact.account_id == job.account_id,
+                                                         Fact.kind.in_(('orders', 'finance', 'sales'))))
+    if started is None or started > last: return False
+    since = max(before, started)
+    orders = list(db.scalars(select(Job).where(Job.tenant_id == job.tenant_id, Job.account_id == job.account_id, Job.kind == 'orders',
+                                               Job.status == 'done', Job.since <= last, Job.until >= since)))
+    if not coverage(orders, since, last): return False
+    campaign = identity(raw.get('_campaign_id'))
+    for values in db.scalars(select(Fact.raw).where(Fact.tenant_id == job.tenant_id, Fact.account_id == job.account_id,
+                                                     Fact.kind == 'orders', Fact.day >= before, Fact.day <= last)):
+        values = values or {}
+        if identity(values.get('_campaign_id') or values.get('campaignId')) == campaign: return False
+    return True
 
 
 def identity(value):
@@ -212,6 +243,8 @@ def capture(db, job, account, rows):
     elif job.kind == 'sales':
         records = list(sales_records(rows, job.since, job.until))
         missing = [raw for raw in rows if raw.get('_sheet') == 'report_unavailable']
+        inactive = [raw for raw in missing if campaign_inactive(db, job, raw)]
+        missing = [raw for raw in missing if raw not in inactive]
         available = {(identity(raw.get('_campaign_id')), raw.get('_report_month')) for raw in rows if raw.get('_sheet') != 'report_unavailable'}
         # A missing report for one campaign/month never removes that scope's
         # previous facts, nor prevents publishing another verified campaign.
@@ -226,7 +259,8 @@ def capture(db, job, account, rows):
                       record['amount']*sign, record['quantity']*sign, raw)
         job.result = {'operations': len(records), 'basis': 'realization_delivery_and_return_acceptance',
                       'available_reports': len(available), 'available_scopes': sorted([list(scope) for scope in available]),
-                      'missing_reports': missing, **({'coverage_scope': 'partial'} if missing else {})}
+                      'missing_reports': missing, **({'inactive_reports': inactive} if inactive else {}),
+                      **({'coverage_scope': 'partial'} if missing else {})}
     elif job.kind == 'finance':
         if any(raw.get('_sheet') == 'report_unavailable' for raw in rows):
             job.result = {'operations': 0, 'coverage_scope': 'partial', 'missing_reports': rows, 'available_reports': 0}

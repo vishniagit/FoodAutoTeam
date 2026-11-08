@@ -315,3 +315,32 @@ def test_multiple_fbs_shops_do_not_duplicate_business_stocks(settings):
     _,checkpoint,done=asyncio.run(api.fetch('stocks',DAY,DAY,checkpoint,client=client))
     values,_,done=asyncio.run(api.fetch('stocks',DAY,DAY,checkpoint,client=client))
     assert done and len(values)==1 and len(client.calls)==2
+
+
+def test_missing_report_of_a_campaign_without_orders_in_a_closed_month_is_not_a_gap(client, monkeypatch, settings):
+    from datetime import timedelta
+    from apps.api.services import marketplace_work
+    from apps.api.marketplace_work_models import MarketplaceJob
+    account = setup(client, monkeypatch)['ym']
+    september, end = date(2026, 9, 1), date(2026, 9, 30)
+    with Session(app.state.engine) as db:
+        stream = db.scalar(select(Stream).where(Stream.account_id == account['id'], Stream.kind == 'orders'))
+        orders = MarketplaceJob(tenant_id='demo', account_id=account['id'], stream_id=stream.id, kind='orders', since=september-timedelta(days=31), until=end, status='done', next_attempt_at=marketplace_work.now())
+        db.add(orders); db.flush()
+        # The FBS campaign 11 had an order; the FBY campaign 12 had none yet.
+        db.add(Fact(tenant_id='demo', account_id=account['id'], kind='orders', source_id='o1', external_sku='SKU-1', day=date(2026, 9, 3),
+                    category='order', amount=Decimal('1'), quantity=1, raw={'campaignId': 11}, payload_hash='h', revision=1, job_id=orders.id))
+        db.commit()
+    job_id = capture(client, account, since=september, until=end)
+    finish(job_id, [realization(_campaign_id=11, _model='FBS', _report_month='2026-09', deliveryDate='2026-09-10'),
+                    {'_sheet': 'report_unavailable', '_campaign_id': 12, '_model': 'FBY', '_report_month': '2026-09'}])
+    with Session(app.state.engine) as db:
+        job = db.get(MarketplaceJob, job_id)
+        assert job.result['missing_reports'] == [] and job.result['inactive_reports'][0]['_campaign_id'] == 12
+        assert marketplace_work.coverage([job], september, end)
+    # The FBS campaign had orders: its missing report stays a gap.
+    second = capture(client, account, since=september, until=end-timedelta(days=1))
+    finish(second, [{'_sheet': 'report_unavailable', '_campaign_id': 11, '_model': 'FBS', '_report_month': '2026-09'}])
+    with Session(app.state.engine) as db:
+        assert db.get(MarketplaceJob, second).result['coverage_scope'] == 'partial'
+
