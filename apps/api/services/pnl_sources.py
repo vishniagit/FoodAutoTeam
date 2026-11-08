@@ -177,6 +177,9 @@ def describe(db,user,since,until,settings,finance,accounts,rows,revenue_parts,ac
         ledger_issues.append(issue('journal_completeness','Не подтверждено, что все расходы месяца внесены в журнал',manual_href))
     if accrual['unresolved_out']['count']:
         ledger_issues.append(issue('unresolved',f"Неразнесённых или проверяемых платежей: {accrual['unresolved_out']['count']}. Они пока исключены из расчёта",ledger_href+'&tab=review'))
+    pending=accrual.get('pending_import') or {}
+    if pending.get('count'):
+        ledger_issues.append(issue('pending_import',f"Строк реестра без даты платежа или с изменённой учтённой строкой: {pending['count']} на {pending['amount']} ₽. Они не загружены в журнал — разберите их в импорте выписки",f'/finance/expenses?from={since}&to={until}&tab=imports'))
     reasons={'sales':revenue_issues,'returns':revenue_issues,'cogs':cost_issues,'marketplace_costs':fee_issues,'compensation':fee_issues,
              'company_opex':ledger_issues,'interest':ledger_issues,'fulfillment':list(ledger_issues),'delivery':list(ledger_issues)}
     if accrual['ads_source']=='bank':reasons['advertising']=list(ledger_issues)

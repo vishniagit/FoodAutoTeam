@@ -166,14 +166,15 @@ def test_monthly_plan_keeps_only_explicit_periods_never_invents_payment_dates():
     ]}
     report = {'name': 'ДДС', 'rows': [row(1, A='Сводный отчёт'), row(2, A='1000')]}
     parsed = parse_statement({'sheets': [plan, report]}, 'synthetic-plan')
-    assert len(parsed['operations']) == 3
+    assert len(parsed['operations']) == 4
     assert all(operation['paid_on'] is None and operation['planned'] and operation['review'] for operation in parsed['operations'])
-    assert {operation['period'] for operation in parsed['operations']} == {'2026-02-01', '2033-04-01'}
+    # "март" continues February 2026; "апрель 2033" is the expected April with a mistyped year.
+    assert {operation['period'] for operation in parsed['operations']} == {'2026-02-01', '2026-03-01', '2026-04-01'}
     assert all(operation['source']['date_precision'] == 'month' for operation in parsed['operations'])
     assert parsed['operations'][-1]['category'] == 'Без статьи' and parsed['operations'][-1]['counterparty'] == ''
     assert not any(operation['source']['line'] == 4 for operation in parsed['operations'])
     codes = {problem['code'] for item in parsed['issues'] for problem in item['problems']}
-    assert {'invalid_period', 'suspicious_year', 'payment_day_unknown', 'negative_movement'} <= codes
+    assert {'year_inferred', 'year_corrected', 'payment_day_unknown', 'negative_movement'} <= codes
     assert parsed['reports'][-1]['posting'] is False
 
 
@@ -192,10 +193,10 @@ def test_plan_across_new_year_is_not_a_suspicious_year_but_a_jump_is():
         row(3, A='Аренда', B='5', C='10', D='10', E='10', F='10'),
     ]}
     parsed = parse_statement({'sheets': [plan]}, 'synthetic-plan')
-    assert [o['period'] for o in parsed['operations']] == ['2026-11-01', '2026-12-01', '2027-01-01', '2029-11-01']
+    # A jump that is neither the next month nor within a year is never posted.
+    assert [o['period'] for o in parsed['operations']] == ['2026-11-01', '2026-12-01', '2027-01-01']
     assert all(o['category_code'] == 'rent' for o in parsed['operations'])
-    flagged = [o['period'] for o in parsed['operations'] if any(i['code'] == 'suspicious_year' for i in o['issues'])]
-    assert flagged == ['2029-11-01']
+    assert parsed['reports'][-1]['skipped_columns'] == [{'column': 'F', 'code': 'suspicious_year'}]
 
 
 def test_monthly_plan_yearly_and_horizontal_sums_keep_details_and_reconstruction_preserves_vertical_subtotals():
@@ -224,3 +225,55 @@ def test_monthly_plan_yearly_and_horizontal_sums_keep_details_and_reconstruction
     assert len(original['operations']) == 6
     assert {operation['source']['line'] for operation in original['operations']} == {3, 4, 6}
     assert not any(operation['source']['column'] == 'AF' for operation in original['operations'])
+
+
+def test_owner_plan_layout_drops_dragged_years_sales_rows_and_subtotals():
+    """Synthetic copy of the owner's layout: fact/forecast markers, dragged August headers, report block below."""
+    markers = row(1, B='ФАКТ', C='ПРОГНОЗ', D='ПРОГНОЗ', E='ПРОГНОЗ', F='ПРОГНОЗ', G='ПРОГНОЗ', H='ПРОГНОЗ')
+    heading = row(2, A='Затраты', B='июль 2026', C='август 2026', D='август 2028', E='август 2029',
+                  F='сентябрь 2026', G='октябрь 2026', H='ноябрь 2027')
+    subtotal = row(9, A='топы', C='300')
+    subtotal['cells'][1]['formula'] = 'C6+C7'
+    parsed = parse_statement({'sheets': [{'name': 'план затрат', 'rows': [markers, heading,
+        row(3, A='ЗП гд', B='1', C='10', D='10', E='10', F='10', G='10', H='10'),
+        row(4, A='фф общий', C='20'),
+        row(5, A='про-во батончики', C='100'),
+        row(6, A='пастила', C='200'),
+        row(7, A='реклама и соц сети', C='5'),
+        row(8, A='спец вб', C='7'),
+        subtotal,
+        row(10, A='Общие затраты факт', C='342'),
+        row(11, A='ОБЩИЕ ПРОДАЖИ факт/прогноз', C='15000'),
+        row(12, A='остаток на счете', C='600'),
+    ]}]}, 'synthetic-owner-plan')
+    operations = parsed['operations']
+    assert {o['period'] for o in operations} == {'2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01'}
+    assert sorted(o['period'] for o in operations if o['source']['line'] == 3) == ['2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01']
+    assert {o['source']['line']: o['category_code'] for o in operations} == {
+        3: 'salary', 4: 'fulfillment', 5: 'production', 6: 'production', 7: 'ads', 8: ''}
+    pastila = next(o for o in operations if o['source']['line'] == 6)
+    assert {'code': 'category_from_section'} in pastila['issues']
+    november = next(o for o in operations if o['period'] == '2026-11-01')
+    assert {'column': 'H', 'code': 'year_corrected'} in november['issues']
+    assert sum(Decimal(o['amount']) for o in operations if o['period'] == '2026-08-01') == Decimal('342')
+    report = parsed['reports'][-1]
+    assert report['skipped_columns'] == [{'column': 'D', 'code': 'duplicate_period'}, {'column': 'E', 'code': 'duplicate_period'}]
+    assert report['rows_after_expenses'] == 2
+
+
+def test_hand_typed_payment_days_use_the_row_month_for_a_missing_or_mistyped_year():
+    parsed = parse_statement(book(
+        row(2, A='Сентябрь 2026', B='услуги', E='16.09,2026', F='10'),
+        row(3, A='Сентябрь 2026', B='услуги', E='17.09,2027', F='20'),
+        row(4, A='Январь 2026', B='услуги', E='26.01', F='30'),
+        row(5, A='Январь 2026', B='услуги', E='31.12', F='40'),
+        row(6, A='Январь 2026', B='услуги', E='15.06', F='50'),
+    ), 'doc', as_of=date(2026, 11, 1))
+    days = {o['source']['line']: (o['paid_on'], [i['code'] for i in o['issues']]) for o in parsed['operations']}
+    assert days[2] == ('2026-09-16', [])
+    assert days[3] == ('2026-09-17', ['date_year_corrected'])
+    assert days[4] == ('2026-01-26', ['date_year_inferred'])
+    assert days[5] == ('2025-12-31', ['date_year_inferred'])
+    assert days[6][0] is None and 'invalid_date' in days[6][1]  # five months from the row month: never guessed
+    assert next(o for o in parsed['operations'] if o['source']['line'] == 3)['review']
+

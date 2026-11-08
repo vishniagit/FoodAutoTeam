@@ -7,10 +7,11 @@ import {useNotice} from '../../ui/Toast';
 import {GuardedDialog} from '../../ui/FormGuard';
 import {MobileListMore,MobileRecordCard,MobileRecordList,useMobileRows} from '../../ui/MobileList';
 import {CashOperationForm} from './CashOperationForm';
-import {cashMoney,cashRoot,type CashDictionary,type CashImport,type CashOperation} from './cash';
+import {cashMoney,cashRoot,type CashDictionary,type CashImport,type CashLabel,type CashOperation} from './cash';
 import s from './CashWorkspace.module.css';
 import {HelpHeading} from '../../ui/ContextHelp';
-const problemNames:Record<string,string>={invalid_money:'Текст или неверное число в денежной колонке',invalid_date:'Не распознана дата платежа',invalid_period:'Не распознан месяц начисления',multiple_movements:'Несколько направлений движения в одной строке',negative_movement:'Отрицательная сумма движения'};
+const problemNames:Record<string,string>={invalid_money:'Текст или неверное число в денежной колонке',invalid_date:'Не распознана дата платежа',invalid_period:'Не распознан месяц начисления',multiple_movements:'Несколько направлений движения в одной строке',negative_movement:'Отрицательная сумма движения',year_corrected:'Год месяца исправлен по порядку колонок',year_inferred:'Год месяца взят по порядку колонок',suspicious_year:'Месяц не продолжает план — колонка пропущена',duplicate_period:'Повтор месяца — колонка пропущена',category_from_section:'Статья взята из блока производства',changed_source_row:'Изменена уже учтённая строка',payment_day_unknown:'План на месяц без дня оплаты',future_payment_needs_confirmation:'Будущий платёж — нужен факт',date_year_corrected:'Год даты платежа исправлен по месяцу строки',date_year_inferred:'Год даты платежа взят из месяца строки'};
+const columnProblem:Record<string,string>={duplicate_period:'повтор месяца',suspicious_year:'месяц вне порядка',invalid_period:'нет года'};
 
 export function CashImports({scope,write,dictionary,onApplied}:{scope:string;write:boolean;dictionary:CashDictionary;onApplied:()=>void}){
  const client=useQueryClient(),[source,setSource]=useState(''),[preview,setPreview]=useState<CashImport|null>(null),[file,setFile]=useState<File|null>(null),[hint,setHint]=useState(''),[notice,inline]=useNotice();
@@ -24,7 +25,7 @@ export function CashImports({scope,write,dictionary,onApplied}:{scope:string;wri
   if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(typeof data.detail==='string'?data.detail:'Не удалось прочитать выписку')}
   return response.json() as Promise<CashImport>;
  },onSuccess:result=>{setPreview(result);notice('');setHint('Предпросмотр готов. Проверьте проблемы и расхождения перед применением.');void client.invalidateQueries({queryKey:['cash',scope,'imports']})}});
- const apply=useMutation({mutationFn:(item:CashImport)=>api<{created:number;invalid:number;unchanged:boolean}>(cashRoot+'/imports/'+item.id+'/apply','POST',{version:item.version}),onSuccess:result=>{setHint('');notice(result.unchanged?'Выписка уже применена; повторных операций нет.':`Добавлено операций: ${result.created}. Неоднозначные строки остались в проверке источника.`);setPreview(null);onApplied()}});
+ const apply=useMutation({mutationFn:(item:CashImport)=>api<{created:number;invalid:number;unchanged:boolean;already_imported?:number;replaced_monthly_plans?:number}>(cashRoot+'/imports/'+item.id+'/apply','POST',{version:item.version}),onSuccess:result=>{setHint('');notice(result.unchanged?'Выписка уже применена; повторных операций нет.':`Добавлено операций: ${result.created}.`+(result.already_imported?` Уже были в журнале: ${result.already_imported}.`:'')+(result.replaced_monthly_plans?` Заменено строк прежнего плана: ${result.replaced_monthly_plans}.`:'')+' Неоднозначные строки остались в проверке источника.');void client.invalidateQueries({queryKey:['cash',scope,'labels']});setPreview(null);onApplied()}});
  const selected=preview;
  return <section className={s.workspace} aria-label="Импорт и проверка выписки">
   <p className={s.muted}>Сначала создайте предпросмотр, затем явно примените проверенную выписку. Повторная загрузка не создаёт дублей. План затрат остаётся планом, ДДС используется для сверки.</p>
@@ -32,6 +33,7 @@ export function CashImports({scope,write,dictionary,onApplied}:{scope:string;wri
    <form className={s.panel+' '+s.form} onSubmit={event=>{event.preventDefault();load.mutate('file')}}><HelpHeading as="h2" help={{id:'finance-cash-imports.1fba6fee'}}>Новая выписка</HelpHeading><label>Файл XLSX или CSV до 10 МБ<input type="file" accept=".xlsx,.csv" required onChange={event=>setFile(event.target.files?.[0]??null)}/></label><Button type="submit" disabled={load.isPending||!file}>Проверить файл</Button></form></div>}
   {load.error&&<ErrorState error={load.error}/>} {apply.error&&<ErrorState error={apply.error}/>}{hint&&<p role="status">{hint}</p>}{inline}
   {selected&&<ImportDetails item={selected} write={write} busy={apply.isPending} apply={()=>apply.mutate(selected)}/>}
+  {write&&dictionary.payroll_access&&<LabelRules scope={scope} dictionary={dictionary} onSaved={onApplied}/>}
   {selected?.payroll_access&&selected.applied&&<ImportReview item={selected} scope={scope} write={write} dictionary={dictionary} onResolved={onApplied}/>}
   <section className={s.panel} data-help-anchor><HelpHeading as="h2" help={{id:'finance-cash-imports.1eaa151e'}}>Проверенные загрузки</HelpHeading>{imports.isPending?<Skeleton/>:imports.error?<ErrorState error={imports.error} retry={()=>void imports.refetch()}/>:!imports.data?.items.length?<EmptyState title="Выписки ещё не проверялись" description="Создайте предпросмотр документа или новой выписки."/>:<ul className={s.months}>{imports.data.items.map(item=><li key={item.id}><div><strong>{item.name}</strong><small>{item.operations} операций · {item.invalid_rows} проблемных строк · {item.applied?'Применена':'Предпросмотр'}</small></div><Button variant="secondary" onClick={()=>{setPreview(item);apply.reset();setHint('');notice('')}}>Проверить результат</Button></li>)}</ul>}</section>
  </section>;
@@ -46,10 +48,28 @@ function ImportReview({item,scope,write,dictionary,onResolved}:{item:CashImport;
  </section>;
 }
 function ImportDetails({item,write,busy,apply}:{item:CashImport;write:boolean;busy:boolean;apply:()=>void}){
- return <article className={s.panel} data-ui="record-card"><h2>{item.name}</h2><dl className={s.metrics}>{[['Операций',item.operations],['Без статьи',item.needs_classification],['Проблемных строк',item.invalid_rows],['Расхождений остатков',item.balance_differences]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p className={s.muted}>Счета: {item.accounts.map(a=>a.name).join(', ')||'Не распознаны'}. {item.applied?'Эта загрузка уже применена.':'Операции с неверными датами и денежными ячейками не записываются в журнал.'}</p>
+ return <article className={s.panel} data-ui="record-card"><h2>{item.name}</h2><dl className={s.metrics}>{[['Операций',item.operations],['Уже в журнале',item.already_imported??0],['Без статьи',item.needs_classification],['Проблемных строк',item.invalid_rows],['Расхождений остатков',item.balance_differences]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p className={s.muted}>Счета: {item.accounts.map(a=>a.name).join(', ')||'Не распознаны'}. {item.applied?'Эта загрузка уже применена.':'Операции с неверными датами и денежными ячейками не записываются в журнал.'}</p>
   {item.issues.length>0&&<details><summary>Проблемы строк · {item.invalid_rows}</summary><ul className={s.months}>{item.issues.map((issue,index)=><li key={index}><strong>{issue.sheet}, строка {issue.line} · {issue.account}</strong><span>{issue.problems.map(p=>(problemNames[p.code]??'Требуется ручная проверка')+(p.column?' · колонка '+p.column:'')).join('; ')}</span></li>)}</ul></details>}
   {item.balances.length>0?<details><summary>Сверка остатков · {item.balance_differences}</summary><ul className={s.months}>{item.balances.map((b,index)=><li key={index}><strong>{b.sheet}, строка {b.line} · {b.account}</strong><span>Ожидалось {cashMoney(b.expected)}<small>В файле {cashMoney(b.observed)} · разница {cashMoney(b.difference)}</small></span></li>)}</ul></details>:item.balance_differences>0&&<p className={s.muted}>Подробности банковских остатков доступны владельцу с личным финансовым допуском.</p>}
   {item.reports.length>0&&<p className={s.muted}>Только для сверки: {item.reports.map(r=>r.sheet+' · '+r.rows+' строк').join(', ')}.</p>}
+  {item.reports.filter(r=>r.skipped_columns?.length||r.rows_after_expenses).map(r=><p key={r.sheet} className={s.muted}>{r.sheet}: {r.skipped_columns?.length?'пропущены колонки '+r.skipped_columns.map(c=>c.column+' ('+(columnProblem[c.code]??'не месяц плана')+')').join(', ')+'. ':''}{r.rows_after_expenses?'Строки ниже блока затрат (продажи, остатки, заметки) в план платежей не входят: '+r.rows_after_expenses+'.':''}</p>)}
+  {!!item.undated?.length&&<p className={s.muted}>Без даты платежа (в журнал не попадают, месяц P&L останется незакрытым до разбора): {item.undated.map(u=>(u.period?u.period.slice(0,7):'месяц не указан')+' — '+u.count+' на '+cashMoney(u.amount)).join('; ')}.</p>}
   {write&&!item.applied&&<Button disabled={busy} onClick={apply}>Применить проверенные операции</Button>}
  </article>;
+}
+
+function LabelRules({scope,dictionary,onSaved}:{scope:string;dictionary:CashDictionary;onSaved:()=>void}){
+ const client=useQueryClient(),[choice,setChoice]=useState<Record<string,string>>({}),[notice,inline]=useNotice();
+ const labels=useQuery({queryKey:['cash',scope,'labels'],queryFn:()=>api<{items:CashLabel[]}>(cashRoot+'/rules/labels')});
+ const save=useMutation({mutationFn:(item:CashLabel)=>{const category=dictionary.categories.find(c=>c.code===choice[item.label]);if(!category)throw new Error('Выберите статью');return api<{reclassified:number}>(cashRoot+'/rules/label','POST',{label:item.label,direction:item.direction,category_code:category.code,kind:category.kind})},
+  onSuccess:(result,item)=>{notice(`«${item.label}»: разнесено операций ${result.reclassified}. Следующие загрузки разнесутся так же.`);void client.invalidateQueries({queryKey:['cash',scope,'labels']});onSaved()}});
+ const items=labels.data?.items??[];
+ if(!items.length&&!labels.error)return null;
+ return <section className={s.panel} aria-label="Статьи из файла без сопоставления"><h2>Статьи из файла без сопоставления</h2>
+  <p className={s.muted}>Платежи с этими статьями не входят в P&L. Выберите статью системы один раз — правило применится ко всем таким платежам и к следующим загрузкам.</p>
+  {labels.error?<ErrorState error={labels.error} retry={()=>void labels.refetch()}/>:<ul className={s.months}>{items.map(item=><li key={item.label}><strong>{item.label}</strong><span>{item.count} опер. · {cashMoney(item.amount)}</span>
+   <Select label={'Статья для «'+item.label+'»'} value={choice[item.label]??''} onChange={event=>setChoice({...choice,[item.label]:event.target.value})}><option value="">Выберите статью</option>{dictionary.categories.filter(c=>!['income','transfer','financing','wholesale'].includes(c.code)).map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</Select>
+   <Button disabled={save.isPending||!choice[item.label]} onClick={()=>save.mutate(item)}>Сопоставить</Button></li>)}</ul>}
+  {save.error&&<ErrorState error={save.error}/>}{inline}
+ </section>;
 }

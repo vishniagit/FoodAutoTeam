@@ -80,6 +80,35 @@ def public_job(job, provider=None):
             'waiting': job.status == 'scheduled' or job.status in ACTIVE and instant(job.next_attempt_at) > now(), 'pages': job.pages, 'attempts': job.attempts}
 
 
+YM_HISTORY_DAYS = 120
+
+
+def ym_history_gap(db, tenant, stream, recent_start):
+    """(since, until) of the oldest uncovered Yandex Market window before the rolling one, or None.
+
+    History starts at the account's first activity (orders, settlements or sales):
+    before it no realization report exists, so a window there would stay partial
+    forever. A window retried within a day is skipped, not allowed to block later gaps.
+    """
+    first = db.scalar(select(func.min(Fact.day)).where(Fact.tenant_id == tenant, Fact.account_id == stream.account_id,
+                                                      Fact.kind.in_(('orders', 'finance', 'sales'))))
+    if first is None: return None
+    history_start = max(first, recent_start-timedelta(days=YM_HISTORY_DAYS))
+    jobs = db.scalars(select(Job).where(Job.tenant_id == tenant, Job.stream_id == stream.id, Job.until >= history_start)).all()
+    done = [job for job in jobs if job.status == 'done']
+    if not done: return None  # The first load is the rolling window; history follows it.
+    yesterday = now()-timedelta(days=1)
+    retried = {(job.since, job.until) for job in jobs if job.created_at and instant(job.created_at) > yesterday}
+    day = history_start
+    while day < recent_start:
+        if coverage(done, day, day):
+            day += timedelta(days=1); continue
+        window = (day, min(day+timedelta(days=29), recent_start-timedelta(days=1)))
+        if window not in retried: return window
+        day = window[1]+timedelta(days=1)
+    return None
+
+
 def schedule(db):
     tenant = configured_tenant()
     if not tenant: return
@@ -95,6 +124,11 @@ def schedule(db):
         start = end
         if account.provider == 'ym' and stream.kind in ('sales', 'finance', 'orders'):
             start = end-timedelta(days=29)
+            gap = ym_history_gap(db, tenant, stream, start)
+            # Monthly realization reports appear late: a window loaded before its
+            # report existed stays partial and the rolling window moves past it.
+            # Reload the oldest uncovered days, at most once a day per window.
+            if gap: start, end = gap
         elif stream.kind in ('sales', 'finance', 'orders'):
             history_start = end-timedelta(days=89)
             done = db.scalars(select(Job).where(Job.tenant_id == tenant, Job.stream_id == stream.id, Job.status == 'done')).all()

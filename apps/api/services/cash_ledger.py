@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from sqlalchemy import and_, or_, select
 from ..models import now
 from ..opex_models import OpexEntry as Entry, CashAccount, CashCategory, CashImport, CashPayrollGrant, CashPolicy, CashRule, CashMonthlyPlan
-from .cash_import import CATEGORIES, digest, normalize
+from .cash_import import CATEGORIES, KINDS, digest, normalize
 from .opex import money
 from .operations import claim
 from .audit import log
@@ -124,6 +124,84 @@ def write(db, user, body, identity=None, source_entry=None):
     return row
 
 
+LABEL_RULE = 'статья:'
+
+
+def label_rule_key(label, direction):
+    """Rules keyed by the article name written in the owner's workbook, per direction."""
+    label = normalize(label)
+    return f'{LABEL_RULE}{direction}:{label}' if label else None
+
+
+def save_label_rule(db, user, label, direction, category_code, kind):
+    """Classify every unresolved operation with this workbook article, now and on later imports."""
+    key = label_rule_key(label, direction)
+    if not key or kind == 'unclassified': raise HTTPException(422, 'Укажите статью из файла и статью системы')
+    if category_code not in CATEGORIES or kind not in KINDS: raise HTTPException(422, 'Статья не найдена в справочнике')
+    if kind == 'salary' or category_code == 'salary': payroll_required(db, user)
+    rule = db.scalar(select(CashRule).where(CashRule.tenant_id == user['tenant_id'], CashRule.match_text == key).with_for_update())
+    before = (rule.category_code, rule.kind) if rule else None
+    if rule:
+        claim(db, rule, rule.version); rule.category_code, rule.kind = category_code, kind
+    else:
+        rule = CashRule(tenant_id=user['tenant_id'], match_text=key, category_code=category_code, kind=kind); db.add(rule)
+    db.flush()
+    from .cash_audit import save_revision
+    changed = 0
+    for entry in db.scalars(select(Entry).where(Entry.tenant_id == user['tenant_id'], Entry.deleted_at.is_(None),
+                                                 Entry.kind == 'unclassified', Entry.direction == direction)):
+        if normalize(entry.category) != normalize(label): continue
+        issues = (entry.source or {}).get('issues', [])
+        save_revision(db, user, entry); claim(db, entry, entry.version)
+        entry.kind, entry.category_code = kind, category_code
+        # Other problems (date, amount, balance) keep the operation in review.
+        entry.review = bool(issues) or entry.period is None
+        save_revision(db, user, entry); changed += 1
+    log(db, user, 'cash.label_rule_saved', {'rule_id': rule.id, 'before': before, 'after': (category_code, kind), 'reclassified': changed})
+    return {'id': rule.id, 'version': rule.version, 'match_text': key, 'category_code': category_code, 'kind': kind, 'reclassified': changed}
+
+
+def unknown_labels(db, user):
+    """Workbook articles of outgoing operations that no rule classifies yet."""
+    groups = {}
+    for entry in db.scalars(select(Entry).where(Entry.tenant_id == user['tenant_id'], Entry.deleted_at.is_(None),
+                                                 Entry.kind == 'unclassified', Entry.direction == 'out')):
+        label = normalize(entry.category)
+        if not label: continue
+        item = groups.setdefault(label, {'label': label, 'direction': 'out', 'count': 0, 'amount': Decimal(0)})
+        item['count'] += 1; item['amount'] += entry.amount
+    return [{**item, 'amount': money(item['amount'])} for item in sorted(groups.values(), key=lambda i: -i['amount'])]
+
+
+def statement_key(account, day, direction, amount):
+    return (account, str(day), direction, format(Decimal(amount).quantize(Decimal('.01')), 'f'))
+
+
+def match_statement(db, tenant, operations):
+    """Recognize already imported bank payments independently of file, sheet and line.
+
+    The owner re-uploads an updated workbook: rows get inserted, the file gets a new
+    identity. A payment is the same when account, payment day, direction and amount
+    match; equal payments on one day are paired in file order. Deleted imports stay
+    matched so a removed payment is never resurrected. Manual entries are not matched.
+    """
+    existing = defaultdict(list)
+    for entry in db.scalars(select(Entry).where(Entry.tenant_id == tenant, Entry.source_key.is_not(None)).order_by(Entry.day, Entry.created_at, Entry.id)):
+        if not (entry.source or {}).get('document'): continue
+        existing[statement_key(entry.account, entry.day, entry.direction, entry.amount)].append(entry)
+    seen, matched = defaultdict(int), {}
+    for operation in operations:
+        if not operation.get('paid_on'): continue
+        key = statement_key(operation['account'], operation['paid_on'], operation['direction'], operation['amount'])
+        index = seen[key]; seen[key] += 1
+        if index < len(existing[key]):
+            entry = existing[key][index]
+            operation['existing_id'] = entry.id
+            if entry.planned and not operation.get('planned'): operation['settles_planned'] = True
+            matched[entry.id] = operation['source_key']
+    return matched
+
+
 def save_preview(db, user, name, parsed):
     # A corrected cell at an already posted source coordinate is a conflict,
     # never a second payment. Preserve both sources for an explicit correction.
@@ -134,9 +212,13 @@ def save_preview(db, user, name, parsed):
         for record in db.scalars(select(model).where(model.tenant_id == user['tenant_id'])):
             key = coordinate(record.source or {})
             if key: posted[key] = (record.source_key, record.id)
+    matched = match_statement(db, user['tenant_id'], parsed['operations'])
     for operation in parsed['operations']:
+        if operation.get('existing_id'): continue
         previous = posted.get(coordinate(operation['source']))
-        if previous and previous[0] != operation['source_key']:
+        # A coordinate now holding another row is a correction only when its
+        # former payment is gone from the file; inserted rows shift lines.
+        if previous and previous[0] != operation['source_key'] and previous[1] not in matched:
             problem = {'code': 'changed_source_row', 'existing_id': previous[1]}
             if problem not in operation.setdefault('issues', []): operation['issues'].append(problem)
             operation['review'] = True
@@ -157,12 +239,23 @@ def preview_summary(db, user, row):
             'actual_operations': sum(not o.get('planned', False) for o in data['operations']),
             'monthly_plans': sum(o.get('planned', False) and not o.get('paid_on') for o in data['operations']),
             'invalid_rows': len(data['issues']), 'balance_differences': len(data['balances']),
+            'already_imported': sum(bool(o.get('existing_id')) for o in data['operations']),
+            'undated': undated_summary(data['operations']),
             'accounts': [{**{k: a[k] for k in ('code', 'name')}, 'opening_verified': a.get('opening_verified', True)} for a in data['accounts']],
             'pending_accounts': data.get('pending_accounts', []),
             'reports': data.get('reports', []),
             'issues': [{k: i[k] for k in ('sheet', 'line', 'account', 'problems')} for i in data['issues']],
             'balances': data['balances'] if can_payroll(db, user) else [],
             'payroll_access': can_payroll(db, user)}
+
+
+def undated_summary(operations):
+    """Statement rows without a payment day are not posted; their months must still show the gap."""
+    months = defaultdict(lambda: {'count': 0, 'amount': Decimal(0)})
+    for o in operations:
+        if o.get('paid_on') or o.get('existing_id') or (o.get('planned') and o.get('period')): continue
+        item = months[o.get('period') or '']; item['count'] += 1; item['amount'] += Decimal(o['amount'])
+    return [{'period': period or None, 'count': v['count'], 'amount': money(v['amount'])} for period, v in sorted(months.items())]
 
 
 def apply_import(db, user, row, version):
@@ -181,8 +274,20 @@ def apply_import(db, user, row, version):
     rules = {r.match_text: r for r in db.scalars(select(CashRule).where(CashRule.tenant_id == user['tenant_id']))}
     created = skipped = 0
     imported = []
+    replaced = replace_monthly_plans(db, user['tenant_id'], row.snapshot['operations'])
     monthly_keys = set(db.scalars(select(CashMonthlyPlan.source_key).where(CashMonthlyPlan.tenant_id == user['tenant_id'])))
+    settled = matched = 0
     for values in row.snapshot['operations']:
+        if values.get('existing_id'):
+            matched += 1
+            entry = db.get(Entry, values['existing_id'])
+            if values.get('settles_planned') and entry is not None and entry.tenant_id == user['tenant_id'] and entry.planned and entry.deleted_at is None:
+                from .cash_audit import save_revision
+                save_revision(db, user, entry); claim(db, entry, entry.version)
+                entry.planned = False
+                entry.source = {k: v for k, v in (entry.source or {}).items() if k != 'future_payment_needs_confirmation'}
+                save_revision(db, user, entry); settled += 1
+            continue
         if values['source_key'] in known: continue
         if any(issue.get('code') == 'changed_source_row' for issue in values.get('issues', [])):
             skipped += 1; continue
@@ -201,7 +306,7 @@ def apply_import(db, user, row, version):
         if values.get('issues') or not v['period']:
             v['review'] = True
             v['source'] = {**v['source'], 'issues': values.get('issues', [])}
-        rule = rules.get(normalize(v['counterparty']))
+        rule = rules.get(label_rule_key(v['category'], v['direction'])) or rules.get(normalize(v['counterparty']))
         if rule and v['kind'] == 'unclassified' and not values.get('issues') and v['period']:
             v.update(kind=rule.kind, category_code=rule.category_code, review=False)
         entry = Entry(tenant_id=user['tenant_id'], created_by=user['id'], **v)
@@ -211,8 +316,24 @@ def apply_import(db, user, row, version):
     db.flush()
     from .cash_audit import save_revision
     for entry in imported: save_revision(db, user, entry)
-    log(db, user, 'cash.import_applied', {'id': row.id, 'created': created, 'invalid': skipped})
-    return {'id': row.id, 'created': created, 'invalid': skipped, 'unchanged': False}
+    log(db, user, 'cash.import_applied', {'id': row.id, 'created': created, 'invalid': skipped, 'already_imported': matched,
+                                          'settled_plans': settled, 'replaced_monthly_plans': replaced})
+    return {'id': row.id, 'created': created, 'invalid': skipped, 'unchanged': False, 'already_imported': matched,
+            'settled_plans': settled, 'replaced_monthly_plans': replaced}
+
+
+def replace_monthly_plans(db, tenant, operations):
+    """A newer plan sheet replaces the older plan for the months it covers."""
+    plans = [o for o in operations if o.get('planned') and not o.get('paid_on') and o.get('period')]
+    if not plans: return 0
+    periods = {date.fromisoformat(o['period']) for o in plans}
+    sheets = {normalize(o['source'].get('sheet')) for o in plans}
+    keys = {o['source_key'] for o in plans}
+    old = [p for p in db.scalars(select(CashMonthlyPlan).where(CashMonthlyPlan.tenant_id == tenant, CashMonthlyPlan.period.in_(periods)))
+           if normalize((p.source or {}).get('sheet')) in sheets and p.source_key not in keys]
+    for plan in old: db.delete(plan)
+    db.flush()
+    return len(old)
 
 
 def accrual_rows(db, tenant, since, until):
@@ -221,6 +342,38 @@ def accrual_rows(db, tenant, since, until):
         Entry.planned.is_(False), Entry.direction == 'out', or_(
             and_(Entry.period.is_not(None), Entry.period >= since.replace(day=1), Entry.period <= until.replace(day=1)),
             and_(Entry.period.is_(None), Entry.day >= since, Entry.day <= until)))))
+
+
+_PENDING_CACHE = {}
+
+
+def pending_import(db, tenant, since, until):
+    """Outgoing statement rows of the accrual window that an applied import could not post.
+
+    Rows without a payment day or with a conflicting correction wait in the import
+    review. Until resolved they make the month incomplete instead of silently missing.
+    Only the newest applied import of each source document is considered.
+    """
+    newest, rows_by_batch = {}, {}
+    for batch in db.scalars(select(CashImport).where(CashImport.tenant_id == tenant, CashImport.applied.is_(True)).order_by(CashImport.created_at)):
+        cached = _PENDING_CACHE.get((batch.id, batch.version))
+        if cached is None:
+            operations = batch.snapshot.get('operations', [])
+            cached = ({o['source'].get('document') for o in operations},
+                      [(o['source'].get('document'), o['source_key'], o.get('period'), Decimal(o['amount'])) for o in operations
+                       if o.get('direction') == 'out' and not o.get('existing_id') and not (o.get('planned') and not o.get('paid_on'))
+                       and (not o.get('paid_on') or any(i.get('code') == 'changed_source_row' for i in o.get('issues', [])))])
+            if len(_PENDING_CACHE) > 64: _PENDING_CACHE.clear()
+            _PENDING_CACHE[(batch.id, batch.version)] = cached
+        documents, rows_by_batch[batch.id] = cached
+        for document in documents: newest[document] = batch.id
+    first, last = since.replace(day=1), until.replace(day=1)
+    candidates = [item for document, batch_id in newest.items() for item in rows_by_batch[batch_id]
+                  if item[0] == document and item[2] and first <= date.fromisoformat(item[2]) <= last]
+    if not candidates: return {'count': 0, 'amount': Decimal(0)}
+    posted = set(db.scalars(select(Entry.source_key).where(Entry.tenant_id == tenant, Entry.source_key.in_([i[1] for i in candidates]))))
+    open_rows = [i for i in candidates if i[1] not in posted]
+    return {'count': len(open_rows), 'amount': sum((i[3] for i in open_rows), Decimal(0))}
 
 
 def accrual_totals(db, tenant, since, until):
@@ -245,11 +398,13 @@ def accrual_totals(db, tenant, since, until):
         elif row.kind == 'financial_expense': totals['financial_expense'] += row.amount
     full_months = since.day == 1 and (until + timedelta(days=1)).day == 1
     unresolved = [r for r in rows if r.review or r.kind == 'unclassified']
+    pending = pending_import(db, tenant, since, until)
     return {'count': count, 'ads_source': ads_source, 'compatible_window': not monthly_accruals or full_months,
             'opex_prorated': money(prorated) if count and monthly_accruals and not full_months else None,
             'unclassified_out': {'amount': money(totals['unclassified_out']), 'count': sum(r.kind == 'unclassified' for r in rows)},
             'review_count': sum(r.review for r in rows),
-            'unresolved_out': {'amount': money(sum((r.amount for r in unresolved), Decimal(0))), 'count': len(unresolved)},
+            'unresolved_out': {'amount': money(sum((r.amount for r in unresolved), pending['amount'])), 'count': len(unresolved)+pending['count']},
+            'pending_import': {'amount': money(pending['amount']), 'count': pending['count']},
             'accrual_since': str(since.replace(day=1)), 'accrual_until': str(until.replace(day=1)),
             **{k: money(totals[k]) for k in ('opex', 'financial_expense', 'bank_ads')}}
 

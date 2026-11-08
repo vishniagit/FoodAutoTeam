@@ -285,3 +285,87 @@ def test_changed_source_coordinate_is_a_conflict_not_a_second_payment(client):
         assert service.apply_import(db, user, second, second.version)['created'] == 0
         db.commit()
         assert len(list(db.scalars(select(OpexEntry)))) == 1
+
+
+def statement_operation(line, document='synthetic-v1', **changes):
+    operation = {'paid_on': '2026-02-03', 'period': '2026-02-01', 'account': 'manual', 'amount': '10.00', 'direction': 'out',
+        'kind': 'opex', 'category_code': 'rent', 'category': 'Аренда', 'counterparty': '', 'note': '', 'planned': False, 'review': False,
+        'source': {'document': document, 'sheet': 'затраты факт', 'line': line, 'column': 'F', 'account': 'manual'}, 'issues': []}
+    operation.update(changes)
+    operation['source_key'] = sha256(repr((document, line, operation['amount'], operation['paid_on'])).encode()).hexdigest()
+    return operation
+
+
+def test_updated_workbook_with_inserted_rows_and_a_new_identity_imports_only_new_payments(client):
+    login(client)
+    user = {'tenant_id': 'demo', 'id': 'synthetic', 'roles': ['head']}
+    empty = {'issues': [], 'balances': [], 'accounts': [], 'reports': []}
+    first = [statement_operation(2), statement_operation(3, amount='20.00'), statement_operation(4, amount='20.00'),
+             statement_operation(5, paid_on='2026-02-20', period='2026-02-01', amount='30.00', planned=True)]
+    with Session(app.state.engine) as db:
+        batch = service.save_preview(db, user, 'v1', {**empty, 'operations': first})
+        assert service.apply_import(db, user, batch, batch.version)['created'] == 4; db.commit()
+        # New upload: another document identity, a row inserted on top, a third equal payment,
+        # the planned payment has happened, and one row lost its date.
+        second = [statement_operation(2, 'synthetic-v2', amount='5.00'), statement_operation(3, 'synthetic-v2'),
+                  statement_operation(4, 'synthetic-v2', amount='20.00'), statement_operation(5, 'synthetic-v2', amount='20.00'),
+                  statement_operation(6, 'synthetic-v2', amount='20.00'),
+                  statement_operation(7, 'synthetic-v2', paid_on='2026-02-20', period='2026-02-01', amount='30.00'),
+                  statement_operation(8, 'synthetic-v2', paid_on=None, amount='7.00', issues=[{'code': 'invalid_date'}])]
+        batch = service.save_preview(db, user, 'v2', {**empty, 'operations': second})
+        summary = service.preview_summary(db, user, batch)
+        assert summary['already_imported'] == 4
+        assert summary['undated'] == [{'period': '2026-02-01', 'count': 1, 'amount': '7.00'}]
+        assert not any(i['problems'][0]['code'] == 'changed_source_row' for i in batch.snapshot['issues'])
+        result = service.apply_import(db, user, batch, batch.version)
+        assert (result['created'], result['already_imported'], result['settled_plans'], result['invalid']) == (2, 4, 1, 1)
+        db.commit()
+        rows = list(db.scalars(select(OpexEntry).where(OpexEntry.deleted_at.is_(None))))
+        assert sorted(str(r.amount) for r in rows) == ['10.00', '20.00', '20.00', '20.00', '30.00', '5.00']
+        assert not any(r.planned for r in rows)
+        totals = service.accrual_totals(db, 'demo', date(2026, 2, 1), date(2026, 2, 28))
+        assert totals['pending_import'] == {'amount': '7.00', 'count': 1}
+        assert totals['unresolved_out']['count'] >= 1
+
+
+def test_newer_plan_sheet_replaces_the_months_it_covers(client):
+    login(client)
+    user = {'tenant_id': 'demo', 'id': 'synthetic', 'roles': ['head']}
+    empty = {'issues': [], 'balances': [], 'accounts': [], 'reports': []}
+    def plan(document, period, amount):
+        return statement_operation(3, document, paid_on=None, period=period, amount=amount, planned=True, review=True,
+                                   source={'document': document, 'sheet': 'план затрат', 'line': 3, 'column': period, 'account': 'manual'})
+    from apps.api.opex_models import CashMonthlyPlan
+    with Session(app.state.engine) as db:
+        old = service.save_preview(db, user, 'old plan', {**empty, 'operations': [plan('p1', '2026-03-01', '100.00'), plan('p1', '2033-08-01', '999.00')]})
+        service.apply_import(db, user, old, old.version); db.commit()
+        new = service.save_preview(db, user, 'new plan', {**empty, 'operations': [plan('p2', '2026-03-01', '150.00')]})
+        assert service.apply_import(db, user, new, new.version)['replaced_monthly_plans'] == 1; db.commit()
+        assert sorted((str(p.period), str(p.amount)) for p in db.scalars(select(CashMonthlyPlan))) == [('2026-03-01', '150.00'), ('2033-08-01', '999.00')]
+
+
+def test_label_rule_classifies_existing_and_future_operations_of_a_workbook_article(client):
+    login(client)
+    user = {'tenant_id': 'demo', 'id': 'synthetic', 'roles': ['head']}
+    empty = {'issues': [], 'balances': [], 'accounts': [], 'reports': []}
+    unknown = dict(kind='unclassified', category_code='', category='спец вб', review=True)
+    with Session(app.state.engine) as db:
+        batch = service.save_preview(db, user, 'v1', {**empty, 'operations': [statement_operation(2, **unknown),
+            statement_operation(3, amount='11.00', category='Спец ВБ ', kind='unclassified', category_code='', review=True)]})
+        service.apply_import(db, user, batch, batch.version); db.commit()
+    assert client.get(URL+'/rules/labels').status_code == 403  # article names may be private without a payroll grant
+    with Session(app.state.engine) as db:
+        db.add(CashPayrollGrant(tenant_id='demo', subject_hash=sha256(b'private-owner').hexdigest(), source_ref='synthetic-owner-request')); db.commit()
+    app.dependency_overrides[actor] = lambda: {'id': 'private-owner', 'tenant_id': 'demo', 'roles': ['admin'], 'demo': False}
+    assert client.get(URL+'/rules/labels').json()['items'] == [{'label': 'спец вб', 'direction': 'out', 'count': 2, 'amount': '21.00'}]
+    r = client.post(URL+'/rules/label', json={'label': 'спец вб', 'category_code': 'services', 'kind': 'opex'})
+    assert r.status_code == 200, r.text
+    assert r.json()['reclassified'] == 2 and r.json()['match_text'] == 'статья:out:спец вб'
+    with Session(app.state.engine) as db:
+        rows = list(db.scalars(select(OpexEntry)))
+        assert {(r.kind, r.category_code, r.review) for r in rows} == {('opex', 'services', False)}
+        batch = service.save_preview(db, user, 'v2', {**empty, 'operations': [statement_operation(4, 'synthetic-v2', amount='12.00', **unknown)]})
+        service.apply_import(db, user, batch, batch.version); db.commit()
+        latest = db.scalar(select(OpexEntry).where(OpexEntry.amount == Decimal('12.00')))
+        assert (latest.kind, latest.category_code, latest.review) == ('opex', 'services', False)
+    assert client.post(URL+'/rules/label', json={'label': 'спец вб', 'category_code': 'nope', 'kind': 'opex'}).status_code == 422

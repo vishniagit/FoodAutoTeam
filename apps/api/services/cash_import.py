@@ -45,6 +45,29 @@ def classify(label):
     return '', 'unclassified'
 
 
+# A plan sheet names rows freely ("ЗП гд", "фф общий", "про-во ... батончики").
+# Ordered: the first matching prefix wins, so specific prefixes come first.
+PLAN_PREFIXES = [('зп', 'salary'), ('зарплат', 'salary'), ('фф', 'fulfillment'), ('фулфилмент', 'fulfillment'),
+                 ('реклама', 'ads'), ('% по кредит', 'interest'), ('проценты по кредит', 'interest'),
+                 ('комиссия банк', 'bank'), ('банк обслуживание', 'bank'), ('обслуживание банк', 'bank'),
+                 ('пр-во', 'production'), ('про-во', 'production'), ('производств', 'production'),
+                 ('логистика', 'delivery'), ('бухгалтер', 'administration'), ('юрист', 'administration')]
+# The expense block ends here; rows below are sales, balances and investor notes.
+PLAN_END = ('общие затраты', 'общие продажи', 'итого затрат', 'всего затрат', 'итого расход', 'всего расход')
+# Report rows that are never a payment, wherever they appear.
+PLAN_NOT_PAYMENT = ('продаж', 'выручк', 'поступлен', 'остат', 'осток', 'доля ', 'план/факт', 'баланс', 'разрыв')
+PLAN_MARKERS = ('прогноз', 'план', 'forecast', 'plan')
+
+
+def classify_plan(label):
+    code, kind = classify(label)
+    if code: return code, kind
+    label = normalize(label)
+    for prefix, code in PLAN_PREFIXES:
+        if label.startswith(prefix): return code, CATEGORIES[code][1]
+    return '', 'unclassified'
+
+
 def serial_date(value):
     if isinstance(value, date): return value.date() if isinstance(value, datetime) else value
     text = str(value or '').strip()
@@ -57,6 +80,35 @@ def serial_date(value):
             return date(1899, 12, 30) + timedelta(days=int(number))
     except InvalidOperation: pass
     raise ValueError('Неверная дата платежа')
+
+
+def statement_date(value, period):
+    """A hand-typed payment day: "16.09,2026", a mistyped year or no year at all.
+
+    Returns (day, issue_code | None). Only separators differing is not an issue.
+    A missing or contradicting year is taken from the row's accrual month (the
+    nearest day within one month of it) and flagged for review; anything else
+    stays an unreadable date.
+    """
+    try: return serial_date(value), None
+    except ValueError: pass
+    match = re.fullmatch(r'(\d{1,2})\s*[.,/]\s*(\d{1,2})(?:\s*[.,/]\s*(\d{4}|\d{2}))?\.?', str(value or '').strip())
+    if not match: raise ValueError('Неверная дата платежа')
+    day, number, typed = int(match[1]), int(match[2]), match[3]
+    def distance(item): return abs((item.year-period.year)*12+item.month-period.month)
+    if typed:
+        year = int(typed) + (2000 if len(typed) == 2 else 0)
+        try: stated = date(year, number, day)
+        except ValueError: raise ValueError('Неверная дата платежа') from None
+        if period is None or distance(stated) <= 1: return stated, None
+    if period is None: raise ValueError('Неверная дата платежа')
+    candidates = []
+    for year in (period.year-1, period.year, period.year+1):
+        try: candidates.append(date(year, number, day))
+        except ValueError: pass
+    best = min(candidates, key=distance, default=None)
+    if best is None or distance(best) > 1: raise ValueError('Неверная дата платежа')
+    return best, 'date_year_corrected' if typed else 'date_year_inferred'
 
 
 MONTHS = ['январ', 'феврал', 'март', 'апрел', 'май', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр']
@@ -156,45 +208,92 @@ def monthly_subtotal(row, periods, sheet_name):
             references = re.findall(r'\$?([A-Z]+)\$?(\d+)', clean, re.I)
             vertical = {int(number) for name, number in references if name.upper() == column}
             if len(vertical) > 1 and any(number != row['r'] for number in vertical): return True
+        # "=T32+T35+T36" adds rows of this sheet without SUM: also a subtotal.
+        local = re.sub(r"(?:'[^']+'|[A-Za-zА-Яа-я_][A-Za-zА-Яа-я_0-9 ]*)!\$?[A-Z]+\$?\d+(?:\s*:\s*\$?[A-Z]+\$?\d+)?", '', formula)
+        rows_added = {int(number) for name, number in re.findall(r'\$?([A-Z]+)\$?(\d+)', local) if name == column and int(number) != row['r']}
+        if len(rows_added) > 1: return True
     return False
+
+
+def next_month(value):
+    return date(value.year + value.month // 12, value.month % 12 + 1, 1)
+
+
+def plan_periods(header):
+    """Resolve hand-typed month headers along the column order.
+
+    A header is trusted when it continues the sequence (a gap of up to a year).
+    A repeated month (a dragged "август 2028") is a duplicate, never a period;
+    a wrong or missing year on the expected next month is corrected and flagged.
+    Returns {column: (period | None, code | None)}.
+    """
+    result, previous = {}, None
+    for column in sorted(header, key=column_index):
+        value = header[column]; text = normalize(value)
+        if column == 'A' or 'приоритет' in text: continue
+        name = next((i for i, prefix in enumerate(MONTHS, 1) if text.startswith(prefix)), None)
+        try: stated = month(value)
+        except ValueError: stated = None
+        if stated is None and name is None: continue  # annual totals and notes are not periods
+        if previous is None:
+            result[column] = (stated, None if stated else 'invalid_period')
+            previous = stated or previous
+            continue
+        expected = next_month(previous)
+        number = stated.month if stated else name
+        if stated and 0 < (stated.year-previous.year)*12+stated.month-previous.month <= 12:
+            result[column] = (stated, None); previous = stated
+        elif number == expected.month:
+            result[column] = (expected, 'year_corrected' if stated else 'year_inferred'); previous = expected
+        elif number == previous.month:
+            result[column] = (None, 'duplicate_period')
+        else:
+            result[column] = (None, 'suspicious_year' if stated else 'invalid_period')
+    return result
 
 
 def parse_monthly_plan(sheet, document, result):
     rows = sheet['rows']
     if len(rows) < 2: return
     markers = cells(rows[0])
-    header = cells(rows[1])
-    periods = {}
-    for column, value in header.items():
-        if column == 'A' or 'приоритет' in normalize(value): continue
-        try: periods[column] = month(value)
-        except ValueError:
-            # A yearless month is unresolved. An annual total or other report
-            # column is not a payment period and should not become an operation.
-            if any(normalize(value).startswith(name) for name in MONTHS): periods[column] = None
-    years = [period.year for period in periods.values() if period]
-    baseline = max(set(years), key=years.count) if years else None
-    # A plan spanning New Year has two years; only a year that also breaks the
-    # month sequence with both neighbouring columns looks like a typo.
-    ordered = [(column, periods[column]) for column in sorted(periods, key=column_index) if periods[column]]
-    def follows(earlier, later): return 0 < (later.year-earlier.year)*12+later.month-earlier.month <= 12
-    suspicious = {column for i, (column, period) in enumerate(ordered) if baseline and period.year != baseline
-                  and not (i and follows(ordered[i-1][1], period)) and not (i+1 < len(ordered) and follows(period, ordered[i+1][1]))}
-    result['reports'].append({'sheet': sheet['name'], 'rows': len(rows), 'posting': 'monthly_plan_only'})
+    resolved = plan_periods(cells(rows[1]))
+    periods = {column: period for column, (period, _) in resolved.items()}
+    marked = any(normalize(markers.get(column)) for column in periods)
+    def posted(column):
+        # Historical fact columns are reconciliation material. Posting them
+        # as a forecast would duplicate actual bank operations. When the sheet
+        # marks columns, only forecast columns are payment plans.
+        marker = normalize(markers.get(column))
+        return marker in PLAN_MARKERS if marked else marker not in ('факт', 'actual')
+    skipped_columns = [{'column': column, 'code': code} for column, (period, code) in resolved.items()
+                       if period is None and posted(column)]
+    report = {'sheet': sheet['name'], 'rows': len(rows), 'posting': 'monthly_plan_only',
+              'skipped_columns': skipped_columns, 'not_payment_rows': 0, 'rows_after_expenses': 0}
+    result['reports'].append(report)
+    section, finished = '', False
     for row in rows[2:]:
         values = cells(row)
         label = normalize(values.get('A'))
         if not label: continue
+        if finished:
+            report['rows_after_expenses'] += 1; continue
+        if any(label.startswith(marker) for marker in PLAN_END):
+            finished = True; continue
         formula_total = monthly_subtotal(row, periods, sheet['name'])
         if formula_total or any(word in label for word in ('итого', 'всего', 'общая сумма')):
             continue
+        category, kind = classify_plan(label)
+        inferred = False
+        if not category and any(word in label for word in PLAN_NOT_PAYMENT):
+            report['not_payment_rows'] += 1; continue
+        if category: section = category if category == 'production' else ''
+        elif section:
+            # Rows under the production block are purchases of named products.
+            category, kind, inferred = section, CATEGORIES[section][1], True
         base = source_identity(document, sheet['name'], row)
-        category, kind = classify(label)
         row_problems = []
-        for column, period in periods.items():
-            # Historical fact columns are reconciliation material. Posting them
-            # as a forecast would duplicate actual bank operations.
-            if normalize(markers.get(column)) in ('факт', 'actual'): continue
+        for column, (period, code) in resolved.items():
+            if not posted(column) or period is None: continue
             raw = values.get(column)
             try: amount = money_cell(raw)
             except ValueError:
@@ -204,10 +303,8 @@ def parse_monthly_plan(sheet, document, result):
             if amount < 0:
                 row_problems.append({'column': column, 'code': 'negative_movement'})
                 continue
-            if period is None:
-                row_problems.append({'column': column, 'code': 'invalid_period'})
-                continue
-            if column in suspicious: problems.append({'column': column, 'code': 'suspicious_year'})
+            if code: problems.append({'column': column, 'code': code})
+            if inferred: problems.append({'code': 'category_from_section'})
             source = {**base, 'account': 'manual', 'column': column, 'date_precision': 'month'}
             result['operations'].append({'paid_on': None, 'period': str(period), 'account': 'manual',
                 'amount': str(amount), 'direction': 'out', 'category_code': category,
@@ -268,8 +365,9 @@ def parse_statement(book, document, as_of=None):
                 movements = [(key, value) for key, value in [('out', out), ('in', incoming), ('credit', credit)] if value is not None and value > 0]
                 invalid_movement = any(problem.get('column') in (account['out'], account['in'], account['credit']) for problem in problems)
                 if problems: uncertain.add(code)
-                try: paid_on = serial_date(values.get('E'))
-                except ValueError: paid_on = None
+                try: paid_on, date_issue = statement_date(values.get('E'), current_month)
+                except ValueError: paid_on, date_issue = None, None
+                if date_issue and movements: problems.append({'column': 'E', 'code': date_issue})
                 if movements:
                     if paid_on is None: problems.append({'column': 'E', 'code': 'invalid_date'}); uncertain.add(code)
                     if current_month is None: problems.append({'column': 'A', 'code': 'invalid_period'})

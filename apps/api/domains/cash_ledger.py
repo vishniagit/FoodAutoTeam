@@ -350,6 +350,26 @@ def rules(user=Depends(require('finance.read')), db=Depends(db_session)):
     return {'items': [{k: getattr(r, k) for k in ('id', 'version', 'match_text', 'category_code', 'kind')} for r in db.scalars(q)]}
 
 
+class LabelRule(Input):
+    label: str = Field(min_length=1, max_length=60)
+    direction: Literal['out', 'in'] = 'out'
+    category_code: str = Field(min_length=1, max_length=60)
+    kind: Kind
+
+
+@router.get('/rules/labels')
+def labels(user=Depends(require('finance.read')), db=Depends(db_session)):
+    service.payroll_required(db, user)
+    return {'items': service.unknown_labels(db, user)}
+
+
+@router.post('/rules/label')
+def label_rule(body: LabelRule, user=Depends(require('finance.write')), db=Depends(db_session)):
+    """Map an article name from the owner's workbook to a system article for all its operations."""
+    result = service.save_label_rule(db, user, body.label, body.direction, body.category_code, body.kind); commit(db)
+    return result
+
+
 class AdsPolicy(Input):
     version: int = Field(ge=0, strict=True)
     ads_source: Literal['bank', 'marketplace', 'unresolved']

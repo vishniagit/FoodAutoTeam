@@ -990,3 +990,34 @@ def test_job_queued_behind_a_rate_limited_one_shows_when_that_one_retries(client
     item=next(i for i in client.get('/v2/integrations/status').json()['items'] if (i['provider'],i['kind'])==('wb','finance'))
     assert item['status']=='waiting' and item['next_step'].startswith('В очереди за предыдущей загрузкой')
     assert item['next_attempt_at'][:16]==retry_at.isoformat()[:16]
+
+
+def test_ym_scheduler_reloads_partial_and_missing_history_before_the_rolling_window(client,monkeypatch):
+    setup(client,monkeypatch)
+    monkeypatch.setenv('YANDEX_API_TOKEN','synthetic-yandex-secret');monkeypatch.setenv('YANDEX_BUSINESS_ID','9')
+    monkeypatch.setattr(service.legacy,'today',lambda:DAY)
+    with Session(app.state.engine) as db:
+        account=next(a for a in service.ensure_accounts(db,'demo') if a.provider=='ym')
+        stream=db.scalar(select(Stream).where(Stream.account_id==account.id,Stream.kind=='sales'))
+        def run():
+            stream.enabled=True;stream.next_run_at=now()-timedelta(seconds=1);db.commit()
+            service.schedule(db);db.commit()
+            return db.scalars(select(Job).where(Job.stream_id==stream.id).order_by(Job.created_at.desc())).first()
+        first=run()
+        recent=DAY-timedelta(days=29)
+        assert (first.since,first.until)==(recent,DAY)  # first load: the rolling window
+        first.status='done';first.result={'coverage_scope':'partial'};db.commit()
+        # Without any account activity there is no history to repair.
+        assert (run().since,run().until)==(recent,DAY)
+        # The account started 70 days before the rolling window: history begins there, not 120 days back.
+        started=recent-timedelta(days=70)
+        db.add(Fact(tenant_id='demo',account_id=account.id,kind='orders',day=started,external_sku='x',category='order',source_id='synthetic-order',job_id=first.id,
+                    amount=Decimal('1'),quantity=1,payload_hash='h',revision=1,raw={}));db.commit()
+        for job in db.scalars(select(Job).where(Job.stream_id==stream.id)):job.status='done';job.result={'coverage_scope':'partial'}
+        db.commit()
+        gap=run()
+        assert (gap.since,gap.until)==(started,started+timedelta(days=29))
+        gap.status='done';gap.result={'coverage_scope':'partial'};db.commit()
+        # A window retried within a day and still partial does not block the next gap.
+        later=run()
+        assert (later.since,later.until)==(started+timedelta(days=30),started+timedelta(days=59))
