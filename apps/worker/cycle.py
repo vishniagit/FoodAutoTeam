@@ -1,7 +1,8 @@
 """Independent committed stages; bounded metadata without exception payloads."""
+from apps.api.models import now
 from apps.api.services.automation import scheduler_tick
 from apps.api.services.event_worker import operations_delivery_tick, operations_scan_tick
-from apps.api.services.queue_health import begin_cycle, finish_cycle, error_code
+from apps.api.services.queue_health import begin_cycle, finish_cycle, error_code, stage_observation
 from apps.api.services.digest_worker import digest_tick
 from apps.api.services.sales_signal_worker import tick as sales_signal_tick
 from apps.api.services.forecast_quality_worker import tick as forecast_quality_tick
@@ -15,70 +16,45 @@ from apps.api.services.lifecycle import tick as lifecycle_tick
 from apps.api.services.autopilot_worker import tick as autopilot_tick
 from apps.api.services.telegram_report_delivery import tick as telegram_report_tick
 from apps.api.services.telegram_report_bot import tick as telegram_menu_tick
+from apps.api.services.onec_stock import freshness_tick as onec_freshness_tick
+from apps.api.services.pnl_validation import tick as financial_validation_tick
 
 
 def run_cycle(engine):
-    errors = {}
-    cycles = {}
-    delivery = {}
-    scheduler = {}
-    digests = {}
-    sales_signals = {}
-    forecast_quality = {}
-    personal_delivery = {}
-    automatic_capture = {}
-    marketplace = {}
-    discovery = {}
-    lifecycle = {}
+    errors, cycles, results, stages = {}, {}, {}, {}
     try:
         cycles = begin_cycle(engine)
     except Exception as error:
         errors['heartbeat_start'] = error_code(error)
-    autopilot = {}
-    telegram_reports = {}
-    telegram_menu = {}
-    for stage, handler in (('scheduler', scheduler_tick), ('delivery', operations_delivery_tick), ('scan', operations_scan_tick), ('digests', digest_tick), ('sales_signals', sales_signal_tick), ('forecast_quality', forecast_quality_tick), ('personal_delivery', personal_delivery_tick), ('automatic_capture', automatic_capture_tick), ('marketplace', marketplace_tick), ('workspace_signals', workspace_signals_tick), ('recurring', recurring_tick), ('discovery', discovery_tick), ('lifecycle', lifecycle_tick), ('autopilot', autopilot_tick), ('telegram_reports', telegram_report_tick), ('telegram_menu', telegram_menu_tick)):
+    for stage, handler in (
+        ('scheduler', scheduler_tick), ('delivery', operations_delivery_tick), ('scan', operations_scan_tick),
+        ('digests', digest_tick), ('sales_signals', sales_signal_tick), ('forecast_quality', forecast_quality_tick),
+        ('personal_delivery', personal_delivery_tick), ('automatic_capture', automatic_capture_tick),
+        ('marketplace', marketplace_tick), ('workspace_signals', workspace_signals_tick),
+        ('recurring', recurring_tick), ('discovery', discovery_tick), ('lifecycle', lifecycle_tick),
+        ('autopilot', autopilot_tick), ('telegram_reports', telegram_report_tick),
+        ('telegram_menu', telegram_menu_tick), ('onec_freshness', onec_freshness_tick),
+        ('financial_validation', financial_validation_tick),
+    ):
+        started = now()
         try:
             result = handler(engine)
-            if stage == 'delivery':
-                delivery = result
-            elif stage == 'scheduler':
-                scheduler = result
-            elif stage == 'digests':
-                digests = result
-            elif stage == 'sales_signals':
-                sales_signals = result
-                if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
-            elif stage == 'forecast_quality':
-                forecast_quality = result
-                if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
-            elif stage == 'personal_delivery':
-                personal_delivery = result
-            elif stage == 'marketplace':
-                marketplace = result
-                if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
-            elif stage == 'automatic_capture':
-                automatic_capture = result
-                if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
-            elif stage == 'discovery':
-                discovery = result
-                if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
-            elif stage == 'lifecycle':
-                lifecycle = result
-                if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
-            elif stage == 'autopilot':
-                autopilot = result
-                if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
-            elif stage == 'telegram_reports':
-                telegram_reports = result
-                if result.get('failed'):errors[stage] = 'HANDLER_ERROR'
-            elif stage == 'telegram_menu':
-                telegram_menu = result
-                if result.get('status') in {'poll_failed','telegram_unavailable'}:errors[stage] = 'HANDLER_ERROR'
+            results[stage] = result
+            observation = stage_observation(stage, result, started, now())
+            # Delivery failures are tracked per tenant in the durable retry queue.
+            # A poisoned event must not mark another tenant's cycle as failed.
+            if observation['error_code'] and stage != 'delivery':
+                errors[stage] = observation['error_code']
         except Exception as error:
             errors[stage] = error_code(error)
+            observation = stage_observation(stage, {}, started, now(), errors[stage])
+        stages[stage] = observation
     try:
-        finish_cycle(engine, cycles, not errors, error=next(iter(errors.values()), None), tenant_summaries=delivery.get('tenants', {}))
+        finish_cycle(engine, cycles, not errors, error=next(iter(errors.values()), None),
+                     tenant_summaries=results.get('delivery', {}).get('tenants', {}), stages=stages)
     except Exception as error:
         errors['heartbeat_finish'] = error_code(error)
-    return {'scheduler': scheduler, 'delivery': delivery, 'digests': digests, 'sales_signals': sales_signals, 'forecast_quality': forecast_quality, 'personal_delivery': personal_delivery, 'automatic_capture': automatic_capture, 'marketplace': marketplace, 'discovery': discovery, 'lifecycle': lifecycle, 'autopilot': autopilot, 'telegram_reports':telegram_reports, 'telegram_menu':telegram_menu, 'errors': errors}
+    return {**{stage: results.get(stage, {}) for stage in (
+        'scheduler', 'delivery', 'digests', 'sales_signals', 'forecast_quality', 'personal_delivery',
+        'automatic_capture', 'marketplace', 'workspace_signals', 'discovery', 'lifecycle', 'autopilot',
+        'telegram_reports', 'telegram_menu', 'onec_freshness', 'financial_validation')}, 'errors': errors}

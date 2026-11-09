@@ -96,6 +96,7 @@ class MarketplaceFact(Entity, Base):
     raw: Mapped[dict] = mapped_column(JSON)
     payload_hash: Mapped[str] = mapped_column(String(64))
     revision: Mapped[int] = mapped_column(Integer, default=1)
+    normalizer_version: Mapped[str] = mapped_column(String(80), default='', server_default='')
     job_id: Mapped[str] = mapped_column(String)
 
 

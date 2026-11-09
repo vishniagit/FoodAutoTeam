@@ -1,5 +1,6 @@
 """Read existing financial facts only; P&L autofill never starts marketplace jobs."""
 from collections import defaultdict
+from datetime import timedelta
 from decimal import Decimal
 from hashlib import sha256
 import json
@@ -13,10 +14,16 @@ ZERO=Decimal(0)
 def money(value):return format(Decimal(value).quantize(Decimal('.01')),'.2f') if value is not None else None
 
 
-def automatic(db,user,since,until,settings):
+def automatic(db,user,since,until,settings,*,as_of=None):
+    from .marketplace_normalization import status as normalization_status
+    normalization=normalization_status(db,user['tenant_id'],since,until)
     finance=money_v2.finance(db,user,since,until)
     accounts=money_v2.accounts_of(db,user['tenant_id'])
     by_account=list(zip(accounts.values(),finance['providers']))
+    from .marketplace_reports import today
+    as_of=as_of or today()
+    expected=min(until,as_of-timedelta(days=1))
+    source_coverage=[]
     fact_basis=[]
     gross,returns,count=ZERO,ZERO,0
     revenue_parts=[]
@@ -25,6 +32,22 @@ def automatic(db,user,since,until,settings):
     for account,provider in by_account:
         account_gross,account_returns,account_count=ZERO,ZERO,0
         kind='finance' if account.provider=='ozon' or provider['source']=='финансовый отчёт WB' else 'sales'
+        sales_through=money_v2.loaded_through(db,user['tenant_id'],account.id,kind,since,until)
+        fees_through=money_v2.loaded_through(db,user['tenant_id'],account.id,'finance',since,until)
+        full=provider['complete'] and money_v2.complete(db,user['tenant_id'],account.id,'finance',since,until) and not (account.provider=='wb' and provider['estimate'])
+        # WB publishes the final finance report weekly. Its unsettled latest
+        # week is expected during an open month, never proof of full coverage.
+        finance_due=min(expected,as_of-timedelta(days=7)) if account.provider=='wb' else expected
+        sales_due=finance_due if account.provider=='wb' and kind=='finance' else expected
+        current=(since<=as_of<=until and expected>=since and sales_through is not None and sales_through>=sales_due
+                 and (finance_due<since or fees_through is not None and fees_through>=finance_due))
+        source_coverage.append({'key':account.id,'label':provider['name']+' · '+account.label,'provider':account.provider,
+            'state':'complete' if full else 'current_partial' if current else 'not_started' if since>as_of else 'delayed',
+            'sales_kind':kind,'sales_through':str(sales_through) if sales_through else None,
+            'finance_through':str(fees_through) if fees_through else None,
+            'expected_through':str(expected) if expected>=since else None,
+            'finance_due_through':str(finance_due) if finance_due>=since else None,
+            'href':'/tools/marketplace-sources'})
         # Columns only: raw JSON is decoded just where the operation breakdown needs it.
         raw_needed=not (account.provider=='ym' or kind=='sales')
         columns=[Fact.id,Fact.payload_hash,Fact.revision,Fact.category,Fact.amount]+([Fact.raw] if raw_needed else [])
@@ -121,7 +144,13 @@ def automatic(db,user,since,until,settings):
         if payroll or not item.snapshot.get('is_payroll'):
             target.setdefault('details',[]).append({'label':'Начисление по согласованной заявке','amount':money(item.amount),
                 'href':'/finance/requests?request='+item.request_id})
+    if normalization['stale_rows'] or normalization['errors']:
+        for code in ('sales','returns','cogs'):rows[code]['complete']=False
     describe(db,user,since,until,settings,finance,by_account,rows,revenue_parts,accrual,reconciled)
+    if normalization['stale_rows'] or normalization['errors']:
+        for code in ('sales','returns','cogs'):
+            rows[code]['issues'].insert(0,{'code':'stale_normalization','title':'Сохранённые исходники требуют проверки по актуальным правилам разбора',
+                'href':'/finance/pnl/readiness?month='+since.strftime('%Y-%m')+'#pnl-normalization'})
     # Fingerprints use source composition, never the reader's permissions or today's date.
     # Only opaque hashes leave this adapter, including for private payroll rows.
     def fingerprint(value):return sha256(json.dumps(value,sort_keys=True,default=str,separators=(',',':')).encode()).hexdigest()
@@ -151,7 +180,9 @@ def automatic(db,user,since,until,settings):
                 return 'company_opex'
             basis['payment_allocations']={r.id:str(mapped[r.id]) for r in all_ledger if r.id in mapped and mapped_code(r)==code}
         row['basis_hash']=fingerprint(basis)
-    quality=[{'key':'source:'+a.id,'label':p['name'],'complete':p['complete'] and not (a.provider=='wb' and p['estimate']),'description':p['source'],'href':'/tools/marketplace-sources'} for a,p in by_account]
+    quality=[{'key':'source:'+a.id,'label':p['name'],'complete':p['complete'] and not (a.provider=='wb' and p['estimate']),
+        'state':source_coverage[index]['state'],'description':p['source']+(' · текущий месяц ещё не завершён' if source_coverage[index]['state']=='current_partial' else ''),
+        'href':'/tools/marketplace-sources'} for index,(a,p) in enumerate(by_account)]
     quality.extend([
         {'key':'costs','label':'Себестоимость','complete':rows['cogs']['complete'],'description':f"Товаров без подтверждённой стоимости: {finance['total']['cost_missing_count']}",'href':'/products/costs'},
         {'key':'expenses','label':'Расходы компании','complete':ledger_complete,'description':f"Неразнесённых операций: {accrual['unresolved_out']['count']}. Полнота журнала подтверждается в форме.",'href':'/finance/expenses'},
@@ -160,8 +191,12 @@ def automatic(db,user,since,until,settings):
     for item in quality:item['href']=period_href(item['href'])
     if not reconciled:quality.append({'key':'revenue_mismatch','label':'Сверка выручки','complete':False,'description':'Выручка не сошлась с существующим расчётом; нужна проверка источника','href':'/finance'})
     if ads_source=='bank':channel_values.pop('advertising')
+    if normalization['stale_rows'] or normalization['errors']:
+        quality.append({'key':'normalization','label':'Актуальность разбора исходников','complete':False,
+            'description':f"Устаревших строк: {normalization['stale_rows']}. Пересчёт исходников требует проверки.",'href':'/finance/pnl/readiness?month='+since.strftime('%Y-%m')+'#pnl-normalization'})
     return {'rows':rows,'quality':quality,'channels':{'accounts':channel_accounts,'values':channel_values},'providers':finance['providers'],'payroll_access':payroll,'bank_tax_payments':categories.get('tax'),
-            'revenue_reconciled':reconciled,'account_count':len(accounts),'cost_missing_count':finance['total']['cost_missing_count']}
+            'revenue_reconciled':reconciled,'source_coverage':source_coverage,'normalization':normalization,
+            'account_count':len(accounts),'cost_missing_count':finance['total']['cost_missing_count']}
 
 
 def describe(db,user,since,until,settings,finance,accounts,rows,revenue_parts,accrual,reconciled):

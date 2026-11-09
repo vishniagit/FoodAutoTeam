@@ -10,14 +10,13 @@ async function login(page,compact=true,role='head',next='/finance'){
  if(role==='head'&&next==='/finance')await expect(page.getByRole('heading',{name:'Прибыль',exact:true})).toBeVisible();
  if(role==='head'&&next==='/finance')await page.getByRole('button',{name:/^Все показатели · /}).click();
 }
-async function explain(page,trigger){
- if(await trigger.isVisible()){await trigger.click();return}
- const anchor=trigger.locator('xpath=ancestor::*[@data-help-anchor][1]');await anchor.scrollIntoViewIfNeeded();const box=await anchor.boundingBox(),client=await page.context().newCDPSession(page),point={x:box.x+box.width/2,y:box.y+box.height/2};
- await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});await page.waitForTimeout(650);await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await client.detach();
-}
+async function explain(page,trigger){await expect(trigger).toBeVisible();await trigger.click()}
 async function fits(page,dialog){
- const box=await dialog.boundingBox(),viewport=page.viewportSize();expect(box.x).toBeGreaterThanOrEqual(7);expect(box.y).toBeGreaterThanOrEqual(7);expect(box.x+box.width).toBeLessThanOrEqual(viewport.width-7);expect(box.y+box.height).toBeLessThanOrEqual(viewport.height-7);
- expect(await dialog.evaluate(node=>getComputedStyle(node).position)).toBe('fixed');expect(await page.locator('a button,button a').count()).toBe(0);
+ const box=await dialog.boundingBox(),viewport=page.viewportSize();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.y).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(viewport.width);expect(box.y+box.height).toBeLessThanOrEqual(viewport.height);
+ const geometry=await dialog.evaluate(node=>{const scope=node.closest('[data-help-scope]'),content=scope?.firstElementChild;return {position:getComputedStyle(node).position,content:content?.getBoundingClientRect().toJSON(),inert:content?.hasAttribute('inert')}});
+ if(viewport.width>=1280){expect(geometry.position).toBe('sticky');expect(box.width).toBe(360);expect(geometry.content.right).toBeLessThanOrEqual(box.x);expect(geometry.inert).toBe(false)}
+ else{expect(geometry.position).toBe('fixed');expect(box.x).toBe(0);expect(box.y).toBe(0);expect(box.width).toBe(viewport.width);expect(geometry.inert).toBe(true)}
+ expect(await page.locator('a button,button a').count()).toBe(0);
 }
 for(const compact of [true,false])test('dialog fits the viewport and preserves kopecks at density '+compact,async({page},info)=>{
  const errors=[],writes=[];page.on('pageerror',e=>errors.push(e.message));await login(page,compact);
@@ -29,26 +28,25 @@ for(const compact of [true,false])test('dialog fits the viewport and preserves k
  expect(errors).toEqual([]);expect(writes).toEqual([]);
 });
 test('keyboard focus, pin, escape and Shift+F1 follow the verified section',async({page})=>{
- await login(page);const trigger=page.getByRole('button',{name:'Пояснение: К выплате',exact:true}).first();await trigger.focus();const dialog=page.getByRole('dialog',{name:'К выплате',exact:true});await expect(dialog).toBeVisible();
- await trigger.press('Space');await page.mouse.move(0,0);await expect(dialog).toBeVisible();await expect(dialog.getByRole('link',{name:/Подробнее/})).toBeVisible();
+ await login(page);const trigger=page.getByRole('button',{name:'Пояснение: К выплате',exact:true}).first();await trigger.focus();const dialog=page.getByRole('dialog',{name:'К выплате',exact:true});await expect(dialog).toHaveCount(0);await trigger.press('Space');await expect(dialog).toBeVisible();
+await page.mouse.move(0,0);await expect(dialog).toBeVisible();await expect(dialog.getByRole('link',{name:/Подробнее/})).toBeVisible();
  const popupPromise=page.waitForEvent('popup');await page.keyboard.press('Shift+F1');const popup=await popupPromise;await popup.waitForURL('**/team/knowledge?doc=guide-finance#kb-overview');await popup.close();await page.bringToFront();
- await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);
+ await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(trigger).toBeFocused();
 });
-test('hover delay and portal crossing preserve the explanation',async({page},info)=>{
- test.skip(info.project.name!=='width-1440','Desktop pointer');await login(page);const article=page.locator('[data-ui=kpi-row] article').first();await article.hover();await page.waitForTimeout(300);await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('dialog').hover();await page.waitForTimeout(200);await expect(page.getByRole('dialog')).toBeVisible();await page.mouse.move(0,0);await expect(page.getByRole('dialog')).toHaveCount(0);
+test('hover and focus never open help, including legacy browser preference on',async({page},info)=>{
+ test.skip(info.project.name!=='width-1440','Desktop pointer');await page.addInitScript(()=>localStorage.setItem('foodautoteam:hover-help','on'));await login(page);const article=page.locator('[data-ui=kpi-row] article').first();await article.hover();await page.waitForTimeout(900);await expect(page.getByRole('dialog')).toHaveCount(0);
+ const trigger=article.locator('[data-context-help]');await trigger.focus();await page.waitForTimeout(600);await expect(page.getByRole('dialog')).toHaveCount(0);await trigger.press('Enter');await expect(page.getByRole('dialog')).toBeVisible();await fits(page,page.getByRole('dialog'));await page.mouse.move(0,0);await expect(page.getByRole('dialog')).toBeVisible();
 });
 test('restricted roles receive no finance metrics or contextual operands',async({page})=>{
  const reads=[];page.on('request',r=>{if(r.url().includes('/finance/overview'))reads.push(r.url())});await login(page,true,'viewer');await expect(page.getByRole('heading',{name:'Недостаточно прав доступа'})).toBeVisible();await expect(page.getByRole('button',{name:/Пояснение:.*прибыль/})).toHaveCount(0);expect(reads).toEqual([]);await expect(page.locator('body')).not.toContainText('800,50');
 });
 
-test('touch hold cancels on scrolling and preserves ordinary card navigation',async({page},info)=>{
+test('touch hold never opens help and ordinary card navigation works',async({page},info)=>{
  test.skip(info.project.name!=='width-390','Real touch at mobile width');await login(page,true,'head','/');
  const link=page.getByRole('region',{name:'Показатели за 30 дней',exact:true}).getByRole('link',{name:'Выручка',exact:true}),card=link.locator('xpath=ancestor::article');await card.scrollIntoViewIfNeeded();
- const client=await page.context().newCDPSession(page);
- async function point(){const box=await card.boundingBox();return {x:box.x+box.width/2,y:box.y+box.height/2}}
- let at=await point();await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[at]});await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:at.x,y:at.y-30}]});await page.waitForTimeout(650);await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await expect(page.getByRole('dialog')).toHaveCount(0);
- await card.scrollIntoViewIfNeeded();at=await point();await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[at]});await page.waitForTimeout(650);await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await expect(page.getByRole('dialog',{name:'Выручка за 30 закрытых дней',exact:true})).toBeVisible();await expect(page).toHaveURL('http://127.0.0.1:3971/');
- await page.keyboard.press('Escape');await link.tap();await expect(page).toHaveURL(/\/sales\?from=/);expect(await page.locator('a button,button a').count()).toBe(0);
+ const client=await page.context().newCDPSession(page),box=await card.boundingBox(),at={x:box.x+box.width/2,y:box.y+box.height/2};
+ await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[at]});await page.waitForTimeout(900);await expect(page.getByRole('dialog')).toHaveCount(0);await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await client.detach();
+ await page.goto('/');await link.tap();await expect(page).toHaveURL(/\/sales\?from=/);expect(await page.locator('a button,button a').count()).toBe(0);
 });
 
 test('custom advertising card facts show their own formula and source period',async({page},info)=>{
@@ -76,7 +74,7 @@ test('all procurement columns and mobile fields have usable help without changin
  await page.route('**/api/v2/supply/parameters/suggestions',route=>route.fulfill({json:{items:[],note:'Нет предложений'}}));await page.route('**/api/v2/supply/parameters/stock-check',route=>route.fulfill({json:{items:[],summary:{mismatch:0,unknown:0},note:'Нет расхождений'}}));
  await login(page,true,'head','/supply/parameters');
  if(['width-320','width-390'].includes(info.project.name))await page.locator('[data-ui="record-card"]').first().getByText('Подробнее',{exact:true}).click();
- const trigger=page.locator('[data-context-help="procurement.moq"]').filter({visible:true}).last();await trigger.focus();const dialog=page.getByRole('dialog',{name:'MOQ — минимальная партия'});await expect(dialog).toBeVisible();await expect(dialog).toContainText('кратность');await fits(page,dialog);await page.keyboard.press('Escape');
+ const trigger=page.locator('[data-context-help="procurement.moq"]').filter({visible:true}).last();await trigger.focus();await expect(page.getByRole('dialog')).toHaveCount(0);await trigger.press('Enter');const dialog=page.getByRole('dialog',{name:'MOQ — минимальная партия'});await expect(dialog).toBeVisible();await expect(dialog).toContainText('кратность');await fits(page,dialog);await page.keyboard.press('Escape');
  for(const id of ['unit-price','production-days','delivery-days','moq','pack-units','shelf-life','safety-days'])await expect(page.locator('[data-context-help="procurement.'+id+'"]').filter({visible:true}).first()).toBeVisible();
  await expect(page.getByRole('spinbutton',{name:'MOQ, шт. HELP',exact:true})).toHaveValue('100');await noNestedControls(page);expect(await page.locator('body').evaluate(n=>n.scrollWidth<=innerWidth)).toBe(true);
 });

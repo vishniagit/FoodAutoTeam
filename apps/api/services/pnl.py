@@ -17,6 +17,7 @@ from .marketplace_reports import today
 from .pnl_sources import automatic,money
 from . import pnl_articles
 from . import pnl_management
+from . import pnl_readiness
 
 DEFINITIONS=[
  ('sales','Выручка от продаж','revenue',1),('returns','Возвраты','revenue',-1),('other_income','Прочие доходы по начислению','revenue',1),
@@ -64,9 +65,12 @@ def report(db,user,month,*,live=False):
         overlay(db,user,book,result)
         result.update(version=book.version,status='closed',can_write='finance.write' in permissions(user),can_transition=pnl_management.can_transition(user),payroll_access=can_payroll(db,user),
                       history_count=db.scalar(select(func.count()).select_from(Revision).where(Revision.tenant_id==user['tenant_id'],Revision.month_id==book.id)))
+        result.setdefault('readiness',pnl_readiness.build(db,user,result))
+        result['readiness']['conclusion']='Месяц закрыт; суммы зафиксированы. Статус внешней сверки указан отдельно.'
+        result['readiness']['closure'].update(state='closed',label='Закрыт',can_close=False)
         return result
     settings=PnlSettings(**(book.settings if book else {}))
-    auto=automatic(db,user,start,end,settings)
+    auto=automatic(db,user,start,end,settings,as_of=today())
     source_hash=digest({'month':month,'settings':settings.model_dump(),'sources':auto,'as_of':str(today())})
     manual={row.code:row for row in db.scalars(select(Line).where(Line.tenant_id==user['tenant_id'],Line.month_id==book.id))} if book else {}
     rows=[];blockers=[]
@@ -109,6 +113,8 @@ def report(db,user,month,*,live=False):
     if settings.delivery_treatment=='unconfirmed':blockers.append({'key':'delivery_policy','title':'Выберите учёт доставки до МП и фулфилмента: себестоимость или расходы месяца'})
     if settings.self_buyouts=='unconfirmed':blockers.append({'key':'self_buyouts','title':'Подтвердите учёт самовыкупов: как в источниках или ручная корректировка'})
     if not auto['revenue_reconciled']:blockers.append({'key':'reconciliation','title':'Не сошлась контрольная сумма выручки из источников'})
+    if auto['normalization']['stale_rows'] or auto['normalization']['errors']:
+        blockers.append({'key':'normalization','title':'Сохранённые строки площадок требуют пересчёта по актуальным правилам','href':'/finance/pnl/readiness?month='+month+'#pnl-normalization'})
     result={'id':book.id if book else None,'month':month,'since':str(start),'until':str(end),'as_of':str(today()),'version':book.version if book else 0,'status':book.status if book else 'draft',
             'settings':settings.model_dump(mode='json'),'source_hash':source_hash,'layout':pnl_articles.layout(rows,STAGES),'rows':rows,'totals':totals,'quality':auto['quality'],
             'bank_tax_payments':auto['bank_tax_payments'],'payroll_access':auto['payroll_access'],'cost_method':'Существующие версии себестоимости на дату операции',
@@ -116,6 +122,7 @@ def report(db,user,month,*,live=False):
             'history_count':db.scalar(select(func.count()).select_from(Revision).where(Revision.tenant_id==user['tenant_id'],Revision.month_id==book.id)) if book else 0,
             'channels':channels(rows,auto['channels'])}
     overlay(db,user,book,result)
+    result['readiness']=pnl_readiness.build(db,user,result,auto)
     return result
 
 
@@ -195,7 +202,7 @@ def period(db,user,since,until):
         data=report(db,user,month)
         for row in data['rows']:
             if not row.get('parent_code') or row.get('contributing'):labels.setdefault(row['code'],{'code':row['code'],'label':row['label'],'sign':row['sign'],'group':row['group']})
-        items.append({'month':month,'status':data['status'],'can_close':data['can_close'],
+        items.append({'month':month,'status':data['status'],'can_close':data['can_close'],'readiness':data['readiness'],
                       'rows':{r['code']:{'amount':r['amount'],'complete':r['complete'],'plan':r.get('plan'),'forecast':r.get('forecast')} for r in data['rows']},
                       'totals':{t['key']:{'amount':t['amount'],'draft_amount':t['draft_amount'],'complete':t['complete'],'known_count':t.get('known_count'),'plan':t.get('plan'),'forecast':t.get('forecast')} for t in data['totals']}})
     def known(value):

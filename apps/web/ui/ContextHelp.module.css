@@ -1,18 +1,45 @@
-.label{display:inline;overflow-wrap:anywhere}.trigger{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:26px;height:26px;min-width:26px;margin:0 0 0 4px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ds-muted);font:600 17px/1 sans-serif;cursor:help;touch-action:manipulation}.trigger:hover,.trigger[aria-expanded=true]{background:var(--ds-surface-soft,var(--info-soft));color:var(--ds-brand)}.trigger:focus-visible{outline:2px solid var(--ds-brand);outline-offset:2px}
-.dialog{position:fixed;z-index:10000;box-sizing:border-box;width:360px;max-width:calc(100vw - 16px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--ds-border,var(--neutral-300));border-radius:12px;background:var(--ds-surface,var(--color-white));color:var(--ds-text,var(--neutral-800));padding:16px;box-shadow:0 8px 30px #15243d30;font:14px/1.5 var(--ui-font,sans-serif);text-align:left;overflow-wrap:anywhere;isolation:isolate}.dialog h2{font:600 16px/1.4 var(--ui-font,sans-serif);margin:0 28px 8px 0}.dialog p{margin:8px 0}.dialog .meta,.dialog .caveat{font-size:12px;color:var(--ds-muted)}.dialog .calculation{font-variant-numeric:tabular-nums;background:var(--ds-surface-soft,var(--neutral-100));padding:8px;border-radius:6px}.close{position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;background:transparent;color:inherit;border-radius:6px;font-size:20px;cursor:pointer}.footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}.footer a{color:var(--ds-brand);text-decoration:underline}.footer kbd{font:11px var(--ui-font,sans-serif);color:var(--ds-muted)}
-@media(pointer:coarse){.trigger{width:32px;height:32px;min-width:32px}}
+.label{display:inline;overflow-wrap:anywhere}
+.trigger{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:28px;height:28px;min-width:28px;margin:0 0 0 4px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ds-muted);font:600 17px/1 sans-serif;cursor:pointer;touch-action:manipulation;opacity:1}
+.trigger:hover,.trigger[aria-expanded=true]{background:var(--ds-surface-soft,var(--info-soft));color:var(--ds-brand)}
+.trigger:focus-visible,.close:focus-visible{outline:2px solid var(--ds-brand);outline-offset:2px}
+.scope{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;align-items:start}
+.content{min-width:0;container-type:inline-size;container-name:help-content}
+.scope[data-help-open=true]{grid-template-columns:minmax(0,1fr) 360px}
+.dialog{position:sticky;top:80px;box-sizing:border-box;min-width:0;width:360px;max-height:calc(100dvh - 96px);overflow:auto;overscroll-behavior:contain;border-inline-start:1px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text);padding:20px;font:14px/1.6 var(--ui-font,sans-serif);text-align:left;overflow-wrap:anywhere;isolation:isolate}
+.dialog[data-help-modal-owner=true]{top:0;max-height:calc(100dvh - 120px);border-radius:0}
+.dialog h2{font:600 18px/1.4 var(--ui-font,sans-serif);margin:8px 0 12px}
+.dialog p{margin:12px 0}.dialog .meta,.dialog .caveat{font-size:12px;color:var(--ds-muted)}
+.dialog .calculation{font-variant-numeric:tabular-nums;background:var(--ds-surface-soft);padding:12px;border-radius:6px}
+.panelHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.eyebrow{font-size:12px;color:var(--ds-muted);font-weight:600}
+.close{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:36px;min-height:36px;padding:6px;border:1px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text);border-radius:6px;font:inherit;cursor:pointer}
+.footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:20px}.footer a{color:var(--ds-brand);text-decoration:underline}.footer kbd{font:11px var(--ui-font,sans-serif);color:var(--ds-muted)}
+.dialog[data-help-fullscreen=true]{position:fixed;inset:0;z-index:220;width:100vw;max-width:none;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:20px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .action{position:relative;display:grid;min-width:0}.action>button{width:100%;height:100%;padding-right:38px}.actionInfo{position:absolute;top:8px;right:8px;z-index:1}
-.field{position:relative;min-width:0}.field>label{min-width:0;margin:0}.fieldCaption{display:block;min-height:26px;padding-inline-end:34px;box-sizing:border-box}.fieldInfo{position:absolute;inset-block-start:0;inset-inline-end:0}.fieldInfo .trigger{margin:0}.field>label:has(>input[type=checkbox]) .fieldCaption{display:inline;min-height:0}
-
-/* Retained tools style every panel button (padding 10px 14px, white fill, border); the help
-   trigger keeps its own box so its icon is never squeezed to zero width. */
-.trigger.trigger.trigger{padding:0;border:0;background:transparent;box-shadow:none;min-height:0}
-.trigger.trigger.trigger:hover,.trigger.trigger.trigger[aria-expanded=true]{background:var(--ds-surface-soft,var(--info-soft))}
+.field{position:relative;min-width:0}.field>label{min-width:0;margin:0}.fieldCaption{display:block;min-height:28px;padding-inline-end:34px;box-sizing:border-box}.fieldInfo{position:absolute;inset-block-start:0;inset-inline-end:0}.fieldInfo .trigger{margin:0}.field>label:has(>input[type=checkbox]) .fieldCaption{display:inline;min-height:0}
+/* Retained screens style every button. Keep the help control visible and distinct. */
+.trigger.trigger.trigger{display:inline-flex;padding:0;border:0;background:transparent;box-shadow:none;min-height:0;opacity:1}
+.trigger.trigger.trigger:hover,.trigger.trigger.trigger[aria-expanded=true]{background:var(--ds-surface-soft)}
 .trigger svg{flex-shrink:0;width:16px;height:16px}
-/* Quiet help: outside headings the (i) appears when its row, cell, field or card is hovered or focused,
-   so a page reads as content first; on touch screens table cells keep it behind a long press. */
-@media (hover:hover){
- .trigger{transition:opacity .12s}
- :global([data-help-host]):not(:hover,:focus-within) .trigger:not(:is(h1,h2,h3,summary) .trigger,[aria-expanded=true]){opacity:0}
+@media(pointer:coarse){.trigger{width:32px;height:32px;min-width:32px}}
+@media(min-width:1280px){
+ :global(.fat-dialog.fat):has(>.scope[data-help-open=true]),:global(.adaptive-dialog.modal):has(>.scope[data-help-open=true]){width:min(1000px,calc(100vw - 48px));max-width:calc(100vw - 48px)}
+ :global(.fat-dialog)>.scope[data-help-open=true]{gap:16px}
 }
-@media (hover:none){:is(th,td,dt) .trigger:not([aria-expanded=true]){opacity:0}}
+@media(max-width:1279px){
+ .scope[data-help-open=true]{grid-template-columns:minmax(0,1fr)}
+ :global(.fat-dialog.fat):has(>.scope[data-help-open=true]),:global(.adaptive-dialog.modal):has(>.scope[data-help-open=true]){inset:0;transform:none;width:100vw;max-width:none;height:100dvh;max-height:100dvh;border-radius:0}
+}
+/* Wider layouts also respond when the help column reduces the working area. */
+@container help-content (max-width:800px){
+ .content :global(.fat-heading){flex-wrap:wrap;align-items:start}
+ .content :global(.fat-filters){gap:12px}
+}
+.scope[data-help-scope=modal]>.content{position:relative;display:flex;flex-direction:column;min-height:0}
+:global(.adaptive-dialog.modal)>.scope{flex:1;min-height:0;overflow:hidden;align-items:stretch}
+.scope :global(.modal-title){flex:none;display:flex;justify-content:space-between;align-items:center;gap:16px;margin:0;padding:16px 24px;border-bottom:1px solid var(--ds-border);background:var(--ds-surface)}
+.scope :global(.adaptive-dialog-body){flex:1;min-height:0}
+
+@container help-content (max-width:900px){
+ .content :global([data-ui=kpi-row]>.fat-kpis:not(:has(>:only-child))){grid-template-columns:repeat(2,minmax(0,1fr))}
+}

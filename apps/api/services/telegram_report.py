@@ -276,9 +276,10 @@ def plain_html(r):
 # Telegram Bot API
 
 class TelegramError(Exception):
-    def __init__(self, status, description):
+    def __init__(self, status, description, retry_after_seconds=None):
         super().__init__(f'Telegram {status}: {description}')
         self.status = status
+        self.retry_after_seconds = retry_after_seconds if type(retry_after_seconds) is int and 0<=retry_after_seconds<=86400 else None
 
 
 def call(token, method, payload, *, base=API, timeout=30):
@@ -289,8 +290,8 @@ def call(token, method, payload, *, base=API, timeout=30):
     except urllib.error.HTTPError as error:
         try: body = json.loads(error.read())
         except ValueError: body = {'description': error.reason}
-        raise TelegramError(error.code, body.get('description', '')) from None
-    if not body.get('ok'): raise TelegramError(body.get('error_code', 0), body.get('description', ''))
+        raise TelegramError(error.code, body.get('description', ''), (body.get('parameters') or {}).get('retry_after')) from None
+    if not body.get('ok'): raise TelegramError(body.get('error_code', 0), body.get('description', ''), (body.get('parameters') or {}).get('retry_after'))
     return body['result']
 
 

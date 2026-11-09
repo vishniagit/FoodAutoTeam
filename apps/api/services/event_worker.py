@@ -11,6 +11,10 @@ from .quality_expiry import scan_quality_expiry, handler_quality_expiry_event, E
 
 
 def _handle_event(db, event):
+    if event.event_type == 'pnl.validation.requested':
+        from .pnl_validation import handle
+        handle(db, event)
+        return
     if event.event_type == EVENT_TYPE:
         handler_quality_expiry_event(db, event)
         return

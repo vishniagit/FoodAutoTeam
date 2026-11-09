@@ -1,18 +1,46 @@
 'use client';
-import {Children,isValidElement,useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode,type ComponentPropsWithRef} from 'react';
+import {Children,createContext,isValidElement,useCallback,useContext,useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode,type ComponentPropsWithRef} from 'react';
 import {createPortal} from 'react-dom';
 import {useQuery} from '@tanstack/react-query';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
-import {Info} from 'lucide-react';
+import {Info,ArrowLeft,X} from 'lucide-react';
 import {loadKnowledge} from '../lib/knowledge';
 import {knowledgeSectionHref} from '../lib/knowledgeLinks';
 import {helpValue,resolveHelp,type HelpDefinition,type HelpReference} from '../lib/contextHelp';
-import {readHoverHelp,subscribeHoverHelp} from '../lib/helpPreferences';
 import {useDensity} from './Density';
 import styles from './ContextHelp.module.css';
 
-type Mode='closed'|'peek'|'pinned';
-let activeHelp:{id:string;mode:Mode;close:()=>void}|undefined;
+type OpenHelp={id:string;definition:HelpDefinition;context?:HelpReference['context'];trigger:HTMLButtonElement};
+type HelpOwner={activeId?:string;open:(help:OpenHelp)=>void;dismiss:(id?:string,restoreFocus?:boolean)=>void;refresh:(id:string,definition:HelpDefinition,context?:HelpReference['context'])=>void};
+const HelpOwnerContext=createContext<HelpOwner|null>(null);
+const focusable='a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]';
+function useSmallScreen(){
+ const [small,setSmall]=useState(false);
+ useEffect(()=>{if(typeof window.matchMedia!=='function')return;const query=window.matchMedia('(max-width: 1279px)');const update=()=>setSmall(query.matches);update();query.addEventListener('change',update);return()=>query.removeEventListener('change',update)},[]);
+ return small;
+}
+/** Owns help in the current page or modal. Children stay mounted, retaining unsaved forms. */
+export function HelpScope({children,modal=false}:{children:ReactNode;modal?:boolean}){
+ const [active,setActive]=useState<OpenHelp|null>(null),small=useSmallScreen();
+ const root=useRef<HTMLDivElement>(null),restore=useRef<HTMLButtonElement|null>(null);
+ const dismiss=useCallback((id?:string,restoreFocus=true)=>{setActive(current=>{
+  if(!current||(id&&id!==current.id))return current;
+  restore.current=restoreFocus?current.trigger:null;
+  return null;
+ })},[]);
+ const open=useCallback((next:OpenHelp)=>setActive(current=>{if(current?.id===next.id){restore.current=current.trigger;return null}return next}),[]);
+ const refresh=useCallback((id:string,definition:HelpDefinition,context?:HelpReference['context'])=>setActive(current=>current?.id===id&&JSON.stringify([current.definition,current.context])!==JSON.stringify([definition,context])?{...current,definition,context}:current),[]);
+ useLayoutEffect(()=>{if(!active&&restore.current){if(restore.current.isConnected)restore.current.focus({preventScroll:true});restore.current=null}},[active]);
+ useEffect(()=>{
+  if(!active||modal)return;
+  // A page's help must not intercept Escape or focus in a newly opened modal.
+  const focus=(event:FocusEvent)=>{const target=event.target;if(target instanceof Element&&target.closest('[role="dialog"][aria-modal="true"]')&&!root.current?.contains(target))dismiss(undefined,false)};
+  document.addEventListener('focusin',focus);return()=>document.removeEventListener('focusin',focus);
+ },[active,modal,dismiss]);
+ return <HelpOwnerContext.Provider value={{activeId:active?.id,open,dismiss,refresh}}><div ref={root} className={styles.scope} data-help-scope={modal?'modal':'page'} data-help-open={!!active}>
+  <div className={styles.content} inert={!!active&&small}>{children}</div>
+  {active&&<HelpWindow {...active} close={()=>dismiss()} fullscreen={small} modalOwner={modal}/>}
+ </div></HelpOwnerContext.Provider>;
+}
 export function HelpLabel({help,children}:{help:HelpReference;children:ReactNode}){
  return <span className={styles.label}>{children}<ContextHelp help={help}/></span>;
 }
@@ -30,95 +58,49 @@ export function HelpHeading({as:Heading='h2',help,children,...props}:ComponentPr
  const labelId=useId();
  return <Heading {...props} aria-labelledby={props['aria-labelledby']??labelId}><span id={labelId}>{children}</span><ContextHelp help={help}/></Heading>;
 }
-/** Portal content is mounted on first interaction, so the shared query stays lazy. */
+/** Only an explicit activation opens help: pointer hover, Tab and touch hold never do. */
 export function ContextHelp({help,definition}:{help?:HelpReference;definition?:HelpDefinition}){
  const resolved=help?resolveHelp(help):definition;
- const id=useId(),trigger=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null),mode=useRef<Mode>('closed');
- const [visible,setVisible]=useState<Mode>('closed');
- const openedByHover=useRef(false);
- const hover=useRef({anchor:false,panel:false}),timers=useRef<{open?:ReturnType<typeof setTimeout>;close?:ReturnType<typeof setTimeout>;hold?:ReturnType<typeof setTimeout>}>({});
- const suppressedUntil=useRef(0),touch=useRef<{x:number;y:number;id:number}|null>(null);
- function clearTimer(key:'open'|'close'|'hold'){clearTimeout(timers.current[key]);timers.current[key]=undefined}
- function show(next:Mode,focused=false){
-  clearTimer('open');clearTimer('close');
-  if(next!=='closed'){
-   if(activeHelp?.id!==id){if(activeHelp?.mode==='pinned'&&next==='peek'&&!focused)return;activeHelp?.close()}
-   activeHelp={id,mode:next,close:()=>show('closed')};
-  }else if(activeHelp?.id===id)activeHelp=undefined;
-  openedByHover.current=next==='peek'&&!focused;
-  mode.current=next;setVisible(next);
- }
- function close(){
-  if(panel.current?.contains(document.activeElement))trigger.current?.focus({preventScroll:true});
-  show('closed');
- }
- function scheduleClose(){
-  clearTimer('open');clearTimer('close');
-  timers.current.close=setTimeout(()=>{
-   if(mode.current!=='pinned'&&!hover.current.anchor&&!hover.current.panel&&!panel.current?.contains(document.activeElement)&&document.activeElement!==trigger.current)show('closed');
-  },160);
- }
- useEffect(()=>{
-  const button=trigger.current;if(!button)return;
-  const anchor=button.closest<HTMLElement>('[data-help-anchor]')??button.closest<HTMLElement>('th,td,dt,h1,h2,h3')??button.parentElement??button;
-  anchor.setAttribute('data-help-host','');
-  const hiddenMobileLabel=()=>button.parentElement?.classList.contains('fat-mobile-column-help')&&getComputedStyle(button.parentElement).display==='none';
-  const enter=(event:PointerEvent)=>{if(event.pointerType==='touch'||hiddenMobileLabel()||!readHoverHelp())return;hover.current.anchor=true;clearTimer('close');if(mode.current==='closed'){clearTimer('open');timers.current.open=setTimeout(()=>{if(readHoverHelp())show('peek')},500)}};
-  const unsubscribe=subscribeHoverHelp(()=>{if(!readHoverHelp()){clearTimer('open');hover.current.anchor=false;if(openedByHover.current)show('closed')}});
-  const leave=()=>{hover.current.anchor=false;scheduleClose()};
-  const cancel=()=>{touch.current=null;clearTimer('hold');window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',cancel)};
-  const down=(event:PointerEvent)=>{
-   // A fresh gesture is independent of the compatibility click following a hold.
-   if(!touch.current)suppressedUntil.current=0;
-   if(event.pointerType!=='touch'||button.contains(event.target as Node)||hiddenMobileLabel())return;
-   if(event.target instanceof Element&&event.target.closest('[data-help-anchor]')!==anchor&&anchor.hasAttribute('data-help-anchor'))return;
-   cancel();touch.current={x:event.clientX,y:event.clientY,id:event.pointerId};
-   window.addEventListener('pointermove',move,{passive:true});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',cancel);
-   timers.current.hold=setTimeout(()=>{suppressedUntil.current=Date.now()+1500;show('pinned')},600);
-  };
-  const move=(event:PointerEvent)=>{const start=touch.current;if(start&&event.pointerId===start.id&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>10)cancel()};
-  const up=()=>{if(suppressedUntil.current>Date.now())suppressedUntil.current=Date.now()+800;cancel()};
-  const click=(event:MouseEvent)=>{if(suppressedUntil.current>Date.now()){event.preventDefault();event.stopImmediatePropagation();suppressedUntil.current=0}};
-  const context=(event:Event)=>{if(touch.current||suppressedUntil.current>Date.now())event.preventDefault()};
-  anchor.addEventListener('pointerenter',enter);anchor.addEventListener('pointerleave',leave);anchor.addEventListener('pointerdown',down);anchor.addEventListener('click',click,true);anchor.addEventListener('contextmenu',context);
-  return()=>{unsubscribe();anchor.removeEventListener('pointerenter',enter);anchor.removeEventListener('pointerleave',leave);anchor.removeEventListener('pointerdown',down);anchor.removeEventListener('click',click,true);anchor.removeEventListener('contextmenu',context);cancel();if(activeHelp?.id===id)activeHelp=undefined;clearTimer('open');clearTimer('close')};
- // The listeners read interaction state from refs; keep them stable across renders.
- // eslint-disable-next-line react-hooks/exhaustive-deps
- },[id]);
- useEffect(()=>{
-  if(visible==='closed')return;
-  const outside=(event:PointerEvent)=>{if(!trigger.current?.contains(event.target as Node)&&!panel.current?.contains(event.target as Node))close()};
-  const key=(event:KeyboardEvent)=>{
-   if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close()}
-   if(event.key==='F1'&&event.shiftKey){event.preventDefault();panel.current?.querySelector<HTMLAnchorElement>('a[data-help-detail]')?.click()}
-  };
-  document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',key,true);
-  return()=>{document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',key,true)};
- // eslint-disable-next-line react-hooks/exhaustive-deps
- },[visible]);
+ const id=useId(),trigger=useRef<HTMLButtonElement>(null),owner=useContext(HelpOwnerContext);
+ const [standalone,setStandalone]=useState<OpenHelp|null>(null);
+ const dismiss=owner?.dismiss,refresh=owner?.refresh;
+ useEffect(()=>{if(resolved)refresh?.(id,resolved,help?.context)},[refresh,id,resolved,help?.context]);
+ useEffect(()=>()=>{dismiss?.(id,false)},[dismiss,id]);
  if(!resolved)return null;
- return <><button ref={trigger} type="button" className={styles.trigger} data-context-help={help?.id??'page'} aria-label={'Пояснение: '+resolved.title} aria-haspopup="dialog" aria-expanded={visible!=='closed'} aria-controls={visible!=='closed'?id:undefined} aria-keyshortcuts="Shift+F1" onFocus={()=>{if(mode.current==='closed')show('peek',true)}} onBlur={scheduleClose} onClick={event=>{event.stopPropagation();show(mode.current==='pinned'?'closed':'pinned')}}><Info size={16} aria-hidden="true"/></button>{visible!=='closed'&&createPortal(<HelpWindow id={id} definition={resolved} context={help?.context} trigger={trigger} panel={panel} close={close} preserveAnchorFocus={target=>suppressedUntil.current>Date.now()&&target instanceof Node&&!!trigger.current?.closest('[data-help-host]')?.contains(target)} onEnter={()=>{hover.current.panel=true;clearTimer('close')}} onLeave={()=>{hover.current.panel=false;scheduleClose()}} onBlur={scheduleClose}/>,document.body)}</>;
+ const visible=owner?owner.activeId===id:!!standalone;
+ const close=()=>{setStandalone(null);trigger.current?.focus({preventScroll:true})};
+ return <><button ref={trigger} type="button" className={styles.trigger} data-context-help={help?.id??'page'} aria-label={'Пояснение: '+resolved.title} aria-haspopup="dialog" aria-expanded={visible} aria-controls={visible?id:undefined} aria-keyshortcuts="Shift+F1" onClick={event=>{
+  event.stopPropagation();if(!trigger.current)return;
+  const next={id,definition:resolved,context:help?.context,trigger:trigger.current};
+  if(owner)owner.open(next);else setStandalone(current=>current?null:next);
+ }}><Info size={16} aria-hidden="true"/></button>{standalone&&createPortal(<HelpWindow {...standalone} definition={resolved} context={help?.context} close={close} fullscreen modalOwner={false}/>,document.body)}</>;
 }
-function HelpWindow({id,definition,context,trigger,panel,close,preserveAnchorFocus,onEnter,onLeave,onBlur}:{id:string;definition:HelpDefinition;context?:HelpReference['context'];trigger:React.RefObject<HTMLButtonElement|null>;panel:React.RefObject<HTMLDivElement|null>;close:()=>void;preserveAnchorFocus:(target:EventTarget|null)=>boolean;onEnter:()=>void;onLeave:()=>void;onBlur:()=>void}){
+function HelpWindow({id,definition,context,close,fullscreen,modalOwner}:{id:string;definition:HelpDefinition;context?:HelpReference['context'];close:()=>void;fullscreen:boolean;modalOwner:boolean;trigger:HTMLButtonElement}){
+ const panel=useRef<HTMLElement>(null),closeRef=useRef<HTMLButtonElement>(null);
  const density=useDensity();
  const query=useQuery({queryKey:['knowledge'],queryFn:loadKnowledge,staleTime:60000});
  const href=knowledgeSectionHref(definition.knowledge,query.data?.items??[]);
- useLayoutEffect(()=>{
-  function place(){
-   const node=panel.current,button=trigger.current;if(!node||!button)return;
-   const viewport=window.visualViewport,top=viewport?.offsetTop??0,left=viewport?.offsetLeft??0,width=viewport?.width??window.innerWidth,height=viewport?.height??window.innerHeight;
-   node.style.maxWidth=Math.max(0,width-16)+'px';node.style.maxHeight=Math.max(0,height-16)+'px';
-   const box=button.getBoundingClientRect(),size=node.getBoundingClientRect();
-   node.style.left=Math.max(left+8,Math.min(box.left,left+width-size.width-8))+'px';
-   node.style.top=Math.max(top+8,Math.min(box.bottom+8+size.height<=top+height-8?box.bottom+8:box.top-size.height-8,top+height-size.height-8))+'px';
-  }
-  place();const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(place);if(panel.current)observer?.observe(panel.current);
-  window.addEventListener('resize',place);window.addEventListener('scroll',place,true);window.visualViewport?.addEventListener('resize',place);window.visualViewport?.addEventListener('scroll',place);
-  return()=>{observer?.disconnect();window.removeEventListener('resize',place);window.removeEventListener('scroll',place,true);window.visualViewport?.removeEventListener('resize',place);window.visualViewport?.removeEventListener('scroll',place)};
- },[panel,trigger]);
- return <DialogPrimitive.Root open modal={false} onOpenChange={value=>{if(!value)close()}}><DialogPrimitive.Content asChild onOpenAutoFocus={event=>event.preventDefault()} onCloseAutoFocus={event=>event.preventDefault()} onFocusOutside={event=>{if(preserveAnchorFocus(event.detail.originalEvent.target))event.preventDefault()}} aria-describedby={id+'-description'}><div ref={panel} id={id} className={'fat '+styles.dialog} data-density={density} aria-modal="false" onPointerEnter={onEnter} onPointerLeave={onLeave} onBlur={onBlur}>
-  <button type="button" className={styles.close} aria-label="Закрыть пояснение" onClick={close}>×</button>
-  <DialogPrimitive.Title>{definition.title}</DialogPrimitive.Title><p id={id+'-description'}>{definition.description}</p>
+ useLayoutEffect(()=>{closeRef.current?.focus({preventScroll:true})},[id,fullscreen]);
+ useEffect(()=>{
+  const key=(event:KeyboardEvent)=>{
+   if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();close();return}
+   if(event.key==='F1'&&event.shiftKey){event.preventDefault();panel.current?.querySelector<HTMLAnchorElement>('a[data-help-detail]')?.click();return}
+   if(event.key==='Tab'&&fullscreen){
+    const controls=Array.from(panel.current?.querySelectorAll<HTMLElement>(focusable)??[]),first=controls[0],last=controls.at(-1);
+    if(event.shiftKey&&(document.activeElement===first||!panel.current?.contains(document.activeElement))){event.preventDefault();last?.focus()}
+    else if(!event.shiftKey&&(document.activeElement===last||!panel.current?.contains(document.activeElement))){event.preventDefault();first?.focus()}
+   }
+  };
+  document.addEventListener('keydown',key,true);return()=>document.removeEventListener('keydown',key,true);
+ },[fullscreen,close]);
+ useEffect(()=>{
+  if(!fullscreen)return;
+  const overflow=document.body.style.overflow;document.body.style.overflow='hidden';
+  return()=>{document.body.style.overflow=overflow};
+ },[fullscreen]);
+ return <aside ref={panel} id={id} role="dialog" aria-modal={fullscreen?'true':'false'} aria-labelledby={id+'-title'} aria-describedby={id+'-description'} className={'fat '+styles.dialog} data-density={density} data-help-fullscreen={fullscreen} data-help-modal-owner={modalOwner}>
+  <div className={styles.panelHead}><span className={styles.eyebrow}>Справка</span><button ref={closeRef} type="button" className={styles.close} aria-label="Закрыть пояснение" onClick={close}>{fullscreen?<><ArrowLeft size={18} aria-hidden="true"/>Назад</>:<X size={20} aria-hidden="true"/>}</button></div>
+  <h2 id={id+'-title'}>{definition.title}</h2><p id={id+'-description'}>{definition.description}</p>
   {(context?.calculation||definition.formula)&&<p className={styles.calculation}>{context?.calculation??definition.formula}</p>}
   {context&&'value' in context&&<p>Результат: {helpValue(context)}.</p>}
   {context?.since&&<p className={styles.meta}>Период данных: {context.since}{context.until?' — '+context.until:''}.</p>}
@@ -128,5 +110,5 @@ function HelpWindow({id,definition,context,trigger,panel,close,preserveAnchorFoc
   {context?.warnings?.filter(Boolean).map((warning,index)=><p className={styles.caveat} key={index}>{warning}</p>)}
   {context?.rounding&&<p className={styles.meta}>Карточка может округлять сумму; расшифровка сохраняет точность полученных данных.</p>}
   <div className={styles.footer}>{href?<a data-help-detail href={href} target="_blank" rel="noopener noreferrer">Подробнее<span className="fat-sr"> — в новой вкладке</span></a>:<span role="status" className={styles.meta}>{query.isPending?'Проверяем статью…':query.isError?'Статья временно недоступна':'Раздел статьи недоступен'}</span>}<kbd>Shift+F1</kbd></div>
- </div></DialogPrimitive.Content></DialogPrimitive.Root>;
+ </aside>;
 }

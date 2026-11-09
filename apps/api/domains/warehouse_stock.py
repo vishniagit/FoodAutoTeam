@@ -12,7 +12,7 @@ import secrets
 from datetime import date
 from decimal import Decimal
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from ..models import now
@@ -47,6 +47,8 @@ class RowsInput(BaseModel):
 def run(db, user, items, as_of, **options):
     try:
         result = stock.load(db, user, items, as_of, **options)
+        if options.get('source') == 'integration' and not options.get('dry_run', True):
+            stock.received(db, user['tenant_id'])
         db.commit()
     except stock.StockError as error:
         db.rollback()
@@ -103,7 +105,8 @@ def settings(user=Depends(require('integrations.read')), db=Depends(db_session))
     last = db.scalar(select(Snapshot).where(Snapshot.tenant_id == user['tenant_id'], Snapshot.source == 'integration').order_by(Snapshot.created_at.desc()).limit(1))
     return {'path': '/api/integrations/onec/stock',
             'key': {k: getattr(key, k) for k in ('prefix', 'created_by', 'created_at', 'last_used_at')} if key else None,
-            'last_load': {'as_of': last.as_of, 'loaded_at': last.created_at, 'rows': last.row_count} if last else None}
+            'last_load': {'as_of': last.as_of, 'loaded_at': last.created_at, 'rows': last.row_count} if last else None,
+            'freshness': stock.freshness(db, user['tenant_id'])}
 
 
 @router.post('/settings/onec-stock/key')
@@ -132,3 +135,26 @@ def from_onec(body: RowsInput, user=Depends(integration), db=Depends(db_session)
     try: items = stock.normalized([r.model_dump() for r in body.rows])
     except stock.StockError as error: raise HTTPException(422, str(error)) from None
     return run(db, user, items, body.as_of, source='integration', dry_run=body.dry_run)
+
+
+class FreshnessInput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    version: int = Field(ge=0, strict=True)
+    warning_hours: int = Field(default=24, ge=1, le=720, strict=True)
+    task_hours: int = Field(default=48, ge=1, le=1440, strict=True)
+
+    @model_validator(mode='after')
+    def ordered(self):
+        if self.task_hours <= self.warning_hours:
+            raise ValueError('Задача должна создаваться позже предупреждения')
+        return self
+
+
+@router.put('/settings/onec-stock/freshness')
+def save_freshness(body: FreshnessInput, user=Depends(require('integrations.write')), db=Depends(db_session)):
+    row = stock.monitor_settings(db, user['tenant_id'], create=True, expected_version=body.version)
+    row.warning_hours = body.warning_hours; row.task_hours = body.task_hours
+    row.version = body.version+1
+    log(db, user, 'integration.onec_freshness_updated', body.model_dump())
+    db.commit()
+    return stock.monitor_dict(row)

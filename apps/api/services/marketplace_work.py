@@ -287,15 +287,16 @@ def normalized_sales(provider, rows, since, until):
                 for record in records: yield identity+':'+str(i), record, raw
 
 
-def save_fact(db, job, source_id, sku, day, category, amount, quantity, raw, warehouse=None, *, kind=None):
+def save_fact(db, job, source_id, sku, day, category, amount, quantity, raw, warehouse=None, *, kind=None, normalizer_version=''):
     fact_kind = kind or job.kind
     fingerprint = digest(raw)
     fact = db.scalar(select(Fact).where(Fact.tenant_id == job.tenant_id, Fact.account_id == job.account_id,
-        Fact.kind == fact_kind, Fact.source_id == source_id))
+        Fact.kind == fact_kind, Fact.source_id == source_id).with_for_update())
     values = dict(external_sku=sku, day=day, category=category, amount=amount, quantity=quantity,
-                  raw=raw, warehouse=warehouse, payload_hash=fingerprint, job_id=job.id)
+                  raw=raw, warehouse=warehouse, payload_hash=fingerprint, job_id=job.id, normalizer_version=normalizer_version)
     if fact:
-        if fact.payload_hash != fingerprint: fact.revision += 1
+        # A parser correction changes a fact even when the vendor JSON is identical.
+        if any(getattr(fact, key) != value for key, value in values.items() if key not in ('job_id','normalizer_version')): fact.revision += 1
         for key, value in values.items(): setattr(fact, key, value)
     else: db.add(Fact(tenant_id=job.tenant_id, account_id=job.account_id, kind=fact_kind, source_id=source_id, **values))
 

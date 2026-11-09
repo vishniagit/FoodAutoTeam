@@ -10,7 +10,10 @@ import own from './Calendar.module.css';
 import styles from './OnecStock.module.css';
 import {HelpHeading} from '../../ui/ContextHelp';
 import {useConfirm} from '../../ui/Confirm';
-type Data={path:string;key:{prefix:string;created_by:string;created_at:string;last_used_at:string|null}|null;last_load:{as_of:string;loaded_at:string;rows:number}|null};
+import {GuardedForm} from '../../ui/FormGuard';
+type FreshnessSettings={version:number;warning_hours:number;task_hours:number};
+type Freshness={status:string;settings:FreshnessSettings;last_request_at:string|null;last_received_at:string|null;receipt_recorded:boolean;snapshot_as_of:string|null;detail:string};
+type Data={freshness?:Freshness;path:string;key:{prefix:string;created_by:string;created_at:string;last_used_at:string|null}|null;last_load:{as_of:string;loaded_at:string;rows:number}|null};
 const EXAMPLE=`{
   "as_of": "2026-10-16",
   "dry_run": true,
@@ -42,6 +45,7 @@ export function OnecStock(){
     :<p className="fat-muted">Выпускать ключ может тот, кто управляет подключениями.</p>}
    {(issue.error||revoke.error)&&<ErrorState error={(issue.error??revoke.error) as Error}/>}
   </section>
+  {d.freshness&&<section data-ui="panel" className={own.panel} aria-label="Актуальность остатков"><h2>Актуальность остатков</h2><p><Badge tone={['overdue','warning'].includes(d.freshness.status)?'warning':d.freshness.status==='current'?'success':'neutral'}>{{current:'Данные получены',overdue:'Остатки просрочены',warning:'Пора обновить остатки',waiting:'Ждём первый снимок',unconfigured:'Отправка не настроена'}[d.freshness.status]??'Нужна проверка'}</Badge></p><dl className={styles.health}><div><dt>Последний запрос с ключом</dt><dd>{d.freshness.last_request_at?timestamp(d.freshness.last_request_at):'нет запросов'}</dd></div><div><dt>Успешное получение полного снимка</dt><dd>{d.freshness.last_received_at?timestamp(d.freshness.last_received_at):'не получен'}</dd></div><div><dt>Дата самих остатков</dt><dd>{d.freshness.snapshot_as_of?new Date(d.freshness.snapshot_as_of+'T00:00:00').toLocaleDateString('ru-RU'):'нет данных'}</dd></div></dl><p className="fat-muted">{d.freshness.detail} Повтор того же снимка обновляет время получения, но не дату остатков.</p>{!d.freshness.receipt_recorded&&d.freshness.last_received_at&&<p className="fat-muted">Для старой загрузки время получения взято из истории снимков. Отдельное подтверждение получения появится со следующим успешным запросом.</p>}{write&&<FreshnessForm value={d.freshness.settings} done={refresh}/>}</section>}
   <section data-ui="panel" className={`${own.panel} ${styles.instructions}`} aria-label="Как отправлять остатки" data-help-anchor><HelpHeading as="h2" help={{id:'settings-onec-stock.828848a6'}}>Как отправлять остатки из 1С</HelpHeading>
    <ol style={{margin:0,paddingLeft:20,listStyle:'decimal',display:'grid',gap:4}}>
     <li>Адрес: <code>POST {url}</code>, тело в JSON (UTF-8).</li>
@@ -60,3 +64,9 @@ export function OnecStock(){
    <p className="fat-muted">Без 1С остатки можно загрузить файлом «Ведомость по товарам на складах» на странице <Link className="fat-link" href="/supply/warehouse">Свой склад (1С)</Link>.</p>
   </section>
  </>;}
+
+function FreshnessForm({value,done}:{value:FreshnessSettings;done:()=>void}){
+ const [draft,setDraft]=useState(value);
+ const save=useMutation({mutationFn:()=>api<FreshnessSettings>('/settings/onec-stock/freshness','PUT',draft),onSuccess:result=>{setDraft(result);done();}});
+ return <GuardedForm draft={draft} clean={save.isSuccess} busy={save.isPending} error={save.error} reviewHref="/settings/onec" onSubmit={event=>{event.preventDefault();return save.mutateAsync();}}><p>По умолчанию ожидается полный снимок каждый день: предупреждение через 24 часа, задача ответственному через 48 часов. Проверяются и успешное получение, и дата остатков.</p><div className={styles.fields}><label>Предупреждать через, ч<input type="number" required min={1} max={720} value={draft.warning_hours} onChange={event=>{save.reset();setDraft({...draft,warning_hours:Number(event.target.value)});}}/></label><label>Создавать задачу через, ч<input type="number" required min={draft.warning_hours+1} max={1440} value={draft.task_hours} onChange={event=>{save.reset();setDraft({...draft,task_hours:Number(event.target.value)});}}/></label></div>{save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending||draft.task_hours<=draft.warning_hours}>Сохранить сроки</Button>{save.isSuccess&&<p role="status">Сроки сохранены</p>}</GuardedForm>;
+}

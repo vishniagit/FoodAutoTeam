@@ -10,25 +10,28 @@ import styles from './System.module.css';
 import set from './Settings.module.css';
 import {DeploymentPreparation} from './DeploymentPreparation';
 import {Cleanup,Speed} from './SystemExtras';
+import {AutomationHealth,type Stage,type Automation} from './AutomationHealth';
 import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
 import {useNotice} from '../../ui/Toast';
 type Settings={version:number;batch_size:number;max_attempts:number;max_requeues:number;retry_seconds:number;retry_cap_seconds:number;heartbeat_stale_seconds:number};
 type Cycle={id:string;started_at:string;finished_at:string|null;status:string;error_code:string;summary:Record<string,number>};
 type Dead={id:string;event_id:string;event_type:string;attempts:number;total_attempts:number;error_code:string|null;requeues:number;version:number};
-type Health={settings:Settings;as_of:string;worker:{status:string;age_seconds:number|null;latest_error_code:string|null;cycles:Cycle[]};
+type Health={settings:Settings;as_of:string;worker:{status:string;age_seconds:number|null;latest_error_code:string|null;cycles:Cycle[];stages?:Stage[]};automation?:Automation;
  outbox:{pending:number;retry:number;dead:number;oldest_age_seconds:number|null;by_type:Record<string,number>;dead_letters:Dead[];dead_letters_truncated:boolean}};
-const ERRORS:Record<string,string>={DOMAIN_VALIDATION:'данные не прошли проверку',INVALID_EVENT:'событие повреждено',DATA_CONFLICT:'конфликт с другими изменениями',DATABASE_ERROR:'ошибка базы данных',HANDLER_ERROR:'ошибка обработки',WORKER_ERROR:'сбой фоновой обработки'};
+const ERRORS:Record<string,string>={DOMAIN_VALIDATION:'данные не прошли проверку',INVALID_EVENT:'событие повреждено',DATA_CONFLICT:'конфликт с другими изменениями',DATABASE_ERROR:'ошибка базы данных',HANDLER_ERROR:'ошибка обработки',WORKER_ERROR:'сбой фоновой обработки',TELEGRAM_UNAUTHORIZED:'проверьте ключ бота',TELEGRAM_FORBIDDEN:'боту запрещён доступ',TELEGRAM_CONFLICT:'обновления Telegram получает другой процесс или webhook',TELEGRAM_RATE_LIMIT:'Telegram ограничил частоту запросов',TELEGRAM_HTTP_ERROR:'ошибка API Telegram',NETWORK_TIMEOUT:'истекло время ожидания ответа',NETWORK_ERROR:'соединение не установлено',INVALID_RESPONSE:'неожиданный ответ сервера'};
 /** How long ago, in words: seconds under a minute, then minutes, hours, days. */
 export function ago(seconds:number|null){if(seconds===null)return 'нет данных';if(seconds<60)return seconds+' с назад';const m=Math.floor(seconds/60);if(m<60)return m+' мин назад';const h=Math.floor(m/60);if(h<48)return h+' ч назад';return Math.floor(h/24)+' дн назад';}
 /** Plain-language state of background processing from the worker heartbeat and the queue. */
-export function verdict(h:Pick<Health,'worker'|'outbox'>):{tone:'success'|'warning'|'error';title:string;text:string}{
+export function verdict(h:Pick<Health,'worker'|'outbox'|'automation'>):{tone:'success'|'warning'|'error';title:string;text:string}{
  const w=h.worker,o=h.outbox;
  if(w.status==='unknown')return {tone:'warning',title:'Фоновая обработка ещё не запускалась',text:'Задачи по событиям, напоминания и пересчёты не выполняются, пока не запущена фоновая обработка на сервере.'};
  if(w.status==='stale')return {tone:'error',title:'Фоновая обработка остановилась',text:`Последний цикл был ${ago(w.age_seconds)}. Новые события копятся в очереди — нужно перезапустить обработку на сервере.`};
  if(w.status==='failed')return {tone:'error',title:'Последний цикл обработки завершился ошибкой',text:'Ошибка: '+(ERRORS[w.latest_error_code??'']??w.latest_error_code??'неизвестна')+'. Следующий цикл попробует снова.'};
  if(o.dead)return {tone:'error',title:`Не удалось обработать событий: ${o.dead}`,text:'Обработка работает, но эти события остановлены после всех попыток. Ниже можно отправить их на повтор после исправления причины.'};
  if(o.retry)return {tone:'warning',title:`Повторяются события: ${o.retry}`,text:'Обработка работает; часть событий не прошла с первого раза и будет повторена автоматически.'};
- return {tone:'success',title:'Всё работает',text:`Последний цикл ${ago(w.age_seconds)}, ${o.pending?`в очереди ${o.pending}`:'очередь пуста'}.`};}
+ if(h.automation?.onec_stock.status==='overdue')return {tone:'warning',title:'Обработка работает, остатки 1С устарели',text:'Проверьте отправку полного снимка из 1С и дату остатков. Успешный цикл не подтверждает актуальность данных.'};
+ if(h.automation?.streams.some(stream=>stream.enabled&&['attention','overdue','never_loaded'].includes(stream.status)))return {tone:'warning',title:'Обработка работает, источники требуют проверки',text:'Ниже указаны потоки, где загрузка не завершилась или нарушен срок. Ограничения площадок учитываются отдельно.'};
+ return {tone:'success',title:'Фоновая обработка работает',text:`Последний цикл ${ago(w.age_seconds)}, ${o.pending?`в очереди ${o.pending}`:'очередь пуста'}. Полнота источников и достоверность финансовых отчётов проверяются отдельно.`};}
 const STATUS:Record<string,string>={succeeded:'Успешно',failed:'Ошибка',running:'Идёт'};
 const time=(x:string)=>new Date(x.endsWith('Z')||x.includes('+')?x:x+'Z').toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 /** System state for the head and admin: is background processing alive, what is queued and what failed. */
@@ -49,6 +52,7 @@ export function System(){const user=useSession();const client=useQueryClient();c
   <section data-ui="panel" className={styles.panel} data-help-anchor><HelpHeading as="h2" help={{id:'settings-system.9024ff42'}}>Последние циклы</HelpHeading>{h.worker.cycles.length?<ul className={styles.cycles}>{h.worker.cycles.map(c=><li key={c.id}><span>{time(c.started_at)}</span><span className={set.state} data-tone={c.status==='failed'?'error':c.status==='running'?'warning':'success'}><i aria-hidden="true"/>{STATUS[c.status]??c.status}</span>
    {c.error_code&&<small>{ERRORS[c.error_code]??c.error_code}</small>}{c.summary?.processed?<small>обработано {c.summary.processed}</small>:null}</li>)}</ul>:<p className="fat-muted">Циклов ещё не было.</p>}
    {Object.keys(o.by_type).length>0&&<details><summary>В очереди по типам</summary><ul className={styles.types}>{Object.entries(o.by_type).map(([k,n])=><li key={k}><code>{k}</code> · {n}</li>)}</ul></details>}</section>
+  <AutomationHealth stages={h.worker.stages} automation={h.automation}/>
   {write&&<DeploymentPreparation/>}
   <Speed/>
   <Cleanup write={write}/>

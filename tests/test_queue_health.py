@@ -197,3 +197,65 @@ def test_queue_versions_and_settings_require_json_integers(queue,invalid):
     assert c.put('/queue-health/settings',json={'version':0,'max_attempts':invalid}).status_code==422
     assert c.post('/queue-health/deliveries/not-found/requeue',json={'version':invalid,
         'idempotency_key':'strict-version','reason':'Retry investigation'}).status_code==422
+
+
+def test_old_cycle_does_not_claim_stage_success(queue):
+    _,engine,_=queue
+    cycles=begin_cycle(engine,['one']);finish_cycle(engine,cycles,True)
+    with Session(engine) as db:
+        stages=health(db,'one')['worker']['stages']
+        assert len(stages)==18 and any(stage['stage']=='financial_validation' for stage in stages)
+        assert all(stage['status']=='unknown' and stage['age_seconds'] is None for stage in stages)
+
+
+def test_source_retry_respects_marketplace_backoff_without_claiming_report_completeness(queue):
+    from apps.api.marketplace_work_models import MarketplaceAccount,MarketplaceStream,MarketplaceJob
+    _,engine,_=queue;instant=now()
+    with Session(engine) as db:
+        db.add(MarketplaceAccount(id='wb',tenant_id='one',provider='wb',account_key='one',label='Account',secret_ref='private'))
+        db.add(MarketplaceStream(id='stream',tenant_id='one',account_id='wb',kind='finance',enabled=True,interval_minutes=60,
+            next_run_at=instant-timedelta(hours=1),last_success_at=instant-timedelta(days=1),error='private token'))
+        db.add(MarketplaceJob(id='retry',tenant_id='one',account_id='wb',stream_id='stream',kind='finance',since=instant.date(),
+            until=instant.date(),status='retry',next_attempt_at=instant+timedelta(hours=5)))
+        db.commit()
+    with Session(engine) as db:
+        data=health(db,'one',instant)['automation'];stream=data['streams'][0]
+        assert stream['status']=='waiting' and stream['retry_at']
+        assert 'private' not in str(data)
+        assert next(row for row in data['modules'] if row['module']=='pnl')['status']=='unconfigured'
+
+
+def test_last_stage_failure_reason_survives_more_than_ten_waiting_cycles(queue):
+    from apps.api.services.queue_health import stage_observation
+    _,engine,_=queue;instant=now()
+    cycles=begin_cycle(engine,['one'],instant)
+    finish_cycle(engine,cycles,True,instant=instant+timedelta(seconds=1),stages={
+        'telegram_menu':stage_observation('telegram_menu',{'status':'complete'},instant,instant+timedelta(seconds=1))})
+    failure_at=instant+timedelta(seconds=2)
+    cycles=begin_cycle(engine,['one'],failure_at)
+    finish_cycle(engine,cycles,False,error='TELEGRAM_RATE_LIMIT',instant=failure_at,stages={
+        'telegram_menu':stage_observation('telegram_menu',{'status':'telegram_unavailable','error_code':429,
+            'diagnostic_code':'TELEGRAM_RATE_LIMIT','retry_after_seconds':600},failure_at,failure_at)})
+    for index in range(14):
+        at=instant+timedelta(seconds=10+index*15)
+        cycles=begin_cycle(engine,['one'],at)
+        status='cooldown' if index<13 else 'bot_not_connected'
+        finish_cycle(engine,cycles,True,instant=at,stages={
+            'telegram_menu':stage_observation('telegram_menu',{'status':status,'retry_after_seconds':400-index*15},at,at)})
+    with Session(engine) as db:
+        data=health(db,'one',at)
+        stage=next(row for row in data['worker']['stages'] if row['stage']=='telegram_menu')
+        assert len(data['worker']['cycles'])==10 and all(row['status']=='succeeded' for row in data['worker']['cycles'])
+        assert data['worker']['status']=='succeeded' and stage['status']=='unconfigured' and stage['error_code']==''
+        assert stage['last_failure_code']=='TELEGRAM_RATE_LIMIT' and stage['last_failure_http_status']==429
+        assert stage['last_failure_at']==failure_at.isoformat()
+        assert stage['last_success_at']==(instant+timedelta(seconds=1)).isoformat()
+    recovered=at+timedelta(seconds=15)
+    cycles=begin_cycle(engine,['one'],recovered)
+    finish_cycle(engine,cycles,True,instant=recovered,stages={
+        'telegram_menu':stage_observation('telegram_menu',{'status':'complete'},recovered,recovered)})
+    with Session(engine) as db:
+        stage=next(row for row in health(db,'one',recovered)['worker']['stages'] if row['stage']=='telegram_menu')
+        assert stage['status']=='succeeded' and stage['last_success_at']==recovered.isoformat()
+        # History retains the last cause; UI distinguishes the subsequent recovery.
+        assert stage['last_failure_code']=='TELEGRAM_RATE_LIMIT' and stage['last_failure_http_status']==429

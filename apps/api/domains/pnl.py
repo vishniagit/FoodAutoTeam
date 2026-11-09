@@ -2,11 +2,47 @@
 from fastapi import APIRouter,Depends,HTTPException,Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from datetime import date
+from pydantic import BaseModel, Field, model_validator
 from ..security import require,db_session
 from ..pnl_schemas import PnlSave,PnlTransition,PnlArticleCreate,PnlArticleUpdate,PnlBudgetSave,PnlBudgetApprove,PnlForecastSave,PnlImportPreview
 from ..pnl_models import PnlRevision as Revision
 from ..services import pnl,pnl_articles,pnl_export,pnl_management
 router=APIRouter(prefix='/pnl',tags=['monthly pnl'])
+
+
+class NormalizationRequest(BaseModel):
+    since: date
+    until: date
+    preview_hash: str | None = Field(default=None, pattern=r'^[a-f0-9]{64}$')
+
+    @model_validator(mode='after')
+    def bounded_period(self):
+        if not 0 <= (self.until-self.since).days <= 730:
+            raise ValueError('Период пересчёта должен быть от 1 дня до 2 лет')
+        return self
+
+
+def normalization_access(user):
+    if not set(user.get('roles', [])).intersection({'head','admin'}):
+        raise HTTPException(403,'Пересчёт источников доступен руководителю и администратору')
+
+
+@router.post('/source-normalization/preview')
+def normalization_preview(body:NormalizationRequest,response:Response,user=Depends(require('finance.write')),db=Depends(db_session)):
+    from ..services import marketplace_normalization
+    normalization_access(user)
+    response.headers['Cache-Control']='no-store'
+    return marketplace_normalization.preview(db,user['tenant_id'],body.since,body.until)
+
+
+@router.post('/source-normalization/apply')
+def normalization_apply(body:NormalizationRequest,response:Response,user=Depends(require('finance.write')),db=Depends(db_session)):
+    from ..services import marketplace_normalization
+    normalization_access(user)
+    if body.preview_hash is None:raise HTTPException(422,'Сначала выполните предпросмотр пересчёта')
+    response.headers['Cache-Control']='no-store'
+    return persist(db,lambda:marketplace_normalization.apply(db,user,body.since,body.until,body.preview_hash))
 
 
 def persist(db,operation):
@@ -131,3 +167,17 @@ def history(month:str,response:Response,user=Depends(require('finance.read')),db
     if not book:return {'items':[]}
     rows=db.scalars(select(Revision).where(Revision.tenant_id==user['tenant_id'],Revision.month_id==book.id).order_by(Revision.version.desc()).limit(50))
     return {'items':[{'id':r.id,'version':r.version,'action':r.action,'reason':r.reason,'created_at':r.created_at,'snapshot':r.snapshot if pnl.digest(r.snapshot)==r.fingerprint else None} for r in rows]}
+
+
+@router.post('/{month}/validate', status_code=202)
+def validate_month(month:str,response:Response,user=Depends(require('finance.write')),db=Depends(db_session)):
+    from ..services import pnl_validation
+    response.headers['Cache-Control']='no-store'
+    return persist(db,lambda:pnl_validation.request(db,user,month))
+
+
+@router.get('/{month}/validations')
+def validations(month:str,response:Response,user=Depends(require('finance.read')),db=Depends(db_session)):
+    from ..services import pnl_validation
+    response.headers['Cache-Control']='no-store'
+    return pnl_validation.history(db,user,month)

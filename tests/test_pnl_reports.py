@@ -125,8 +125,11 @@ def test_exports_are_numeric_workbooks_and_a_pdf_with_finance_rights(client):
     sheet = cells(xlsx.content, 'P&amp;L')
     assert '<v>1000.12</v>' in sheet and '<v>-300.01</v>' in sheet and 'Чистая прибыль' in sheet
     assert 'Wildberries' in cells(xlsx.content, 'По площадкам') and 'Налоговый режим' in cells(xlsx.content, 'Основание')
+    assert 'Внешняя сверка ожидается' in cells(xlsx.content, 'Основание')
+    assert 'Итоговый внешний документ не предоставлен' in cells(xlsx.content, 'Основание')
     period = client.get('/pnl/period/export.xlsx?since=2026-08&until=2026-09'); assert period.status_code == 200
     assert '2026-09' in cells(period.content, 'Динамика')
+    assert 'Внешняя сверка ожидается' in cells(period.content, 'Готовность')
     pdf = client.get(PATH+'/export.pdf'); assert pdf.status_code == 200 and pdf.content.startswith(b'%PDF') and pdf.headers['content-type'] == 'application/pdf'
     login(client, 'viewer')
     for path in (PATH+'/export.xlsx', PATH+'/export.pdf', '/pnl/period/export.xlsx?since=2026-09&until=2026-09'): assert client.get(path).status_code == 403

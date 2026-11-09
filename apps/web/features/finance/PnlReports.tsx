@@ -83,7 +83,7 @@ export function PnlPeriodView({month}:{month:string}){
   <a className="fat-button fat-button-secondary" href={'/api/pnl/period/export.xlsx?since='+since+'&until='+until} download>Скачать факт Excel</a></div>
   {query.isPending?<Skeleton/>:query.error?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:!data?null:<DataTable data={periodLayout(data.rows,data.stages)} columns={periodColumns(data,compare,before.data,before.isPending,measure)} label="Статьи по месяцам" sortable={false} stickyHeader={false} rowHeader="label" className={styles.periodTable} frameClassName={styles.tableViewport} fullHeight rowId={item=>item.kind==='stage'?'stage-'+item.stage.key:item.row.code} rowClassName={item=>item.kind==='stage'?item.stage.key==='net_profit'?styles.finalTotal:styles.subtotal:undefined}/>}
   {before.error&&<ErrorState error={before.error} retry={()=>void before.refetch()}/>}
-  <p className={styles.filterNote}>«≈» — предварительная сумма только по заполненным строкам; недостающие строки не считаются нулями. Итого за период подтверждено, только если подтверждены все месяцы.</p>
+  <p className={styles.filterNote}>«≈» — предварительная сумма только по заполненным строкам; недостающие строки не считаются нулями. Расчёт за период полон, только если полны все месяцы. Внешняя сверка отражается отдельно в отчёте каждого месяца.</p>
  </section>;
 }
 

@@ -79,7 +79,7 @@ describe('monthly P&L workbench',()=>{
  });
  it('distinguishes verified zero and read only controls while evidence remains usable',async()=>{
   const value=data();value.can_write=false;value.rows[1]={...value.rows[1],amount:'0.00',complete:true,status:'confirmed_zero'};mount('manual',value);
-  expect(await screen.findByText('Ноль подтверждён')).toBeTruthy();const button=screen.getByRole('button',{name:'Выкладка: Себестоимость проданного товара'});
+  expect(await screen.findByText('Ноль по правилам')).toBeTruthy();const button=screen.getByRole('button',{name:'Выкладка: Себестоимость проданного товара'});
   fireEvent.click(button);expect(await screen.findByRole('dialog',{name:'Выкладка: Себестоимость проданного товара'})).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'Основание: Себестоимость проданного товара',hidden:true}));
   expect((screen.getByRole('combobox',{name:'Себестоимость проданного товара — способ заполнения',hidden:true}) as HTMLSelectElement).disabled).toBe(true);

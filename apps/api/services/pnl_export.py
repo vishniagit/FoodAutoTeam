@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from .sku_matrix import DOCREL, REL, SML
 
 MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-STATUS = {'missing': 'Нет данных', 'partial': 'Частичные данные', 'complete': 'Подтверждено', 'confirmed_zero': 'Ноль подтверждён'}
+STATUS = {'missing': 'Нет данных', 'partial': 'Частичные данные', 'complete': 'Расчёт полный', 'confirmed_zero': 'Ноль по правилам'}
 # Style indexes in STYLES: 0 text, 1 bold, 2 money, 3 bold money, 4 percent, 5 bold percent.
 STYLES = '''<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.00;-#,##0.00;0.00"/><numFmt numFmtId="165" formatCode="0.0%"/></numFmts>
@@ -83,7 +83,7 @@ def number(value): return Decimal(value) if value is not None else None
 
 def total_value(total):
     """Confirmed amount, or the preliminary sum of filled rows marked as such."""
-    if total['amount'] is not None: return Decimal(total['amount']), 'Подтверждено'
+    if total['amount'] is not None: return Decimal(total['amount']), 'Расчёт полный'
     if total.get('known_count') and total.get('draft_amount') is not None: return Decimal(total['draft_amount']), 'Предварительно'
     return None, 'Нет данных'
 
@@ -105,8 +105,11 @@ def ordered(report):
             plan = Decimal(line['plan'])*line['sign'] if line.get('plan') is not None else None
             detail = line.get('parent_code') and not line.get('contributing')
             note = line['manual']['source_note'] if line['manual']['mode'] != 'auto' else line['auto'].get('source', '')
+            state = STATUS.get(line.get('status'), '')
+            if line['manual']['mode'] != 'auto' and line['manual']['verified'] and line['complete']:
+                state = 'Ноль подтверждён' if line['amount'] is not None and Decimal(line['amount']) == 0 else 'Подтверждено вручную'
             result.append({'kind': 'detail' if detail else 'row', 'label': ('  в т. ч. ' if detail else '  ' if line.get('parent_code') else '')+line['label'],
-                           'amount': value, 'plan': plan, 'state': STATUS.get(line.get('status'), ''), 'note': note})
+                           'amount': value, 'plan': plan, 'state': state, 'note': note})
     return result
 
 
@@ -114,6 +117,22 @@ def revenue(report):
     total = next((t for t in report['totals'] if t['key'] == 'net_revenue'), None)
     value, _ = total_value(total) if total else (None, '')
     return value if value and value > 0 else None
+
+
+def readiness_evidence(report):
+    checks = report.get('readiness')
+    if not checks: return []
+    rows = [['Состояние данных', checks['conclusion']]]
+    rows += [[label, checks[key]['label']] for key, label in (
+        ('sources', 'Загрузки'), ('review', 'Проверка заполнения'), ('reconciliation', 'Сверка'), ('closure', 'Закрытие'))]
+    rows += [['Внутренний контроль', checks['reconciliation']['internal']['label']],
+             ['Внешний документ', checks['reconciliation']['external']['label']]]
+    if report['status'] != 'closed':
+        bank = checks['bank']
+        rows += [['Импорт выписки', bank['last_imported_at'] or 'нет применённого импорта'],
+                 ['Последняя операция в файле', bank['statement_last_operation_on'] or 'неизвестна'],
+                 ['Полнота банковского периода', bank['verified_through'] or 'не подтверждена']]
+    return rows
 
 
 def month_workbook(report):
@@ -148,8 +167,9 @@ def month_workbook(report):
               ['Доставка и фулфилмент', LABELS.get(settings.get('delivery_treatment'), settings.get('delivery_treatment'))],
               ['Самовыкупы', LABELS.get(settings.get('self_buyouts'), settings.get('self_buyouts'))],
               ['Метод себестоимости', report.get('cost_method', '')], ['Примечание', settings.get('accounting_note', '')], []]
+    basis += readiness_evidence(report) + [[]]
     basis.append([('Что мешает закрытию', 1)]); basis += [[b['title']] for b in report.get('blockers', [])] or [['Нет']]
-    basis += [[], [('Полнота загрузок', 1)]]+[[q['label'], ('Подтверждено' if q['complete'] else 'Проверить')+' · '+q['description']] for q in report.get('quality', [])]
+    basis += [[], [('Полнота загрузок', 1)]]+[[q['label'], ('Текущий месяц' if q.get('state') == 'current_partial' else 'Полнота по правилам' if q['complete'] else 'Проверить')+' · '+q['description']] for q in report.get('quality', [])]
     if report.get('attachments'):
         labels = {r['code']: r['label'] for r in report['rows']}
         basis += [[], [('Документы', 1)]]+[[labels.get(a['code'], a['code']), a['file_name']] for a in report['attachments']]
@@ -172,7 +192,12 @@ def period_workbook(data):
             cells.append(total_value(total)[0] if total else None)
         total = data['total']['totals'][stage['key']]
         rows.append([(stage['label'], 1), *[(c, 3) for c in cells], (number(total['draft_amount']), 3)])
-    return package([('Динамика', rows, [44, *[16]*len(months), 18])])
+    sheets = [('Динамика', rows, [44, *[16]*len(months), 18])]
+    evidence = [[('Месяц', 1), ('Проверка', 1), ('Состояние', 1)]]
+    for month in months:
+        for label, value in readiness_evidence(month): evidence.append([month['month'], label, value])
+    if len(evidence) > 1: sheets.append(('Готовность', evidence, [16, 34, 90]))
+    return package(sheets)
 
 
 def money_text(value):
@@ -214,6 +239,10 @@ def month_pdf(report):
     canvas.setFont('SlimTeamNoto', 9); canvas.setFillGray(.35)
     canvas.drawString(margin, y, safe(f"{report['since']} — {report['until']} · {'закрыт' if report['status'] == 'closed' else 'черновик'} · версия {report['version']} · данные на {report['as_of']}")); y -= 12
     canvas.drawString(margin, y, safe('Доходы «+», расходы «−». «Предв.» — итог только по заполненным строкам.')); canvas.setFillGray(0); y -= 20
+    canvas.setFont('SlimTeamNoto', 8)
+    for label, value in readiness_evidence(report):
+        canvas.drawString(margin, y, fit(label+': '+value, width-2*margin, 8)); y -= 11
+    y -= 8
     header()
     for line in ordered(report):
         if y < margin+20:
@@ -225,7 +254,7 @@ def month_pdf(report):
         canvas.setFont('SlimTeamNoto', size)
         ratio = (line['amount']*100/base).quantize(Decimal('.1')) if base and line['amount'] is not None else None
         share = '' if ratio is None else ('−' if ratio < 0 else '')+f'{abs(ratio):.1f}'.replace('.', ',')
-        state = {'Предварительно': 'Предв.', 'Подтверждено': '', 'Частичные данные': 'Частично', 'Ноль подтверждён': 'Ноль'}.get(line['state'], line['state'])
+        state = {'Предварительно': 'Предв.', 'Подтверждено': '', 'Расчёт полный': 'Расчёт', 'Подтверждено вручную': 'Вручную', 'Частичные данные': 'Частично', 'Ноль подтверждён': 'Ноль', 'Ноль по правилам': 'Ноль'}.get(line['state'], line['state'])
         canvas.drawString(margin, y, fit(line['label'], 250, size))
         canvas.drawRightString(columns[1][0], y, safe(money_text(line['amount'])))
         canvas.drawRightString(columns[2][0], y, safe(share))

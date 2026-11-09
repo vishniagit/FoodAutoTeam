@@ -51,13 +51,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--tenant', required=True)
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--source-revision', help='Verified release commit when publishing from a separate snapshot')
     args = parser.parse_args()
     from sqlalchemy import create_engine, select
     from sqlalchemy.orm import Session
     from apps.api.domains import knowledge as api
     from apps.api.knowledge_models import KnowledgeDocument
     from apps.api.services.knowledge import content_hash
-    commit = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip() or 'unknown'
+    revision = args.source_revision or 'HEAD'
+    verified = subprocess.run(['git', 'rev-parse', '--verify', revision + '^{commit}'], cwd=ROOT, capture_output=True, text=True)
+    if verified.returncode:
+        parser.error('Source revision must identify an existing commit')
+    commit = verified.stdout.strip()
     user = {'id': ACTOR, 'tenant_id': args.tenant, 'roles': ['head']}
     engine = create_engine(os.environ['DATABASE_URL'])
     try:

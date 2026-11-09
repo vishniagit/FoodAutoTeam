@@ -10,6 +10,7 @@ import {HelpField} from '../ui/ContextHelp';
 import {Select,DateInput} from '../ui/FormControls';
 import {scenarioResultHelp,financeMetricHelp} from '../features/finance/contextHelp';
 import {ProductTile} from '../features/products/ProductRegistryTile';
+import {SalesAnalytics} from '../features/sales/SalesAnalytics';
 import type {CalculationPreview} from '../features/finance/calculations';
 import type {FinanceOverview} from '../features/finance/Finance';
 import type {Product} from '../features/products/types';
@@ -66,3 +67,11 @@ it('does not describe partial gross profit as full payout minus unknown cost',()
 });
 
 it('preserves fine unit prices without rounding a known amount to zero',()=>{expect(helpMoney('0.000001','RUB',6)).toBe('0,000001\u00a0₽');expect(helpValue({value:'10.090001',unit:'money',precision:6})).toBe('10,090001\u00a0₽')});
+
+it('keeps the long sales growth explanation in explicit help instead of a native hover title',async()=>{
+ show(<SalesAnalytics products={[]} since="2026-10-01" until="2026-10-31" net="0" complete previousComplete/>);
+ expect(screen.getByText('растут 0 · падают 0').getAttribute('title')).toBeNull();
+ const title=contextHelpRegistry['sales-sales-analytics.955ef428'].title;
+ await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Пояснение: '+title}))});
+ expect(screen.getByRole('dialog').textContent).toContain('рост включает товары с продажами только в текущем периоде');
+});

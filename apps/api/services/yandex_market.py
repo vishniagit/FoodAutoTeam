@@ -90,6 +90,7 @@ def identity(value):
 # Market pays the seller back for its own discount and for Plus and Spasibo points spent by the buyer,
 # so the seller sold at the price before them: buyer payment + these per-unit amounts x count.
 COMPENSATED = ('shopMarketplaceDiscount', 'yandexPlusDiscount', 'spasiboDiscount')
+SALES_NORMALIZER_VERSION = 'ym-realization-compensated-v1'
 
 
 def compensated(raw, quantity):
@@ -147,6 +148,9 @@ def prune(db, job, identities, *, scopes=None):
 
 def capture(db, job, account, rows):
     from .marketplace_work import save_fact, upsert_offer, digest, legacy
+    if job.kind == 'sales':
+        from .marketplace_normalization import lock_source
+        lock_source(db, job.tenant_id)
     if job.kind == 'catalog':
         seen = set()
         for raw in rows:
@@ -279,7 +283,7 @@ def capture(db, job, account, rows):
             sign = -1 if record['kind'] == 'return' else 1
             upsert_offer(db, account, record['sku'], record['article'], record['name'])
             save_fact(db, job, key, record['sku'], date.fromisoformat(record['day']), record['kind'],
-                      record['amount']*sign, record['quantity']*sign, raw)
+                      record['amount']*sign, record['quantity']*sign, raw, normalizer_version=SALES_NORMALIZER_VERSION)
         job.result = {'operations': len(records), 'basis': 'realization_delivery_and_return_acceptance',
                       'available_reports': len(available), 'available_scopes': sorted([list(scope) for scope in available]),
                       'missing_reports': missing, **({'inactive_reports': inactive} if inactive else {}),

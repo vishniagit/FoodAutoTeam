@@ -302,3 +302,24 @@ def test_telegram_sender_above_52bits_is_not_a_link_authority(menu):
     value=client.post(ROOT+'/link').json()
     assert bot.handle_update(engine,'one',message(1,value['command'],2**52))==[]
     assert count(engine,bot.BINDING)==0
+
+
+@pytest.mark.parametrize('status,code',[(401,'TELEGRAM_UNAUTHORIZED'),(403,'TELEGRAM_FORBIDDEN'),(409,'TELEGRAM_CONFLICT'),(429,'TELEGRAM_RATE_LIMIT'),(500,'TELEGRAM_HTTP_ERROR')])
+def test_poll_error_diagnostics_never_include_provider_description_or_token(menu,status,code):
+    _,engine,_,_=menu
+    def fail(*_args,**_kwargs):raise tg.TelegramError(status,'token=private phone=secret',60)
+    result=bot.tick(engine,transport=fail)
+    assert result['status']=='telegram_unavailable' and result['diagnostic_code']==code and result['error_code']==status
+    assert 'private' not in str(result) and 'secret' not in str(result)
+    if status==429:
+        calls=[]
+        assert bot.tick(engine,transport=lambda *_args,**_kwargs:calls.append(True))['status']=='cooldown'
+        assert calls==[]
+
+
+def test_poll_timeout_has_distinct_safe_diagnostic(menu):
+    _,engine,_,_=menu
+    def timeout(*_args,**_kwargs):raise TimeoutError('https://private-token/api')
+    result=bot.tick(engine,transport=timeout)
+    assert result['status']=='poll_failed' and result['diagnostic_code']=='NETWORK_TIMEOUT'
+    assert 'private' not in str(result)

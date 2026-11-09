@@ -15,14 +15,14 @@ import hashlib
 import io
 import json
 import re
-from datetime import date
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import PurePosixPath
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 from sqlalchemy import select
 from ..models import SKU, now
-from ..warehouse_stock_models import WarehouseStockSnapshot as Snapshot, WarehouseStockRow as Row
+from ..warehouse_stock_models import WarehouseStockSnapshot as Snapshot, WarehouseStockRow as Row, IntegrationKey, OnecStockSettings
 from ..workspace_models import ImportBatch, ProductLink
 from .audit import log
 
@@ -329,3 +329,78 @@ def overview(db, tenant):
                          'loaded_at': snapshot.created_at, 'total': fmt(snapshot.total), 'warnings': (snapshot.summary or {}).get('warnings', [])},
             'warehouses': [{**w, 'total': fmt(w['total'])} for w in warehouses.values()],
             'products': [{**p, 'total': fmt(p['total'])} for p in products.values()], 'history': history}
+
+
+# Receipt health -------------------------------------------------------------
+
+def monitor_settings(db, tenant, *, create=False, expected_version=None):
+    from sqlalchemy import text as sql_text
+    # The integration receiver and the health scan share this lock, including
+    # first creation when there is no row yet to lock.
+    if create and db.bind.dialect.name == 'postgresql':
+        lock = int.from_bytes(hashlib.sha256(('onec-stock:'+tenant).encode()).digest()[:8], 'big', signed=True)
+        db.execute(sql_text('SELECT pg_advisory_xact_lock(:key)'), {'key': lock})
+    query = select(OnecStockSettings).where(OnecStockSettings.tenant_id == tenant)
+    row = db.scalar(query.with_for_update().execution_options(populate_existing=True) if create else query)
+    if expected_version is not None and (row.version if row else 0) != expected_version:
+        from fastapi import HTTPException
+        raise HTTPException(409, 'Настройки изменились; обновите страницу')
+    if row is None and create:
+        row = OnecStockSettings(tenant_id=tenant)
+        db.add(row); db.flush()
+    return row
+
+
+def monitor_dict(row):
+    return {'version': row.version if row else 0, 'warning_hours': row.warning_hours if row else 24,
+            'task_hours': row.task_hours if row else 48}
+
+
+def received(db, tenant):
+    """Called only after a successful non-preview integration push, including a replay."""
+    monitor_settings(db, tenant, create=True).last_received_at = now()
+
+
+def freshness(db, tenant, instant=None):
+    from .queue_health import utc
+    instant = utc(instant or now())
+    row = monitor_settings(db, tenant)
+    config = monitor_dict(row)
+    key = db.scalar(select(IntegrationKey).where(IntegrationKey.tenant_id == tenant,
+        IntegrationKey.system == 'onec_stock', IntegrationKey.revoked_at.is_(None)))
+    snapshot = db.scalar(select(Snapshot).where(Snapshot.tenant_id == tenant,
+        Snapshot.source == 'integration').order_by(Snapshot.created_at.desc()).limit(1))
+    receipt = row.last_received_at if row and row.last_received_at else snapshot.created_at if snapshot else None
+    baseline = receipt or (key.created_at if key else None)
+    receipt_age = max(0, int((instant-utc(baseline)).total_seconds())) if baseline else None
+    data_age = max(0, int((instant-datetime.combine(snapshot.as_of, time.min, tzinfo=timezone.utc)).total_seconds())) if snapshot else None
+    age = max([value for value in (receipt_age, data_age) if value is not None], default=None)
+    status = 'unconfigured' if not key else 'overdue' if age is not None and age >= config['task_hours']*3600 else 'warning' if age is not None and age >= config['warning_hours']*3600 else 'waiting' if not receipt else 'current'
+    return {'status': status, 'settings': config, 'last_request_at': key.last_used_at if key else None,
+        'last_received_at': receipt, 'receipt_recorded': bool(row and row.last_received_at),
+        'snapshot_as_of': snapshot.as_of if snapshot else None,
+        'receipt_age_seconds': receipt_age, 'data_age_seconds': data_age,
+        'next_expected_at': (utc(receipt)+timedelta(hours=config['warning_hours'])).isoformat() if receipt else None,
+        'detail': 'Последний запрос включает предпросмотры. Получение — только успешные полные снимки; дата остатков проверяется отдельно.'}
+
+
+def freshness_tick(engine, instant=None):
+    from sqlalchemy.orm import Session
+    from .operations import exception_task, resolve_task
+    instant = instant or now()
+    checked = overdue = 0
+    with Session(engine) as db:
+        tenants = set(db.scalars(select(IntegrationKey.tenant_id).where(IntegrationKey.system == 'onec_stock', IntegrationKey.revoked_at.is_(None))))
+        tenants.update(db.scalars(select(OnecStockSettings.tenant_id)))
+        for tenant in sorted(tenants):
+            monitor_settings(db, tenant, create=True)
+            state = freshness(db, tenant, instant)
+            if state['status'] == 'overdue':
+                exception_task(db, tenant, 'onec_stock_stale', 'onec_stock',
+                    '1С: проверьте отправку полного снимка и дату складских остатков', 'buyer')
+                overdue += 1
+            else:
+                resolve_task(db, tenant, 'onec_stock_stale', 'onec_stock')
+            checked += 1
+        db.commit()
+    return {'checked': checked, 'overdue': overdue, 'status': 'complete' if checked else 'not_configured'}

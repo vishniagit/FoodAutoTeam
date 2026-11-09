@@ -107,8 +107,8 @@ def test_actual_grouped_notification_poison_savepoint_and_recovery_tenant_heartb
         assert notification.event_count==1
         assert db.get(OutboxEvent,'poison').processed_at is None
         own=health(db,'one');other=health(db,'two')
-        assert own['worker']['cycles'][0]['summary']=={'processed':0,'failed':1,'dead':0}
-        assert other['worker']['cycles'][0]['summary']=={'processed':1,'failed':0,'dead':0}
+        assert {key:own['worker']['cycles'][0]['summary'][key] for key in ('processed','failed','dead')}=={'processed':0,'failed':1,'dead':0}
+        assert {key:other['worker']['cycles'][0]['summary'][key] for key in ('processed','failed','dead')}=={'processed':1,'failed':0,'dead':0}
         assert 'never-display' not in str(own)
         delivery=db.scalar(select(QueueDelivery).where(QueueDelivery.event_id=='poison'))
         delivery.next_attempt_at=now()-timedelta(seconds=1);db.commit()
@@ -130,3 +130,24 @@ def test_heartbeat_failure_does_not_block_business_stage_commits(worker_engine,m
         assert sources(db)=={'stock_low','token_expiring'}
         assert db.get(OutboxEvent,'event').processed_at is not None
         assert health(db,'one')['worker']['status']==('unknown' if hook=='begin_cycle' else 'running')
+
+
+def test_stage_failure_is_visible_without_blocking_finance_and_last_success_is_preserved(worker_engine,monkeypatch):
+    monkeypatch.setattr(cycle,'telegram_menu_tick',lambda _: {'status':'complete','handled':0})
+    assert cycle.run_cycle(worker_engine)['errors']=={}
+    with Session(worker_engine) as db:
+        first=next(row for row in health(db,'one')['worker']['stages'] if row['stage']=='telegram_menu')
+        assert first['status']=='succeeded' and first['last_success_at']
+    monkeypatch.setattr(cycle,'telegram_menu_tick',lambda _: {'status':'telegram_unavailable','error_code':409,'diagnostic_code':'TELEGRAM_CONFLICT','token':'private'})
+    assert cycle.run_cycle(worker_engine)['errors']=={'telegram_menu':'TELEGRAM_CONFLICT'}
+    with Session(worker_engine) as db:
+        data=health(db,'one');stage=next(row for row in data['worker']['stages'] if row['stage']=='telegram_menu')
+        assert stage['error_code']=='TELEGRAM_CONFLICT' and stage['http_status']==409
+        assert stage['last_success_at']==first['last_success_at'] and stage['last_failure_at']
+        assert next(row for row in data['worker']['stages'] if row['stage']=='scheduler')['status']=='succeeded'
+        assert 'private' not in str(data)
+    monkeypatch.setattr(cycle,'telegram_menu_tick',lambda _: {'status':'disabled'})
+    cycle.run_cycle(worker_engine)
+    with Session(worker_engine) as db:
+        stage=next(row for row in health(db,'one')['worker']['stages'] if row['stage']=='telegram_menu')
+        assert stage['status']=='disabled' and stage['last_success_at']==first['last_success_at']

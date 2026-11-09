@@ -38,3 +38,13 @@ class IntegrationKey(Entity, Base):
     created_by: Mapped[str] = mapped_column(String(200))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class OnecStockSettings(Entity, Base):
+    """Receipt heartbeat and editable freshness limits; snapshot history stays immutable."""
+    __tablename__ = 'onec_stock_settings'
+    __table_args__ = (UniqueConstraint('tenant_id', name='uq_onec_stock_settings_tenant'),)
+    warning_hours: Mapped[int] = mapped_column(Integer, default=24)
+    task_hours: Mapped[int] = mapped_column(Integer, default=48)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    last_received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

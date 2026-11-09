@@ -12,6 +12,8 @@ import json
 import os
 import re
 import secrets
+import socket
+import urllib.error
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 from zoneinfo import ZoneInfo
 
@@ -433,7 +435,7 @@ def handle_update(engine,tenant,update,*,cutoff=None,lease_id=None):
 def acquire_lease(engine,tenant):
     with Session(engine) as db:
         config.lock_tenant(db,tenant);previous=latest(db,tenant,POLL)
-        if previous and previous.snapshot['phase']=='acquired' and aware(datetime.fromisoformat(previous.snapshot['expires_at']))>aware(now()):return None
+        if previous and previous.snapshot['phase'] in {'acquired','cooldown'} and aware(datetime.fromisoformat(previous.snapshot['expires_at']))>aware(now()):return None
         token=str(uuid4())
         write(db,tenant,POLL,{'lease_id':token,'phase':'acquired','expires_at':(aware(now())+timedelta(seconds=LEASE_SECONDS)).isoformat()})
         db.commit();return token
@@ -444,11 +446,12 @@ def lease_current(db,tenant,token):
     return bool(row and row.snapshot['lease_id']==token and row.snapshot['phase']=='acquired' and aware(datetime.fromisoformat(row.snapshot['expires_at']))>aware(now()))
 
 
-def release_lease(engine,tenant,token):
+def release_lease(engine,tenant,token,retry_after_seconds=0):
     with Session(engine) as db:
         config.lock_tenant(db,tenant)
         if lease_current(db,tenant,token):
-            write(db,tenant,POLL,{'lease_id':token,'phase':'released','expires_at':aware(now()).isoformat()});db.commit()
+            write(db,tenant,POLL,{'lease_id':token,'phase':'cooldown' if retry_after_seconds else 'released',
+                'expires_at':(aware(now())+timedelta(seconds=retry_after_seconds)).isoformat()});db.commit()
 
 
 def advance_offset(engine,tenant,token,offset,started_at):
@@ -467,10 +470,16 @@ def tick(engine,*,transport=None):
     if tenant is None:return {'status':'tenant_not_bound','handled':0}
     if not config.connection(tenant)['ready']:return {'status':'bot_not_connected','handled':0}
     token=acquire_lease(engine,tenant)
-    if token is None:return {'status':'leased','handled':0}
+    if token is None:
+        with Session(engine) as db:previous=latest(db,tenant,POLL)
+        if previous and previous.snapshot['phase']=='cooldown':
+            delay=max(0,int((aware(datetime.fromisoformat(previous.snapshot['expires_at']))-aware(now())).total_seconds()))
+            return {'status':'cooldown','handled':0,'retry_after_seconds':delay}
+        return {'status':'leased','handled':0}
     call=transport or tg.call;secret=config.secret_values()['TELEGRAM_BOT_TOKEN'];base=os.environ.get('TELEGRAM_API_URL') or tg.API
     def rpc(method,payload):return call(secret,method,payload,base=base,timeout=5)
     response={'status':'complete','handled':0,'reply_unknown':0}
+    retry_after_seconds=0
     try:
         with Session(engine) as db:cursor=latest(db,tenant,OFFSET)
         if cursor is None:
@@ -502,6 +511,14 @@ def tick(engine,*,transport=None):
                 except Exception:response['reply_unknown']+=1
             response['handled']+=1
         return response
-    except tg.TelegramError as error:return {**response,'status':'telegram_unavailable','error_code':error.status}
-    except Exception:return {**response,'status':'poll_failed'}
-    finally:release_lease(engine,tenant,token)
+    except tg.TelegramError as error:
+        if error.status==429:retry_after_seconds=getattr(error,'retry_after_seconds',None) or 30
+        code={401:'TELEGRAM_UNAUTHORIZED',403:'TELEGRAM_FORBIDDEN',409:'TELEGRAM_CONFLICT',429:'TELEGRAM_RATE_LIMIT'}.get(error.status,'TELEGRAM_HTTP_ERROR')
+        return {**response,'status':'telegram_unavailable','error_code':error.status,'diagnostic_code':code,
+            **({'retry_after_seconds':error.retry_after_seconds} if getattr(error,'retry_after_seconds',None) is not None else {})}
+    except (TimeoutError,socket.timeout):return {**response,'status':'poll_failed','diagnostic_code':'NETWORK_TIMEOUT'}
+    except urllib.error.URLError as error:
+        return {**response,'status':'poll_failed','diagnostic_code':'NETWORK_TIMEOUT' if isinstance(error.reason,TimeoutError) else 'NETWORK_ERROR'}
+    except (ValueError,TypeError):return {**response,'status':'poll_failed','diagnostic_code':'INVALID_RESPONSE'}
+    except Exception:return {**response,'status':'poll_failed','diagnostic_code':'HANDLER_ERROR'}
+    finally:release_lease(engine,tenant,token,retry_after_seconds)

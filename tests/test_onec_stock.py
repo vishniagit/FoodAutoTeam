@@ -171,3 +171,58 @@ def test_integration_key_is_issued_in_settings_and_loads_into_its_tenant(stock_a
         assert second not in str(db.scalars(select(IntegrationKey.key_hash)).all())
     assert client.delete('/settings/onec-stock/key').status_code == 200
     assert client.post('/integrations/onec/stock', json=body, headers={'X-Integration-Key': second}).status_code == 404
+
+
+def test_receipt_heartbeat_is_separate_from_preview_and_business_date(stock_api):
+    from datetime import datetime,timezone,timedelta
+    from apps.api.warehouse_stock_models import OnecStockSettings
+    client,engine=stock_api
+    key=client.post('/settings/onec-stock/key').json()['key'];headers={'X-Integration-Key':key}
+    body={'as_of':'2026-10-29','rows':[{'code':'1201003133','quantity':3}]}
+    assert client.post('/integrations/onec/stock',json=body,headers=headers).status_code==200
+    first=client.get('/settings/onec-stock').json()['freshness']
+    assert first['last_received_at'] and first['snapshot_as_of']=='2026-10-29'
+    old=datetime(2026,10,29,8,tzinfo=timezone.utc)
+    with Session(engine) as db:
+        db.scalar(select(OnecStockSettings)).last_received_at=old;db.commit()
+    assert client.post('/integrations/onec/stock',json={**body,'dry_run':True},headers=headers).status_code==200
+    preview=client.get('/settings/onec-stock').json()['freshness']
+    assert preview['last_received_at'].startswith('2026-10-29T08:00')
+    again=client.post('/integrations/onec/stock',json=body,headers=headers)
+    assert again.status_code==200 and again.json()['unchanged']
+    result=client.get('/settings/onec-stock').json()['freshness']
+    assert result['last_received_at']!=preview['last_received_at'] and result['snapshot_as_of']=='2026-10-29'
+    assert result['status']=='overdue'
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(WarehouseStockSnapshot))==1
+        assert onec_stock.freshness(db,'one',old+timedelta(hours=15))['status']=='current'
+        assert onec_stock.freshness(db,'one',old+timedelta(hours=23))['status']=='warning'
+
+
+def test_freshness_deadlines_cas_validation_and_task_recovery(stock_api):
+    from datetime import timedelta
+    from apps.api.models import Task,now
+    client,engine=stock_api
+    assert client.put('/settings/onec-stock/freshness',json={'version':0,'warning_hours':24,'task_hours':24}).status_code==422
+    response=client.put('/settings/onec-stock/freshness',json={'version':0,'warning_hours':12,'task_hours':36})
+    assert response.status_code==200,response.text
+    assert client.put('/settings/onec-stock/freshness',json={'version':0,'warning_hours':12,'task_hours':36}).status_code==409
+    key=client.post('/settings/onec-stock/key').json()['key'];headers={'X-Integration-Key':key}
+    instant=now();old=instant.date()-timedelta(days=4)
+    assert client.post('/integrations/onec/stock',json={'as_of':old.isoformat(),'rows':[{'code':'1201003133','quantity':3}]},headers=headers).status_code==200
+    onec_stock.freshness_tick(engine,instant);onec_stock.freshness_tick(engine,instant)
+    with Session(engine) as db:
+        tasks=list(db.scalars(select(Task).where(Task.source=='onec_stock_stale')))
+        assert len(tasks)==1 and tasks[0].status!='done' and tasks[0].tenant_id=='one'
+    assert client.post('/integrations/onec/stock',json={'as_of':instant.date().isoformat(),'rows':[{'code':'1201003133','quantity':3}]},headers=headers).status_code==200
+    onec_stock.freshness_tick(engine,instant)
+    with Session(engine) as db:
+        assert db.scalar(select(Task).where(Task.source=='onec_stock_stale')).status=='done'
+
+
+def test_dry_run_alone_cannot_confirm_receipt(stock_api):
+    client,_=stock_api;key=client.post('/settings/onec-stock/key').json()['key']
+    response=client.post('/integrations/onec/stock',json={'as_of':'2026-10-29','dry_run':True,'rows':[{'code':'1201003133','quantity':3}]},headers={'X-Integration-Key':key})
+    assert response.status_code==200
+    state=client.get('/settings/onec-stock').json()['freshness']
+    assert state['last_request_at'] and state['last_received_at'] is None and state['snapshot_as_of'] is None
