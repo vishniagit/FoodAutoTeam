@@ -1,4 +1,5 @@
 // Native browser zoom in a disposable Chromium profile. No user's browser or extension profile is touched.
+// Capture the compositor without a CSS-pixel clip at native zoom. The loopback fixture contains synthetic data only.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),packages=fs.readdirSync(path.join(root,'node_modules/.pnpm'));
 const pkg=name=>path.join(root,'node_modules/.pnpm',packages.find(p=>p.startsWith(name+'@')),'node_modules',name);
@@ -26,7 +27,7 @@ const base='http://127.0.0.1:3131';
     geometry=await page.evaluate(pageOverflow);assert(geometry.S<=geometry.W+1,JSON.stringify(geometry));assert.deepEqual(geometry.out,[]);
     await page.addScriptTag({path:path.join(pkg('axe-core'),'axe.min.js')});violations=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}});return r.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))});assert.deepEqual(violations,[]);
    }catch(error){failure=error.message}
-   const screenshot=theme+'-'+Math.round(zoom*100)+'-'+href.replace(/[^a-z0-9]+/gi,'_')+'.png';await page.screenshot({path:path.join(directory,screenshot),fullPage:false,mask:[page.locator('[data-sensitive]')]});results.push({href,theme,zoom,metrics,editing,geometry,violations,failure,passed:!failure,screenshot});fs.writeFileSync(path.join(directory,'coverage.json'),JSON.stringify(results,null,2));
+   const screenshot=theme+'-'+Math.round(zoom*100)+'-'+href.replace(/[^a-z0-9]+/gi,'_')+'.png';await page.bringToFront();const cdp=await context.newCDPSession(page);const shot=await cdp.send('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false});fs.writeFileSync(path.join(directory,screenshot),Buffer.from(shot.data,'base64'));await cdp.detach();results.push({href,theme,zoom,metrics,editing,geometry,violations,failure,passed:!failure,screenshot});fs.writeFileSync(path.join(directory,'coverage.json'),JSON.stringify(results,null,2));
   }
   const failed=results.filter(r=>!r.passed);console.log(JSON.stringify({states:results.length,passed:results.length-failed.length,failed}));if(failed.length)process.exitCode=1;
  }finally{await context.close()}
