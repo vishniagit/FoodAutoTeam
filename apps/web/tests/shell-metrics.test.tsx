@@ -1,6 +1,6 @@
 import {act,cleanup,render,screen} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-import {useShellMetrics,useViewportPanel} from '../features/workspace/useShellMetrics';
+import {useShellMetrics,useViewportPanel} from '../ui/useShellMetrics';
 
 class Viewport extends EventTarget {height=900;offsetTop=0;scale=1}
 const observers:Observer[]=[];
@@ -29,7 +29,7 @@ afterEach(()=>{
  if(viewportDescriptor)Object.defineProperty(window,'visualViewport',viewportDescriptor);else Reflect.deleteProperty(window,'visualViewport');
  if(heightDescriptor)Object.defineProperty(window,'innerHeight',heightDescriptor);
 });
-function Shell(){const refs=useShellMetrics();return <div ref={refs.shell} data-testid="shell"><header ref={refs.header} data-testid="header" data-height="56"/><nav ref={refs.navigation} data-testid="navigation" data-height="72"/></div>}
+function Shell(){const {shell:shellRef,header:headerRef,navigation:navigationRef}=useShellMetrics();return <div ref={shellRef} data-testid="shell"><header ref={headerRef} data-testid="header" data-height="56"/><nav ref={navigationRef} data-testid="navigation" data-height="72"/></div>}
 function Panel({shown}:{shown:boolean}){const ref=useViewportPanel();return <section>{shown&&<div ref={ref} data-testid="panel" data-top="170"/>}</section>}
 
 it('measures the header and the complete bottom navigation again when they resize',()=>{

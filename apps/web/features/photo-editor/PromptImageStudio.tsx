@@ -8,7 +8,7 @@ import {CatalogChooser} from './CatalogChooser';
 import {BrandCardPrompts} from '../../ui/BrandCardPrompts';
 import {SourcePhotoPicker,type SourcePhotoPickerProps,type PhotoAsset} from './SourcePhotoPicker';
 import styles from './PromptImageStudio.module.css';
-import {CreativeProduct} from '../products/CreativeWorkspace';
+import {CreativeProduct} from '../../ui/CreativeWorkspace';
 import {HelpHeading,HelpField,ContextHelp} from '../../ui/ContextHelp';
 type Project={id:string;title:string;image_url:string;result_asset_id:string};
 type Status={configured:boolean;codex_available?:boolean;codex_autorun?:boolean};

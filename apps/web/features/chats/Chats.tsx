@@ -12,7 +12,7 @@ import {SearchInput} from '../../ui/SearchInput';
 import {GroupForm,MessageAction,TaskFromMessage} from './ChatForms';
 import {ChatThread} from './ChatThread';
 import {draftKey,fullDate,type Chat,type ChatMessage} from './types';
-import {useViewportPanel} from '../workspace/useShellMetrics';
+import {useViewportPanel} from '../../ui/useShellMetrics';
 import styles from './Chats.module.css';
 
 type Identity={available:boolean;employee_id?:string;name?:string;leader?:boolean;can_create:boolean;reason?:string};

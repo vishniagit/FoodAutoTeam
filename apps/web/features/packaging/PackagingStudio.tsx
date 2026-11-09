@@ -13,7 +13,7 @@ import {CatalogProductPicker} from '../../components/CatalogProductPicker';
 import {Button,Dialog,EmptyState,EntityHeader,ErrorState,Skeleton,Select} from '../../ui';
 import {useSession} from '../workspace/AppShell';
 import {ProductScope} from '../products/ProductScope';
-import {CreativeProduct} from '../products/CreativeWorkspace';
+import {CreativeProduct} from '../../ui/CreativeWorkspace';
 import {BrandCardPrompts} from '../../ui/BrandCardPrompts';
 import {cardKinds,comparisonImages,creativeDefaults,packagingPayload,referenceError,referencePNG,type CardKind,type CreativeKind,type PackagingForm,type PackagingProject,type Reference} from './packagingStudio';
 import {generationInProgress,hasPackagingWork,packagingDraftKey,readPackagingDraft,savePackagingDraft,type DraftAttempt,type PackagingDraft} from './packagingDraft';
