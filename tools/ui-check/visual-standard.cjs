@@ -29,7 +29,7 @@ const directory=path.join(root,'artifacts/visual-audit-20261109/implementation',
  let errors=[],http=[],blocked=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.url().startsWith(base)&&r.status()>=400)http.push({url:new URL(r.url()).pathname,status:r.status()})});
  try{
-  const proof=await page.request.get(base+'/login');if(!proof.ok()||!(await proof.text()).includes(manifest.build))throw Error('Preview build does not match the candidate manifest');
+  const proof=await page.request.get(base+'/login');const html=await proof.text();if(!proof.ok()||!(manifest.deployment_id?html.includes('data-dpl-id="'+manifest.deployment_id+'"'):html.includes(manifest.build)))throw Error('Preview build does not match the candidate manifest');
   const login=await page.request.post(base+'/api/auth/local/login',{headers:{Origin:base},data:{login:'visual-admin',password:'Synthetic-visual-standard-2026'}});if(!login.ok())throw Error('Synthetic sign-in failed: '+login.status());
   await page.route('**/api/**',route=>{if(['GET','HEAD','OPTIONS'].includes(route.request().method()))return route.continue();blocked.push({method:route.request().method(),path:new URL(route.request().url()).pathname});return route.abort('blockedbyclient')});
   for(const theme of themes)for(const width of widths)for(const href of routes){
@@ -46,7 +46,7 @@ const directory=path.join(root,'artifacts/visual-audit-20261109/implementation',
    if(!failure){await page.addScriptTag({path:path.join(pkg('axe-core'),'axe.min.js')});violations=await page.evaluate(async()=>{const result=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}});return result.violations.map(v=>({id:v.id,impact:v.impact,targets:v.nodes.map(n=>n.target),checks:v.nodes.map(n=>n.any.map(c=>({id:c.id,data:c.data})))}))})}
    const screenshot=`${theme}-${width}-${href.replace(/[^a-z0-9]+/gi,'_')}.png`;
    await page.screenshot({path:path.join(directory,screenshot),fullPage:false,mask:[page.locator('[data-sensitive]')]});
-   const record={href,width,theme,build:manifest.build,browser:engine,failure,geometry,overlap,violations,errors:[...errors],http:[...http],blocked:[...blocked],screenshot};results.push(record);
+   const record={href,width,theme,build:manifest.build,deployment:manifest.deployment_id,browser:engine,failure,geometry,overlap,violations,errors:[...errors],http:[...http],blocked:[...blocked],screenshot};results.push(record);
    record.passed=!failure&&geometry.S<=width+1&&!geometry.out.length&&!overlap.issues.length&&!violations.length&&!errors.length&&!http.length;
    fs.writeFileSync(path.join(directory,'coverage.json'),JSON.stringify(results,null,2));
    if(!record.passed)process.stdout.write(JSON.stringify({href,width,theme,failure,geometry,overlap,violations,errors,http})+'\n');

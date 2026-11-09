@@ -1,6 +1,23 @@
 import json
+from io import BytesIO
 import pytest
 from scripts import publish_web as publish
+
+
+def test_health_requires_the_deployment_marker_even_when_build_ids_match(tmp_path, monkeypatch):
+    live, _, _ = setup_release(tmp_path, monkeypatch)
+    (live / 'apps/web/.next/required-server-files.json').write_text(json.dumps({'config': {'deploymentId': 'verified-commit'}}))
+    monkeypatch.setattr(publish.time, 'sleep', lambda _: None)
+
+    def response(body):
+        stream = BytesIO(body.encode())
+        stream.status = 200
+        return stream
+
+    monkeypatch.setattr(publish, 'urlopen', lambda *a, **k: response('<html data-dpl-id="previous-commit">new</html>'))
+    assert not publish.healthy('new')
+    monkeypatch.setattr(publish, 'urlopen', lambda *a, **k: response('<html data-dpl-id="verified-commit">page</html>'))
+    assert publish.healthy('new')
 
 
 def setup_release(tmp_path, monkeypatch):

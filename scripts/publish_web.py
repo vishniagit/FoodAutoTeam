@@ -105,9 +105,13 @@ def activated_alias():
 def healthy(build):
     for _ in range(15):
         try:
+            metadata = BASE / 'release/apps/web/.next/required-server-files.json'
+            deployment = json.loads(metadata.read_text())['config'].get('deploymentId') if metadata.is_file() else None
             for address in ['http://10.77.0.11:3001/login', 'https://slimteam.planner-rm.ru/login']:
                 with urlopen(address, timeout=5) as response:
-                    if response.status != 200 or build not in response.read().decode():
+                    body = response.read().decode()
+                    marker = f'data-dpl-id="{deployment}"' if deployment else build
+                    if response.status != 200 or marker not in body:
                         raise RuntimeError('Unexpected web build')
             with urlopen('http://127.0.0.1:8766/health', timeout=5) as response:
                 if response.status != 200:
