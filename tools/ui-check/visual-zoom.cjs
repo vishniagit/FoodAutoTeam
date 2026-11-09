@@ -14,18 +14,19 @@ const base='http://127.0.0.1:3131';
  const results=[];
  try{
   const worker=context.serviceWorkers()[0]??await context.waitForEvent('serviceworker',{timeout:15000});
-  const page=context.pages()[0]??await context.newPage();const login=await context.request.post(base+'/api/auth/local/login',{headers:{Origin:base},data:{login:'visual-admin',password:'Synthetic-visual-standard-2026'}});assert(login.ok());
+  const page=context.pages()[0]??await context.newPage();page.on('dialog',dialog=>dialog.accept());const login=await context.request.post(base+'/api/auth/local/login',{headers:{Origin:base},data:{login:'visual-admin',password:'Synthetic-visual-standard-2026'}});assert(login.ok());
   for(const theme of ['light','dark'])for(const zoom of [2,4])for(const href of ['/','/products','/finance/pnl/manual?month=2026-10','/tasks?create=1']){
-   let failure,metrics,geometry,violations=[];
+   let failure,metrics,geometry,editing,violations=[];
    try{
     await page.goto(base+href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!document.querySelector('main h1')&&!Array.from(document.querySelectorAll('main .fat-skeleton')).some(e=>e.getBoundingClientRect().height),undefined,{timeout:30000});
     const native=await worker.evaluate(async value=>{const tabs=await chrome.tabs.query({url:'http://127.0.0.1/*'}),tab=tabs.find(t=>t.url.startsWith('http://127.0.0.1:3131/'));if(!tab)throw Error('Owned preview tab missing');await chrome.tabs.setZoomSettings(tab.id,{mode:'automatic',scope:'per-tab'});await chrome.tabs.setZoom(tab.id,value);return chrome.tabs.getZoom(tab.id)},zoom);assert(Math.abs(native-zoom)<1e-8);
     await page.emulateMedia({colorScheme:theme});await page.evaluate(value=>{localStorage.setItem('fat-theme',value);document.documentElement.dataset.theme=value;window.dispatchEvent(new Event('fat-theme-change'))},theme);await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(600);
     metrics=await page.evaluate(()=>({width:innerWidth,dpr:devicePixelRatio,visualScale:visualViewport.scale}));assert(Math.abs(metrics.width-1280/zoom)<=1,JSON.stringify(metrics));assert(Math.abs(metrics.visualScale-1)<1e-8);
+    if(href.includes('/pnl/manual')){const input=page.locator('input[id^="pnl-amount-"]:not([disabled])').first();await input.fill('201,01');await page.waitForTimeout(150);editing=await input.evaluate(element=>{const field=element.getBoundingClientRect(),nav=document.querySelector('.fat-mobile').getBoundingClientRect(),header=document.querySelector('.fat-topbar').getBoundingClientRect();return {top:field.top,bottom:field.bottom,navTop:nav.height?nav.top:innerHeight,headerBottom:header.bottom,value:element.value,focused:document.activeElement===element}});assert(editing.top>=editing.headerBottom&&editing.bottom<=editing.navTop,JSON.stringify(editing));assert.equal(editing.value,'201,01');assert(editing.focused)}
     geometry=await page.evaluate(pageOverflow);assert(geometry.S<=geometry.W+1,JSON.stringify(geometry));assert.deepEqual(geometry.out,[]);
     await page.addScriptTag({path:path.join(pkg('axe-core'),'axe.min.js')});violations=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}});return r.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))});assert.deepEqual(violations,[]);
    }catch(error){failure=error.message}
-   const screenshot=theme+'-'+Math.round(zoom*100)+'-'+href.replace(/[^a-z0-9]+/gi,'_')+'.png';await page.screenshot({path:path.join(directory,screenshot),fullPage:false,mask:[page.locator('[data-sensitive]')]});results.push({href,theme,zoom,metrics,geometry,violations,failure,passed:!failure,screenshot});fs.writeFileSync(path.join(directory,'coverage.json'),JSON.stringify(results,null,2));
+   const screenshot=theme+'-'+Math.round(zoom*100)+'-'+href.replace(/[^a-z0-9]+/gi,'_')+'.png';await page.screenshot({path:path.join(directory,screenshot),fullPage:false,mask:[page.locator('[data-sensitive]')]});results.push({href,theme,zoom,metrics,editing,geometry,violations,failure,passed:!failure,screenshot});fs.writeFileSync(path.join(directory,'coverage.json'),JSON.stringify(results,null,2));
   }
   const failed=results.filter(r=>!r.passed);console.log(JSON.stringify({states:results.length,passed:results.length-failed.length,failed}));if(failed.length)process.exitCode=1;
  }finally{await context.close()}

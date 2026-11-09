@@ -97,3 +97,6 @@ label.check{display:flex;flex-direction:row;align-items:center}
  .mobileMoneyTable .manualCell input{width:100%;min-width:0;max-width:none;min-height:44px;margin:0;padding:var(--space-2) var(--space-3);font-size:16px;scroll-margin-block:calc(var(--shell-header-height,56px) + var(--space-4)) calc(var(--shell-bottom-nav-height,84px) + var(--space-4))}
  .mobileMoneyTable .number{white-space:normal;overflow-wrap:anywhere;font-size:var(--font-14)}
 }
+
+/* At high browser zoom the save panel must leave the focused amount unobscured. */
+@media(max-height:500px){.saveBar{position:static}:global(html):has(.saveBar){--fab-lift:0px}}

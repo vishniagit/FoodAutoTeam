@@ -12,14 +12,14 @@ if(!['chromium','firefox','webkit'].includes(engine))throw Error('Unsupported br
 const ts=require(path.join(root,'node_modules/.pnpm/typescript@5.9.3/node_modules/typescript/lib/typescript.js'));
 require.extensions['.ts']=(mod,file)=>mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,file);
 const {pageRegistry}=require(path.join(root,'apps/web/lib/navigation/registry.ts'));
-const {serviceTools}=require(path.join(root,'apps/web/lib/retainedTools.ts'));
+const {serviceTools,retainedTools}=require(path.join(root,'apps/web/lib/retainedTools.ts'));
 const {pageOverflow}=require('./page-overflow.cjs'),{cardOverlap}=require('./card-overlap.cjs');
 const groups={core:['home','tasks','chats','team','settings'],products:['products','new-products','content','supply'],finance:['sales','finance']};
 const scope=process.argv[2]??'core',base=process.env.BASE??'http://127.0.0.1:3131';
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'artifacts/visual-audit-20261109/candidate.json'),'utf8'));
 if(!['127.0.0.1','localhost'].includes(new URL(base).hostname))throw Error('Use the owned loopback preview; this script never signs in to production');
-if(![...Object.keys(groups),'tools','examples'].includes(scope))throw Error('Unknown visual scope');
-const routes=process.env.PATHS?process.env.PATHS.split(','):scope==='tools'?serviceTools.map(t=>t.href):scope==='examples'?['/','/products','/finance/pnl/manual?month=2026-10','/tasks?create=1']:pageRegistry.filter(p=>groups[scope].includes(p.workspace)&&!p.redirectTo).map(p=>p.href);
+if(![...Object.keys(groups),'tools','examples','aliases'].includes(scope))throw Error('Unknown visual scope');
+const routes=process.env.PATHS?process.env.PATHS.split(','):scope==='aliases'?retainedTools.filter(t=>!t.retained).map(t=>'/tools/'+t.id):scope==='tools'?serviceTools.map(t=>t.href):scope==='examples'?['/','/products','/finance/pnl/manual?month=2026-10','/tasks?create=1']:pageRegistry.filter(p=>groups[scope].includes(p.workspace)&&!p.redirectTo).map(p=>p.href);
 const widths=(process.env.WIDTHS??(scope==='examples'?'320,390,768,820,1024,1440,1920':'1440,390')).split(',').map(Number);
 const themes=(process.env.THEMES??(scope==='examples'?'light,dark':'light')).split(',');
 const directory=path.join(root,'artifacts/visual-audit-20261109/implementation',process.env.RUN_LABEL??scope);fs.mkdirSync(directory,{recursive:true});
@@ -37,6 +37,7 @@ const directory=path.join(root,'artifacts/visual-audit-20261109/implementation',
    await page.setViewportSize({width,height:width<500?844:1000});await page.emulateMedia({colorScheme:theme});
    try{
     await page.goto(base+href,{waitUntil:'domcontentloaded',timeout:45000});
+    if(scope==='aliases'){const tool=retainedTools.find(t=>href==='/tools/'+t.id),target=new URL(tool.href,base);await page.waitForURL(url=>url.pathname===target.pathname&&[...target.searchParams].every(([key,value])=>url.searchParams.get(key)===value),{timeout:30000})}
     await page.waitForFunction(()=>!!document.querySelector('main h1')&&!Array.from(document.querySelectorAll('main .fat-skeleton')).some(e=>e.getBoundingClientRect().height&&getComputedStyle(e).visibility!=='hidden'),undefined,{timeout:30000});
     await page.evaluate(theme=>{localStorage.setItem('fat-theme',theme);document.documentElement.dataset.theme=theme;window.dispatchEvent(new Event('fat-theme-change'))},theme);
     await page.waitForTimeout(300);
