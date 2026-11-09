@@ -67,6 +67,10 @@ def automatic(db,user,since,until,settings):
     # Only the combined company amount is exposed without personal payroll access.
     categories=cash_ledger.accrual_by_category(db,user['tenant_id'],since,until,hide_payroll=False)
     all_ledger=cash_ledger.accrual_rows(db,user['tenant_id'],since,until)
+    from .expense_requests import allocated_payment_amounts,recognized_accruals
+    mapped=allocated_payment_amounts(db,user['tenant_id'],ids=[r.id for r in all_ledger])
+    def remaining(row):return row.amount-mapped.get(row.id,ZERO)
+    recognized=recognized_accruals(db,user['tenant_id'],since,until)
     ledger_rows=[r for r in all_ledger if not r.review and r.kind!='unclassified']
     ledger_complete=settings.business_expenses_confirmed and not accrual['unresolved_out']['count']
     rows={}
@@ -87,20 +91,21 @@ def automatic(db,user,since,until,settings):
     put('compensation',-fees['compensation'] if fee_known else None,fee_complete,'Компенсации из отчётов площадок','/finance')
     ads_source=accrual['ads_source']
     if ads_source=='bank':
-        put('advertising',accrual['bank_ads'] if categories or ledger_complete else None,ledger_complete,'Выбранный источник рекламы — журнал расходов','/finance/expenses')
+        bank_ads=sum((remaining(r) for r in ledger_rows if r.category_code=='ads'),ZERO)
+        put('advertising',bank_ads if categories or ledger_complete else None,ledger_complete,'Выбранный источник рекламы — журнал расходов','/finance/expenses')
     else:
         put('advertising',fees['ads'] if fee_known else None,fee_complete and ads_source=='marketplace','Реклама из отчётов площадок'+(' — источник ещё не выбран' if ads_source=='unresolved' else ''),'/finance/expenses')
-    company=sum((r.amount for r in ledger_rows if r.kind in ('opex','salary') and r.category_code not in ('ads','fulfillment','delivery')),ZERO)
+    company=sum((remaining(r) for r in ledger_rows if r.kind in ('opex','salary') and r.category_code not in ('ads','fulfillment','delivery')),ZERO)
     detail=None
     if payroll:
         from .cash_import import CATEGORIES
         parts=defaultdict(Decimal)
         for row in ledger_rows:
-            if row.kind in ('opex','salary') and row.category_code not in ('ads','fulfillment','delivery'):parts[row.category_code]+=row.amount
+            if row.kind in ('opex','salary') and row.category_code not in ('ads','fulfillment','delivery'):parts[row.category_code]+=remaining(row)
         detail=[{'label':CATEGORIES[k][0] if k in CATEGORIES else 'Прочие расходы','amount':money(v)} for k,v in sorted(parts.items())]
     put('company_opex',company if categories or ledger_complete else None,ledger_complete,'Офис, команда и сервисы из журнала по месяцу начисления; ФОТ включён в общий итог','/finance/expenses',detail)
     for code in ('fulfillment','delivery','interest'):
-        value=Decimal(accrual['financial_expense']) if code=='interest' else sum((r.amount for r in ledger_rows if r.kind in ('opex','salary') and r.category_code==code),ZERO)
+        value=sum((remaining(r) for r in ledger_rows if r.kind=='financial_expense'),ZERO) if code=='interest' else sum((remaining(r) for r in ledger_rows if r.kind in ('opex','salary') and r.category_code==code),ZERO)
         put(code,value if categories or ledger_complete else None,ledger_complete,'Журнал расходов по месяцу начисления','/finance/expenses')
         if code in ('fulfillment','delivery'):
             if settings.delivery_treatment=='included_in_cogs':
@@ -109,6 +114,13 @@ def automatic(db,user,since,until,settings):
     for code,label in [('other_income','Прочие доходы по начислению, не банковские поступления'),('writeoffs','Списания по подтверждённым актам и стоимости'),('depreciation','Амортизация за месяц по расчёту бухгалтера'),('taxes','Начисленные налоги месяца, не сумма оплаты ЕНП'),('vat_adjustment','Корректировка НДС по расчёту бухгалтера')]:
         put(code,None,False,label,'/finance/pnl/manual')
     if settings.vat_status=='not_payer':put('vat_adjustment',ZERO,True,'В настройках явно указано: не плательщик НДС','/finance/pnl/manual')
+    for item in recognized:
+        target=rows[item.pnl_code]
+        target['amount']=money(Decimal(target['amount'] or ZERO)+item.amount)
+        target['source']+='; подтверждённые начисления из согласованных заявок'
+        if payroll or not item.snapshot.get('is_payroll'):
+            target.setdefault('details',[]).append({'label':'Начисление по согласованной заявке','amount':money(item.amount),
+                'href':'/finance/requests?request='+item.request_id})
     describe(db,user,since,until,settings,finance,by_account,rows,revenue_parts,accrual,reconciled)
     # Fingerprints use source composition, never the reader's permissions or today's date.
     # Only opaque hashes leave this adapter, including for private payroll rows.
@@ -128,6 +140,16 @@ def automatic(db,user,since,until,settings):
                 if code=='interest':return r.kind=='financial_expense'
                 return r.category_code==('ads' if code=='advertising' else code)
             basis['ledger']=sorted((r.id,r.version,str(r.amount),r.kind,r.category_code,str(r.period),r.review) for r in all_ledger if relevant(r))
+        if code in ('company_opex','advertising','fulfillment','delivery','interest'):
+            basis['expense_requests']=sorted((a.id,a.fingerprint) for a in recognized if a.pnl_code==code)
+            def mapped_code(r):
+                if r.kind=='financial_expense':return 'interest'
+                if r.kind not in ('opex','salary'):return None
+                if r.category_code=='ads':return 'advertising' if ads_source=='bank' else None
+                if r.category_code in ('fulfillment','delivery'):
+                    return r.category_code if settings.delivery_treatment!='included_in_cogs' else None
+                return 'company_opex'
+            basis['payment_allocations']={r.id:str(mapped[r.id]) for r in all_ledger if r.id in mapped and mapped_code(r)==code}
         row['basis_hash']=fingerprint(basis)
     quality=[{'key':'source:'+a.id,'label':p['name'],'complete':p['complete'] and not (a.provider=='wb' and p['estimate']),'description':p['source'],'href':'/tools/marketplace-sources'} for a,p in by_account]
     quality.extend([

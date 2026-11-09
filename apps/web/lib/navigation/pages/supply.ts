@@ -1,6 +1,8 @@
 import type {PageDefinition} from '../model';
 
 export const supplyPages:PageDefinition[]=[
+  {href:'/supply/issues',label:'Отпуск со склада',permission:'procurement.read',order:68,workspace:'supply',group:'stock',menuOrder:5,
+   guide:{purpose:'Фактическая передача товара и журнал отпуска по партиям.',steps:['Выберите товар и количество','Проверьте подбор годных партий по FEFO','Подтвердите передачу и проведите отпуск']},knowledge:{code:'guide-supply',section:'stock'}},
   {href:'/supply/parameters',label:'Параметры закупки',permission:'procurement.read',order:66,workspace:'supply',group:'planning',menuOrder:3,
    guide:{purpose:'Условия закупки SKU и сверка источников.',steps:['Заполните подтверждённые параметры','Проверьте предложения из документов','Сравните остатки на одинаковую дату']},knowledge:{code:'guide-supply',section:'planning'}},
   {

@@ -75,7 +75,8 @@ def main():
         command(initialize, 'initdb.log', timeout=60)
         password_file.unlink()
         # Disable Unix sockets; listen on a random loopback port only.
-        options = f"-h 127.0.0.1 -p {port} -k '' -c jit=off -c max_connections=30 -c statement_timeout=60000"
+        # Full metadata roundtrips lock every table/index in a single transaction.
+        options = f"-h 127.0.0.1 -p {port} -k '' -c jit=off -c max_connections=30 -c max_locks_per_transaction=1024 -c statement_timeout=60000"
         command([str(binary / 'pg_ctl'), '-D', str(data), '-l', str(run / 'server.log'),
                  '-o', options, '-w', 'start'], 'start.log', timeout=60)
         started = True

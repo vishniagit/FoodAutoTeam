@@ -683,7 +683,7 @@ def test_content_audit_checks_ozon_cards(client,monkeypatch):
     assert set(by)=={'101','202','303'} and {k:v for k,v in data['providers']['ozon'].items() if k!='loaded_at'}=={'cards':3,'clean':1,'content_rating':51.0,'low_rating':1}
     assert by['303']['content_rating'] is None and by['202']['content_rating']['rating']==12
     assert by['202']['content_rating']['groups'][0]=={'key':'media','name':'Медиа','rating':10,'weight':45,'improve':['Изображения'],'gain':40.5}
-    assert by['101']['issues']==[] and by['101']['photos']==7 and by['101']['video'] and by['101']['url']=='https://www.ozon.ru/product/101/' and by['101']['ref']=='ozon:101'
+    assert by['101']['issues']==[] and by['101']['photos']==7 and by['101']['video'] and by['101']['url']=='https://www.ozon.ru/product/101/' and by['101']['ref']=='ozon:'+accounts['ozon']['id']+':101'
     codes={x['code']:x for x in by['202']['issues']}
     assert set(codes)=={'no_photos','short_description','missing_fields','moderation','dimensions','no_video'}
     assert codes['moderation']['detail']=='Не прошёл модерацию; Неверная категория' and codes['missing_fields']['detail']=='Срок годности, Вес или объём, Калорийность, Белки, жиры, углеводы'
@@ -712,7 +712,7 @@ def test_product_content_documents_and_content_task(client,monkeypatch):
           'documents':{'overallVerdict':{'status':1,'reason':''}},'sizes':[]}
     finish(capture(client,accounts['wb'],'catalog'),[card])
     item=client.get('/v2/products/content-audit').json()['items'][0]
-    sku=item['sku_id'];assert sku and item['task_ref']==sku+':wb:7'
+    sku=item['sku_id'];assert sku and item['task_ref']==sku+':wb:'+accounts['wb']['id']+':7'
     # WB writes declaration dates as dd.mm.yyyy.
     assert {x['code'] for x in item['issues']}>={'few_photos','missing_fields','declaration_expiring'}
     data=client.get('/v2/products/'+sku+'/content').json()

@@ -28,7 +28,7 @@ const period:PnlPeriod={since:'2026-07',until:'2026-09',months:['2026-07','2026-
  total:{rows:{sales:{amount:'3300.00',draft_amount:'3300.00',complete:true,known_count:3}},totals:{net_revenue:{amount:'3300.00',draft_amount:'3300.00',complete:true,known_count:3}}}};
 function mount(view:'report'|'manual'|'plan'|'period',value=data()){
  path=view==='report'?'/finance/pnl':'/finance/pnl/'+view;
- vi.mocked(api).mockImplementation(async(url,method)=>url.startsWith('/pnl/period')?period:method==='PUT'?{...value,version:value.version+1,budget:{version:3,lines:{sales:'1300.00'}}}:url==='/pnl/2026-08'?{...value,month:'2026-08',totals:value.totals.map(total=>({...total,amount:'800.00'}))}:value);
+ vi.mocked(api).mockImplementation(async(url,method)=>url.startsWith('/v2/finance/economics/scenarios')?{items:[]}:url.startsWith('/pnl/period')?period:method==='PUT'?{...value,version:value.version+1,budget:{version:3,lines:{sales:'1300.00'}}}:url==='/pnl/2026-08'?{...value,month:'2026-08',totals:value.totals.map(total=>({...total,amount:'800.00'}))}:value);
  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})}><Pnl view={view}/></QueryClientProvider>);
 }
 beforeEach(()=>{vi.mocked(api).mockReset()});
@@ -100,7 +100,7 @@ describe('P&L for reports and manual input',()=>{
   mount('period');await screen.findByRole('heading',{name:'Динамика по месяцам'});
   expect(vi.mocked(api).mock.calls.map(call=>call[0])).toEqual(['/pnl/period?since=2026-07&until=2026-09']);
   expect((await screen.findAllByText(/3.*300,00/)).length).toBeGreaterThan(0);
-  expect(screen.getByRole('link',{name:'Скачать Excel'}).getAttribute('href')).toBe('/api/pnl/period/export.xlsx?since=2026-07&until=2026-09');
+  expect(screen.getByRole('link',{name:'Скачать факт Excel'}).getAttribute('href')).toBe('/api/pnl/period/export.xlsx?since=2026-07&until=2026-09');
   fireEvent.click(screen.getByLabelText('Сравнить с прошлым годом'));
   await screen.findByRole('columnheader',{name:'Изменение'});
   expect(vi.mocked(api).mock.calls.map(call=>call[0])).toContain('/pnl/period?since=2025-07&until=2025-09');
@@ -114,12 +114,13 @@ describe('P&L for reports and manual input',()=>{
   fireEvent.change(within(dialog).getByLabelText('Общая сумма за период, ₽'),{target:{value:'100'}});
   fireEvent.change(within(dialog).getByLabelText('Документ или основание'),{target:{value:'Декларация за квартал'}});
   expect(within(dialog).getByText(/33,33.*33,33.*33,34/)).toBeTruthy();
-  fireEvent.click(within(dialog).getByRole('button',{name:'Сохранить в 3 мес.'}));
+  fireEvent.click(within(dialog).getByRole('button',{name:'Проверить месяцы'}));
+  fireEvent.click(await within(dialog).findByRole('button',{name:'Сохранить в 2 мес.'}));
   await within(dialog).findByText(/2026-09/,{selector:'span'});
   await vi.waitFor(()=>expect(vi.mocked(api).mock.calls.filter(call=>call[1]==='PUT')).toHaveLength(2));
   const puts=vi.mocked(api).mock.calls.filter(call=>call[1]==='PUT') as [string,string,{custom_articles:null;lines:{code:string;amount:string|null;mode:string;source_note:string;verified:boolean}[]}][];
   expect(puts.map(call=>call[0])).toEqual(['/pnl/2026-08','/pnl/2026-09']);
-  expect(puts.map(call=>call[2].lines.find(line=>line.code==='taxes'))).toEqual([{code:'taxes',mode:'replace',amount:'33.33',source_note:'Декларация за квартал',verified:false,allocation:null},{code:'taxes',mode:'replace',amount:'33.34',source_note:'Декларация за квартал',verified:false,allocation:null}]);
+  expect(puts.map(call=>call[2].lines.find(line=>line.code==='taxes'))).toEqual([{code:'taxes',mode:'replace',amount:'33.33',source_note:'Декларация за квартал',verified:false,source_proof:null,allocation:null},{code:'taxes',mode:'replace',amount:'33.34',source_note:'Декларация за квартал',verified:false,source_proof:null,allocation:null}]);
   expect(puts.every(call=>call[2].custom_articles===null)).toBe(true);
   expect(await within(dialog).findByText(/Пропущен · месяц закрыт/)).toBeTruthy();
  });
@@ -133,4 +134,13 @@ describe('P&L for reports and manual input',()=>{
   expect(shiftMonth('2026-01',-1)).toBe('2025-12');
   expect(cents('1 234,5')).toBe(123450n);expect(cents('-0,01')).toBe(-1n);expect(cents('1,005')).toBeNull();
  });
+});
+
+it('does not silently skip an unknown first row or confuse a custom article with a base label',()=>{
+ const value=data();
+ expect(parsePnlTable('Неизвестная статья;10,01;Акт',value,[],short)[0].error).toBe('Статья не найдена');
+ const catalog=[{id:'own',name:'Выручка от продаж',parent_code:'sales',active:true,version:1}];
+ expect(parsePnlTable('Выручка от продаж;10,01;Акт',value,catalog,short)[0].error).toMatch(/неоднозначно/);
+ expect(parsePnlTable('custom:own;10,01;Акт',value,catalog,short)[0].target).toMatchObject({article:{id:'own'}});
+ expect(parsePnlTable('sales;"1 234,01";"Акт; за месяц"',value,[],short)[0]).toMatchObject({amount:'1234.01',note:'Акт; за месяц'});
 });

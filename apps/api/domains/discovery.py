@@ -57,7 +57,13 @@ def create(body: SearchInput, user=Depends(require('ideas.write')), db=Depends(d
 
 @router.get('/searches/{identity}')
 def exact(identity: str, user=Depends(require('ideas.read')), db=Depends(db_session)):
-    return service.search_present(db, owned(db, DiscoverySearch, identity, user['tenant_id']))
+    row = owned(db, DiscoverySearch, identity, user['tenant_id'])
+    result = service.search_present(db, row)
+    from ..services import discovery_selection
+    candidates = list(db.scalars(select(DiscoveryCandidate).where(DiscoveryCandidate.tenant_id == user['tenant_id'], DiscoveryCandidate.search_id == identity)))
+    extra = discovery_selection.summaries(db, user, candidates)
+    result['candidates'] = [{**c, **extra.get(c['id'], {})} for c in result['candidates']]
+    return result
 
 
 class Version(Strict):
@@ -87,13 +93,13 @@ class ManualInput(Strict):
 def manual(body: ManualInput, user=Depends(require('ideas.write')), db=Depends(db_session)):
     try: url = public_url(body.url)
     except ValueError as error: raise HTTPException(422, str(error)) from None
-    fingerprint = service.digest(body.model_dump())
+    fingerprint = service.digest(body.model_dump(exclude_none=True))
     previous = db.scalar(select(DiscoverySearch).where(DiscoverySearch.tenant_id == user['tenant_id'], DiscoverySearch.request_key == body.request_key))
     if previous:
         if previous.request_hash != fingerprint: raise HTTPException(409, 'Ключ уже использован для другого источника')
         return service.search_present(db, previous)
     row = DiscoverySearch(tenant_id=user['tenant_id'], creator=user['id'], actor_roles=sorted(user['roles']), request_key=body.request_key, request_hash=fingerprint,
-        brief=body.brief.model_dump(), status='completed', progress='Источник добавлен сотрудником', completed_at=now(),
+        brief=body.brief.model_dump(exclude_none=True), status='completed', progress='Источник добавлен сотрудником', completed_at=now(),
         sources=[{'url': url, 'title': body.name, 'excerpt': body.excerpt, 'kind': 'manual', 'retrieved_at': now().isoformat()}])
     db.add(row); db.flush()
     service.save_candidates(db, row, [{'name': body.name, 'source_url': url, 'summary': body.excerpt, 'facts': [],
@@ -119,6 +125,8 @@ def candidate_update(identity: str, body: CandidateInput, user=Depends(require('
     row = owned(db, DiscoveryCandidate, identity, user['tenant_id'])
     if body.status == 'rejected' and len(body.notes.strip()) < 3: raise HTTPException(422, 'Укажите причину исключения')
     claim(db, row, body.version); row.status = body.status; row.notes = body.notes
+    from ..services.discovery_selection import sync_tasks
+    sync_tasks(db, user, row)
     log(db, user, 'discovery.candidate_decided', {'id': row.id, 'status': row.status}); commit(db)
     return service.candidate_present(row)
 
@@ -137,6 +145,9 @@ class PromoteInput(Version):
 def promote(identity: str, body: PromoteInput, user=Depends(require('suppliers.write')), db=Depends(db_session)):
     if 'ideas.read' not in permissions(user): raise HTTPException(403)
     row = owned(db, DiscoveryCandidate, identity, user['tenant_id'])
+    search = owned(db, DiscoverySearch, row.search_id, user['tenant_id'])
+    if search.brief.get('mode', 'manufacturers') != 'manufacturers':
+        raise HTTPException(422, 'Продуктовую возможность передают в идеи, а не в поставщики')
     if row.supplier_id: return {'supplier_id': row.supplier_id}
     if row.status == 'rejected': raise HTTPException(409, 'Сначала верните кандидата в подборку')
     claim(db, row, body.version)
@@ -179,11 +190,11 @@ def weekly_allowed(db, user, weekly):
 def save_search(body: SavedInput, user=Depends(require('ideas.write')), db=Depends(db_session)):
     previous = db.scalar(select(SavedDiscovery).where(SavedDiscovery.tenant_id == user['tenant_id'], SavedDiscovery.request_key == body.request_key))
     if previous:
-        if previous.brief != body.brief.model_dump() or previous.title != body.title or previous.weekly != body.weekly:
+        if previous.brief != body.brief.model_dump(exclude_none=True) or previous.title != body.title or previous.weekly != body.weekly:
             raise HTTPException(409, 'Ключ уже использован для другой подборки')
         return saved_present(previous)
     weekly_allowed(db, user, body.weekly)
-    row = SavedDiscovery(tenant_id=user['tenant_id'], creator=user['id'], creator_roles=sorted(user['roles']), title=body.title, brief=body.brief.model_dump(), request_key=body.request_key,
+    row = SavedDiscovery(tenant_id=user['tenant_id'], creator=user['id'], creator_roles=sorted(user['roles']), title=body.title, brief=body.brief.model_dump(exclude_none=True), request_key=body.request_key,
                         weekly=body.weekly, next_run_at=now() + timedelta(days=7) if body.weekly else None)
     db.add(row); log(db, user, 'discovery.saved', {'title': row.title}); commit(db)
     return saved_present(row)

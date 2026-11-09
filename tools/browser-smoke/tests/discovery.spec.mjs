@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test';
 test('research candidate → manufacturer → development dossier',async({page},testInfo)=>{
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto('/login');await page.getByRole('button',{name:'Открыть демо',exact:true}).click();
- await expect(page.getByRole('heading',{name:'Мой день',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:/^Сегодня|^Мой день$/,level:1})).toBeVisible();
  await page.goto('/products/discovery');
  await expect(page.getByRole('heading',{name:'Исследования и поиск',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Найти с ИИ',exact:true})).toBeDisabled();
@@ -43,7 +43,7 @@ test('research candidate → manufacturer → development dossier',async({page},
  await advance.getByLabel('Основание решения',{exact:true}).fill('Бриф проверен командой');
  await advance.getByRole('button',{name:'Подтвердить этап',exact:true}).click();
  await expect(advance).toHaveCount(0);
- await expect(page.getByText('Свяжите товар из каталога или создайте его через запуск идеи',{exact:true})).toBeVisible();
+ await expect(page.getByText('Свяжите товар из каталога или создайте его через запуск идеи')).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
  await page.screenshot({path:testInfo.outputPath('development.png'),fullPage:true});
  expect(errors).toEqual([]);
@@ -51,7 +51,7 @@ test('research candidate → manufacturer → development dossier',async({page},
 
 test('AI search starts once on submit and focuses the saved result',async({page})=>{
  await page.goto('/login');await page.getByRole('button',{name:'Открыть демо',exact:true}).click();
- await expect(page.getByRole('heading',{name:'Мой день',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:/^Сегодня|^Мой день$/,level:1})).toBeVisible();
  const brief={mode:'manufacturers',query:'Производители гранолы под СТМ',category:'',geography:'Россия и ЕАЭС',requirements:[]};
  const run={id:'fixture-search',brief,status:'completed',progress:'Поиск завершён',version:2,created_at:new Date().toISOString(),error:null,reserved_cost:'10',estimated_cost:'2',sources:[],candidates:[]};
  let submissions=0;
@@ -74,10 +74,13 @@ test('AI search starts once on submit and focuses the saved result',async({page}
 
 test('task and settings tools remain reachable after navigation simplification',async({page})=>{
  await page.goto('/login');await page.getByRole('button',{name:'Открыть демо',exact:true}).click();
- await expect(page.getByRole('heading',{name:'Мой день',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:/^Сегодня|^Мой день$/,level:1})).toBeVisible();
  await page.goto('/tasks');
- await expect(page.getByRole('link',{name:'Типовые задачи',exact:true})).toBeVisible();
- await page.goto('/settings');
- await page.getByRole('button',{name:'Все подмодули',exact:true}).click();
- await expect(page.getByRole('region',{name:'Все подмодули: Настройки'}).getByRole('link',{name:'Автоматизация',exact:true})).toBeVisible();
+ await page.keyboard.press('Control+k');
+ const search=page.getByRole('dialog',{name:'Поиск по рабочему пространству'});
+ const field=search.getByRole('textbox',{name:'Товар, артикул, штрихкод или задача',exact:true});
+ await field.fill('Шаблоны');
+ await expect(search.getByRole('link',{name:'Шаблоны',exact:true})).toHaveAttribute('href','/tasks/templates');
+ await field.fill('Автоматизация');
+ await expect(search.getByRole('region',{name:'Служебные инструменты'}).getByRole('link',{name:/Автоматизация/})).toHaveAttribute('href','/tools/automation');
 });

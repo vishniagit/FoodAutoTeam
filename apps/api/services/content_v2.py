@@ -6,9 +6,10 @@ the pages of the latest complete catalog load. WB cards carry everything; for
 Ozon the listing rows (photos, moderation) are joined with the attribute rows
 (description, composition, nutrition, video) by product id."""
 import re
+from collections import Counter
 from datetime import date, timedelta
-from sqlalchemy import select
-from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceJob as Job, MarketplacePage as Page, MarketplaceOffer as Offer
+from sqlalchemy import func, select
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceJob as Job, MarketplacePage as Page, MarketplaceOffer as Offer, MarketplaceFact as Fact
 from ..models import SKU
 from ..connectors.marketplace_work import content_row
 from .marketplace_reports import today as moscow_today
@@ -200,12 +201,14 @@ def check_ozon(row, content):
 
 def audit(db, user):
     tenant, today = user['tenant_id'], moscow_today()
+    accounts = dict(db.execute(select(Account.id, Account.label).where(Account.tenant_id == tenant)).all())
     offers = {(o.account_id, o.external_sku): o for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant))}
     ids = {o.sku_id for o in offers.values() if o.sku_id}
     skus = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.id.in_(ids)))} if ids else {}
-    from .prices_v2 import overview
-    try: units = {(p['provider'], p['id']): p['units'] for p in overview(db, user)['items']}
-    except Exception: units = {}
+    units = {(account_id, external): quantity for account_id, external, quantity in db.execute(select(
+        Fact.account_id, Fact.external_sku, func.sum(Fact.quantity)).where(Fact.tenant_id == tenant,
+        Fact.kind == 'sales', Fact.category == 'sale', Fact.day >= today-timedelta(days=7), Fact.day < today)
+        .group_by(Fact.account_id, Fact.external_sku))}
     items, loaded = [], {}
 
     def add(provider, account_id, external, updated, issues, photos, length, **card):
@@ -214,10 +217,13 @@ def audit(db, user):
         offer = offers.get((account_id, external))
         sku = skus.get(offer.sku_id) if offer and offer.sku_id else None
         problems = [{'code': c, 'level': ISSUES[c][0], 'title': ISSUES[c][1], 'detail': d} for c, d in issues]
-        items.append({'provider': provider, 'external_id': external, 'ref': external if provider == 'wb' else provider+':'+external,
-                      'task_ref': (sku.id+':' if sku else '')+provider+':'+external,
+        items.append({'provider': provider, 'account_id': account_id, 'account': accounts.get(account_id, account_id),
+                      'external_id': external, 'ref': provider+':'+account_id+':'+external,
+                      'legacy_ref': external if provider == 'wb' else provider+':'+external,
+                      'task_ref': (sku.id+':' if sku else '')+provider+':'+account_id+':'+external,
+                      'legacy_task_ref': (sku.id+':' if sku else '')+provider+':'+external,
                       'sku_id': sku.id if sku else None, 'name': name or (sku.name if sku else external), 'photos': photos, 'description': length,
-                      'units_week': units.get((provider, sku.id), 0) if sku else 0, 'issues': problems,
+                      'units_week': units.get((account_id, external), 0) or 0, 'issues': problems,
                       'errors': sum(1 for p in problems if p['level'] == 'error'), 'warnings': sum(1 for p in problems if p['level'] == 'warning'), **card})
     for (account_id, nm), (card, updated) in latest_cards(db, tenant).items():
         issues, photos, length = check(card, today)
@@ -251,9 +257,11 @@ def product(db, user, sku_id):
     from ..models import Task
     data = audit(db, user)
     cards = [i for i in data['items'] if i['sku_id'] == sku_id]
+    legacy_counts = Counter(c['legacy_task_ref'] for c in data['items'])
+    aliases = {c['task_ref']: [c['task_ref'], *([c['legacy_task_ref']] if legacy_counts[c['legacy_task_ref']] == 1 else [])] for c in cards}
     tasks = {t.object_ref: {'id': t.id, 'title': t.title, 'role': t.role, 'status': t.status} for t in db.scalars(select(Task).where(
-        Task.tenant_id == user['tenant_id'], Task.source == TASK_SOURCE, Task.object_ref.in_([c['task_ref'] for c in cards] or ['']), Task.status.not_in(('done', 'cancelled'))))}
-    for c in cards: c['task'] = tasks.get(c['task_ref'])
+        Task.tenant_id == user['tenant_id'], Task.source == TASK_SOURCE, Task.object_ref.in_([ref for refs in aliases.values() for ref in refs] or ['']), Task.status.not_in(('done', 'cancelled'))))}
+    for c in cards: c['task'] = next((tasks[ref] for ref in aliases[c['task_ref']] if ref in tasks), None)
     return {'cards': cards, 'limitation': data['limitation'], 'low_rating': LOW_RATING}
 
 
@@ -263,19 +271,42 @@ TASK_SOURCE = 'v2.content'
 def content_task(db, user, ref, role, note):
     """A task to fix one card: what the audit found, Ozon's hints and the note."""
     from fastapi import HTTPException
+    from ..models import Task
     from .operations import exception_task
     from .audit import log
-    card = next((i for i in audit(db, user)['items'] if i['task_ref'] == ref), None)
-    if not card: raise HTTPException(404, 'Карточка не найдена в последней загрузке каталога')
+    from .catalog_code_reservation import writer_lease
+    writer_lease(db)
+    cards = audit(db, user)['items']
+    matches = [card for card in cards if card['task_ref'] == ref]
+    if not matches:
+        matches = [card for card in cards if card['legacy_task_ref'] == ref]
+    if len(matches) > 1: raise HTTPException(409, 'Карточка есть в нескольких кабинетах; выберите точный кабинет')
+    if not matches: raise HTTPException(404, 'Карточка не найдена в последней загрузке каталога')
+    card = matches[0]
+    # Raw catalog cards can exist before an offer is mapped. Lock their seller
+    # account so repeated clicks and legacy upgrades serialize in that case too.
+    db.scalar(select(Account).where(Account.tenant_id == user['tenant_id'],
+        Account.id == card['account_id']).with_for_update())
+    canonical = card['task_ref']
+    same_legacy = sum(c['legacy_task_ref'] == card['legacy_task_ref'] for c in cards)
+    existing = db.scalar(select(Task).where(Task.tenant_id == user['tenant_id'], Task.source == TASK_SOURCE,
+        Task.object_ref == canonical, Task.status.not_in(('done', 'cancelled'))).with_for_update())
+    if existing is None and same_legacy == 1:
+        legacy = db.scalar(select(Task).where(Task.tenant_id == user['tenant_id'], Task.source == TASK_SOURCE,
+            Task.object_ref == card['legacy_task_ref'], Task.status.not_in(('done', 'cancelled'))).with_for_update())
+        if legacy:
+            legacy.object_ref = canonical; legacy.version += 1
+            db.flush()
     found = [i['title']+(f' ({i["detail"]})' if i['detail'] else '') for i in card['issues'] if i['level'] != 'info']
     hint = next((g for g in (card.get('content_rating') or {}).get('groups', []) if g['gain'] > 0 and g['improve']), None)
     if hint: found.append(f'рейтинг Ozon {card["content_rating"]["rating"]}: добавить {", ".join(hint["improve"]).lower()}')
     what = '; '.join(found) or 'проверить карточку'
-    title = f'Контент {"WB" if card["provider"] == "wb" else "Ozon"} {card["external_id"]} · {card["name"]}: {note or what}'
-    task = exception_task(db, user['tenant_id'], TASK_SOURCE, ref, title, role)
+    name = card['name']+(f' [{card["account"]}]' if same_legacy > 1 else '')
+    title = f'Контент {"WB" if card["provider"] == "wb" else "Ozon"} {card["external_id"]} · {name}: {note or what}'
+    task = exception_task(db, user['tenant_id'], TASK_SOURCE, canonical, title, role)
     if task.title != title[:200] or task.role != role: task.title, task.role = title[:200], role; task.version += 1
     db.flush()
-    log(db, user, 'content.task', {'ref': ref, 'role': role, 'task_id': task.id})
+    log(db, user, 'content.task', {'ref': canonical, 'account_id': card['account_id'], 'role': role, 'task_id': task.id})
     return task
 
 

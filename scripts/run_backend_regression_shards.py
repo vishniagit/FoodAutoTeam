@@ -13,7 +13,7 @@ run.mkdir(parents=True)
 collection = subprocess.run([sys.executable, '-m', 'pytest', '--collect-only', '-q', '-p', 'no:cacheprovider'], cwd=ROOT, capture_output=True, text=True, encoding='utf-8')
 if collection.returncode:
     raise SystemExit(collection.stdout + collection.stderr)
-nodes = [line.strip() for line in collection.stdout.splitlines() if line.startswith('tests/') and '::' in line]
+nodes = [line.strip() for line in collection.stdout.splitlines() if '::' in line and line.split('::', 1)[0].endswith('.py')]
 if not nodes or len(set(nodes)) != len(nodes):
     raise SystemExit('Invalid collection: empty or duplicate node IDs')
 counts = {}

@@ -152,7 +152,7 @@ button,a,input,select,textarea,summary{outline-offset:3px}:where(button,a,input,
 .shell .content:is(.table-wrap,.table-scroll){max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
 .adaptive-records{min-width:0;width:100%}
 .adaptive-records-switch{display:none}
-.adaptive-records-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.adaptive-records-scroll{position:relative;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
 .adaptive-records-scroll:focus-visible{outline:3px solid var(--md-primary);outline-offset:-3px}
 .adaptive-record-table{width:100%}
 /* Portalled dialogs need the same Material tokens as the workspace. */

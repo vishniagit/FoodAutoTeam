@@ -1,6 +1,9 @@
 import type {PageDefinition} from '../model';
 
 export const settingsPages:PageDefinition[]=[
+  {href:'/settings/notifications/telegram',label:'Отчёт Telegram',permission:'team.write',order:85.1,workspace:'settings',group:'rules',
+   objectHref:'/settings/notifications',tabOrder:1,
+   guide:{purpose:'Состав, адресаты и расписание отчёта Telegram с предпросмотром.',steps:['Проверьте подключение и владельца рассылки','Выберите состав, период, получателей и время','Проверьте предпросмотр и сохраните настройки']},knowledge:{code:'guide-settings',section:'rules'}},
   {href:'/settings/modules',label:'Модули',permission:'team.write',order:84.1,workspace:'settings',group:'rules',menuOrder:0.5,
    guide:{purpose:'Видимость разделов и инструментов для всей команды.',steps:['Найдите раздел или инструмент','Выберите, что показывать команде','Сохраните изменения; права пользователей продолжают действовать'],root:'/settings'},knowledge:{code:'guide-settings',section:'modules'}},
   {
@@ -131,6 +134,10 @@ export const settingsPages:PageDefinition[]=[
   },
   {
     "href": "/settings/notifications",
+    "objectHref": "/settings/notifications",
+    "tabOrder": 0,
+    "objectLabel": "Уведомления",
+    "objectOrder": 1,
     "label": "Уведомления",
     "permission": "notifications.read",
     "order": 85,

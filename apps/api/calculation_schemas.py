@@ -55,6 +55,7 @@ class CalculationCostInput(ExactInput):
     source_row_id: str | None = Field(default=None, max_length=64)
     lines: list[CalculationCostLine] = Field(min_length=1, max_length=100)
     request_key: UUID
+    impact_hash: str | None = Field(default=None, pattern=r'^[a-f0-9]{64}$')
 
     @model_validator(mode='after')
     def duplicate_lines(self):

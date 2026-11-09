@@ -43,7 +43,7 @@ export function Pipeline(){const user=useSession();const client=useQueryClient()
  const ideaAction=(i:Item,action:string,reason='')=>api('/ideas/'+i.id,'PATCH',{version:i.version,action,reason});
  const requestAction=(i:Item,action:string,reason:string)=>{const {request_id:requestId,...payload}=actionIdentity({request_id:i.id,version:i.version,action,reason});return api('/sku-launch/requests/'+requestId+'/actions','POST',payload)};
  const buttons=(i:Item)=>{
-  if(i.kind==='idea'&&i.stage==='idea'&&can.ideas)return <Button variant="secondary" disabled={act.isPending||!i.margin_ok} onClick={()=>act.mutate(()=>ideaAction(i,'submit'))}>На комитет</Button>;
+  if(i.kind==='idea'&&i.stage==='idea'&&can.ideas)return <Button variant="secondary" disabled={act.isPending} onClick={()=>act.mutate(()=>ideaAction(i,'submit'))}>На комитет</Button>;
   if(i.kind==='idea'&&i.stage==='committee'&&can.decide)return <><Button variant="secondary" onClick={()=>setAsk({title:'Утвердить идею',label:'Комментарий',submit:'Утвердить',value:'Берём в работу',run:r=>ideaAction(i,'approve',r)})}>Утвердить</Button>
    <Button variant="secondary" onClick={()=>setAsk({title:'Отклонить идею',label:'Почему отклоняем',submit:'Отклонить',run:r=>ideaAction(i,'reject',r)})}>Отклонить</Button></>;
   if(i.kind==='idea'&&i.stage==='approved'&&can.launch)return <Button variant="secondary" onClick={()=>setLaunch(i)}>Заявка на запуск</Button>;
@@ -84,7 +84,7 @@ export function IdeaForm({done}:{done:()=>void}){const identity=useRequestIdenti
   <label>Концепция<textarea rows={3} value={v.concept} onChange={set('concept')} required minLength={3} maxLength={4000} placeholder="Для кого, чем отличается, формат и упаковка"/></label>
   <HelpField help={{id:'pipeline.idea-margin'}}>Ожидаемая цена продажи, ₽<input inputMode="decimal" value={v.price} onChange={set('price')} required/></HelpField>
   <HelpField help={{id:'pipeline.idea-margin'}}>Ожидаемая себестоимость, ₽<input inputMode="decimal" value={v.cost} onChange={set('cost')} required/></HelpField>
-  <p className="fat-muted">Маржа считается с комиссией площадки 30 %; на комитет идея уходит при марже от 20 %. Подробная оценка — в реестре идей.</p>
+  <p className="fat-muted">Предварительная маржа считается с комиссией 30 %. Ориентир 20 % служит предупреждением; решение принимает комитет. Остальные расходы проверяйте в экономике исследования.</p>
   {save.error&&<ErrorState error={save.error}/>}<Button type="submit" disabled={save.isPending}>Создать идею</Button></GuardedForm>;}
 const CHANNELS=['WB','Ozon','Яндекс Маркет'];
 export function LaunchForm({idea,done}:{idea:Pick<Item,'id'|'title'|'version'|'price'|'cost'>;done:()=>void}){

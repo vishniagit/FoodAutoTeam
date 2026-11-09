@@ -16,6 +16,7 @@ export function pnlHref(href:string,data:PnlReport,code?:string){
 }
 export function pnlState(row:PnlRow){return row.status??(row.complete?/^-?0(?:\.0+)?$/.test(row.amount??'')?'confirmed_zero':'complete':row.amount===null?'missing':'partial')}
 export function PnlState({row}:{row:PnlRow}){
+ if(row.manual_stale)return <span className={styles.state} data-tone="warning">Нужна сверка источника</span>;
  const state=pnlState(row),label=row.manual.mode!=='auto'&&!row.manual.verified?'Не проверено':{missing:'Нет данных',partial:'Частичные данные',complete:'Подтверждено',confirmed_zero:'Ноль подтверждён'}[state];
  // A quiet dot and label: status supports the figures instead of competing with them.
  return <span className={styles.state} data-tone={row.manual.mode!=='auto'&&!row.manual.verified?'info':state==='missing'?'danger':state==='partial'?'warning':'success'}>{label}</span>;
@@ -25,7 +26,7 @@ export function PnlIssues({issues,data,code}:{issues?:PnlIssue[];data:PnlReport;
 }
 export function PnlExplain({data,row,total,children,stale=false}:{data:PnlReport;row?:PnlRow;total?:PnlTotal;children?:ReactNode;stale?:boolean}){
  const [open,setOpen]=useState(false),label=row?.label??total!.label;
- return <><button type="button" className={styles.valueButton} aria-label={'Выкладка: '+label} onClick={()=>setOpen(true)}>{children??'Выкладка'}</button><Dialog open={open} onOpenChange={setOpen} title={'Выкладка: '+label} side><div className={styles.evidence}>{stale&&<p className={styles.notice}>В строке есть несохранённые правки. Здесь показан последний сохранённый результат.</p>}<p>{data.since} — {data.until} · данные на {data.as_of}{data.status==='closed'?' · зафиксированный срез':''}</p>{row?<RowEvidence data={data} row={row}/>:<TotalEvidence data={data} total={total!}/>}</div></Dialog></>;
+ return <><button type="button" className={styles.valueButton} aria-label={'Выкладка: '+label} onClick={()=>setOpen(true)}>{children??'Выкладка'}</button><Dialog open={open} onOpenChange={setOpen} title={'Выкладка: '+label} side><div className={styles.evidence}>{stale&&<p className={styles.notice}>Здесь показан черновой расчёт с несохранёнными правками. Зафиксируйте изменения явным сохранением.</p>}<p>{data.since} — {data.until} · данные на {data.as_of}{data.status==='closed'?' · зафиксированный срез':''}</p>{row?<RowEvidence data={data} row={row}/>:<TotalEvidence data={data} total={total!}/>}</div></Dialog></>;
 }
 function RowEvidence({data,row}:{data:PnlReport;row:PnlRow}){
  const mode=row.manual.mode;

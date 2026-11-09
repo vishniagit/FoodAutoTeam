@@ -1,0 +1,9 @@
+import type {PnlReport,PnlRow} from '../features/finance/pnl';
+export function pnlFixture():PnlReport{
+ const row=(code:string,label:string,sign:number,amount:string|null,group:string):PnlRow=>({code,label,sign,group,auto:{amount,complete:amount!==null,source:'Отчёт площадки',href:'/finance',basis_hash:'current-'+code},manual:{mode:'auto',amount:null,source_note:'',verified:false,source_proof:null},amount,complete:amount!==null,source_proof:'custom-'+code,manual_stale:false});
+ return {id:'october',month:'2026-10',since:'2026-10-01',until:'2026-10-31',as_of:'2026-11-05',version:2,status:'draft',source_hash:'hash-2',can_write:true,can_transition:true,can_close:false,history_count:0,cost_method:'Версии на дату',payroll_access:false,bank_tax_payments:null,quality:[],blockers:[],
+ settings:{recognition_basis:'accrual',tax_regime:'',vat_status:'unknown',tax_rate:null,vat_rate:null,tax_effective_from:null,business_expenses_confirmed:false,delivery_treatment:'unconfirmed',self_buyouts:'unconfirmed',accounting_note:''},
+ rows:[row('sales','Продажи',1,'1000.12','revenue'),row('cogs','Себестоимость',-1,'200.01','goods'),row('taxes','Налоги',-1,null,'tax')],
+ totals:[{key:'gross_profit',label:'Валовая прибыль',amount:'800.11',draft_amount:'800.11',complete:true,formula:'Продажи − себестоимость',row_codes:['sales','cogs'],known_count:2},{key:'net_profit',label:'Чистая прибыль',amount:null,draft_amount:'800.11',complete:false,formula:'Продажи − себестоимость − налоги',row_codes:['sales','cogs','taxes'],known_count:2}],
+ budget:{version:3,lines:{sales:'1200.00',cogs:'250.00'},approved:{version:1,lines:{sales:'1100.00'},approved_at:'2026-10-01T10:00:00Z',reason:'Утверждено руководителем'}},forecast:{version:4,lines:{sales:'1300.00'},history_count:2,current_source_proof:'forecast-proof',stale:false}};
+}

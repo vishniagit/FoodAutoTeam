@@ -18,7 +18,7 @@ type Issue={code:string;level:'error'|'warning'|'info';title:string;detail:strin
 type Group={key:string;name:string;rating:number;weight:number;improve:string[];gain:number};
 type Declaration={number:string|null;registered:string|null;until:string|null;expired:boolean;expiring:boolean;verdict:string|null};
 type OpenTask={id:string;title:string;role:string;status:string};
-export type ContentCard={provider:'wb'|'ozon';external_id:string;task_ref:string;name:string;code:string;subject:string;photo_url:string|null;photos:number;description:number;video:boolean;units_week:number;issues:Issue[];errors:number;warnings:number;url:string;
+export type ContentCard={provider:'wb'|'ozon';account_id?:string;account?:string;external_id:string;task_ref:string;name:string;code:string;subject:string;photo_url:string|null;photos:number;description:number;video:boolean;units_week:number;issues:Issue[];errors:number;warnings:number;url:string;
  facts:{label:string;value:string|null}[];declaration:Declaration|null;content_rating?:{rating:number|null;groups:Group[]}|null;task?:OpenTask|null};
 const NAME={wb:'WB',ozon:'Ozon'} as const;
 const ROLES={designer:'Дизайнеру',product_manager:'Продакт-менеджеру'} as const;
@@ -36,10 +36,11 @@ export function ContentTaskForm({card,done}:{card:ContentCard;done?:()=>void}){c
   <label>Комментарий<input value={note} maxLength={300} onChange={e=>setNote(e.target.value)} placeholder="Например: снять 3 фото состава и упаковки"/></label>
   <div className="fat-row"><Button type="submit" disabled={task.isPending}>Поставить задачу</Button></div>{task.error&&<ErrorState error={task.error}/>}</GuardedForm>;}
 export function ContentTaskButton({card}:{card:ContentCard}){const [open,setOpen]=useState(false);
- return <><Button variant="secondary" onClick={()=>setOpen(true)}>Задача</Button><Dialog open={open} onOpenChange={setOpen} title={'Задача по карточке '+NAME[card.provider]+' '+card.external_id}><ContentTaskForm card={card}/></Dialog></>;}
+ return <><Button variant="secondary" onClick={()=>setOpen(true)}>Задача</Button><Dialog open={open} onOpenChange={setOpen} title={'Задача по карточке '+NAME[card.provider]+' '+card.external_id+(card.account?' · '+card.account:'')}><ContentTaskForm card={card}/></Dialog></>;}
 function Card({c}:{c:ContentCard}){const user=useSession();const canWrite=user.permissions.includes('content.write');const real=c.issues.filter(i=>i.level!=='info');const r=c.content_rating;
  return <section className="fat-panel fat-content-card">
   <div className="fat-panel-head"><h2><Badge tone={c.provider}>{NAME[c.provider]}</Badge> {c.external_id}</h2><a className="fat-button fat-button-secondary" href={c.url} target="_blank" rel="noreferrer">открыть на {NAME[c.provider]} ↗</a></div>
+  {c.account&&<p className="fat-muted">Кабинет: {c.account}</p>}
   <div className="fat-product-cell">{c.photo_url?<Image src={c.photo_url} alt="" width={48} height={64} unoptimized/>:<span className="fat-photo-empty"/>}<div><span>{c.name}</span><small>{[c.subject,c.code].filter(Boolean).join(' · ')} · фото: {c.photos}{c.video?' · есть видео':''} · описание: {number(c.description)} знаков</small></div></div>
   <HelpHeading as="h3" help={{id:'products-product-content.34715540'}}>Что поправить</HelpHeading>
   {real.length?<ul className="fat-issues">{real.map(x=><li key={x.code}><Badge tone={TONE[x.level]}>{x.title}</Badge>{x.detail&&<small>{x.detail}</small>}</li>)}</ul>:<p className="fat-muted">Проверка замечаний не нашла.</p>}

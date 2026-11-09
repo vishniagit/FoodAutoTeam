@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, func, or_
 from sqlalchemy.exc import IntegrityError
 from ..discussion_models import DiscussionMessage as Message, DiscussionRead as ReadState
-from ..models import Approval, Task, Notification, SKU
+from ..models import Approval, Task, Notification, SKU, now
 from ..security import ROLES, actor, db_session, permissions
 from ..services.audit import log
 from ..services.task_visibility import query_visible_tasks
@@ -28,7 +28,7 @@ def visible_object(db, user, kind, identity):
         row = db.scalar(query_visible_tasks(user).where(Task.id == identity))
     else:
         row = db.scalar(select(Approval).where(Approval.id == identity, Approval.tenant_id == user['tenant_id']))
-        if row and not is_visible(row, user):
+        if row and not is_visible(row, user, db):
             row = None
     if row is None:
         raise HTTPException(404, 'Объект обсуждения не найден')
@@ -98,6 +98,7 @@ def send(kind: Kind, identity: str, body: NewMessage,
             notification = db.scalar(select(Notification).where(Notification.tenant_id == user['tenant_id'], Notification.kind == kind_code, Notification.object_ref == identity, Notification.role == role).with_for_update())
             if notification:
                 notification.event_count += 1
+                notification.last_event_at = now()
                 notification.read_at = None
                 notification.read_by = None
                 notification.resolved_at = None

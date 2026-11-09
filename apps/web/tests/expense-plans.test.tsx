@@ -18,14 +18,14 @@ function report(mode:'fact'|'plan'='fact',stored=false):UnitExpenseReport{
 }
 function wrapper(client:QueryClient){return <QueryClientProvider client={client}><UnitEconomics/></QueryClientProvider>}
 function show(){const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});return {client,...render(wrapper(client))}}
-beforeEach(()=>{state.query='';state.permissions=['finance.read','finance.write'];state.push.mockReset();vi.mocked(api).mockReset().mockImplementation(async()=>report())});
+beforeEach(()=>{state.query='view=report';state.permissions=['finance.read','finance.write'];state.push.mockReset();vi.mocked(api).mockReset().mockImplementation(async()=>report())});
 
 it('uses the complete-finance unit endpoint and links matching expenses with the same period',async()=>{
  show();await screen.findByRole('button',{name:'Расходы и план'});
  expect(vi.mocked(api)).toHaveBeenCalledWith('/v2/finance/unit-economics?provider=all&mode=fact');
  expect(screen.getByRole('link',{name:'Структура расходов'}).getAttribute('href')).toBe('/finance/structure?from=2026-01-01&to=2026-01-31');
  expect(screen.getByText('Нераспределённые расходы площадок')).toBeTruthy();
- fireEvent.click(screen.getByRole('button',{name:'Плановые расходы'}));expect(state.push).toHaveBeenCalledWith('/finance/unit?expenses=plan',{scroll:false});
+ fireEvent.click(screen.getByRole('button',{name:'Плановые расходы'}));expect(state.push).toHaveBeenCalledWith('/finance/unit?view=report&expenses=plan',{scroll:false});
  expect(vi.mocked(api).mock.calls.every(c=>!c[1])).toBe(true);
 });
 
@@ -36,7 +36,7 @@ it('keeps saved future rates separate from current values across mode changes',a
  const dialog=within(screen.getByRole('dialog'));expect((dialog.getByLabelText('Комиссия, %') as HTMLInputElement).value).toBe('35');
  expect(dialog.getAllByText(/280/).length).toBeGreaterThan(0);
  fireEvent.click(dialog.getByRole('button',{name:'Закрыть'}));
- state.query='expenses=plan';view.rerender(wrapper(view.client));
+ state.query='view=report&expenses=plan';view.rerender(wrapper(view.client));
  await waitFor(()=>expect(vi.mocked(api).mock.calls.some(c=>String(c[0]).includes('mode=plan'))).toBe(true));
  expect((await screen.findByRole('link',{name:'Структура расходов'})).getAttribute('href')).toContain('expenses=plan');
  expect(vi.mocked(api).mock.calls.every(c=>!c[1])).toBe(true);

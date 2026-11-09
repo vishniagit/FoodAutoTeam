@@ -712,7 +712,8 @@ def supply_basis(db,user):
     # The same cover target as automation rule S1, so the task and this list agree.
     rule=db.scalar(select(WorkspaceSignalRule).where(WorkspaceSignalRule.tenant_id==user['tenant_id'],WorkspaceSignalRule.code=='S1'))
     parameters={c.sku_id:c for c in db.scalars(select(SKUProcurementParameter).where(SKUProcurementParameter.tenant_id==user['tenant_id'],SKUProcurementParameter.effective_on<=read.period()[1]))}
-    return conditions,suppliers,(rule.config if rule else {}).get('days',21),(rule.config if rule else {}).get('lead_days',0),parameters
+    from ..services.replenishment import context
+    return conditions,suppliers,(rule.config if rule else {}).get('days',21),(rule.config if rule else {}).get('lead_days',0),parameters,context(db,user)
 
 def supply_line(p,basis):
     """How much of one product to order now; 'enough' when stock covers the target on every channel."""
@@ -739,15 +740,21 @@ def supply_line(p,basis):
     threshold=target+lead
     # Stock cannot move between marketplaces: each channel with complete
     # sales and a known stock is calculated on its own; others are named.
-    usable={k:c for k,c in p['channels'].items() if c['sales_complete'] and c['stock'] is not None}
-    missing=sorted(k.upper() for k in p['channels'] if k not in usable)
+    planning_channels=p.get('account_channels') or p['channels']
+    usable={k:c for k,c in planning_channels.items() if c['sales_complete'] and c['stock'] is not None and c.get('stock_fresh',True)}
+    def source_label(key):
+        channel=planning_channels[key];provider=channel.get('provider',key)
+        multiple=sum(c.get('provider',k)==provider for k,c in planning_channels.items())>1
+        return provider.upper()+(' / '+channel.get('account',key[:8]) if multiple else '')
+    missing=sorted(source_label(k) for k in planning_channels if k not in usable)
     units=sum(c['units'] for c in usable.values());stock=sum(c['stock'] for c in usable.values()) if usable else None
-    days=(Decimal(stock)*30/Decimal(units)).quantize(Decimal('.1')) if usable and units else None
+    covers=[Decimal(c['stock'])*30/Decimal(c['units']) for c in usable.values() if c['units']>0]
+    days=min(covers).quantize(Decimal('.1')) if covers else None
     enough=bool(usable) and bool(units) and not missing and all(Decimal(c['stock'])*30>=Decimal(c['units'])*threshold for c in usable.values())
     reason=None
     # Loaded sales show none and the stock reports list no rows: the marketplaces
     # list only products with stock, so this is a product that stopped, not a gap.
-    idle=bool(p['channels']) and all(c['sales_complete'] and not c['units'] and not c['stock'] for c in p['channels'].values())
+    idle=bool(planning_channels) and all(c['sales_complete'] and not c['units'] and not c['stock'] for c in planning_channels.values())
     if idle:reason='Не продавался 30 дней, на складах площадок нет — закажите, если товар ещё нужен, или уберите в архив'
     elif not usable:reason='Нет продаж за 30 дней или остатков ни по одной площадке'
     elif not p['unit_factor_confirmed']:reason='Подтвердите единицы продажи и упаковки'
@@ -756,23 +763,29 @@ def supply_line(p,basis):
     if not reason and not enough:
         raw=sum((max(Decimal(0),Decimal(c['units'])*threshold/30-Decimal(c['stock'])) for c in usable.values()),Decimal(0))
         needed=int((max(raw,Decimal(moq))/pack).to_integral_value(rounding=ROUND_CEILING))*pack if raw>0 else 0
-    if parameters and needed and parameters.shelf_life_days is not None and units and Decimal(stock or 0)+needed>Decimal(units)*parameters.shelf_life_days/30:
+    if len(basis)<6 and parameters and needed and parameters.shelf_life_days is not None and units and Decimal(stock or 0)+needed>Decimal(units)*parameters.shelf_life_days/30:
         reason='MOQ и запас превышают прогноз продаж до окончания срока годности';needed=None
     estimate=0 if enough else needed
-    return {**{k:p[k] for k in ('id','code','name','version')},'stock':stock,'days_stock':str(days) if days is not None else None,
+    line={**{k:p[k] for k in ('id','code','name','version')},'stock':stock,'days_stock':str(days) if days is not None else None,
         'quantity':estimate if not missing_parameters else None,'estimate_quantity':estimate,
         'parameter_version':parameters.version if parameters else None,
         'parameters_complete':not missing_parameters,'missing_parameters':missing_parameters,
         'reason':reason or ('Заполните параметры закупки' if missing_parameters else None),
         'note':'Без учёта '+', '.join(missing)+': нет данных' if missing and usable else None,'supplier_id':supplier.id if current else None,'supplier_name':supplier.name if current else None,'supplier_version':supplier.version if current else None,'lead_days':actual_lead,'moq':actual_moq,'pack_size':pack if current else None,
         'enough':enough and not missing_parameters,'idle':idle,'units_30':units if usable else None,'target_days':target,'primary_outdated':bool(condition and supplier and not current)}
+    if len(basis)>5 and p['id'] in basis[5]:
+        from ..services.replenishment import project
+        evidence=basis[5][p['id']]
+        return project(line,p,evidence,parameters,money_visible='quotes' in evidence and evidence.get('money_visible',False))
+    return line
 
 @router.get('/supply/recommendations')
 def recommendations(user=Depends(require('procurement.read')),db=Depends(db_session)):
     start,end=read.period();catalog=read.products(db,user,start,end,limit=1000)
     basis=supply_basis(db,user)
     items=[supply_line(p,basis) for p in catalog['items']]
-    return {'items':items,'suppliers':[{'id':s.id,'name':s.name,'version':s.version,'moq':s.moq,'pack_size':s.pack_size,'lead_days':s.lead_days} for s in basis[1].values()]}
+    return {'items':items,'total':catalog['total'],'has_more':catalog['total']>len(items),'as_of':str(end),
+        'suppliers':[{'id':s.id,'name':s.name,'version':s.version,'moq':s.moq,'pack_size':s.pack_size,'lead_days':s.lead_days} for s in basis[1].values()]}
 
 class OrderLine(BaseModel):
     sku_id:str
@@ -783,6 +796,7 @@ class OrderLine(BaseModel):
     quantity:int=Field(ge=1,le=10000000)
     unit_cost:Decimal=Field(gt=0,max_digits=18,decimal_places=2)
     expected_on:date
+    recommendation_hash:str|None=Field(default=None,pattern=r'^[a-f0-9]{64}$')
 
 class OrderBatch(BaseModel):
     idempotency_key:UUID
@@ -798,11 +812,26 @@ def validate_orders(body,user,db):
     from ..supplier_sku_models import SKUProcurementParameter
     if len({(line.supplier_id,line.sku_id) for line in body.items})!=len(body.items):raise HTTPException(422,'Повтор товара у одного поставщика')
     lines=[];total=Decimal(0)
+    guarded=any(line.recommendation_hash for line in body.items)
+    if guarded:
+        # Lock in a stable order before reading the pipeline. Another batch for
+        # this SKU must observe the newly created draft after waiting here.
+        list(db.scalars(select(SKU).where(SKU.tenant_id==user['tenant_id'],SKU.id.in_([line.sku_id for line in body.items])).order_by(SKU.id).with_for_update()))
+        list(db.scalars(select(Supplier).where(Supplier.tenant_id==user['tenant_id'],Supplier.id.in_([line.supplier_id for line in body.items])).order_by(Supplier.id).with_for_update()))
+        start,end=read.period();catalog=read.products(db,user,start,end,limit=1000)
+        basis=supply_basis(db,user)
+        current={p['id']:supply_line(p,basis) for p in catalog['items']}
     for line in body.items:
         sku=db.scalar(select(SKU).where(SKU.id==line.sku_id,SKU.tenant_id==user['tenant_id'],SKU.status=='active').with_for_update())
         supplier=db.scalar(select(Supplier).where(Supplier.id==line.supplier_id,Supplier.tenant_id==user['tenant_id'],Supplier.status!='blocked').with_for_update())
         if not sku or not supplier:raise HTTPException(404,'Товар или поставщик недоступен')
         if sku.version!=line.sku_version or supplier.version!=line.supplier_version:raise HTTPException(409,'Товар или условия поставщика изменились. Обновите заказ')
+        if line.recommendation_hash:
+            recommendation=current.get(sku.id)
+            if not recommendation or recommendation.get('recommendation_hash')!=line.recommendation_hash:
+                raise HTTPException(409,'Запас, поставки или условия изменились. Обновите рекомендацию')
+            if recommendation['quantity'] is None or recommendation['quantity']<=0:
+                raise HTTPException(409,recommendation['reason'] or 'Новый заказ больше не требуется')
         parameter=db.scalar(select(SKUProcurementParameter).where(SKUProcurementParameter.tenant_id==user['tenant_id'],SKUProcurementParameter.sku_id==sku.id,SKUProcurementParameter.supplier_id==supplier.id).with_for_update())
         moq,pack=supplier.moq,supplier.pack_size
         if parameter:
@@ -810,9 +839,14 @@ def validate_orders(body,user,db):
             if parameter.moq is None or parameter.pack_units is None:raise HTTPException(422,'Заполните MOQ и кратность товара')
             moq,pack=parameter.moq,parameter.pack_units
         if line.quantity<moq or line.quantity%pack:raise HTTPException(422,'Количество должно учитывать минимальный заказ и кратность упаковки')
+        if line.recommendation_hash and parameter and parameter.shelf_life_days is not None:
+            pipeline=current[sku.id]['pipeline'];daily=Decimal(current[sku.id]['units_30'] or 0)/30
+            if daily and Decimal(pipeline['available_for_horizon'])+pipeline['incoming']+line.quantity>daily*parameter.shelf_life_days:
+                raise HTTPException(422,'Количество превышает спрос до окончания срока годности')
         if line.expected_on<read.period()[1]:raise HTTPException(422,'Дата поставки не может быть в прошлом')
         amount=line.unit_cost*line.quantity;total+=amount
-        lines.append({'sku_id':sku.id,'sku':sku.name,'supplier':supplier.name,'quantity':line.quantity,'unit_cost':str(line.unit_cost),'amount':str(amount),'expected_on':str(line.expected_on),'before':None,'after':'draft'})
+        lines.append({'sku_id':sku.id,'sku':sku.name,'supplier':supplier.name,'quantity':line.quantity,'unit_cost':str(line.unit_cost),'amount':str(amount),'expected_on':str(line.expected_on),'before':None,'after':'draft',
+            **({'recommendation_hash':line.recommendation_hash,'pipeline':current[sku.id]['pipeline'],'funding_basis':current[sku.id].get('funding')} if line.recommendation_hash else {})})
     return {'items':lines,'total':str(total),'author':user['id'],'idempotency_key':str(body.idempotency_key),'requires_approval':True,'external_writes':0}
 
 @router.post('/supply/orders',status_code=201)

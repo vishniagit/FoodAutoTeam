@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from apps.api.database import require_current_schema
 from apps.api.models import Audit
 from apps.api.services import telegram_report as tg
+from apps.api.services import telegram_report_settings as configured_settings, telegram_report_delivery
 
 ACTION = 'telegram.weekly_report_sent'
 
@@ -65,6 +66,8 @@ def main():
     parser.add_argument('--ai', action='store_true', help='preview: add the AI comment when the task is on')
     args = parser.parse_args()
     if args.operation == 'chats':
+        from apps.api.services.telegram_report_bot import menu_enabled
+        if menu_enabled():raise SystemExit('Интерактивное меню уже получает обновления; режим chats отключён, чтобы не конкурировать с меню')
         token, base = settings()
         print(json.dumps(tg.chats(token, base=base), ensure_ascii=False, indent=1))
         return 0
@@ -75,6 +78,21 @@ def main():
     try: require_current_schema(engine)
     except RuntimeError as error: print(json.dumps({'warning': str(error)}, ensure_ascii=False), file=sys.stderr)
     with Session(engine) as db:
+        configured=configured_settings.latest(db,tenant)
+        if configured is not None:
+            if args.operation=='preview':
+                options=configured_settings.options(configured)
+                owner=configured_settings.owner_actor(db,configured)
+                report=tg.report(db,tenant,args.until or configured_settings.until_for(options),settings=options,user=owner)
+                print(tg.plain_html(report))
+                return 0
+            # Configured cron and the normal worker share durable claims. Force
+            # can request the current window outside its slot, but never resends
+            # an uncertain or already claimed delivery.
+            db.close()
+            result=telegram_report_delivery.run_configured(engine,tenant,until_override=args.until,manual=bool(args.force or args.until))
+            print(json.dumps(result,ensure_ascii=False))
+            return 1 if result.get('failed') or result.get('unknown') else 0
         report = tg.report(db, tenant, args.until)
         if args.operation == 'preview':
             if args.ai and (comment := ai_comment(engine, tenant, report['until'])): report['comment'] = comment

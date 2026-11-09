@@ -24,6 +24,8 @@ def check_card(db, tenant, card, lock=False):
         issues.append({'code': code, 'field': field, 'message': message})
     if len(card.title.strip()) < 3: add('empty_title', 'title', 'Название должно содержать минимум 3 символа')
     if len(card.description.strip()) < 3: add('empty_description', 'description', 'Описание должно содержать минимум 3 символа')
+    if card.description.strip().casefold() == 'черновик описания': add('placeholder_description', 'description', 'Заполните описание товара перед согласованием')
+    if sku.status == 'archived': add('sku_archived', 'sku', 'Архивный товар нельзя согласовать для публикации')
     facts = card.facts or {}
     verified, unverified = [], []
     food_query = select(FoodSpecification).where(FoodSpecification.tenant_id == tenant,
@@ -62,7 +64,7 @@ def check_card(db, tenant, card, lock=False):
         'food_version': food.version if food else None, 'channel': card.channel, 'category': sku.category,
         'policy_version': policy.version if policy else 0, 'policy_enabled': enforced,
         'source_note': policy.source_note if policy else None, 'issues': issues,
-        'ready': not issues, 'blocks_approval': enforced and bool(issues),
+        'ready': not issues, 'blocks_approval': any(issue['code'] in {'empty_title','empty_description','placeholder_description','sku_archived'} for issue in issues) or enforced and bool(issues),
         'verified_attributes': verified, 'unverified_attributes': unverified,
         'validation_basis': 'manually_configured_category_rules', 'marketplace_api_validated': False,
         'legal_validation': False, 'published': False}

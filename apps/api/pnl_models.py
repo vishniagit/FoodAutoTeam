@@ -15,6 +15,7 @@ class PnlMonth(Entity,Base):
     settings:Mapped[dict]=mapped_column(JSON,default=dict)
     closed_snapshot:Mapped[dict|None]=mapped_column(JSON,nullable=True)
     budget_version:Mapped[int]=mapped_column(Integer,default=0)
+    forecast_version:Mapped[int]=mapped_column(Integer,default=0,server_default='0')
 
 
 class PnlManualLine(Entity,Base):
@@ -29,6 +30,7 @@ class PnlManualLine(Entity,Base):
     created_by:Mapped[str]=mapped_column(String(200))
     # {account_id: "amount"} — optional split of the manual amount by marketplace account.
     allocation:Mapped[dict|None]=mapped_column(JSON,nullable=True)
+    source_proof:Mapped[str|None]=mapped_column(String(64),nullable=True)
 
 
 class PnlBudgetLine(Entity,Base):
@@ -56,6 +58,32 @@ class PnlRevision(Entity,Base):
 def immutable(*_):raise ValueError('P&L revisions are append-only')
 event.listen(PnlRevision,'before_update',immutable)
 event.listen(PnlRevision,'before_delete',immutable)
+
+
+class PnlChange(Entity,Base):
+    __tablename__='pnl_changes'
+    __table_args__=(UniqueConstraint('tenant_id','month_id','version',name='uq_pnl_change_version'),)
+    month_id:Mapped[str]=mapped_column(String)
+    version:Mapped[int]=mapped_column(Integer)
+    changes:Mapped[list]=mapped_column(JSON)
+    created_by:Mapped[str]=mapped_column(String(200))
+
+
+class PnlPlanRevision(Entity,Base):
+    __tablename__='pnl_plan_revisions'
+    __table_args__=(UniqueConstraint('tenant_id','month_id','kind','version',name='uq_pnl_plan_revision'),)
+    month_id:Mapped[str]=mapped_column(String)
+    kind:Mapped[str]=mapped_column(String(20))
+    version:Mapped[int]=mapped_column(Integer)
+    lines:Mapped[dict]=mapped_column(JSON)
+    reason:Mapped[str]=mapped_column(String(1000))
+    source_proof:Mapped[str|None]=mapped_column(String(64),nullable=True)
+    created_by:Mapped[str]=mapped_column(String(200))
+
+
+for model in (PnlChange,PnlPlanRevision):
+    event.listen(model,'before_update',immutable)
+    event.listen(model,'before_delete',immutable)
 
 
 class PnlArticle(Entity,Base):

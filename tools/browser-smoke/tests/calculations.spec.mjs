@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../..');
 const shots=path.join(root,'artifacts/ui-shots/calculations-preview-20261022');mkdirSync(shots,{recursive:true});
 const day='2026-10-22',sku='calculation-fixture-product';
+async function activate(page,target){if(page.viewportSize().width<=600)await target.tap();else await target.click()}
 const product={id:sku,code:'1201008119',name:'Апельсиновые батончики в шоколаде, 6 штук',category:'Батончики',status:'active',cost_version:1,cost:null,planned_cost:'280.09',unit:'набор 6 шт.',source_ref:null,legacy_cost:null,channels:['WB','Ozon']};
 const cost={id:'cost-1',version:1,effective_on:day,state:'planned',unit:'Единица продажи SKU 1201008119',unit_cost:'280.091438',source_ref:'Сценарий из документов команды, дата и состав требуют сверки',source_row_id:null,snapshot:{dependencies:[]},created_at:day+'T08:00:00Z',lines:[{label:'Закупка набора батончиков Апельсиновое желе в шоколаде, 6 штук',kind:'product',quantity:'1',unit_price:'246',unit:'Единица продажи SKU 1201008119',source_ref:'Счёт производителя и подтверждение состава упаковки',amount:'246'},{label:'Короб, плёнка, этикетка',kind:'packaging',quantity:'1',unit_price:'34.091438',unit:'комплект',source_ref:'Расчёт упаковки',amount:'34.091438'}]};
 async function fixtures(page){
@@ -35,27 +36,32 @@ async function fixtures(page){
 }
 async function login(page,role='head'){
  await page.goto('/login?next='+encodeURIComponent('/finance/calculations?sku='+sku+'&as_of='+day));
- await page.getByRole('combobox',{name:'Роль',exact:true}).selectOption(role);await page.getByRole('button',{name:'Открыть демо',exact:true}).click();
+ await page.getByRole('combobox',{name:'Роль',exact:true}).selectOption(role);await activate(page,page.getByRole('button',{name:'Открыть демо',exact:true}));
  await page.waitForURL('**/finance/calculations?*');
 }
 const tabs=[['','Расчётный центр'],['sources','Документы и сверка'],['costs','Расчёт себестоимости'],['economics','Экономика товара'],['procurement','Расчёт закупки'],['launch','Экономика новинки'],['budget','Бюджет и ДДС']];
+async function section(page,name){
+ const scope=page.getByRole('region',{name:'Объект: Расчётный центр',exact:true}),navigation=scope.getByRole('navigation');
+ if(page.viewportSize().width<=600&&!await navigation.isVisible())await activate(page,scope.getByRole('button',{name:/^Раздел: /}));
+ await activate(page,navigation.getByRole('link',{name,exact:true}));
+}
 for(const [tab,title] of tabs)test('visual and actions: '+(tab||'overview'),async({page},info)=>{
  const errors=[];page.on('pageerror',error=>errors.push(error.message));await fixtures(page);await login(page);
  await page.goto('/finance/calculations'+(tab?'/'+tab:'')+'?sku='+sku+'&as_of='+day);
- await expect(page.getByRole('heading',{name:title,exact:true,level:1})).toBeVisible();await expect(page.getByRole('combobox',{name:'Товар',exact:true})).toHaveValue(sku);
+ await expect(page.getByRole('heading',{name:title,exact:true,level:1})).toBeVisible();if(tab==='budget')await expect(page.getByRole('combobox',{name:'Товар',exact:true})).toHaveCount(0);else await expect(page.getByRole('combobox',{name:'Товар',exact:true})).toHaveValue(sku);
  const fill=async values=>{for(const [label,value] of values)await page.getByLabel(label,{exact:true}).fill(value)};
  if(tab==='sources'){
-  await page.getByRole('button',{name:'Сверить строку'}).click();await page.getByLabel('Основание решения').fill('Сверены вкус и набор из 6 штук');await page.getByRole('button',{name:'Подтвердить связь',exact:true}).click();await expect(page.getByText('Решение по строке сохранено.')).toBeVisible();await page.getByText('Исходные ячейки и решение',{exact:true}).click();
+  await activate(page,page.getByRole('button',{name:'Сверить строку'}));await page.getByLabel('Основание решения').fill('Сверены вкус и набор из 6 штук');await activate(page,page.getByRole('button',{name:'Подтвердить связь',exact:true}));await expect(page.getByText('Решение по строке сохранено.')).toBeVisible();await activate(page,page.getByText('Исходные ячейки и решение',{exact:true}));
  }else if(tab==='costs'){
-  await fill([['Дата действия',day],['Единица продажи','набор 6 шт.'],['Документ или основание','Сценарий по документам команды'],['Цена за единицу, ₽','280.09']]);await page.getByRole('button',{name:'Сохранить версию стоимости',exact:true}).click();await expect(page.getByText('Версия стоимости сохранена.')).toBeVisible();await page.locator('summary').filter({hasText:'Версия 1'}).first().click();
+  await fill([['Дата действия',day],['Единица продажи','набор 6 шт.'],['Документ или основание','Сценарий по документам команды'],['Цена за единицу, ₽','280.09']]);await activate(page,page.getByRole('button',{name:'Сохранить версию стоимости',exact:true}));await expect(page.getByText('Версия стоимости сохранена.')).toBeVisible();await activate(page,page.locator('summary').filter({hasText:'Версия 1'}).first());
  }else if(tab==='economics'){
-  await fill([['Цена продавца, ₽','1000'],['Удержания, %','30'],['Реклама, %','10'],['Целевая маржа, %','15'],['Логистика площадки / ед., ₽','50'],['Фулфилмент / ед., ₽','20'],['Другие прямые / ед., ₽','0'],['Продажи за период, ед.','100'],['Общие расходы периода, ₽','1000'],['Источник параметров','Сценарий ставок для проверки']]);await page.getByRole('button',{name:'Рассчитать',exact:true}).click();await expect(page.getByText('249,91 ₽',{exact:true})).toBeVisible();
+  await fill([['Цена продавца, ₽','1000'],['Удержания, %','30'],['Реклама, %','10'],['Целевая маржа, %','15'],['Логистика площадки / ед., ₽','50'],['Фулфилмент / ед., ₽','20'],['Другие прямые / ед., ₽','0'],['Продажи за период, ед.','100'],['Общие расходы периода, ₽','1000'],['Источник параметров','Сценарий ставок для проверки']]);await activate(page,page.getByRole('button',{name:'Рассчитать',exact:true}));await expect(page.getByText('249,91 ₽',{exact:true})).toBeVisible();
  }else if(tab==='procurement'){
-  await page.getByLabel('История спроса').fill(Array.from({length:20},(_,i)=>'2026-10-'+String(i+1).padStart(2,'0')+';5;100').join('\n'));await page.getByLabel('Источник истории',{exact:true}).fill('История наличия для теста');await page.getByRole('button',{name:'Рассчитать прогноз',exact:true}).click();await page.getByRole('button',{name:'Подставить средний прогноз в закупку'}).click();await fill([['Физический запас, ед.','10'],['Зарезервировано, ед.','0'],['Срок поставки, дней','10'],['Страховой период, дней','4'],['Срок годности, дней','180'],['Минимальная партия, ед.','10'],['Кратность заказа, ед.','12'],['Бюджет закупки, ₽','100000']]);await page.getByRole('button',{name:'Рассчитать',exact:true}).click();await expect(page.getByText('Есть риск дефицита до поставок')).toBeVisible();
+  await page.getByLabel('История спроса').fill(Array.from({length:20},(_,i)=>'2026-10-'+String(i+1).padStart(2,'0')+';5;100').join('\n'));await page.getByLabel('Источник истории',{exact:true}).fill('История наличия для теста');await activate(page,page.getByRole('button',{name:'Рассчитать прогноз',exact:true}));await activate(page,page.getByRole('button',{name:'Подставить средний прогноз в закупку'}));await fill([['Физический запас, ед.','10'],['Зарезервировано, ед.','0'],['Срок поставки, дней','10'],['Страховой период, дней','4'],['Срок годности, дней','180'],['Минимальная партия, ед.','10'],['Кратность заказа, ед.','12'],['Бюджет закупки, ₽','100000']]);await activate(page,page.getByRole('button',{name:'Рассчитать',exact:true}));await expect(page.getByText('Есть риск дефицита до поставок')).toBeVisible();
  }else if(tab==='launch'){
-  await fill([['Партия запуска, ед.','100'],['Минимальная партия поставщика, ед.','100'],['Сценарий продаж в месяц, ед.','50'],['Вклад в прибыль на единицу, ₽','100'],['Разработка и запуск, ₽','1000'],['Дополнительная логистика, ₽','100'],['Дополнительный оборотный капитал, ₽','200'],['Источник параметров','КП и сценарий запуска']]);await page.getByRole('button',{name:'Добавить оценку'}).click();await fill([['Дегустатор','Анна'],['Оценка','4']]);await page.getByRole('button',{name:'Рассчитать',exact:true}).click();await expect(page.getByText(/Органолептика: 80%/)).toBeVisible();
+  await fill([['Партия запуска, ед.','100'],['Минимальная партия поставщика, ед.','100'],['Сценарий продаж в месяц, ед.','50'],['Вклад в прибыль на единицу, ₽','100'],['Разработка и запуск, ₽','1000'],['Дополнительная логистика, ₽','100'],['Дополнительный оборотный капитал, ₽','200'],['Источник параметров','КП и сценарий запуска']]);await activate(page,page.getByRole('button',{name:'Добавить оценку'}));await fill([['Дегустатор','Анна'],['Оценка','4']]);await activate(page,page.getByRole('button',{name:'Рассчитать',exact:true}));await expect(page.getByText(/Органолептика: 80%/)).toBeVisible();
  }else if(tab==='budget'){
-  await fill([['Конец периода','2026-10-31'],['Деньги на начало, ₽','100'],['Основание бюджета','Сценарий выплат октября'],['Сумма, ₽','300'],['Номер платежа или этапа','invoice-1'],['Документ','Счёт поставщика 118']]);await page.getByRole('button',{name:'Рассчитать движение денег'}).click();await expect(page.getByText(/План содержит кассовый разрыв/)).toBeVisible();
+  await fill([['Конец периода','2026-10-31'],['Деньги на начало, ₽','100'],['Основание бюджета','Сценарий выплат октября'],['Сумма, ₽','300'],['Номер платежа или этапа','invoice-1'],['Документ','Счёт поставщика 118']]);await activate(page,page.getByRole('button',{name:'Рассчитать движение денег'}));await expect(page.getByText(/План содержит кассовый разрыв/)).toBeVisible();await activate(page,page.getByRole('button',{name:'Сохранить сценарий бюджета',exact:true}));await expect(page.getByRole('status').filter({hasText:'Сценарий бюджета сохранён.'}).last()).toBeVisible();await expect(page.getByText('2026-10-22 — 2026-10-31 · Сценарий выплат октября',{exact:true})).toBeVisible();
  }
  await expect.poll(()=>page.evaluate(width=>document.documentElement.scrollWidth<=width&&document.body.getBoundingClientRect().width<=width,page.viewportSize().width)).toBe(true);
  if(page.viewportSize().width<=600){
@@ -79,12 +85,12 @@ test('large calculation lists stay compact and search their full data',async({pa
  await expect(page.locator('tr[data-ui=record-card]')).toHaveCount(15);
  if(page.viewportSize().width===390)expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBeLessThan(8000);
  await page.getByLabel('Поиск по ассортименту').fill('REVIEW-88');await expect(page.locator('tr[data-ui=record-card]')).toHaveCount(1);await expect(page.getByRole('cell',{name:/Синтетический товар 88/})).toBeVisible();
- await page.getByLabel('Поиск по ассортименту').fill('');await page.getByRole('button',{name:'Показать ещё 15',exact:true}).click();await expect(page.locator('tr[data-ui=record-card]')).toHaveCount(30);
+ await page.getByLabel('Поиск по ассортименту').fill('');await activate(page,page.getByRole('button',{name:'Показать ещё 15',exact:true}));await expect(page.locator('tr[data-ui=record-card]')).toHaveCount(30);
  await page.goto('/finance/calculations/sources?as_of='+day);
  await expect(page.locator('article[data-ui=record-card]')).toHaveCount(15);
  await expect(page.getByText('Нужно подтвердить дату действия стоимости — 122 строк')).toBeVisible();
  await expect(page.getByText(/Нужно подтвердить дату действия стоимости/)).toHaveCount(1);
- await page.getByRole('button',{name:'Показать ещё 15',exact:true}).click();await expect(page.locator('article[data-ui=record-card]')).toHaveCount(30);
+ await activate(page,page.getByRole('button',{name:'Показать ещё 15',exact:true}));await expect(page.locator('article[data-ui=record-card]')).toHaveCount(30);
  expect(await page.evaluate(width=>document.documentElement.scrollWidth<=width,page.viewportSize().width)).toBe(true);
  await page.screenshot({path:path.join(shots,info.project.name+'-large-sources.png'),fullPage:true});
 });
@@ -92,21 +98,21 @@ test('section picker, full-width filters and task action stay usable',async({pag
  await fixtures(page);await login(page);const width=page.viewportSize().width;
  if(width<=600){
   await expect(page.locator('[data-ui=quick-add]')).toBeHidden();
-  await page.getByRole('combobox',{name:'Раздел: Расчётный центр'}).selectOption({label:'Расчёт себестоимости'});
- }else await page.getByRole('navigation',{name:'Вкладки: Расчётный центр'}).getByRole('link',{name:'Расчёт себестоимости',exact:true}).click();
+ }
+ await section(page,'Расчёт себестоимости');
  await expect(page.getByRole('heading',{name:'Расчёт себестоимости',level:1})).toBeVisible();
  expect(new URL(page.url()).searchParams.get('sku')).toBe(sku);expect(new URL(page.url()).searchParams.get('as_of')).toBe(day);
  if(width<=600){
   const input=page.getByLabel('Наименование',{exact:true});await expect(input).toBeVisible();expect((await input.boundingBox()).width).toBeGreaterThan(width-100);
   await input.fill('Изменённый черновик товара');
-  const cancelDialog=page.waitForEvent('dialog'),cancelNavigation=page.getByRole('combobox',{name:'Раздел: Расчётный центр'}).selectOption({label:'Документы и сверка'});
+  const cancelDialog=page.waitForEvent('dialog'),cancelNavigation=section(page,'Документы и сверка');
   await (await cancelDialog).dismiss();await cancelNavigation;
   await expect(input).toHaveValue('Изменённый черновик товара');await expect(page.getByRole('heading',{name:'Расчёт себестоимости',level:1})).toBeVisible();
-  const acceptDialog=page.waitForEvent('dialog'),acceptNavigation=page.getByRole('combobox',{name:'Раздел: Расчётный центр'}).selectOption({label:'Документы и сверка'});
+  const acceptDialog=page.waitForEvent('dialog'),acceptNavigation=section(page,'Документы и сверка');
   await (await acceptDialog).accept();await acceptNavigation;
   for(const label of ['Документ','Блок','Состояние']){const control=page.getByRole('combobox',{name:label,exact:true});await expect(control).toBeVisible();expect((await control.boundingBox()).width).toBeGreaterThan(width-64)}
  }
- await page.getByRole('button',{name:'Создать',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();
+ await activate(page,page.getByRole('button',{name:'Создать',exact:true}));await expect(page.getByRole('dialog')).toBeVisible();
  if(width<=600){const submit=page.getByRole('dialog').getByRole('button',{name:'Создать задачу',exact:true});await expect(submit).toHaveCSS('position','static');await submit.scrollIntoViewIfNeeded();await expect(submit).toBeInViewport()}
- await page.getByRole('button',{name:'Закрыть',exact:true}).click();
+ await activate(page,page.getByRole('button',{name:'Закрыть',exact:true}));
 });

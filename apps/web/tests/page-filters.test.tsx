@@ -24,3 +24,12 @@ it('shows the filters once: in the first header, above content without one, and 
  expect(screen.getByRole('group',{name:'Отбор'}).closest('header')).toBeTruthy();
  vi.useRealTimers();
 });
+
+it('keeps one filter group when loaded content remounts its header',()=>{
+ function Report({loaded}:{loaded:boolean}){return loaded?<section><PageHeader title="Отчёт"/><p>Данные загружены</p></section>:<PageHeader title="Загрузка отчёта"/>}
+ const {rerender}=render(<Wrapper><Report loaded={false}/></Wrapper>);
+ expect(screen.getAllByRole('group',{name:'Отбор'})).toHaveLength(1);
+ rerender(<Wrapper><Report loaded/></Wrapper>);
+ expect(screen.getAllByRole('group',{name:'Отбор'})).toHaveLength(1);
+ expect(screen.getByRole('group',{name:'Отбор'}).closest('header')).toBeTruthy();
+});

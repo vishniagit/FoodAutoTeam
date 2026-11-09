@@ -84,4 +84,4 @@ def overview(db, user, provider='all', since=None, until=None):
             'summary': {'spend': str(spend.quantize(Decimal('1'))), 'spend_before': str(sum((p['spend_before'] for p in products.values()), Decimal(0)).quantize(Decimal('1'))),
                         'revenue': str(total_revenue.quantize(Decimal('1'))), 'drr': share(spend, total_revenue),
                         'orders': sum(i['orders'] for i in items), 'campaigns': sum(1 for c in campaign_list if Decimal(c['spend']) > 0)},
-            'limitation': 'Реклама Ozon загружается через отдельный ключ Ozon Performance — его пока нет.'}
+            'limitation': 'Статистика Ozon Performance пока не подключена к загрузкам рекламы.'}

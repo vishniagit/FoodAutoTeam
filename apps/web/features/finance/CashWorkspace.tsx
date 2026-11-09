@@ -15,6 +15,7 @@ import {DataTable} from '../../ui/DataTable';
 import {usePeriod} from '../../ui/PeriodPicker';
 import {useSession} from '../workspace/AppShell';
 import {FinancialChart} from './FinancialChart';
+import {CashSplitForm,splitParts} from './CashSplitForm';
 import {CashOperationForm} from './CashOperationForm';
 import {CashImports} from './CashImports';
 import {CashPayouts} from './CashPayouts';
@@ -32,8 +33,9 @@ export function CashWorkspace({mode,createOpen=false,onCreateClose,tools=true}:{
  const user=useSession(),client=useQueryClient(),period=usePeriod(),write=user.permissions.includes('finance.write');
  const scope=JSON.stringify([user.id,user.tenant_id,user.demo,user.permissions]);
  const dictionary=useQuery({queryKey:['cash',scope,'dictionary'],queryFn:()=>api<CashDictionary>(cashRoot+'/dictionary')});
+ const [split,setSplit]=useState<CashOperation|null>(null);
  const [dialog,setDialog]=useState<CashCreate|CashOperation|null>(null),[notice,inline]=useNotice(),active=dialog??(createOpen===true?'expense':createOpen||null);
- const refresh=()=>{void client.invalidateQueries({queryKey:['cash']});void client.invalidateQueries({queryKey:['finance-overview']})};
+ const refresh=()=>{void client.invalidateQueries({queryKey:['cash']});void client.invalidateQueries({queryKey:['finance-overview']});void client.invalidateQueries({queryKey:['pnl']});void client.invalidateQueries({queryKey:['pnl-period']})};
  const close=()=>{setDialog(null);onCreateClose?.();refresh()};
  const done=()=>{notice('Данные сохранены.');close();refresh()};
  if(dictionary.isPending)return <Skeleton/>;
@@ -44,10 +46,11 @@ export function CashWorkspace({mode,createOpen=false,onCreateClose,tools=true}:{
   {!d.payroll_access&&<p className={s.muted}>Зарплатные операции доступны по отдельному личному допуску.</p>}
   {inline}
   {mode==='review'&&<HelpHeading as="h2" help={{id:'cash.review'}}>Операции на проверке</HelpHeading>}
-  {(mode==='journal'||mode==='review')&&<Journal key={mode+scope} review={mode==='review'} dictionary={d} period={period} scope={scope} write={write} edit={setDialog} refresh={refresh}/>}
+  {(mode==='journal'||mode==='review')&&<Journal key={mode+scope} review={mode==='review'} dictionary={d} period={period} scope={scope} write={write} edit={setDialog} split={setSplit} refresh={refresh}/>}
   {(mode==='matrix'||mode==='cashflow')&&<Analytics mode={mode} period={period} scope={scope} canConfirm={write&&d.payroll_access}/>}
   {mode==='imports'&&<CashImports scope={scope} write={write} dictionary={d} onApplied={refresh}/>}
   {mode==='payouts'&&<CashPayouts scope={scope} write={write} onDone={refresh}/>}
+  <GuardedDialog open={!!split} onOpenChange={open=>{if(!open)setSplit(null)}} title="Разделить банковскую операцию">{split&&<CashSplitForm key={split.id} operation={split} dictionary={d} onDone={()=>{setSplit(null);done()}}/>}</GuardedDialog>
   <GuardedDialog open={write&&!!active} onOpenChange={open=>{if(!open)close()}} title={active==='recurring'?'Повторяющийся платёж':active==='paste'?'Вставка операций из Excel':active&&typeof active==='object'?'Редактирование операции':'Быстрый расход'}>
    {active==='recurring'?<CashRecurringForm dictionary={d} onDone={done}/>:active==='paste'?<CashPasteForm dictionary={d} onDone={done}/>:write&&active?<CashOperationForm key={typeof active==='object'?active.id:'new'} dictionary={d} operation={typeof active==='object'?active:undefined} onDone={done}/>:null}
   </GuardedDialog>
@@ -55,26 +58,27 @@ export function CashWorkspace({mode,createOpen=false,onCreateClose,tools=true}:{
 }
 
 /** Journal columns; the operation name opens its details row, edits sit in the row menu. */
-function journalColumns({dictionary,review,write,opened,toggle,edit,remove}:{dictionary:CashDictionary;review:boolean;write:boolean;opened:Set<string>;toggle:(id:string)=>void;edit:(row:CashOperation)=>void;remove:(row:CashOperation)=>void}):ColumnDef<CashOperation>[]{return [
+function journalColumns({dictionary,review,write,opened,toggle,edit,split,remove}:{dictionary:CashDictionary;review:boolean;write:boolean;opened:Set<string>;toggle:(id:string)=>void;edit:(row:CashOperation)=>void;split:(row:CashOperation)=>void;remove:(row:CashOperation)=>void}):ColumnDef<CashOperation>[]{return [
  {id:'paid_on',header:'Дата',accessorKey:'paid_on',cell:({row:{original:r}})=>r.paid_on},
  {id:'operation',header:'Операция',accessorFn:r=>r.counterparty||r.category,cell:({row:{original:r}})=><><button type="button" className="fat-link" aria-expanded={opened.has(r.id)} onClick={()=>toggle(r.id)}>{r.counterparty||r.category||'Без статьи'}</button><small>{dictionary.accounts.find(a=>a.code===r.account)?.name??r.account}{r.planned?' · План':''}{r.review?' · Требует проверки':''}</small></>},
- {id:'category',header:'Статья',accessorKey:'category',cell:({row:{original:r}})=>r.category||<span className={s.muted}>Без статьи</span>},
- {id:'period',header:'Начисление',accessorKey:'period',meta:{help:{id:'cash.accrual'}},cell:({row:{original:r}})=>r.period.slice(0,7)},
+ {id:'category',header:'Статья',accessorKey:'category',cell:({row:{original:r}})=>splitParts(r).length?'Разделено: '+splitParts(r).length:r.category||<span className={s.muted}>Без статьи</span>},
+ {id:'period',header:'Начисление',accessorKey:'period',meta:{help:{id:'cash.accrual'}},cell:({row:{original:r}})=>splitParts(r).length?'По частям':r.period.slice(0,7)},
  {id:'amount',header:'Сумма',accessorFn:r=>(r.direction==='in'?1:-1)*Number(r.amount),meta:{numeric:true,help:{id:'cash.payment'}},cell:({row:{original:r}})=>(r.direction==='in'?'+':'−')+cashMoney(r.amount)},
- ...(write?[{id:'actions',header:()=><span className="fat-sr">Действия</span>,enableSorting:false,cell:({row:{original:r}})=><ActionMenu variant="ghost" label={<Ellipsis size={16} aria-hidden="true"/>} ariaLabel={'Действия с операцией: '+(r.counterparty||r.category||'без статьи')} items={[{key:'edit',label:review?'Разнести операцию':'Изменить',onSelect:()=>edit(r)},{key:'remove',label:'Удалить',onSelect:()=>remove(r)}]}/>} satisfies ColumnDef<CashOperation>]:[]),
+ ...(write?[{id:'actions',header:()=><span className="fat-sr">Действия</span>,enableSorting:false,cell:({row:{original:r}})=><ActionMenu variant="ghost" label={<Ellipsis size={16} aria-hidden="true"/>} ariaLabel={'Действия с операцией: '+(r.counterparty||r.category||'без статьи')} items={[{key:'edit',label:splitParts(r).length?'Изменить разделение':review?'Разнести операцию':'Изменить',onSelect:()=>splitParts(r).length?split(r):edit(r)},...(!r.planned&&!splitParts(r).length?[{key:'split',label:'Разделить',onSelect:()=>split(r)}]:[]),{key:'remove',label:'Удалить',onSelect:()=>remove(r)}]}/>} satisfies ColumnDef<CashOperation>]:[]),
 ];}
-function Journal({review,dictionary,period,scope,write,edit,refresh}:{review:boolean;dictionary:CashDictionary;period:string;scope:string;write:boolean;edit:(row:CashOperation)=>void;refresh:()=>void}){
+function Journal({review,dictionary,period,scope,write,edit,split,refresh}:{review:boolean;dictionary:CashDictionary;period:string;scope:string;write:boolean;edit:(row:CashOperation)=>void;split:(row:CashOperation)=>void;refresh:()=>void}){
  const [search,setSearch]=useState(''),[account,setAccount]=useState(''),[category,setCategory]=useState(''),[kind,setKind]=useState(''),[page,setPage]=useState({key:'',offset:0}),[remove,setRemove]=useState<CashOperation|null>(null),[opened,setOpened]=useState<Set<string>>(()=>new Set());
  const key=[search,account,category,kind,period].join('|'),offset=page.key===key?page.offset:0;
  const query=useQuery({queryKey:['cash',scope,'journal',review,key,offset],queryFn:({signal})=>api<CashJournal>(cashRoot+'?'+new URLSearchParams({q:search,account,category,kind,review:String(review),offset:String(offset)})+period,'GET',undefined,{signal})});
  const deletion=useMutation({mutationFn:(row:CashOperation)=>api(cashRoot+'/operations/'+row.id+'?version='+row.version,'DELETE'),onSuccess:()=>{setRemove(null);refresh()}});
  const reset=()=>{setSearch('');setAccount('');setCategory('');setKind('');setPage({key:'',offset:0})};
  const toggle=useCallback((id:string)=>setOpened(old=>{const next=new Set(old);if(!next.delete(id))next.add(id);return next}),[]),[more,setMore]=useState(false);
- const columns=useMemo(()=>journalColumns({dictionary,review,write,opened,toggle,edit,remove:setRemove}),[dictionary,review,write,opened,toggle,edit]);
+ const columns=useMemo(()=>journalColumns({dictionary,review,write,opened,toggle,edit,split,remove:setRemove}),[dictionary,review,write,opened,toggle,edit,split]);
  const filters=account||category||kind;
  const details=(row:CashOperation,span:number)=>opened.has(row.id)?<tr><td colSpan={span}><div className={s.details}>
   <p>Назначение: {cashKinds[row.kind]??row.kind}</p>{row.note&&<p>{row.note}</p>}{row.vat&&<p>НДС: {cashMoney(row.vat)}</p>}
   {!!Object.keys(row.source).length&&<p className={s.muted}>Источник: {String(row.source.sheet??'Импорт')} · строка {String(row.source.line??row.source.source_line??'—')}</p>}
+  {!!splitParts(row).length&&<ul>{splitParts(row).map((part,index)=><li key={part.id??index}>{part.category} · {cashKinds[part.kind]} · {part.period.slice(0,7)} · {cashMoney(part.amount)}</li>)}</ul>}
   <CashAttachments identity={row.id} scope={scope}/>
   <CashHistory identity={row.id} scope={scope}/>
   {write&&row.planned&&!row.links.settled_by&&<CashSettle operation={row} scope={scope} onDone={refresh}/>}

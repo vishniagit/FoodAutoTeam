@@ -21,21 +21,22 @@ test.beforeEach(async({page})=>{
 });
 test.afterEach(async({page})=>{expect(page.forbiddenWrites).toEqual([]);expect(page.executionErrors).toEqual([])});
 async function login(page){await page.goto('/login');await page.getByRole('button',{name:'Открыть демо',exact:true}).click();await page.waitForURL('**/');}
+async function openDates(page){if(!await page.getByLabel('Дата начала',{exact:true}).isVisible())await page.getByText('Свои даты',{exact:true}).click()}
 async function probe(page,info,name){const geometry=await page.evaluate(overflow.pageOverflow);expect(geometry.S).toBeLessThanOrEqual(geometry.W+1);expect(geometry.out).toEqual([]);expect((await page.evaluate(overlap.cardOverlap)).issues).toEqual([]);await page.addScriptTag({path:path.join(root,'node_modules/.pnpm/axe-core@4.13.0/node_modules/axe-core/axe.min.js')});expect(await page.evaluate(async()=>(await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})))).toEqual([]);await page.screenshot({path:path.join(shots,info.project.name+'-'+name+'.png'),fullPage:true});}
 test('trend dates platform chart and missing versus zero values',async({page},info)=>{
  await login(page);await page.goto('/sales/trends?from=2026-09-10&to=2026-09-19');const chart=page.getByRole('region',{name:'График продаж по площадкам',exact:true});await expect(chart).toBeVisible();
  await expect(page.getByLabel('Дата начала',{exact:true})).toHaveValue('2026-09-10');await probe(page,info,'trends-chart');
  await chart.getByText('Данные графика по дням',{exact:true}).click();await expect(chart.getByText('Нет загрузки',{exact:true})).toHaveCount(1);await expect(chart.getByText('0 шт.',{exact:true})).toHaveCount(1);
  await chart.getByRole('button',{name:'Выручка',exact:true}).click();await chart.getByRole('group',{name:'Площадки на графике'}).getByRole('button',{name:'WB',exact:true}).click();await probe(page,info,'trends-revenue');
- await page.getByLabel('Дата начала',{exact:true}).fill('2026-09-01');await page.getByLabel('Дата окончания',{exact:true}).fill('2026-09-14');await page.getByRole('button',{name:'Применить период',exact:true}).click();
+ await openDates(page);await page.getByLabel('Дата начала',{exact:true}).fill('2026-09-01');await page.getByLabel('Дата окончания',{exact:true}).fill('2026-09-14');await page.getByRole('button',{name:'Применить период',exact:true}).click();
  await expect(page).toHaveURL(/from=2026-09-01&to=2026-09-14/);await expect(page.getByText(/Период: 2026-09-01 — 2026-09-14/)).toBeVisible();expect(page.dateRequests).toContainEqual({since:'2026-09-01',until:'2026-09-14'});
 });
 test('price conclusions and readable money values',async({page},info)=>{
  await login(page);await page.goto('/sales/price-effect');const region=page.getByRole('region',{name:'Изменения цены',exact:true});await expect(region).toBeVisible();await expect(region.getByText('Продажи в штуках снизились, выручка выросла',{exact:true}).first()).toBeVisible();await expect(region.getByText('Предварительный вывод',{exact:true})).toBeVisible();
- const rows=region.locator('tbody tr');if(info.project.name.startsWith('mobile-')&&info.project.use.viewport.width<=650){await expect(rows).toHaveCount(15);await page.getByRole('button',{name:'Показать ещё 5',exact:true}).click();await expect(rows).toHaveCount(20)}
+ const rows=region.locator('tbody tr:not(.fat-paged-more)');if(info.project.name.startsWith('mobile-')&&info.project.use.viewport.width<=650){await expect(rows).toHaveCount(15);await page.getByRole('button',{name:'Показать ещё 5',exact:true}).click();await expect(rows).toHaveCount(20)}
  await probe(page,info,'price-conclusions');
 });
 test('empty period keeps date controls and validates reversed dates',async({page},info)=>{
  await login(page);await page.goto('/sales/trends?from=2026-01-01&to=2026-01-01');await expect(page.getByText('Продаж активных товаров за выбранные периоды нет',{exact:true})).toBeVisible();
- await page.getByLabel('Дата начала',{exact:true}).fill('2026-09-20');await page.getByLabel('Дата окончания',{exact:true}).fill('2026-09-10');const before=page.dateRequests.length;await page.getByRole('button',{name:'Применить период',exact:true}).click();await expect(page.getByText('Дата начала должна быть не позже даты окончания.',{exact:true})).toBeVisible();expect(page.dateRequests).toHaveLength(before);await probe(page,info,'empty-period');
+ await openDates(page);await page.getByLabel('Дата начала',{exact:true}).fill('2026-09-20');await page.getByLabel('Дата окончания',{exact:true}).fill('2026-09-10');const before=page.dateRequests.length;await page.getByRole('button',{name:'Применить период',exact:true}).click();await expect(page.getByText('Дата начала должна быть не позже даты окончания.',{exact:true})).toBeVisible();expect(page.dateRequests).toHaveLength(before);await probe(page,info,'empty-period');
 });

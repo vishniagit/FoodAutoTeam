@@ -1,5 +1,6 @@
 import {homePages} from './pages/home';
 import {tasksPages} from './pages/tasks';
+import {chatsPages} from './pages/chats';
 import {productsPages} from './pages/products';
 import {new_productsPages} from './pages/new-products';
 import {contentPages} from './pages/content';
@@ -12,7 +13,7 @@ import type {Instruction,NavItem,PageDefinition,WorkspaceSource} from './model';
 export type {NavItem,PageDefinition,PageGuide,KnowledgeLink,WorkspaceSource} from './model';
 
 /** Keeps command-search ordering stable while definitions live with their workspace. */
-export const pageRegistry:PageDefinition[]=[homePages,tasksPages,productsPages,new_productsPages,contentPages,salesPages,supplyPages,financePages,teamPages,settingsPages].flat().sort((a,b)=>a.order-b.order);
+export const pageRegistry:PageDefinition[]=[homePages,tasksPages,chatsPages,productsPages,new_productsPages,contentPages,salesPages,supplyPages,financePages,teamPages,settingsPages].flat().sort((a,b)=>a.order-b.order);
 
 const taskInstruction:Instruction={
   "code": "guide-tasks",
@@ -57,6 +58,7 @@ export const workspaceRegistry:WorkspaceSource[]=[
     ],
     "instruction": taskInstruction
   },
+ {id:'chats',label:'Чаты',href:'/chats',section:true,groups:[{id:'groups',label:'Рабочие группы'}],instruction:{code:'guide-team',label:'Команда',description:'Сотрудники, нагрузка, процессы и знания'}},
   {
     "id": "products",
     "label": "Товары",

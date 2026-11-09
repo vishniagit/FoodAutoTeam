@@ -2,6 +2,7 @@
 open and overdue, how much arrives and closes per day, how fast it closes
 and whether a person or the rule closed it."""
 from datetime import timedelta
+from statistics import median as sample_median
 from sqlalchemy import select
 from ..models import now
 from ..security import ROLES
@@ -14,7 +15,7 @@ DAYS = 14
 TERMINAL = ('done', 'cancelled')
 SOURCES = {'manual': 'Поставлены вручную', 'marketplace_mapping': 'Сопоставить товар площадки', 'marketplace_sync': 'Ошибка загрузки данных',
            'marketplace_stockout': 'Нет в наличии (прежняя версия)', 'marketplace_costs': 'Подтвердить себестоимость', 'marketplace_finance': 'Проверить финансы площадки',
-           'v2.price': 'Изменить цену', 'v2.content': 'Исправить карточку', 'purchase_order_approve': 'Согласовать заказ поставщику', 'recurring': 'Повторяющаяся задача', 'process': 'Шаг процесса'}
+           'v2.price': 'Изменить цену', 'v2.content': 'Исправить карточку', 'sales.decision': 'Решения по продажам', 'purchase_order_approve': 'Согласовать заказ поставщику', 'recurring': 'Повторяющаяся задача', 'process': 'Шаг процесса'}
 
 
 def source_name(source):
@@ -29,8 +30,7 @@ def source_name(source):
 
 
 def median(values):
-    values = sorted(values)
-    return round(values[len(values)//2], 1) if values else None
+    return round(sample_median(values), 1) if values else None
 
 
 def overview(db, user):
@@ -71,9 +71,9 @@ def overview(db, user):
     def finish(key, name, b):
         hours = b.pop('hours')
         return {'key': key, 'name': name, **b, 'median_hours': median(hours)}
-    role_list = [finish(k, ROLES.get(k, k), b) for k, b in roles.items() if b['open'] or b['created']]
+    role_list = [finish(k, ROLES.get(k, k), b) for k, b in roles.items() if any(b[key] for key in ('open','created','closed_by_people','closed_auto'))]
     role_list.sort(key=lambda r: (-r['overdue'], -r['open'], r['name']))
-    source_list = [finish(k, source_name(k), b) for k, b in sources.items() if b['open'] or b['created']]
+    source_list = [finish(k, source_name(k), b) for k, b in sources.items() if any(b[key] for key in ('open','created','closed_by_people','closed_auto'))]
     source_list.sort(key=lambda s: (-s['created'], -s['open']))
     overdue.sort(key=lambda o: -o['days'])
     total = {k: sum(r[k] for r in role_list) for k in ('open', 'overdue', 'created', 'closed_by_people', 'closed_auto')}

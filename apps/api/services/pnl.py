@@ -8,7 +8,7 @@ import re
 from fastapi import HTTPException
 from sqlalchemy import select,func
 from ..models import now
-from ..pnl_models import PnlMonth as Month,PnlManualLine as Line,PnlRevision as Revision,PnlBudgetLine as Budget
+from ..pnl_models import PnlMonth as Month,PnlManualLine as Line,PnlRevision as Revision,PnlBudgetLine as Budget,PnlChange
 from ..pnl_schemas import PnlSettings
 from ..security import permissions
 from .audit import log
@@ -16,6 +16,7 @@ from .operations import claim
 from .marketplace_reports import today
 from .pnl_sources import automatic,money
 from . import pnl_articles
+from . import pnl_management
 
 DEFINITIONS=[
  ('sales','Выручка от продаж','revenue',1),('returns','Возвраты','revenue',-1),('other_income','Прочие доходы по начислению','revenue',1),
@@ -57,11 +58,11 @@ def report(db,user,month,*,live=False):
         frozen=db.scalar(select(Revision).where(Revision.tenant_id==user['tenant_id'],Revision.month_id==book.id,Revision.version==book.version,Revision.action=='close'))
         if frozen is None or digest(book.closed_snapshot)!=frozen.fingerprint or digest(frozen.snapshot)!=frozen.fingerprint:
             raise HTTPException(409,'Целостность закрытого среза не подтверждена; данные скрыты')
-        result=dict(book.closed_snapshot)
+        result=serial(book.closed_snapshot)
         result.setdefault('layout',pnl_articles.layout(result['rows'],STAGES))
         from .cash_ledger import can_payroll
-        overlay(db,user['tenant_id'],book,result)
-        result.update(version=book.version,status='closed',can_write='finance.write' in permissions(user),payroll_access=can_payroll(db,user),
+        overlay(db,user,book,result)
+        result.update(version=book.version,status='closed',can_write='finance.write' in permissions(user),can_transition=pnl_management.can_transition(user),payroll_access=can_payroll(db,user),
                       history_count=db.scalar(select(func.count()).select_from(Revision).where(Revision.tenant_id==user['tenant_id'],Revision.month_id==book.id)))
         return result
     settings=PnlSettings(**(book.settings if book else {}))
@@ -77,12 +78,16 @@ def report(db,user,month,*,live=False):
         elif mode=='add':
             value=value+input_amount if value is not None and input_amount is not None else None
             complete=bool(complete and line.verified and value is not None)
+        stale=bool(line and mode!='auto' and line.verified and line.source_proof!=source.get('basis_hash'))
+        if stale:complete=False
         issues=list(source.get('issues',[])) if mode!='replace' else []
+        if stale:issues.append({'code':'manual_source_changed','title':'Источник изменился после ручного подтверждения. Сверьте суммы и повторно подтвердите отсутствие дублей','href':'/finance/pnl/manual'})
         if mode!='auto' and not line.verified:issues.append({'code':'manual_verification','title':'Ручная сумма внесена, но не подтверждена по указанному основанию','href':'/finance/pnl/manual'})
         if not complete:blockers.append({'key':code,'title':label+': '+(issues[0]['title'] if issues else 'подтвердите данные или заполните итог вручную'),'href':'/finance/pnl/manual?month='+month+'#pnl-field-'+code})
         status='confirmed_zero' if complete and value==0 else 'complete' if complete else 'partial' if value is not None else 'missing'
         rows.append({'code':code,'label':label,'group':group,'sign':sign,'auto':source,'amount':money(value),'complete':complete,'status':status,'issues':issues,'allocation':line.allocation if line else None,
-                     'manual':{'mode':mode,'amount':money(input_amount),'source_note':line.source_note if line else '', 'verified':line.verified if line else False}})
+                     'manual_stale':stale,'manual':{'mode':mode,'amount':money(input_amount),'source_note':line.source_note if line else '',
+                     'verified':bool(line.verified and not stale) if line else False,'source_proof':line.source_proof if line else None}})
     for row in rows:
         # Stable parent basis includes the base decision, without actor-specific details.
         source=row['auto']
@@ -107,10 +112,10 @@ def report(db,user,month,*,live=False):
     result={'id':book.id if book else None,'month':month,'since':str(start),'until':str(end),'as_of':str(today()),'version':book.version if book else 0,'status':book.status if book else 'draft',
             'settings':settings.model_dump(mode='json'),'source_hash':source_hash,'layout':pnl_articles.layout(rows,STAGES),'rows':rows,'totals':totals,'quality':auto['quality'],
             'bank_tax_payments':auto['bank_tax_payments'],'payroll_access':auto['payroll_access'],'cost_method':'Существующие версии себестоимости на дату операции',
-            'blockers':blockers,'can_close':not blockers,'can_write':'finance.write' in permissions(user),
+            'blockers':blockers,'can_close':not blockers,'can_write':'finance.write' in permissions(user),'can_transition':pnl_management.can_transition(user),
             'history_count':db.scalar(select(func.count()).select_from(Revision).where(Revision.tenant_id==user['tenant_id'],Revision.month_id==book.id)) if book else 0,
             'channels':channels(rows,auto['channels'])}
-    overlay(db,user['tenant_id'],book,result)
+    overlay(db,user,book,result)
     return result
 
 
@@ -138,14 +143,34 @@ def channels(rows,base):
             'note':'Результат по площадке — сумма распределённых строк. Нераспределённые суммы и строки без разбивки в него не входят.'}
 
 
-def overlay(db,tenant,book,result):
+def overlay(db,user,book,result):
     """Plan and documents are read live: they never change the frozen fact figures."""
+    tenant=user['tenant_id']
     plan={r.code:r.amount for r in db.scalars(select(Budget).where(Budget.tenant_id==tenant,Budget.month_id==book.id))} if book else {}
-    result['budget']={'version':book.budget_version if book else 0,'lines':{code:money(value) for code,value in plan.items()}}
-    for row in result['rows']:row['plan']=money(plan[row['code']]) if row['code'] in plan else None
+    approved,forecast=pnl_management.planning(db,tenant,book)
+    frozen=result.get('budget',{}).get('approved') if book and book.status=='closed' else None
+    approved=frozen or approved
+    result['budget']={'version':book.budget_version if book else 0,'lines':{code:money(value) for code,value in plan.items()},**({'approved':approved} if approved else {})}
+    result['forecast']=forecast
+    # Forecast is full-month: recognized fact plus unrecognized approved accruals.
+    # Cash payment schedules are deliberately not part of profit forecasting.
+    commitments,commitment_basis=pnl_management.future_expenses(db,user,result['month'])
+    automatic={row['code']:money(Decimal(row['amount'] or 0)+commitments.get(row['code'],Decimal(0)))
+        for row in result['rows'] if row.get('contributing',True) and (row['amount'] is not None or row['code'] in commitments)}
+    proof=digest({'facts':[(r['code'],r['amount'],r['complete'],r.get('source_proof')) for r in result['rows']],
+        'commitments':commitment_basis})
+    forecast.update(automatic_lines=automatic,commitments={k:money(v) for k,v in commitments.items()},current_source_proof=proof,
+        stale=bool(forecast['version'] and forecast['source_proof']!=proof))
+    effective={**automatic,**forecast['lines']}
+    forecast['effective_lines']=effective
+    baseline=approved['lines'] if approved else plan
+    for row in result['rows']:
+        row['plan']=money(baseline[row['code']]) if row['code'] in baseline else None
+        row['forecast']=effective.get(row['code'])
     for total in result['totals']:
-        selected=[r for r in result['rows'] if r['code'] in (total.get('row_codes') or []) and r['code'] in plan]
-        total['plan']=money(sum((plan[r['code']]*r['sign'] for r in selected),Decimal(0))) if selected else None
+        for key,values in [('plan',baseline),('forecast',effective)]:
+            selected=[r for r in result['rows'] if r.get('contributing',True) and r['code'] in (total.get('row_codes') or []) and r['code'] in values]
+            total[key]=money(sum((Decimal(values[r['code']])*r['sign'] for r in selected),Decimal(0))) if selected else None
     from ..attachment_models import Attachment
     from sqlalchemy.orm import defer
     files=db.scalars(select(Attachment).options(defer(Attachment.data)).where(Attachment.tenant_id==tenant,Attachment.object_type=='pnl_month',
@@ -171,8 +196,8 @@ def period(db,user,since,until):
         for row in data['rows']:
             if not row.get('parent_code') or row.get('contributing'):labels.setdefault(row['code'],{'code':row['code'],'label':row['label'],'sign':row['sign'],'group':row['group']})
         items.append({'month':month,'status':data['status'],'can_close':data['can_close'],
-                      'rows':{r['code']:{'amount':r['amount'],'complete':r['complete'],'plan':r.get('plan')} for r in data['rows']},
-                      'totals':{t['key']:{'amount':t['amount'],'draft_amount':t['draft_amount'],'complete':t['complete'],'known_count':t.get('known_count'),'plan':t.get('plan')} for t in data['totals']}})
+                      'rows':{r['code']:{'amount':r['amount'],'complete':r['complete'],'plan':r.get('plan'),'forecast':r.get('forecast')} for r in data['rows']},
+                      'totals':{t['key']:{'amount':t['amount'],'draft_amount':t['draft_amount'],'complete':t['complete'],'known_count':t.get('known_count'),'plan':t.get('plan'),'forecast':t.get('forecast')} for t in data['totals']}})
     def known(value):
         if not value:return None
         if value['amount'] is not None:return Decimal(value['amount'])
@@ -180,8 +205,12 @@ def period(db,user,since,until):
     def summed(values):
         amounts=[x for x in map(known,values) if x is not None];complete=bool(values) and all(v and v['complete'] for v in values)
         return {'amount':money(sum(amounts,Decimal(0))) if complete else None,'draft_amount':money(sum(amounts,Decimal(0))) if amounts else None,
-                'complete':complete,'known_count':len(amounts)}
-    total={'rows':{code:summed([m['rows'].get(code) for m in items]) for code in labels},
+                'complete':complete,'known_count':len(amounts),
+                **{key:money(sum((Decimal(v[key]) for v in values if v and v.get(key) is not None),Decimal(0)))
+                   for key in ('plan','forecast') if any(v and v.get(key) is not None for v in values)}}
+    def applicable(month,code):
+        return month['rows'].get(code) or ({'amount':'0.00','complete':True,'not_applicable':True} if month['status']=='closed' and code.startswith('custom:') else None)
+    total={'rows':{code:summed([applicable(m,code) for m in items]) for code in labels},
            'totals':{key:summed([m['totals'].get(key) for m in items]) for key,_,_ in STAGES}}
     return {'since':items[0]['month'],'until':items[-1]['month'],'months':items,'rows':list(labels.values()),
             'stages':[{'key':key,'label':label} for key,label,_ in STAGES],'total':total}
@@ -190,7 +219,8 @@ def period(db,user,since,until):
 def save_budget(db,user,month,body):
     first,_=month_dates(month);book=owned(db,user['tenant_id'],first,lock=True)
     if body.budget_version!=(book.budget_version if book else 0):raise HTTPException(409,'План изменился. Обновите данные')
-    unknown=[r.code for r in body.lines if r.code not in LABELS]
+    current=report(db,user,month)
+    unknown=[r.code for r in body.lines if r.code not in pnl_management.allowed_codes(current)]
     if unknown:raise HTTPException(422,'Неизвестная статья плана')
     if not book:
         book=Month(tenant_id=user['tenant_id'],month=first);db.add(book);db.flush()
@@ -213,6 +243,7 @@ def save(db,user,month,body):
     if book and book.status=='closed':raise HTTPException(409,'Месяц закрыт. Сначала откройте корректировку с причиной')
     if body.version!=(book.version if book else 0):raise HTTPException(409,'Форма изменилась. Обновите данные, сохранив свой черновик')
     current=report(db,user,month)
+    before={r['code']:r.get('custom') or r['manual'] for r in current['rows']}
     if current['source_hash']!=body.source_hash:raise HTTPException(409,'Данные источников изменились. Проверьте автозаполнение перед сохранением')
     mirrors={'custom:'+r.article_id for r in pnl_articles.bindings(db,user['tenant_id'],book) if r.active} if body.custom_articles is None else set()
     unknown=[r.code for r in body.lines if r.code not in LABELS and r.code not in mirrors]
@@ -224,11 +255,21 @@ def save(db,user,month,body):
     else:
         book=Month(tenant_id=user['tenant_id'],month=first);db.add(book);db.flush()
     book.settings=body.settings.model_dump(mode='json')
+    db.flush()
+    basis_data=current if current['settings']==book.settings else report(db,user,month)
+    basis_rows={r['code']:r for r in basis_data['rows']}
     lines={r.code:r for r in db.scalars(select(Line).where(Line.tenant_id==user['tenant_id'],Line.month_id==book.id))}
     for item in body.lines:
         if item.code in mirrors:continue  # Older editors echo new rows; composition was not requested.
         row=lines.get(item.code)
         values=item.model_dump(exclude={'code'});values['allocation']={k:money(v) for k,v in item.allocation.items()} if item.allocation else None
+        basis=basis_rows[item.code]['auto'].get('basis_hash')
+        if item.mode!='auto' and item.verified:
+            if item.source_proof is not None and item.source_proof!=basis:raise HTTPException(409,'Источник строки изменился. Повторно сверьте ручную сумму')
+            if row and row.verified and row.source_proof!=basis and item.source_proof is None:
+                raise HTTPException(409,'Новые данные требуют явного подтверждения ручного итога')
+            values['source_proof']=basis
+        elif item.mode=='auto':values['source_proof']=None
         if row:
             for key,value in values.items():setattr(row,key,value)
         else:db.add(Line(tenant_id=user['tenant_id'],month_id=book.id,created_by=user['id'],code=item.code,**values))
@@ -236,7 +277,13 @@ def save(db,user,month,body):
     updated=report(db,user,month)
     pnl_articles.apply(db,user,book,body.custom_articles,{r['code']:r for r in updated['rows'] if not r.get('parent_code')})
     log(db,user,'pnl.form_saved',{'month':month,'version':book.version,'codes':[r.code for r in body.lines if r.code in LABELS]})
-    return report(db,user,month)
+    result=report(db,user,month)
+    after={r['code']:r.get('custom') or r['manual'] for r in result['rows']}
+    changes=[{'code':code,'before':before.get(code),'after':after.get(code)} for code in sorted(before.keys()|after.keys()) if before.get(code)!=after.get(code)]
+    if current['settings']!=result['settings']:changes.append({'code':'@settings','before':current['settings'],'after':result['settings']})
+    db.add(PnlChange(tenant_id=user['tenant_id'],month_id=book.id,version=book.version,changes=serial(changes),created_by=user['id']))
+    db.flush()
+    return result
 
 
 def snapshot(report):
@@ -250,6 +297,7 @@ def snapshot(report):
 
 
 def transition(db,user,month,body,action):
+    pnl_management.require_head(user)
     first,_=month_dates(month);book=owned(db,user['tenant_id'],first,lock=True)
     if not book or book.version!=body.version:raise HTTPException(409,'Версия месяца изменилась; обновите форму')
     current=report(db,user,month)

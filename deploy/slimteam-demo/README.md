@@ -367,3 +367,9 @@ API в этих выпусках не перезапускался (работа
 | 2026-10-26 17:01 UTC | `RdAA-IkRWp3EhsVfT30sF` | `9099bfeb343fa3783b5ed4f18d0c073e1d8aa8bd` | `release-before-20261026-assistant-codex` | без перезапуска | опубликован |
 | 2026-10-27 08:12 UTC | `k6hWRjBjIQJh0Jlw5C8zU` | `051c320e26b12da98fa2d925e25d697bf789005d` | `release-before-20261027-audit-design-ai` | без перезапуска | опубликован |
 | 2026-10-28 08:27 UTC | `EhDbLy6awxSUqtmpX30jS` | `0b59f6ab2458454fba757f9b42d8edc9564ec63c` | `release-before-20261028-charts-toasts` | перезапущены | опубликован |
+| 2026-10-28 12:40 UTC | `bdgQLZmJGMlaYpIUrz4ti` | `16c9f13212d8309d74aaeee2263b3b8c0685e926` | `release-before-20261028-hover-help-0bc4be9e` | без перезапуска | опубликован |
+| 2026-10-29 18:41 UTC | `0tyq0lTK4vYy41UcqTmoG` | `264ec76461f5885a3e0e2946f13c270f73997717` | `release-before-20261029-expense-plans-a0eace4f` | перезапущены | опубликован |
+| 2026-10-30 20:02 UTC | `b-cNrBYfmiVrztjWZES-2` | `a60c8adcb63d65fed8f26d9074667cf631045540` | `release-before-20261030-ux2` | перезапущены | опубликован |
+| 2026-11-04 09:52 UTC | `KOJYH6kH8ZEbAtTg3RAHh` | `247ce6c1e7bbf9bc16b43b69b305f60a57dec3dc` | `release-before-20261104T094555Z-telegram-menu` | перезапущены | опубликован |
+| 2026-11-04 10:08 UTC | `KOJYH6kH8ZEbAtTg3RAHh` | `151509eb0c4f7e25de4e5c8e62deb3b6bc11134b` | `release-before-20261104T100204Z-telegram-menu` | перезапущены | опубликован |
+| 2026-11-07 08:56 UTC | `13qGVuTv4z8Nohrb_S2VK` | `750ae361535762f8802f6abe18990e3dee417593` | `release-before-20261107T083203Z-finance` | перезапущены | опубликован |

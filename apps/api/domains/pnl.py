@@ -3,9 +3,9 @@ from fastapi import APIRouter,Depends,HTTPException,Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from ..security import require,db_session
-from ..pnl_schemas import PnlSave,PnlTransition,PnlArticleCreate,PnlArticleUpdate,PnlBudgetSave
+from ..pnl_schemas import PnlSave,PnlTransition,PnlArticleCreate,PnlArticleUpdate,PnlBudgetSave,PnlBudgetApprove,PnlForecastSave,PnlImportPreview
 from ..pnl_models import PnlRevision as Revision
-from ..services import pnl,pnl_articles,pnl_export
+from ..services import pnl,pnl_articles,pnl_export,pnl_management
 router=APIRouter(prefix='/pnl',tags=['monthly pnl'])
 
 
@@ -18,6 +18,12 @@ def persist(db,operation):
 def articles(response:Response,user=Depends(require('finance.read')),db=Depends(db_session)):
     response.headers['Cache-Control']='no-store'
     return pnl_articles.catalog(db,user)
+
+
+@router.get('/budget-import-sources')
+def budget_import_sources(user=Depends(require('finance.write')),db=Depends(db_session)):
+    from ..services.pnl_sales_import import sources
+    return sources(db,user)
 
 
 @router.post('/articles')
@@ -62,10 +68,44 @@ def save_budget(month:str,body:PnlBudgetSave,response:Response,user=Depends(requ
     return persist(db,lambda:pnl.save_budget(db,user,month,body))
 
 
+@router.post('/{month}/budget/approve')
+def approve_budget(month:str,body:PnlBudgetApprove,user=Depends(require('finance.write')),db=Depends(db_session)):
+    return persist(db,lambda:pnl_management.approve_budget(db,user,month,body))
+
+
+@router.get('/{month}/forecast')
+def forecast(month:str,response:Response,user=Depends(require('finance.read')),db=Depends(db_session)):
+    response.headers['Cache-Control']='no-store'
+    return pnl.report(db,user,month)
+
+
+@router.put('/{month}/forecast')
+def save_forecast(month:str,body:PnlForecastSave,user=Depends(require('finance.write')),db=Depends(db_session)):
+    return persist(db,lambda:pnl_management.save_forecast(db,user,month,body))
+
+
+@router.get('/{month}/changes')
+def changes(month:str,response:Response,user=Depends(require('finance.read')),db=Depends(db_session)):
+    response.headers['Cache-Control']='no-store'
+    return pnl_management.changes(db,user,month)
+
+
+@router.post('/{month}/import-preview')
+def import_preview(month:str,body:PnlImportPreview,user=Depends(require('finance.write')),db=Depends(db_session)):
+    return pnl_management.import_preview(db,user,month,body)
+
+
 @router.get('/{month}')
 def report(month:str,response:Response,user=Depends(require('finance.read')),db=Depends(db_session)):
     response.headers['Cache-Control']='no-store'
     return pnl.report(db,user,month)
+
+
+@router.get('/{month}/product-plan')
+def product_plan(month: str, revision_id: str, response: Response, user=Depends(require('finance.read')), db=Depends(db_session)):
+    from ..services import product_economics
+    response.headers['Cache-Control']='no-store'
+    return product_economics.pnl_plan(db, user, month, revision_id)
 
 
 @router.put('/{month}')

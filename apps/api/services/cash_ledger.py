@@ -38,6 +38,7 @@ def visible_query(db, user, include_deleted=False):
     q = select(Entry).where(Entry.tenant_id == user['tenant_id'])
     if not include_deleted: q = q.where(Entry.deleted_at.is_(None))
     if not can_payroll(db, user):
+        q = q.where(or_(Entry.source['split_payroll'].as_boolean().is_(None), Entry.source['split_payroll'].as_boolean().is_(False)))
         q = q.where(Entry.kind != 'salary', Entry.category_code != 'salary', or_(Entry.source_key.is_(None), Entry.review.is_(False)))
         from ..cash_audit_models import CashEntryRevision as Revision
         private_history = select(Revision.id).where(Revision.tenant_id == user['tenant_id'], Revision.entry_id == Entry.id,
@@ -96,6 +97,9 @@ def write(db, user, body, identity=None, source_entry=None):
         values.update(source_key=source_entry['source_key'], source={**source_entry['source'], 'resolved_import_issue': True})
     if identity:
         row = owned(db, user, identity)
+        if (row.source or {}).get('split_key'): raise HTTPException(409, 'Для разделённого платежа используйте «Изменить разделение»')
+        from .expense_requests import assert_cash_editable
+        assert_cash_editable(db,user['tenant_id'],identity)
         from .cash_audit import save_revision
         save_revision(db, user, row)
         claim(db, row, body.version)
@@ -338,10 +342,17 @@ def replace_monthly_plans(db, tenant, operations):
 
 def accrual_rows(db, tenant, since, until):
     """One accrual selection for totals, quality and the category read model."""
-    return list(db.scalars(select(Entry).where(Entry.tenant_id == tenant, Entry.deleted_at.is_(None),
-        Entry.planned.is_(False), Entry.direction == 'out', or_(
+    query = select(Entry).where(Entry.tenant_id == tenant, Entry.deleted_at.is_(None), Entry.planned.is_(False), or_(
+        Entry.source['split_key'].as_string().is_not(None), and_(Entry.direction == 'out', or_(
             and_(Entry.period.is_not(None), Entry.period >= since.replace(day=1), Entry.period <= until.replace(day=1)),
             and_(Entry.period.is_(None), Entry.day >= since, Entry.day <= until)))))
+    from .cash_splits import parts, accrual_parts
+    result = []
+    for row in db.scalars(query):
+        if not parts(row): result.append(row); continue
+        for part in accrual_parts(row):
+            if part.direction == 'out' and since.replace(day=1) <= part.period <= until.replace(day=1): result.append(part)
+    return result
 
 
 _PENDING_CACHE = {}
@@ -419,7 +430,7 @@ def accrual_by_category(db, tenant, since, until, *, hide_payroll=False):
             or_(Revision.snapshot['kind'].as_string() == 'salary', Revision.snapshot['category_code'].as_string() == 'salary'))))
     for row in accrual_rows(db, tenant, since, until):
         if not row.review and row.kind in {'opex', 'salary', 'tax', 'financial_expense'}:
-            key = '_private' if hide_payroll and (row.id in private_history or row.kind == 'salary' or row.category_code == 'salary') else row.category_code or row.kind
+            key = '_private' if hide_payroll and (row.id in private_history or row.kind == 'salary' or row.category_code == 'salary' or row.source.get('split_payroll')) else row.category_code or row.kind
             if key == '_private' and row.category_code == 'ads': key = '_private_ads'
             categories[key] += row.amount
     return {key: money(value) for key, value in categories.items()}

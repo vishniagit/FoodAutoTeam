@@ -42,6 +42,7 @@ export function TaskDetail({id}:{id:string}){const user=useSession();
   {task.grouped_into&&<p>Работа перенесена в <Link className="fat-link" href={'/tasks/'+task.grouped_into}>сводную задачу</Link>. История этой задачи сохранена.</p>}
   {task.signal_group&&<SignalGroup key={task.id} group={task.signal_group}/>}
   {task.context&&<TaskContext context={task.context}/>}
+  {task.chat_origin&&<ChatTaskOrigin origin={task.chat_origin}/>}
   {task.related.length>0&&task.product&&<div className={styles.related}><HelpHeading as="h3" help={{id:'tasks-task-detail.1206b02c'}}>Ещё по товару «{task.product.name}»</HelpHeading><ul>{task.related.map(r=><li key={r.id}><Link className="fat-link" href={'/tasks/'+r.id}>{taskTitle(r.title)}</Link><small>{taskSourceName(r.source_name)} · {r.role_name} · {r.bucket==='overdue'?<span className="fat-negative">{r.overdue_days?`просрочена на ${r.overdue_days} дн.`:'просрочена сегодня'}</span>:'срок '+timestamp(r.due_at)}</small></li>)}</ul></div>}
   {change.error&&<ErrorState error={change.error}/>}
   <div className={'fat-row '+styles.detailActions}>{task.href&&<Link className="fat-button fat-button-primary" href={task.href}>Открыть: {task.link_label}</Link>}
@@ -58,6 +59,7 @@ function TaskContext({context}:{context:Context}){return <div className={styles.
  {context.quote&&<blockquote className="fat-quote">{context.quote}</blockquote>}
  {context.lines.length>0&&<>{context.title&&<strong>{context.title}</strong>}<ul>{context.lines.map(l=><li key={l}>{l}</li>)}</ul></>}
  </div>;}
+function ChatTaskOrigin({origin}:{origin:NonNullable<Detail['chat_origin']>}){return <section className={styles.context}><h3>Основание из чата «{origin.chat_title}»</h3><p>{origin.author} · {timestamp(origin.sent_at)} · версия сообщения {origin.message_version}</p><blockquote className="fat-quote">{origin.message_text||'Сообщение с файлом'}</blockquote>{origin.files.length>0&&<ul>{origin.files.map(f=><li key={f.id}><a href={f.href} download={f.file_name}>{f.file_name}</a></li>)}</ul>}{origin.href?<Link className="fat-link" href={origin.href}>Открыть сообщение в чате</Link>:<p className="fat-muted">Исходная переписка недоступна по вашим правам. Сохранённое основание задачи доступно.</p>}</section>}
 export function TaskPreview({id}:{id:string}){
  const query=useQuery({queryKey:['task',id],queryFn:()=>api<Detail>('/v2/tasks/'+id)});
  if(query.isPending)return <Skeleton/>;

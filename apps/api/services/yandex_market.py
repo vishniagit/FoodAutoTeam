@@ -18,6 +18,8 @@ SERVICE_GROUPS = {
     'product-banners': 'ads', 'reception_of_surplus': 'logistics', 'order_processing_on_warehouse': 'logistics', 'storage_of_returns': 'storage',
     'cpm-boost': 'ads', 'boost': 'ads', 'shelf': 'ads',
     'storage': 'storage', 'paid_storage': 'storage', 'paid_storage_after_01-09-26': 'storage',
+    # United services report: a paid account-support service, not advertising.
+    'personal_manager': 'services',
 }
 
 

@@ -103,7 +103,7 @@ def test_period_puts_months_side_by_side_and_sums_confirmed_and_preliminary_valu
     period = response.json()
     assert [m['month'] for m in period['months']] == ['2026-08', MONTH]
     assert period['months'][1]['rows']['sales']['amount'] == '1000.12' and period['months'][0]['rows']['sales']['amount'] is None
-    assert period['total']['rows']['sales'] == {'amount': None, 'draft_amount': '1000.12', 'complete': False, 'known_count': 1}
+    assert period['total']['rows']['sales'] == {'amount': None, 'draft_amount': '1000.12', 'complete': False, 'known_count': 1, 'forecast': '1000.12'}
     net = next(t for t in data['totals'] if t['key'] == 'net_profit')
     assert period['total']['totals']['net_profit']['draft_amount'] == net['draft_amount']
     assert client.get('/pnl/period?since=2026-09&until=2026-08').status_code == 422

@@ -23,11 +23,17 @@ from .services.task_transitions import record_created, change_status
 from .services.automation import run_rule
 from .database import migrate, require_current_schema
 from .domains.discovery import router as discovery_router
+from .domains.group_chats import router as group_chats_router
+from .domains.discovery_selection import router as discovery_selection_router
 from .domains.development import router as development_router
 from .domains.development import options_router as development_options_router
 from .domains.lifecycle import router as lifecycle_router
 from .domains.autopilot import router as autopilot_router
 from .domains.b2b import router as b2b_router
+from .domains.sales_decisions import router as sales_decisions_router
+from .domains.b2b_orders import router as b2b_orders_router
+from .domains.telegram_reports import router as telegram_reports_router
+from .domains.telegram_report_bot import router as telegram_report_bot_router
 from .domains.process_uat_workspace import router as process_uat_router
 from .domains.employee_options import router as employee_options_router
 from .domains.supplier_options import router as supplier_options_router
@@ -40,6 +46,8 @@ from .domains.catalog import router as catalog_router
 from .domains.approvals import router as approvals_router, ensure_workspace
 from .domains.discussions import router as discussions_router
 from .domains.notifications import router as notifications_router
+from .domains.expense_requests import router as expense_requests_router
+from .domains.finance_management import router as finance_management_router
 from .domains.marketplace_reports import router as marketplace_reports_router
 from .domains.marketplace_work import router as marketplace_work_router
 from .domains.finance import router as finance_router
@@ -199,6 +207,10 @@ from .domains.workspace_v2 import router as workspace_v2_router
 
 app = FastAPI(title='Slim Team API', version='0.62.0', lifespan=lifespan)
 app.include_router(workspace_v2_router)
+app.include_router(sales_decisions_router)
+app.include_router(b2b_orders_router)
+app.include_router(telegram_reports_router)
+app.include_router(telegram_report_bot_router)
 app.include_router(crm_reads_router)
 app.include_router(design_reads_router)
 app.include_router(design_revisions_router)
@@ -266,10 +278,14 @@ app.include_router(marketplace_reports_router)
 app.include_router(marketplace_work_router)
 app.include_router(catalog_router)
 app.include_router(discovery_router)
+app.include_router(group_chats_router)
+app.include_router(discovery_selection_router)
 app.include_router(development_router)
 app.include_router(development_options_router)
 app.include_router(approvals_router)
 app.include_router(notifications_router)
+app.include_router(expense_requests_router)
+app.include_router(finance_management_router)
 app.include_router(discussions_router)
 app.include_router(local_auth_router)
 app.include_router(module_visibility_router)

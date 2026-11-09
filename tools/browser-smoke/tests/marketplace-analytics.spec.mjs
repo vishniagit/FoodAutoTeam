@@ -79,7 +79,8 @@ test('Yandex uses the common sales layout, a single period and compatible page l
  await page.goto('/sales/prices?provider=ym&from=2026-10-01&to=2026-10-24');
  await expect(page.getByRole('heading',{level:1,name:'Цены',exact:true})).toBeVisible();
  await expect(page.getByRole('group',{name:'Площадка',exact:true})).toHaveCount(0);
- await expect(page.locator('[data-ui=page-header]').getByRole('link',{name:'Акции',exact:true})).toHaveAttribute('href',/provider=ym/);
+ const section=page.getByRole('region',{name:'Объект: Цены',exact:true}),picker=section.getByRole('button',{name:'Раздел: Цены',exact:true});if(await picker.isVisible())await picker.click();
+ await expect(section.getByRole('navigation').getByRole('link',{name:'Акции',exact:true})).toHaveAttribute('href',/provider=ym/);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);expect(errors).toEqual([]);
 });
 

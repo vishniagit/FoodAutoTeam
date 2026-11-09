@@ -6,17 +6,19 @@ import {Modules} from '../features/settings/Modules';
 import {api} from '../lib/api';
 import {routes} from '../lib/nav';
 import type {ModuleSettings} from '../lib/moduleVisibility';
+import type {InboxItem} from '../features/workspace/notificationInbox';
 const location=vi.hoisted(()=>({path:'/settings/modules',query:''}));
 vi.mock('next/navigation',()=>({usePathname:()=>location.path,useSearchParams:()=>new URLSearchParams(location.query),useRouter:()=>({replace:vi.fn(),push:vi.fn()})}));
 vi.mock('../lib/api',()=>({api:vi.fn()}));
-let state:ModuleSettings,permissions:string[],failure:number|undefined,notifications:{id:string;kind:string;object_ref:string;title:string;created_at:string}[];
+let state:ModuleSettings,permissions:string[],failure:number|undefined,notifications:InboxItem[];
 beforeEach(()=>{
  state={version:0,hidden_modules:[]};failure=undefined;notifications=[];location.path='/settings/modules';location.query='';
  permissions=[...new Set(routes.flatMap(route=>route.permission?[route.permission]:route.anyPermissions??[]))];
  focusManager.setFocused(false);
  vi.mocked(api).mockReset();vi.mocked(api).mockImplementation(async(path,method,body)=>{
   if(path==='/me')return {id:'person',tenant_id:'tenant',roles:['head'],permissions,role_names:{head:'Руководитель'},demo:false};
-  if(path==='/notifications')return notifications;
+  if(path==='/notifications/inbox/summary')return {unread_count:notifications.filter(item=>item.unread).length};
+  if(path.startsWith('/notifications/inbox?'))return {items:notifications,next_cursor:null,has_more:false,as_of:'2026-10-26T12:00:00Z'};
   if(path==='/v2/settings/modules'){
    if(method==='PUT'){
     if(failure)throw Object.assign(new Error('Не удалось сохранить настройки'),{status:failure});
@@ -109,7 +111,7 @@ it('removes the hidden tools catalog link even when individual tools are still a
 
 it('keeps notification history readable without linking to a hidden module',async()=>{
  state={version:1,hidden_modules:['workspace:tasks']};location.path='/';
- notifications=[{id:'notice',kind:'task.created',object_ref:'task-a',title:'Проверить поставку',created_at:'2026-10-26T10:00:00Z'}];
+ notifications=[{id:'notice',kind:'task.created',category:'tasks',title:'Проверить поставку',description:null,object_label:null,role:'head',role_label:'Руководитель',event_count:1,unread:true,read_at:null,resolved_at:null,created_at:'2026-10-26T10:00:00Z',last_event_at:'2026-10-26T10:00:00Z',href:'/tasks/task-a',action_label:'Открыть задачу',priority:'normal',status_label:null,due_at:null}];
  render(<AppShell><h1>Главная</h1></AppShell>);fireEvent.click(await screen.findByRole('button',{name:'Уведомления'}));
  const dialog=screen.getByRole('dialog',{name:'Уведомления'});await within(dialog).findByText('Проверить поставку');
  expect(within(dialog).queryByRole('link',{name:/Проверить поставку/})).toBeNull();expect(within(dialog).getByText('Модуль скрыт в настройках команды')).toBeTruthy();

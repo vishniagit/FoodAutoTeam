@@ -34,7 +34,11 @@
     ".next-context-help/types/**/*.ts",
     ".next-context-help/dev/types/**/*.ts",
     ".next-audit/types/**/*.ts",
-    ".next-audit/dev/types/**/*.ts"
+    ".next-audit/dev/types/**/*.ts",
+    ".next-discovery-selection/types/**/*.ts",
+    ".next-discovery-selection/dev/types/**/*.ts",
+    ".next-discovery-selection-build/types/**/*.ts",
+    ".next-discovery-selection-build/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

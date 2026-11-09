@@ -21,6 +21,11 @@ POST_V60_TABLES = {
     'discovery_policies', 'discovery_searches', 'discovery_candidates',
     'saved_discoveries', 'manufacturer_profiles', 'development_dossiers',
     'lifecycle_policies', 'lifecycle_cases', 'b2b_product_tracks', 'b2b_product_evidence',
+    # These revisions create tables through a loop, outside the literal-call scanner.
+    'pnl_changes', 'pnl_plan_revisions',
+    'group_chats', 'group_chat_events', 'group_chat_files', 'group_chat_members',
+    'group_chat_message_files', 'group_chat_messages', 'group_chat_reads',
+    'group_chat_revisions', 'group_chat_task_origins',
 }
 
 FIRST_POST_V60 = 'd5b0a2f83c71'
@@ -52,4 +57,6 @@ POST_V60_TABLES = POST_V60_TABLES | _created_after_v60()
 
 def post_v60_object(obj, name, kind):
     table = name if kind == 'table' else getattr(getattr(obj, 'table', None), 'name', None)
+    if kind == 'column' and table == 'notifications' and name == 'last_event_at': return True
+    if kind == 'index' and name == 'ix_notifications_tenant_event_id': return True
     return table in POST_V60_TABLES

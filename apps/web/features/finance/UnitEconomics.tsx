@@ -19,10 +19,15 @@ import {ExpenseBasis,useExpenseBasis} from './ExpenseBasis';
 import {ExpensePlanEditor} from './ExpensePlanEditor';
 import {expenseModeHref,expenseRowKey,type UnitExpenseReport,type UnitExpenseRow} from './expensePlans';
 import s from './ExpensePlans.module.css';
+import {ProductEconomics} from './ProductEconomics';
 
 const names:Record<string,string>={wb:'WB',ozon:'Ozon',ym:'Яндекс Маркет'};
 const percent=(v:number|null|undefined)=>v==null?'—':number(v)+' %';
 export function UnitEconomics(){
+ const params=useSearchParams();
+ return params.get('view')==='report'||params.has('expenses')||params.has('from')&&params.has('to')?<HistoricalUnitEconomics/>:<ProductEconomics/>;
+}
+function HistoricalUnitEconomics(){
  const user=useSession(),path=usePathname(),params=useSearchParams(),router=useRouter(),period=usePeriod(),basis=useExpenseBasis();
  const provider=params.get('provider')??'all',[search,setSearch]=useState(''),[selected,setSelected]=useState<UnitExpenseRow|null>(null);
  const canRead=user.permissions.includes('finance.read');

@@ -41,8 +41,8 @@ def user(tenant='demo'):
 def test_policy_defaults_permissions_cas_and_validation(client):
     login(client)
     values = client.get('/approval-policies').json()
-    assert {v['object_type'] for v in values} == {'idea','design_project','content_card','contract','purchase_order','packaging_label','price_change','advertising_change'}
-    assert all(v['version'] == 0 and not v['enabled'] for v in values)
+    assert {v['object_type'] for v in values} == {'idea','design_project','content_card','contract','purchase_order','packaging_label','price_change','advertising_change','expense_request'}
+    assert all(v['version'] == 0 and v['enabled']==(v['object_type']=='expense_request') for v in values)
     assert 'analyst' in next(v for v in values if v['object_type'] == 'idea')['allowed_roles']
     saved = client.put('/approval-policies/idea', json=config())
     assert saved.status_code == 200, saved.text

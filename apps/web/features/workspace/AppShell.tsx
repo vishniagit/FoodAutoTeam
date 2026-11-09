@@ -4,7 +4,7 @@ import '../../lib/uuid-polyfill';
 import {useState,useEffect,ViewTransition,type ReactNode} from 'react';
 import {QueryClientProvider,useQuery} from '@tanstack/react-query';
 import Link from 'next/link';
-import {Sprout,Search,Bell,Plus,LogOut,Menu,History,PanelLeftClose,PanelLeftOpen} from 'lucide-react';
+import {Sprout,Search,Plus,LogOut,Menu,History,PanelLeftClose,PanelLeftOpen} from 'lucide-react';
 import {pinnedIcons,sectionIcons} from './navigationIcons';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {api} from '../../lib/api';
@@ -31,10 +31,10 @@ import {WorkspaceNavigationProvider} from '../../ui/WorkspaceNavigationContext';
 import {PageTools,PageOptions} from '../../ui/PageTools';
 import {pageHelp} from '../../lib/contextHelp';
 import {getPageGuide} from '../../lib/pageGuides';
-import {notificationHref} from '../../lib/notificationHref';
+import {NotificationBell,NotificationDrawer} from './NotificationDrawer';
+import {ChatIndicator} from './ChatIndicator';
 const VIEW_DEFAULTS={compact:true,rail:false};
 import {DensityContext} from '../../ui/Density';
-import {timestamp} from '../../lib/format';
 import {SearchInput} from '../../ui/SearchInput';
 import {textMatches} from '../../lib/textSearch';
 import {ModuleVisibilityProvider,HiddenModule,useModuleVisibility} from './ModuleVisibility';
@@ -46,7 +46,7 @@ function AuthenticatedShell({children}:{children:ReactNode}){
  useEffect(()=>{if((session.error as {status?:number})?.status===401)router.replace('/login?next='+encodeURIComponent(path));},[session.error,router,path]);
  if(signedOut||session.isPending)return <div className="fat fat-content"><Skeleton/></div>;
  if(session.error)return <div className="fat fat-content"><ErrorState error={session.error} retry={()=>void session.refetch()}/></div>;
- async function logout(){await api('/auth/logout','POST');setSignedOut(true);router.replace('/login');}
+ async function logout(){await api('/auth/logout','POST');try{for(const key of Object.keys(sessionStorage))if(key.startsWith('foodautoteam:chat-draft:'))sessionStorage.removeItem(key)}catch{};setSignedOut(true);router.replace('/login');}
  return <SessionBoundary user={session.data}><ModuleVisibilityProvider><WorkspaceShell user={session.data} logout={logout}>{children}</WorkspaceShell></ModuleVisibilityProvider></SessionBoundary>;
 }
 function WorkspaceShell({user,logout,children}:{user:User;logout:()=>Promise<void>;children:ReactNode}){
@@ -77,7 +77,7 @@ function WorkspaceShell({user,logout,children}:{user:User;logout:()=>Promise<voi
   </aside>
   <div className="fat-main"><header className="fat-topbar" style={{viewTransitionName:'fat-topbar'}}><Link href="/" className={styles.mobileBrand} aria-label="FoodAutoTeam — главная"><Sprout size={24} aria-hidden="true"/></Link>{currentSpace!=='home'&&<span className={styles.section}>{sectionLabel}</span>}
    <button type="button" className={styles.search} aria-label="Поиск Ctrl K" aria-keyshortcuts="Control+k Meta+k" onClick={()=>setSearch(true)}><Search size={18} aria-hidden="true"/><span>Найти товар, задачу, раздел…</span><kbd>Ctrl K</kbd></button>
-   <nav aria-label="Действия">{user.roles.includes('admin')&&<AssistantButton path={pageHref}/>}{canCreate&&<Button className={styles.create} aria-label="Создать" title="Создать задачу" onClick={()=>setQuick(true)}><Plus size={17} aria-hidden="true"/><span>Создать</span></Button>}{user.permissions.includes('notifications.read')&&<Button variant="secondary" aria-label="Уведомления" onClick={()=>setNotifications(true)}><Bell size={18} aria-hidden="true"/></Button>}</nav>
+   <nav aria-label="Действия">{user.roles.includes('admin')&&<AssistantButton path={pageHref}/>}{canCreate&&<Button className={styles.create} aria-label="Создать" title="Создать задачу" onClick={()=>setQuick(true)}><Plus size={17} aria-hidden="true"/><span>Создать</span></Button>}{user.permissions.includes('tasks.read')&&visible('/chats')&&<ChatIndicator/>}{user.permissions.includes('notifications.read')&&<NotificationBell open={notifications||fromNotificationLink} onClick={()=>setNotifications(true)}/>}</nav>
   </header><main id="fat-main" className="fat-content" tabIndex={-1}>
    {permitted&&visible(pageHref)&&<PageTools path={pageHref} permissions={user.permissions}/>}
    {permitted?visible(pageHref)?<WorkspaceNavigationProvider pageHelp={pageHelp(pageHref)} pageTitle={tool||routes.some(item=>item.href===path)?getPageGuide(pageHref).title:undefined} pageActions={<PageOptions path={pageHref} compact={view.values.compact} onCompact={value=>view.setOption('compact',value)} theme={<ThemeToggle/>}/>} pageMenu={extras=><PageOptions path={pageHref} compact={view.values.compact} onCompact={value=>view.setOption('compact',value)} theme={<ThemeToggle/>}>{extras}</PageOptions>} pageTabs={<WorkspaceTabs permissions={user.permissions} roles={user.roles}/>} ><ViewTransition key={path} enter="page-enter" exit="page-exit" default="none">{children}</ViewTransition></WorkspaceNavigationProvider>:<HiddenModule/>:<ErrorState error={Object.assign(new Error('Для этого раздела нужны дополнительные права'),{status:403})}/>}
@@ -85,7 +85,7 @@ function WorkspaceShell({user,logout,children}:{user:User;logout:()=>Promise<voi
   <nav className="fat-mobile" aria-label="Мобильная навигация">{nav({href:'/',label:'Главная'})}{user.permissions.includes('catalog.read')&&visible('/products')&&nav({href:'/products',label:'Товары'})}{user.permissions.includes('tasks.read')&&<>{visible('/tasks?scope=mine')&&nav({href:'/tasks?scope=mine',label:'Мои задачи'})}{visible('/tasks/calendar')&&nav({href:'/tasks/calendar',label:'Календарь'})}</>}<button className="fat-nav-button" aria-current={activeRoot&&!['/','/products'].includes(activeRoot)&&!(path==='/tasks'&&params.get('scope')==='mine')&&path!=='/tasks/calendar'?'page':undefined} onClick={()=>setMore(true)}><Menu size={19} aria-hidden="true"/><span>Ещё</span></button></nav>
   {canCreate&&<QuickTaskCreate open={quick} onOpenChange={setQuick}/>}<CommandPalette open={search} onOpenChange={setSearch}/>
   <Dialog open={more} onOpenChange={setMore} title="Разделы"><div className={styles.more} onClick={event=>{if((event.target as HTMLElement).closest('a'))setMore(false)}}><PinnedNav items={pins} appearance="dialog"/><WorkspaceSidebar key={path} path={path} permissions={user.permissions} roles={user.roles} entries={entries} appearance="dialog" onNavigate={()=>setMore(false)}/><div className={styles.dialogProfile}>{profile}<Button variant="secondary" onClick={()=>void logout()}><LogOut size={17} aria-hidden="true"/>Выйти</Button></div></div></Dialog>
-  <NotificationDialog open={user.permissions.includes('notifications.read')&&(notifications||fromNotificationLink)} onOpenChange={changeNotifications}/>
+  <NotificationDrawer open={user.permissions.includes('notifications.read')&&(notifications||fromNotificationLink)} onOpenChange={changeNotifications}/>
  </div></DensityContext.Provider></ConfirmProvider></ToastProvider>;
 
 }
@@ -100,13 +100,4 @@ function CommandPalette({open,onOpenChange}:{open:boolean;onOpenChange:(value:bo
  const recent=useRecentPages().filter(item=>visible(item.href)).slice(0,5);
  const kindLabel=(kind:string)=>({product:'Товар',products:'Товары',sku:'Товар',task:'Задача',tasks:'Задачи','Товары':'Товары','Задачи':'Задачи'}[kind]??'Объект');
  return <Dialog open={open} onOpenChange={onOpenChange} title="Поиск по рабочему пространству" description="Введите название товара, артикул, штрихкод или задачу и выберите результат."><label>Товар, артикул, штрихкод или задача<SearchInput label="Товар, артикул, штрихкод или задача" value={q} maxLength={120} onValueChange={setQ} onKeyDown={e=>{if(e.key==='Enter'){const first=e.currentTarget.closest('[role=dialog]')?.querySelector<HTMLAnchorElement>('a[data-search-result]');first?.click();}}}/></label>{!q.trim()&&<p className="fat-muted">Начните вводить название, артикул или штрихкод, либо выберите основной раздел ниже.</p>}{searching&&<p role="status">Поиск…</p>}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}{!searching&&!query.error&&<p className="fat-muted" role="status">Объекты: {q.trim()?found.length:0} · разделы: {links.length}</p>}{!q.trim()&&recent.length>0&&<><h3 className="fat-search-group">Недавние</h3><ul className="fat-list fat-search-results" aria-label="Недавние страницы">{recent.map(i=><li key={i.href}><Link className="fat-result-link" data-search-result href={i.href} onClick={()=>onOpenChange(false)}><History size={14} aria-hidden="true"/> {i.label}</Link></li>)}</ul><h3 className="fat-search-group">Разделы</h3></>}<ul className="fat-list fat-search-results" aria-label="Страницы и объекты">{q.trim()&&!searching&&found.map(i=><li key={i.kind+i.id}><Link className="fat-result-link" data-search-result href={i.href} onClick={()=>onOpenChange(false)}><small>{kindLabel(i.kind)}{i.subtitle&&<> · {i.subtitle}</>}</small><br/>{i.title}</Link></li>)}{links.map(i=><li key={i.href}><Link className="fat-result-link" data-search-result href={i.href} onClick={()=>onOpenChange(false)}>{i.label}</Link></li>)}</ul><ToolDirectory user={user} query={q} onNavigate={()=>onOpenChange(false)}/>{debounced&&!searching&&!query.error&&found.length===0&&links.length===0&&!serviceTools.some(t=>retainedAllowed(t,user,hiddenModules)&&textMatches(q,t.label,t.spaceLabel))&&<EmptyState title="Ничего не найдено" description="Попробуйте другое название, артикул или штрихкод." action={<Button variant="secondary" onClick={()=>setQ('')}>Очистить поиск</Button>}/>}</Dialog>;
-}
-function NotificationDialog({open,onOpenChange}:{open:boolean;onOpenChange:(value:boolean)=>void}){
- const user=useSession();
- const {visible}=useModuleVisibility();
- const query=useQuery({queryKey:['notifications'],queryFn:()=>api<{id:string;title:string;kind:string;object_ref:string;created_at:string}[]>('/notifications'),enabled:open});
- return <Dialog open={open} onOpenChange={onOpenChange} title="Уведомления">{query.isPending?<Skeleton/>:query.error?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:query.data.length===0?<EmptyState title="Новых уведомлений пока нет" description="Здесь появляются сообщения о событиях, требующих внимания." href={user.permissions.includes('notifications.read')&&visible('/settings/notifications')?'/settings/notifications':undefined} label="Настройки уведомлений"/>:<ul className="fat-list">{query.data.map(i=>{
-  const href=notificationHref(i),body=<>{i.title}<br/><small>{timestamp(i.created_at)}</small></>;
-  return <li key={i.id}>{visible(href)?<Link className="fat-result-link" href={href} onClick={()=>onOpenChange(false)}>{body}</Link>:<div>{body}<p className="fat-muted">Модуль скрыт в настройках команды</p></div>}</li>;
- })}</ul>}</Dialog>;
 }

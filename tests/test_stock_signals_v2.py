@@ -189,7 +189,7 @@ def test_settings_overview_lists_streams_rules_and_owner_items(client):
     assert keys[0]=='wb_token' and 'cost' in keys and 'people' in keys and data['rules'] and len(data["rules"])==13
 
 
-def test_price_preview_coefficients_history_and_change_task(client):
+def test_sales_only_price_preview_coefficients_history_and_change_task(client):
     posting={'total_amount':money(500),'posting':{'products':[{'sku':456,'quantity':1,'commission':{'seller_price':money(1100),'sale_amount':money(1100),'sale_price':money(800)}}]}}
     sku=seed([],[('ozon',2,1,posting),('wb',2,1,{'priceWithDisc':1000,'finishedPrice':700,'forPay':700}),('wb',20,1,{'priceWithDisc':900,'finishedPrice':630,'forPay':630})])
     with Session(app.state.engine) as db:
@@ -199,7 +199,7 @@ def test_price_preview_coefficients_history_and_change_task(client):
         db.add(Fact(tenant_id='demo',account_id=ids['ozon'],kind='prices',source_id='456',external_sku='456',day=moscow_today(),category='price',amount=Decimal(1100),quantity=None,payload_hash='0'*64,job_id=job,
                     raw={'price':{'price':1100,'marketing_seller_price':1100},'commissions':{'sales_percent_fbo':40},'price_indexes':index}))
         db.commit()
-    login(client);data=client.get('/v2/sales/prices/'+sku+'/preview').json()
+    login(client,'marketplace_manager');data=client.get('/v2/sales/prices/'+sku+'/preview').json()
     wb,ozon=data['channels']
     assert wb['provider']=='wb' and wb['keep']=='0.7000' and wb['fixed']=='0' and wb['units_week']==1
     # Ozon keeps 60 % after commission; delivery is the fixed rest: 1100 × 0.6 − 500.
@@ -214,5 +214,22 @@ def test_price_preview_coefficients_history_and_change_task(client):
     assert again['task_id']==r.json()['task_id'] and again['title'].endswith('1100 → 990 ₽')
     with Session(app.state.engine) as db:
         task=db.get(Task,again['task_id']);assert task.role=='marketplace_manager' and task.source=='v2.price'
+    login(client)
+    financial={row['provider']:row for row in client.get('/v2/sales/prices/'+sku+'/preview').json()['channels']}
+    assert financial['wb']['current_price'] is None
+    assert financial['ozon']['index']['wb_price'] is None  # The old WB sale is not a current comparison price.
     login(client,'buyer');assert client.get('/v2/sales/prices/'+sku+'/preview').status_code==403
     assert client.post('/v2/sales/prices/'+sku+'/task',json={'provider':'ozon','price':1000}).status_code==403
+
+
+def test_finance_price_preview_retains_offer_without_current_price(client):
+    sku=seed([],[('wb',2,1,{'priceWithDisc':1000,'finishedPrice':700,'forPay':700})])
+    login(client)
+    response=client.get('/v2/sales/prices/'+sku+'/preview')
+    assert response.status_code==200,response.text
+    wb=next(row for row in response.json()['channels'] if row['provider']=='wb')
+    assert wb['current_price'] is None and wb['payout'] is None
+    assert wb['keep'] is None and wb['fixed'] is None and not wb['complete']
+    assert any(action['label']=='Обновить цену' for action in wb['missing_actions'])
+    task=client.post('/v2/sales/prices/'+sku+'/task',json={'provider':'wb','price':1100})
+    assert task.status_code==422 and 'текущую цену' in task.json()['detail']

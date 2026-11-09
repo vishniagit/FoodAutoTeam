@@ -1,7 +1,8 @@
-Monthly accrual P&L forms (2026-10-24)
+Monthly accrual P&L forms — reviewed 2026-11-06
 
-UI: /finance/pnl, /auto, /manual, /readiness. Access: finance.read;
-saving and transitions: finance.write. Payroll details use existing personal grants.
+UI: /finance/pnl, /period, /auto, /manual, /plan, /readiness. Access:
+finance.read; saving: finance.write. Closing/reopening and approving the base
+plan additionally require head/admin. Payroll details use existing personal grants.
 
 GET /pnl/{YYYY-MM} is read-only: no month row creation and no marketplace jobs.
 Automatic values reuse money_v2, loaded facts and the cash ledger. No guessed tax
@@ -14,8 +15,11 @@ Settings explicitly confirm fulfillment/delivery classification and self-buyout
 treatment. Tax rates are optional metadata; taxes and VAT adjustments remain
 manual. COGS uses existing dated product costs, not FIFO/weighted inventory.
 
-PUT requires version and source_hash. A conflict never overwrites concurrent
-edits. Close requires an ended calendar month, complete effective lines, tax/VAT
+PUT requires version and source_hash. Verified manual rows are bound to the
+observed auto.basis_hash through source_proof. When source composition changes,
+the amount remains and verification becomes stale; an explicit fresh review is
+required. A new global source_hash alone cannot reverify an existing stale row.
+A conflict never overwrites concurrent edits. Close requires an ended calendar month, complete effective lines, tax/VAT
 identity, treatment settings and reconciled source revenue. Each close/reopen
 requires a reason and increments version. The immutable revision and cached
 closed snapshot are fingerprint-checked. Frozen snapshots omit private details.
@@ -65,6 +69,30 @@ New migration l7ad153806bc follows k6fc042795ab: pnl_articles, pnl_custom_lines.
 After backup/migration grant application SELECT/INSERT/UPDATE (no DELETE) on
 both tables. Rollback refuses populated tables. API/worker restart required.
 
-Next improvements, deliberately separate from this release: reconcile a verified
-reference month; map catalog classifications to journal autofill; show a user
-profit edit history; add month comparisons and recurring accrual templates.
+Management workflow added 2026-11-05
+The table immediately computes draft totals with exact cents. Evidence and
+verification live in a side card (below the table on narrow screens), not an
+expanded table row. GET /pnl/{month}/changes exposes append-only manual changes.
+Range paste previews up to 1000 visible article rows / 1 MB; totals are skipped.
+POST /pnl/{month}/import-preview accepts XLSX/CSV as base64 and never writes
+financial data. The UI file limit is 5 MB; formulas are rejected rather than
+executed or trusted from cached results. Applying an import stages a draft,
+clears verification and requires explicit review of existing manual replacements.
+
+GET /pnl/period compares up to 12 months. Working budget, approved baseline and
+full-month forecast are separate. See pnl-reports.txt for their API contracts.
+Approved expense requests enter forecast; confirming the service creates immutable
+monthly accruals for actual P&L. Future accruals stay in forecast until their month.
+Only the explicitly allocated portion of a cash payment is removed from legacy
+cash-derived expense sources; payment dates do not move accrual dates.
+
+Migrations t6d0f2b5e7c4 (expense workflow) and u7e1a3c6f8d5 (manual source proof,
+change history, approved/forecast revisions) extend the earlier form migrations.
+The full rollout and verification evidence are in
+docs/finance-management-implementation.txt. Historical migrations above are
+background, not a command to deploy an old revision alone.
+
+Remaining work: reconcile the real October 2026 reference month and source gaps;
+AR/AP aging, SKU profit factor analysis and a management balance after verified
+opening balances remain later stages. Manual change history and month comparisons
+are implemented. No new automatic tax/VAT calculation is included.

@@ -13,6 +13,12 @@ from ..security import db_session, require
 from ..services import calculation_center as service, calculation_import as reader, unit_cost_upload as unit_costs
 
 router = APIRouter(prefix='/calculation-center', tags=['calculation-center'])
+PRIVATE_RECORD_KINDS = (
+    'sales_action','sales_action_event','b2b_order','b2b_order_event',
+    'telegram_report_config','telegram_report_delivery','telegram_report_result',
+    'telegram_bot_link','telegram_bot_binding','telegram_bot_draft',
+    'telegram_bot_update','telegram_bot_poll','telegram_bot_offset',
+)
 
 
 class ImportInput(BaseModel):
@@ -212,6 +218,14 @@ def save_cost(sku_id: str, body: CalculationCostInput, user=Depends(require('fin
     return result
 
 
+@router.post('/products/{sku_id}/cost-impact')
+def cost_impact(sku_id: str, body: CalculationCostInput, response: Response,
+                user=Depends(require('finance.read')), db=Depends(db_session)):
+    from ..services import cost_impact
+    response.headers['Cache-Control'] = 'no-store'
+    return cost_impact.preview(db, user, sku_id, body)
+
+
 @router.post('/products/{sku_id}/preview')
 def preview(sku_id: str, body: PreviewInput, user=Depends(require('finance.read')), db=Depends(db_session)):
     return service.preview(db, user, sku_id, body.kind, body.inputs)
@@ -229,7 +243,7 @@ def records(sku_id: str, user=Depends(require('finance.read')), db=Depends(db_se
     service.product(db, user, sku_id)
     return {'items': [{'id': row.id, 'kind': row.kind, 'fingerprint': row.fingerprint, 'snapshot': row.snapshot,
                        'created_at': row.created_at} for row in db.scalars(select(Record).where(Record.tenant_id == user['tenant_id'],
-                       Record.sku_id == sku_id).order_by(Record.created_at.desc()).limit(50))]}
+                       Record.sku_id == sku_id, Record.kind.not_in(PRIVATE_RECORD_KINDS)).order_by(Record.created_at.desc()).limit(50))]}
 
 
 @router.get('/products/{sku_id}/facts')
@@ -242,6 +256,8 @@ def facts(sku_id: str, channel: Literal['wb', 'ozon'], as_of: date | None = None
 def export_record(identity: str, user=Depends(require('finance.read')), db=Depends(db_session)):
     row = db.scalar(select(Record).where(Record.tenant_id == user['tenant_id'], Record.id == identity))
     if row is None: raise HTTPException(404, 'Расчёт не найден')
+    if row.kind in PRIVATE_RECORD_KINDS:
+        raise HTTPException(404, 'Используйте раздел, которому принадлежит запись')
     if row.sku_id: service.product(db, user, row.sku_id)
     else: service.whole_workspace(user)
     if service.digest(row.snapshot) != row.fingerprint: raise HTTPException(409, 'Целостность снимка нарушена')

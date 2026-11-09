@@ -1,4 +1,4 @@
-.workspace {display:grid;gap:var(--space-6);min-width:0;}
+.workspace {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-6);min-width:0;}
 .summary {display:grid;grid-template-columns:minmax(240px,1.5fr) repeat(3,minmax(110px,1fr));align-items:center;gap:var(--space-6);padding:var(--space-6) var(--space-8);background:linear-gradient(115deg,var(--ds-brand-soft),var(--accent-soft) 55%,var(--info-soft));border:1px solid var(--neutral-200);border-radius:var(--ui-radius);}
 .summaryIntro {display:grid;gap:var(--space-2);}
 .eyebrow {font-size:var(--font-12);letter-spacing:1.8px;font-weight:700;color:var(--ds-muted);}
@@ -166,17 +166,21 @@
 .more {display:grid;gap:var(--space-3);}
 @media(max-width:800px) {
  /* phone cards fit the screen; the supply layout widens other tables for sideways scroll */
- .table.table.table.table.table.table {min-width:0;}
- .table.table.table.table.table tbody tr {grid-template-columns:repeat(3,minmax(0,1fr)) auto;column-gap:var(--space-3);}
+ .table.table.table.table.table.table {display:block;width:100%;min-width:0;}
+ .table.table.table.table.table.table tbody tr {grid-template-columns:repeat(3,minmax(0,1fr)) 24px;column-gap:var(--space-3);}
  .table.table.table .cName.cName {grid-column:1 / 4;grid-row:1;min-width:0;}
  .table.table.table .cName.cName::before {display:none;}
  .table.table.table .cPick.cPick {grid-column:4;grid-row:1;width:auto;}
  .table.table.table .cPick.cPick:empty {display:none;}
- .table.table.table .cCode.cCode {grid-column:1 / -1;grid-row:2;font-size:var(--font-12);padding-top:0;}
+ :global(.fat-shell[data-ui=app-shell]) .workspace .table tbody td.cPick:first-child {grid-column:4;grid-row:1;display:flex;justify-content:flex-end;align-items:flex-start;}
+ :global(.fat-shell[data-ui=app-shell]) .workspace .table tbody td.cPick::before {display:none;}
+ :global(.fat-shell[data-ui=app-shell]) .workspace .table tbody td.cPick:first-child+td.cName {grid-column:1 / 4;grid-row:1;}
+ .table.table.table .cCode.cCode {grid-column:1 / -1;grid-row:2;width:auto;font-size:var(--font-12);padding-top:0;}
  .table.table.table :is(.cCode,.cState):is(.cCode,.cState)::before {display:none;}
  .table.table.table .cNum.cNum {grid-row:3;}
  .table.table .cWide {width:auto;}
  .table.table.table .cWide.cWide {grid-column:1 / -1;min-width:0;}
+ .table.table.table .cFull.cFull {grid-column:1 / -1;min-width:0;width:auto;}
  .bar>*,.search.search.search {width:100%;}
  .filter {align-items:flex-start;}
  .segments {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:1;}

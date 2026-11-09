@@ -61,4 +61,9 @@ describe('product identity and catalog return state',()=>{
   vi.mocked(api).mockImplementation(async path=>path.startsWith('/catalog-options/')?product('a') as never:path==='/lot-costs/options'?[basis('a'),basis('b')] as never:[] as never);
   show(<LotCosts/>);await screen.findByRole('option',{name:'Все · 1'});expect(screen.queryByText('Печенье Б')).toBeNull();expect(vi.mocked(api).mock.calls.some(([path])=>path.startsWith('/lot-allocations'))).toBe(false);
  });
+ it('identifies the seller account on both audit layouts for matching card numbers',async()=>{
+  const cards=['Первый кабинет','Второй кабинет'].map((account,index)=>({ref:'wb:account-'+index+':123',sku_id:'a',provider:'wb',account_id:'account-'+index,account,external_id:'123',task_ref:'a:wb:account-'+index+':123',name:product('a').name,code:product('a').code,subject:'',photo_url:null,photos:5,description:1000,video:false,units_week:0,issues:[],errors:0,warnings:0,url:'https://example.test/123',facts:[],declaration:null}));
+  vi.mocked(api).mockImplementation(async path=>path.startsWith('/catalog-options/')?product('a') as never:{loaded_at:null,items:cards,cards:2,clean:2,summary:{},providers:{wb:{cards:2,clean:2,loaded_at:null},ozon:{cards:0,clean:0,loaded_at:null,content_rating:null,low_rating:0}},issues:[],limitation:'Проверка'} as never);
+  show(<MarketplaceContentAudit sku="a"/>);await screen.findByText('Первый кабинет · WB 123');expect(screen.getByText('Второй кабинет · WB 123')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Таблица'}));await screen.findByText('A-1 · Первый кабинет · WB 123');expect(screen.getByText('A-1 · Второй кабинет · WB 123')).toBeTruthy();
+ });
 });

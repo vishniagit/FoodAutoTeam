@@ -51,7 +51,7 @@ def idea_item(i, request=None):
     e = unit_economics(i.price, i.cost, i.fees_pct)
     margin = Decimal(e['margin_pct'])
     facts = [('Цена', num(i.price)+' ₽'), ('Себестоимость', num(i.cost)+' ₽'), ('Маржа', num(margin)+' %')]
-    stage, next_step = {'draft': ('idea', 'Отправить на комитет' if margin >= i.min_margin_pct else f'Маржа ниже {num(i.min_margin_pct)} % — пересчитать цену или себестоимость'),
+    stage, next_step = {'draft': ('idea', 'Отправить на комитет' if margin >= i.min_margin_pct else f'Предварительная маржа ниже ориентира {num(i.min_margin_pct)} % — обсудите экономику на комитете'),
                         'committee': ('committee', 'Решение руководителя'),
                         'approved': ('approved', 'Подготовить заявку на запуск')}[i.status]
     return {'kind': 'idea', 'id': i.id, 'title': i.title, 'concept': i.concept, 'stage': stage, 'next': next_step, 'version': i.version,

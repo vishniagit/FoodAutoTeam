@@ -305,6 +305,12 @@ def test_custom_verification_detects_changed_composition_even_equal_total(client
     echo=edit_custom(client,reread,[custom(report,entry)])
     assert not next(r for r in echo['rows'] if r.get('custom'))['complete']
     checked=edit_custom(client,echo,[custom(echo,entry)])
+    # The base manual total now also needs explicit review of its changed source.
+    assert not checked['can_close']
+    parent=next(r for r in checked['rows'] if r['code']=='company_opex')
+    reviewed=saved(client,{'version':checked['version'],'source_hash':checked['source_hash'],'settings':checked['settings'],
+        'lines':[{'code':'company_opex',**parent['manual'],'verified':True,'source_proof':parent['auto']['basis_hash']}]})
+    checked=edit_custom(client,reviewed,[custom(reviewed,entry)])
     assert checked['can_close']
     with Session(app.state.engine) as db:
         ledger=db.scalar(select(OpexEntry).where(OpexEntry.created_by=='fixture'));ledger.category_code='rent';ledger.version+=1;db.commit()
@@ -359,7 +365,8 @@ def test_custom_parent_proof_independent_of_payroll_reader_and_changes_with_base
     assert next(r for r in regular['rows'] if r.get('custom'))['complete']
     assert next(r for r in privileged['rows'] if r['code']=='company_opex')['source_proof']==next(r for r in regular['rows'] if r['code']=='company_opex')['source_proof']
     assert 'Do not expose person' not in json.dumps(regular,ensure_ascii=False)
-    body={'version':regular['version'],'source_hash':regular['source_hash'],'settings':regular['settings'],'lines':[{'code':'company_opex','mode':'replace','amount':'120.01','source_note':'Изменён итог компании','verified':True}],'custom_articles':[custom(regular,entry)]}
+    proof=next(r for r in regular['rows'] if r['code']=='company_opex')['auto']['basis_hash']
+    body={'version':regular['version'],'source_hash':regular['source_hash'],'settings':regular['settings'],'lines':[{'code':'company_opex','mode':'replace','amount':'120.01','source_note':'Изменён итог компании','verified':True,'source_proof':proof}],'custom_articles':[custom(regular,entry)]}
     updated=saved(client,body)
     assert not next(r for r in updated['rows'] if r.get('custom'))['complete']
     login(client,'viewer');assert client.get('/pnl/articles').status_code==403

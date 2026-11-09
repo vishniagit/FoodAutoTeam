@@ -51,8 +51,11 @@ def change_task(db, user, sku_id, provider, price, note):
     from .operations import exception_task
     from .audit import log
     data = preview(db, user, sku_id)
-    channel = next((c for c in data['channels'] if c['provider'] == provider), None)
+    matches = [c for c in data['channels'] if c['provider'] == provider]
+    if len(matches) > 1: raise HTTPException(422, 'У товара несколько предложений: выберите кабинет и комплектацию в экономике товаров')
+    channel = next(iter(matches), None)
     if not channel: raise HTTPException(422, 'Нет продаж товара на этой площадке — не с чем сравнить')
+    if channel['current_price'] is None: raise HTTPException(422, 'Загрузите текущую цену предложения перед созданием задачи')
     title = f'Изменить цену на {channel["name"]}: {data["name"]} — {channel["current_price"]} → {price} ₽'+(f'. {note}' if note else '')
     task = exception_task(db, user['tenant_id'], 'v2.price', sku_id+':'+provider, title, 'marketplace_manager')
     if task.title != title[:200] and task.id: task.title = title[:200]; task.version += 1
@@ -97,5 +100,36 @@ def preview(db, user, sku_id):
     wb_channel = next((c for c in channels if c['provider'] == 'wb'), None)
     for c in channels:
         if c.get('index') and c['index']['external_source'] == 'own' and wb_channel: c['index']['wb_price'] = wb_channel['current_price']
+    from ..security import permissions
+    if 'finance.read' in permissions(user):
+        from . import product_economics
+        month = str(moscow_today())[:7]
+        common = product_economics.sources(db, user, month)
+        counts = {p: sum(o.sku_id == sku_id and accounts.get(o.account_id) is not None and accounts[o.account_id].provider == p for o in offers.values()) for p in PROVIDERS}
+        previous = {c['provider']: c for c in channels}
+        channels = []
+        fresh_wb_prices = []
+        for row in common['items']:
+            if row['sku_id'] != sku_id: continue
+            old = previous.get(row['provider'], {}) if counts[row['provider']] == 1 else {}
+            complete = row['price_fresh'] and row['expenses'] is not None and row['factor'] is not None
+            if row['provider'] == 'wb' and row['price_fresh']:
+                fresh_wb_prices.append(row['price'])
+            channels.append({'provider': row['provider'], 'offer_id': row['offer_id'],
+                'name': PROVIDERS.get(row['provider'], row['provider'])+' · '+row['account']+' · '+row['external_sku'],
+                'current_price': row['price'], 'seller_price': row['history']['average_sale_price'],
+                'payout': product_economics.serial_money(Decimal(row['price'])-Decimal(row['expenses'])) if complete else None,
+                'cost': row['unit_cost'], 'buyer_price': old.get('buyer_price'), 'buyer_ratio': old.get('buyer_ratio'),
+                'units_week': float(Decimal(row['history']['units'])/4) if row['history']['units'] is not None else 0,
+                'realised': '1', 'keep': str(1-Decimal(row['expense_percent'])/100) if complete else None,
+                'fixed': row['expense_fixed'] if complete else None, 'commission_percent': old.get('commission_percent'),
+                'actions': old.get('actions', []), 'complete': complete, 'includes_logistics': complete,
+                'missing_actions': row['actions'], 'price_loaded_at': row['price_loaded_at'],
+                **({'index': old['index']} if old.get('index') else {})})
+        channels.sort(key=lambda c: (c['provider'], c['name'], c['offer_id']), reverse=True)
+        for channel in channels:
+            if channel.get('index') and channel['index']['external_source'] == 'own':
+                # A past sale price must not masquerade as the current WB price.
+                channel['index']['wb_price'] = fresh_wb_prices[0] if counts['wb'] == 1 and len(fresh_wb_prices) == 1 else None
     return {'id': sku_id, 'name': sku.name, 'code': sku.code, 'photo_url': photos.get(sku_id), 'channels': channels,
             'history': history(db, tenant, sku_id, offers, accounts), 'finance': any(c.get('cost') for c in channels)}

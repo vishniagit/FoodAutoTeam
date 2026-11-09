@@ -41,6 +41,11 @@ def listing(db, user):
         launches[r.idea_id] = r
     rejected = [i for i in ideas if i.status == 'rejected']
     items = sorted((item(i, launches.get(i.id), rejected) for i in ideas), key=lambda x: Decimal(x['score']), reverse=True)
+    from .discovery_selection import idea_sources
+    sources = idea_sources(db, user)
+    for row in items:
+        row['research'] = sources.get(row['id'])
+        row['economics_basis'] = 'preliminary_price_cost_commission'
     return {'items': items, 'factors': [{'key': k, 'label': label, 'weight': w} for k, label, w in FACTORS],
             'can': {'edit': 'ideas.write' in permissions(user), 'decide': bool(set(user['roles']) & {'head', 'admin'})}}
 
@@ -59,4 +64,7 @@ def edit(db, user, idea_id, body):
     i.components = {k: str(Decimal(str(v)).normalize()) for k, v in body.components.items()}
     after = snapshot(i)
     log(db, user, 'idea.updated', {'id': i.id, 'before': {k: v for k, v in before.items() if after[k] != v}, 'after': {k: v for k, v in after.items() if before[k] != v}})
-    return item(i)
+    result = item(i)
+    from .discovery_selection import idea_sources
+    result['research'] = idea_sources(db, user).get(i.id)
+    return result

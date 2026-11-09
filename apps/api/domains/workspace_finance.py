@@ -21,6 +21,61 @@ from ..services.payout_register_v2 import Received as PayoutReceived
 
 router = APIRouter()
 
+from ..services.product_economics import ScenarioInput, ScenarioSave
+
+
+@router.get('/finance/economics')
+def offer_economics(month: str, response: Response, user=Depends(require('finance.read')), db=Depends(db_session)):
+    from ..services import product_economics
+    response.headers['Cache-Control'] = 'no-store'
+    result = product_economics.sources(db, user, month)
+    # Internal evidence is persisted with scenarios; the table only needs metadata.
+    return {**result, 'items': [{k:v for k,v in row.items() if k != 'source'} for row in result['items']]}
+
+
+@router.post('/finance/economics/compare')
+def compare_offer_economics(body: ScenarioInput, response: Response, user=Depends(require('finance.read')), db=Depends(db_session)):
+    from ..services import product_economics
+    response.headers['Cache-Control'] = 'no-store'
+    return product_economics.preview(db, user, body)
+
+
+@router.get('/finance/economics/scenarios')
+def product_scenarios(month: str, response: Response, user=Depends(require('finance.read')), db=Depends(db_session)):
+    from ..services import product_economics
+    response.headers['Cache-Control'] = 'no-store'
+    return product_economics.listing(db, user, month)
+
+
+@router.get('/finance/economics/scenarios/{revision_id}')
+def product_scenario(revision_id: str, response: Response, user=Depends(require('finance.read')), db=Depends(db_session)):
+    from ..services import product_economics
+    response.headers['Cache-Control'] = 'no-store'
+    row = product_economics.revision(db, user, revision_id)
+    return {'id': row.id, 'snapshot': row.snapshot}
+
+
+@router.post('/finance/economics/scenarios', status_code=201)
+def save_product_scenario(body: ScenarioSave, response: Response, user=Depends(require('finance.write')), db=Depends(db_session)):
+    from ..services import product_economics
+    from sqlalchemy.exc import IntegrityError
+    try:
+        result = product_economics.save(db, user, body)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, 'Сценарий уже изменился. Сверьте актуальную ревизию; введённые значения можно сохранить копией') from None
+    response.headers['Cache-Control'] = 'no-store'
+    return result
+
+
+@router.get('/finance/economics/scenarios/{revision_id}/comparison')
+def compare_product_scenarios(revision_id: str, baseline_id: str, response: Response,
+                             user=Depends(require('finance.read')), db=Depends(db_session)):
+    from ..services import product_economics
+    response.headers['Cache-Control'] = 'no-store'
+    return product_economics.compare_revisions(db, user, revision_id, baseline_id)
+
 
 @router.get("/products/costs")
 def products_costs(user=Depends(require("finance.read")), db=Depends(db_session)):
@@ -162,7 +217,7 @@ def edit_cost(
         claim(db, sku, body.version)
         sku.cost = body.cost
         from ..services.product_cost_history import record_legacy_edit
-        record_legacy_edit(db, user, sku)
+        record_legacy_edit(db, user, sku, before)
         invalidate_approvals(db, sku, user)
         log(
             db,

@@ -17,6 +17,7 @@ from ..services.audit import log
 from ..services.operations import claim
 from ..services.opex import money
 from ..services.workspace_v2 import period
+from ..cash_split_schemas import CashSplit
 
 router = APIRouter(prefix='/v2/finance/cash-ledger', tags=['cash-ledger'])
 Kind = Literal['opex', 'salary', 'tax', 'cogs_payment', 'transfer', 'financing', 'financial_expense', 'marketplace_income', 'other_income', 'unclassified']
@@ -158,10 +159,33 @@ def edit(identity: str, body: Edit, user=Depends(require('finance.write')), db=D
     row = service.write(db, user, body, identity); commit(db); return service.present(row)
 
 
+@router.post('/operations/{identity}/split/preview')
+def split_preview(identity: str, body: CashSplit, user=Depends(require('finance.write')), db=Depends(db_session)):
+    from ..services.cash_splits import preview
+    row = service.owned(db, user, identity)
+    return preview(db, user, row, body)
+
+
+@router.get('/operations/{identity}')
+def operation_detail(identity: str, user=Depends(require('finance.read')), db=Depends(db_session)):
+    return service.present(service.owned(db, user, identity))
+
+
+@router.post('/operations/{identity}/split')
+def split_operation(identity: str, body: CashSplit, user=Depends(require('finance.write')), db=Depends(db_session)):
+    from ..services.cash_splits import save
+    row = service.owned(db, user, identity)
+    save(db, user, row, body); commit(db)
+    return service.present(row)
+
+
 @router.delete('/operations/{identity}')
 def delete(identity: str, version: int = Query(ge=1), user=Depends(require('finance.write')), db=Depends(db_session)):
     from ..services.cash_audit import save_revision
-    row = service.owned(db, user, identity); save_revision(db, user, row); claim(db, row, version); row.deleted_at = now()
+    from ..services.expense_requests import assert_cash_editable
+    row = service.owned(db, user, identity)
+    assert_cash_editable(db,user['tenant_id'],identity)
+    save_revision(db, user, row); claim(db, row, version); row.deleted_at = now()
     save_revision(db, user, row)
     log(db, user, 'cash.deleted', {'id': row.id, 'version': row.version}); commit(db)
     return {'id': row.id, 'version': row.version, 'deleted': True}
@@ -491,6 +515,8 @@ class Settle(Input):
 @router.post('/operations/{identity}/settle')
 def settle(identity: str, body: Settle, user=Depends(require('finance.write')), db=Depends(db_session)):
     planned = service.owned(db, user, identity); actual = service.owned(db, user, body.actual_id)
+    from ..services.expense_requests import assert_cash_editable
+    assert_cash_editable(db,user['tenant_id'],planned.id);assert_cash_editable(db,user['tenant_id'],actual.id)
     if not planned.planned or actual.planned or actual.review or planned.id == actual.id:
         raise HTTPException(422, 'Выберите план и фактическую операцию')
     if planned.links.get('settled_by') or actual.links.get('closes_plan'):

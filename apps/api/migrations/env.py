@@ -27,6 +27,7 @@ from apps.api import local_account_models
 from apps.api import cash_audit_models, competition_models, pnl_models
 from apps.api import assistant_models
 from apps.api import ai_job_models
+from apps.api import chat_models, expense_models
 
 config = context.config
 target_metadata = Base.metadata

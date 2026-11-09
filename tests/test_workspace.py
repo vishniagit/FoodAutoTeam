@@ -143,7 +143,9 @@ def test_ideas_economics_committee_archive(client):
     login(client)
     body = {'title': 'Новая гранола', 'concept': 'Меньше сахара', 'price': '500', 'cost': '400', 'fees_pct': '30', 'min_margin_pct': '20'}
     i = client.post('/ideas', json=body).json()
-    assert client.patch('/ideas/'+i['id'], json={'version': 1, 'action': 'submit'}).status_code == 422
+    # The committee may review a low-margin idea; the margin warning remains visible.
+    submitted = client.patch('/ideas/'+i['id'], json={'version': 1, 'action': 'submit'})
+    assert submitted.status_code == 200 and submitted.json()['status'] == 'committee'
     i = client.post('/ideas', json={**body, 'cost': '200'}).json()
     assert client.patch('/ideas/'+i['id'], json={'version': 1, 'action': 'submit'}).json()['status'] == 'committee'
     login(client, 'product_manager')

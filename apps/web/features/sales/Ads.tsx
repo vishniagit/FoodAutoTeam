@@ -60,7 +60,7 @@ export function Ads(){const params=useSearchParams(),provider=marketplaceProvide
  const products=useMobileRows(query.data?.items??[],scope),campaigns=useMobileRows(query.data?.campaigns??[],scope);
  const visible=view==='products'?products:campaigns,layout=picked??(products.mobile?'tiles':'table');
  const tabs=routes.filter(i=>(i.href==='/sales'||i.href.startsWith('/sales/'))&&allowed(i,user.permissions)).map(i=>i.href==='/sales'?{...i,label:'Сводка'}:i);
- const header=<EntityHeader title="Реклама WB" description="Сколько стоит реклама и окупается ли она продажами" menu={<a className="fat-button fat-button-ghost" href="https://cmp.wildberries.ru/campaigns/list" target="_blank" rel="noreferrer">Кабинет рекламы WB ↗</a>}/>;
+ const header=<EntityHeader title="Реклама WB" description="Сколько стоит реклама и окупается ли она продажами" menu={<><Link className="fat-button fat-button-secondary" href="/sales/actions?provider=wb">Решения и результаты</Link><a className="fat-button fat-button-ghost" href="https://cmp.wildberries.ru/campaigns/list" target="_blank" rel="noreferrer">Кабинет рекламы WB ↗</a></>}/>;
  if(query.isPending)return <>{header}<Tabs active={path} items={tabs}/><Skeleton/></>;
  if(query.error||!query.data)return <>{header}<Tabs active={path} items={tabs}/><ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,s=d.summary;

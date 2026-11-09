@@ -18,15 +18,21 @@ import {ContextHelp,HelpHeading,HelpField} from '../../ui/ContextHelp';
 import {DataTable} from '../../ui/DataTable';
 import type {ColumnDef} from '@tanstack/react-table';
 type Index={value:number;color:string|null;label:string|null;external_price:string|null;external_source:string|null;wb_price:string|null};
-export type Channel={provider:string;name:string;current_price:string;seller_price:string;buyer_price:string|null;payout:string;units_week:number;realised:string;keep:string;fixed:string;buyer_ratio:string|null;commission_percent:number|null;actions:string[];cost?:string|null;index?:Index};
+export type Channel={provider:string;offer_id?:string;name:string;current_price:string|null;seller_price:string|null;buyer_price:string|null;payout:string|null;units_week:number;realised:string;keep:string|null;fixed:string|null;buyer_ratio:string|null;commission_percent:number|null;actions:string[];cost?:string|null;index?:Index;complete?:boolean;includes_logistics?:boolean;missing_actions?:{label:string;href:string}[]};
 type Preview={id:string;name:string;code:string;photo_url:string|null;channels:Channel[];history:{since:string;until:string;channels:Record<string,{units:number;price:string}>}[];finance:boolean};
 type PriceRow={id:string;code:string;name:string;photo_url:string|null;provider:string;units:number;current_price:string|null};
 const NAMES:Record<string,string>={wb:'WB',ozon:'Ozon',ym:'Яндекс Маркет'};
 const signed=(v:number,f:(x:number)=>string=money)=>(v>0?'+':v<0?'−':'')+f(Math.abs(v));
 const day=(v:string)=>new Date(v+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 /** Payout and profit per unit for a price, from the coefficients of the server. */
-export function calc(c:Channel,price:number){const seller=price*Number(c.realised);const payout=seller*Number(c.keep)-Number(c.fixed);
- return {seller,payout,buyer:c.buyer_ratio?seller*Number(c.buyer_ratio):null,profit:c.cost?payout-Number(c.cost):null};}
+export function calc(c:Channel,price:number){const seller=price*Number(c.realised);const payout=c.keep==null||c.fixed==null?null:seller*Number(c.keep)-Number(c.fixed);
+ return {seller,payout,buyer:c.buyer_ratio?seller*Number(c.buyer_ratio):null,profit:c.cost!=null&&payout!==null?payout-Number(c.cost):null};}
+export function priceIndex(c:Channel,price:number,wb?:Channel,wbPrice?:number){
+ if(!c.index||c.current_price===null||Number(c.current_price)<=0)return null;
+ let value=c.index.value*price/Number(c.current_price);
+ if(c.index.external_source==='own'&&c.index.wb_price!==null&&wb?.current_price!=null&&Number(wb.current_price)>0&&wbPrice!=null&&wbPrice>0)value=value*Number(wb.current_price)/wbPrice;
+ return Number.isFinite(value)?value:null;
+}
 type Pick=PriceRow&{channels:string[];total:number};
 /** Products by units sold over the week, most first. */
 const pickColumns:ColumnDef<Pick>[]=[
@@ -48,7 +54,9 @@ function Picker(){const [q,setQ]=useState('');const query=useQuery({queryKey:['s
   <ListCount shown={rows.length} total={products.size}/>
   {rows.length?<DataTable data={rows} columns={pickColumns} label="Предпросмотр цены" stickyColumn="name" cards="sales" rowId={p=>p.id}/>:<EmptyState title={q?'Товар не найден':'Нет товаров для расчёта'} description={q?'Попробуйте другое название или артикул.':'Расчёт появится после загрузки продаж и цен площадок.'} action={q?<Button variant="secondary" onClick={()=>setQ('')}>Сбросить поиск</Button>:undefined} href={q?undefined:'/settings/integrations'} label="Подключения"/>}</section>;}
 function ChannelCard({c,price,setPrice,index,disabled=false}:{c:Channel;price:number;setPrice:(v:number)=>void;index:number|null;disabled?:boolean}){
+ if(c.complete===false)return <section className="fat-panel fat-price-card"><h2>{c.name}</h2><p>{c.current_price===null?'Текущая цена не загружена.':<>Цена продавца: {money(c.current_price)}.</>} Прибыль пока неизвестна.</p>{c.missing_actions?.map(a=><p key={a.label}><Link href={a.href}>{a.label}</Link></p>)}<Link href="/finance/unit">Открыть экономику предложения</Link></section>;
  const now=calc(c,Number(c.current_price)),after=calc(c,price||0);const units=c.units_week;
+ if(now.payout===null||after.payout===null)return <section className="fat-panel fat-price-card"><h2>{c.name}</h2><p>Нет полного финансового основания для расчёта.</p><Link href="/finance/unit">Проверить экономику предложения</Link></section>;
  const base=after.profit!==null&&now.profit!==null?'profit':'payout';const unitNow=base==='profit'?now.profit!:now.payout,unitAfter=base==='profit'?after.profit!:after.payout;
  const weekly=(unitAfter-unitNow)*units;const changed=price>0&&price!==Number(c.current_price);
  // Sales per week that keep the same total payout (or profit) at the new price.
@@ -57,7 +65,7 @@ function ChannelCard({c,price,setPrice,index,disabled=false}:{c:Channel;price:nu
   <HelpField help={{id:'sales.new-price'}} className="fat-price-input">Новая цена продавца, ₽<input type="number" min={1} max={1000000} disabled={disabled} value={Number.isFinite(price)?price||'':''} onChange={e=>setPrice(Math.round(Number(e.target.value)))}/><small>сейчас {money(c.current_price)}{changed&&<> · {signed((price-Number(c.current_price))*100/Number(c.current_price),v=>number(v)+' %')}</>}</small></HelpField>
   <dl className="fat-price-facts">
    {after.buyer!==null&&<><dt>Платит покупатель<ContextHelp help={{id:'sales-price-preview.2dc6fbed'}}/></dt><dd>{money(now.buyer)}{changed&&<> → <strong>{money(after.buyer)}</strong></>}<small>с учётом скидки площадки</small></dd></>}
-   <dt>Получаем с 1 шт.<ContextHelp help={{id:'sales-price-preview.e8f4049e'}}/></dt><dd>{money(now.payout)}{changed&&<> → <strong>{money(after.payout)}</strong></>}<small>{c.provider==='ozon'?`после комиссии ${c.commission_percent??''} % и доставки`:'после комиссии, без логистики WB'}</small></dd>
+   <dt>Получаем с 1 шт.<ContextHelp help={{id:'sales-price-preview.e8f4049e'}}/></dt><dd>{money(now.payout)}{changed&&<> → <strong>{money(after.payout)}</strong></>}<small>{c.includes_logistics?'после логистики и остальных учтённых расходов площадки':c.provider==='ozon'?`после комиссии ${c.commission_percent??''} % и доставки`:'после комиссии, без логистики WB'}</small></dd>
    {now.profit!==null&&<><dt>Прибыль с 1 шт.<ContextHelp help={{id:'sales-price-preview.8b437ed3'}}/></dt><dd>{money(now.profit)}{changed&&<> → <strong className={after.profit!<0?'fat-negative':''}>{money(after.profit)}</strong></>}<small>себестоимость {money(c.cost)}</small></dd></>}
    {changed&&<><dt>{base==='profit'?'Прибыль':'Получаем'} за неделю при тех же продажах<ContextHelp help={{id:'sales-price-preview.aeca4670'}}/></dt><dd><strong className={weekly<0?'fat-negative':''}>{signed(weekly)}</strong></dd>
     <dt>{price<Number(c.current_price)?'Чтобы не потерять, продавать':'Можно продавать меньше, до'}<ContextHelp help={{id:'sales.needed-units',context:{value:needed,unit:'number',source:base==='profit'?'База: прибыль единицы':'База: выплата единицы',calculation:needed===null?undefined:helpMoney(unitNow)+' × '+units+' / '+helpMoney(unitAfter)+' → '+needed+' шт./нед. (округление вверх)'}}}/></dt><dd>{needed===null?<span className="fat-negative">убыток с каждой продажи</span>:<><strong>{number(needed)} шт./нед.</strong><small>сейчас {number(units)} · {signed((needed-units)*100/Math.max(units,1),v=>number(Math.round(v))+' %')}</small></>}</dd></>}
@@ -72,19 +80,17 @@ function Product({sku}:{sku:string}){const user=useSession();const [prices,setPr
  useFormGuard({prices,note},task.isPending,!!task.data,uncertain);
  const weeks=useMemo(()=>weekColumns(query.data?.channels??[]),[query.data]);
  if(query.isPending)return <Skeleton/>;if(!query.data)return <ErrorState error={query.error} retry={()=>void query.refetch()}/>;
- const d=query.data;if(!d.channels.length)return <EmptyState title="Нет продаж за 4 недели" description="Расчёт строится по фактическим продажам товара." href="/sales/prices/preview" label="Другой товар"/>;
- const price=(c:Channel)=>prices[c.provider]??Number(c.current_price);
+  const d=query.data;if(!d.channels.length)return <EmptyState title="Нет данных для предпросмотра" description="Проверьте сопоставление предложений и загрузку цен и отчётов площадок." href="/settings/integrations" label="Подключения"/>;
+ const price=(c:Channel)=>prices[c.offer_id??c.provider]??Number(c.current_price);
  const wb=d.channels.find(c=>c.provider==='wb');
- const index=(c:Channel)=>{if(!c.index)return null;let v=c.index.value*price(c)/Number(c.current_price);
-  // Ozon compares with the WB price when that is the lowest: raising it on WB lowers the index.
-  if(c.index.external_source==='own'&&wb)v=v*Number(wb.current_price)/Math.max(price(wb),1);return v;};
+  const index=(c:Channel)=>priceIndex(c,price(c),wb,wb?price(wb):undefined);
  const valid=(v:number)=>Number.isInteger(v)&&v>=1&&v<=1000000;
- const changed=d.channels.filter(c=>valid(price(c))&&price(c)!==Number(c.current_price));const canWrite=user.permissions.includes('sales.write');
+ const changed=d.channels.filter(c=>c.complete!==false&&d.channels.filter(x=>x.provider===c.provider).length===1&&valid(price(c))&&price(c)!==Number(c.current_price));const canWrite=user.permissions.includes('sales.write');
  return <>
   {query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   <div className="fat-product-cell fat-preview-title">{d.photo_url?<Image src={d.photo_url} alt="" width={48} height={48} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+d.id+'/economics'}>{d.name}</Link><small>{d.code} · <Link className="fat-link" href="/sales/prices/preview">другой товар</Link></small></div></div>
   {!d.finance&&<p className="fat-notice">Себестоимость не указана — показываем, сколько площадка перечислит с продажи, а не прибыль. Указать — <Link className="fat-link" href="/finance/unit">Финансы → Юнит-экономика</Link>.</p>}
-  <div className="fat-price-cards">{d.channels.map(c=><ChannelCard key={c.provider} c={c} price={price(c)} disabled={task.isPending||uncertain} setPrice={v=>{task.reset();setPrices({...prices,[c.provider]:v})}} index={index(c)}/>)}</div>
+  <div className="fat-price-cards">{d.channels.map(c=><ChannelCard key={c.offer_id??c.provider} c={c} price={price(c)} disabled={task.isPending||uncertain} setPrice={v=>{task.reset();setPrices({...prices,[c.offer_id??c.provider]:v})}} index={index(c)}/>)}</div>
   {changed.length>0&&canWrite&&<section className="fat-panel" data-help-anchor><HelpHeading as="h2" help={{id:'sales-price-preview.84ef3d4c'}}>Передать изменение</HelpHeading><p className="fat-muted">Сайт не меняет цены на площадках сам. Задача уйдёт менеджеру маркетплейсов: он поставит цену в кабинете, а сайт увидит её при следующей загрузке цен.</p>
    <label>Комментарий<input disabled={task.isPending||uncertain} value={note} maxLength={300} onChange={e=>{task.reset();setNote(e.target.value)}} placeholder="Например: выровнять индекс Ozon"/></label>
    <div className="fat-row">{changed.map(c=><Button key={c.provider} disabled={task.isPending||uncertain} onClick={async()=>{if(pending.current||uncertain)return;pending.current=true;try{await task.mutateAsync({provider:c.provider,price:price(c),note})}catch{/* Error is displayed with the draft. */}finally{pending.current=false}}}>Задача: {c.name} {money(c.current_price)} → {money(price(c))}</Button>)}</div>

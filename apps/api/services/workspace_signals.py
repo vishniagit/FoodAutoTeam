@@ -194,13 +194,18 @@ def candidates(db,rule,instant):
         always={'documents','declaration_expired','dimensions'}
         always.add('moderation')
         grouped={}
-        for card in audit(db,{'tenant_id':tenant,'roles':[],'id':'system:workspace-signals'})['items']:
+        cards=audit(db,{'tenant_id':tenant,'roles':[],'id':'system:workspace-signals'})['items']
+        from collections import Counter
+        legacy_counts=Counter(card.get('legacy_ref') for card in cards)
+        for card in cards:
             known.add(card['ref'])
+            if card.get('legacy_ref') and legacy_counts[card['legacy_ref']]==1:known.add(card['legacy_ref'])
             errors=[i for i in card['issues'] if i['level']=='error' and (i['code'] in always or card['units_week'])]
             for error in errors:
                 ref='issue:'+card['provider']+':'+error['code']
                 group=grouped.setdefault(ref,{'title':error['title'],'items':[]})
-                group['items'].append({'ref':card['ref'],'label':f'{card["provider"].upper()} {card["external_id"]} · {card["name"]}: '+error['title']+(f' ({error["detail"]})' if error['detail'] else ''),'href':'/products/content'})
+                account=f' · {card["account"]}' if card.get('account') else ''
+                group['items'].append({'ref':card['ref'],'label':f'{card["provider"].upper()} {card["external_id"]}{account} · {card["name"]}: '+error['title']+(f' ({error["detail"]})' if error['detail'] else ''),'href':'/products/content'})
         active={ref:{'title':f'Исправить карточки: {group["title"]} · {len(group["items"])}','priority':'normal','group':group} for ref,group in grouped.items()}
     elif code=='S8':
         accounts_by_id={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}

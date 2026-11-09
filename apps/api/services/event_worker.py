@@ -22,6 +22,7 @@ def _handle_event(db, event):
         previous=db.scalar(select(Notification).where(Notification.tenant_id==event.tenant_id,Notification.kind=='event',Notification.role==role,Notification.object_ref.like(group_key+':%'),Notification.created_at>=now()-timedelta(minutes=10)).order_by(Notification.created_at.desc()).with_for_update())
         if previous:
             previous.event_count+=1
+            previous.last_event_at=now()
         else:
             db.add(Notification(tenant_id=event.tenant_id, kind='event', object_ref=group_key+':'+event.id, role=role, title=titles[event.event_type]))
 

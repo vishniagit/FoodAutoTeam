@@ -222,7 +222,6 @@ def idea_action(idea_id: str, body: IdeaAction, user=Depends(require('ideas.writ
     if body.action != 'submit' and not set(user['roles']) & {'head', 'admin'}: raise HTTPException(403, 'Решение принимает руководитель')
     if body.action == 'submit' and i.status != 'draft': raise HTTPException(422, 'Идея уже отправлена')
     if body.action != 'submit' and i.status != 'committee': raise HTTPException(422, 'Идея не на комитете')
-    if body.action == 'submit' and Decimal(idea_dict(i)['economics']['margin_pct']) < i.min_margin_pct: raise HTTPException(422, 'Расчётная маржа ниже порога; доработайте концепцию')
     if body.action == 'reject' and not body.reason.strip(): raise HTTPException(422, 'Укажите причину отклонения')
     if body.action == 'approve': consume_gate(db, user, 'idea', i, 'approve')
     claim(db, i, body.version)

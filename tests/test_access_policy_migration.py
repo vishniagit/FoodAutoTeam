@@ -1,5 +1,5 @@
 """Actual v60 head: disposable SQLite/native schemas only, no live migration."""
-from tests.historical_operating_schema import POST_V60_TABLES
+from tests.historical_operating_schema import POST_V60_TABLES, post_v60_object
 import os
 from datetime import datetime,timezone
 from uuid import uuid4
@@ -58,7 +58,7 @@ def test_actual_head_zero_drift_parent_preserved_empty_roundtrip(migrated):
     engine,settings=migrated
     with engine.begin() as connection:
         preserve(connection)
-        assert compare_metadata(MigrationContext.configure(connection,opts={'compare_type':True}),full_metadata())==[]
+        assert compare_metadata(MigrationContext.configure(connection,opts={'compare_type':True,'include_object':lambda obj,name,kind,*_:not post_v60_object(obj,name,kind)}),full_metadata())==[]
         for model in TABLES:
             table=model.__table__;name=table.name
             assert {col['name'] for col in inspect(connection).get_columns(name)}==set(table.columns.keys())
@@ -67,7 +67,7 @@ def test_actual_head_zero_drift_parent_preserved_empty_roundtrip(migrated):
         settings.attributes['connection']=connection;command.downgrade(settings,PARENT)
         assert not {model.__tablename__ for model in TABLES}&set(inspect(connection).get_table_names())
         preserve(connection);command.upgrade(settings,HEAD)
-        assert compare_metadata(MigrationContext.configure(connection,opts={'compare_type':True}),full_metadata())==[]
+        assert compare_metadata(MigrationContext.configure(connection,opts={'compare_type':True,'include_object':lambda obj,name,kind,*_:not post_v60_object(obj,name,kind)}),full_metadata())==[]
         preserve(connection)
 
 @pytest.mark.parametrize('verb',['UPDATE','DELETE'])

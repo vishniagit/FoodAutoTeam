@@ -60,7 +60,9 @@ def list_policies(response: Response, user=Depends(require('approvals.read')), d
 def save_policy(kind: str, body: PolicyInput, response: Response,
                 user=Depends(require('approvals.configure')), db=Depends(db_session)):
     check_kind(kind)
-    if kind != 'purchase_order' and body.amount_threshold is not None:
+    if kind=='expense_request' and (not body.enabled or 'head' not in body.roles):
+        raise HTTPException(422,'Для расхода обязательно действующее согласование руководителя')
+    if kind not in {'purchase_order','expense_request'} and body.amount_threshold is not None:
         raise HTTPException(422, 'Денежный порог поддерживается для заказа поставщику')
     if kind not in {'price_change','advertising_change'} and body.change_pct_threshold is not None:
         raise HTTPException(422,'Процентный порог поддерживается для цены и рекламного бюджета')
@@ -95,9 +97,12 @@ def object_requirements(kind: str, identity: str, response: Response,
     if not objects.can_read(kind, user): raise HTTPException(403)
     row = objects.object_row(db, kind, identity, user['tenant_id'])
     if not row: raise HTTPException(404)
+    if kind=='expense_request' and row.is_payroll:
+        from ..services.cash_ledger import payroll_required
+        payroll_required(db,user)
     value = requirements(db, user['tenant_id'], kind, row)
     if 'approvals.configure' not in permissions(user) and not permissions(user) & {'finance.read', 'procurement.order.write'}:
         value.pop('amount', None)
         value.pop('amount_threshold', None)
     response.headers['Cache-Control'] = 'no-store'
-    return {**value, 'object_version': row.version}
+    return {**value, 'object_version': objects.object_version(kind,row)}

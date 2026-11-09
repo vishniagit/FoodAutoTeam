@@ -1,6 +1,10 @@
 import type {PageDefinition} from '../model';
 
 export const salesPages:PageDefinition[]=[
+  {href:'/sales/b2b/orders',label:'Заказы B2B',anyPermissions:['crm.read','finance.read'],order:22.1,workspace:'sales',group:'wholesale',menuOrder:2,
+   guide:{purpose:'Товарные заказы клиентов, частичные отгрузки, оплаты и повторные заказы.',steps:['Создайте заказ по сделке и согласованным ценам','Свяжите фактические отгрузки и поступления','Сверьте задолженность и оформите повторный заказ']},knowledge:{code:'guide-sales',section:'b2b'}},
+  {href:'/sales/actions',label:'Решения по продажам',permission:'sales.read',order:34.1,workspace:'sales',group:'overview',menuOrder:4,
+   guide:{purpose:'Решения по предложениям, исходные показатели и наблюдаемый результат.',steps:['Выберите завершённый период и предложение','Запишите решение и подтвердите фактическое выполнение','Сравните одинаковые периоды и сохраните оценку']},knowledge:{code:'guide-sales',section:'decisions'}},
   {
     href:'/sales/yandex', label:'Яндекс Маркет', permission:'marketplace_reports.read', order:45.5,redirectTo:'/sales?provider=ym',
     workspace:'sales', group:'overview',

@@ -77,7 +77,10 @@ def update_template(template_id:str,body:TemplateUpdate,user=Depends(require('ap
         db.rollback();raise HTTPException(409,'Название маршрута уже используется')
     return template_dict(t)
 
-def is_visible(approval,user):
+def is_visible(approval,user,db=None):
+    if approval.object_type=='expense_request':
+        from ..services.expense_requests import can_read_approval
+        if not can_read_approval(db,user,approval):return False
     return objects.can_read(approval.object_type,user) and (approval.requester==user['id'] or bool(set(user['roles']) & (set(approval.route)|{'head','admin'})))
 
 def pending_roles(a,decisions):
@@ -90,7 +93,7 @@ def pending_roles(a,decisions):
 def approval_dict(a,user,db):
     decisions=db.scalars(select(ApprovalDecision).where(ApprovalDecision.tenant_id==a.tenant_id,ApprovalDecision.approval_id==a.id).order_by(ApprovalDecision.created_at,ApprovalDecision.step)).all()
     waiting=pending_roles(a,decisions)
-    snapshot=objects.visible_snapshot(a,user)
+    snapshot=objects.visible_snapshot(a,user,db)
     valid=objects.current(db,a)
     policy_current=a.object_type not in gates.KINDS or gates.binding_current(db,a)
     execution=db.scalar(select(ApprovalExecution).where(ApprovalExecution.tenant_id==a.tenant_id,ApprovalExecution.approval_id==a.id))
@@ -100,13 +103,13 @@ def approval_dict(a,user,db):
 @router.get('/approvals')
 def approvals(user=Depends(require('approvals.read')),db=Depends(db_session)):
     records=db.scalars(select(Approval).where(Approval.tenant_id==user['tenant_id']).order_by(Approval.created_at.desc())).all()
-    return [approval_dict(a,user,db) for a in records if is_visible(a,user)]
+    return [approval_dict(a,user,db) for a in records if is_visible(a,user,db)]
 
 class NewApproval(BaseModel):
     title:str=Field(min_length=3,max_length=200)
     description:str=Field(default='',max_length=4000)
     template_id:str
-    object_type:str=Field(default='proposal',pattern=r'^(proposal|sku|idea|design_project|content_card|contract|purchase_order|packaging_label|price_change|advertising_change)$')
+    object_type:str=Field(default='proposal',pattern=r'^(proposal|sku|idea|design_project|content_card|contract|purchase_order|packaging_label|price_change|advertising_change|expense_request)$')
     object_id:str|None=None
     object_version:int|None=None
 
@@ -163,7 +166,7 @@ class DecisionInput(BaseModel):
 def decide(approval_id:str,body:DecisionInput,user=Depends(require('approvals.decide')),db=Depends(db_session)):
     # Always lock SKU before approval, matching catalog invalidation lock order.
     initial=db.scalar(select(Approval).where(Approval.id==approval_id,Approval.tenant_id==user['tenant_id']))
-    if not initial or not is_visible(initial,user):raise HTTPException(404)
+    if not initial or not is_visible(initial,user,db):raise HTTPException(404)
     row=None
     if initial.object_type!='proposal':
         row=objects.object_row(db,initial.object_type,initial.object_id,user['tenant_id'],lock=True)

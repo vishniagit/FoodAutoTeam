@@ -1,6 +1,6 @@
 """Public read contracts used by OpenAPI and the web type generator."""
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 class ChannelView(BaseModel):
     units:int
@@ -8,6 +8,17 @@ class ChannelView(BaseModel):
     revenue:str|None=None
     stock:int|None
     sales_complete:bool
+    stock_fresh:bool=False
+
+class AccountChannelView(BaseModel):
+    account_id:str
+    account:str
+    provider:str
+    units:int
+    returns:int
+    stock:int|None
+    sales_complete:bool
+    stock_fresh:bool
 
 class ProductView(BaseModel):
     model_config=ConfigDict(extra='allow')
@@ -31,6 +42,7 @@ class ProductView(BaseModel):
     unit_factor_confirmed:bool
     updated_at:datetime|None
     channels:dict[str,ChannelView]
+    account_channels:dict[str,AccountChannelView]=Field(default_factory=dict)
     cost:str|None=None
     price:str|None=None
     margin:str|None=None

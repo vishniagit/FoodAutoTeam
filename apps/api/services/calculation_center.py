@@ -307,6 +307,10 @@ def save_cost(db, user, sku_id, body, *, bulk_evidence=None):
         return {**cost_dict(previous), 'unchanged': True}
     latest = db.scalar(select(func.max(Cost.version)).where(Cost.tenant_id == user['tenant_id'], Cost.sku_id == sku_id)) or 0
     if latest != body.expected_version: raise HTTPException(409, 'Стоимость изменилась; обновите историю и сверьте новую версию')
+    if body.impact_hash:
+        from .cost_impact import preview as impact_preview
+        if impact_preview(db, user, sku_id, body)['preview_hash'] != body.impact_hash:
+            raise HTTPException(409, 'Основание расчёта изменилось; проверьте последствия ещё раз')
     if body.state == 'confirmed' and body.effective_on > business_today(db, user['tenant_id']): raise HTTPException(422, 'Будущую стоимость сохраняйте как план')
     source = None
     if body.source_row_id:

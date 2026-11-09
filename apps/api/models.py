@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import uuid4
-from sqlalchemy import JSON, Boolean, DateTime, Integer, Numeric, String, UniqueConstraint, Index, text
+from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, Integer, Numeric, String, UniqueConstraint, Index, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 def now():
@@ -97,15 +97,28 @@ class ApprovalDecision(Entity, Base):
 
 class Notification(Entity, Base):
     __tablename__ = 'notifications'
-    __table_args__ = (UniqueConstraint('tenant_id', 'kind', 'object_ref', 'role'), Index('ix_notifications_tenant_created_id', 'tenant_id', 'created_at', 'id'))
+    __table_args__ = (UniqueConstraint('tenant_id', 'kind', 'object_ref', 'role'), Index('ix_notifications_tenant_created_id', 'tenant_id', 'created_at', 'id'),
+        Index('ix_notifications_tenant_event_id','tenant_id','last_event_at','id'))
     kind: Mapped[str] = mapped_column(String)
     object_ref: Mapped[str] = mapped_column(String)
     role: Mapped[str] = mapped_column(String)
     title: Mapped[str] = mapped_column(String(250))
     event_count: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
+    # Business-event time never changes when a role or an individual reads it.
+    last_event_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda context: context.get_current_parameters().get('created_at') or now(),server_default=text('CURRENT_TIMESTAMP'))
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     read_by: Mapped[str | None] = mapped_column(String, nullable=True)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class NotificationRead(Entity, Base):
+    __tablename__='notification_reads'
+    __table_args__=(UniqueConstraint('tenant_id','subject','notification_id',name='uq_notification_read_subject'),
+        CheckConstraint('seen_event_count >= 1',name='ck_notification_read_count'))
+    subject: Mapped[str] = mapped_column(String(200))
+    notification_id: Mapped[str] = mapped_column(String)
+    seen_event_count: Mapped[int] = mapped_column(Integer)
+    read_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 class Audit(Entity, Base):
     __tablename__ = 'audit'

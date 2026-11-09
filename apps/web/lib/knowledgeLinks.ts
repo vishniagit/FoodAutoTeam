@@ -2,7 +2,8 @@ import type {KnowledgeDocument} from './knowledge';
 
 import {pageRegistry,startInstruction,workspaceRegistry,type KnowledgeLink} from './navigation/registry';
 export type {KnowledgeLink} from './navigation/registry';
-export const knowledgeBlocks=[startInstruction,...new Map(workspaceRegistry.map(space=>[space.instruction.code,space.instruction])).values()];
+// Chats reuse the Team guide; keep its tile at the existing Team position.
+export const knowledgeBlocks=[startInstruction,...new Map(workspaceRegistry.filter(space=>space.id!=='chats').map(space=>[space.instruction.code,space.instruction])).values()];
 export const knowledgeLinks:Record<string,KnowledgeLink>=Object.fromEntries(pageRegistry.filter(page=>!page.href.includes('?')).map(page=>[page.href,page.knowledge]));
 export function knowledgeLink(path:string){
  const page=path.split('?')[0];

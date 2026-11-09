@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import or_, select, func
 from ..models import SKU, Task, Audit, now
 from ..security import ROLES, permissions
-from ..marketplace_work_models import MarketplaceOffer as Offer
+from ..marketplace_work_models import MarketplaceOffer as Offer, MarketplaceAccount as Account
 from ..task_transition_models import TaskTransitionFact as Transition
 from ..workspace_models import Employee, Review
 from .task_access import can_work
@@ -49,8 +49,9 @@ def sku_of(task, skus, refs):
     first = ref.split(':')[0]
     if first in skus: return first
     if task.source == 'v2.s6': return refs.get(ref)
+    if task.source in ('v2.s9', 'v2.content') and ref in refs: return refs[ref]
     card = ref.split(':')[-1] if task.source in ('v2.s9', 'v2.content') else None
-    return refs.get(card) if card else None
+    return refs.get(card) if card and ref.count(':') <= 1 else None
 
 
 def link(task, sku_id):
@@ -58,6 +59,7 @@ def link(task, sku_id):
     if (task.sla_snapshot or {}).get('signal_group'):
         return LINKS.get(source, ('/operations', 'Все сигналы'))
     if source.startswith('development_') and ref: return f'/products/development?dossier={ref}', 'Досье разработки'
+    if source.startswith('discovery_check_') and ref: return f'/products/discovery?candidate={ref}', 'Кандидат исследования'
     if source.startswith('lifecycle_') and ref: return '/operations?rule=' + source.removeprefix('lifecycle_'), 'Контроль отклонений'
     if source in ('v2.s2', 'v2.s16') and sku_id: return f'/products/{sku_id}/stock', 'Запас товара'
     if source in ('v2.s3', 'v2.s17') and sku_id: return f'/products/{sku_id}/sales', 'Продажи товара'
@@ -83,7 +85,17 @@ def lookups(db, tenant, tasks):
     firsts = {(t.object_ref or '').split(':')[0] for t in tasks if t.object_ref}
     cards = {(t.object_ref or '').split(':')[-1] for t in tasks if t.object_ref and t.source in ('v2.s9', 'v2.content')}
     # Card and review references that lead to a product.
-    refs = {o.external_sku: o.sku_id for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.external_sku.in_(cards), Offer.sku_id.is_not(None)))} if cards else {}
+    refs = {}
+    if cards:
+        offers = db.execute(select(Offer,Account.provider).join(Account,
+            (Account.id == Offer.account_id) & (Account.tenant_id == Offer.tenant_id)).where(
+            Offer.tenant_id == tenant, Offer.external_sku.in_(cards), Offer.sku_id.is_not(None))).all()
+        aliases = {}
+        for offer, provider in offers:
+            refs[provider+':'+offer.account_id+':'+offer.external_sku] = offer.sku_id
+            for alias in (offer.external_sku,provider+':'+offer.external_sku):
+                aliases.setdefault(alias,[]).append(offer.sku_id)
+        refs.update({alias:ids[0] for alias,ids in aliases.items() if len(ids)==1})
     reviews = {t.object_ref for t in tasks if t.source == 'v2.s6' and t.object_ref}
     if reviews:
         refs.update(db.execute(select(Review.id, Review.sku_id).where(Review.tenant_id == tenant, Review.id.in_(reviews), Review.sku_id.is_not(None))).all())
@@ -198,6 +210,9 @@ def detail(db, user, task):
     result['signal_group'] = (task.sla_snapshot or {}).get('signal_group')
     result['grouped_into'] = (task.sla_snapshot or {}).get('grouped_into')
     result['context'] = context(db, user, task)
+    from .chat_messages import task_origin
+    origin = task_origin(db, user, task)
+    if origin: result['chat_origin'] = origin
     # Other open tasks about the same product: often one cause behind them.
     product = result['product']['id'] if result['product'] else None
     result['related'] = [{k: t[k] for k in ('id', 'title', 'source_name', 'role_name', 'bucket', 'overdue_days', 'due_at', 'status_name')}
@@ -399,9 +414,16 @@ def context(db, user, task):
             if row.get('suggestion'): title, lines = 'Черновик ответа', [row['suggestion']]
     elif source in ('v2.s9', 'v2.content') and 'content.read' in allowed:
         from . import content_v2
-        card = next((c for c in content_v2.audit(db, user)['items'] if ref in (c['ref'], c['task_ref'])), None)
+        cards = content_v2.audit(db, user)['items']
+        card = next((c for c in cards if ref in (c['ref'], c['task_ref'])), None)
+        if card is None:
+            legacy = [c for c in cards if ref in (c.get('legacy_ref'), c.get('legacy_task_ref'))]
+            if len(legacy) == 1: card = legacy[0]
+            elif len(legacy) > 1:
+                title, lines = 'Уточните кабинет карточки', ['Старый идентификатор совпадает в нескольких кабинетах. Сверьте задачу с карточками товара перед исправлением.']
         if card:
             facts = [('Площадка', 'Wildberries' if card['provider'] == 'wb' else 'Ozon'), ('Карточка', card['external_id']), ('Фото', str(card['photos']))]
+            if card.get('account'): facts.append(('Кабинет', card['account']))
             title, lines = 'Что не так', [i['title']+(f': {i["detail"]}' if i['detail'] else '') for i in card['issues'] if i['level'] != 'info'] or ['Ошибок в последней загрузке нет — задача закроется сама']
     if not (facts or quote or lines): return None
     return {'facts': [{'label': k, 'value': v} for k, v in facts], 'quote': quote, 'title': title, 'lines': lines}

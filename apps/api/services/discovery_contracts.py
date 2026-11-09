@@ -38,6 +38,7 @@ class Brief(Strict):
     category: str = Field(default='', max_length=100)
     geography: str = Field(default='Россия и ЕАЭС', min_length=2, max_length=200)
     requirements: list[str] = Field(default_factory=list, max_length=12)
+    basis_id: str | None = Field(default=None, max_length=64)
     @field_validator('requirements')
     @classmethod
     def bounded_requirements(cls, values):

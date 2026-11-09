@@ -10,7 +10,7 @@ vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams('month=2
 const data=():PnlReport=>({month:'2026-09',since:'2026-09-01',until:'2026-09-30',as_of:'2026-10-24',version:0,status:'draft',settings:{recognition_basis:'accrual',tax_regime:'',vat_status:'unknown',tax_rate:null,vat_rate:null,tax_effective_from:null,business_expenses_confirmed:false,delivery_treatment:'unconfirmed',self_buyouts:'unconfirmed',accounting_note:''},source_hash:'a'.repeat(64),
  rows:[{code:'sales',label:'Выручка от продаж',group:'revenue',sign:1,auto:{amount:'1000.12',complete:true,source:'Финансовый отчёт',href:'/sales/report'},manual:{mode:'auto',amount:null,source_note:'',verified:false},amount:'1000.12',complete:true},
  {code:'cogs',label:'Себестоимость проданного товара',group:'goods',sign:-1,auto:{amount:null,complete:false,source:'Стоимость не подтверждена',href:'/products/costs',issues:[{code:'cost',title:'Нет себестоимости у двух товаров',href:'/products/costs'}]},manual:{mode:'auto',amount:null,source_note:'',verified:false},amount:null,complete:false}],
- totals:['net_revenue','gross_profit','contribution','net_profit'].map(key=>({key,label:key,amount:null,draft_amount:'1000.12',complete:false,formula:'Выручка минус расходы',row_codes:['sales','cogs'],known_count:1})),quality:[],bank_tax_payments:null,payroll_access:false,cost_method:'Существующие версии',blockers:[{key:'costs',title:'Укажите себестоимость'}],can_close:false,can_write:true,history_count:0});
+ totals:['net_revenue','gross_profit','contribution','net_profit'].map(key=>({key,label:key,amount:null,draft_amount:'1000.12',complete:false,formula:'Выручка минус расходы',row_codes:['sales','cogs'],known_count:1})),quality:[],bank_tax_payments:null,payroll_access:false,cost_method:'Существующие версии',blockers:[{key:'costs',title:'Укажите себестоимость'}],can_close:false,can_write:true,can_transition:true,history_count:0});
 function mount(view:'report'|'auto'|'manual'|'readiness'='report',value=data()){
  vi.mocked(api).mockImplementation(async(url,method)=>url.endsWith('/history')?{items:[]}:method==='PUT'?{...value,version:1}:value);
  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})}><Pnl view={view}/></QueryClientProvider>);
@@ -91,14 +91,15 @@ describe('monthly P&L workbench',()=>{
   fireEvent.click(screen.getByRole('button',{name:'Сохранить и пересчитать'}));await screen.findByText(/не менее трёх символов/);
   expect(vi.mocked(api).mock.calls.some(call=>call[1]==='PUT')).toBe(false);
  });
- it('preserves a hidden draft through filters and marks persisted totals before changes',async()=>{
+ it('preserves a hidden draft through filters and recalculates draft totals immediately',async()=>{
   mount('manual');await screen.findByRole('heading',{name:'Отчёт за месяц'});
   fireEvent.click(screen.getByRole('button',{name:'Основание: Себестоимость проданного товара'}));fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — способ заполнения'),{target:{value:'replace'}});
   fireEvent.change(screen.getByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц'),{target:{value:'123.45'}});
   fireEvent.change(screen.getByRole('textbox',{name:'Поиск статьи P&L'}),{target:{value:'missing'}});
   expect(await screen.findByText('Статьи не найдены')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Сбросить фильтры'}));
   expect((screen.getByLabelText('Себестоимость проданного товара — ручная сумма, ₽ за месяц') as HTMLInputElement).value).toBe('123.45');
-  expect(screen.getAllByText('До правок').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('Черновик · не сохранено').length).toBeGreaterThan(0);
+  expect(screen.getAllByRole('button',{name:'Выкладка: gross_profit'})[0].textContent).toMatch(/876,67/);
  });
  it('starts an entirely empty month with one empty state and no write',async()=>{
   const value=data();value.rows=value.rows.map(row=>({...row,amount:null,complete:false,auto:{...row.auto,amount:null,complete:false}}));mount('report',value);

@@ -38,6 +38,7 @@ class PnlLineInput(Input):
     amount:Decimal|None=Field(default=None,max_digits=18,decimal_places=2)
     source_note:str=Field(default='',max_length=1000)
     verified:StrictBool=False
+    source_proof:str|None=Field(default=None,pattern=r'^[a-f0-9]{64}$')
     allocation:dict[str,Decimal]|None=Field(default=None,max_length=20)
 
     @field_validator('amount',mode='before')
@@ -149,4 +150,37 @@ class PnlBudgetSave(Input):
     @model_validator(mode='after')
     def unique(self):
         if len({row.code for row in self.lines})!=len(self.lines):raise ValueError('Статья плана повторяется')
+        return self
+
+
+class PnlBudgetApprove(Input):
+    budget_version:StrictInt=Field(ge=1)
+    reason:str=Field(min_length=3,max_length=1000)
+    _trim=field_validator('reason')(PnlTransition.reason_text.__func__)
+
+
+class PnlForecastSave(Input):
+    version:StrictInt=Field(ge=0)
+    source_proof:str=Field(pattern=r'^[a-f0-9]{64}$')
+    lines:list[PnlBudgetLine]=Field(default_factory=list,max_length=160)
+    reason:str=Field(min_length=3,max_length=1000)
+    _trim=field_validator('reason')(PnlTransition.reason_text.__func__)
+
+    @model_validator(mode='after')
+    def unique(self):
+        if len({row.code for row in self.lines})!=len(self.lines):raise ValueError('Статья прогноза повторяется')
+        return self
+
+
+class PnlImportPreview(Input):
+    file_name:str=Field(default='',max_length=200)
+    content_base64:str|None=Field(default=None,min_length=1,max_length=14*1024*1024)
+    source_import_id:str|None=Field(default=None,min_length=1,max_length=100)
+    target:Literal['manual','budget']='manual'
+
+    @model_validator(mode='after')
+    def source(self):
+        if self.source_import_id:
+            if self.target!='budget' or self.content_base64 or self.file_name:raise ValueError('Сохранённый план доступен только как бюджет продаж')
+        elif not self.file_name or not self.content_base64:raise ValueError('Выберите файл или сохранённый план')
         return self

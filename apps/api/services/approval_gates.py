@@ -8,12 +8,12 @@ from ..approval_policy_models import ApprovalPolicy, ApprovalExecution, Approval
 from . import approval_objects as objects
 from .audit import log
 
-KINDS = ('idea', 'design_project', 'content_card', 'contract', 'purchase_order', 'packaging_label', 'price_change', 'advertising_change')
+KINDS = ('idea', 'design_project', 'content_card', 'contract', 'purchase_order', 'packaging_label', 'price_change', 'advertising_change','expense_request')
 
 
 def policy_dict(policy, kind=None):
     if policy is None:
-        return {'object_type': kind, 'enabled': False, 'roles': ['head'], 'mode': 'sequential',
+        return {'object_type': kind, 'enabled': kind=='expense_request', 'roles': ['head'], 'mode': 'sequential',
                 'amount_threshold': None, 'change_pct_threshold': None, 'threshold_roles': [], 'version': 0}
     return {key: (str(value) if isinstance(value, Decimal) else value)
             for key in ('object_type', 'enabled', 'roles', 'mode', 'amount_threshold', 'change_pct_threshold', 'threshold_roles', 'version')
@@ -25,8 +25,11 @@ def requirements(db, tenant, kind, row):
     policy = db.scalar(select(ApprovalPolicy).where(ApprovalPolicy.tenant_id == tenant,
         ApprovalPolicy.object_type == kind).with_for_update().execution_options(populate_existing=True))
     config = policy_dict(policy, kind)
+    if kind=='expense_request':
+        config={**config,'enabled':True}
+        if 'head' not in config['roles']:config['roles']=[*config['roles'],'head']
     roles = list(config['roles'])
-    amount = Decimal(row.quantity) * row.unit_cost if kind == 'purchase_order' else None
+    amount = Decimal(row.quantity) * row.unit_cost if kind == 'purchase_order' else abs(row.amount) if kind=='expense_request' else None
     threshold = config['amount_threshold']
     percentage=None
     if kind in {'price_change','advertising_change'} and row.baseline_amount > 0:
@@ -87,7 +90,7 @@ def consume_gate(db, user, object_type, row, action):
         return None
     candidates = db.scalars(select(Approval).where(Approval.tenant_id == user['tenant_id'],
         Approval.object_type == object_type, Approval.object_id == row.id,
-        Approval.object_version == row.version, Approval.status == 'approved')
+        Approval.object_version == objects.object_version(object_type,row), Approval.status == 'approved')
         .order_by(Approval.created_at.desc()).with_for_update().execution_options(populate_existing=True)).all()
     for approval in candidates:
         if not objects.current(db, approval, row) or not binding_current(db, approval, row) or not route_satisfies(approval.route, approval.mode, required):
@@ -96,7 +99,7 @@ def consume_gate(db, user, object_type, row, action):
             ApprovalExecution.approval_id == approval.id)):
             continue
         evidence = ApprovalExecution(tenant_id=user['tenant_id'], approval_id=approval.id,
-            object_type=object_type, object_id=row.id, object_version=row.version, action=action,
+            object_type=object_type, object_id=row.id, object_version=objects.object_version(object_type,row), action=action,
             actor=user['id'], policy_snapshot=required, object_snapshot=objects.snapshot(object_type, row))
         db.add(evidence)
         try:

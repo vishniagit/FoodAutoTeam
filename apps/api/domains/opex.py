@@ -121,6 +121,8 @@ def edit(identity: str, body: Patch, user=Depends(require('finance.write')), db=
     if kind not in {'opex', 'unclassified'} or code == 'ads':
         raise HTTPException(422, 'Эту статью вносите в журнале движения денег с назначением операции')
     row = active(db, user, identity)
+    from ..services.expense_requests import assert_cash_editable
+    assert_cash_editable(db,user['tenant_id'],identity)
     if row.version != body.version:
         raise HTTPException(409, STALE)
     before = opex.entry_dict(row)
@@ -136,6 +138,8 @@ def edit(identity: str, body: Patch, user=Depends(require('finance.write')), db=
 @router.delete('/{identity}')
 def delete(identity: str, version: int = Query(ge=1), user=Depends(require('finance.write')), db=Depends(db_session)):
     row = active(db, user, identity)
+    from ..services.expense_requests import assert_cash_editable
+    assert_cash_editable(db,user['tenant_id'],identity)
     if row.version != version:
         raise HTTPException(409, STALE)
     before = opex.entry_dict(row)

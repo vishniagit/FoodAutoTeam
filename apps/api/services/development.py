@@ -68,7 +68,7 @@ def blocker(db, row, facts=None):
         if not order or order.status not in ('approved', 'in_transit', 'received'): return 'Нужен согласованный заказ выбранного производителя и товара'
     if row.stage == 'receipt':
         if row.decisions.get('source_hash') != signature: return 'Основания согласования изменились — требуется пересмотр'
-        if not any(r.received > r.defective and not r.quarantined and r.expires_on >= now().date() for r in receipts): return 'Нужна приёмка годной партии вне карантина'
+        if not any(r.received > r.defective and not r.quarantined and r.expires_on > now().date() for r in receipts): return 'Нужна приёмка годной партии вне карантина'
         if not sku or sku.status != 'active': return 'Утвердите товар через действующий процесс согласования'
         food = db.scalar(select(FoodSpecification).where(FoodSpecification.tenant_id == row.tenant_id, FoodSpecification.sku_id == row.sku_id))
         if not food or not food.facts_confirmed: return 'Подтвердите пищевую информацию'

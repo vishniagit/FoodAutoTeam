@@ -51,7 +51,10 @@ def configuration_present(db, user):
 
 
 def enqueue(db, user, brief, key):
-    payload = brief.model_dump() if isinstance(brief, Brief) else Brief.model_validate(brief).model_dump()
+    payload = brief.model_dump(exclude_none=True) if isinstance(brief, Brief) else Brief.model_validate(brief).model_dump(exclude_none=True)
+    if payload.get('basis_id'):
+        from .discovery_selection import basis
+        basis(db, user, payload['basis_id'])
     fingerprint = digest(payload)
     previous = db.scalar(select(DiscoverySearch).where(DiscoverySearch.tenant_id == user['tenant_id'], DiscoverySearch.request_key == key))
     if previous:
@@ -89,10 +92,17 @@ def search_present(db, row, include_candidates=True):
         DiscoverySearch.request_hash == row.request_hash, DiscoverySearch.created_at < row.created_at,
         DiscoverySearch.status.in_(['completed', 'partial'])).order_by(DiscoverySearch.created_at.desc()).limit(1)) if include_candidates else None
     old_sources = {s['url'] for s in previous.sources} if previous else set()
+    old_candidates = {c.identity_key: c for c in db.scalars(select(DiscoveryCandidate).where(DiscoveryCandidate.tenant_id == row.tenant_id,
+        DiscoveryCandidate.search_id == previous.id))} if previous else {}
+    def changes(candidate):
+        prior = old_candidates.get(candidate.identity_key)
+        if not prior: return []
+        fields = ('facts', 'unknowns', 'summary')
+        return [field for field in fields if getattr(prior, field) != getattr(candidate, field)]
     return {**{k: getattr(row, k) for k in ('id', 'brief', 'status', 'progress', 'version', 'created_at', 'sources')},
         'error': ERRORS.get(row.error_code, 'Исследование завершилось с ошибкой.') if row.error_code else None,
         'reserved_cost': str(row.reserved_cost), 'estimated_cost': str(row.estimated_cost) if row.estimated_cost is not None else None,
-        'candidates': [{**candidate_present(c), 'new_source': c.source_url not in old_sources} for c in candidates]}
+        'candidates': [{**candidate_present(c), 'new_source': c.source_url not in old_sources, 'changed_fields': changes(c)} for c in candidates]}
 
 
 def fallback(sources):

@@ -7,9 +7,11 @@ from ..workspace_models import Idea, DesignProject, ContentCard, PurchaseOrder
 from ..contract_models import SupplierContract
 from ..packaging_models import PackagingLabel
 from ..change_models import PriceChange, AdvertisingChange
+from ..expense_models import ExpenseRequest
 from ..security import permissions
 
 SPECS = {
+    'expense_request':(ExpenseRequest,'finance','Расход',('title','counterparty','amount','currency','pnl_code','allocations','payment_schedule','source_note','documents','is_payroll','correction_of','terms_version')),
     'price_change': (PriceChange,'sales','Цена',('title','sku_id','system','before','after','source_snapshot','limits_snapshot','baseline_amount','amount','change_pct','source_note','status','rollback_of')),
     'advertising_change': (AdvertisingChange,'sales','Рекламный бюджет',('title','sku_id','system','campaign','before','after','source_snapshot','limits_snapshot','baseline_amount','amount','change_pct','source_note','status','rollback_of')),
     'packaging_label': (PackagingLabel, 'design', 'Упаковка', ('sku_id','title','width_mm','height_mm','source_snapshot','svg','status')),
@@ -52,9 +54,15 @@ def current(db, approval, row=None):
         from .packaging import current as source_current
         if not source_current(db,row):return False
     # SKU activation changes status without changing its product data/version.
-    return row.version == approval.object_version and snapshot(approval.object_type,row) == approval.snapshot
+    return object_version(approval.object_type,row) == approval.object_version and snapshot(approval.object_type,row) == approval.snapshot
 
-def visible_snapshot(approval, user):
+
+def object_version(kind,row):return row.terms_version if kind=='expense_request' else row.version
+
+def visible_snapshot(approval, user, db=None):
+    if approval.object_type=='expense_request':
+        from .expense_requests import can_read_approval
+        if not can_read_approval(db,user,approval):return {'restricted':True}
     result = dict(approval.snapshot)
     if approval.object_type == 'price_change':
         from .change_reviews import visible_price_sources
@@ -67,7 +75,10 @@ def check_create(db, kind, identity, version, user):
     if not can_create(kind,user): raise HTTPException(403,'Нет права создавать согласование этого объекта')
     row=object_row(db,kind,identity,user['tenant_id'],lock=True)
     if not row: raise HTTPException(404,'Объект не найден')
-    if row.version != version: raise HTTPException(409,'Объект изменился. Обновите карточку')
+    if object_version(kind,row) != version: raise HTTPException(409,'Объект изменился. Обновите карточку')
+    if kind=='expense_request' and row.is_payroll:
+        from .cash_ledger import payroll_required
+        payroll_required(db,user)
     if kind in {'price_change','advertising_change'}:
         from .change_reviews import require_current
         require_current(db,row)

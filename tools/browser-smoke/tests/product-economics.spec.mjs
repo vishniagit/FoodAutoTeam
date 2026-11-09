@@ -1,0 +1,58 @@
+import {test,expect} from '@playwright/test';
+import {mkdirSync} from 'node:fs';
+const shots='../../artifacts/product-economics-browser/screenshots';
+const row={offer_id:'offer-1',sku_id:'sku-1',code:'ECO-1',name:'Апельсиновые батончики в шоколаде',account_id:'account-1',account:'Основной кабинет',provider:'wb',external_sku:'123456789',factor:2,price:'1000',price_loaded_at:'2026-10-30T09:00:00Z',price_day:'2026-10-30',price_fresh:true,unit_cost:'200',cost_effective_on:'2026-01-01',cost_version:1,cost_expected_version:1,cost_unit:'набор 6 штук',expenses:'380',profit:'420',margin:'42',expense_percent:'30',expense_fixed:'80',history:{since:'2026-10-02',until:'2026-10-29',complete:true,units:'28',average_sale_price:'950'},actual:{units:'5',revenue:'4750',profit:null,complete:false},actions:[]};
+test('offer panel, conflict-safe scenario and mobile layout',async({page},info)=>{
+ mkdirSync(shots,{recursive:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ let saved=[],attempts=0;
+ await page.route('**/api/v2/finance/economics**',async route=>{
+  const url=new URL(route.request().url()),p=url.pathname.replace('/api/v2/finance/economics',''),method=route.request().method(),body=method==='POST'?route.request().postDataJSON():null;
+  let data;
+  if(p==='')data={month:'2026-10',as_of:'2026-10-30',items:[row,{...row,offer_id:'offer-2',account:'Второй кабинет',provider:'ozon',factor:1,price:'2000',unit_cost:'100',profit:'1220'}],shared:[]};
+  else if(p==='/scenarios'&&method==='GET')data={items:saved};
+  else if(p==='/compare')data={inputs:body,preview_hash:'a'.repeat(64),source_hash:'b'.repeat(64),items:body.items.map(i=>({...i,sku_id:'sku-1',name:row.name,account:row.account,provider:row.provider,external_sku:row.external_sku,now:{price:'1000',unit_cost:'200',expenses:'380',profit:'420'},plan:{price:'1100',unit_cost:'200',expenses:'410',profit:'490'},totals:{price:'34100',unit_cost:'6200',expenses:'12710',profit:'15190'},complete:true,expense_basis:'Оценка по 28 загруженным дням',drivers:{price:'3100',cost:'0',expenses:'-930',quantity:'0',month:'2170',per_unit:'70'}})),pnl:{rows:[{code:'sales',label:'Выручка от продаж',group:'revenue',sign:1,calculated:'34100',adjustment:'0',note:'',general_note:'',plan:'34100',offer_ids:['offer-1']},{code:'cogs',label:'Себестоимость',group:'goods',sign:-1,calculated:'6200',adjustment:'0',note:'',general_note:'',plan:'6200',offer_ids:['offer-1']}],totals:[{key:'net_profit',label:'Чистая прибыль',plan:null,known:'15190',complete:false}],complete:false,unallocated:{marketplace:null}}};
+  else if(p==='/scenarios'&&method==='POST'){
+   if(attempts++===0)return route.fulfill({status:409,json:{detail:'Сценарий изменился'}});
+   const snapshot={...body,scenario_id:'scenario-1',revision:1,previous_revision_id:null,copied_from:null,items:body.inputs.items.map(i=>({...i,now:{profit:'420'},plan:{profit:'490'}})),pnl:{rows:[],totals:[],complete:false,unallocated:{marketplace:null}}};
+   data={id:'revision-1',snapshot};saved=[data];
+  }else throw new Error('Unexpected fixture '+p);
+  await route.fulfill({json:data});
+ });
+ await page.route('**/api/calculation-center/products/sku-1/**',async route=>{
+  const p=new URL(route.request().url()).pathname;
+  const data=p.endsWith('/cost-impact')?{old_cost:'100',new_cost:'150',effective_on:'2026-10-30',state:'confirmed',preview_hash:'d'.repeat(64),periods:[{month:'2026-09',units:12,profit_delta:'-600',complete:true,closed:true,href:'/finance/pnl/readiness?month=2026-09'}],note:'Закрытый месяц сохранит зафиксированные суммы.'}:{items:[{id:'cost-1',version:1,unit_cost:'100',effective_on:'2026-01-01',state:'confirmed',unit:'набор 6 штук',source_ref:'Счёт поставщика'}]};
+  await route.fulfill({json:data});
+ });
+ await page.goto('/login?next='+encodeURIComponent('/finance/unit?month=2026-10'));
+ await page.getByRole('combobox',{name:'Роль',exact:true}).selectOption('head');await page.getByRole('button',{name:'Открыть демо',exact:true}).click();
+ await page.waitForURL('**/finance/unit?*',{timeout:30000});
+ await expect(page.getByRole('button',{name:'Текущие условия',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:row.name,exact:true})).toHaveCount(2);
+ await page.screenshot({path:shots+'/'+info.project.name+'-current.png',fullPage:true});
+ await page.getByRole('button',{name:row.name,exact:true}).first().click();
+ let dialog=page.getByRole('dialog');
+ await dialog.getByLabel('Сумма за единицу каталога, ₽',{exact:true}).fill('150');
+ await dialog.getByLabel('Основание',{exact:true}).fill('Исправленный счёт поставщика');
+ await dialog.getByRole('button',{name:'Показать последствия',exact:true}).click();
+ await expect(dialog.getByText('требуется корректировка',{exact:false})).toBeVisible();
+ await page.screenshot({path:shots+'/'+info.project.name+'-cost.png',fullPage:true});
+ page.once('dialog',d=>d.accept());await dialog.getByRole('button',{name:'Закрыть',exact:true}).click();
+ await page.getByRole('button',{name:'Планирование',exact:true}).click();
+ await page.getByRole('button',{name:row.name,exact:true}).first().click();dialog=page.getByRole('dialog');
+ await dialog.getByLabel('Продажи за месяц, предложений',{exact:true}).fill('31');
+ await dialog.getByRole('button',{name:'Добавить изменение условий',exact:true}).click();
+ await dialog.getByLabel('Предполагаемая цена, ₽',{exact:true}).fill('1100');
+ await expect(dialog.getByLabel('Продажи за месяц, предложений',{exact:true})).toHaveValue('31');
+ expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ await page.screenshot({path:shots+'/'+info.project.name+'-planning.png'});
+ await dialog.getByRole('button',{name:'Применить к сценарию',exact:true}).click();
+ await page.getByRole('button',{name:'Пересчитать',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Результат плана',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Сохранить сценарий',exact:true}).click();
+ await expect(page.getByText('Введённые значения сохранены в форме.',{exact:false})).toBeVisible();
+ await page.getByRole('button',{name:'Сохранить копию',exact:true}).click();
+ await expect(page.getByText('Сценарий сохранён. Плановая себестоимость остаётся плановой.',{exact:true})).toBeVisible();
+ expect(saved[0].snapshot.inputs.items[0]).toMatchObject({units:31,conditions:[{price:'1100'}]});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect(errors).toEqual([]);
+});

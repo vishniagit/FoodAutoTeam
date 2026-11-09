@@ -1,7 +1,7 @@
 """Tenant-owned research, evidence and development dossiers."""
 from datetime import datetime
 from decimal import Decimal
-from sqlalchemy import Boolean, DateTime, Integer, JSON, Numeric, String, UniqueConstraint, Index
+from sqlalchemy import Boolean, DateTime, Integer, JSON, Numeric, String, UniqueConstraint, Index, event
 from sqlalchemy.orm import Mapped, mapped_column
 from .models import Base, Entity
 
@@ -50,6 +50,39 @@ class DiscoveryCandidate(Entity, Base):
     status: Mapped[str] = mapped_column(String(20), default='new')
     supplier_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class DiscoveryAssessment(Entity, Base):
+    """Append-only candidate economics, including the evidence used at the time."""
+    __tablename__ = 'discovery_assessments'
+    __table_args__ = (UniqueConstraint('tenant_id', 'candidate_id', 'revision'),
+                     UniqueConstraint('tenant_id', 'request_key'),
+                     Index('ix_discovery_assessment_candidate', 'tenant_id', 'candidate_id', 'revision'))
+    candidate_id: Mapped[str] = mapped_column(String(36))
+    revision: Mapped[int] = mapped_column(Integer)
+    request_key: Mapped[str] = mapped_column(String(100))
+    request_hash: Mapped[str] = mapped_column(String(64))
+    source_hash: Mapped[str] = mapped_column(String(64))
+    snapshot: Mapped[dict] = mapped_column(JSON)
+    created_by: Mapped[str] = mapped_column(String(200))
+
+
+class DiscoveryIdeaLink(Entity, Base):
+    __tablename__ = 'discovery_idea_links'
+    __table_args__ = (UniqueConstraint('tenant_id', 'candidate_id'),)
+    candidate_id: Mapped[str] = mapped_column(String(36))
+    idea_id: Mapped[str] = mapped_column(String(36))
+    assessment_id: Mapped[str] = mapped_column(String(36))
+    snapshot: Mapped[dict] = mapped_column(JSON)
+
+
+def immutable_discovery_evidence(*_):
+    raise ValueError('Discovery evidence is append-only')
+
+
+for _model in (DiscoveryAssessment, DiscoveryIdeaLink):
+    event.listen(_model, 'before_update', immutable_discovery_evidence)
+    event.listen(_model, 'before_delete', immutable_discovery_evidence)
 
 
 class SavedDiscovery(Entity, Base):

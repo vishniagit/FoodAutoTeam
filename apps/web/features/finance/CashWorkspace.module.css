@@ -16,3 +16,5 @@
  :global(.fat-shell[data-ui=app-shell]) .journal[data-mobile-cards=true] :global(.fat-table) td:nth-child(2)::before,:global(.fat-shell[data-ui=app-shell]) .journal[data-mobile-cards=true] :global(.fat-table) td:nth-child(6)::before{content:none;}
  :global(.fat-shell[data-ui=app-shell]) .journal[data-mobile-cards=true] :global(.fat-table) td:nth-child(6){position:absolute;top:var(--space-2);right:var(--space-2);}
 }
+
+.splitPart{display:grid;gap:12px;min-width:0;padding:12px;border:1px solid var(--ds-border);border-radius:8px;}

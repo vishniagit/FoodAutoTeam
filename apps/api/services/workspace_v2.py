@@ -68,38 +68,46 @@ def metrics(db, tenant, ids, since, until):
     if not ids: return {}
     # Offers uniquely identify each provider's fact. Every join includes tenant.
     linked = and_(Offer.tenant_id == Fact.tenant_id,Offer.account_id == Fact.account_id,Offer.external_sku == Fact.external_sku)
-    base = select(Offer.sku_id,Fact.account_id,Fact.kind,Fact.category,func.sum(Fact.quantity * func.coalesce(Offer.unit_factor,1)),func.sum(Fact.amount),func.max(Fact.updated_at)).join(Offer,linked).where(
+    base = select(Offer.sku_id,Fact.account_id,Fact.kind,Fact.category,func.sum(Fact.quantity * func.coalesce(Offer.unit_factor,1)),func.sum(Fact.amount),func.max(Fact.updated_at),func.min(Fact.updated_at)).join(Offer,linked).where(
         Fact.tenant_id == tenant,Offer.sku_id.in_(ids),or_(and_(Fact.kind == 'sales',Fact.day >= since,Fact.day <= until),and_(Fact.kind == 'stocks',Fact.category.in_(('quantity','available_stock_count'))))).group_by(Offer.sku_id,Fact.account_id,Fact.kind,Fact.category)
     offers = list(db.scalars(select(Offer).where(Offer.tenant_id == tenant,Offer.sku_id.in_(ids))))
     accounts = {a.id:a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
     jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant,Job.kind == 'sales',Job.status == 'done',Job.since <= until,Job.until >= since)))
     complete = {a:coverage([j for j in jobs if j.account_id == a],since,until) for a in accounts}
-    result = {id:{'units':0,'returns':0,'revenue':Decimal(0),'stock':None,'days_stock':None,'sales_complete':True,'channels':{},'updated_at':None,'unit_factor_confirmed':True,'stock_complete':False,'_stock_accounts':set(),'_linked_accounts':set()} for id in ids}
+    result = {id:{'units':0,'returns':0,'revenue':Decimal(0),'stock':None,'days_stock':None,'sales_complete':True,'channels':{},'account_channels':{},'updated_at':None,'unit_factor_confirmed':True,'stock_complete':False,'_stock_accounts':set(),'_linked_accounts':set()} for id in ids}
     for offer in offers:
         if offer.account_id not in accounts: continue
         m = result[offer.sku_id]; m['_linked_accounts'].add(offer.account_id); provider = accounts[offer.account_id].provider
         if offer.unit_factor is None: m['unit_factor_confirmed'] = False
         m['sales_complete'] &= complete.get(offer.account_id,False)
         m['channels'].setdefault(provider,{'units':0,'returns':0,'revenue':Decimal(0),'stock':None,'sales_complete':complete.get(offer.account_id,False)})
-    for id,account,kind,category,units,amount,updated in db.execute(base):
+        m['account_channels'].setdefault(offer.account_id,{'account_id':offer.account_id,'account':accounts[offer.account_id].label,
+            'provider':provider,'units':0,'returns':0,'stock':None,'sales_complete':complete.get(offer.account_id,False),'stock_fresh':False})
+        m['channels'][provider]['sales_complete'] &= complete.get(offer.account_id,False)
+    for id,account,kind,category,units,amount,updated,oldest in db.execute(base):
         if account not in accounts: continue
         m = result[id]; channel = m['channels'].get(accounts[account].provider)
         if not channel: continue
+        account_channel=m['account_channels'][account]
         if kind == 'stocks':
             from .sla import utc
-            if utc(updated) >= now()-timedelta(minutes=STOCK_FRESH_MINUTES): m['_stock_accounts'].add(account); channel['_fresh'] = True
+            fresh=utc(oldest) >= now()-timedelta(minutes=STOCK_FRESH_MINUTES)
+            account_channel['stock_fresh']=fresh if account_channel['stock'] is None else account_channel['stock_fresh'] and fresh
+            if fresh: m['_stock_accounts'].add(account); channel['_fresh'] = True
             m['stock'] = (m['stock'] or 0)+(units or 0)
             channel['stock'] = (channel['stock'] or 0)+(units or 0)
+            account_channel['stock']=(account_channel['stock'] or 0)+(units or 0)
         else:
             key = 'returns' if category == 'return' else 'units'
             m[key] += abs(units or 0); channel[key] += abs(units or 0)
+            account_channel[key] += abs(units or 0)
             m['revenue'] += amount or Decimal(0); channel['revenue'] += amount or Decimal(0)
         m['updated_at'] = max(m['updated_at'],updated) if m['updated_at'] else updated
     days = (until-since).days+1
     for m in result.values():
         # No loaded source = unknown. Coverage and factor caveats are explicit.
         if not m['channels']: m['sales_complete'] = False
-        m['stock_complete'] = bool(m['_linked_accounts']) and m['_linked_accounts'] <= m['_stock_accounts']
+        m['stock_complete'] = bool(m['account_channels']) and all(c['stock_fresh'] for c in m['account_channels'].values())
         del m['_linked_accounts']; del m['_stock_accounts']
         # Stock cover is known for marketplaces with complete sales and fresh
         # stock; the rest are listed in days_basis so the gap stays visible.
@@ -108,7 +116,9 @@ def metrics(db, tenant, ids, since, until):
         units = sum(c['units'] for c in usable)
         if usable and units > 0:
             m['days_stock'] = str((Decimal(sum(c['stock'] for c in usable))*days/Decimal(units)).quantize(Decimal('.1')))
-        for channel in m['channels'].values(): channel.pop('_fresh', None)
+        for provider,channel in m['channels'].items():
+            channel.pop('_fresh', None)
+            channel['stock_fresh']=all(c['stock_fresh'] for c in m['account_channels'].values() if c['provider']==provider)
         m['revenue'] = str(m['revenue'])
         for channel in m['channels'].values(): channel['revenue'] = str(channel['revenue'])
     return result

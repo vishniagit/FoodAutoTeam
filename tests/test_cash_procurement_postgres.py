@@ -7,6 +7,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from fastapi import HTTPException,Response
 from sqlalchemy import select,text,func
 from sqlalchemy.orm import Session
@@ -94,9 +95,10 @@ def test_native_procurement_six_decimals_cas_and_sql_history(postgres):
 
 def test_native_new_chain_roundtrip_frozen_legacy_backfill_and_alembic_check(postgres):
     config=Config('alembic.ini')
+    head=ScriptDirectory.from_config(config).get_current_head()
     with postgres.begin() as connection:
         config.attributes['connection']=connection
-        assert MigrationContext.configure(connection).get_current_revision()=='g3c9e1f462d8'
+        assert MigrationContext.configure(connection).get_current_revision()==head
         for revision in ('f2b8d0e351c7','e1c7a9d240b6','d5b0a2f83c71'):
             command.downgrade(config,revision)
             assert MigrationContext.configure(connection).get_current_revision()==revision
@@ -113,4 +115,6 @@ def test_native_new_chain_roundtrip_frozen_legacy_backfill_and_alembic_check(pos
         assert rows['перевод'].kind=='transfer' and rows['перевод'].review
         assert rows['реклама'].category_code=='ads'
         assert all(r.amount==Decimal('1234567890123456.78') and r.day==date(2026,10,10) and r.period is None for r in rows.values())
+        command.upgrade(config,'head')
+        assert MigrationContext.configure(connection).get_current_revision()==head
         command.check(config)

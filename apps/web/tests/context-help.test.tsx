@@ -68,6 +68,15 @@ it('allows a fresh tap immediately after a hold that did not emit a compatibilit
  expect(navigate).toHaveBeenCalledOnce();
 });
 
+it('keeps a held explanation open when touch release focuses the card link',async()=>{
+ const {block}=mount(),link=within(block).getByRole('link',{name:'Блок'});
+ fireEvent.pointerDown(link,{pointerType:'touch',pointerId:1,clientX:10,clientY:10});await tick(600);await tick(0);
+ fireEvent.pointerUp(window);act(()=>link.focus());
+ expect(screen.getByRole('dialog',{name:'Валовая прибыль'})).toBeTruthy();
+ const outside=document.createElement('button');document.body.append(outside);act(()=>outside.focus());
+ expect(screen.queryByRole('dialog',{name:'Валовая прибыль'})).toBeNull();outside.remove();
+});
+
 it('keeps an existing financial button independent from its sibling help control',async()=>{
  const action=vi.fn(),client=new QueryClient({defaultOptions:{queries:{retry:false}}});
  render(<QueryClientProvider client={client}><HelpAction help={reference}><button type="button" onClick={action}>Исходные операции</button></HelpAction></QueryClientProvider>);
