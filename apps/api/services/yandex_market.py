@@ -85,6 +85,26 @@ def identity(value):
     return str(value)
 
 
+# Market pays the seller back for its own discount and for Plus and Spasibo points spent by the buyer,
+# so the seller sold at the price before them: buyer payment + these per-unit amounts x count.
+COMPENSATED = ('shopMarketplaceDiscount', 'yandexPlusDiscount', 'spasiboDiscount')
+
+
+def compensated(raw, quantity):
+    total = Decimal(0)
+    for key in COMPENSATED:
+        value = raw.get(key)
+        if value in (None, ''): continue
+        try:
+            if isinstance(value, bool): raise ValueError()
+            unit = Decimal(str(value))
+            if not unit.is_finite() or unit < 0 or unit >= Decimal('1000000000'): raise ValueError()
+        except (InvalidOperation, ValueError):
+            raise ResponseError('invalid_yandex_money') from None
+        total += unit * quantity
+    return total.quantize(Decimal('.01'))
+
+
 def sales_records(rows, since, until):
     from .marketplace_work import digest
     seen = {}
@@ -100,6 +120,7 @@ def sales_records(rows, since, until):
         total_key = 'returnPriceSumWithVatAndDiscounts' if returned else 'deliveredPriceSumWithVatAndDiscounts'
         amount = money(raw.get(total_key))
         if amount < 0: raise ResponseError('invalid_yandex_money')
+        amount += compensated(raw, quantity)
         key = digest([identity(raw.get('_campaign_id')), identity(raw.get('orderId')), sku, sheet, str(when)])
         record = {'day': str(when), 'sku': sku, 'article': sku, 'name': str(raw.get('offerName') or ''),
                   'kind': 'return' if returned else 'sale', 'quantity': quantity, 'amount': amount}

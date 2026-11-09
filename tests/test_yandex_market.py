@@ -167,6 +167,19 @@ def test_realization_deduplicates_overlaps_and_uses_return_acceptance_date():
     with pytest.raises(ResponseError): list(sales_records([realization(deliveredCount=True)], DAY, DAY))
 
 
+def test_realization_adds_discounts_market_pays_back():
+    # A real Aug row: 3 units, buyer paid 1897, Market discount 549 and Plus points 18.67 a unit, shelf price 3600.
+    row = realization(deliveredCount=3, deliveredPriceSumWithVatAndDiscounts=1897, deliveredPriceSumWithVatAndNoDiscounts=3600,
+                      shopMarketplaceDiscount=549, yandexPlusDiscount=18.67, spasiboDiscount=0)
+    assert list(sales_records([row], DAY, DAY))[0][1]['amount'] == Decimal('3600.01')
+    returned = realization(_sheet='returned', returnWarehouseOrScAcceptDate=str(DAY), returnedCount=1,
+                           returnPriceSumWithVatAndDiscounts=400, shopMarketplaceDiscount=300)
+    assert list(sales_records([returned], DAY, DAY))[0][1]['amount'] == Decimal('700.00')
+    assert list(sales_records([realization()], DAY, DAY))[0][1]['amount'] == Decimal('800')
+    with pytest.raises(ResponseError): list(sales_records([realization(shopMarketplaceDiscount='NaN')], DAY, DAY))
+    with pytest.raises(ResponseError): list(sales_records([realization(yandexPlusDiscount=-5)], DAY, DAY))
+
+
 def test_third_account_rotation_captures_and_csv(client, monkeypatch, settings):
     accounts = setup(client, monkeypatch)
     assert set(accounts) == {'wb', 'ozon', 'ym'}

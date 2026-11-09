@@ -60,7 +60,8 @@ def sales_days(db, tenant, start, until, sku_id=None, active_only=False):
         raw = raw or {}
         if account.provider == 'ym':
             units = abs(quantity or 0)
-            seller = abs(Decimal(str(raw.get('deliveredPriceSumWithVatAndDiscounts') or 0)))
+            from .yandex_market import compensated  # Market pays back its discounts: the seller sold before them.
+            seller = abs(Decimal(str(raw.get('deliveredPriceSumWithVatAndDiscounts') or 0)))+compensated(raw, units)
             buyer = ZERO  # Realization does not establish the buyer's price.
         elif account.provider == 'wb':
             units = abs(quantity or 0) or 1
