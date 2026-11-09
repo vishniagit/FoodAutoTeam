@@ -373,3 +373,4 @@ API в этих выпусках не перезапускался (работа
 | 2026-11-04 09:52 UTC | `KOJYH6kH8ZEbAtTg3RAHh` | `247ce6c1e7bbf9bc16b43b69b305f60a57dec3dc` | `release-before-20261104T094555Z-telegram-menu` | перезапущены | опубликован |
 | 2026-11-04 10:08 UTC | `KOJYH6kH8ZEbAtTg3RAHh` | `151509eb0c4f7e25de4e5c8e62deb3b6bc11134b` | `release-before-20261104T100204Z-telegram-menu` | перезапущены | опубликован |
 | 2026-11-07 08:56 UTC | `13qGVuTv4z8Nohrb_S2VK` | `750ae361535762f8802f6abe18990e3dee417593` | `release-before-20261107T083203Z-finance` | перезапущены | опубликован |
+| 2026-11-09 19:35 UTC | `7srCUxD5wfpp2PJaIE_18` | `f3bf834d0b25049f886d090d0edcdba57df2587f` | `release-before-20261109T192536Z-pnl-c1-c6` | перезапущены | опубликован |
