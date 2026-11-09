@@ -1,7 +1,7 @@
 /* Layout preference shared by workspace and portalled forms. */
 :is(.fat-shell[data-ui=app-shell],.fat-dialog,.adaptive-dialog)[data-density]{
- --ui-control-height:32px;--ui-small-control-height:28px;--ui-panel-padding:var(--space-3);
- --ui-row-padding:var(--space-2);--ui-row-height:36px;--ui-gap:var(--space-3);--ui-stack-gap:var(--space-2);
+ --ui-control-height:36px;--ui-small-control-height:32px;--ui-panel-padding:var(--space-3);
+ --ui-row-padding:var(--space-2);--ui-row-height:40px;--ui-gap:var(--space-3);--ui-stack-gap:var(--space-2);
  --ui-cell-y:var(--space-1);--ui-cell-x:var(--space-2);--ui-metric:var(--font-28);--ui-radius:var(--radius-md);
  --ui-control-radius:var(--radius-sm);--ui-record-padding:10px 12px;--ui-record-gap:var(--space-2);--ui-line:var(--line-normal);
 }
@@ -32,22 +32,22 @@
 .fat-shell[data-ui=app-shell][data-density] .fat-search-field{min-height:var(--ui-control-height);}
 .fat-shell[data-ui=app-shell][data-density] .fat-search-field input{min-height:calc(var(--ui-control-height) - 2px);padding-block:var(--space-1);}
 .fat-shell[data-ui=app-shell][data-density] .fat-control{min-height:var(--ui-control-height);padding-block:var(--space-1);}
-.fat-dialog[data-density]{padding:var(--ui-panel-padding);border-radius:var(--ui-radius);}
+.fat-dialog[data-density]{border-radius:var(--radius-lg);}
 .fat-dialog.fat-side-panel{top:0;right:0;left:auto;bottom:0;transform:none;width:min(560px,100vw);max-height:100dvh;border-radius:0;padding:var(--space-4);}
 
 /* Local table scrolling keeps headings and identity visible. */
-.fat-shell[data-ui=app-shell] :is(.fat-table,.fat-legacy-module table){font-size:var(--font-12);}
-.fat-shell[data-ui=app-shell] .fat-table td{font-size:var(--font-14);}
-.fat-shell[data-ui=app-shell] :is(.fat-table,.fat-legacy-module table) :is(th,td){padding:var(--ui-cell-y) var(--ui-cell-x);vertical-align:middle;}
-.fat-shell[data-ui=app-shell] :is(.fat-table,.fat-legacy-module table) tr{height:var(--ui-row-height);}
-.fat-shell[data-ui=app-shell] .fat-table-wrap[data-sticky-header=true]{max-height:70dvh;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;}
-.fat-shell[data-ui=app-shell] .fat-table-wrap[data-full-height=true]{max-height:none;}
-.fat-shell[data-ui=app-shell] .fat-table-wrap[data-sticky-header=true] thead th{position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px var(--ds-border);}
-.fat-shell[data-ui=app-shell] .fat-table [data-sticky-column=true]{position:sticky;left:0;z-index:1;background:var(--ds-surface);min-width:210px;box-shadow:1px 0 var(--ds-border);}
-.fat-shell[data-ui=app-shell] .fat-table thead [data-sticky-column=true]{z-index:3;background:var(--ds-surface-soft);}
-.fat-shell[data-ui=app-shell] .fat-table tr:hover [data-sticky-column=true]{background:var(--ds-surface-hover);}
-.fat-shell[data-ui=app-shell] .fat-table-wrap[data-sticky-first=true] :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--ds-surface);box-shadow:1px 0 var(--ds-border);}
-.fat-shell[data-ui=app-shell] .fat-table-wrap[data-sticky-first=true] thead th:first-child{z-index:3;background:var(--ds-surface-soft);}
+:where(.fat-shell[data-ui=app-shell]) :is(.fat-table,.fat-legacy-module table){font-size:var(--font-12);}
+:where(.fat-shell[data-ui=app-shell]) .fat-table td{font-size:var(--font-14);}
+:where(.fat-shell[data-ui=app-shell]) :is(.fat-table,.fat-legacy-module table) :is(th,td){padding:var(--ui-cell-y) var(--ui-cell-x);vertical-align:middle;}
+:where(.fat-shell[data-ui=app-shell]) :is(.fat-table,.fat-legacy-module table) tr{height:var(--ui-row-height);}
+:where(.fat-shell[data-ui=app-shell]) .fat-table-wrap[data-sticky-header=true]{max-height:70dvh;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;}
+:where(.fat-shell[data-ui=app-shell]) .fat-table-wrap[data-full-height=true]{max-height:none;}
+:where(.fat-shell[data-ui=app-shell]) .fat-table-wrap[data-sticky-header=true] thead th{position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px var(--ds-border);}
+:where(.fat-shell[data-ui=app-shell]) .fat-table [data-sticky-column=true]{position:sticky;left:0;z-index:1;background:var(--ds-surface);min-width:210px;box-shadow:1px 0 var(--ds-border);}
+:where(.fat-shell[data-ui=app-shell]) .fat-table thead [data-sticky-column=true]{z-index:3;background:var(--ds-surface-soft);}
+:where(.fat-shell[data-ui=app-shell]) .fat-table tr:hover [data-sticky-column=true]{background:var(--ds-surface-hover);}
+:where(.fat-shell[data-ui=app-shell]) .fat-table-wrap[data-sticky-first=true] :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--ds-surface);box-shadow:1px 0 var(--ds-border);}
+:where(.fat-shell[data-ui=app-shell]) .fat-table-wrap[data-sticky-first=true] thead th:first-child{z-index:3;background:var(--ds-surface-soft);}
 .fat-shell[data-ui=app-shell][data-density=compact] .fat-product-identity small{display:inline;margin-left:var(--space-2);font-size:var(--font-12);white-space:nowrap;}
 .fat-shell[data-ui=app-shell] .fat-product-identity{font-weight:500;}
 
@@ -65,23 +65,23 @@
 @media(max-width:1150px){.fat-shell[data-ui=app-shell] .fat-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:800px){
  :is(.fat-shell[data-ui=app-shell],.fat-dialog,.adaptive-dialog)[data-density]{--ui-control-height:44px;--ui-small-control-height:44px;--ui-panel-padding:var(--space-3);--ui-row-height:48px;--ui-cell-y:var(--space-2);--ui-gap:var(--space-3);--ui-metric:var(--font-28);}
- .fat-shell[data-ui=app-shell] .fat-content{padding:var(--space-3) var(--space-3) 104px;}
- .fat-shell[data-ui=app-shell] .fat-table [data-sticky-column=true]{position:static;min-width:180px;box-shadow:none;}
- .fat-shell[data-ui=app-shell] .fat-table thead [data-sticky-column=true]{position:sticky;}
- .fat-shell[data-ui=app-shell] .fat-table-wrap[data-sticky-first=true] td:first-child{position:static;box-shadow:none;}
- .fat-shell[data-ui=app-shell] .fat-table-wrap[data-mobile-cards=true]{max-height:none;border:0;overflow:visible;}
- .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
- .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table tbody{display:grid;gap:var(--space-2);}
- .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table tbody tr{display:grid;height:auto;padding:var(--space-3);border:1px solid var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface);}
- .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table td{display:block;padding:var(--space-1) 0;border:0;min-width:0;overflow-wrap:anywhere;}
- .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table td::before{content:attr(data-label);display:block;font-size:var(--font-12);font-weight:500;color:var(--ds-muted);margin-bottom:var(--space-1);}
- .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table td a{white-space:normal;overflow-wrap:anywhere;}
+ .fat-shell[data-ui=app-shell] .fat-content{padding:var(--space-3) var(--space-3) calc(var(--shell-bottom-nav-height,72px) + var(--space-6));}
+ :where(.fat-shell[data-ui=app-shell]) .fat-table [data-sticky-column=true]{position:static;min-width:180px;box-shadow:none;}
+ :where(.fat-shell[data-ui=app-shell]) .fat-table thead [data-sticky-column=true]{position:sticky;}
+ :where(.fat-shell[data-ui=app-shell]) .fat-table-wrap[data-sticky-first=true] td:first-child{position:static;box-shadow:none;}
+ :where(.fat-shell[data-ui=app-shell]) .fat-table-wrap[data-mobile-cards=true]{max-height:none;border:0;overflow:visible;}
+ :where(.fat-shell[data-ui=app-shell]) [data-mobile-cards=true] .fat-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+ :where(.fat-shell[data-ui=app-shell]) [data-mobile-cards=true] .fat-table tbody{display:grid;gap:var(--space-2);}
+ :where(.fat-shell[data-ui=app-shell]) [data-mobile-cards=true] .fat-table tbody tr{display:grid;height:auto;padding:var(--space-3);border:1px solid var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface);}
+ :where(.fat-shell[data-ui=app-shell]) [data-mobile-cards=true] .fat-table td{display:block;padding:var(--space-1) 0;border:0;min-width:0;overflow-wrap:anywhere;}
+ :where(.fat-shell[data-ui=app-shell]) [data-mobile-cards=true] .fat-table td::before{content:attr(data-label);display:block;font-size:var(--font-12);font-weight:500;color:var(--ds-muted);margin-bottom:var(--space-1);}
+ :where(.fat-shell[data-ui=app-shell]) [data-mobile-cards=true] .fat-table td a{white-space:normal;overflow-wrap:anywhere;}
  /* Two facts per line: the first cell (the name) spans the card, empty cells drop out. */
- .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table tbody tr{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--space-3);}
- .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table tbody td:first-child,.fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table tbody td:first-child:has(>input[type=checkbox])+td{grid-column:1/-1;}
- .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table tbody td:empty{display:none;}
- .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table tbody td:first-child:not(:has(>input[type=checkbox]))::before{display:none;}
- .fat-shell[data-ui=app-shell] .fat-table.fat-sales td a:not(.fat-button){white-space:normal;overflow-wrap:anywhere;}
+ :where(.fat-shell[data-ui=app-shell]) [data-mobile-cards=true] .fat-table tbody tr{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--space-3);}
+ :where(.fat-shell[data-ui=app-shell]) [data-mobile-cards=true] .fat-table tbody td:first-child,:where(.fat-shell[data-ui=app-shell]) [data-mobile-cards=true] .fat-table tbody td:first-child:has(>input[type=checkbox])+td{grid-column:1/-1;}
+ :where(.fat-shell[data-ui=app-shell]) [data-mobile-cards=true] .fat-table tbody td:empty{display:none;}
+ :where(.fat-shell[data-ui=app-shell]) [data-mobile-cards=true] .fat-table tbody td:first-child:not(:has(>input[type=checkbox]))::before{display:none;}
+ :where(.fat-shell[data-ui=app-shell]) .fat-table.fat-sales td a:not(.fat-button){white-space:normal;overflow-wrap:anywhere;}
  :is(.fat-shell[data-ui=app-shell],.fat-dialog,.adaptive-dialog)[data-density] :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){font-size:var(--font-16);}
  .fat-shell[data-ui=app-shell] .fat-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
  .fat-dialog.fat-side-panel{width:100%;padding:var(--space-4);}
@@ -98,19 +98,19 @@
 .fat-column-picker summary::-webkit-details-marker{display:none;}
 .fat-column-picker fieldset{position:absolute;right:0;top:calc(100% + 4px);z-index:20;display:grid;gap:var(--space-1);min-width:200px;max-height:320px;overflow:auto;margin:0;padding:var(--space-2) var(--space-3);border:1px solid var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface);box-shadow:var(--shadow-lg);}
 .fat-column-picker label{display:flex;align-items:center;gap:var(--space-2);font-size:var(--font-14);white-space:nowrap;}
-.fat-shell[data-ui=app-shell] .fat-table [data-numeric=true]{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
-.fat-shell[data-ui=app-shell] .fat-table [data-numeric=true] small{white-space:normal;}
-.fat-shell[data-ui=app-shell] .fat-table tfoot td,.fat-shell[data-ui=app-shell] .fat-table tfoot td[data-sticky-column=true]{font-weight:600;background:var(--ds-surface-soft);border-top:1px solid var(--ds-border);}
-.fat-shell[data-ui=app-shell] .fat-table-wrap[data-sticky-header=true] tfoot td{position:sticky;bottom:0;z-index:1;}
-.fat-shell[data-ui=app-shell] .fat-table .fat-table-empty{text-align:center;color:var(--ds-muted);padding:var(--space-5) var(--space-3);}
+:where(.fat-shell[data-ui=app-shell]) .fat-table [data-numeric=true]{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+:where(.fat-shell[data-ui=app-shell]) .fat-table [data-numeric=true] small{white-space:normal;}
+:where(.fat-shell[data-ui=app-shell]) .fat-table tfoot td,:where(.fat-shell[data-ui=app-shell]) .fat-table tfoot td[data-sticky-column=true]{font-weight:600;background:var(--ds-surface-soft);border-top:1px solid var(--ds-border);}
+:where(.fat-shell[data-ui=app-shell]) .fat-table-wrap[data-sticky-header=true] tfoot td{position:sticky;bottom:0;z-index:1;}
+:where(.fat-shell[data-ui=app-shell]) .fat-table .fat-table-empty{text-align:center;color:var(--ds-muted);padding:var(--space-5) var(--space-3);}
 @media (max-width:600px){.fat-table-actions{margin-left:0;}.fat-column-picker fieldset{right:auto;left:0;}}
 @media(max-width:800px){
- .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table [data-numeric=true]{text-align:left;white-space:normal;}
- .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table tfoot{display:grid;margin-top:var(--space-2);}
- .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table tfoot tr{display:grid;padding:var(--space-3);border:1px solid var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface-soft);}
- .fat-shell[data-ui=app-shell] [data-mobile-cards=true] .fat-table tfoot td:empty{display:none;}
- .fat-shell[data-ui=app-shell] .fat-table.fat-sales tfoot{display:block;}
- .fat-shell[data-ui=app-shell] .fat-table:is(.fat-sales,[data-mobile-cards=true] .fat-table) tfoot tr{height:auto;background:var(--ds-surface-soft);}
- .fat-shell[data-ui=app-shell] .fat-table:is(.fat-sales,[data-mobile-cards=true] .fat-table) tfoot td{background:transparent;border-top:0;}
- .fat-shell[data-ui=app-shell] .fat-table.fat-sales tfoot td:empty{display:none;}
+ :where(.fat-shell[data-ui=app-shell]) [data-mobile-cards=true] .fat-table [data-numeric=true]{text-align:left;white-space:normal;}
+ :where(.fat-shell[data-ui=app-shell]) [data-mobile-cards=true] .fat-table tfoot{display:grid;margin-top:var(--space-2);}
+ :where(.fat-shell[data-ui=app-shell]) [data-mobile-cards=true] .fat-table tfoot tr{display:grid;padding:var(--space-3);border:1px solid var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface-soft);}
+ :where(.fat-shell[data-ui=app-shell]) [data-mobile-cards=true] .fat-table tfoot td:empty{display:none;}
+ :where(.fat-shell[data-ui=app-shell]) .fat-table.fat-sales tfoot{display:block;}
+ :where(.fat-shell[data-ui=app-shell]) .fat-table:is(.fat-sales,[data-mobile-cards=true] .fat-table) tfoot tr{height:auto;background:var(--ds-surface-soft);}
+ :where(.fat-shell[data-ui=app-shell]) .fat-table:is(.fat-sales,[data-mobile-cards=true] .fat-table) tfoot td{background:transparent;border-top:0;}
+ :where(.fat-shell[data-ui=app-shell]) .fat-table.fat-sales tfoot td:empty{display:none;}
 }

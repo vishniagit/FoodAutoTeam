@@ -58,14 +58,14 @@ export function Pipeline(){const user=useSession();const client=useQueryClient()
   <div className="fat-chips" role="group" aria-label="Стадии" data-help-anchor><button className="fat-control" aria-pressed={!stage} onClick={()=>setStage('')}>Все · {d.items.length}</button>{d.stages.filter(s=>s.count||stage===s.key).map(s=><button className="fat-control" key={s.key} aria-pressed={stage===s.key} onClick={()=>setStage(s.key)}>{s.label} · {s.count}</button>)}<ContextHelp help={{id:'pipeline.stage'}}/></div>
   <p className={styles.summary}>{summary.charAt(0).toUpperCase()+summary.slice(1)}</p>
   {act.error&&<ErrorState error={act.error}/>}
-  {shown.length?<ul className={styles.list}>{shown.map(i=><li key={i.kind+i.id} className={styles.item}>
+  {shown.length?<ul className={styles.list}>{shown.map(i=><li key={i.kind+i.id} className={styles.item} data-ui="record-card">
    <div className={styles.body}>
     <div className={styles.head}>{open(i)?<Link className={styles.title} href={open(i)}>{i.title}</Link>:<strong>{i.title}</strong>}<span className={styles.state} data-tone={i.kind==='launch'?i.tone??'neutral':i.stage==='draft'?'success':i.stage==='committee'||i.stage==='request'?'warning':'neutral'}>{i.kind==='launch'&&i.status?LAUNCH[i.status as Launch]:ONE[i.stage]}</span>{i.stale&&<span className={styles.state} data-tone="warning">{`${i.days} ${dayWord(i.days??0)} на стадии`}</span>}</div>
     {i.concept&&<p className={styles.concept}>{i.concept}</p>}
     {i.facts&&<small className={styles.meta}>{i.facts.map(f=><span key={f.label}>{f.label}: {f.value}</span>)}{i.idea_title&&i.idea_title!==i.title&&<span>идея «{i.idea_title}»</span>}</small>}
     {i.checks&&<><small className={styles.meta}><span>Готово {i.done} из {i.total}</span>{i.approval&&<span>согласование: {i.approval==='pending'?'идёт':i.approval==='approved'?'утверждено':'отклонено'}</span>}</small>
      <ul className={styles.checks}>{i.checks.map(c=><li key={c.label} data-done={c.done}><span aria-hidden="true">{c.done?<CircleCheck size={15} strokeWidth={1.8}/>:<Circle size={15} strokeWidth={1.8}/>}</span>{c.href==='/products/costs'&&!user.permissions.includes('finance.read')?<span title="Заполняет финансист или руководитель">{c.label} · финансисту</span>:<Link className="fat-link" href={checkHref(i,c.href)}>{c.label}</Link>}<small>{c.value}</small></li>)}</ul></>}
-    <p className={styles.next}>Дальше: {i.next}<ContextHelp help={{id:i.kind==='launch'?'pipeline.launch-state':i.stale?'pipeline.stale':'pipeline.facts',context:{value:i.days,unit:'number',source:'Стадия: '+i.stage,warnings:d.stale_days?.[i.stage]!=null?['Порог стадии: '+d.stale_days[i.stage]+' дней.']:[]}}}/></p>
+    <p className={styles.next}><strong>Дальше</strong><span>{i.next}</span><ContextHelp help={{id:i.kind==='launch'?'pipeline.launch-state':i.stale?'pipeline.stale':'pipeline.facts',context:{value:i.days,unit:'number',source:'Стадия: '+i.stage,warnings:d.stale_days?.[i.stage]!=null?['Порог стадии: '+d.stale_days[i.stage]+' дней.']:[]}}}/></p>
    </div>
    <div className={styles.actions}>{buttons(i)}</div>
   </li>)}</ul>:<EmptyState title={stage?'На этой стадии новинок нет':'Новинок пока нет'} description="Новинка начинается с идеи: название, концепция, ожидаемая цена и себестоимость."/>}

@@ -1,13 +1,14 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import Image from 'next/image';
-import {Sparkles,ImagePlus,Package,ArrowRight,LoaderCircle,X,SlidersHorizontal,RefreshCw} from 'lucide-react';
+import {Sparkles,ImagePlus,ArrowRight,LoaderCircle,X,SlidersHorizontal,RefreshCw} from 'lucide-react';
 import {Button,Dialog,ErrorNote} from '../../ui';
 import {api} from '../../lib/api';
 import {CatalogChooser} from './CatalogChooser';
 import {BrandCardPrompts} from '../../ui/BrandCardPrompts';
 import {SourcePhotoPicker,type SourcePhotoPickerProps,type PhotoAsset} from './SourcePhotoPicker';
 import styles from './PromptImageStudio.module.css';
+import {CreativeProduct} from '../products/CreativeWorkspace';
 import {HelpHeading,HelpField,ContextHelp} from '../../ui/ContextHelp';
 type Project={id:string;title:string;image_url:string;result_asset_id:string};
 type Status={configured:boolean;codex_available?:boolean;codex_autorun?:boolean};
@@ -57,9 +58,9 @@ function Studio(props:Props&{onManual:()=>void}){
  }
  async function retry(){if(!job||pending.current||!writable)return;pending.current=true;setWorking(true);setError('');try{const value=await api<Job>('/design/packaging-ai/codex/requests/'+encodeURIComponent(job.request_id)+'/run','POST',{}, {timeoutMs:30000});if(!alive.current)return;if(value.projects[0])finishRef.current(value.projects[0]);else{setJob(value);setPollVersion(value=>value+1);}}catch(error){if(alive.current){setError(error instanceof Error?error.message:'Не удалось повторить запуск.');setWorking(false);pending.current=false;}}}
  return <div className={styles.studio}>
-  <div className={styles.product}><Package size={20}/><div><span>Товар для сохранения</span><strong>{sku?sku.name:'Выберите товар'}</strong>{sku&&<small>{sku.code}</small>}</div><Button size="small" variant="secondary" disabled={lock||!props.canChoose} onClick={()=>setChooser(true)}>{sku?'Сменить':'Выбрать товар'}</Button></div>
+  <CreativeProduct label="Товар для изображения" name={sku?.name} code={sku?.code} action={<Button variant="secondary" disabled={lock||!props.canChoose} onClick={()=>setChooser(true)}>{sku?'Сменить':'Выбрать товар'}</Button>}/>
   <div className={styles.columns}>
-   <section data-ui="panel" className={styles.composer} aria-label="Генерация изображений"><div className={styles.modes} role="group" aria-label="Что сделать с изображением"><Button variant={mode==='create'?'primary':'ghost'} disabled={lock} aria-pressed={mode==='create'} onClick={()=>{setMode('create');setError('');}}>Создать картинку</Button><Button variant={mode==='edit'?'primary':'ghost'} disabled={lock} aria-pressed={mode==='edit'} onClick={()=>{setMode('edit');setError('');}}>Изменить фото</Button></div>
+   <section data-ui="panel" className={styles.composer} aria-label="Генерация изображений"><div className={styles.modes} role="group" aria-label="Что сделать с изображением"><Button variant="secondary" disabled={lock} aria-pressed={mode==='create'} onClick={()=>{setMode('create');setError('');}}>Создать картинку</Button><Button variant="secondary" disabled={lock} aria-pressed={mode==='edit'} onClick={()=>{setMode('edit');setError('');}}>Изменить фото</Button></div>
     <h2>{mode==='create'?'Опишите, что нарисовать':'Что изменить на фотографии?'}</h2>
     {(mode==='edit'||keepLogo)&&<div className={styles.reference}><ContextHelp help={{id:'design.reference'}}/>{photo?<><Image unoptimized src={photo.url} width={64} height={64} alt="Фото для ИИ-редактирования"/><strong>{photo.name}</strong><Button size="small" variant="secondary" disabled={lock||!sku} onClick={()=>setPhotos(true)}>Заменить</Button></>:<Button variant="secondary" disabled={lock||!sku} onClick={()=>setPhotos(true)}><ImagePlus size={18}/>Добавить фото</Button>}</div>}
     {sku&&<BrandCardPrompts sku={sku} disabled={lock||!writable||sku.status==='archived'} referenceCount={selection?1:0} keepLogo={keepLogo} onKeepLogo={setKeepLogo} onApply={preset=>{setPrompt(preset.text);setCardKind(preset.kind);setKeepLogo(true);setError('');}} onReference={asset=>{props.onSelect({...asset,sku_id:sku.id,image_url:asset.image_url!});setKeepLogo(true);setRights('');props.onRefresh();}} onChooseReference={()=>setPhotos(true)} onBusy={setBrandBusy}/>}

@@ -1,0 +1,22 @@
+.studio{display:grid;gap:var(--space-4);min-width:0;color:var(--ds-text);container-type:inline-size;container-name:creative-workspace}
+.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:var(--space-4);min-width:0}
+.panel{min-width:0;padding:var(--space-4);border:1px solid var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface)}
+.head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-2) var(--space-3);margin-bottom:var(--space-4)}
+.head h2{margin:0;font-size:var(--font-18);font-weight:600;color:var(--ds-text);line-height:1.4}
+.modes{display:flex;gap:var(--space-1);padding:var(--space-1);border-radius:var(--radius-md);background:var(--ds-surface-soft);margin-bottom:var(--space-4)}
+.modes button{flex:1;min-width:0;min-height:36px;white-space:normal;font-size:var(--font-12)}
+.modes button[aria-pressed=true]{background:var(--ds-surface);color:var(--ds-brand);border-color:var(--ds-border-strong);box-shadow:var(--ds-shadow)}
+.product{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-3);min-width:0;padding:var(--space-3) var(--space-4);border:1px solid var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface)}
+.identity{flex:1 1 240px;min-width:0}
+.productData{display:flex;align-items:center;gap:var(--space-3);min-width:0}
+.productData>svg{color:var(--ds-brand);flex:none}
+.productData>div{display:grid;gap:2px;min-width:0}
+.productData span,.productData small{font-size:var(--font-12);color:var(--ds-muted);overflow-wrap:anywhere}
+.productData strong{font-size:var(--font-14);font-weight:600;overflow-wrap:anywhere}
+.productActions{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.empty{display:grid;justify-items:center;align-content:center;gap:var(--space-3);padding:var(--space-6);text-align:center;color:var(--ds-text)}
+.empty>svg{color:var(--ds-brand)}
+.empty strong{font-size:var(--font-14);font-weight:600}
+.empty p{max-width:300px;margin:0;font-size:var(--font-12);line-height:1.6;color:var(--ds-muted)}
+@container creative-workspace (max-width:760px){.columns{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.panel{padding:var(--space-3)}.modes button{min-height:44px}.product{padding:var(--space-3)}}

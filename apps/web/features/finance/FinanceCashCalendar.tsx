@@ -13,6 +13,7 @@ import styles from './FinanceManagement.module.css';
 
 const confidence={confirmed:'Подтверждено',expected:'Ожидается',unverified:'Требует сверки'};
 const dateValid=(value:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T12:00:00Z'))&&new Date(value+'T12:00:00Z').toISOString().slice(0,10)===value;
+const entryLabel=(entry:{label:string;source:string},fallback:string)=>entry.label.trim()||[fallback,entry.source.trim()].filter(Boolean).join(' · ');
 
 export function FinanceCashCalendar(){
  const user=useSession(),params=useSearchParams(),initial=params.get('since')??params.get('from')??financeDay();
@@ -31,7 +32,7 @@ export function FinanceCashCalendar(){
     <div><dt><ArrowUpRight size={14} aria-hidden="true"/> Платежи</dt><dd>{financeMoney(outgoing)}<small>Планы и обязательства без связанных дублей</small></dd></div>
    </dl>
    {(!data.complete||data.warnings.length>0)&&<section className={styles.notice} data-tone="warning" aria-label="Полнота календаря"><p><strong>Календарь требует сверки.</strong> Неподтверждённые остатки показаны отдельно от ожидаемых движений.</p>{data.warnings.length>0&&<ul>{data.warnings.map((warning,index)=><li key={warning.code+index}>{safeFinanceHref(warning.href)?<Link className="fat-link" href={safeFinanceHref(warning.href)!}>{warning.title}</Link>:warning.title}</li>)}</ul>}</section>}
-   {!!data.unscheduled?.length&&<section className={styles.notice} aria-label="Поступления без подтверждённой даты"><h2>Поступления без подтверждённой даты</h2><p>Эти суммы не включены в недельный остаток. Сверьте срок перечисления или внесите подтверждённый план поступления.</p><ul>{data.unscheduled.map(entry=><li key={entry.id}>{safeFinanceHref(entry.href)?<Link className="fat-link" href={safeFinanceHref(entry.href)!}>{entry.label}</Link>:entry.label} · {financeMoney(entry.amount)} · {entry.source}</li>)}</ul><p><Link className="fat-link" href="/finance/expenses?tab=journal">Открыть журнал денег</Link></p></section>}
+   {!!data.unscheduled?.length&&<section className={styles.notice} aria-label="Поступления без подтверждённой даты"><h2>Поступления без подтверждённой даты</h2><p>Эти суммы не включены в недельный остаток. Сверьте срок перечисления или внесите подтверждённый план поступления.</p><ul>{data.unscheduled.map(entry=><li key={entry.id}>{safeFinanceHref(entry.href)?<Link className="fat-link" href={safeFinanceHref(entry.href)!}>{entryLabel(entry,'Поступление')}</Link>:entryLabel(entry,'Поступление')} · {financeMoney(entry.amount)} · {entry.source}</li>)}</ul><p><Link className="fat-link" href="/finance/expenses?tab=journal">Открыть журнал денег</Link></p></section>}
    <p className={styles.muted}>Период: {financeDate(data.since)} — {financeDate(data.until)}. Ожидаемые поступления и платежи могут меняться; подтверждение расхода в P&L не означает его оплату.</p>
    <div className={styles.workspace} aria-label="Недели календаря">{data.weeks.map((week,index)=><details className={styles.week} key={week.since} open={index===0}>
     <summary><span><strong className={styles.weekTitle}><CalendarDays size={16} aria-hidden="true"/>{financeDate(week.since)} — {financeDate(week.until)}</strong><small>{week.entries.length} событий <ChevronDown size={11} aria-hidden="true"/></small></span>
@@ -40,7 +41,7 @@ export function FinanceCashCalendar(){
      <span><small>Остаток к концу недели</small><strong className={week.balance!==null&&financeCents(week.balance)!<0n?styles.negative:undefined}>{financeMoney(week.balance)}</strong>{week.balance===null&&<small>Не подтверждён</small>}</span>
     </summary>
     <div className={styles.entries}>{week.entries.length?<ul>{week.entries.map(entry=><li key={entry.id}>
-     <time dateTime={entry.day}>{financeDate(entry.day)}</time><div>{safeFinanceHref(entry.href)?<Link href={safeFinanceHref(entry.href)!}>{entry.label}</Link>:entry.label}<small>{entry.source} · <span className={styles.tag} data-state={entry.confidence}>{confidence[entry.confidence]}</span></small></div>
+     <time dateTime={entry.day}>{financeDate(entry.day)}</time><div>{safeFinanceHref(entry.href)?<Link href={safeFinanceHref(entry.href)!}>{entryLabel(entry,entry.direction==='out'?'Платёж':'Поступление')}</Link>:entryLabel(entry,entry.direction==='out'?'Платёж':'Поступление')}<small>{entry.source} · <span className={styles.tag} data-state={entry.confidence}>{confidence[entry.confidence]}</span></small></div>
      <strong className={entry.direction==='out'?undefined:styles.positive}>{entry.direction==='out'?'−':'+'}{financeMoney(entry.amount)}</strong>
     </li>)}</ul>:<p className={styles.muted}>На эту неделю движения не запланированы.</p>}</div>
    </details>)}</div>

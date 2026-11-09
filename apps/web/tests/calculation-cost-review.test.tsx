@@ -16,6 +16,27 @@ function show(child:React.ReactNode){const client=new QueryClient({defaultOption
 beforeEach(()=>{vi.mocked(api).mockReset()});
 
 describe('cost review decisions',()=>{
+ it('keeps source explanations open once and preserves the chosen unit and common parameters through filtering',async()=>{
+  vi.mocked(api).mockResolvedValue({items:[{...product,candidates}],unmatched:[]});
+  show(<CalculationBulkCosts asOf="2026-10-21" write/>);
+  const directory=within(await screen.findByRole('region',{name:'Источники стоимости'}));
+  expect(directory.getAllByText('Юнит-экономика · Юнит')).toHaveLength(1);
+  expect(directory.getByText('История · Себес')).toBeTruthy();
+  fireEvent.click(screen.getByRole('radio',{name:'Выбрать Юнит, строка 7 для COST-1'}));
+  fireEvent.change(screen.getByLabelText('Единица продажи для COST-1'),{target:{value:'набор 6 шт.'}});
+  fireEvent.change(screen.getByLabelText('Дата действия группы'),{target:{value:'2026-10-01'}});
+  fireEvent.change(screen.getByLabelText('Основание подтверждения группы'),{target:{value:'Счёт производителя'}});
+  fireEvent.change(screen.getByLabelText('Поиск в группе'),{target:{value:'Не существует'}});
+  expect(screen.queryByRole('radio')).toBeNull();
+  expect(screen.getByText('Выбрано товаров: 1')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Поиск в группе'),{target:{value:''}});
+  expect((screen.getByRole('radio',{name:'Выбрать Юнит, строка 7 для COST-1'}) as HTMLInputElement).checked).toBe(true);
+  expect((screen.getByLabelText('Единица продажи для COST-1') as HTMLInputElement).value).toBe('набор 6 шт.');
+  expect((screen.getByLabelText('Дата действия группы') as HTMLInputElement).value).toBe('2026-10-01');
+  expect((screen.getByLabelText('Основание подтверждения группы') as HTMLInputElement).value).toBe('Счёт производителя');
+  expect(vi.mocked(api).mock.calls.every(([,method])=>method!=='POST')).toBe(true);
+ });
+
  it('requires a source, unit, date and acknowledgement before a single group request',async()=>{
   vi.mocked(api).mockImplementation(async(path,method)=>method==='POST'?{total:1,unchanged:false}:{items:[{...product,candidates}],unmatched:[]});
   show(<CalculationBulkCosts asOf="2026-10-21" write/>);

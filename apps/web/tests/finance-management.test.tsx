@@ -58,6 +58,15 @@ it('keeps marketplace receipts without a due date outside weekly totals and link
  expect(block.getByRole('link',{name:'Открыть журнал денег'}).getAttribute('href')).toBe('/finance/expenses?tab=journal');
 });
 
+it('gives unnamed calendar operations and undated receipts meaningful visible links',async()=>{
+ vi.mocked(api).mockResolvedValue({...report,weeks:[{...report.weeks[0],entries:[{...report.weeks[0].entries[0],label:'  ',source:'Журнал денег',href:'/finance/expenses?tab=journal'}]}],unscheduled:[{id:'receipt',label:'',amount:'10.00',source:'Отчёт WB',confidence:'expected',href:'/finance/wb'}]});
+ mount();
+ expect(await screen.findByRole('link',{name:'Платёж · Журнал денег'})).toBeTruthy();
+ expect(screen.getByRole('link',{name:'Поступление · Отчёт WB'})).toBeTruthy();
+ expect(screen.getAllByRole('link').every(link=>link.textContent?.trim())).toBe(true);
+ expect(vi.mocked(api).mock.calls.every(([,method])=>method==='GET')).toBe(true);
+});
+
 it('shows a negative confirmed weekly balance without treating it as missing',async()=>{
  vi.mocked(api).mockResolvedValue({...report,opening_balance:'1000.00',opening_complete:true,complete:true,warnings:[],weeks:[{...report.weeks[0],balance:'-1000.10'}]});
  mount();await screen.findByText('Подписка на сервис');expect(screen.queryByText('Не подтверждён')).toBeNull();

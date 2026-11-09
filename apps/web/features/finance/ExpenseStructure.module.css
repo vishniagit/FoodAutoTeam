@@ -3,3 +3,10 @@
 
 /* A brand-coloured link on a brand-tinted cell fails contrast; the cell keeps the text colour. */
 :global(.fat-shell[data-ui=app-shell]) .heat :is(a,.fat-link){color:var(--ds-text);text-decoration:underline}
+
+.monthQuality{padding:var(--space-3);margin-block:var(--space-3);border:1px solid var(--ds-border);border-radius:var(--radius-sm);background:var(--ds-surface-soft);font-size:var(--font-12);line-height:var(--line-normal)}
+.monthQuality h3{margin:0;font-size:var(--font-14)}
+.monthQuality>ul{list-style:none;margin:var(--space-2) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:var(--space-3)}
+.monthQuality li{min-width:0;overflow-wrap:anywhere}
+.monthQuality li>ul{margin:var(--space-1) 0 0;padding-left:var(--space-4)}
+.monthQuality strong{margin-right:var(--space-2)}

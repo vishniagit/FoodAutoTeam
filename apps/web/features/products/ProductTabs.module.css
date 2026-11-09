@@ -1,6 +1,10 @@
 .tips>summary{cursor:pointer;font-weight:600}
 .tips[open]>summary{margin-bottom:12px}
 .group{padding:0 0 8px}
+.group .warehouses li{grid-template-columns:minmax(120px,240px) minmax(0,1fr) minmax(72px,max-content)}
+.group .warehouses li>span{overflow-wrap:anywhere}
+.group .warehouses strong{white-space:nowrap}
+@media(max-width:800px){.group .warehouses li{grid-template-columns:minmax(0,1fr) max-content}}
 .group+.group{border-top:1px solid var(--ds-border);padding-top:12px}
 .group h3{display:flex;align-items:center;gap:8px;margin:0 20px 10px;font-size:13px;font-weight:600;color:var(--ds-muted)}
 .group h3 i{width:8px;height:8px;border-radius:50%;flex:none}

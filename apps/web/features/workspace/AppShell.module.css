@@ -1,4 +1,4 @@
-.shell.shell[data-ui=app-shell]{--shell-sidebar:248px;grid-template-columns:var(--shell-sidebar) minmax(0,1fr)}
+.shell.shell[data-ui=app-shell]{--shell-sidebar:248px;--shell-header-height:56px;--shell-bottom-nav-height:0px;--shell-viewport-height:100dvh;--shell-viewport-offset-top:0px;--shell-viewport-bottom:0px;grid-template-columns:var(--shell-sidebar) minmax(0,1fr)}
 /* The light navigation surface must override the older dark sidebar palette (workspace.css, foundation.css). */
 .shell.shell[data-ui=app-shell] :global(.fat-sidebar){--fat-text:var(--ds-text);--fat-muted:var(--ds-muted);--fat-border:var(--ds-border);--fat-primary:var(--ds-brand);width:var(--shell-sidebar);gap:0;padding:var(--space-3) var(--space-2) var(--space-2);border-right:1px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text)}
 .shell.shell[data-ui=app-shell] :global(.fat-sidebar-scroll){display:grid;gap:0;align-content:start;padding:0 0 var(--space-2)}
@@ -20,20 +20,27 @@
 .shell.shell[data-ui=app-shell] :global(.fat-topbar){height:56px;min-height:56px;padding:var(--space-2) var(--space-6);display:flex;gap:var(--space-4);border-bottom:1px solid var(--ds-border);background:var(--ds-surface)}
 .search{display:flex;align-items:center;gap:var(--space-2);flex:1;max-width:620px;min-width:0;min-height:36px;padding:var(--space-1) var(--space-3);border:1px solid var(--ds-border);border-radius:var(--radius-md);background:var(--ds-canvas);color:var(--ds-muted);text-align:left;cursor:pointer;font-size:var(--font-14)}.search>span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.search svg{flex:none}.search kbd{font:inherit;font-size:var(--font-12);padding:var(--space-1) var(--space-1);border:1px solid var(--ds-border);border-radius:var(--radius-sm);background:var(--ds-surface)}
 .shell.shell[data-ui=app-shell] :global(.fat-topbar)>nav{margin-left:auto;width:auto;flex:none;display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:var(--space-2)}
+.shell.shell[data-ui=app-shell] .utilityActions>:is(button,a){position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:36px;min-height:36px;height:36px;padding:var(--space-2);border:1px solid var(--ds-border);border-radius:var(--radius-sm);background:var(--ds-surface);color:var(--ds-muted)}
+.shell.shell[data-ui=app-shell] .utilityActions>:is(button,a):hover{background:var(--ds-surface-hover);color:var(--ds-text)}
+.shell.shell[data-ui=app-shell] .utilityActions>.create{padding-inline:var(--space-3);border-color:transparent;background:var(--ds-brand);color:var(--on-accent)}
+.shell.shell[data-ui=app-shell] .utilityActions>.create:hover{background:var(--ds-brand-hover);color:var(--on-accent)}
+.utilityActions>a[href='/chats']>span{position:absolute;right:-5px;top:-6px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 4px;border:2px solid var(--ds-surface);border-radius:var(--radius-lg);background:var(--ds-danger);color:var(--on-accent);font-size:10px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
 .mobileBrand,.section{display:none}.shell.shell[data-ui=app-shell] :global(.fat-content){padding:var(--space-3) var(--space-6) 40px}
 .shell.shell[data-ui=app-shell] [data-ui=page-header]{align-items:flex-start;gap:var(--space-4)}.shell [data-ui=page-header]>div:first-child{min-width:0}.shell [data-ui=page-actions]{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--space-2);min-width:0}
 .shell :global(.fat-button)[href='/sales/prices']:has(+[data-ui=page-header]){display:none}
 @media(max-width:800px){
- .shell.shell[data-ui=app-shell]{grid-template-columns:minmax(0,1fr)}
- .shell.shell[data-ui=app-shell] :global(.fat-topbar){height:56px;min-height:56px;padding:var(--space-2) var(--space-3);gap:var(--space-2)}
- .shell.shell .mobileBrand{display:grid;place-items:center;flex:none;color:var(--ds-brand)}.shell.shell .section{display:block;flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--font-14);font-weight:600}
- .search{flex:none;width:36px;height:36px;padding:var(--space-2);border:0;background:transparent}.search>span,.search kbd{display:none}
+ .shell.shell[data-ui=app-shell]{--shell-bottom-nav-height:calc(72px + env(safe-area-inset-bottom,0px));grid-template-columns:minmax(0,1fr)}
+ .shell.shell[data-ui=app-shell] :global(.fat-topbar){height:auto;min-height:calc(56px + env(safe-area-inset-top,0px));padding:calc(6px + env(safe-area-inset-top,0px)) var(--space-2) 6px;gap:var(--space-1)}
+ .shell.shell .mobileBrand{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid var(--ds-border);border-radius:var(--radius-sm);background:var(--ds-surface);color:var(--ds-brand)}.shell.shell .section{display:block;flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--font-14);font-weight:600}
+ .search{flex:none;width:44px;height:44px;min-height:44px;padding:var(--space-2);border:1px solid var(--ds-border);border-radius:var(--radius-sm);background:var(--ds-surface)}.search>span,.search kbd{display:none}
  .shell.shell .create{display:inline-flex}.shell.shell .create>span{display:none}
- .shell.shell[data-ui=app-shell] :global(.fat-topbar)>nav{margin:0;gap:0}.shell.shell[data-ui=app-shell] :global(.fat-topbar)>nav button{min-width:36px;width:36px;padding:var(--space-2)}
- .shell.shell[data-ui=app-shell] :global(.fat-content){padding:var(--space-3) var(--space-3) calc(156px + env(safe-area-inset-bottom,0))}
+ .shell.shell[data-ui=app-shell] :global(.fat-topbar)>nav{margin-left:auto;gap:var(--space-1)}.shell.shell[data-ui=app-shell] .utilityActions>:is(button,a){width:44px;min-width:44px;height:44px;min-height:44px;padding:var(--space-2)}
+ .shell.shell[data-ui=app-shell] :global(.fat-mobile){bottom:var(--shell-viewport-bottom)}
+ .shell.shell[data-ui=app-shell] :global(.fat-content){padding:var(--space-3) var(--space-3) calc(var(--shell-bottom-nav-height) + var(--space-6))}
  .shell.shell [data-ui=quick-add]{display:none}
  .shell.shell[data-ui=app-shell] [data-ui=page-header]{gap:var(--space-2)}.shell [data-ui=page-actions]{gap:var(--space-1)}
 }
+@media(max-width:480px){.shell.shell .section{display:none}}
 /* Collapsible sidebar (wide screens): a 64px rail of icons; names move to tooltips and accessible labels. Phones keep the bottom navigation. */
 @media(min-width:801px){
  .shell.shell[data-ui=app-shell]{transition:grid-template-columns .2s ease}

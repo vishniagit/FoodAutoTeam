@@ -12,11 +12,13 @@ import {SearchInput} from '../../ui/SearchInput';
 import {GroupForm,MessageAction,TaskFromMessage} from './ChatForms';
 import {ChatThread} from './ChatThread';
 import {draftKey,fullDate,type Chat,type ChatMessage} from './types';
+import {useViewportPanel} from '../workspace/useShellMetrics';
 import styles from './Chats.module.css';
 
 type Identity={available:boolean;employee_id?:string;name?:string;leader?:boolean;can_create:boolean;reason?:string};
 export function GroupChats(){const user=useSession();return <ChatsWorkspace key={sessionScope(user)}/>;}
 function ChatsWorkspace(){
+ const panel=useViewportPanel();
  const user=useSession(),scope=sessionScope(user),params=useSearchParams(),router=useRouter(),client=useQueryClient(),selected=params.get('chat')??'',focus=params.get('message')??undefined;
  const [q,setQ]=useState(''),[searchMode,setSearchMode]=useState<'groups'|'messages'>('groups'),[searchHere,setSearchHere]=useState(false),[listScope,setListScope]=useState('mine'),[archived,setArchived]=useState(false),[offset,setOffset]=useState(0),[create,setCreate]=useState(false),[searchOffset,setSearchOffset]=useState(0);
  const identity=useQuery({queryKey:['chat-identity',scope],queryFn:()=>api<Identity>('/v2/chats/identity'),retry:false});
@@ -25,7 +27,7 @@ function ChatsWorkspace(){
  const changed=useCallback(()=>{void client.invalidateQueries({queryKey:['chat-groups']});void client.invalidateQueries({queryKey:['chat-summary']});void client.invalidateQueries({queryKey:['chat-detail']});void client.invalidateQueries({queryKey:['chat-updates']})},[client]);
  const open=(id:string,message?:string)=>router.push('/chats?chat='+encodeURIComponent(id)+(message?'&message='+encodeURIComponent(message):''));
  return <div className={styles.workspace} data-open={!!selected}>{selected&&<h1 className={styles.mobileHeading}>Чаты</h1>}<EntityHeader title="Чаты" description="Рабочие группы, переписка и задачи из сообщений" action={identity.data?.can_create?<Button onClick={()=>setCreate(true)}>Новая группа</Button>:undefined}/>
-  {identity.isPending?<Skeleton/>:identity.error?<ErrorState error={identity.error} retry={()=>void identity.refetch()}/>:!identity.data?.available?<section className={styles.notice}><p>{identity.data?.reason}</p><Link href="/team/people">Открыть сотрудников и личные входы</Link></section>:<div className={styles.layout} data-open={!!selected}>
+  {identity.isPending?<Skeleton/>:identity.error?<ErrorState error={identity.error} retry={()=>void identity.refetch()}/>:!identity.data?.available?<section className={styles.notice}><p>{identity.data?.reason}</p><Link href="/team/people">Открыть сотрудников и личные входы</Link></section>:<div ref={panel} className={styles.layout} data-open={!!selected}>
    <aside className={styles.sidebar} aria-label="Рабочие группы"><div className={styles.filters}><SearchInput label="Поиск чатов и сообщений" placeholder="Группа или текст сообщения" type="search" value={q} maxLength={120} onValueChange={v=>{setQ(v);setOffset(0);setSearchOffset(0)}}/>
    <div className={styles.actions}><Button variant={searchMode==='groups'?'primary':'ghost'} onClick={()=>setSearchMode('groups')}>Группы</Button><Button variant={searchMode==='messages'?'primary':'ghost'} onClick={()=>setSearchMode('messages')}>Сообщения</Button></div>
    {searchMode==='groups'?<>{identity.data.leader&&<Select label="Список групп" value={listScope} onChange={e=>{setListScope(e.target.value);setOffset(0)}}><option value="mine">Мои группы</option><option value="all">Все рабочие группы</option></Select>}<label className={styles.check}><input type="checkbox" checked={archived} onChange={e=>{setArchived(e.target.checked);setOffset(0)}}/>Показать архив</label></>:selected&&<label className={styles.check}><input type="checkbox" checked={searchHere} onChange={e=>{setSearchHere(e.target.checked);setSearchOffset(0)}}/>В выбранной группе</label>}</div>

@@ -1,5 +1,5 @@
 import {beforeEach,expect,it,vi} from 'vitest';
-import {fireEvent,render,screen,within} from '@testing-library/react';
+import {act,fireEvent,render,screen,within} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {ProductRegistry} from '../features/products/ProductRegistry';
 import {api} from '../lib/api';
@@ -25,6 +25,19 @@ it('uses the same WB then Ozon badge order in the table and cards and omits a no
 it('defaults to cards on phones without an explicit view',async()=>{
  vi.stubGlobal('matchMedia',()=>({matches:true,addEventListener:vi.fn(),removeEventListener:vi.fn()}));
  mount();await screen.findByRole('region',{name:'Карточки товаров'});expect(screen.queryByRole('region',{name:'Товары'})).toBeNull();
+});
+it('adapts the default view to the available container width and preserves an explicit table choice',async()=>{
+ let width=600,resize:()=>void=()=>{};
+ vi.spyOn(HTMLElement.prototype,'getBoundingClientRect').mockImplementation(()=>({width,height:0,x:0,y:0,top:0,bottom:0,left:0,right:width,toJSON:()=>({})}));
+ vi.stubGlobal('ResizeObserver',class{constructor(callback:()=>void){resize=callback}observe(){}disconnect(){}});
+ const view=mount();await screen.findByRole('region',{name:'Карточки товаров'});
+ width=1000;await act(async()=>resize());await screen.findByRole('region',{name:'Товары'});
+ width=600;await act(async()=>resize());await screen.findByRole('region',{name:'Карточки товаров'});
+ nav.query='view=table';view.refresh();await screen.findByRole('region',{name:'Товары'});
+});
+it('preserves a saved table choice on a narrow screen',async()=>{
+ localStorage.setItem('foodautoteam:catalog-view','table');vi.stubGlobal('matchMedia',()=>({matches:true,addEventListener:vi.fn(),removeEventListener:vi.fn()}));
+ mount();await screen.findByRole('region',{name:'Товары'});
 });
 it('remembers the desktop choice on a new catalog visit',async()=>{
  const view=mount();await screen.findByRole('region',{name:'Товары'});fireEvent.click(screen.getByRole('button',{name:'Карточки'}));view.refresh();await screen.findByRole('region',{name:'Карточки товаров'});

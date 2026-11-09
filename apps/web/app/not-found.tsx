@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import {Inbox} from 'lucide-react';
+import styles from './NotFound.module.css';
 
 export default function NotFound(){
- return <main className="fat fat-not-found">
+ return <main className={'fat fat-not-found '+styles.page}>
   <section className="fat-empty" data-ui="empty-state">
    <div className="fat-empty-icon"><Inbox size={20} aria-hidden="true"/></div>
    <div className="fat-empty-body">

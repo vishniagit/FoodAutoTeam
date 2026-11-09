@@ -30,7 +30,7 @@ export function PnlChannels({data}:{data:PnlReport}){
   {id:'amount',header:'Итого',meta:{className:styles.number},cell:({row:{original:item}})=>item.kind==='row'?money(item.row.amount):null},
  ];
  const items:ChannelItem[]=[...channels.rows.map(row=>({kind:'row' as const,row})),{kind:'result'}];
- return <details className={styles.panel}><summary>По площадкам <span className={styles.muted}>· {channels.accounts.length} кабинета</span></summary>
+ return <details open className={styles.panel}><summary>По площадкам <span className={styles.muted}>· {channels.accounts.length} кабинета</span></summary>
   <p className={styles.muted}>{channels.note}{channels.missing.length?' Без разбивки: '+channels.missing.join(', ')+'. Разделите ручную сумму по площадкам в «Заполнении».':''}</p>
   <DataTable data={items} columns={columns} label="P&L по площадкам" sortable={false} stickyHeader={false} rowHeader="label" className={styles.channelTable} frameClassName={styles.tableViewport} rowId={item=>item.kind==='row'?item.row.code:'result'} rowClassName={item=>item.kind==='result'?styles.subtotal:undefined}/></details>;
 }
@@ -81,7 +81,7 @@ export function PnlPeriodView({month}:{month:string}){
   <Select label="Показатель динамики" value={measure} onChange={event=>setMeasure(event.target.value as PeriodMeasure)}><option value="preview">С учётом заполненных</option><option value="fact">Подтверждённый факт</option><option value="plan">Базовый план</option><option value="forecast">Прогноз</option></Select>
   <label className={styles.check}><input type="checkbox" checked={compare} onChange={event=>setCompare(event.target.checked)}/>Сравнить с прошлым годом</label>
   <a className="fat-button fat-button-secondary" href={'/api/pnl/period/export.xlsx?since='+since+'&until='+until} download>Скачать факт Excel</a></div>
-  {query.isPending?<Skeleton/>:query.error?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:!data?null:<DataTable data={periodLayout(data.rows,data.stages)} columns={periodColumns(data,compare,before.data,before.isPending,measure)} label="Статьи по месяцам" sortable={false} stickyHeader={false} rowHeader="label" className={styles.periodTable} frameClassName={styles.tableViewport} fullHeight rowId={item=>item.kind==='stage'?'stage-'+item.stage.key:item.row.code} rowClassName={item=>item.kind==='stage'?item.stage.key==='net_profit'?styles.finalTotal:styles.subtotal:undefined}/>}
+  {query.isPending?<Skeleton label="Загрузка динамики P&L" retry={()=>void query.refetch()}/>:query.error?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:!data?null:<DataTable data={periodLayout(data.rows,data.stages)} columns={periodColumns(data,compare,before.data,before.isPending,measure)} label="Статьи по месяцам" sortable={false} stickyHeader={false} rowHeader="label" className={styles.periodTable} frameClassName={styles.tableViewport} fullHeight rowId={item=>item.kind==='stage'?'stage-'+item.stage.key:item.row.code} rowClassName={item=>item.kind==='stage'?item.stage.key==='net_profit'?styles.finalTotal:styles.subtotal:undefined}/>}
   {before.error&&<ErrorState error={before.error} retry={()=>void before.refetch()}/>}
   <p className={styles.filterNote}>«≈» — предварительная сумма только по заполненным строкам; недостающие строки не считаются нулями. Расчёт за период полон, только если полны все месяцы. Внешняя сверка отражается отдельно в отчёте каждого месяца.</p>
  </section>;
