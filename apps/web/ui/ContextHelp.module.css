@@ -17,6 +17,10 @@
 .dialog[data-help-fullscreen=true]{position:fixed;inset:0;z-index:220;width:100vw;max-width:none;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:20px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .action{position:relative;display:grid;min-width:0}.action>button{width:100%;height:100%;padding-right:38px}.actionInfo{position:absolute;top:8px;right:8px;z-index:1}
 .field{position:relative;min-width:0}.field>label{min-width:0;margin:0}.fieldCaption{display:block;min-height:28px;padding-inline-end:34px;box-sizing:border-box}.fieldInfo{position:absolute;inset-block-start:0;inset-inline-end:0}.fieldInfo .trigger{margin:0}.field>label:has(>input[type=checkbox]) .fieldCaption{display:inline;min-height:0}
+.field>label:has(>input:is([type=checkbox],[type=radio])){display:flex;flex-direction:row;align-items:center;gap:var(--space-2);min-height:36px}
+.field>label>input:is([type=checkbox],[type=radio]){flex:none;width:16px;height:16px;margin:0}
+.field:has(>label>input:is([type=checkbox],[type=radio]))>.fieldInfo{inset-block-start:4px}
+@media(max-width:800px){.field>label:has(>input:is([type=checkbox],[type=radio])){min-height:44px}.field:has(>label>input:is([type=checkbox],[type=radio]))>.fieldInfo{inset-block-start:8px}}
 /* Retained screens style every button. Keep the help control visible and distinct. */
 .trigger.trigger.trigger{display:inline-flex;padding:0;border:0;background:transparent;box-shadow:none;min-height:0;opacity:1}
 .trigger.trigger.trigger:hover,.trigger.trigger.trigger[aria-expanded=true]{background:var(--ds-surface-soft)}

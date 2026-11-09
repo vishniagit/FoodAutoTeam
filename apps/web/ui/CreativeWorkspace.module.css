@@ -5,7 +5,7 @@
 .head h2{margin:0;font-size:var(--font-18);font-weight:600;color:var(--ds-text);line-height:1.4}
 .modes{display:flex;gap:var(--space-1);padding:var(--space-1);border-radius:var(--radius-md);background:var(--ds-surface-soft);margin-bottom:var(--space-4)}
 .modes button{flex:1;min-width:0;min-height:36px;white-space:normal;font-size:var(--font-12)}
-.modes button[aria-pressed=true]{background:var(--ds-surface);color:var(--ds-brand);border-color:var(--ds-border-strong);box-shadow:var(--ds-shadow)}
+.modes button[aria-pressed=true]{background:var(--ds-brand-soft);color:var(--ds-brand);border-color:var(--ds-brand);box-shadow:var(--ds-shadow)}
 .product{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-3);min-width:0;padding:var(--space-3) var(--space-4);border:1px solid var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface)}
 .identity{flex:1 1 240px;min-width:0}
 .productData{display:flex;align-items:center;gap:var(--space-3);min-width:0}

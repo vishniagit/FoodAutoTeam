@@ -78,7 +78,7 @@ export function ChatThread({chat,focusMessage,modalOpen,onAction,onJump,onDenied
  const editDraft=(text:string)=>setDraft(d=>({...d,text}));
  const reply=useCallback((message:ChatMessage)=>{setDraft(d=>({...d,reply:{id:message.id,author:message.author,text:message.text||'Файл'}}));textInput.current?.focus()},[]);
  return <>
-  <div ref={list} className={styles.messages} role="log" aria-label="Переписка группы" aria-live="polite" onScroll={e=>{const el=e.currentTarget;setAtBottom(el.scrollHeight-el.scrollTop-el.clientHeight<60)}}>
+  <div ref={list} className={styles.messages} role="log" tabIndex={0} aria-label="Переписка группы" aria-live="polite" onScroll={e=>{const el=e.currentTarget;setAtBottom(el.scrollHeight-el.scrollTop-el.clientHeight<60)}}>
    {history.isPending?<Skeleton/>:history.error?<ErrorState error={history.error} retry={()=>void history.refetch()}/>:<>{more&&<Button className={styles.more} variant="secondary" disabled={loadingOlder} onClick={()=>void older()}>{loadingOlder?'Загружаем…':'Предыдущие сообщения'}</Button>}{items.length===0&&<p className={styles.empty}>Начните рабочее обсуждение. Из сообщения можно создать задачу участнику группы.</p>}
    {items.map((m,index)=><MessageView key={m.id} m={m} previous={items[index-1]} canSend={chat.can_send} canModerate={user.roles.some(r=>r==='head'||r==='admin')} focusMessage={focusMessage} onReply={reply} onAction={onAction} onJump={onJump}/>)}</>}
   </div>

@@ -44,7 +44,7 @@ export function ProductLayout({id,children}:{id:string;children:ReactNode}){
   <div data-ui="product-header" className={styles.header} data-subpage={path.split('/').filter(Boolean).length>2||undefined}>
    <div className={styles.top}><div className={styles.photo}>{p.photo_url?<Image src={p.photo_url} alt="" width={72} height={72} unoptimized/>:<Package size={28} aria-hidden="true"/>}</div><div className={styles.identity}>
     <EntityHeader title={p.name} description={p.code+(p.brand?' · '+p.brand:'')} period={<PeriodPicker/>} menu={<Link className="fat-link" href={catalogHref(params)}>Товары</Link>}/>
-    <div className={styles.meta}><span className={styles.status} data-status={p.status}><i aria-hidden="true"/>{p.status==='active'?'В работе':p.status==='archived'?'Архив':'Черновик'}</span>{Object.keys(p.channels).map(provider=><Badge key={provider} tone={provider}>{provider==='wb'?'WB':provider==='ym'?'Яндекс Маркет':'Ozon'}</Badge>)}<small className={styles.updated} role="status">{query.isFetching?'Обновляем показатели выбранного периода…':'Обновлено '+timestamp(p.updated_at)}</small></div>
+    <div className={styles.meta}><span className={styles.status} data-status={p.status}><i aria-hidden="true"/>{p.status==='active'?'В работе':p.status==='archived'?'Архив':'Черновик'}</span>{Object.keys(p.channels).map(provider=><Badge key={provider} tone={provider}>{provider==='wb'?'WB':provider==='ym'?'Яндекс Маркет':'Ozon'}</Badge>)}<small className={styles.updated} role="status">{query.isFetching?'Обновляем показатели выбранного периода…':p.updated_at?'Обновлено '+timestamp(p.updated_at):'Ещё не загружено'}</small></div>
    </div></div>
    <KpiRow items={metrics} label="Показатели товара" help={{id:'products-product-card.block'}}/>
   </div>

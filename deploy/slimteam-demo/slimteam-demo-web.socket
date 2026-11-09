@@ -1,0 +1,16 @@
+[Unit]
+Description=Slim Team public website listening socket
+After=network-online.target
+Wants=network-online.target
+# A first bootstrap can retry binding as the legacy listener closes.
+StartLimitIntervalSec=0
+[Socket]
+ListenStream=10.77.0.11:3001
+FreeBind=yes
+Service=slimteam-demo-web-activated.service
+Accept=no
+Backlog=4096
+NoDelay=true
+
+[Install]
+WantedBy=sockets.target

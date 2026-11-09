@@ -22,6 +22,7 @@ import styles from './Pnl.module.css';
 import {PnlProductPlan} from './PnlProductPlan';
 import {PnlChangeHistory} from './PnlLineCard';
 import {FinancePeriodControl} from './FinancePeriodControl';
+import {keepPnlInputVisible} from './pnlFocus';
 const articles=(count:number)=>{const tail=count%10,teen=count%100>=11&&count%100<=14;return count+' '+(teen||tail===0||tail>=5?'статей':tail===1?'статья':'статьи')};
 type View='report'|'period'|'auto'|'manual'|'plan'|'readiness';
 const titles:Record<View,string>={report:'P&L',period:'Динамика',auto:'Источники',manual:'Заполнение',plan:'План',readiness:'Закрытие месяца'};
@@ -41,7 +42,7 @@ function PnlWorkspace({data,view,saved,refresh,refreshing,loadError}:{data:PnlRe
  const viewportRoot=useRef<HTMLDivElement>(null);
  useEffect(()=>{
   const viewport=window.visualViewport;
-  const fit=()=>{const root=viewportRoot.current;if(!root)return;const height=viewport?.height??window.innerHeight;const inset=viewport&&viewport.scale===1?Math.max(0,window.innerHeight-height-viewport.offsetTop):0;root.style.setProperty('--pnl-visible-height',height+'px');root.style.setProperty('--pnl-keyboard-inset',inset+'px')};
+  const fit=()=>{const root=viewportRoot.current;if(!root)return;const height=viewport?.height??window.innerHeight;const inset=viewport&&viewport.scale===1?Math.max(0,window.innerHeight-height-viewport.offsetTop):0;root.style.setProperty('--pnl-visible-height',height+'px');root.style.setProperty('--pnl-keyboard-inset',inset+'px');requestAnimationFrame(()=>{const input=document.activeElement;if(input instanceof HTMLInputElement&&root.contains(input))keepPnlInputVisible(input)})};
   fit();viewport?.addEventListener('resize',fit);viewport?.addEventListener('scroll',fit);window.addEventListener('resize',fit);return()=>{viewport?.removeEventListener('resize',fit);viewport?.removeEventListener('scroll',fit);window.removeEventListener('resize',fit)};
  },[]);
  const canEdit=tableView&&!editor.readonly;

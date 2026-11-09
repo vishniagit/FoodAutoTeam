@@ -242,3 +242,8 @@
 .fat-skeleton>p{margin:0;color:var(--ds-muted);font:var(--ui-caption)/1.5 var(--ui-font)}
 .fat-skeleton>.fat-button{justify-self:start}
 @media(prefers-reduced-motion:reduce){.fat-skeleton>span{animation:none}}
+
+/* Native disclosures keep their marker and a full-width keyboard/touch target. */
+.fat-disclosure>summary{min-height:36px;padding:var(--space-2) 0;cursor:pointer;font-size:var(--font-14);line-height:var(--line-normal);color:var(--ds-text)}
+.fat-disclosure+ .fat-disclosure{border-top:1px solid var(--ds-border)}
+@media(max-width:800px){.fat-disclosure>summary{min-height:44px;padding-block:var(--space-3)}}

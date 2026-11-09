@@ -1,3 +1,6 @@
+.workspace{min-width:0}
+.workspace>label:not(.file){display:grid;gap:var(--space-2);font-size:var(--font-12);min-width:0}
+.workspace>label:not(.file)>input{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
 .file{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-4);min-width:0;border:1px dashed var(--ds-border-strong);border-radius:var(--radius-md);background:var(--ds-surface-hover);cursor:pointer}
 .file>svg{flex:none;color:var(--ds-brand)}
 .file>span{display:grid;gap:var(--space-1);min-width:0;overflow-wrap:anywhere}

@@ -12,7 +12,7 @@ cpSync(path.join(candidate,'apps/web/public'),path.join(bundle,'public'),{recurs
 cpSync(path.join(candidate,'apps/web/.next/static'),path.join(bundle,'.next/static'),{recursive:true});
 const runtime=path.join(root,'artifacts/visual-audit-20261109/runtime');mkdirSync(runtime,{recursive:true,mode:0o700});
 const directory=mkdtempSync(path.join(runtime,'preview-'));
-const env={...process.env,PYTHONPATH:root,DATABASE_URL:'sqlite:///'+path.join(directory,'fixture.db'),DEMO_MODE:'true',DEMO_EXTENDED_DATA:'true',WEB_ORIGIN:'http://127.0.0.1:3131',COOKIE_SECURE:'false',PORT:'3132',HOSTNAME:'127.0.0.1',REQUEST_LIMIT_LOGIN_REQUESTS:'600',TELEGRAM_REPORT_MENU_ENABLED:'false'};
+const env={...process.env,PYTHONPATH:root,DATABASE_URL:'sqlite:///'+path.join(directory,'fixture.db'),DEMO_MODE:'true',DEMO_EXTENDED_DATA:'true',WEB_ORIGIN:'http://127.0.0.1:3131',COOKIE_SECURE:'false',PORT:'3132',HOSTNAME:'127.0.0.1',REQUEST_LIMITS_ENABLED:'false',TELEGRAM_REPORT_MENU_ENABLED:'false'};
 for(const key of Object.keys(env))if(/^(WB_|OZON_|YANDEX_|TELEGRAM_)/.test(key)||['OPENAI_API_KEY','DEMO_DATABASE_URL','MARKETPLACE_REPORTS_DATABASE_URL','TEST_DATABASE_URL'].includes(key))delete env[key];
 const fixture=spawnSync(path.join(root,'.venv/bin/python'),['scripts/visual_standard_fixture.py',path.join(directory,'fixture.db')],{cwd:root,env,stdio:'inherit'});
 if(fixture.status!==0)process.exit(fixture.status??1);

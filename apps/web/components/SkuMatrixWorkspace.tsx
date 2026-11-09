@@ -78,7 +78,7 @@ function MatrixSession({user,onChange,notify}:Props){
   finally{if(alive.current&&epoch.current===token){pending.current=false;setBusy(false);}}
  }
  const headers=inspection?.headers||[];const selected=selections();
- return <section className="card"><HelpHeading as="h2" help={{id:'sku-matrix-workspace.487174be'}}>Матрица товаров XLSX</HelpHeading><p>Внутренний импорт до 500 строк. Подсказки требуют ручного решения; внешние связи сохраняются как предложенные. Поля существующих товаров не изменяются.</p>
+ return <section className={"card "+styles.workspace}><HelpHeading as="h2" help={{id:'sku-matrix-workspace.487174be'}}>Матрица товаров XLSX</HelpHeading><p>Внутренний импорт до 500 строк. Подсказки требуют ручного решения; внешние связи сохраняются как предложенные. Поля существующих товаров не изменяются.</p>
  <label className={styles.file} data-disabled={busy&&!!attempt}><Upload size={22} aria-hidden="true"/><span><strong>Выбрать файл XLSX</strong><span>{fileName||'Файл не выбран'}</span><small>XLSX · до 5 МиБ · до 500 строк</small></span><input className="fat-sr" aria-label="Файл XLSX" type="file" accept=".xlsx" disabled={busy&&!!attempt} onChange={e=>load(e.target.files?.[0])}/></label>
  <Select label="Лист" value={sheet} disabled={!inspection||!!attempt} onChange={e=>parameters(e.target.value,header)}><option value="">Выберите лист</option>{inspection?.sheets.map(name=><option key={name}>{name}</option>)}</Select>
  <label>Строка заголовков<input type="number" min={1} max={1000} value={header} disabled={!file||!!attempt} onChange={e=>parameters(sheet,Number(e.target.value))}/></label>

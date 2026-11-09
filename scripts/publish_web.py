@@ -14,6 +14,9 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / '.tools/public-demo'
 WEB = 'slimteam-demo-web.service'
+WEB_ACTIVATED = 'slimteam-demo-web-activated.service'
+WEB_SOCKET = 'slimteam-demo-web.socket'
+UNIT_DIRECTORY = Path(os.environ.get('XDG_CONFIG_HOME',str(Path.home()/'.config')))/'systemd/user'
 
 
 @contextmanager
@@ -29,8 +32,74 @@ def publication_lock(directory=None):
     finally: os.close(descriptor)
 
 
+@contextmanager
+def handoff_lock(directory=None):
+    """Keep socket activation behind the directory switch, separately from publication."""
+    path=(directory or BASE)/'web-handoff.lock'
+    descriptor=os.open(path,os.O_CREAT|os.O_RDWR|getattr(os,'O_NOFOLLOW',0),0o600)
+    try:
+        fcntl.flock(descriptor,fcntl.LOCK_EX)
+        try: yield
+        finally: fcntl.flock(descriptor,fcntl.LOCK_UN)
+    finally: os.close(descriptor)
+
+
 def service(action, *units):
     subprocess.run(['systemctl', '--user', action, *units], check=True, timeout=60)
+
+
+def require_socket_active():
+    # Read-only preflight: starting an unbootstrapped dependency could affect the
+    # legacy service. Its first transition must use the explicit bootstrap path.
+    try:
+        subprocess.run(['systemctl','--user','is-active','--quiet',WEB_SOCKET],check=True,capture_output=True,timeout=5)
+    except subprocess.CalledProcessError:
+        raise RuntimeError('Web socket is not active; install the units and use --bootstrap-socket once') from None
+    if unit_value(WEB,'Id')!=WEB_ACTIVATED:
+        raise RuntimeError('Web service alias is not activated; complete the unit migration before publication')
+
+
+def unit_value(unit,property):
+    result=subprocess.run(['systemctl','--user','show','--property='+property,'--value',unit],check=True,capture_output=True,text=True,timeout=5)
+    return result.stdout.strip()
+
+
+def bootstrap_socket_stop():
+    """Keep accepted work alive while a different, inactive target takes PORT."""
+    def main_pid():
+        return int(unit_value(WEB,'MainPID') or '0')
+    previous_pid=main_pid()
+    if previous_pid:
+        subprocess.run(['systemctl','--user','kill','--signal=SIGTERM','--kill-whom=main',WEB],check=True,timeout=5)
+    deadline=time.monotonic()+60
+    while True:
+        attempt=subprocess.run(['systemctl','--user','start',WEB_SOCKET],capture_output=True,text=True,timeout=5)
+        if attempt.returncode==0: break
+        if time.monotonic()>=deadline:
+            raise RuntimeError('Socket bootstrap could not bind PORT: '+attempt.stderr.strip())
+        time.sleep(.1)
+    while previous_pid and main_pid()==previous_pid:
+        if time.monotonic()>=deadline: raise RuntimeError('Legacy web did not finish its graceful shutdown')
+        time.sleep(.05)
+
+
+def activated_alias():
+    """Preserve the former operational name and its existing enablement links."""
+    old,target=UNIT_DIRECTORY/WEB,UNIT_DIRECTORY/WEB_ACTIVATED
+    if old.is_symlink() and old.resolve()==target.resolve(): return
+    backup=BASE/(WEB+'.before-socket')
+    contents=old.read_bytes()
+    if not backup.exists():
+        with backup.open('xb') as output: output.write(contents)
+        backup.chmod(0o600)
+    elif backup.read_bytes()!=contents:
+        raise RuntimeError('The original unit backup already exists with different contents')
+    temporary=UNIT_DIRECTORY/('.'+WEB+'.handoff-'+str(os.getpid()))
+    try:
+        temporary.symlink_to(WEB_ACTIVATED)
+        os.replace(temporary,old)
+    finally: temporary.unlink(missing_ok=True)
+    service('daemon-reload')
 
 
 def healthy(build):
@@ -63,6 +132,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('candidate', type=Path)
     parser.add_argument('--restart-api', action='store_true')
+    parser.add_argument('--bootstrap-socket', action='store_true',help='One-time transition after installing the socket-activation units')
     args = parser.parse_args()
     with publication_lock():
         publish(args)
@@ -96,28 +166,42 @@ def publish(args):
     # Source files may have changed while old static assets were copied.
     subprocess.run(['git','diff','--exit-code',commit,'--','apps/api','apps/worker'],cwd=ROOT,check=True)
     assert (live/'apps/web/.next/BUILD_ID').read_text().strip()==old_build, 'Public release changed before switch'
+    # Normal publication never stops the systemd-owned listener. On an old install,
+    # this fails before touching the running service; use the explicit bootstrap.
+    bootstrap=getattr(args,'bootstrap_socket',False)
+    if bootstrap:
+        if not (UNIT_DIRECTORY/WEB_ACTIVATED).is_file() or not (UNIT_DIRECTORY/WEB).is_file():
+            raise RuntimeError('Install the activated service and preserve the original unit before --bootstrap-socket')
+        if unit_value(WEB_ACTIVATED,'ActiveState') not in {'inactive','failed'}:
+            raise RuntimeError('The first bootstrap requires an inactive activated target; check the unit migration')
+    else: require_socket_active()
+    start_unit=WEB_ACTIVATED if bootstrap else WEB
     swapped = api_restarted = False
     try:
-        service('stop', WEB)
-        live.rename(backup)
-        try:
-            candidate.rename(live)
-        except Exception:
-            backup.rename(live)
-            raise
-        swapped = True
-        if args.restart_api:
-            service('restart', 'slimteam-demo-api.service', 'slimteam-worker.service')
-            api_restarted = True
-        service('start', WEB)
+        with handoff_lock():
+            if bootstrap: bootstrap_socket_stop()
+            else: service('stop', WEB)
+            live.rename(backup)
+            try:
+                candidate.rename(live)
+            except Exception:
+                backup.rename(live)
+                raise
+            swapped = True
+            if bootstrap: activated_alias()
+            if args.restart_api:
+                service('restart', 'slimteam-demo-api.service', 'slimteam-worker.service')
+                api_restarted = True
+        service('start', start_unit)
         if not healthy(build):
             raise RuntimeError('Release failed health checks')
     except Exception:
-        if swapped:
-            service('stop', WEB)
-            live.rename(candidate)
-            backup.rename(live)
-        service('start', WEB)
+        with handoff_lock():
+            if swapped:
+                service('stop', start_unit)
+                live.rename(candidate)
+                backup.rename(live)
+        service('start', start_unit)
         restored = healthy(old_build)
         if swapped:
             journal(ROOT / 'deploy/slimteam-demo/README.md', build, commit, backup.name, api_restarted,

@@ -11,6 +11,7 @@ import {cents,exactInput,fromCents,planningTotal} from './pnlMath';
 import {shiftMonth} from './PnlTools';
 import {monthName,type PnlReport,type PnlRow,type PnlTotal} from './pnl';
 import styles from './Pnl.module.css';
+import {keepPnlInputVisible} from './pnlFocus';
 import {PnlSalesBudgetImport} from './PnlSalesBudgetImport';
 
 type Kind='budget'|'forecast';
@@ -18,7 +19,7 @@ type PlanningItem={kind:'row';row:PnlRow;value:string;automatic?:string;invalid:
 const difference=(a:string|null,b:string)=>{const x=a==null?null:cents(a),y=cents(b);return x===null||y===null?null:x-y};
 const columns:ColumnDef<PlanningItem>[]=[
  {id:'label',header:'Статья',cell:({row:{original:item}})=>item.kind==='total'?item.total.label:<label htmlFor={'pnl-planning-'+item.row.code}>{item.row.sign<0?'− ':''}{item.row.label}{item.row.contributing===false&&<small>В том числе · не суммируется повторно</small>}</label>},
- {id:'value',header:'Сумма, ₽',meta:{className:styles.manualCell},cell:({row:{original:item}})=>item.kind==='total'?<div className={styles.number}>{item.value==null?'—':helpMoney(item.value)}</div>:<><input id={'pnl-planning-'+item.row.code} inputMode="decimal" disabled={item.disabled} value={item.value} aria-invalid={item.invalid||undefined} onChange={event=>item.set(event.target.value)}/>{item.automatic!=null&&<small>Автоматическая основа: {helpMoney(item.automatic)}</small>}</>},
+ {id:'value',header:'Сумма, ₽',meta:{className:styles.manualCell},cell:({row:{original:item}})=>item.kind==='total'?<div className={styles.number}>{item.value==null?'—':helpMoney(item.value)}</div>:<><input id={'pnl-planning-'+item.row.code} inputMode="decimal" onFocus={event=>{const input=event.currentTarget;requestAnimationFrame(()=>keepPnlInputVisible(input))}} disabled={item.disabled} value={item.value} aria-invalid={item.invalid||undefined} onChange={event=>item.set(event.target.value)}/>{item.automatic!=null&&<small>Автоматическая основа: {helpMoney(item.automatic)}</small>}</>},
  {id:'fact',header:'Факт',meta:{className:styles.number},cell:({row:{original:item}})=>item.kind==='row'?item.row.amount==null?'—':helpMoney(item.row.amount):item.total.amount!=null?helpMoney(item.total.amount):item.total.known_count?'≈ '+helpMoney(item.total.draft_amount):'—'},
  {id:'difference',header:'Факт − сумма',meta:{className:styles.number},cell:({row:{original:item}})=>{if(item.kind!=='row')return null;const value=difference(item.row.amount,item.value);return value===null?'—':helpMoney(fromCents(value))}},
 ];
