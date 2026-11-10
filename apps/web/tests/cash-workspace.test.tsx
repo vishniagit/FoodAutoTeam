@@ -19,6 +19,7 @@ function base(path:string){
  if(path===cashRoot+'/dictionary')return dictionary;
  if(path.startsWith(cashRoot+'?'))return {items:[row],count:1,offset:0,has_more:false,protected_review_count:2};
  if(path===cashRoot+'/imports')return {items:[]};
+ if(path===cashRoot+'/linked-sources')return {items:[]};
  if(path==='/calculation-center/imports')return {items:[{id:'source',name:'Тестовый документ'}]};
  if(path===cashRoot+'/policy')return {version:0,ads_source:'unresolved',can_edit:false};
  if(path===cashRoot+'/payouts')return {proposals:[],unmatched_receipts:[],unmatched_periods:[]};

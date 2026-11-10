@@ -5,7 +5,8 @@ from calendar import monthrange
 from decimal import Decimal
 from hashlib import sha256
 from fastapi import HTTPException
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, or_, select, text
+from copy import deepcopy
 from ..models import now
 from ..opex_models import OpexEntry as Entry, CashAccount, CashCategory, CashImport, CashPayrollGrant, CashPolicy, CashRule, CashMonthlyPlan
 from .cash_import import CATEGORIES, KINDS, digest, normalize
@@ -16,6 +17,9 @@ from .audit import log
 
 def can_payroll(db, user):
     # Demo roles are public identities. A grant can only name a real login.
+    if user.get('id') == 'system:finance-source-sync':
+        from .finance_source_access import payroll_delegate_allowed
+        return payroll_delegate_allowed(db,user)
     return not user.get('demo', False) and not user['id'].startswith('demo:') and bool(db.scalar(
         select(CashPayrollGrant.id).where(CashPayrollGrant.tenant_id == user['tenant_id'],
         CashPayrollGrant.subject_hash == sha256(user['id'].encode()).hexdigest())))
@@ -26,9 +30,11 @@ def payroll_required(db, user):
 
 
 def seed(db, tenant):
+    from .cash_categories import default_direction, default_pnl
     existing = set(db.scalars(select(CashCategory.code).where(CashCategory.tenant_id == tenant)))
     for code, (name, kind, _) in CATEGORIES.items():
-        if code not in existing: db.add(CashCategory(tenant_id=tenant, code=code, name=name, kind=kind))
+        if code not in existing: db.add(CashCategory(tenant_id=tenant, code=code, name=name, kind=kind,
+                                                   direction=default_direction(kind),pnl_code=default_pnl(code,kind)))
     if not db.scalar(select(CashAccount.id).where(CashAccount.tenant_id == tenant, CashAccount.code == 'manual')):
         db.add(CashAccount(tenant_id=tenant, code='manual', name='Ручной учёт', opening_on=date(2000, 1, 1), opening_balance=0, opening_verified=False))
     db.flush()
@@ -64,15 +70,14 @@ def validate(db, user, values):
     if values.get('day') and values['day'] > now().astimezone(ZoneInfo('Europe/Moscow')).date() and not values.get('planned'):
         raise HTTPException(422, 'Будущая дата платежа требует плановой операции')
     if values['kind'] == 'salary' or values.get('category_code') == 'salary': payroll_required(db, user)
-    if values['kind'] == 'salary' and values.get('category_code') != 'salary':
-        raise HTTPException(422, 'Для зарплаты выберите статью Зарплата')
     if values.get('category_code') == 'salary': values['kind'] = 'salary'
     account = db.scalar(select(CashAccount).where(CashAccount.tenant_id == user['tenant_id'], CashAccount.code == values['account']))
     if not account: raise HTTPException(422, 'Выберите существующий счёт')
-    category = db.scalar(select(CashCategory).where(CashCategory.tenant_id == user['tenant_id'], CashCategory.code == values.get('category_code', '')))
+    from .cash_categories import spec
+    category = spec(db,user['tenant_id'],values.get('category_code',''))
     if category:
-        if values['kind'] != category.kind: raise HTTPException(422, 'Статья не соответствует назначению операции')
-        values['category'] = category.name
+        if not category['active'] or values['kind'] != category['kind'] or category['direction'] not in {'both',values['direction']}: raise HTTPException(422, 'Статья не соответствует назначению или направлению операции')
+        values['category'] = category['name']
     elif values['kind'] != 'unclassified': raise HTTPException(422, 'Выберите статью из справочника')
     else: values['category'] = 'Без статьи'
     values['review'] = values['kind'] == 'unclassified'
@@ -89,12 +94,15 @@ def validate(db, user, values):
 
 
 def write(db, user, body, identity=None, source_entry=None):
+    ledger_lock(db,user['tenant_id'])
     seed(db, user['tenant_id'])
     values = body.model_dump(exclude={'id', 'version', 'create_rule'}, exclude_unset=False)
     values['day'] = values.pop('paid_on')
     values = validate(db, user, values)
     if source_entry:
-        values.update(source_key=source_entry['source_key'], source={**source_entry['source'], 'resolved_import_issue': True})
+        provenance=dict(source_entry['source'])
+        if not provenance.get('source_owned'): provenance['resolved_import_issue']=True
+        values.update(source_key=source_entry['source_key'], source=provenance)
     if identity:
         row = owned(db, user, identity)
         if (row.source or {}).get('split_key'): raise HTTPException(409, 'Для разделённого платежа используйте «Изменить разделение»')
@@ -104,6 +112,8 @@ def write(db, user, body, identity=None, source_entry=None):
         save_revision(db, user, row)
         claim(db, row, body.version)
         for key, value in values.items(): setattr(row, key, value)
+        if not user.get('_source_review'):
+            row.source={**(row.source or {}),'manual_override':True}
     else:
         row = db.scalar(select(Entry).where(Entry.id == str(body.id)))
         if row:
@@ -131,50 +141,36 @@ def write(db, user, body, identity=None, source_entry=None):
 LABEL_RULE = 'статья:'
 
 
-def label_rule_key(label, direction):
+def ledger_lock(db, tenant):
+    """One import/write view of the tenant journal, shared with linked-source jobs."""
+    if db.get_bind().dialect.name=='postgresql':
+        db.execute(text('SELECT pg_advisory_xact_lock(hashtextextended(:key,0))'),{'key':'cash-ledger-import:'+tenant})
+    elif db.get_bind().dialect.name=='sqlite':
+        connection=db.connection()
+        if not connection.connection.driver_connection.in_transaction:connection.exec_driver_sql('BEGIN IMMEDIATE')
+
+
+def label_rule_key(label, direction, source_id=None, applies_to='all'):
     """Rules keyed by the article name written in the owner's workbook, per direction."""
-    label = normalize(label)
-    return f'{LABEL_RULE}{direction}:{label}' if label else None
+    from .cash_rules import label_key
+    return label_key(label,direction,source_id,applies_to)
 
 
-def save_label_rule(db, user, label, direction, category_code, kind):
+def resolve_rule(db, tenant, label, direction, source_id=None, applies_to='actual', counterparty=''):
+    from .cash_rules import resolve
+    return resolve(db,tenant,label,direction,source_id,applies_to,counterparty)
+
+
+def save_label_rule(db, user, label, direction, category_code, kind, **options):
     """Classify every unresolved operation with this workbook article, now and on later imports."""
-    key = label_rule_key(label, direction)
-    if not key or kind == 'unclassified': raise HTTPException(422, 'Укажите статью из файла и статью системы')
-    if category_code not in CATEGORIES or kind not in KINDS: raise HTTPException(422, 'Статья не найдена в справочнике')
-    if kind == 'salary' or category_code == 'salary': payroll_required(db, user)
-    rule = db.scalar(select(CashRule).where(CashRule.tenant_id == user['tenant_id'], CashRule.match_text == key).with_for_update())
-    before = (rule.category_code, rule.kind) if rule else None
-    if rule:
-        claim(db, rule, rule.version); rule.category_code, rule.kind = category_code, kind
-    else:
-        rule = CashRule(tenant_id=user['tenant_id'], match_text=key, category_code=category_code, kind=kind); db.add(rule)
-    db.flush()
-    from .cash_audit import save_revision
-    changed = 0
-    for entry in db.scalars(select(Entry).where(Entry.tenant_id == user['tenant_id'], Entry.deleted_at.is_(None),
-                                                 Entry.kind == 'unclassified', Entry.direction == direction)):
-        if normalize(entry.category) != normalize(label): continue
-        issues = (entry.source or {}).get('issues', [])
-        save_revision(db, user, entry); claim(db, entry, entry.version)
-        entry.kind, entry.category_code = kind, category_code
-        # Other problems (date, amount, balance) keep the operation in review.
-        entry.review = bool(issues) or entry.period is None
-        save_revision(db, user, entry); changed += 1
-    log(db, user, 'cash.label_rule_saved', {'rule_id': rule.id, 'before': before, 'after': (category_code, kind), 'reclassified': changed})
-    return {'id': rule.id, 'version': rule.version, 'match_text': key, 'category_code': category_code, 'kind': kind, 'reclassified': changed}
+    from .cash_rules import save
+    return save(db,user,label,direction,category_code,kind,**options)
 
 
-def unknown_labels(db, user):
+def unknown_labels(db, user, source_id=None):
     """Workbook articles of outgoing operations that no rule classifies yet."""
-    groups = {}
-    for entry in db.scalars(select(Entry).where(Entry.tenant_id == user['tenant_id'], Entry.deleted_at.is_(None),
-                                                 Entry.kind == 'unclassified', Entry.direction == 'out')):
-        label = normalize(entry.category)
-        if not label: continue
-        item = groups.setdefault(label, {'label': label, 'direction': 'out', 'count': 0, 'amount': Decimal(0)})
-        item['count'] += 1; item['amount'] += entry.amount
-    return [{**item, 'amount': money(item['amount'])} for item in sorted(groups.values(), key=lambda i: -i['amount'])]
+    from .cash_rules import unknown_labels as labels
+    return labels(db,user,source_id)
 
 
 def statement_key(account, day, direction, amount):
@@ -185,24 +181,54 @@ def match_statement(db, tenant, operations):
     """Recognize already imported bank payments independently of file, sheet and line.
 
     The owner re-uploads an updated workbook: rows get inserted, the file gets a new
-    identity. A payment is the same when account, payment day, direction and amount
-    match; equal payments on one day are paired in file order. Deleted imports stay
+    identity. Financial coordinates and original metadata must identify a unique
+    payment; ambiguous repeated payments remain under review. Deleted imports stay
     matched so a removed payment is never resurrected. Manual entries are not matched.
     """
-    existing = defaultdict(list)
+    existing = defaultdict(list);by_source={}
     for entry in db.scalars(select(Entry).where(Entry.tenant_id == tenant, Entry.source_key.is_not(None)).order_by(Entry.day, Entry.created_at, Entry.id)):
         if not (entry.source or {}).get('document'): continue
         existing[statement_key(entry.account, entry.day, entry.direction, entry.amount)].append(entry)
-    seen, matched = defaultdict(int), {}
+        by_source[entry.source_key]=entry
+    groups=defaultdict(list)
     for operation in operations:
         if not operation.get('paid_on'): continue
         key = statement_key(operation['account'], operation['paid_on'], operation['direction'], operation['amount'])
-        index = seen[key]; seen[key] += 1
-        if index < len(existing[key]):
-            entry = existing[key][index]
-            operation['existing_id'] = entry.id
-            if entry.planned and not operation.get('planned'): operation['settles_planned'] = True
-            matched[entry.id] = operation['source_key']
+        groups[key].append(operation)
+    matched={};used=set()
+    def issue(operation,code,identity=None):
+        problem={'code':code,**({'existing_id':identity} if identity else {})}
+        if problem not in operation.setdefault('issues',[]):operation['issues'].append(problem)
+        operation['review']=True
+    def signature(value):return (normalize(value.get('counterparty','')),normalize(value.get('note','')))
+    def pair(operation,entry):
+        operation['existing_id']=entry.id;matched[entry.id]=operation['source_key'];used.add(entry.id)
+        original=(entry.source or {}).get('imported_values') or {'period':str(entry.period) if entry.period else None,
+            'category':entry.category,'counterparty':entry.counterparty,'note':entry.note}
+        from .cash_rules import operation_label
+        changed=any(normalize(operation.get(key))!=normalize(original.get(key)) for key in ('period','counterparty','note'))
+        if 'label' in (entry.source or {}):
+            changed=changed or normalize(operation_label(operation))!=normalize(entry.source['label'])
+        elif entry.kind=='unclassified':changed=changed or normalize(operation_label(operation))!=normalize(original.get('category'))
+        if changed:issue(operation,'changed_source_metadata',entry.id)
+        if entry.planned and not operation.get('planned'):
+            # Passage of time is not evidence that a planned payment was made.
+            issue(operation,'payment_confirmation_required',entry.id)
+    for key,candidates in groups.items():
+        for operation in candidates:
+            entry=by_source.get(operation['source_key'])
+            if entry is not None and entry.id not in used:pair(operation,entry)
+        remaining=[operation for operation in candidates if not operation.get('existing_id')]
+        available=[entry for entry in existing[key] if entry.id not in used]
+        for operation in list(remaining):
+            strong=[entry for entry in available if signature({'counterparty':entry.counterparty,'note':entry.note})==signature(operation)]
+            peers=[item for item in remaining if signature(item)==signature(operation)]
+            if strong and len(strong)==len(peers):
+                for item,entry in zip(peers,strong):pair(item,entry);remaining.remove(item);available.remove(entry)
+        if len(remaining)==len(available)==1:
+            pair(remaining[0],available[0])
+        elif remaining and available:
+            for operation in remaining:issue(operation,'ambiguous_statement_match')
     return matched
 
 
@@ -263,6 +289,7 @@ def undated_summary(operations):
 
 
 def apply_import(db, user, row, version):
+    ledger_lock(db,user['tenant_id'])
     if row.version != version: raise HTTPException(409, 'Предпросмотр изменился — обновите')
     if row.applied: return {'id': row.id, 'unchanged': True, 'created': 0}
     claim(db, row, version)
@@ -275,44 +302,52 @@ def apply_import(db, user, row, version):
                               opening_verified=a.get('opening_verified', True)))
     db.flush()
     known = set(db.scalars(select(Entry.source_key).where(Entry.tenant_id == user['tenant_id'], Entry.source_key.is_not(None))))
-    rules = {r.match_text: r for r in db.scalars(select(CashRule).where(CashRule.tenant_id == user['tenant_id']))}
+    operations=deepcopy(row.snapshot['operations'])
+    for operation in operations:
+        operation.pop('existing_id',None);operation.pop('settles_planned',None)
+    match_statement(db,user['tenant_id'],operations)
     created = skipped = 0
     imported = []
-    replaced = replace_monthly_plans(db, user['tenant_id'], row.snapshot['operations'])
+    replaced = replace_monthly_plans(db, user['tenant_id'], operations, allow_payroll=can_payroll(db,user))
     monthly_keys = set(db.scalars(select(CashMonthlyPlan.source_key).where(CashMonthlyPlan.tenant_id == user['tenant_id'])))
     settled = matched = 0
-    for values in row.snapshot['operations']:
+    for values in operations:
         if values.get('existing_id'):
             matched += 1
-            entry = db.get(Entry, values['existing_id'])
-            if values.get('settles_planned') and entry is not None and entry.tenant_id == user['tenant_id'] and entry.planned and entry.deleted_at is None:
-                from .cash_audit import save_revision
-                save_revision(db, user, entry); claim(db, entry, entry.version)
-                entry.planned = False
-                entry.source = {k: v for k, v in (entry.source or {}).items() if k != 'future_payment_needs_confirmation'}
-                save_revision(db, user, entry); settled += 1
             continue
         if values['source_key'] in known: continue
-        if any(issue.get('code') == 'changed_source_row' for issue in values.get('issues', [])):
+        if any(issue.get('code') in {'changed_source_row','changed_source_metadata','ambiguous_statement_match','payment_confirmation_required'} for issue in values.get('issues', [])):
             skipped += 1; continue
+        from .cash_rules import operation_label
+        label=operation_label(values);scope=values['source'].get('linked_source_id')
+        purpose='plan' if values.get('planned') and not values.get('paid_on') else 'actual'
+        rule=resolve_rule(db,user['tenant_id'],label,values.get('direction','out'),scope,purpose,values.get('counterparty',''))
+        if rule:
+            from .cash_categories import spec
+            category=spec(db,user['tenant_id'],rule.category_code)
+            if category and category['active'] and category['kind']==rule.kind and category['direction'] in {'both',values.get('direction','out')}:
+                values.update(kind=rule.kind,category_code=rule.category_code,category=category['name'])
+                values['review']=bool(values.get('issues')) or not values.get('period')
+                values['source']={**values['source'],'label':label,'classification_rule_id':rule.id,'classification_rule_version':rule.version}
+        if (values['kind']=='salary' or values.get('category_code')=='salary') and not can_payroll(db,user):
+            skipped+=1;continue
         if values.get('planned') and not values.get('paid_on') and values.get('period'):
             if values['source_key'] not in monthly_keys:
                 db.add(CashMonthlyPlan(tenant_id=user['tenant_id'], period=date.fromisoformat(values['period']),
                     amount=Decimal(values['amount']), category_code=values.get('category_code', ''), category=values.get('category', ''),
-                    kind=values.get('kind', 'unclassified'), source_key=values['source_key'], source=values['source'], issues=values.get('issues', [])))
+                    kind=values.get('kind', 'unclassified'), source_key=values['source_key'], source=values['source'], issues=values.get('issues', []),source_id=scope))
                 monthly_keys.add(values['source_key']); created += 1
             continue
         if not values.get('paid_on'):
             skipped += 1; continue
-        v = {k: value for k, value in values.items() if k != 'issues'}
+        fields={'paid_on','period','amount','account','direction','kind','category_code','category','counterparty','note','planned','review','source_key','source','vat','links'}
+        v = {k: value for k, value in values.items() if k in fields}
+        v['source']={**v['source'],'label':label,'imported_values':{key:values.get(key) for key in ('period','category','counterparty','note')}}
         v['day'] = date.fromisoformat(v.pop('paid_on')); v['period'] = date.fromisoformat(v['period']) if v.get('period') else None
         v['amount'] = Decimal(v['amount'])
         if values.get('issues') or not v['period']:
             v['review'] = True
             v['source'] = {**v['source'], 'issues': values.get('issues', [])}
-        rule = rules.get(label_rule_key(v['category'], v['direction'])) or rules.get(normalize(v['counterparty']))
-        if rule and v['kind'] == 'unclassified' and not values.get('issues') and v['period']:
-            v.update(kind=rule.kind, category_code=rule.category_code, review=False)
         entry = Entry(tenant_id=user['tenant_id'], created_by=user['id'], **v)
         db.add(entry); imported.append(entry)
         known.add(v['source_key']); created += 1
@@ -326,15 +361,18 @@ def apply_import(db, user, row, version):
             'settled_plans': settled, 'replaced_monthly_plans': replaced}
 
 
-def replace_monthly_plans(db, tenant, operations):
+def replace_monthly_plans(db, tenant, operations, *, allow_payroll=True):
     """A newer plan sheet replaces the older plan for the months it covers."""
-    plans = [o for o in operations if o.get('planned') and not o.get('paid_on') and o.get('period')]
+    plans = [o for o in operations if o.get('planned') and not o.get('paid_on') and o.get('period')
+             and not o['source'].get('linked_source_id') and (allow_payroll or o.get('kind') not in {'salary','unclassified'})
+             and not any(issue.get('code') in {'changed_source_row','changed_source_metadata','ambiguous_statement_match'} for issue in o.get('issues',[]))]
     if not plans: return 0
-    periods = {date.fromisoformat(o['period']) for o in plans}
-    sheets = {normalize(o['source'].get('sheet')) for o in plans}
+    scopes = {(o['source'].get('document'),normalize(o['source'].get('sheet')),date.fromisoformat(o['period'])) for o in plans}
+    periods = {period for _,_,period in scopes}
     keys = {o['source_key'] for o in plans}
     old = [p for p in db.scalars(select(CashMonthlyPlan).where(CashMonthlyPlan.tenant_id == tenant, CashMonthlyPlan.period.in_(periods)))
-           if normalize((p.source or {}).get('sheet')) in sheets and p.source_key not in keys]
+           if ((p.source or {}).get('document'),normalize((p.source or {}).get('sheet')),p.period) in scopes and p.source_key not in keys
+           and not (p.source or {}).get('manual_override') and p.source_id is None and (allow_payroll or p.kind not in {'salary','unclassified'})]
     for plan in old: db.delete(plan)
     db.flush()
     return len(old)

@@ -13,6 +13,7 @@ from ..opex_models import OpexEntry as Entry, CashAccount, CashCategory, CashImp
 from ..calculation_models import CalculationSourceRow
 from ..security import db_session, require
 from ..services import cash_ledger as service, cash_import as reader
+from ..services import cash_categories, cash_rules
 from ..services.audit import log
 from ..services.operations import claim
 from ..services.opex import money
@@ -80,8 +81,38 @@ def dictionary(user=Depends(require('finance.read')), db=Depends(db_session)):
     # Read endpoints never mutate dictionaries.
     accounts = list(db.scalars(select(CashAccount).where(CashAccount.tenant_id == user['tenant_id'])))
     return {'accounts': [{'code': a.code, 'name': a.name, 'version': a.version} for a in accounts] or [{'code': 'manual', 'name': 'Ручной учёт', 'version': 1}],
-            'categories': [{'code': code, 'name': name, 'kind': kind} for code, (name, kind, _) in reader.CATEGORIES.items() if kind != 'salary' or service.can_payroll(db, user)],
+            'categories': cash_categories.dictionary(db, user),
+            'pnl_targets': [{'code': code, 'label': label} for code,label in (
+                ('company_opex','Операционные расходы компании'),('advertising','Реклама'),
+                ('fulfillment','Фулфилмент'),('delivery','Доставка'),('interest','Проценты по займам'))],
             'payroll_access': service.can_payroll(db, user)}
+
+
+class Category(Input):
+    code: str = Field(pattern=r'^[a-z0-9_-]{1,60}$')
+    name: str = Field(min_length=1, max_length=60)
+    kind: Kind
+    direction: Literal['in', 'out', 'both']
+    pnl_code: Literal['company_opex', 'advertising', 'fulfillment', 'delivery', 'interest'] | None = None
+
+
+class CategoryEdit(Input):
+    name: str = Field(min_length=1, max_length=60)
+    kind: Kind
+    direction: Literal['in', 'out', 'both']
+    pnl_code: Literal['company_opex', 'advertising', 'fulfillment', 'delivery', 'interest'] | None = None
+    version: int = Field(ge=0, strict=True)
+    active: bool = True
+
+
+@router.post('/dictionary/categories', status_code=201)
+def create_category(body: Category, user=Depends(require('finance.write')), db=Depends(db_session)):
+    result = cash_categories.save(db, user, body.model_dump()); commit(db); return result
+
+
+@router.patch('/dictionary/categories/{code}')
+def edit_category(code: str, body: CategoryEdit, user=Depends(require('finance.write')), db=Depends(db_session)):
+    result = cash_categories.save(db, user, body.model_dump(), code=code); commit(db); return result
 
 
 @router.post('/accounts', status_code=201)
@@ -217,13 +248,16 @@ def analytics(since: date | None = None, until: date | None = None, user=Depends
         monthly[str(p)][r.category or 'Без статьи']['plan' if r.planned else 'actual'] += r.amount
     plans = select(CashMonthlyPlan).where(CashMonthlyPlan.tenant_id == user['tenant_id'],
         CashMonthlyPlan.period >= start.replace(day=1), CashMonthlyPlan.period <= end.replace(day=1))
-    if not service.can_payroll(db, user): plans = plans.where(CashMonthlyPlan.kind != 'salary')
+    payroll=service.can_payroll(db,user)
+    if not payroll: plans = plans.where(CashMonthlyPlan.kind != 'salary')
     for r in db.scalars(plans):
-        monthly[str(r.period)][r.category or 'Без статьи']['plan'] += r.amount
+        label='Без статьи' if not payroll and r.kind=='unclassified' else r.category or 'Без статьи'
+        monthly[str(r.period)][label]['plan'] += r.amount
     matrix = [{'period': p, 'categories': [{'category': c, **{k: money(v) for k, v in values.items()}, 'difference': money(values['actual']-values['plan'])} for c, values in cats.items()],
                'actual': money(sum((v['actual'] for v in cats.values()), Decimal(0))), 'plan': money(sum((v['plan'] for v in cats.values()), Decimal(0)))} for p, cats in sorted(monthly.items())]
-    return {'matrix': matrix, 'review_count': review_count, 'cashflow': service.cashflow(db, user, start, end),
-            'accrual': service.accrual_totals(db, user['tenant_id'], start, end), 'since': str(start), 'until': str(end)}
+    from ..services.business_accrual import projection
+    return {'matrix': matrix, 'matrix_basis': 'payments_by_accrual_month', 'review_count': review_count, 'cashflow': service.cashflow(db, user, start, end),
+            'accrual': projection(db, user['tenant_id'], start, end)['summary'], 'since': str(start), 'until': str(end)}
 
 
 @router.post('/imports/source', status_code=201)
@@ -370,27 +404,40 @@ def paste(body: Paste, user=Depends(require('finance.write')), db=Depends(db_ses
 @router.get('/rules')
 def rules(user=Depends(require('finance.read')), db=Depends(db_session)):
     q = select(CashRule).where(CashRule.tenant_id == user['tenant_id'])
-    if not service.can_payroll(db, user): q = q.where(CashRule.kind != 'salary')
-    return {'items': [{k: getattr(r, k) for k in ('id', 'version', 'match_text', 'category_code', 'kind')} for r in db.scalars(q)]}
+    if not service.can_payroll(db, user): q = q.where(CashRule.kind != 'salary', ~CashRule.match_text.startswith(cash_rules.PREFIX))
+    return {'items': [cash_rules.decode(r) for r in db.scalars(q)]}
 
 
 class LabelRule(Input):
-    label: str = Field(min_length=1, max_length=60)
+    label: str = Field(min_length=1, max_length=300)
     direction: Literal['out', 'in'] = 'out'
     category_code: str = Field(min_length=1, max_length=60)
     kind: Kind
+    source_id: UUID | None = None
+    applies_to: Literal['all', 'actual', 'plan'] = 'all'
+    version: int | None = Field(default=None, ge=0, strict=True)
+    preview_hash: str | None = Field(default=None, pattern=r'^[a-f0-9]{64}$')
 
 
 @router.get('/rules/labels')
-def labels(user=Depends(require('finance.read')), db=Depends(db_session)):
+def labels(source_id: UUID | None = None, user=Depends(require('finance.read')), db=Depends(db_session)):
     service.payroll_required(db, user)
-    return {'items': service.unknown_labels(db, user)}
+    return {'items': cash_rules.unknown_labels(db, user, str(source_id) if source_id else None)}
+
+
+def label_values(body):
+    return {**body.model_dump(exclude={'preview_hash', 'source_id'}), 'source_id': str(body.source_id) if body.source_id else None}
+
+
+@router.post('/rules/label/preview')
+def label_rule_preview(body: LabelRule, user=Depends(require('finance.write')), db=Depends(db_session)):
+    return cash_rules.preview(db, user, **label_values(body))
 
 
 @router.post('/rules/label')
 def label_rule(body: LabelRule, user=Depends(require('finance.write')), db=Depends(db_session)):
     """Map an article name from the owner's workbook to a system article for all its operations."""
-    result = service.save_label_rule(db, user, body.label, body.direction, body.category_code, body.kind); commit(db)
+    result = cash_rules.save(db, user, **label_values(body), preview_hash=body.preview_hash); commit(db)
     return result
 
 

@@ -53,6 +53,7 @@ from .domains.marketplace_work import router as marketplace_work_router
 from .domains.finance import router as finance_router
 from .domains.opex import router as opex_router
 from .domains.cash_ledger import router as cash_ledger_router
+from .domains.finance_sources import router as finance_sources_router
 from .domains.master_data import router as master_data_router
 from .domains.supply import router as supply_router
 from .domains.growth import router as growth_router
@@ -227,6 +228,7 @@ app.include_router(finance_mapping_router)
 app.include_router(finance_expenses_router)
 app.include_router(opex_router)
 app.include_router(cash_ledger_router)
+app.include_router(finance_sources_router)
 app.include_router(buyer_conversations_router)
 app.include_router(shipment_plans_router)
 app.include_router(personal_delivery_router)

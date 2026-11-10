@@ -238,6 +238,8 @@ class UnitCostRow(ExactInput):
     cost: str | None = Field(default=None, max_length=40)
     source_cost: str | None = Field(default=None, max_length=40)
     source_code: str | None = Field(default=None, max_length=64)
+    cost_basis:Literal['total_cost','purchase_component']='total_cost'
+    purchase_price:str|None=Field(default=None,max_length=40)
     correction_note: str = Field(default='', max_length=1000)
     cost_cell: str | None = Field(default=None, max_length=20, pattern=r'^[A-Z]{1,3}[0-9]{1,7}$')
     formula: str | None = Field(default=None, max_length=2000)

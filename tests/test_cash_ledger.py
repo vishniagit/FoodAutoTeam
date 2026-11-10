@@ -306,7 +306,8 @@ def test_updated_workbook_with_inserted_rows_and_a_new_identity_imports_only_new
         batch = service.save_preview(db, user, 'v1', {**empty, 'operations': first})
         assert service.apply_import(db, user, batch, batch.version)['created'] == 4; db.commit()
         # New upload: another document identity, a row inserted on top, a third equal payment,
-        # the planned payment has happened, and one row lost its date.
+        # a planned payment now appears as factual, and one row lost its date.
+        # Neither passage of time nor three indistinguishable payments is proof.
         second = [statement_operation(2, 'synthetic-v2', amount='5.00'), statement_operation(3, 'synthetic-v2'),
                   statement_operation(4, 'synthetic-v2', amount='20.00'), statement_operation(5, 'synthetic-v2', amount='20.00'),
                   statement_operation(6, 'synthetic-v2', amount='20.00'),
@@ -314,21 +315,21 @@ def test_updated_workbook_with_inserted_rows_and_a_new_identity_imports_only_new
                   statement_operation(8, 'synthetic-v2', paid_on=None, amount='7.00', issues=[{'code': 'invalid_date'}])]
         batch = service.save_preview(db, user, 'v2', {**empty, 'operations': second})
         summary = service.preview_summary(db, user, batch)
-        assert summary['already_imported'] == 4
+        assert summary['already_imported'] == 2
         assert summary['undated'] == [{'period': '2026-02-01', 'count': 1, 'amount': '7.00'}]
         assert not any(i['problems'][0]['code'] == 'changed_source_row' for i in batch.snapshot['issues'])
         result = service.apply_import(db, user, batch, batch.version)
-        assert (result['created'], result['already_imported'], result['settled_plans'], result['invalid']) == (2, 4, 1, 1)
+        assert (result['created'], result['already_imported'], result['settled_plans'], result['invalid']) == (1, 2, 0, 4)
         db.commit()
         rows = list(db.scalars(select(OpexEntry).where(OpexEntry.deleted_at.is_(None))))
-        assert sorted(str(r.amount) for r in rows) == ['10.00', '20.00', '20.00', '20.00', '30.00', '5.00']
-        assert not any(r.planned for r in rows)
+        assert sorted(str(r.amount) for r in rows) == ['10.00', '20.00', '20.00', '30.00', '5.00']
+        assert sum(r.planned for r in rows) == 1
         totals = service.accrual_totals(db, 'demo', date(2026, 2, 1), date(2026, 2, 28))
         assert totals['pending_import'] == {'amount': '7.00', 'count': 1}
         assert totals['unresolved_out']['count'] >= 1
 
 
-def test_newer_plan_sheet_replaces_the_months_it_covers(client):
+def test_newer_plan_sheet_replaces_only_its_own_document_and_months(client):
     login(client)
     user = {'tenant_id': 'demo', 'id': 'synthetic', 'roles': ['head']}
     empty = {'issues': [], 'balances': [], 'accounts': [], 'reports': []}
@@ -340,8 +341,8 @@ def test_newer_plan_sheet_replaces_the_months_it_covers(client):
         old = service.save_preview(db, user, 'old plan', {**empty, 'operations': [plan('p1', '2026-03-01', '100.00'), plan('p1', '2033-08-01', '999.00')]})
         service.apply_import(db, user, old, old.version); db.commit()
         new = service.save_preview(db, user, 'new plan', {**empty, 'operations': [plan('p2', '2026-03-01', '150.00')]})
-        assert service.apply_import(db, user, new, new.version)['replaced_monthly_plans'] == 1; db.commit()
-        assert sorted((str(p.period), str(p.amount)) for p in db.scalars(select(CashMonthlyPlan))) == [('2026-03-01', '150.00'), ('2033-08-01', '999.00')]
+        assert service.apply_import(db, user, new, new.version)['replaced_monthly_plans'] == 0; db.commit()
+        assert sorted((str(p.period), str(p.amount)) for p in db.scalars(select(CashMonthlyPlan))) == [('2026-03-01', '100.00'), ('2026-03-01', '150.00'), ('2033-08-01', '999.00')]
 
 
 def test_label_rule_classifies_existing_and_future_operations_of_a_workbook_article(client):
@@ -357,7 +358,8 @@ def test_label_rule_classifies_existing_and_future_operations_of_a_workbook_arti
     with Session(app.state.engine) as db:
         db.add(CashPayrollGrant(tenant_id='demo', subject_hash=sha256(b'private-owner').hexdigest(), source_ref='synthetic-owner-request')); db.commit()
     app.dependency_overrides[actor] = lambda: {'id': 'private-owner', 'tenant_id': 'demo', 'roles': ['admin'], 'demo': False}
-    assert client.get(URL+'/rules/labels').json()['items'] == [{'label': 'спец вб', 'direction': 'out', 'count': 2, 'amount': '21.00'}]
+    assert client.get(URL+'/rules/labels').json()['items'] == [{'label': 'спец вб', 'direction': 'out', 'count': 2, 'amount': '21.00',
+        'source_id': None, 'operations': 2, 'monthly_plans': 0, 'version': 0, 'rule_id': None}]
     r = client.post(URL+'/rules/label', json={'label': 'спец вб', 'category_code': 'services', 'kind': 'opex'})
     assert r.status_code == 200, r.text
     assert r.json()['reclassified'] == 2 and r.json()['match_text'] == 'статья:out:спец вб'

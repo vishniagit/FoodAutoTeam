@@ -23,6 +23,19 @@ def workbook(report):
              {'key':'Период','value':report['since']+' — '+report['until']},
              {'key':'Реклама','value':report['total']['ads_source']},
              *[{'key':q['key'],'value':q['title']} for q in report['quality']]]
+    basis.append({'key':'Основание результата','value':'Зафиксированный срез P&L' if report.get('frozen') else 'Начисления источников до ручных корректировок P&L'})
+    if report['total'].get('tax_payments_reference') is not None:
+        basis.append({'key':'Налоговые платежи — справочно','value':report['total']['tax_payments_reference']+' ₽; не заменяют начисленный налог месяца'})
+    bridge=report.get('pnl_bridge')
+    if bridge:
+        basis.extend([{'key':'P&L месяца','value':bridge['month']+' · '+bridge['status']},
+            {'key':'Результат P&L','value':bridge['pnl_net_profit'] if bridge['pnl_net_profit'] is not None else 'Неполный расчёт'},
+            {'key':'Переход к P&L','value':bridge['note']}])
+        for row in bridge['rows']:
+            basis.append({'key':'Ручная статья: '+row['label'],'value':
+                'Источник: '+(row['automatic_amount'] if row['automatic_amount'] is not None else 'неизвестно')+
+                '; P&L: '+(row['pnl_amount'] if row['pnl_amount'] is not None else 'неизвестно')+
+                '; эффект: '+(row['manual_effect'] if row['manual_effect'] is not None else 'не определяется без суммы источника')})
     sheets = [('Структура',fields,rows),('Месяцы',matrix_fields,matrix),('Основание',[('key','Параметр'),('value','Значение')],basis)]
     types = ET.Element('Types',xmlns='http://schemas.openxmlformats.org/package/2006/content-types')
     ET.SubElement(types,'Default',Extension='rels',ContentType='application/vnd.openxmlformats-package.relationships+xml')

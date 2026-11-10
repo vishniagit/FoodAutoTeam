@@ -5,7 +5,7 @@ from hashlib import sha256
 import json
 import re
 from zoneinfo import ZoneInfo
-from .calculation_import import read_file
+from .calculation_import import read_file, read_linked_file, semantic_errors
 
 KINDS = {'opex', 'salary', 'tax', 'cogs_payment', 'transfer', 'financing', 'financial_expense', 'marketplace_income', 'other_income', 'unclassified'}
 CATEGORIES = {
@@ -90,7 +90,10 @@ def statement_date(value, period):
     nearest day within one month of it) and flagged for review; anything else
     stays an unreadable date.
     """
-    try: return serial_date(value), None
+    try:
+        stated=serial_date(value)
+        distance=abs((stated.year-period.year)*12+stated.month-period.month) if period else 0
+        return stated,'date_period_mismatch' if distance>1 else None
     except ValueError: pass
     match = re.fullmatch(r'(\d{1,2})\s*[.,/]\s*(\d{1,2})(?:\s*[.,/]\s*(\d{4}|\d{2}))?\.?', str(value or '').strip())
     if not match: raise ValueError('Неверная дата платежа')
@@ -180,6 +183,24 @@ def source_identity(document, sheet_name, row):
             'hash': digest({'values': values})}
 
 
+def plan_layout(sheet, *, strict=False):
+    """Detect the article column independently of amount/month columns."""
+    headers={normalize(value):column for row in sheet['rows'][:3] for column,value in cells(row).items()
+             if normalize(value) in ('затраты','статья','статья расходов','наименование статьи')}
+    candidates={column for column in headers.values() if column in ('A','B')}
+    stops=[]
+    for row in sheet['rows']:
+        for column in ('A','B'):
+            label=normalize(cells(row).get(column))
+            if any(label.startswith(marker) for marker in PLAN_END):stops.append((row['r'],column,label))
+    if not candidates:candidates={column for _,column,_ in stops}
+    if len(candidates)>1:raise ValueError('Неоднозначная колонка статей плана')
+    column=next(iter(candidates),'A')
+    stop=next((line for line,col,_ in stops if col==column),None)
+    if strict and (not candidates or stop is None):raise ValueError('Не распознаны заголовок и граница блока расходов плана')
+    return {'article_column':column,'expense_stop_row':stop,'reader_version':'team-finance-v2'}
+
+
 def statement_money(value, *, balance=False):
     # Without a cell number format a date such as "25.02" cannot safely be
     # distinguished from an amount. Leave this rare ambiguity for review.
@@ -252,10 +273,12 @@ def plan_periods(header):
     return result
 
 
-def parse_monthly_plan(sheet, document, result):
+def parse_monthly_plan(sheet, document, result, *, strict=False):
     rows = sheet['rows']
     if len(rows) < 2: return
     markers = cells(rows[0])
+    layout=plan_layout(sheet,strict=strict)
+    article_column=layout['article_column']
     resolved = plan_periods(cells(rows[1]))
     periods = {column: period for column, (period, _) in resolved.items()}
     marked = any(normalize(markers.get(column)) for column in periods)
@@ -268,12 +291,14 @@ def parse_monthly_plan(sheet, document, result):
     skipped_columns = [{'column': column, 'code': code} for column, (period, code) in resolved.items()
                        if period is None and posted(column)]
     report = {'sheet': sheet['name'], 'rows': len(rows), 'posting': 'monthly_plan_only',
-              'skipped_columns': skipped_columns, 'not_payment_rows': 0, 'rows_after_expenses': 0}
+              'skipped_columns': skipped_columns, 'not_payment_rows': 0, 'rows_after_expenses': 0,**layout}
     result['reports'].append(report)
     section, finished = '', False
+    first_operation=len(result['operations'])
     for row in rows[2:]:
         values = cells(row)
-        label = normalize(values.get('A'))
+        raw_label=values.get(article_column)
+        label = normalize(raw_label)
         if not label: continue
         if finished:
             report['rows_after_expenses'] += 1; continue
@@ -305,26 +330,58 @@ def parse_monthly_plan(sheet, document, result):
                 continue
             if code: problems.append({'column': column, 'code': code})
             if inferred: problems.append({'code': 'category_from_section'})
-            source = {**base, 'account': 'manual', 'column': column, 'date_precision': 'month'}
+            identity={**base,'account':'manual','column':column,'date_precision':'month'}
+            source={**identity,'label':str(raw_label or ''),'purpose':'plan','reader_version':'team-finance-v2'}
             result['operations'].append({'paid_on': None, 'period': str(period), 'account': 'manual',
                 'amount': str(amount), 'direction': 'out', 'category_code': category,
                 'category': CATEGORIES[category][0] if category else 'Без статьи', 'kind': kind,
                 'counterparty': '', 'note': '', 'planned': True, 'review': True,
-                'source_key': digest(source), 'source': source, 'issues': problems})
+                'source_key': digest(identity), 'source': source, 'issues': problems})
             row_problems.extend(problems)
         if row_problems: result['issues'].append({**base, 'account': 'manual', 'problems': row_problems})
+    totals=[]
+    stop=next((row for row in rows if row['r']==layout['expense_stop_row']),None)
+    if stop and normalize(cells(stop).get(article_column)).startswith(('общие затраты','итого затрат','всего затрат','итого расход','всего расход')):
+        control=cells(stop)
+        for column,(period,_) in resolved.items():
+            if not posted(column) or period is None:continue
+            amount=sum((Decimal(operation['amount']) for operation in result['operations'][first_operation:]
+                        if operation['source']['column']==column),Decimal(0))
+            try:reported=money_cell(control.get(column),balance=True)
+            except ValueError:reported=None
+            difference=amount-reported if reported is not None else None
+            totals.append({'period':str(period),'column':column,'calculated':str(amount),
+                'reported':str(reported) if reported is not None else None,'difference':str(difference) if difference is not None else None,
+                'complete':difference is not None and abs(difference)<=Decimal('.01')})
+    report['control_totals']=totals
 
 
-def parse_statement(book, document, as_of=None):
+def parse_statement(book, document, as_of=None, profile=None):
     as_of = as_of or datetime.now(ZoneInfo('Europe/Moscow')).date()
+    if profile not in (None,'auto','team_finance_v1'):raise ValueError('Неизвестный профиль финансового документа')
     result = {'operations': [], 'issues': [], 'balances': [], 'accounts': [], 'reports': [], 'pending_accounts': []}
+    result.update(profile='team_finance_v1',profile_metadata={'reader_version':'team-finance-v2'},semantic_errors=semantic_errors(book))
+    sheet_lookup={sheet['name']:sheet for sheet in book['sheets']}
+    for error in result['semantic_errors']:
+        sheet=sheet_lookup[error['sheet']];column=re.sub(r'\d','',error['cell']);line=int(re.sub(r'\D','',error['cell']))
+        error.update(blocking=False,scope='auxiliary')
+        if normalize(sheet['name']) in ('затраты факт','csv') and sheet['rows']:
+            columns=bank_columns(cells(sheet['rows'][0]))
+            if any(column in (account['out'],account['in'],account['credit']) for account in columns):error.update(blocking=True,scope='payment')
+            elif any(column==account['balance'] for account in columns):error['scope']='balance'
+        elif normalize(sheet['name'])=='план затрат':
+            layout=plan_layout(sheet)
+            if layout['expense_stop_row'] and 2<line<layout['expense_stop_row']:
+                error.update(blocking=True,scope='expense_plan')
     for sheet in book['sheets']:
         sheet_name = sheet['name']
         if normalize(sheet_name) == 'ддс':
             result['reports'].append({'sheet': sheet_name, 'rows': len(sheet['rows']), 'posting': False})
             continue
         if normalize(sheet_name) == 'план затрат':
-            parse_monthly_plan(sheet, document, result)
+            parse_monthly_plan(sheet, document, result,strict=profile=='team_finance_v1')
+            report=result['reports'][-1] if result['reports'] else {}
+            result['profile_metadata'].update(plan_article_column=report.get('article_column'),expense_stop_row=report.get('expense_stop_row'))
             continue
         if normalize(sheet_name) not in ('затраты факт', 'csv'): continue
         if not sheet['rows']: continue
@@ -334,10 +391,15 @@ def parse_statement(book, document, as_of=None):
         first_dates = {}
         # Only explicit payment dates may anchor an account. A month name is
         # never silently promoted to an exact bank payment date.
+        candidate_period=None
         for candidate in sheet['rows'][1:]:
             values = cells(candidate)
-            try: paid = serial_date(values.get('E'))
+            if values.get('A'):
+                try:candidate_period=month(values['A'])
+                except ValueError:candidate_period=None
+            try: paid,date_issue = statement_date(values.get('E'),candidate_period)
             except ValueError: continue
+            if date_issue:continue
             for account in columns:
                 try: movement = any((statement_money(values.get(account[key])) or 0) != 0 for key in ('out', 'in', 'credit'))
                 except ValueError: continue
@@ -367,10 +429,13 @@ def parse_statement(book, document, as_of=None):
                 if problems: uncertain.add(code)
                 try: paid_on, date_issue = statement_date(values.get('E'), current_month)
                 except ValueError: paid_on, date_issue = None, None
-                if date_issue and movements: problems.append({'column': 'E', 'code': date_issue})
+                if date_issue:
+                    uncertain.add(code)
+                    if movements:problems.append({'column':'E','code':date_issue})
                 if movements:
                     if paid_on is None: problems.append({'column': 'E', 'code': 'invalid_date'}); uncertain.add(code)
                     if current_month is None: problems.append({'column': 'A', 'code': 'invalid_period'})
+                    elif current_month>as_of.replace(day=1):problems.append({'column':'A','code':'future_accrual_period'})
                     if len(movements) > 1: problems.append({'code': 'multiple_movements'}); uncertain.add(code)
                 net = (incoming or 0) + (credit or 0) - (out or 0)
                 previous = balances.get(code)
@@ -401,10 +466,12 @@ def parse_statement(book, document, as_of=None):
                     actual_kind = 'financing' if direction == 'credit' and kind != 'salary' else kind
                     if direction == 'in' and actual_kind in ('opex', 'tax', 'cogs_payment', 'financial_expense'):
                         actual_kind = 'unclassified'
-                    source = {**base, 'account': code, 'column': account['credit' if direction == 'credit' else direction]}
+                    source = {**base, 'account': code, 'column': account['credit' if direction == 'credit' else direction],
+                              'label':str(values.get('B') or ''),'raw_payment_date':str(values['E']) if values.get('E') is not None else None,
+                              'purpose':'plan' if future_payment else 'actual','reader_version':'team-finance-v2'}
                     # Review status changes with the clock; event identity does
                     # not. A later reimport cannot duplicate the same payment.
-                    source_key = digest(source)
+                    source_key = digest({**base,'account':code,'column':account['credit' if direction=='credit' else direction]})
                     if future_payment: source = {**source, 'future_payment_needs_confirmation': True}
                     result['operations'].append({'paid_on': str(paid_on) if paid_on else None,
                         'period': str(current_month) if current_month else None, 'account': code,
@@ -427,3 +494,7 @@ def parse_statement(book, document, as_of=None):
 
 def read_statement(content, filename, document, as_of=None):
     return parse_statement(read_file(content, filename), document, as_of=as_of)
+
+
+def read_linked_statement(path, document, profile=None, as_of=None, selected_sheets=None):
+    return parse_statement(read_linked_file(path,selected_sheets=selected_sheets),document,as_of=as_of,profile=profile or 'team_finance_v1')

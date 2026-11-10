@@ -29,6 +29,7 @@ from apps.api import assistant_models
 from apps.api import ai_job_models
 from apps.api import chat_models, expense_models
 from apps.api import pnl_validation_models
+from apps.api import finance_source_models
 
 config = context.config
 target_metadata = Base.metadata

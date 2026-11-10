@@ -1,0 +1,17 @@
+[Unit]
+Description=Foodautoteam linked financial source worker
+After=foodautoteam-postgresql.service slimteam-demo-api.service
+Requires=foodautoteam-postgresql.service
+
+[Service]
+WorkingDirectory=/home/vishnia/Foodautoteam
+EnvironmentFile=/home/vishnia/Foodautoteam/.tools/public-demo/demo.env
+EnvironmentFile=/home/vishnia/Foodautoteam/.env.database
+Environment=PYTHONPATH=/home/vishnia/Foodautoteam
+ExecStart=/home/vishnia/Foodautoteam/.venv/bin/python -m apps.worker.finance_sources_main
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=default.target

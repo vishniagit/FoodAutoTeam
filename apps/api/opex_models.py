@@ -54,6 +54,10 @@ class CashCategory(Entity, Base):
     code: Mapped[str] = mapped_column(String(60))
     name: Mapped[str] = mapped_column(String(120))
     kind: Mapped[str] = mapped_column(String(30))
+    direction: Mapped[str] = mapped_column(String(10), default='out', server_default='out')
+    pnl_code: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text('true'))
 
 
 class CashImport(Entity, Base):
@@ -116,3 +120,5 @@ class CashMonthlyPlan(Entity, Base):
     source_key: Mapped[str] = mapped_column(String(64))
     source: Mapped[dict] = mapped_column(JSON)
     issues: Mapped[list] = mapped_column(JSON)
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
+    source_id: Mapped[str | None] = mapped_column(String, nullable=True)

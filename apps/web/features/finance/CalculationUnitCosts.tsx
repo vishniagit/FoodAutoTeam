@@ -15,9 +15,9 @@ import {UnitCostWorkbookReview,type WorkbookReview} from './UnitCostWorkbookRevi
 import {UnitCostRowEditor,type UnitCostFileRow} from './UnitCostRowEditor';
 
 type FileRow=UnitCostFileRow;
-type Sheet={name:string;header_line:number;columns:Record<string,string>;rows:FileRow[];warnings?:string[]};
+type Sheet={name:string;header_line:number;columns:Record<string,string>;rows:FileRow[];warnings?:string[];cost_basis?:'total_cost'|'purchase_component'};
 type State='new'|'changed'|'same'|'unmatched'|'conflict'|'repeat'|'invalid';
-type Item={line:number;code:string;name:string;cost:string|null;sku_id:string|null;sku_name:string|null;sku_status:string|null;expected_version:number;current:string|null;later:{effective_on:string;cost:string}[];unit:string;state:State;cost_cell?:string;issues?:string[];edited?:boolean};
+type Item={line:number;code:string;name:string;cost:string|null;cost_basis?:'total_cost'|'purchase_component';purchase_price?:string|null;sku_id:string|null;sku_name:string|null;sku_status:string|null;expected_version:number;current:string|null;later:{effective_on:string;cost:string}[];unit:string;state:State;cost_cell?:string;issues?:string[];edited?:boolean};
 type Report={effective_on:string;history_start:string;today:string;items:Item[];summary:Partial<Record<State,number>>;fingerprint:string};
 type Payload={sheet:string;rows:FileRow[];effective_on:string;name:string;source_ref:string;note:string;fingerprint:string;request_key:string;codes:string[]};
 type ReviewPayload={sheet:string;rows:FileRow[];name:string;source_ref:string;note:string};
@@ -29,9 +29,9 @@ const change=(item:Item)=>item.current&&item.cost?((Number(item.cost)/Number(ite
 type Line=Item&{skip:boolean;locked:boolean;toggle:(code:string)=>void;edit:(line:number)=>void};
 const columns:ColumnDef<Line>[]=[
  {id:'name',header:'Товар',meta:{help:{id:'finance-calculation-unit-costs.638867d5'}},cell:({row:{original:item}})=><>{applicable(item)?<label className={s.check}><input type="checkbox" disabled={item.locked} checked={!item.skip} onChange={()=>item.toggle(item.code)} aria-label={'Сохранить себестоимость '+item.code}/>{item.sku_name??item.name}</label>:<>{item.sku_name??(item.name||'Без названия')}</>}<small>{item.code} · строка {item.line}{item.sku_status==='archived'?' · товар в архиве':''}</small></>},
- {id:'cost',header:'В файле / правка',meta:{help:{id:'finance-calculation-unit-costs.b5962758'}},cell:({row:{original:item}})=><>{currency(item.cost)}{item.edited&&<small>Ручная правка</small>}{item.cost_cell&&<small>Ячейка {item.cost_cell}</small>}<Button type="button" variant="ghost" disabled={item.locked} aria-label={'Правка строки '+item.line} onClick={()=>item.edit(item.line)}>Исправить</Button></>},
+ {id:'cost',header:'В файле / правка',meta:{help:{id:'finance-calculation-unit-costs.b5962758'}},cell:({row:{original:item}})=><>{currency(item.cost_basis==='purchase_component'?item.purchase_price??null:item.cost)}{item.cost_basis==='purchase_component'&&<small>Закупочная цена · компонент</small>}{item.edited&&<small>Ручная правка</small>}{item.cost_cell&&<small>Ячейка {item.cost_cell}</small>}<Button type="button" variant="ghost" disabled={item.locked} aria-label={'Правка строки '+item.line} onClick={()=>item.edit(item.line)}>Исправить</Button></>},
  {id:'current',header:'Сейчас',meta:{help:{id:'finance-calculation-unit-costs.88be20fd'}},cell:({row:{original:item}})=><>{item.current?currency(item.current):'Не подтверждена'}{change(item)&&item.state==='changed'&&<small>{change(item)}</small>}</>},
- {id:'state',header:'Статус',meta:{help:{id:'finance-calculation-unit-costs.f7f293b5'}},cell:({row:{original:item}})=><>{labels[item.state]}{item.state==='unmatched'&&<small>Сверьте код в каталоге или на вкладке «Документы и сверка»</small>}{item.state==='conflict'&&<small>Сверьте название и комплектацию; оставьте одну строку для кода</small>}{item.issues?.map(issue=><small key={issue}>{issue}</small>)}{item.later.map(later=><small key={later.effective_on}>С {day(later.effective_on)} действует {currency(later.cost)}: после этой даты останется она</small>)}</>}];
+ {id:'state',header:'Статус',meta:{help:{id:'finance-calculation-unit-costs.f7f293b5'}},cell:({row:{original:item}})=><>{item.cost_basis==='purchase_component'?'Компонент для сверки':labels[item.state]}{item.state==='unmatched'&&<small>Сверьте код в каталоге или на вкладке «Документы и сверка»</small>}{item.state==='conflict'&&<small>Сверьте название и комплектацию; оставьте одну строку для кода</small>}{item.issues?.map(issue=><small key={issue}>{issue}</small>)}{item.later.map(later=><small key={later.effective_on}>С {day(later.effective_on)} действует {currency(later.cost)}: после этой даты останется она</small>)}</>}];
 const card=()=>({'data-ui':'record-card'});
 
 /** The team unit economics workbook (or a corrected copy) → confirmed COGS. */
@@ -77,7 +77,7 @@ export function CalculationUnitCosts({write}:{write:boolean}){
   <div className={s.fieldGrid}><label>Файл XLSX или CSV<input type="file" accept=".xlsx,.csv" disabled={reading||locked} onChange={event=>{const input=event.target.files?.[0];if(input)void read(input)}}/></label>
    {sheets.length>1&&<Select label="Лист с себестоимостью" value={sheetName} disabled={locked} onChange={event=>{setSheetName(event.target.value);setSkipped(new Set())}}>{sheets.map(item=><option key={item.name} value={item.name}>{item.name} · {item.rows.length} строк</option>)}</Select>}</div>
   {reading&&<p role="status">Читаем файл…</p>}{fileError&&<p role="alert" className={s.warning}>{fileError}</p>}
-  {sheet&&<p className={s.muted}>Выбраны колонки: код SKU — {sheet.columns.code??'вставленный код'}, название — {sheet.columns.name??'не задано'}, себестоимость — {sheet.columns.cost??'вставленная стоимость'}. {sheet.warnings?.join(' ')}</p>}
+  {sheet&&<p className={s.muted}>Выбраны колонки: код SKU — {sheet.columns.code??'вставленный код'}, название — {sheet.columns.name??'не задано'}, {sheet.cost_basis==='purchase_component'?'закупочная цена':'себестоимость'} — {sheet.columns.cost??'вставленная стоимость'}. {sheet.warnings?.join(' ')}</p>}
   {workbookReview&&<UnitCostWorkbookReview key={file} review={workbookReview}/>}
   {items.some(item=>item.edited)&&<p className={s.muted}>Предпросмотр учитывает ручные правки. Сводка всей книги относится к исходному файлу.</p>}
   {sheet&&!sheet.rows.length&&<p>В загрузке нет строк. Добавьте товар вручную или загрузите файл.</p>}

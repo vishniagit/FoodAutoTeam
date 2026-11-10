@@ -12,6 +12,7 @@ HEADER_ROWS = 10
 PATTERNS = {
     'code': re.compile(r'^(код\s*sku.*|код\s*товара|код|артикул|sku|code)$'),
     'cost': re.compile(r'^(себестоимость|себес|cost)$'),
+    'purchase_price':re.compile(r'^(закупочная цена|закупочная стоимость|цена закупки|себестоимость закупочная у поставщика|purchase price)$'),
     'name': re.compile(r'^(наименование|название|товар|name)$'),
     'status': re.compile(r'^(статус|status)$'),
     'unit': re.compile(r'^(единица|unit)$'),
@@ -37,6 +38,10 @@ def layout(sheet):
                     if field in columns: ambiguous.add(field)
                     else: columns[field] = column
         warnings = []
+        cost_basis='total_cost'
+        if 'cost' not in columns and 'purchase_price' in columns:
+            columns['cost']=columns['purchase_price'];cost_basis='purchase_component'
+            warnings.append('Закупочная цена — компонент стоимости. Она не заменяет полную себестоимость товара.')
         if primary and 'code' not in columns and not header_key(cells.get('B', {}).get('v')):
             signature = (columns.get('name'), columns.get('cost'), columns.get('status'))
             if signature in (('I', 'O', 'D'), ('N', 'T', 'D')):
@@ -48,7 +53,7 @@ def layout(sheet):
                 warnings.append('Колонка A распознана как код SKU по формату листа «юнит ЯМ»; требуется сверка актуальности цен.')
         if 'code' in columns and 'cost' in columns:
             if ambiguous: raise ValueError(f'Неоднозначные колонки {", ".join(sorted(ambiguous))} на листе «{sheet["name"]}»')
-            return {'header_line': row['r'], 'columns': columns, 'warnings': warnings}
+            return {'header_line': row['r'], 'columns': columns, 'warnings': warnings,'cost_basis':cost_basis}
     if primary:
         raise ValueError('Не распознаны колонки основного листа «юнит прогноз вбозон». Укажите заголовки «Код SKU», «Наименование» и «Себестоимость».')
     return None
@@ -63,13 +68,17 @@ def sheet_rows(sheet, mapping):
         if not re.fullmatch(r'[0-9A-Za-zА-Яа-я._-]{3,64}', code): continue
         cost_cell = cells.get(columns['cost'], {})
         raw_cost = cost_cell.get('v')
+        purchase=mapping.get('cost_basis')=='purchase_component'
         result.append({'line': row['r'], 'code': code, 'source_code': code,
             'name': str(cells.get(columns.get('name'), {}).get('v') or '')[:500],
             'status': str(cells.get(columns.get('status'), {}).get('v') or '')[:100],
-            'cost': decimal_value(raw_cost), 'source_cost': None if raw_cost is None else str(raw_cost)[:40],
+            'cost':None if purchase else decimal_value(raw_cost),'cost_basis':mapping.get('cost_basis','total_cost'),
+            'purchase_price':decimal_value(raw_cost) if purchase else None,
+            'source_cost': None if raw_cost is None else str(raw_cost)[:40],
             'cost_cell': columns['cost'] + str(row['r']), 'formula': cost_cell.get('formula'),
-            'issues': ['В ячейке себестоимости нет сохранённого результата формулы.']
-                      if cost_cell.get('formula') is not None and raw_cost is None else []})
+            'issues':(['Закупочная цена — только компонент. Подтвердите полный состав себестоимости отдельным расчётом.'] if purchase else [])+
+                     (['В ячейке себестоимости нет сохранённого результата формулы.']
+                      if cost_cell.get('formula') is not None and raw_cost is None else [])})
     return result
 
 

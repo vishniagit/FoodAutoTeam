@@ -3,17 +3,26 @@ from decimal import Decimal, InvalidOperation
 from fastapi import HTTPException
 from sqlalchemy import select
 from ..calculation_models import CalculationImport, CalculationSourceRow
-from .cash_import import normalize, cells, plan_periods, PLAN_MARKERS
+from .cash_import import normalize, cells, plan_periods, plan_layout, PLAN_MARKERS
 from .opex import money
 
 
 def sources(db, user):
     query = select(CalculationImport).where(CalculationImport.tenant_id == user['tenant_id'], CalculationImport.id.in_(
         select(CalculationSourceRow.import_id).where(CalculationSourceRow.tenant_id == user['tenant_id'], CalculationSourceRow.sheet == 'план затрат')))
-    return {'items': [{'id': row.id, 'name': row.name} for row in db.scalars(query.order_by(CalculationImport.created_at.desc()).limit(30))]}
+    items=[{'id':row.id,'name':row.name} for row in db.scalars(query.order_by(CalculationImport.created_at.desc()).limit(30))]
+    from .finance_sources import latest_valid_plan
+    linked=latest_valid_plan(db,user)
+    if linked:items.insert(0,{'id':'linked:'+linked['id'],'name':'Связанный план · '+str(linked['created_at'])[:10]})
+    return {'items':items}
 
 
 def saved_book(db, user, identity):
+    if identity.startswith('linked:'):
+        from .finance_sources import latest_valid_plan
+        linked=latest_valid_plan(db,user)
+        if not linked or 'linked:'+linked['id']!=identity:raise HTTPException(409,'Связанный план изменился; обновите список источников')
+        return {'sheets':[sheet for sheet in linked['book']['sheets'] if normalize(sheet['name'])=='план затрат']},'Связанный план '+str(linked['created_at'])[:10]
     document = db.scalar(select(CalculationImport).where(CalculationImport.tenant_id == user['tenant_id'], CalculationImport.id == identity))
     if document is None: raise HTTPException(404, 'План не найден в организации')
     rows = []
@@ -31,7 +40,7 @@ def preview(book, month, name):
     sheets = [s for s in book['sheets'] if normalize(s['name']) == 'план затрат']
     if not sheets: return None
     sales = [(sheet, row) for sheet in sheets for row in sheet['rows']
-             if normalize(cells(row).get('A', '')).startswith('общие продажи')]
+             if normalize(cells(row).get(plan_layout(sheet)['article_column'], '')).startswith('общие продажи')]
     if len(sales) != 1:
         return {'file_name': name, 'rows': [], 'months': [], 'errors': ['Нужна одна строка «ОБЩИЕ ПРОДАЖИ факт/прогноз»']}
     sheet, row = sales[0]

@@ -476,8 +476,8 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
         if gap['key'] == 'access:wb':
             gap['import_href'] = '/finance/wb'
             gap['description'] += ' Если API не возвращает историю, загрузите недельные отчёты из кабинета в разделе «Финансы WB»; их можно сверить там отдельно.'
-    from .cash_ledger import accrual_totals
-    expenses = accrual_totals(db, tenant, since, until)
+    from .business_accrual import projection
+    expenses = projection(db, tenant, since, until)['summary']
     opex_count, opex_amount = expenses['count'], Decimal(expenses['opex'])
     profit = payout-cogs if not cost_missing and not unit_missing and not return_basis and all(p.get('payout_known', True) for p in providers) else None
     marketplace_ads = -sum((Decimal(line['amount']) for p in providers for line in p['lines'] if line['key'] == 'ads'), ZERO)

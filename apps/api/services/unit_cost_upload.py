@@ -46,7 +46,7 @@ def preview(db, user, body):
     conflicts = duplicate_codes([r.model_dump() for r in body.rows])
     items, seen = [], set()
     for row in body.rows:
-        sku, value = skus.get(row.code.casefold()), money6(row.cost)
+        sku, value = skus.get(row.code.casefold()), money6(row.cost) if row.cost_basis=='total_cost' else None
         history = histories.get(sku.id, []) if sku else []
         current = center.dated_cost(history, effective)
         current_value = current.unit_cost if current else legacy_before(history)
@@ -59,7 +59,7 @@ def preview(db, user, body):
                 'current': center.math.amount(current_value, 6) if current_value is not None else None,
                 'later': [{'effective_on': r.effective_on.isoformat(), 'cost': center.math.amount(r.unit_cost, 6)} for r in later],
                 'unit': next((r.unit for r in reversed(history) if r.state == 'confirmed'), 'шт'),
-                'cost_cell': row.cost_cell, 'formula': row.formula, 'issues': row.issues,
+                'cost_cell':row.cost_cell,'formula':row.formula,'issues':row.issues,'cost_basis':row.cost_basis,'purchase_price':row.purchase_price,
                 'edited': bool(row.correction_note) or (row.source_cost is None and value is not None)
                           or (row.source_code is not None and row.source_code != row.code)
                           or (row.source_cost is not None and money6(decimal_value(row.source_cost)) != value)}
@@ -93,8 +93,9 @@ def evidence(body, items, effective=None):
             issues.append({'conflict': 'Конфликт цены или комплектации: проверьте повтор кода',
                            'invalid': 'Нет положительной стоимости'}[item['state']])
         if effective is None: issues.extend(['Нужно подтвердить единицу товара или состав набора', 'Нужно подтвердить дату действия стоимости'])
-        rows.append({'sheet': body.sheet, 'source_line': item['line'], 'kind': 'cost', 'code': item['code'],
+        rows.append({'sheet':body.sheet,'source_line':item['line'],'kind':'candidate' if original.cost_basis=='purchase_component' else 'cost','code':item['code'],
             'name': item['name'] or item['code'], 'cost': item['cost'],
+            'cost_basis':original.cost_basis,'purchase_price':original.purchase_price,
             'unit': item['unit'] if effective else None, 'effective_on': effective,
             'cost_cell': item['cost_cell'], 'formulas': {item['cost_cell']: item['formula']} if item['cost_cell'] and item['formula'] is not None else {},
             'raw': {'code': original.source_code or original.code, 'name': original.name, 'cost': original.source_cost},

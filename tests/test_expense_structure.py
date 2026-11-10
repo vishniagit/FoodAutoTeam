@@ -48,8 +48,10 @@ def test_complete_structure_balances_to_kopeck_and_omits_cash_movements(client):
     report = get(client)
     assert report['quality'] == []
     assert sum(Decimal(r['amount']) for r in report['rows'])+Decimal(report['total']['profit_net']) == Decimal('1000.00')
-    assert Decimal(report['total']['profit_net']) == Decimal('484.35')
+    assert Decimal(report['total']['profit_net']) == Decimal('494.49')
     assert not {'production', 'transfer', 'financing', 'cogs_payment'} & {r['key'] for r in report['rows']}
+    assert report['total']['tax_payments_reference']=='10.14'
+    assert not any(r['key']=='tax' for r in report['rows'])
     assert not report['partial']
     assert report['previous']['until'] == '2025-12-31'
     assert all('previous_share' in r for r in report['rows'])
@@ -70,9 +72,9 @@ def test_payroll_combined_without_grant_but_total_identical_with_personal_grant(
 
 
 @pytest.mark.parametrize('code,source,private_total,net', [
-    ('delivery', 'marketplace', '100.36', '484.35'),
-    ('ads', 'marketplace', '80.23', '484.35'),
-    ('ads', 'bank', '95.39', '469.19'),
+    ('delivery', 'marketplace', '100.36', '494.49'),
+    ('ads', 'marketplace', '80.23', '494.49'),
+    ('ads', 'bank', '95.39', '479.33'),
 ])
 def test_historically_private_salary_stays_combined_after_reclassification(client, code, source, private_total, net):
     from sqlalchemy import select
@@ -98,7 +100,7 @@ def test_advertising_policy_deducts_only_selected_source(client, source):
     assert ads['ads_bank']['amount'] == ('15.16' if source == 'bank' else '0.00')
     assert ads['ads_bank']['included'] is (source == 'bank')
     assert ads['ads_marketplace']['amount'] == ('0.00' if source == 'bank' else '100.00')
-    assert data['total']['profit_net_known'] == ('469.19' if source == 'bank' else '384.35')
+    assert data['total']['profit_net_known'] == ('479.33' if source == 'bank' else '394.49')
     assert ('ads_source' in {q['key'] for q in data['quality']}) is (source == 'unresolved')
 
 
@@ -124,7 +126,7 @@ def test_partial_month_matrix_missing_cost_and_wb_estimate(client):
     assert rows['commission']['amount'] == '0.00' and rows['wb_estimate']['amount'] == '350.00'
     assert rows['wb_estimate']['estimate'] and not rows['wb_estimate']['complete']
     assert not rows['cogs']['complete'] and data['total']['profit_net'] is None
-    assert Decimal(data['total']['profit_net_known']) == Decimal('484.35')
+    assert Decimal(data['total']['profit_net_known']) == Decimal('494.49')
     partial = client.get('/v2/finance/structure?since=2026-01-01&until=2026-01-21&months=6').json()
     assert partial['partial'] and partial['months'][-1]['partial']
     assert 'partial_accrual' in {q['key'] for q in partial['quality']}
@@ -134,11 +136,11 @@ def test_known_profit_after_opex_keeps_missing_product_and_partial_month_unknown
     setup(client, estimate=True, missing=True)
     data = client.get(f'/v2/finance/overview?since={START}&until={END}').json()['total']
     assert data['profit_after_opex'] is None
-    assert Decimal(data['profit_after_opex_known']) == Decimal(data['profit_known'])-Decimal(data['opex']) == Decimal('489.50')
+    assert Decimal(data['profit_after_opex_known']) == Decimal(data['profit_known'])-Decimal(data['opex']) == Decimal('499.64')
     assert data['cost_missing_count'] == 1
     data = client.get('/v2/finance/overview?since=2026-01-01&until=2026-01-21').json()['total']
     assert data['profit_after_opex_known'] is None and data['accrual_compatible_window'] is False
-    assert data['opex_prorated'] == '74.85'
+    assert data['opex_prorated'] == '67.99'
 
 
 def test_unclassified_review_union_is_not_counted_twice_and_plans_ignored(client):
@@ -149,6 +151,8 @@ def test_unclassified_review_union_is_not_counted_twice_and_plans_ignored(client
     row = next(r for r in data['rows'] if r['key'] == 'unclassified')
     assert row['amount'] == '12.34' and row['count'] == row['review_count'] == 1
     assert data['total']['profit_net'] is None
+    assert data['total']['profit_net_known']=='494.49'  # Unknown cash is a gap, never a made-up expense.
+    assert row['included'] is False
     gap = next(q for q in data['quality'] if q['key'] == 'unclassified')
     assert gap['count'] == 1 and 'tab=review' in gap['href']
     login(client, 'buyer')

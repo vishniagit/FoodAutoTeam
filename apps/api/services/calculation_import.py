@@ -56,43 +56,82 @@ def read_file(content, filename):
     if not filename.lower().endswith('.xlsx'): raise ValueError('Поддерживаются XLSX и CSV UTF-8')
     try:
         with ZipFile(io.BytesIO(content)) as z:
-            entries = z.infolist()
-            if len(entries) > 2000 or len({e.filename for e in entries}) != len(entries): raise ValueError('Некорректный архив XLSX')
-            xml_entries = [e for e in entries if e.filename.endswith(('.xml', '.rels'))]
-            if sum(e.file_size for e in xml_entries) > MAX_XML: raise ValueError('Слишком большой объём таблицы')
-            shared = []
-            if 'xl/sharedStrings.xml' in z.namelist():
-                shared = [''.join(si.itertext()) for si in bounded_xml(z.read('xl/sharedStrings.xml'))]
-            rels = {e.attrib['Id']: e.attrib['Target'] for e in bounded_xml(z.read('xl/_rels/workbook.xml.rels'))}
-            result, count, cells_count = [], 0, 0
-            for meta in bounded_xml(z.read('xl/workbook.xml')).findall('.//' + NS + 'sheet'):
-                path = rels[meta.attrib['{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id']]
-                path = path.lstrip('/') if path.startswith('/') else posixpath.normpath('xl/' + path)
-                if not path.startswith('xl/worksheets/'): raise ValueError('Некорректный путь листа')
-                sheet = {'name': meta.attrib['name'], 'rows': []}
-                for row in bounded_xml(z.read(path)).findall('.//' + NS + 'sheetData/' + NS + 'row'):
-                    cells = []
-                    for cell in row:
-                        v, f = cell.find(NS + 'v'), cell.find(NS + 'f')
-                        value = v.text if v is not None else None
-                        if cell.get('t') == 's' and value is not None: value = shared[int(value)]
-                        if cell.get('t') == 'inlineStr':
-                            inline = cell.find(NS + 'is')
-                            value = ''.join(inline.itertext()) if inline is not None else None
-                        if value is None and f is None: continue
-                        if value is not None and len(str(value)) > 2000: raise ValueError('Ячейка превышает 2000 символов; разделите документ')
-                        item = {'cell': cell.get('r'), 'v': str(value) if value is not None else None}
-                        if f is not None: item['formula'] = str(f.text or '')[:2000]
-                        cells.append(item)
-                    if cells:
-                        sheet['rows'].append({'r': int(row.get('r')), 'cells': cells})
-                        count += 1
-                        cells_count += len(cells)
-                        if count > MAX_ROWS or cells_count > MAX_CELLS: raise ValueError('Превышен предел строк или ячеек')
-                result.append(sheet)
-            return {'sheets': result}
+            return _read_xlsx(z)
     except (BadZipFile, KeyError, ET.ParseError, IndexError) as exc:
         raise ValueError('Не удалось прочитать XLSX') from exc
+
+
+def _read_xlsx(z, selected_sheets=None):
+    entries = z.infolist()
+    if len(entries) > 2000 or len({e.filename for e in entries}) != len(entries): raise ValueError('Некорректный архив XLSX')
+    xml_entries = [e for e in entries if e.filename.endswith(('.xml', '.rels'))]
+    if sum(e.file_size for e in xml_entries) > MAX_XML: raise ValueError('Слишком большой объём таблицы')
+    shared = []
+    if 'xl/sharedStrings.xml' in z.namelist():
+        shared = [''.join(si.itertext()) for si in bounded_xml(z.read('xl/sharedStrings.xml'))]
+    rels = {e.attrib['Id']: e.attrib['Target'] for e in bounded_xml(z.read('xl/_rels/workbook.xml.rels'))}
+    result, count, cells_count = [], 0, 0
+    for meta in bounded_xml(z.read('xl/workbook.xml')).findall('.//' + NS + 'sheet'):
+        if selected_sheets is not None and meta.attrib['name'] not in selected_sheets: continue
+        path = rels[meta.attrib['{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id']]
+        path = path.lstrip('/') if path.startswith('/') else posixpath.normpath('xl/' + path)
+        if not path.startswith('xl/worksheets/'): raise ValueError('Некорректный путь листа')
+        sheet = {'name': meta.attrib['name'], 'rows': []}
+        for row in bounded_xml(z.read(path)).findall('.//' + NS + 'sheetData/' + NS + 'row'):
+            cells = []
+            for cell in row:
+                v, f = cell.find(NS + 'v'), cell.find(NS + 'f')
+                value = v.text if v is not None else None
+                if cell.get('t') == 's' and value is not None: value = shared[int(value)]
+                if cell.get('t') == 'inlineStr':
+                    inline = cell.find(NS + 'is')
+                    value = ''.join(inline.itertext()) if inline is not None else None
+                if value is None and f is None: continue
+                if value is not None and len(str(value)) > 2000: raise ValueError('Ячейка превышает 2000 символов; разделите документ')
+                item = {'cell': cell.get('r'), 'v': str(value) if value is not None else None}
+                if f is not None: item['formula'] = str(f.text or '')[:2000]
+                cells.append(item)
+            if cells:
+                sheet['rows'].append({'r': int(row.get('r')), 'cells': cells})
+                count += 1
+                cells_count += len(cells)
+                if count > MAX_ROWS or cells_count > MAX_CELLS: raise ValueError('Превышен предел строк или ячеек')
+        result.append(sheet)
+    if selected_sheets is not None:
+        missing=set(selected_sheets)-{sheet['name'] for sheet in result}
+        if missing: raise ValueError('missing_sheet: '+', '.join(sorted(missing)))
+    return {'sheets': result}
+
+
+def read_linked_file(path, selected_sheets=None):
+    """Read trusted downloaded XLSX by path; media are never loaded into memory.
+
+    The existing browser upload keeps its 10 MiB limit. Linked source downloads
+    have a separate bounded envelope and retain the same XML/row/cell limits.
+    """
+    from pathlib import Path
+    path=Path(path)
+    if path.stat().st_size>64*1024*1024: raise ValueError('Файл источника больше 64 МБ')
+    selected_sheets=list(['затраты факт','план затрат','ДДС'] if selected_sheets is None else selected_sheets)
+    if not selected_sheets or len(selected_sheets)>40 or len(set(selected_sheets))!=len(selected_sheets):
+        raise ValueError('Некорректный список листов источника')
+    try:
+        with ZipFile(path) as z: return _read_xlsx(z,selected_sheets)
+    except (BadZipFile, KeyError, ET.ParseError, IndexError) as exc:
+        raise ValueError('Не удалось прочитать XLSX источника') from exc
+
+
+def semantic_errors(book):
+    """Google exports can store broken formula results as ordinary strings."""
+    result=[]
+    for sheet in book['sheets']:
+        for row in sheet['rows']:
+            for cell in row['cells']:
+                value=str(cell.get('v') or '').strip()
+                formula=str(cell.get('formula',cell.get('f')) or '')
+                error=next((code for code in ERRORS if value.startswith(code) or code in formula),None)
+                if error: result.append({'sheet':sheet['name'],'cell':cell['cell'],'code':error})
+    return result
 
 
 def column_name(index):
@@ -122,16 +161,21 @@ def normalize(book):
                     {c['cell']: c.get('formula', c.get('f')) for c in row['cells'] if 'formula' in c or 'f' in c}}
             if row['r'] in costs:
                 source = costs[row['r']]
-                item.update(kind='cost', code=source['code'], name=source['name'], cost=source['cost'],
+                item.update(kind='candidate' if source.get('cost_basis')=='purchase_component' else 'cost',code=source['code'],name=source['name'],cost=source['cost'],
                             cost_cell=source['cost_cell'], source_cost=source['source_cost'],
-                            source_columns=mapping['columns'], product_status=source['status'])
+                            source_columns=mapping['columns'],product_status=source['status'],cost_basis=source.get('cost_basis','total_cost'),
+                            purchase_price=source.get('purchase_price'))
                 item['issues'].extend(source['issues'])
                 item['unit'] = cells.get(mapping['columns'].get('unit'))
                 item['effective_on'] = cells.get(mapping['columns'].get('effective_on'))
                 if primary: item['old_article'] = cells.get('C')
             elif primary and row['r'] > mapping['header_line'] and cells.get(mapping['columns'].get('name')):
+                purchase=mapping.get('cost_basis')=='purchase_component'
                 item.update(kind='candidate', name=cells[mapping['columns']['name']],
-                            cost=decimal_value(cells.get(mapping['columns']['cost'])))
+                            cost=None if purchase else decimal_value(cells.get(mapping['columns']['cost'])),
+                            cost_basis=mapping.get('cost_basis','total_cost'),
+                            purchase_price=decimal_value(cells.get(mapping['columns']['cost'])) if purchase else None)
+                if purchase:item['issues'].append('Закупочная цена — только компонент; полная себестоимость не подтверждена.')
             elif name == 'Себес' and 5 <= row['r'] <= 50 and cells.get('C'):
                 item.update(kind='cost', name=cells['C'], cost=decimal_value(cells.get('K')), onec_code=canonical(cells.get('B')),
                             old_article=cells.get('A'), historical_unit_cost=decimal_value(cells.get('I')), packaging=decimal_value(cells.get('J')))

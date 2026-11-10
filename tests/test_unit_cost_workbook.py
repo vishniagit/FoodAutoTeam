@@ -80,6 +80,21 @@ def test_unrelated_repeated_headers_are_evidence_but_ambiguous_cost_sheets_are_r
     with pytest.raises(ValueError,match='Неоднозначные колонки'):detect(book)
 
 
+@pytest.mark.parametrize('heading',['Закупочная цена','Себестоимость закупочная у поставщика'])
+def test_purchase_price_is_a_component_candidate_and_cannot_publish_as_full_cost(client,heading):
+    sku(client);book=workbook()
+    next(cell for cell in book['sheets'][0]['rows'][0]['cells'] if cell['cell']=='T1')['v']=heading
+    sheet=detect(book)[0];entry=sheet['rows'][0]
+    assert sheet['cost_basis']=='purchase_component' and entry['cost'] is None
+    assert entry['purchase_price']=='376' and entry['source_cost']=='376'
+    candidate=next(item for item in normalize(book) if item['kind']=='candidate')
+    assert candidate['purchase_price']=='376' and candidate['cost'] is None and candidate['issues']
+    report=preview(client,sheet)
+    assert report['items'][0]['state']=='invalid' and report['items'][0]['cost'] is None
+    with Session(app.state.engine) as db:
+        assert db.scalar(select(func.count()).select_from(ProductCostVersion))==0
+
+
 def test_missing_formula_cache_is_not_evaluated_and_cost_error_is_invalid(client):
     sku(client); book = workbook()
     next(c for c in book['sheets'][0]['rows'][1]['cells'] if c['cell']=='T5')['v'] = None

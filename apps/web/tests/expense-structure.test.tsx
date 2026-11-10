@@ -38,3 +38,10 @@ it('has useful empty and error states',async()=>{
  const data=structureFixture();data.total.revenue='0';vi.mocked(api).mockResolvedValue(data);const view=show();await screen.findByText('Нет продаж за период');view.unmount();
  vi.mocked(api).mockRejectedValue(Error('Недоступна структура'));show();expect(await screen.findByText('Недоступна структура')).toBeTruthy();
 });
+
+it('distinguishes common accruals from manual P&L adjustments and links to that month',async()=>{
+ const data=structureFixture();data.total.profit_basis='source_accruals_before_pnl_adjustments';data.pnl_bridge={month:'2026-01',status:'draft',version:2,basis:'shared_business_accruals',pnl_net_profit:'350.00',draft_net_profit:'350.00',complete:false,rows:[{code:'company_opex',label:'Расходы компании',automatic_amount:'100.00',pnl_amount:'150.00',manual_effect:'50.00',mode:'add',complete:false}],href:'/finance/pnl?month=2026-01',note:'Общее основание начислений'};vi.mocked(api).mockResolvedValue(data);show();const bridge=await screen.findByRole('region',{name:'Связь структуры с P&L'});expect(within(bridge).getByText(/до ручных поправок P&L/)).toBeTruthy();expect(within(bridge).getByRole('link',{name:'Открыть P&L за этот месяц'}).getAttribute('href')).toBe('/finance/pnl?month=2026-01');fireEvent.click(within(bridge).getByText('Сравнить статьи с P&L'));expect(within(bridge).getByText(/50,00/)).toBeTruthy();
+});
+it('labels a closed snapshot and preserves an unknown historical unit count',async()=>{
+ const data=structureFixture();data.total.units=null;data.total.profit_basis='closed_pnl_snapshot';data.pnl_bridge={month:'2026-01',status:'closed',version:4,basis:'closed_pnl_snapshot',pnl_net_profit:'400.00',draft_net_profit:'400.00',complete:true,rows:[],href:'/finance/pnl?month=2026-01',note:'Сохранённый снимок месяца'};vi.mocked(api).mockResolvedValue(data);const view=show();await screen.findByText('Закрытый снимок');expect(view.container.textContent).toContain('— шт.');expect(view.container.textContent).not.toContain('0 шт.');expect(screen.getByText('Закрытый P&L')).toBeTruthy();
+});
