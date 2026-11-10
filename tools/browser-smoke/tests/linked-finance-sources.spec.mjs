@@ -80,7 +80,7 @@ test('source creation, queued preview, scoped rule CAS and explicit changed-row 
  state.ready=true;
  await expect(review(page).getByRole('button',{name:'Выбрать статью',exact:true})).toBeEnabled({timeout:15000});
  await review(page).getByRole('button',{name:'Выбрать статью',exact:true}).click();
- await review(page).getByLabel('Статья системы для «Лаборатория»',{exact:true}).selectOption('services');
+ await review(page).getByRole('combobox',{name:/^Статья системы для «Лаборатория»/}).selectOption('services');
  await review(page).getByRole('button',{name:'Проверить влияние правила',exact:true}).click();
  await expect(review(page).getByRole('region',{name:'Влияние правила',exact:true})).toBeVisible();expect(state.rules).toEqual([]);expect(state.applies).toEqual([]);
  await review(page).getByRole('button',{name:'Подтвердить правило',exact:true}).click();
