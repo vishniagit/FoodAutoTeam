@@ -375,3 +375,4 @@ API в этих выпусках не перезапускался (работа
 | 2026-11-07 08:56 UTC | `13qGVuTv4z8Nohrb_S2VK` | `750ae361535762f8802f6abe18990e3dee417593` | `release-before-20261107T083203Z-finance` | перезапущены | опубликован |
 | 2026-11-09 19:35 UTC | `7srCUxD5wfpp2PJaIE_18` | `f3bf834d0b25049f886d090d0edcdba57df2587f` | `release-before-20261109T192536Z-pnl-c1-c6` | перезапущены | опубликован |
 | 2026-11-09 20:45 UTC | `Sa3FMcSAvgj4gYLI3g55Z` | `34ff9a49d2b6e0d6d55781df28e53c04b164b271` | `release-before-20261109T201440Z-portal-integrity` | перезапущены | опубликован |
+| 2026-11-10 09:46 UTC | `build-TfctsWXpff2fKS` | `797d49acd47b1d02039ac395f6b61109e7181cb5` | `release-before-20261109-visual-accepted` | без перезапуска | опубликован |
