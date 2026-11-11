@@ -1,0 +1,59 @@
+{
+  "checked_on": "2026-11-11",
+  "result": "passed",
+  "scope": "Documentation and merged plan integrity; no application implementation or new backend execution claimed.",
+  "counts": {
+    "canonical_findings": 88,
+    "previous_findings": 30,
+    "new_unique_findings": 58,
+    "block_report_rows": 60,
+    "priorities": {
+      "P1": 10,
+      "P2": 73,
+      "P3": 5
+    },
+    "classes": {
+      "confirmed_defect": 54,
+      "ux_friction": 23,
+      "design_proposal": 11
+    },
+    "current_png": 651,
+    "implementation_packages": 33
+  },
+  "checks": [
+    "unique IDs",
+    "exactly one implementation task per finding",
+    "acyclic task dependencies",
+    "all 30 prior findings retained",
+    "all 4 CSV registries agree with JSON",
+    "source paths, line numbers and source hashes",
+    "local screenshot/report links",
+    "12 completed block audits",
+    "independent integration review accepted with boundaries",
+    "FIN-10 evidence-status advisory resolved",
+    "application source unchanged from reviewed snapshot"
+  ],
+  "files": {
+    "audit.json": "2527c998858269bb476f2eb2f9a453d0f140fa619c094dfbdf8c931c21f00e3d",
+    "blocks/chats.txt": "ea160433029598d3b916e23120340bdde7461f6fdc7329edbe0ef9617844075f",
+    "blocks/content.txt": "061293aa52eec2d617ae11843a650544de22276512fadbb373cd2d40e563abcc",
+    "blocks/finance.txt": "89d585ec0693e294268410e2d2224aad50fddb61a26dd5e6dfcbf2fac519a57d",
+    "blocks/home.txt": "87e778f2c2517b6f406ab74bb58fd61d5a585d24a2354a3395f2a39431f13cc4",
+    "blocks/new-products.txt": "d179f8bde67ed60ef7a3889b01afee57e911ac7b0419eae17a4080a60d8d7223",
+    "blocks/operations.txt": "54c19ff6c59b352c3593984527d6ad47333c425509e16f98ac75762f2eccd3c9",
+    "blocks/products.txt": "6751554ccc429aadd7911cb33a5f63021d58895f679fa355a388cd33069178d9",
+    "blocks/sales.txt": "7869d5672aa97aeaf3a63fafca79715fe848b66c3227afc828fea264b95ac074",
+    "blocks/settings.txt": "a987e29a4b22b8cf8f1fbed3f1779128a43169d2b22e7384c2b7556577f867c9",
+    "blocks/supply.txt": "6bb1c3e6587d30338c9fc7440c8cefa5475fc819ad94ac139f77e652fd07a019",
+    "blocks/tasks.txt": "8d1082fcec9d12b63d31cd2a8e907230b3879a96f6c12911c4d912439d0144c8",
+    "blocks/team.txt": "7d7699289345c76aa35c62d3700d9dc695807737b05d9e040ec7a8563b5b0433",
+    "blocks.csv": "a0fad926e96f4dd6f99714ecc8fc7d48d83259a4205f7df0415c74395249cb60",
+    "findings.csv": "06871274e7e5a4c7ac6606e51fe71a026d6afa6dced0518ee8e92a085c24b11c",
+    "integration-review.txt": "3dce316b9cbfbb92ee22d421f6c22f2857cc9d095f1c343a95142dae0537ef35",
+    "integration-risks.json": "55f0374ef330ab51eeb76e2efcb8195e6cf4c9f47e77350f5e71cd9259741a75",
+    "plan.txt": "d8471e2e3a7006c25be6ed7bca5d9053e407647608e935f9be8bb52856370824",
+    "previous-findings.csv": "ad59c239c1fe6dd77568a845238992b95279c84d26e3175e911c20779fe703d1",
+    "references.json": "74b32867ded14635c47fd2251b6868ec5d6d64dcc6a0df92d72d72f452009c2b",
+    "tasks.csv": "57571ace971d49e8eff460670b3c6c3af6e58b18756c3cd50ad4b777d22918ec"
+  }
+}

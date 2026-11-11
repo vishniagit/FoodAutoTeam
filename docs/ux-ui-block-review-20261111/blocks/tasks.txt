@@ -1,0 +1,130 @@
+ЗАДАЧИ И РАБОЧИЙ КАЛЕНДАРЬ — независимая критика, 11.11.2026
+Приложение70a9d81; HEADe103dc5. Freshownedpreview3131. Аудит без изменений приложения, публикации и production записей.
+
+Итог: 8 существенных пунктов: 1 P1, 7 P2. 7 confirmed_defect и 1 ux_friction. TASK-02 — общая V04, подлежит дедупликации.
+Порядок плана: TASK-01 → TASK-03/04 → TASK-07/08 → TASK-05 → TASK-06; общий SearchInput вести отдельной общей задачей.
+
+TASK-01 · P1 · confirmed_defect · На 801–820 px список полностью скрывает названия задач
+Маршрут: /tasks?scope=team&layout=list
+Сценарий: Открыть список задач при ширине окна 801 или 820 px с обычной боковой навигацией
+Наблюдение: В light/dark на 820 px все проверенные rowTitle имеют width=0 px; на 801 px также 0. Видны статус, срок и роль, заголовки «Задача»/«Статус» пересекаются. При 900 px название получает лишь 35 px; 1024 — 159 px; 1100 — 235 px. Document overflow отсутствует.
+Влияние: Пользователь не может различить и открыть нужную задачу в списке на планшете.
+Решение: Перестраивать строку по доступной ширине контейнера: название сверху, статус/срок/исполнитель ниже. Задать полезную минимальную ширину названия; учитывать боковую справку.
+Приёмка:
+  - На 390/801/820/900/1024/1100/1440 px название имеет не менее 18ch до усечения либо переносится на самостоятельную строку.
+  - Заголовки и факты не пересекаются; мышь и Tab позволяют открыть каждую задачу.
+  - В обеих темах проверяется геометрия текста и его видимость, а не только scrollWidth.
+Источники: apps/web/features/tasks/TaskQueue.module.css:95, apps/web/features/tasks/TaskQueue.module.css:116
+Доказательства (live): screenshots/light-801-list.png, screenshots/light-820-list.png, screenshots/dark-820-list.png
+
+TASK-02 · P2 · confirmed_defect · Широкое поле поиска оставляет native input шириной 200 px
+Маршрут: /tasks?scope=team&layout=list
+Сценарий: Ввести длинный запрос или нажать справа внутри нарисованного поля
+Наблюдение: На 1440 px wrapper=747 px, input=200 px; на 820 px wrapper=396 px, input=200 px. Нажатие справа не ставит фокус в input. На 390 px input=229 px при wrapper=351 px. Escape очищает ввод.
+Влияние: Placeholder и длинный запрос обрезаются, свободная область поля ведёт себя как неактивная.
+Решение: Исправить общий selector SearchInput и растянуть настоящий input на всё пространство после иконок. Включить в единую общую задачу V04, а не исправлять отдельно в Tasks.
+Приёмка:
+  - Input занимает wrapper минус реальные иконки и padding.
+  - Клик в свободную часть нарисованного поля фокусирует input.
+  - Запрос 120 символов, Escape, clear и Tab работают в обеих темах на 390/820/1440 px.
+Источники: apps/web/ui/workspace.css:650, apps/web/ui/SearchInput.tsx:8
+Доказательства (live): screenshots/light-1440-list.png, screenshots/dark-820-list.png
+
+TASK-03 · P2 · confirmed_defect · После выбора роли сам фильтр роли исчезает
+Маршрут: /tasks?scope=team&layout=list
+Сценарий: Открыть «Фильтры», выбрать «Закупщик», затем переключиться на дизайнера
+Наблюдение: До выбора показаны пять ролей. После role=buyer API возвращает одну role facet; условие d.roles.length>1 убирает control целиком. Кнопка сообщает «Фильтры · 1», но выбранная роль не видна в форме; сменить только роль нельзя без общего сброса/правки URL.
+Влияние: Пользователь теряет управляемость очереди и вынужден сбрасывать другие условия для обычного переключения роли.
+Решение: Держать control доступным при активной роли; получать стабильный набор доступных ролей/фасеты с исключением собственного фильтра. Отображать активное значение, даже когда результатов нет.
+Приёмка:
+  - После выбора любой роли поле остаётся видимым с её названием.
+  - Можно сменить роль, сохранив q/source/status/sort/layout/scope.
+  - При нуле результатов активная роль видна и может быть снята отдельно.
+Источники: apps/web/features/tasks/TaskQueue.tsx:113, apps/api/services/tasks_v2.py:192
+Доказательства (live): screenshots/light-1440-role-before.png, screenshots/light-1440-role-disappeared.png
+
+TASK-04 · P2 · confirmed_defect · Выход из пустой личной очереди неожиданно открывает командную
+Маршрут: /tasks?scope=mine&q=doesnotexistZX123&layout=list
+Сценарий: В личной очереди получить пустой поиск и нажать «Все открытые задачи»
+Наблюдение: Действие ведёт в /tasks?view=open: scope=mine и layout=list исчезают, заголовок становится «Задачи команды», открывается доска. Ветка пустой доски использует тот же жёстко заданный URL.
+Влияние: Вместо снятия условий пользователь получает другую область работы и другой вид; можно принять командные задачи за личные.
+Решение: Снимать поисковые/предметные условия внутри текущего scope и layout. Использовать один явный reset contract; отдельно обозначать переход в очередь команды.
+Приёмка:
+  - Из mine после пустого поиска действие оставляет scope=mine и текущий layout.
+  - Та же логика применяется к board/cards/list и сохраняется после Back/reload.
+  - Сброс критериев и смена области работы представлены отдельными намерениями.
+Источники: apps/web/features/tasks/TaskQueue.tsx:123, apps/web/features/tasks/TaskQueue.tsx:125
+Доказательства (live): screenshots/light-1440-empty-mine-before.png, screenshots/light-1440-empty-reset-team.png
+
+TASK-05 · P2 · confirmed_defect · Возврат из задачи сбрасывает рабочий контекст календаря
+Маршрут: /tasks/calendar
+Сценарий: Выбрать 12 ноября, режим «Неделя», поиск «упаковку», открыть задачу и нажать Back
+Наблюдение: До перехода выбран день 12 ноября, неделя 9–15 ноября, найдено 1. После Back календарь возвращается в месяц, выбран сегодняшний день 11 ноября, поиск пуст, найдено 5. Все параметры хранятся только в локальном state; ссылка задачи не содержит возвратного контекста.
+Влияние: После каждого обязательного открытия карточки для переноса срока приходится заново восстанавливать планирование.
+Решение: Сохранить selected/anchor/mode/scope/q в URL календаря и передавать безопасный return context в карточку. После переноса показать дату задачи и сохранить исходную область планирования.
+Приёмка:
+  - Сценарий день→неделя→поиск→карточка→Back сохраняет все параметры.
+  - Reload и скопированная ссылка воспроизводят период, выбранный день, scope и поиск.
+  - Возврат после изменения срока не перекидывает в текущий месяц без явного действия пользователя.
+Источники: apps/web/features/tasks/TaskCalendar.tsx:19, apps/web/features/tasks/TaskCalendar.tsx:36, apps/web/lib/taskNavigation.ts:4
+Доказательства (live): screenshots/light-1440-calendar-state-before.png, screenshots/light-1440-calendar-state-after-back.png
+
+TASK-06 · P2 · ux_friction · Поиск календаря находит задачу вне периода, но не показывает путь к ней
+Маршрут: /tasks/calendar
+Сценарий: В ноябрьском календаре найти задачу со сроком 15 декабря
+Наблюдение: Browser-only ответ с одной декабрьской задачей: «Найдено: 1», сетка ноября пуста, в выбранном дне «Задач по запросу нет». Нет списка совпадений, даты найденной задачи или кнопки перехода к результату; остаётся вручную листать месяцы.
+Влияние: Поиск не завершает сценарий нахождения задачи и создаёт видимое противоречие между счётчиком и содержимым.
+Решение: Добавить результаты поиска с датой и переходом «Показать в календаре»; отдельно показывать число совпадений во всём загруженном наборе и текущем периоде. Можно предложить переход к ближайшему найденному сроку.
+Приёмка:
+  - Если все совпадения вне периода, видны дата и действие перехода к первому результату.
+  - Результат открывается клавиатурой без перебора месяцев.
+  - Счётчик различает все совпадения/совпадения в периоде и ограничения неполной загрузки.
+Источники: apps/web/features/tasks/TaskCalendar.tsx:24, apps/web/features/tasks/TaskCalendar.tsx:27, apps/web/features/tasks/TaskCalendar.tsx:36
+Доказательства (context): screenshots/light-1440-calendar-other-month-search.png
+
+TASK-07 · P2 · confirmed_defect · Рабочий график молча теряет неприменённое исключение при смене дня
+Маршрут: /settings/calendar
+Сценарий: Ввести причину исключения, сменить Тип дня, выбрать соседнюю дату и вернуться
+Наблюдение: Текст «Склад закрыт на инвентаризацию — не потерять черновик» и выбор «Выходной» заменяются пустым reason и обычным «Рабочий». Подтверждений нет. useFormGuard защищает уход по ссылке, но локальный select(day) без проверки заменяет add.
+Влияние: Пользователь теряет введённое основание и может решить, что день уже учтён при расчёте сроков.
+Решение: Сохранять черновик исключения по дате или явно предлагать применить/сбросить его перед сменой выбранного дня. В savebar различать неприменённое исключение и применённые несохранённые изменения.
+Приёмка:
+  - Причина/Тип дня остаются при выборе другой даты и возврате либо перед их сбросом требуется явное решение.
+  - «Сохранить график» не сообщает об успехе для неприменённого исключения; виден нужный следующий шаг.
+  - Одинаковый контракт применяется к сетке, Сегодня и списку исключений; обе темы и 390/820/1440 px.
+Источники: apps/web/features/settings/Calendar.tsx:46, apps/web/features/settings/Calendar.tsx:48, apps/web/features/settings/Calendar.tsx:59, apps/web/features/settings/Calendar.tsx:63
+Доказательства (live): screenshots/light-1440-workcalendar-day-draft-before.png, screenshots/light-1440-workcalendar-day-draft-after.png
+
+TASK-08 · P2 · confirmed_defect · Комментарий решения теряется при переключении согласования и конфликте версии
+Маршрут: /tasks/approvals
+Сценарий: Написать комментарий, выбрать другую заявку и вернуться; отдельно отправить решение при 409
+Наблюдение: В browser-only populated fixture комментарий «Нужно уточнить сертификат партии и ответственного» становится пустым после переключения без предупреждения. При mocked 409 текущая заявка перечитывается с version2: remount ApprovalDetail удаляет и комментарий, и сообщение ошибки; снова доступно «Утвердить шаг». Решение в API не записывалось.
+Влияние: Теряется подготовленное основание решения, а конфликт исчезает из интерфейса до явной сверки; повторное решение легко отправить с неполным комментарием.
+Решение: Хранить черновик по approval id и наблюдаемой версии вне keyed detail. Защитить локальную смену заявки; на 409 сохранить комментарий и показать устойчивое состояние сверки старой/актуальной версии до нового решения.
+Приёмка:
+  - После switch→back комментарий сохранён либо его сброс явно подтверждён.
+  - 409 не стирает введённое основание и сообщение конфликта после refresh/version change.
+  - Новая отправка использует явно подтверждённую актуальную версию и показывает, что изменилось.
+  - Утверждение/отклонение/обновление очереди и клавиатурная навигация соблюдают тот же контракт.
+Источники: apps/web/components/TeamTaskMessenger.tsx:32, apps/web/components/TeamTaskMessenger.tsx:35, apps/web/components/TeamTaskMessenger.tsx:37
+Доказательства (context): screenshots/light-1440-approval-comment-before.png, screenshots/light-1440-approval-comment-after.png, screenshots/light-1440-approval-conflict-after.png
+
+ПЕРЕПРОВЕРКА ПРЕЖНИХ ПУНКТОВ
+V01: still_reproduces → TASK-01. 820px обе темы=0px;801px=0px;900px=35px.
+V04: still_reproduces → TASK-02. input200/wrapper747px; клик справа не фокусирует.
+Закрытых ранее назначенных IDs нет. Частичные улучшения не считаются полным закрытием.
+
+ПОДТВЕРЖДЁННЫЕ ПОЛОЖИТЕЛЬНЫЕ КОНТРАКТЫ
+TASK-P01: Mobile board stacks status columns; list gives title its own row at390. Both themes checked for list. No horizontal document overflow on the 27 supplemental route states.
+TASK-P02: Task title/priority editor retains draft and observed version after409; Escape asks for discard and dismissing confirmation keeps editor open.
+TASK-P03: Uncertain create500 disables a second submit and presents a review link; task due quick option sends0requests until explicit confirm, and422 retains chosen date.
+TASK-P04: Board action menu works with ArrowDown/Enter; mocked transition409 remains visible and task stays in its server column (visually confirmed).
+TASK-P05: Actual block-viewer role has tasks.write=false and sees0create buttons/0selection checkboxes. Earlier visual-reader is analyst with tasks.write and must not be treated as read-only.
+TASK-P06: Recurring/template/task-transition/rules pages have valid baseline at390/820/1440; templates explain steps, role queue and date; task-transition tool distinguishes observed facts and unknown legacy history. Empty recurring/approval data alone was not labelled a defect.
+
+ПОКРЫТИЕ
+8/8 registry routes задачи покрыты UI+кодом; дополнительно /settings/calendar, /tasks/[id], /tools/task-transitions. /operations и /operations/autopilot переданы block_operations по решению root.
+Список:390/820/1440×light/dark,801/900/1024/1100геометрия. Остальные9представлений:390light/820dark/1440light. Keyboard: menu ArrowDown/Enter, Escape clear/dirty dialog.
+Error/dirty/conflict: context409редактор и канбан;422срок;500неизвестный create;409approval с обновлением version. Реальные решения/задачи не создавались.
+Visual-reader оказался analyst с tasks.write. Для read-only использован фактический block-viewer: tasks.write=false, кнопок создания0, чекбоксов0.
+Ограничения: bulk partial/assignment/time replay/recurring submit — code inspection; полный screenreader/touch/multi-engine audit не выполнен. Пустые seed состояния не считаются ошибками.

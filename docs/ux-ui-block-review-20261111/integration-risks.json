@@ -1,0 +1,475 @@
+{
+  "meta": {
+    "reviewed_on": "2026-11-11",
+    "app_snapshot": "70a9d81",
+    "repository_head": "e103dc5",
+    "mode": "independent_plan_integration_review",
+    "plan_review_status": "accepted_with_boundaries",
+    "blocks_read": [
+      "home",
+      "tasks",
+      "chats",
+      "products",
+      "new-products",
+      "content",
+      "sales",
+      "supply",
+      "finance",
+      "settings",
+      "team",
+      "operations"
+    ],
+    "blocks_pending": [],
+    "app_changed": false,
+    "scope": "planning only",
+    "final_review_protocol": "plan-final-review.txt"
+  },
+  "risks": [
+    {
+      "id": "SYN-01",
+      "severity": "blocker",
+      "topic": "FIN-10 history read contract",
+      "affected_findings": [
+        "FIN-10"
+      ],
+      "reject_if": "Исторический effective forecast или author/source_proof выданы как существующие доступные history поля.",
+      "required_plan_constraint": "Показывать только manual lines/version/reason/created_at. Для actor/proof — явное read расширение; old auto basis/total unknown.",
+      "observed_in_plan": false,
+      "plan_review": "Explicitly bounded by masterplan; see plan-final-review.txt"
+    },
+    {
+      "id": "SYN-02",
+      "severity": "blocker",
+      "topic": "Immutable payout identity compatibility",
+      "affected_findings": [
+        "FINANCE-01",
+        "FINANCE-03"
+      ],
+      "reject_if": "Миграция назначает кабинеты старым expected/receipt/audit по provider+period или переписывает старую сумму.",
+      "required_plan_constraint": "Новая стабильная account identity; неоднозначные legacy записи в разбор; immutable evidence сохраняется.",
+      "observed_in_plan": false,
+      "plan_review": "Explicitly bounded by masterplan; see plan-final-review.txt"
+    },
+    {
+      "id": "SYN-03",
+      "severity": "blocker",
+      "topic": "Late payout true date and window",
+      "affected_findings": [
+        "FINANCE-04"
+      ],
+      "reject_if": "Чтобы пройти30дней, форма подставляет ложную допустимую дату либо UX план молча расширяет правило.",
+      "required_plan_constraint": "Фактическая дата и окно сохраняются; объяснение + существующий разбор, отдельное решение для нового backend workflow.",
+      "observed_in_plan": false,
+      "plan_review": "Explicitly bounded by masterplan; see plan-final-review.txt"
+    },
+    {
+      "id": "SYN-04",
+      "severity": "high",
+      "topic": "Financial semantics preserved",
+      "affected_findings": [
+        "FIN-02",
+        "FIN-03",
+        "FIN-04",
+        "FIN-07",
+        "DATA-10",
+        "HOME-01",
+        "SALE-01",
+        "OPS03",
+        "TEAM-03"
+      ],
+      "reject_if": "Универсальный status/редактор схлопывает unknown/0, четыре оси, manual replace/add, закрытую основу или применяет упаковку повторно.",
+      "required_plan_constraint": "Сохранить доменные значения и датированность. Общий формат отображения отделён от расчёта.",
+      "observed_in_plan": false,
+      "plan_review": "Explicitly bounded by masterplan; see plan-final-review.txt"
+    },
+    {
+      "id": "SYN-05",
+      "severity": "high",
+      "topic": "Read permissions without weakened server ACL",
+      "affected_findings": [
+        "PROD-03",
+        "FIN-01",
+        "FIN-08",
+        "DATA-09",
+        "SET-03",
+        "OPS01",
+        "OPS03",
+        "TEAM-04"
+      ],
+      "reject_if": "Добавлена write роль ради просмотра; раскрыты payroll/документы; visual-reader принят за viewer.",
+      "required_plan_constraint": "Read UI использует существующие права и scoped API. Проверять viewer/product/finance/analyst отдельно; серверные ACL сохранить.",
+      "observed_in_plan": false,
+      "plan_review": "Explicitly bounded by masterplan; see plan-final-review.txt"
+    },
+    {
+      "id": "SYN-06",
+      "severity": "high",
+      "topic": "Evidence labels and completion claims",
+      "affected_findings": [
+        "C02",
+        "C07"
+      ],
+      "reject_if": "Context_mock, exact-source reuse, empty fixture или code-only названы current live e2e/fixed_verified.",
+      "required_plan_constraint": "Регистрировать method/source/date/snapshot/limitation. fixed_code_only и reused не повышать без evidence.",
+      "observed_in_plan": false,
+      "plan_review": "Explicitly bounded by masterplan; see plan-final-review.txt"
+    },
+    {
+      "id": "SYN-07",
+      "severity": "high",
+      "topic": "Canonical old30 coverage",
+      "affected_findings": [
+        "V06",
+        "DATA-02",
+        "DATA-03",
+        "DATA-04",
+        "FIN-07"
+      ],
+      "reject_if": "Old finding потерян при делегировании либо not_verified одного блока отменил reproduced владельца.",
+      "required_plan_constraint": "По всем30 явный retained status+owner+proof. Для V06 отдельный статус/ссылка на FIN-06; delegated entries не закрывают работу.",
+      "observed_in_plan": false,
+      "plan_review": "Explicitly bounded by masterplan; see plan-final-review.txt"
+    },
+    {
+      "id": "SYN-08",
+      "severity": "medium",
+      "topic": "Duplicate counting and false merges",
+      "affected_findings": [
+        "V01",
+        "TASK-01",
+        "V04",
+        "TASK-02",
+        "HOME-03",
+        "SALE-02",
+        "DATA-10",
+        "PROD-02"
+      ],
+      "reject_if": "Aliases посчитаны новыми дефектами или разные маршрутные дефекты потеряны в общем контракте.",
+      "required_plan_constraint": "Дедуп только exact aliases; shared contract сохраняет каждой операции её acceptance.",
+      "observed_in_plan": false,
+      "plan_review": "Explicitly bounded by masterplan; see plan-final-review.txt"
+    },
+    {
+      "id": "SYN-09",
+      "severity": "high",
+      "topic": "Server and read API assumptions",
+      "affected_findings": [
+        "DATA-09",
+        "SUP-02",
+        "FINANCE-03",
+        "FIN-10",
+        "SET-03"
+      ],
+      "reject_if": "Текст source_ref/sourceId, текущий complete или mocked request считаются доказательством historical structured source/backend execution.",
+      "required_plan_constraint": "Inventory existing fields; отдельное explicit read extension там, где данных нет. Unknown historical basis маркировать неизвестным.",
+      "observed_in_plan": false,
+      "plan_review": "Explicitly bounded by masterplan; see plan-final-review.txt"
+    },
+    {
+      "id": "SYN-10",
+      "severity": "high",
+      "topic": "Draft/version/request identity",
+      "affected_findings": [
+        "DATA-04",
+        "DATA-06",
+        "DATA-11",
+        "SUP-01",
+        "SUP-03",
+        "TASK-08",
+        "NEW-01",
+        "OPS04"
+      ],
+      "reject_if": "При conflict/version refresh потерян draft, stale result прикреплён к новой сущности, новый key создаёт дубль после unknown outcome.",
+      "required_plan_constraint": "Identity на entity/input/version, same-intent retry, row-level recovery; guards/idempotency не снимать.",
+      "observed_in_plan": false,
+      "plan_review": "Explicitly bounded by masterplan; see plan-final-review.txt"
+    },
+    {
+      "id": "SYN-11",
+      "severity": "medium",
+      "topic": "Scope contract actually applied",
+      "affected_findings": [
+        "FINANCE-02",
+        "DATA-02",
+        "HOME-03",
+        "SALE-02",
+        "TASK-05",
+        "SET-04",
+        "OPS05"
+      ],
+      "reject_if": "URL сохраняется, но request/queryKey/table/KPI используют другой range/provider/account.",
+      "required_plan_constraint": "Один применённый scope + named exceptions; каждую маршрутную приёмку проверить, правило целых payout periods явно назвать.",
+      "observed_in_plan": false,
+      "plan_review": "Explicitly bounded by masterplan; see plan-final-review.txt"
+    },
+    {
+      "id": "SYN-12",
+      "severity": "high",
+      "topic": "Business scope creep",
+      "affected_findings": [
+        "C01"
+      ],
+      "reject_if": "Deferred полномочия,25unknown или197manual-unconfigured объявлены backlog UX реализации.",
+      "required_plan_constraint": "Оставить deferred/configuration/decision_required вне дефектов; новых финансовых/бизнес правил не вводить.",
+      "observed_in_plan": false,
+      "plan_review": "Explicitly bounded by masterplan; see plan-final-review.txt"
+    },
+    {
+      "id": "SYN-13",
+      "severity": "high",
+      "topic": "Invitation does not link existing Employee",
+      "affected_findings": [
+        "TEAM-01",
+        "SET-02"
+      ],
+      "reject_if": "Existing invite API описан как привязка нового LocalAccount к существующему Employee; единый onboarding молча создаёт дубль профиля.",
+      "required_plan_constraint": "Existing invitation создаёт нового Employee. Для уже существующего несвязанного профиля отдельный разрешённый link flow/контракт либо точное объяснение; не подменять его новым приглашением.",
+      "observed_in_plan": false,
+      "plan_review": "Explicitly bounded by masterplan; see plan-final-review.txt"
+    }
+  ],
+  "old30_reconciliation": [
+    {
+      "id": "FIN-01",
+      "owner": "finance",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "FIN-02",
+      "owner": "finance",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "FIN-03",
+      "owner": "finance",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "FIN-04",
+      "owner": "finance",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "FIN-05",
+      "owner": "finance",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "FIN-06",
+      "owner": "finance",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "FIN-07",
+      "owner": "finance",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "FIN-08",
+      "owner": "finance",
+      "retained_status": "proposal_remaining",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "FIN-09",
+      "owner": "finance",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "FIN-10",
+      "owner": "finance",
+      "retained_status": "proposal_remaining",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "DATA-01",
+      "owner": "products",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "DATA-02",
+      "owner": "sales",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "DATA-03",
+      "owner": "supply",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "DATA-04",
+      "owner": "supply",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "DATA-05",
+      "owner": "products",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "DATA-06",
+      "owner": "products",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "DATA-07",
+      "owner": "products",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "DATA-08",
+      "owner": "products",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "DATA-09",
+      "owner": "products",
+      "retained_status": "proposal_remaining",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "DATA-10",
+      "owner": "products",
+      "retained_status": "proposal_remaining",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "DATA-11",
+      "owner": "products",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "DATA-12",
+      "owner": "products",
+      "retained_status": "proposal_remaining",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "V01",
+      "owner": "tasks",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "V02",
+      "owner": "finance",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "V03",
+      "owner": "finance",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "V04",
+      "owner": "shared",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "V05",
+      "owner": "products",
+      "retained_status": "proposal_remaining",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "V06",
+      "owner": "finance",
+      "retained_status": "not_verified",
+      "status_note": "Needs explicit status; same UX-13 as FIN-06 but no distinct new revalidation located",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "V07",
+      "owner": "new-products",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    },
+    {
+      "id": "V08",
+      "owner": "chats",
+      "retained_status": "reproduced",
+      "status_note": "Source matching proof is reused where owner declares it; not a fresh live claim",
+      "canonical_source": "docs/ux-ui-finance-review-20261111/audit.json"
+    }
+  ],
+  "exact_aliases": [
+    {
+      "canonical": "V01",
+      "alias": "TASK-01"
+    },
+    {
+      "canonical": "V04",
+      "alias": "TASK-02"
+    }
+  ],
+  "distinct_same_contract": [
+    [
+      "HOME-03",
+      "SALE-02"
+    ],
+    [
+      "DATA-02",
+      "FINANCE-02"
+    ],
+    [
+      "DATA-10",
+      "PROD-02"
+    ],
+    [
+      "V07",
+      "NEW-04"
+    ],
+    [
+      "PROD-02",
+      "FINANCE-01"
+    ]
+  ]
+}

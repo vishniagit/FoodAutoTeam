@@ -1,0 +1,31 @@
+Закупки и склад — отдельный UX/UI-критик, 11.11.2026
+
+Проверено 25 из 25 адресов: 18 native (включая конкретные заказ и поставщика) и 7 retained tools. Все открыты block-buyer на собственном preview3131 DPL70a9d81 при1440. HTTP/JS ошибок на baseline нет. Основные12 маршрутов дополнительно просмотрены при390 light и820 dark; orders/parameters390 dark и supply/sourcing820 light доводят покрытие до28 адаптивных состояний. Это viewport эмуляция, без реальной мобильной клавиатуры. Coverage содержит каждый адрес, template/concrete URL, источник, screenshot и ограничения.
+
+Три новые подтверждённые проблемы:
+SUP-01 P1. Мастер из рекомендации позволяет выбрать другого поставщика, но оставляет conditions_fingerprint прежней пары. Backend правильно отказывает409; мастеру нечем обновить основание, и повтор отправляет то же. Подтверждение: фактический UI и перехваченные payload в своём context_mock, плюс реальный код fingerprint/check_expected. Серверные records не создавались. Исправить чтение канонических условий выбранной пары и восстановление409 с сохранением draft, не отключать guards.
+SUP-02 P2. История подтверждения приёмки читает snapshot.barcode.state, хотя реальный API сохраняет barcode строкой и barcode_verified отдельно. Поэтому сохранённые EAN и результат не показываются. Faithful context_mock использует реальную серверную форму snapshot. Исправить read model; immutable историю не менять.
+SUP-03 P2. Поздний ответ проверки EAN A может показать зелёное «совпал» под уже введённым EAN B. В mock задержан только ответ; ввод и UI настоящие. Backend record повторно проверяет EAN, поэтому повреждение складского учёта не утверждается. Привязать preview к barcode и versions формы; игнорировать старые ответы.
+
+Прежние находки остаются:
+DATA-03 P2 — reproduced через reuse matching snapshot: sku в /supply/parameters не читается, нужен явный SKU scope.
+DATA-04 P1 — reproduced через reuse matching snapshot: Editor remount от версии другой строки стирает draft после reconnect. Старый browser fixture/proofs от11.11.2026 переиспользованы; новый3-минутный reconnect не запускался.
+DATA-09 P2 design proposal — proposal_remaining: связать источник поля, дату и точный документ/версию с исправлением. Retained supplier-sku-conditions уже хранит reference kind/id/version/hash и immutable history; использовать существующие возможности. Это не предложение выдумать новый backend или трактовать пустые seed источники как баг.
+source-match.json содержит SHA и побайтовое совпадение нужных файлов с70a9d81, а также точный app_commit прежнего аудита. Reused PNG названы явно.
+
+Что исправлено и нужно сохранить:
+C03: актуальность SKU-условий едина, пустые значения остаются unknown, generic supplier values — только явные подсказки. В live draft нет согласования до подтверждения условий. Primary replacement передаёт прежний binding ID/version для CAS; предупреждение сообщает, что прежний станет резервным.
+C04: CreateForm с каноническим SKU basis округляет MOQ100/pack12 до108; проверено реальным компонентом с изолированным GET. Не заменять это общими условиями поставщика.
+Связь заказ→приёмка→точная партия→фото/EAN уже работает; проверен переход на контекстных records. Receipt evidence сохраняет версии, сервер повторно сверяет barcode и version перед записью. Лоты/карантин/списание и отгрузки уже имеют отдельную семантику; не предлагать их как отсутствующие модули.
+390 использует читаемые карточки и формы; обе темы пригодны.820 использует внутреннюю прокрутку широких таблиц, offscreen ячейки не названы page overflow. Основные элементы/формы измерены; это не полный keyboard traversal всех ячеек. Глобальные шрифты/дизайн-систему заново не предлагать.
+
+Права и ограничения:
+/api/me сохранён для block-buyer и visual-admin. Buyer читает supply, пишет orders/conditions/lots, но can.write=false на marketplace shipments — это корректная роль, не дефект. Глобального viewer не использовали как доказательство supply-read.
+Synthetic contracts/lots/rfq/shipments/warehouse пусты. Их empty states и код просмотрены; настоящий сохранённый lifecycle contracts→orders, RFQ→ответ/КП, import1С, partial shipments требует данных. Mock не называется live server evidence. Нет вывода «в production отсутствует функция».
+App/API/worker/seed не изменены, deployments не выполнялись. Все browser mutations были заблокированы или обслужены собственным context_mock; внешние сервисы/marketplace API/paid generation/refresh не вызваны.
+
+Порядок для общего плана:
+1. Сохранить DATA-04 в общем draft/version пакете; включить восстановление409 SUP-01, но не потерять отдельный баг смены supplier fingerprint.
+2. Небольшой отдельный пакет receipt evidence: SUP-02 согласовать чтение snapshot, SUP-03 связать async preview с вводом. Использовать существующие поля и серверные проверки.
+3. DATA-03 SKU scope и DATA-09 навигацию происхождения делать поверх уже внедрённых canonical conditions, provenance/reference/history; не считать эти прежние пункты новыми SUP.
+Квота не заполнена искусственно:3 новые находки,3 прежних переоценены. Дальнейшие гипотезы не исследовались.

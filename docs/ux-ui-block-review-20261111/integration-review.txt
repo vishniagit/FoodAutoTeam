@@ -1,0 +1,39 @@
+Независимая итоговая проверка сводного UX/UI-плана
+Дата: 11.11.2026. Reviewer: /root/plan_integration_critic.
+Результат: ACCEPTED_WITH_BOUNDARIES. Блокеров содержания/контрактов не найдено.
+Режим: чтение и планирование. Приложение/API/worker/production не изменялись.
+
+Проверены plan.txt, весь task registry audit.json, все88 canonical findings, tasks.csv, findings.csv, blocks.csv, previous-findings.csv и исходные findings/coverage12блоков. За основу прежних30 взят canonical docs/ux-ui-finance-review-20261111/audit.json с исправленным FIN-10. Новых гипотез аудита или бизнес-правил не добавлено.
+
+Механическая целостность:
+• 88 уникальных canonical ID =30old+58new.60новых report rows сохранены с двумя exact aliases TASK-01→V01, TASK-02→V04.
+• Все88ID принадлежат ровно одному из32 implementation packages; UI-33 — отдельный gate. Всего33packages. Обратное finding.task_id↔task.finding_ids согласовано.
+• Зависимости ссылаются на существующие задачи, циклов нет. Последний gate относится к выбранным завершённым изменениям; phase4 сохраняет требование единого финального снимка.
+• 30oldIDs сохранены без изменения title/priority/class/remedy/acceptance. Делегирование not_verified не отменяет revalidation владельца. V06 явно remaining_source_match, не свежий browser run.
+• Новые remedy/acceptance/priority/class/title в canonical registry совпадают с12blockreports.88findings/33tasks/12blocks/30previous CSV согласованы по ID/task mapping.
+• Итоги пересчитаны:10P1/73P2/5P3;54confirmed_defect/23ux_friction/11design_proposal.
+• Все указанные source files и screenshot paths существуют.12локальных block report links разрешаются относительно каталога masterplan; coverage paths существуют.
+
+Контракты и границы, на которых принято:
+1. UI-02/25: account+period/offer сохраняют identity. Старые immutable expected/receipt/audit не remap догадкой и не переписываются при смене суммы отчёта. Legacy ambiguity требует разбора/совместимости.
+2. UI-03/04/32: начисление не подменяется оплатой; four readiness axes/manual replace-add/closed basis/datetime semantics сохранены. Стоимость SKU и набора различаются; packaging factor применяется один раз. Unknown/confirmed zero не смешиваются.
+3. UI-18: текущий history read даёт version/lines/reason/created_at. Это manual overrides; old effective automatic basis/full total неизвестен. actor/created_by и per-revision proof требуют explicit read-response extension. Их отсутствие не восполняется текущими источниками.
+4. UI-25:30-дневное окно не отменено. Фактическая late receipt date не clamp. Неподдержанное исключение/ручное сопоставление не выдаётся за готовую успешную команду.
+5. UI-24:existing invite создаёт нового Employee. Связь existing Employee↔LocalAccount выделена как явный сценарий/отдельное versioned read-write расширение, если готовой команды нет. Дубликат по имени не создаётся.
+6. UI-01/17/31: server ACL не ослабляются; viewer/analyst различены; restricted financial/payroll данные не восстанавливаются. Redacted economics не означает unconfirmed или confirmed. can_record_result=false не раскрывает точную причину без данных.
+7. UI-07/05/06/08/09:unknown outcome, same-intent idempotent retry, drafts, CAS/fingerprint/source checks и async request identity сохранены. Успешные batch строки не переотправляются.
+8. UI-10/11/17: URL/query/request/KPI/drilldown scope должен реально поддерживаться. Unsupported target filters и отсутствующие structured document IDs/read fields требуют explicit extension; source_ref текст не считается доказательством точной версии документа.
+9. UI-33:context_mock/локальный patched service probe/source reuse не доказывают production execution или successful backend write. Code-only/fixed evidence ограничено названным scope; phone keyboard/screenreader требуют отдельной ручной приёмки.
+10. C01/25unknown/197manual-unconfigured остаются за пределами автоматической UX реализации. Исправленное не переоткрывается только из-за UI отличий.
+
+Неблокирующее замечание к metadata: FIN-10 имеет canonical validation status remaining_reproduced при единственной owner revalidation proposal_remaining и code-only/reused evidence. Для точного чтения рекомендуется proposal_remaining либо remaining_code_only/source_match. Это не меняет сохранённые ux_friction/P2, текущую границу API или факт отсутствия реализации. V07 остаётся proposal_remaining по canonical design classification, несмотря на воспроизведённую геометрию; это допустимо.
+
+Итог: содержание, task grouping и поддержанные/явно расширяемые API-контракты приняты. Реализация и выпуск требуют отдельной предметной приёмки UI-33; данная проверка не закрывает88findings.
+
+Контрольные суммы проверенных файлов:
+plan.txt sha256=47155dd358cba0db09f139ed3c99717d023246b923a18d5dcc37ac9dc4cdc46b
+audit.json sha256=f4398022311bbbed5d14db053f6934c873066f1c34e15ec4ecb45b0b60a40527
+tasks.csv sha256=b1c9a8c106f0434315ee7913b11970ea9298d2323404b735e1aca3a6ecca924b
+findings.csv sha256=7d23c319699efb44eb1797558a17353a1f2759f939ca306bab681f7fb1a8afe7
+blocks.csv sha256=a0fad926e96f4dd6f99714ecc8fc7d48d83259a4205f7df0415c74395249cb60
+previous-findings.csv sha256=fc4a6ebd5cf6c84724bdd12e5b0ab15136ff0b1531d111b68f9454bd79067a64
