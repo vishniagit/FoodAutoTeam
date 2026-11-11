@@ -2,6 +2,7 @@
 from datetime import date,timedelta
 from uuid import uuid4
 from test_api import client,login
+from procurement_fixtures import confirm as register_fixture_conditions
 
 
 def screen(client):
@@ -12,6 +13,7 @@ def screen(client):
 def approved_order(client):
     s=client.post('/suppliers',json={'name':'Поставщик оплат '+uuid4().hex[:6],'country':'Россия','moq':1,'pack_size':1}).json()['id']
     sku=client.get('/v2/supply/orders').json()['products'][0]['id']
+    register_fixture_conditions(client,sku,s)
     oid=client.post('/purchase-orders',json={'supplier_id':s,'sku_id':sku,'quantity':10,'unit_cost':'100','expected_on':(date.today()+timedelta(days=20)).isoformat()}).json()['id']
     assert client.patch('/purchase-orders/'+oid,json={'version':1,'action':'approve'}).status_code==200
     return oid

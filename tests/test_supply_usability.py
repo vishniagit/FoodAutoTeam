@@ -18,9 +18,9 @@ def product(channels):
 def channel(stock,units=30):return {'stock':stock,'units':units,'sales_complete':True}
 
 
-def configured_basis():
+def configured_basis(pack=1):
     supplier=SimpleNamespace(id='s',name='Поставщик',version=1,lead_days=10,moq=1,pack_size=1)
-    condition=SimpleNamespace(supplier_id='s',sku_version=1,supplier_version=1,lead_days=0,moq=1,pack_units=None)
+    condition=SimpleNamespace(supplier_id='s',sku_version=1,supplier_version=1,lead_days=0,moq=1,pack_units=pack)
     return ({'p':condition},{'s':supplier},21,0)
 
 
@@ -36,10 +36,19 @@ def test_explicit_zero_supplier_lead_time_is_preserved():
     assert row['lead_days']==0 and row['quantity']==21
 
 
-def test_missing_parameters_keep_channel_shortage_as_an_estimate():
+def test_missing_parameters_keep_stock_visible_without_a_purchase_estimate():
     row=supply_line(product({'wb':channel(1000),'ozon':channel(0)}),({},{},21,0))
-    assert row['quantity'] is None and row['estimate_quantity']==21
-    assert row['parameters_complete'] is False and row['reason']=='Заполните параметры закупки'
+    assert row['quantity'] is None and row['estimate_quantity'] is None
+    assert row['stock']==1000 and row['days_stock']=='0.0' and row['enough'] is False
+    assert row['parameters_complete'] is False
+    assert set(row['missing_parameters'])=={'supplier','lead_days','moq','pack_units'}
+    assert row['reason']=='Сверьте актуального поставщика и параметры закупки'
+
+
+def test_unknown_pair_pack_does_not_use_the_supplier_hint():
+    row=supply_line(product({'wb':channel(0)}),configured_basis(pack=None))
+    assert row['quantity'] is None and row['estimate_quantity'] is None
+    assert row['missing_parameters']==['pack_units'] and row['pack_size'] is None
 
 
 def test_changed_product_marks_primary_terms_outdated_without_losing_replacement_identity(client):
@@ -54,6 +63,21 @@ def test_changed_product_marks_primary_terms_outdated_without_losing_replacement
         current=db.get(SKU,p['id']);current.version+=1;db.commit()
     after=next(i for i in client.get('/v2/supply/sourcing').json()['items'] if i['sku_id']==p['id'])
     assert after['state']=='none' and after['bindings'][0]['outdated'] and after['primary_id']==before['primary_id']
+    assert after['conditions_supplier_id'] is None
+    assert not any(row['sku_id']==p['id'] for row in client.get('/v2/supply/orders').json()['primary'])
+    old=next(row for row in after['bindings'] if row['id']==after['primary_id'])
+    replacement=client.post('/suppliers',json={'name':'Замена '+uuid4().hex[:6],'country':'Россия'}).json()['id']
+    data=client.get('/v2/supply/sourcing').json();supplier=next(row for row in data['suppliers'] if row['id']==replacement)
+    response=client.put(f"/supplier-sku-conditions/pair/{p['id']}/{replacement}",json={
+        'version':0,'sku_version':after['sku_version'],'supplier_version':supplier['version'],
+        'assignment':'primary','state':'active','source_ref':'Новое письмо поставщика','effective_on':data['today'],
+        'lead_days':0,'moq':1,'pack_units':1,'idempotency_key':str(uuid4()),
+        'replace_primary':{'binding_id':after['primary_id'],'version':old['version']}})
+    assert response.status_code==200,response.text
+    replaced=next(row for row in client.get('/v2/supply/sourcing').json()['items'] if row['sku_id']==p['id'])
+    assert replaced['conditions_supplier_id']==replacement and replaced['primary_id']!=after['primary_id']
+    demoted=next(row for row in replaced['bindings'] if row['id']==old['id'])
+    assert demoted['assignment']=='reserve' and demoted['version']==old['version']+1
 
 
 def test_sent_rfq_explains_changed_sources_without_offering_draft_refresh(client):

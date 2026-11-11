@@ -2,6 +2,7 @@
 from datetime import timedelta
 from uuid import uuid4
 from test_api import client,login
+from procurement_fixtures import confirm as register_fixture_conditions
 # Business days are Moscow days, as in the service.
 from apps.api.services.recurring_v2 import today
 
@@ -14,6 +15,7 @@ def screen(client):
 def received_lot(client,days,qty=20,defective=0):
     s=client.post('/suppliers',json={'name':'Партии '+uuid4().hex[:6],'country':'Россия','moq':1,'pack_size':1}).json()['id']
     sku=client.get('/v2/supply/orders').json()['products'][0]['id']
+    register_fixture_conditions(client,sku,s)
     oid=client.post('/purchase-orders',json={'supplier_id':s,'sku_id':sku,'quantity':qty,'unit_cost':'10','expected_on':(today()+timedelta(days=3)).isoformat()}).json()['id']
     assert client.patch('/purchase-orders/'+oid,json={'version':1,'action':'approve'}).status_code==200
     assert client.patch('/purchase-orders/'+oid,json={'version':2,'action':'ship'}).status_code==200

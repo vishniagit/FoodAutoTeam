@@ -43,6 +43,16 @@ def migrated(request,tmp_path):
             with admin.begin() as connection:connection.execute(text(f'DROP SCHEMA {schema} CASCADE'))
             admin.dispose()
 
+@pytest.fixture
+def runtime_migrated(migrated):
+    # Current services use the complete current ORM, while schema proofs stay
+    # pinned to the payment migration under test.
+    engine,config=migrated
+    with engine.begin() as connection:
+        config.attributes['connection']=connection
+        command.upgrade(config,'head')
+    return engine,config
+
 def future(obj,name,kind,reflected,compare):
     if post_v60_object(obj,name,kind):return False
     return (name if kind=='table' else getattr(getattr(obj,'table',None),'name','')) not in FUTURE
@@ -91,8 +101,8 @@ def test_actual_payment_populated_downgrade_rejects_before_any_ddl(migrated,mode
         assert connection.scalar(text('SELECT version_num FROM alembic_version'))==HEAD
         assert connection.scalar(text(f'SELECT COUNT(*) FROM {model.__tablename__}'))==1
 
-def test_actual_payment_order_cash_sources_lock_before_snapshot_and_replay_after_commit(migrated,monkeypatch):
-    engine,_=migrated
+def test_actual_payment_order_cash_sources_lock_before_snapshot_and_replay_after_commit(runtime_migrated,monkeypatch):
+    engine,_=runtime_migrated
     if engine.dialect.name!='postgresql':pytest.skip('Native PostgreSQL independent writer proof')
     actor={'id':'head','tenant_id':'tenant','roles':['head']};at=datetime(2026,10,6,12,tzinfo=timezone.utc);monkeypatch.setattr(service,'now',lambda:at)
     with Session(engine) as db:
@@ -117,8 +127,8 @@ def test_actual_payment_order_cash_sources_lock_before_snapshot_and_replay_after
     with Session(engine) as db:
         replay=service.save(db,actor,'order',body,'terms');assert replay['unchanged'] and replay['id']==first['id'] and not replay['source_current'];assert db.scalar(select(Evidence.sequence))==1
 
-def test_actual_payment_evidence_failure_rolls_back_ready_version_and_paid_cents(migrated,monkeypatch):
-    engine,_=migrated;actor={'id':'head','tenant_id':'tenant','roles':['head']};at=datetime(2026,10,6,12,tzinfo=timezone.utc);monkeypatch.setattr(service,'now',lambda:at)
+def test_actual_payment_evidence_failure_rolls_back_ready_version_and_paid_cents(runtime_migrated,monkeypatch):
+    engine,_=runtime_migrated;actor={'id':'head','tenant_id':'tenant','roles':['head']};at=datetime(2026,10,6,12,tzinfo=timezone.utc);monkeypatch.setattr(service,'now',lambda:at)
     with Session(engine) as db:
         db.add(PurchaseOrder(id='order',tenant_id='tenant',supplier_id='supplier',sku_id='sku',quantity=2,unit_cost=Decimal('50.01'),expected_on=date(2026,10,20),status='approved',version=1));db.commit()
         body={'version':0,'order_version':1,'idempotency_key':str(uuid4()),'source_ref':'Register','source_note':'Manual terms','stages':[{'stage_id':'full','label':'Full obligation','due_on':'2026-10-10','amount':'100.02'}]}

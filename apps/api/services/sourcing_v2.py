@@ -36,7 +36,9 @@ def listing(db, user):
                  'state': b.state, 'lead_days': b.lead_days, 'moq': b.moq, 'pack_units': b.pack_units, 'conditions': b.conditions, 'source_ref': b.source_ref,
                  'outdated': view.binding_state(b) != 'current', 'source_state': view.binding_state(b), 'effective_on': b.effective_on.isoformat(), 'price': prices.get((b.supplier_id, s.id)), 'resolved_conditions': view.resolve(s.id, b.supplier_id) if b.supplier_id in suppliers else None} for b in own]
         active = [r for r in rows if r['state'] == 'active' and not r['supplier_blocked'] and not r['outdated']]
-        primary = next((r for r in active if r['assignment'] == 'primary'), None)
+        # Keep the registered identity for a version-checked replacement;
+        # canonical primary selection below alone decides usable current terms.
+        primary = next((r for r in rows if r['assignment'] == 'primary' and r['state'] == 'active'), None)
         effective_supplier = view.primary(s.id)
         state = 'none' if not effective_supplier else 'covered' if any(r['assignment'] == 'reserve' and r['supplier_id'] != effective_supplier and not r['outdated'] for r in active) else 'single'
         items.append({'sku_id': s.id, 'sku_version': s.version, 'name': s.name, 'code': s.code, 'state': state, 'state_name': 'Обновите условия основного' if primary and primary['outdated'] else STATE[state],
