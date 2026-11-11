@@ -94,5 +94,49 @@
       "url": "https://docs.stripe.com/reports/activity-breakdown",
       "use": "Amount-to-source drilldown with inherited range and currency."
     }
+  ],
+  "market_review_checked_on": "2026-11-11",
+  "market_review_scope": "Official public docs/changelog and product illustrations; no private account access or objective market ranking.",
+  "market_review_sources": [
+    {
+      "product": "Attio",
+      "url": "https://attio.com/help/reference/managing-your-data/records/create-and-view-records",
+      "application": "Object lists, selection, previews, related data."
+    },
+    {
+      "product": "Attio layouts",
+      "url": "https://attio.com/help/reference/managing-your-data/records/configure-record-pages",
+      "application": "Object-specific fields and sections."
+    },
+    {
+      "product": "Linear",
+      "url": "https://linear.app/docs/custom-views",
+      "application": "Durable filtered views, URL context and preview."
+    },
+    {
+      "product": "Linear refresh 2026",
+      "url": "https://linear.app/now/behind-the-latest-design-refresh",
+      "application": "Hierarchy and quiet navigation."
+    },
+    {
+      "product": "Ramp",
+      "url": "https://support.ramp.com/introduction-to-homepage/",
+      "application": "Home as actionable task feed with updates."
+    },
+    {
+      "product": "Stripe",
+      "url": "https://docs.stripe.com/reports/activity-breakdown",
+      "application": "Financial totals to filtered source records."
+    },
+    {
+      "product": "Shopify Admin",
+      "url": "https://help.shopify.com/en/manual/products/searching-filtering",
+      "application": "Product views, filtering and columns."
+    },
+    {
+      "product": "Notion, 10 March 2026",
+      "url": "https://www.notion.com/releases/2026-03-10",
+      "application": "Dashboards combining multiple database views and KPIs."
+    }
   ]
 }

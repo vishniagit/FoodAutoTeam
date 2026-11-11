@@ -1,595 +1,829 @@
 {
-  "scope": "Standalone design prototype only; synthetic data; no application backend",
-  "views": [
+  "scope": "v2 standalone workspace, synthetic data only",
+  "states": [
     {
       "width": 1440,
       "theme": "light",
-      "object": "product",
-      "document_overflow": false,
-      "title_width": 356.203125,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "product"
-    },
-    {
-      "width": 1440,
-      "theme": "light",
-      "object": "task",
-      "document_overflow": false,
-      "title_width": 496.703125,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "task"
+      "section": "home",
+      "overflow": false,
+      "title_width": 301,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "light",
-      "object": "payout",
-      "document_overflow": false,
-      "title_width": 336.3125,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "payout"
+      "section": "products",
+      "overflow": false,
+      "title_width": 433,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "light",
-      "object": "purchase",
-      "document_overflow": false,
-      "title_width": 402.515625,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "purchase"
+      "section": "tasks",
+      "overflow": false,
+      "title_width": 341,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "light",
-      "object": "creative",
-      "document_overflow": false,
-      "title_width": 463.40625,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "creative"
+      "section": "finance",
+      "overflow": false,
+      "title_width": 355,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "light",
-      "object": "person",
-      "document_overflow": false,
-      "title_width": 226.90625,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "person"
+      "section": "supply",
+      "overflow": false,
+      "title_width": 391,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "light",
-      "object": "chat",
-      "document_overflow": false,
-      "title_width": 364,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "chat"
+      "section": "new-products",
+      "overflow": false,
+      "title_width": 309,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "light",
-      "object": "idea",
-      "document_overflow": false,
-      "title_width": 490.3125,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "idea"
+      "section": "content",
+      "overflow": false,
+      "title_width": 382,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "light",
-      "object": "operation",
-      "document_overflow": false,
-      "title_width": 498.3125,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "operation"
+      "section": "sales",
+      "overflow": false,
+      "title_width": 377,
+      "title_inside": true
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "section": "team",
+      "overflow": false,
+      "title_width": 274,
+      "title_inside": true
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "section": "chats",
+      "overflow": false,
+      "title_width": 239,
+      "title_inside": true
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "section": "operations",
+      "overflow": false,
+      "title_width": 380,
+      "title_inside": true
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "section": "settings",
+      "overflow": false,
+      "title_width": 325,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "dark",
-      "object": "product",
-      "document_overflow": false,
-      "title_width": 356.203125,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "product"
+      "section": "home",
+      "overflow": false,
+      "title_width": 301,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "dark",
-      "object": "task",
-      "document_overflow": false,
-      "title_width": 496.703125,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "task"
+      "section": "products",
+      "overflow": false,
+      "title_width": 433,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "dark",
-      "object": "payout",
-      "document_overflow": false,
-      "title_width": 336.3125,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "payout"
+      "section": "tasks",
+      "overflow": false,
+      "title_width": 341,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "dark",
-      "object": "purchase",
-      "document_overflow": false,
-      "title_width": 402.515625,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "purchase"
+      "section": "finance",
+      "overflow": false,
+      "title_width": 355,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "dark",
-      "object": "creative",
-      "document_overflow": false,
-      "title_width": 463.40625,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "creative"
+      "section": "supply",
+      "overflow": false,
+      "title_width": 391,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "dark",
-      "object": "person",
-      "document_overflow": false,
-      "title_width": 226.90625,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "person"
+      "section": "new-products",
+      "overflow": false,
+      "title_width": 309,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "dark",
-      "object": "chat",
-      "document_overflow": false,
-      "title_width": 364,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "chat"
+      "section": "content",
+      "overflow": false,
+      "title_width": 382,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "dark",
-      "object": "idea",
-      "document_overflow": false,
-      "title_width": 490.3125,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "idea"
+      "section": "sales",
+      "overflow": false,
+      "title_width": 377,
+      "title_inside": true
     },
     {
       "width": 1440,
       "theme": "dark",
-      "object": "operation",
-      "document_overflow": false,
-      "title_width": 498.3125,
-      "title_height": 37.5,
-      "heading_inside": true,
-      "view": "operation"
+      "section": "team",
+      "overflow": false,
+      "title_width": 274,
+      "title_inside": true
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "section": "chats",
+      "overflow": false,
+      "title_width": 239,
+      "title_inside": true
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "section": "operations",
+      "overflow": false,
+      "title_width": 380,
+      "title_inside": true
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "section": "settings",
+      "overflow": false,
+      "title_width": 325,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "light",
-      "object": "product",
-      "document_overflow": false,
-      "title_width": 276.203125,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "product"
+      "section": "home",
+      "overflow": false,
+      "title_width": 301,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "light",
-      "object": "task",
-      "document_overflow": false,
-      "title_width": 386.703125,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "task"
+      "section": "products",
+      "overflow": false,
+      "title_width": 433,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "light",
-      "object": "payout",
-      "document_overflow": false,
-      "title_width": 259.3125,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "payout"
+      "section": "tasks",
+      "overflow": false,
+      "title_width": 341,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "light",
-      "object": "purchase",
-      "document_overflow": false,
-      "title_width": 314.515625,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "purchase"
+      "section": "finance",
+      "overflow": false,
+      "title_width": 355,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "light",
-      "object": "creative",
-      "document_overflow": false,
-      "title_width": 356.40625,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "creative"
+      "section": "supply",
+      "overflow": false,
+      "title_width": 391,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "light",
-      "object": "person",
-      "document_overflow": false,
-      "title_width": 211,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "person"
+      "section": "new-products",
+      "overflow": false,
+      "title_width": 309,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "light",
-      "object": "chat",
-      "document_overflow": false,
-      "title_width": 364,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "chat"
+      "section": "content",
+      "overflow": false,
+      "title_width": 382,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "light",
-      "object": "idea",
-      "document_overflow": false,
-      "title_width": 382.3125,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "idea"
+      "section": "sales",
+      "overflow": false,
+      "title_width": 377,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "light",
-      "object": "operation",
-      "document_overflow": false,
-      "title_width": 387.3125,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "operation"
+      "section": "team",
+      "overflow": false,
+      "title_width": 274,
+      "title_inside": true
+    },
+    {
+      "width": 820,
+      "theme": "light",
+      "section": "chats",
+      "overflow": false,
+      "title_width": 239,
+      "title_inside": true
+    },
+    {
+      "width": 820,
+      "theme": "light",
+      "section": "operations",
+      "overflow": false,
+      "title_width": 380,
+      "title_inside": true
+    },
+    {
+      "width": 820,
+      "theme": "light",
+      "section": "settings",
+      "overflow": false,
+      "title_width": 325,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "dark",
-      "object": "product",
-      "document_overflow": false,
-      "title_width": 276.203125,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "product"
+      "section": "home",
+      "overflow": false,
+      "title_width": 301,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "dark",
-      "object": "task",
-      "document_overflow": false,
-      "title_width": 386.703125,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "task"
+      "section": "products",
+      "overflow": false,
+      "title_width": 433,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "dark",
-      "object": "payout",
-      "document_overflow": false,
-      "title_width": 259.3125,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "payout"
+      "section": "tasks",
+      "overflow": false,
+      "title_width": 341,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "dark",
-      "object": "purchase",
-      "document_overflow": false,
-      "title_width": 314.515625,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "purchase"
+      "section": "finance",
+      "overflow": false,
+      "title_width": 355,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "dark",
-      "object": "creative",
-      "document_overflow": false,
-      "title_width": 356.40625,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "creative"
+      "section": "supply",
+      "overflow": false,
+      "title_width": 391,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "dark",
-      "object": "person",
-      "document_overflow": false,
-      "title_width": 211,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "person"
+      "section": "new-products",
+      "overflow": false,
+      "title_width": 309,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "dark",
-      "object": "chat",
-      "document_overflow": false,
-      "title_width": 364,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "chat"
+      "section": "content",
+      "overflow": false,
+      "title_width": 382,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "dark",
-      "object": "idea",
-      "document_overflow": false,
-      "title_width": 382.3125,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "idea"
+      "section": "sales",
+      "overflow": false,
+      "title_width": 377,
+      "title_inside": true
     },
     {
       "width": 820,
       "theme": "dark",
-      "object": "operation",
-      "document_overflow": false,
-      "title_width": 387.3125,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "operation"
+      "section": "team",
+      "overflow": false,
+      "title_width": 274,
+      "title_inside": true
+    },
+    {
+      "width": 820,
+      "theme": "dark",
+      "section": "chats",
+      "overflow": false,
+      "title_width": 239,
+      "title_inside": true
+    },
+    {
+      "width": 820,
+      "theme": "dark",
+      "section": "operations",
+      "overflow": false,
+      "title_width": 380,
+      "title_inside": true
+    },
+    {
+      "width": 820,
+      "theme": "dark",
+      "section": "settings",
+      "overflow": false,
+      "title_width": 325,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "light",
-      "object": "product",
-      "document_overflow": false,
-      "title_width": 281,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "product"
+      "section": "home",
+      "overflow": false,
+      "title_width": 283,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "light",
-      "object": "task",
-      "document_overflow": false,
-      "title_width": 298,
-      "title_height": 57.5,
-      "heading_inside": true,
-      "view": "task"
+      "section": "products",
+      "overflow": false,
+      "title_width": 358,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "light",
-      "object": "payout",
-      "document_overflow": false,
-      "title_width": 263.5,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "payout"
+      "section": "tasks",
+      "overflow": false,
+      "title_width": 322,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "light",
-      "object": "purchase",
-      "document_overflow": false,
-      "title_width": 298,
-      "title_height": 57.5,
-      "heading_inside": true,
-      "view": "purchase"
+      "section": "finance",
+      "overflow": false,
+      "title_width": 338,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "light",
-      "object": "creative",
-      "document_overflow": false,
-      "title_width": 298,
-      "title_height": 57.5,
-      "heading_inside": true,
-      "view": "creative"
+      "section": "supply",
+      "overflow": false,
+      "title_width": 358,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "light",
-      "object": "person",
-      "document_overflow": false,
-      "title_width": 209,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "person"
+      "section": "new-products",
+      "overflow": false,
+      "title_width": 292,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "light",
-      "object": "chat",
-      "document_overflow": false,
-      "title_width": 298,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "chat"
+      "section": "content",
+      "overflow": false,
+      "title_width": 358,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "light",
-      "object": "idea",
-      "document_overflow": false,
-      "title_width": 298,
-      "title_height": 57.5,
-      "heading_inside": true,
-      "view": "idea"
+      "section": "sales",
+      "overflow": false,
+      "title_width": 358,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "light",
-      "object": "operation",
-      "document_overflow": false,
-      "title_width": 298,
-      "title_height": 57.5,
-      "heading_inside": true,
-      "view": "operation"
+      "section": "team",
+      "overflow": false,
+      "title_width": 254,
+      "title_inside": true
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "section": "chats",
+      "overflow": false,
+      "title_width": 230,
+      "title_inside": true
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "section": "operations",
+      "overflow": false,
+      "title_width": 358,
+      "title_inside": true
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "section": "settings",
+      "overflow": false,
+      "title_width": 309,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "dark",
-      "object": "product",
-      "document_overflow": false,
-      "title_width": 281,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "product"
+      "section": "home",
+      "overflow": false,
+      "title_width": 283,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "dark",
-      "object": "task",
-      "document_overflow": false,
-      "title_width": 298,
-      "title_height": 57.5,
-      "heading_inside": true,
-      "view": "task"
+      "section": "products",
+      "overflow": false,
+      "title_width": 358,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "dark",
-      "object": "payout",
-      "document_overflow": false,
-      "title_width": 263.5,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "payout"
+      "section": "tasks",
+      "overflow": false,
+      "title_width": 322,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "dark",
-      "object": "purchase",
-      "document_overflow": false,
-      "title_width": 298,
-      "title_height": 57.5,
-      "heading_inside": true,
-      "view": "purchase"
+      "section": "finance",
+      "overflow": false,
+      "title_width": 338,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "dark",
-      "object": "creative",
-      "document_overflow": false,
-      "title_width": 298,
-      "title_height": 57.5,
-      "heading_inside": true,
-      "view": "creative"
+      "section": "supply",
+      "overflow": false,
+      "title_width": 358,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "dark",
-      "object": "person",
-      "document_overflow": false,
-      "title_width": 209,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "person"
+      "section": "new-products",
+      "overflow": false,
+      "title_width": 292,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "dark",
-      "object": "chat",
-      "document_overflow": false,
-      "title_width": 298,
-      "title_height": 28.75,
-      "heading_inside": true,
-      "view": "chat"
+      "section": "content",
+      "overflow": false,
+      "title_width": 358,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "dark",
-      "object": "idea",
-      "document_overflow": false,
-      "title_width": 298,
-      "title_height": 57.5,
-      "heading_inside": true,
-      "view": "idea"
+      "section": "sales",
+      "overflow": false,
+      "title_width": 358,
+      "title_inside": true
     },
     {
       "width": 390,
       "theme": "dark",
-      "object": "operation",
-      "document_overflow": false,
-      "title_width": 298,
-      "title_height": 57.5,
-      "heading_inside": true,
-      "view": "operation"
+      "section": "team",
+      "overflow": false,
+      "title_width": 254,
+      "title_inside": true
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "section": "chats",
+      "overflow": false,
+      "title_width": 230,
+      "title_inside": true
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "section": "operations",
+      "overflow": false,
+      "title_width": 358,
+      "title_inside": true
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "section": "settings",
+      "overflow": false,
+      "title_width": 309,
+      "title_inside": true
     }
   ],
-  "interactions": [
-    "object tabs render history/discussion",
-    "native dialog keyboard Escape/focus return and dated-cost preview",
-    "density changes row padding",
-    "manual reduced-motion suppresses entity animation",
-    "system reduced-motion suppresses entity animation",
-    "local-only task checklist updates count",
-    "creative A/B visual preview",
-    "chat local insertion uses textContent and wraps long text at 390",
-    "read-only group roster",
-    "supplemental product widths 320/768/1024/1920"
+  "inspectors": [
+    {
+      "width": 408,
+      "section": "products",
+      "id": "GR-500",
+      "mode": "split",
+      "open": true,
+      "left": 1021,
+      "right": 1429,
+      "overflow": false
+    },
+    {
+      "width": 408,
+      "section": "tasks",
+      "id": "T-284",
+      "mode": "split",
+      "open": true,
+      "left": 1021,
+      "right": 1429,
+      "overflow": false
+    },
+    {
+      "width": 408,
+      "section": "finance",
+      "id": "PAY-01",
+      "mode": "split",
+      "open": true,
+      "left": 1021,
+      "right": 1429,
+      "overflow": false
+    },
+    {
+      "width": 408,
+      "section": "supply",
+      "id": "Z-108",
+      "mode": "split",
+      "open": true,
+      "left": 1021,
+      "right": 1429,
+      "overflow": false
+    },
+    {
+      "width": 408,
+      "section": "new-products",
+      "id": "NP-18",
+      "mode": "split",
+      "open": true,
+      "left": 1021,
+      "right": 1429,
+      "overflow": false
+    },
+    {
+      "width": 408,
+      "section": "content",
+      "id": "M-42",
+      "mode": "split",
+      "open": true,
+      "left": 1021,
+      "right": 1429,
+      "overflow": false
+    },
+    {
+      "width": 408,
+      "section": "team",
+      "id": "EMP-1",
+      "mode": "split",
+      "open": true,
+      "left": 1021,
+      "right": 1429,
+      "overflow": false
+    },
+    {
+      "width": 408,
+      "section": "operations",
+      "id": "OP-73",
+      "mode": "split",
+      "open": true,
+      "left": 1021,
+      "right": 1429,
+      "overflow": false
+    },
+    {
+      "width": 480,
+      "section": "products",
+      "id": "GR-500",
+      "mode": "modal",
+      "open": true,
+      "left": 328,
+      "right": 808,
+      "overflow": false
+    },
+    {
+      "width": 480,
+      "section": "tasks",
+      "id": "T-284",
+      "mode": "modal",
+      "open": true,
+      "left": 328,
+      "right": 808,
+      "overflow": false
+    },
+    {
+      "width": 480,
+      "section": "finance",
+      "id": "PAY-01",
+      "mode": "modal",
+      "open": true,
+      "left": 328,
+      "right": 808,
+      "overflow": false
+    },
+    {
+      "width": 480,
+      "section": "supply",
+      "id": "Z-108",
+      "mode": "modal",
+      "open": true,
+      "left": 328,
+      "right": 808,
+      "overflow": false
+    },
+    {
+      "width": 480,
+      "section": "new-products",
+      "id": "NP-18",
+      "mode": "modal",
+      "open": true,
+      "left": 328,
+      "right": 808,
+      "overflow": false
+    },
+    {
+      "width": 480,
+      "section": "content",
+      "id": "M-42",
+      "mode": "modal",
+      "open": true,
+      "left": 328,
+      "right": 808,
+      "overflow": false
+    },
+    {
+      "width": 480,
+      "section": "team",
+      "id": "EMP-1",
+      "mode": "modal",
+      "open": true,
+      "left": 328,
+      "right": 808,
+      "overflow": false
+    },
+    {
+      "width": 480,
+      "section": "operations",
+      "id": "OP-73",
+      "mode": "modal",
+      "open": true,
+      "left": 328,
+      "right": 808,
+      "overflow": false
+    },
+    {
+      "width": 374,
+      "section": "products",
+      "id": "GR-500",
+      "mode": "modal",
+      "open": true,
+      "left": 8,
+      "right": 382,
+      "overflow": false
+    },
+    {
+      "width": 374,
+      "section": "tasks",
+      "id": "T-284",
+      "mode": "modal",
+      "open": true,
+      "left": 8,
+      "right": 382,
+      "overflow": false
+    },
+    {
+      "width": 374,
+      "section": "finance",
+      "id": "PAY-01",
+      "mode": "modal",
+      "open": true,
+      "left": 8,
+      "right": 382,
+      "overflow": false
+    },
+    {
+      "width": 374,
+      "section": "supply",
+      "id": "Z-108",
+      "mode": "modal",
+      "open": true,
+      "left": 8,
+      "right": 382,
+      "overflow": false
+    },
+    {
+      "width": 374,
+      "section": "new-products",
+      "id": "NP-18",
+      "mode": "modal",
+      "open": true,
+      "left": 8,
+      "right": 382,
+      "overflow": false
+    },
+    {
+      "width": 374,
+      "section": "content",
+      "id": "M-42",
+      "mode": "modal",
+      "open": true,
+      "left": 8,
+      "right": 382,
+      "overflow": false
+    },
+    {
+      "width": 374,
+      "section": "team",
+      "id": "EMP-1",
+      "mode": "modal",
+      "open": true,
+      "left": 8,
+      "right": 382,
+      "overflow": false
+    },
+    {
+      "width": 374,
+      "section": "operations",
+      "id": "OP-73",
+      "mode": "modal",
+      "open": true,
+      "left": 8,
+      "right": 382,
+      "overflow": false
+    }
   ],
   "axe": [
     {
       "theme": "light",
-      "object": "product",
-      "violations": [],
-      "incomplete": [
-        "aria-prohibited-attr"
-      ]
-    },
-    {
-      "theme": "light",
-      "object": "task",
-      "violations": [],
-      "incomplete": [
-        "aria-prohibited-attr"
-      ]
-    },
-    {
-      "theme": "light",
-      "object": "payout",
-      "violations": [],
-      "incomplete": [
-        "aria-prohibited-attr"
-      ]
-    },
-    {
-      "theme": "light",
-      "object": "purchase",
-      "violations": [],
-      "incomplete": [
-        "aria-prohibited-attr"
-      ]
-    },
-    {
-      "theme": "light",
-      "object": "creative",
+      "section": "home",
       "violations": [],
       "incomplete": [
         "aria-prohibited-attr",
@@ -598,71 +832,97 @@
     },
     {
       "theme": "light",
-      "object": "person",
+      "section": "products",
       "violations": [],
       "incomplete": [
-        "aria-prohibited-attr"
+        "aria-prohibited-attr",
+        "color-contrast"
       ]
     },
     {
       "theme": "light",
-      "object": "chat",
+      "section": "tasks",
       "violations": [],
       "incomplete": [
-        "aria-prohibited-attr"
+        "aria-prohibited-attr",
+        "color-contrast"
       ]
     },
     {
       "theme": "light",
-      "object": "idea",
+      "section": "finance",
       "violations": [],
       "incomplete": [
-        "aria-prohibited-attr"
+        "aria-prohibited-attr",
+        "color-contrast"
       ]
     },
     {
       "theme": "light",
-      "object": "operation",
+      "section": "supply",
       "violations": [],
       "incomplete": [
-        "aria-prohibited-attr"
+        "aria-prohibited-attr",
+        "color-contrast"
       ]
     },
     {
-      "theme": "dark",
-      "object": "product",
+      "theme": "light",
+      "section": "new-products",
       "violations": [],
       "incomplete": [
-        "aria-prohibited-attr"
+        "aria-prohibited-attr",
+        "color-contrast"
       ]
     },
     {
-      "theme": "dark",
-      "object": "task",
+      "theme": "light",
+      "section": "content",
       "violations": [],
       "incomplete": [
-        "aria-prohibited-attr"
+        "aria-prohibited-attr",
+        "color-contrast"
       ]
     },
     {
-      "theme": "dark",
-      "object": "payout",
+      "theme": "light",
+      "section": "sales",
       "violations": [],
       "incomplete": [
-        "aria-prohibited-attr"
+        "aria-prohibited-attr",
+        "color-contrast"
       ]
     },
     {
-      "theme": "dark",
-      "object": "purchase",
+      "theme": "light",
+      "section": "team",
       "violations": [],
       "incomplete": [
-        "aria-prohibited-attr"
+        "aria-prohibited-attr",
+        "color-contrast"
       ]
     },
     {
-      "theme": "dark",
-      "object": "creative",
+      "theme": "light",
+      "section": "chats",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "light",
+      "section": "operations",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "light",
+      "section": "settings",
       "violations": [],
       "incomplete": [
         "aria-prohibited-attr",
@@ -671,63 +931,285 @@
     },
     {
       "theme": "dark",
-      "object": "person",
+      "section": "home",
       "violations": [],
       "incomplete": [
-        "aria-prohibited-attr"
+        "aria-prohibited-attr",
+        "color-contrast"
       ]
     },
     {
       "theme": "dark",
-      "object": "chat",
+      "section": "products",
       "violations": [],
       "incomplete": [
-        "aria-prohibited-attr"
+        "aria-prohibited-attr",
+        "color-contrast"
       ]
     },
     {
       "theme": "dark",
-      "object": "idea",
+      "section": "tasks",
       "violations": [],
       "incomplete": [
-        "aria-prohibited-attr"
+        "aria-prohibited-attr",
+        "color-contrast"
       ]
     },
     {
       "theme": "dark",
-      "object": "operation",
+      "section": "finance",
       "violations": [],
       "incomplete": [
-        "aria-prohibited-attr"
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "dark",
+      "section": "supply",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "dark",
+      "section": "new-products",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "dark",
+      "section": "content",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "dark",
+      "section": "sales",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "dark",
+      "section": "team",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "dark",
+      "section": "chats",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "dark",
+      "section": "operations",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "dark",
+      "section": "settings",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "section": "home",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "section": "products",
+      "violations": [],
+      "incomplete": [
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "section": "tasks",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "section": "finance",
+      "violations": [],
+      "incomplete": [
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "section": "supply",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "section": "new-products",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "section": "content",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "section": "sales",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "section": "team",
+      "violations": [],
+      "incomplete": [
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "section": "chats",
+      "violations": [],
+      "incomplete": [
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "section": "operations",
+      "violations": [],
+      "incomplete": [
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "section": "settings",
+      "violations": [],
+      "incomplete": [
+        "color-contrast"
       ]
     }
+  ],
+  "interactions": [
+    "24 object previews, split/modal bounds and Escape",
+    "query, record preview and close preserve view",
+    "URL reload restores search scope",
+    "select visible preserves prior out-of-filter selection",
+    "column configuration applies to view",
+    "CSV export follows filtered rows",
+    "personal view is saved and restored",
+    "global search opens exact account record",
+    "import preview preserves duplicates and invalid rows",
+    "board and session-only task creation",
+    "preliminary P&L retains unknown result",
+    "chat escaped text, long text wrap, roster",
+    "resizing preserves selected record and changes modal semantics",
+    "manual and OS reduced-motion",
+    "supplemental 320/768/1024/1920 widths"
   ],
   "errors": [],
   "external_requests": [],
   "result": "passed",
   "checked_on": "2026-11-11",
+  "version": 2,
   "prototype": "design-prototype.html",
-  "prototype_sha256": "f002ed1f937be6c3a9f8b74244aedbdadb9dcc3356478db4206475e4bc9edc59",
+  "prototype_sha256": "e093ea7da156d55b74f312693eeda832a2c57075a76f00abefc1e5f074f072b7",
   "limitations": [
-    "Standalone Chromium prototype; synthetic data only.",
-    "Axe incomplete results need manual assessment; zero violations are not WCAG certification.",
-    "No backend writes, provider/worker execution, real phone keyboard or full screenreader/zoom acceptance.",
-    "Previous independent critic acceptance covers original corrective plan only; design extension requires implementation review."
+    "Standalone Chromium prototype with synthetic data only; no business API/worker/provider execution.",
+    "Axe incomplete results retained; zero detected violations are not WCAG certification.",
+    "No complete screenreader, real phone keyboard, physical touch or full 200/400% zoom acceptance.",
+    "Original independent critic acceptance covers 88 findings and 33 UI packages, not the later design extension."
   ],
   "screenshots": [
-    "artifacts/ux-ui-block-review-20261111/design/chat-390-dark.png",
-    "artifacts/ux-ui-block-review-20261111/design/chat-390-light.png",
-    "artifacts/ux-ui-block-review-20261111/design/creative-1440-light.png",
-    "artifacts/ux-ui-block-review-20261111/design/payout-1440-light.png",
-    "artifacts/ux-ui-block-review-20261111/design/payout-390-dark.png",
-    "artifacts/ux-ui-block-review-20261111/design/payout-390-light.png",
-    "artifacts/ux-ui-block-review-20261111/design/person-820-dark.png",
-    "artifacts/ux-ui-block-review-20261111/design/product-1440-light.png",
-    "artifacts/ux-ui-block-review-20261111/design/product-390-dark.png",
-    "artifacts/ux-ui-block-review-20261111/design/product-390-light.png",
-    "artifacts/ux-ui-block-review-20261111/design/product-820-dark.png",
-    "artifacts/ux-ui-block-review-20261111/design/purchase-390-dark.png",
-    "artifacts/ux-ui-block-review-20261111/design/purchase-390-light.png",
-    "artifacts/ux-ui-block-review-20261111/design/task-1440-light.png"
-  ]
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-chats-1440-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-chats-390-dark.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-chats-390-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-content-1440-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-finance-1440-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-finance-390-dark.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-finance-390-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-home-1440-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-home-390-dark.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-home-390-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-inspector-finance-1440.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-inspector-products-1440.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-inspector-products-390.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-inspector-tasks-1440.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-new-products-1440-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-operations-1440-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-products-1440-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-products-390-dark.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-products-390-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-products-820-dark.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-sales-1440-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-settings-1440-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-supply-1440-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-tasks-1440-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-tasks-820-dark.png",
+    "artifacts/ux-ui-block-review-20261111/market/checks/v2-team-1440-light.png"
+  ],
+  "checked_prototype_sha256": "fb73a04a7a3db933dddaf308f84c5382a4b9f4448c559fd54bb60c0d241416d8",
+  "post_check_change": "Only trailing whitespace in embedded font license normalized; tested CSS, JavaScript, font binary and visible markup unchanged."
 }

@@ -1,7 +1,7 @@
 {
   "checked_on": "2026-11-11",
   "result": "passed",
-  "scope": "Merged correction plan plus design extension integrity; standalone prototype checks. No application changes or backend execution.",
+  "scope": "Original correction registry plus market-referenced design prototype v2 and DS plan. No application implementation or production changes.",
   "counts": {
     "canonical_findings": 88,
     "previous_findings": 30,
@@ -22,22 +22,31 @@
     "corrective_packages": 33,
     "design_packages": 7
   },
+  "prototype_v2": {
+    "sections": 12,
+    "states": 72,
+    "record_checks": 24,
+    "axe_audits": 36,
+    "interactions": 15,
+    "errors": 0,
+    "external_requests": 0
+  },
   "checks": [
-    "88 original findings unchanged",
-    "33 corrective packages unchanged",
-    "7 design extension packages present",
-    "40-task dependencies valid and acyclic",
-    "exactly one UI implementation package per finding",
+    "88 finding records unchanged",
+    "33 corrective UI packages unchanged",
+    "7 DS packages updated, 40 total",
+    "dependencies valid and acyclic",
+    "exactly one UI package per finding",
     "CSV registries agree with JSON",
-    "source files and line numbers valid",
-    "prototype: 54 object/width/theme states",
-    "prototype: 10 interaction checks",
-    "prototype: 18 axe audits without violations, incomplete items retained",
-    "app/API/worker/scripts/tools unchanged from reviewed snapshot"
+    "original source hashes unchanged",
+    "v1 archive matches its checked prototype hash",
+    "v2 self-contained HTML includes licensed font",
+    "v2 browser and interaction checks passed",
+    "app/API/worker/scripts/tools unchanged"
   ],
-  "independent_review_scope": "Original 88 findings and 33 UI packages; subsequent DS additions have standalone prototype checks, not independent production acceptance.",
+  "independent_review_scope": "Original 88 findings and 33 UI packages only; v2 has separate prototype checks, not production acceptance.",
   "files": {
-    "audit.json": "0a445130351ff7020a45822eee38e126e686a5541470f15331dd586e5e0bea0c",
+    "audit.json": "5917656e38a9979e36c99badf83350ebcc99444b78a984dda840272232df71f8",
     "blocks/chats.txt": "ea160433029598d3b916e23120340bdde7461f6fdc7329edbe0ef9617844075f",
     "blocks/content.txt": "061293aa52eec2d617ae11843a650544de22276512fadbb373cd2d40e563abcc",
     "blocks/finance.txt": "89d585ec0693e294268410e2d2224aad50fddb61a26dd5e6dfcbf2fac519a57d",
@@ -51,15 +60,20 @@
     "blocks/tasks.txt": "8d1082fcec9d12b63d31cd2a8e907230b3879a96f6c12911c4d912439d0144c8",
     "blocks/team.txt": "7d7699289345c76aa35c62d3700d9dc695807737b05d9e040ec7a8563b5b0433",
     "blocks.csv": "e4499ca29ef0b51b0276c60722d7aa3acddb1cc23330beedef40e008797a818b",
-    "design-direction.txt": "a8ae386b2f3c532891e105bb9ac17fff3c1987fcdbef825fb2785cd34c60b909",
-    "design-prototype.html": "f002ed1f937be6c3a9f8b74244aedbdadb9dcc3356478db4206475e4bc9edc59",
-    "design-validation.json": "d3fde00d5be765090dbe6a29c41ade6a8bf91f6c663200bfe5e67cab8e91e375",
+    "design-direction-v1.txt": "a8ae386b2f3c532891e105bb9ac17fff3c1987fcdbef825fb2785cd34c60b909",
+    "design-direction.txt": "8d63f4acb88e7d4cc9b6ba37f6b7656de8a95f46abdc12c8325f746fa650907f",
+    "design-preview.png": "2905b72ff885bced8b48b126c5bb34233346de052c21f4db255fe618f4087062",
+    "design-prototype-v1.html": "f002ed1f937be6c3a9f8b74244aedbdadb9dcc3356478db4206475e4bc9edc59",
+    "design-prototype.html": "e093ea7da156d55b74f312693eeda832a2c57075a76f00abefc1e5f074f072b7",
+    "design-validation-v1.json": "58863164c0380affff18b47afc989d54056a98fd01e527b1a4009f0570e2d9dd",
+    "design-validation.json": "9c33deadb85a335be6ca688158d91706beb6f8ec18f03cc155d8e9c240a0ea33",
     "findings.csv": "06871274e7e5a4c7ac6606e51fe71a026d6afa6dced0518ee8e92a085c24b11c",
     "integration-review.txt": "3dce316b9cbfbb92ee22d421f6c22f2857cc9d095f1c343a95142dae0537ef35",
     "integration-risks.json": "55f0374ef330ab51eeb76e2efcb8195e6cf4c9f47e77350f5e71cd9259741a75",
-    "plan.txt": "e03b893d641bd348dc58850f3472cd9f66cbee8849980e7e23969211f9a73abb",
+    "market-review.txt": "fade9d2f32a53c4f4be5c5d35beb3a36c271b2293a0e65c4c700cc617b625f08",
+    "plan.txt": "ed5b23d6d1132af73f827ce3f66d139ff6cabc8fe788533aa5d08821d338212f",
     "previous-findings.csv": "ad59c239c1fe6dd77568a845238992b95279c84d26e3175e911c20779fe703d1",
-    "references.json": "adeb3f4a5008485b482be9cb47da3be59bfc4de2311011bbb631e0f4f85a7527",
-    "tasks.csv": "d251116e0bfe1c1a0f713e4b47d41e849c635e88b6e72e3f6db5aece4aab83bb"
+    "references.json": "945b1d5d72bdc772c19b628373fb0e096a113ec56d8cf59ea749c6913d93baca",
+    "tasks.csv": "7690b928f131de5f4cd99738973eb26cda5b6740c89cad91db39b019eed70da7"
   }
 }
