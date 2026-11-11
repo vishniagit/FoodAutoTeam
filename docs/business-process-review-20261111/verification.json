@@ -1,0 +1,114 @@
+{
+  "accepted_at": "2026-11-11T07:47:53.818001+00:00",
+  "scope": "C02–C07, manual-result capability, affected current-unit consumers, sourcing visuals and source coverage",
+  "app_commit": "70a9d811a57a02c83d43035938ecc77664c76314",
+  "deployment_id": "70a9d81",
+  "published": {
+    "published_at": "2026-11-11T07:45:39.153340+00:00",
+    "build": "build-TfctsWXpff2fKS",
+    "previous_build": "Tcpvwqwn9ljAiuaT-xeER",
+    "commit": "70a9d811a57a02c83d43035938ecc77664c76314",
+    "backup": "/home/vishnia/Foodautoteam/.tools/public-demo/release-before-20261111-business-70a9d81",
+    "api_restarted": true,
+    "health_checks": true
+  },
+  "source_coverage": {
+    "processes": 16,
+    "steps": 127,
+    "branches": 43,
+    "handoffs": 37,
+    "total_rows": 207,
+    "outside_map": 4,
+    "unanswered_questions": 25,
+    "modes": {
+      "controlled_manual": 197,
+      "deferred_owner": 3,
+      "native_action": 7
+    },
+    "company_accepted": false,
+    "external_automatically_verified": false,
+    "verification_states": {
+      "capability_supported_not_configured": 197,
+      "deferred_owner": 3,
+      "domain_test_reference_business_acceptance_pending": 7
+    }
+  },
+  "closed_findings": [
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C07"
+  ],
+  "deferred_findings": [
+    "C01"
+  ],
+  "critic_protocols": [
+    "artifacts/business-process-review-20261111/critic-publication-pass-1.result.json",
+    "artifacts/business-process-review-20261111/critic-publication-pass-2.result.json"
+  ],
+  "web": {
+    "files": 306,
+    "tests_passed": 2672,
+    "lint_files": 944,
+    "lint_errors": 0,
+    "lint_warnings": 0,
+    "typecheck_passed": true,
+    "build_passed": true
+  },
+  "browser": {
+    "flows": 41,
+    "ui": 40,
+    "api_only": 1,
+    "additional_geometry": 8,
+    "widths": [
+      390,
+      820,
+      1024,
+      1440
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "passed": true,
+    "proof": "artifacts/business-process-review-20261111/browser-publication/acceptance.json"
+  },
+  "api": {
+    "full_run_total": 4936,
+    "full_run_passed": 4596,
+    "full_run_failed_initially": 10,
+    "full_run_skipped": 330,
+    "failed_files_rerun_passed": 37,
+    "failed_files_rerun_skipped": 11,
+    "affected_procurement_passed": 58,
+    "unresolved": 0,
+    "single_clean_full_run": false,
+    "proof": "artifacts/business-process-review-20261111/api-acceptance.json"
+  },
+  "postgres": {
+    "latest_tests_passed": 18,
+    "expected_sqlite_skips": 1,
+    "roundtrip_passed": true,
+    "test_restore_passed": true,
+    "production_database_used_for_tests": false,
+    "proof": "artifacts/business-process-review-20261111/postgres-release-result.json"
+  },
+  "production": {
+    "schema": "y1c5e7a9b3d4",
+    "backup_manifest": "artifacts/business-process-review-20261111/production-backup-manifest.json",
+    "migration_proof": "artifacts/business-process-review-20261111/production-migration.json",
+    "smoke_proof": "artifacts/business-process-review-20261111/production-smoke.json",
+    "http_checks": 24,
+    "static_assets": 19,
+    "closed_pnl_modified": false,
+    "services_proof": "artifacts/business-process-review-20261111/production-services-acceptance.json",
+    "post_release_preflight_passed": true
+  },
+  "company_business_acceptance": false,
+  "manual_process_rows_configured": 0,
+  "manual_process_rows_requiring_configuration": 197,
+  "unanswered_questions": 25,
+  "outside_map": 4
+}
