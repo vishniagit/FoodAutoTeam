@@ -71,5 +71,28 @@
     "R2",
     "R5"
   ],
-  "current_block_audit_checked_on": "2026-11-11"
+  "current_block_audit_checked_on": "2026-11-11",
+  "design_extension_checked_on": "2026-11-11",
+  "design_extension_sources": [
+    {
+      "title": "Linear design refresh, 12 March 2026",
+      "url": "https://linear.app/now/behind-the-latest-design-refresh",
+      "use": "Quiet navigation and hierarchy; product-specific interpretation, no ranking claim."
+    },
+    {
+      "title": "Carbon Motion, updated 12 August 2026",
+      "url": "https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview",
+      "use": "Productive motion and purpose; FoodAutoTeam durations are design choices."
+    },
+    {
+      "title": "W3C Understanding SC 2.3.3, AAA",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html",
+      "use": "Disable nonessential interaction motion; no certification claim."
+    },
+    {
+      "title": "Stripe activity breakdown",
+      "url": "https://docs.stripe.com/reports/activity-breakdown",
+      "use": "Amount-to-source drilldown with inherited range and currency."
+    }
+  ]
 }

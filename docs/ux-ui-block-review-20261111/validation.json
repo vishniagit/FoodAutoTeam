@@ -1,7 +1,7 @@
 {
   "checked_on": "2026-11-11",
   "result": "passed",
-  "scope": "Documentation and merged plan integrity; no application implementation or new backend execution claimed.",
+  "scope": "Merged correction plan plus design extension integrity; standalone prototype checks. No application changes or backend execution.",
   "counts": {
     "canonical_findings": 88,
     "previous_findings": 30,
@@ -18,23 +18,26 @@
       "design_proposal": 11
     },
     "current_png": 651,
-    "implementation_packages": 33
+    "implementation_packages": 40,
+    "corrective_packages": 33,
+    "design_packages": 7
   },
   "checks": [
-    "unique IDs",
-    "exactly one implementation task per finding",
-    "acyclic task dependencies",
-    "all 30 prior findings retained",
-    "all 4 CSV registries agree with JSON",
-    "source paths, line numbers and source hashes",
-    "local screenshot/report links",
-    "12 completed block audits",
-    "independent integration review accepted with boundaries",
-    "FIN-10 evidence-status advisory resolved",
-    "application source unchanged from reviewed snapshot"
+    "88 original findings unchanged",
+    "33 corrective packages unchanged",
+    "7 design extension packages present",
+    "40-task dependencies valid and acyclic",
+    "exactly one UI implementation package per finding",
+    "CSV registries agree with JSON",
+    "source files and line numbers valid",
+    "prototype: 54 object/width/theme states",
+    "prototype: 10 interaction checks",
+    "prototype: 18 axe audits without violations, incomplete items retained",
+    "app/API/worker/scripts/tools unchanged from reviewed snapshot"
   ],
+  "independent_review_scope": "Original 88 findings and 33 UI packages; subsequent DS additions have standalone prototype checks, not independent production acceptance.",
   "files": {
-    "audit.json": "2527c998858269bb476f2eb2f9a453d0f140fa619c094dfbdf8c931c21f00e3d",
+    "audit.json": "0a445130351ff7020a45822eee38e126e686a5541470f15331dd586e5e0bea0c",
     "blocks/chats.txt": "ea160433029598d3b916e23120340bdde7461f6fdc7329edbe0ef9617844075f",
     "blocks/content.txt": "061293aa52eec2d617ae11843a650544de22276512fadbb373cd2d40e563abcc",
     "blocks/finance.txt": "89d585ec0693e294268410e2d2224aad50fddb61a26dd5e6dfcbf2fac519a57d",
@@ -47,13 +50,16 @@
     "blocks/supply.txt": "6bb1c3e6587d30338c9fc7440c8cefa5475fc819ad94ac139f77e652fd07a019",
     "blocks/tasks.txt": "8d1082fcec9d12b63d31cd2a8e907230b3879a96f6c12911c4d912439d0144c8",
     "blocks/team.txt": "7d7699289345c76aa35c62d3700d9dc695807737b05d9e040ec7a8563b5b0433",
-    "blocks.csv": "a0fad926e96f4dd6f99714ecc8fc7d48d83259a4205f7df0415c74395249cb60",
+    "blocks.csv": "e4499ca29ef0b51b0276c60722d7aa3acddb1cc23330beedef40e008797a818b",
+    "design-direction.txt": "a8ae386b2f3c532891e105bb9ac17fff3c1987fcdbef825fb2785cd34c60b909",
+    "design-prototype.html": "f002ed1f937be6c3a9f8b74244aedbdadb9dcc3356478db4206475e4bc9edc59",
+    "design-validation.json": "d3fde00d5be765090dbe6a29c41ade6a8bf91f6c663200bfe5e67cab8e91e375",
     "findings.csv": "06871274e7e5a4c7ac6606e51fe71a026d6afa6dced0518ee8e92a085c24b11c",
     "integration-review.txt": "3dce316b9cbfbb92ee22d421f6c22f2857cc9d095f1c343a95142dae0537ef35",
     "integration-risks.json": "55f0374ef330ab51eeb76e2efcb8195e6cf4c9f47e77350f5e71cd9259741a75",
-    "plan.txt": "d8471e2e3a7006c25be6ed7bca5d9053e407647608e935f9be8bb52856370824",
+    "plan.txt": "e03b893d641bd348dc58850f3472cd9f66cbee8849980e7e23969211f9a73abb",
     "previous-findings.csv": "ad59c239c1fe6dd77568a845238992b95279c84d26e3175e911c20779fe703d1",
-    "references.json": "74b32867ded14635c47fd2251b6868ec5d6d64dcc6a0df92d72d72f452009c2b",
-    "tasks.csv": "57571ace971d49e8eff460670b3c6c3af6e58b18756c3cd50ad4b777d22918ec"
+    "references.json": "adeb3f4a5008485b482be9cb47da3be59bfc4de2311011bbb631e0f4f85a7527",
+    "tasks.csv": "d251116e0bfe1c1a0f713e4b47d41e849c635e88b6e72e3f6db5aece4aab83bb"
   }
 }

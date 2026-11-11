@@ -1,0 +1,733 @@
+{
+  "scope": "Standalone design prototype only; synthetic data; no application backend",
+  "views": [
+    {
+      "width": 1440,
+      "theme": "light",
+      "object": "product",
+      "document_overflow": false,
+      "title_width": 356.203125,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "product"
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "object": "task",
+      "document_overflow": false,
+      "title_width": 496.703125,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "task"
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "object": "payout",
+      "document_overflow": false,
+      "title_width": 336.3125,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "payout"
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "object": "purchase",
+      "document_overflow": false,
+      "title_width": 402.515625,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "purchase"
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "object": "creative",
+      "document_overflow": false,
+      "title_width": 463.40625,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "creative"
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "object": "person",
+      "document_overflow": false,
+      "title_width": 226.90625,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "person"
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "object": "chat",
+      "document_overflow": false,
+      "title_width": 364,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "chat"
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "object": "idea",
+      "document_overflow": false,
+      "title_width": 490.3125,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "idea"
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "object": "operation",
+      "document_overflow": false,
+      "title_width": 498.3125,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "operation"
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "object": "product",
+      "document_overflow": false,
+      "title_width": 356.203125,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "product"
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "object": "task",
+      "document_overflow": false,
+      "title_width": 496.703125,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "task"
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "object": "payout",
+      "document_overflow": false,
+      "title_width": 336.3125,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "payout"
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "object": "purchase",
+      "document_overflow": false,
+      "title_width": 402.515625,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "purchase"
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "object": "creative",
+      "document_overflow": false,
+      "title_width": 463.40625,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "creative"
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "object": "person",
+      "document_overflow": false,
+      "title_width": 226.90625,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "person"
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "object": "chat",
+      "document_overflow": false,
+      "title_width": 364,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "chat"
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "object": "idea",
+      "document_overflow": false,
+      "title_width": 490.3125,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "idea"
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "object": "operation",
+      "document_overflow": false,
+      "title_width": 498.3125,
+      "title_height": 37.5,
+      "heading_inside": true,
+      "view": "operation"
+    },
+    {
+      "width": 820,
+      "theme": "light",
+      "object": "product",
+      "document_overflow": false,
+      "title_width": 276.203125,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "product"
+    },
+    {
+      "width": 820,
+      "theme": "light",
+      "object": "task",
+      "document_overflow": false,
+      "title_width": 386.703125,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "task"
+    },
+    {
+      "width": 820,
+      "theme": "light",
+      "object": "payout",
+      "document_overflow": false,
+      "title_width": 259.3125,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "payout"
+    },
+    {
+      "width": 820,
+      "theme": "light",
+      "object": "purchase",
+      "document_overflow": false,
+      "title_width": 314.515625,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "purchase"
+    },
+    {
+      "width": 820,
+      "theme": "light",
+      "object": "creative",
+      "document_overflow": false,
+      "title_width": 356.40625,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "creative"
+    },
+    {
+      "width": 820,
+      "theme": "light",
+      "object": "person",
+      "document_overflow": false,
+      "title_width": 211,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "person"
+    },
+    {
+      "width": 820,
+      "theme": "light",
+      "object": "chat",
+      "document_overflow": false,
+      "title_width": 364,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "chat"
+    },
+    {
+      "width": 820,
+      "theme": "light",
+      "object": "idea",
+      "document_overflow": false,
+      "title_width": 382.3125,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "idea"
+    },
+    {
+      "width": 820,
+      "theme": "light",
+      "object": "operation",
+      "document_overflow": false,
+      "title_width": 387.3125,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "operation"
+    },
+    {
+      "width": 820,
+      "theme": "dark",
+      "object": "product",
+      "document_overflow": false,
+      "title_width": 276.203125,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "product"
+    },
+    {
+      "width": 820,
+      "theme": "dark",
+      "object": "task",
+      "document_overflow": false,
+      "title_width": 386.703125,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "task"
+    },
+    {
+      "width": 820,
+      "theme": "dark",
+      "object": "payout",
+      "document_overflow": false,
+      "title_width": 259.3125,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "payout"
+    },
+    {
+      "width": 820,
+      "theme": "dark",
+      "object": "purchase",
+      "document_overflow": false,
+      "title_width": 314.515625,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "purchase"
+    },
+    {
+      "width": 820,
+      "theme": "dark",
+      "object": "creative",
+      "document_overflow": false,
+      "title_width": 356.40625,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "creative"
+    },
+    {
+      "width": 820,
+      "theme": "dark",
+      "object": "person",
+      "document_overflow": false,
+      "title_width": 211,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "person"
+    },
+    {
+      "width": 820,
+      "theme": "dark",
+      "object": "chat",
+      "document_overflow": false,
+      "title_width": 364,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "chat"
+    },
+    {
+      "width": 820,
+      "theme": "dark",
+      "object": "idea",
+      "document_overflow": false,
+      "title_width": 382.3125,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "idea"
+    },
+    {
+      "width": 820,
+      "theme": "dark",
+      "object": "operation",
+      "document_overflow": false,
+      "title_width": 387.3125,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "operation"
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "object": "product",
+      "document_overflow": false,
+      "title_width": 281,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "product"
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "object": "task",
+      "document_overflow": false,
+      "title_width": 298,
+      "title_height": 57.5,
+      "heading_inside": true,
+      "view": "task"
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "object": "payout",
+      "document_overflow": false,
+      "title_width": 263.5,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "payout"
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "object": "purchase",
+      "document_overflow": false,
+      "title_width": 298,
+      "title_height": 57.5,
+      "heading_inside": true,
+      "view": "purchase"
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "object": "creative",
+      "document_overflow": false,
+      "title_width": 298,
+      "title_height": 57.5,
+      "heading_inside": true,
+      "view": "creative"
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "object": "person",
+      "document_overflow": false,
+      "title_width": 209,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "person"
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "object": "chat",
+      "document_overflow": false,
+      "title_width": 298,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "chat"
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "object": "idea",
+      "document_overflow": false,
+      "title_width": 298,
+      "title_height": 57.5,
+      "heading_inside": true,
+      "view": "idea"
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "object": "operation",
+      "document_overflow": false,
+      "title_width": 298,
+      "title_height": 57.5,
+      "heading_inside": true,
+      "view": "operation"
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "object": "product",
+      "document_overflow": false,
+      "title_width": 281,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "product"
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "object": "task",
+      "document_overflow": false,
+      "title_width": 298,
+      "title_height": 57.5,
+      "heading_inside": true,
+      "view": "task"
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "object": "payout",
+      "document_overflow": false,
+      "title_width": 263.5,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "payout"
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "object": "purchase",
+      "document_overflow": false,
+      "title_width": 298,
+      "title_height": 57.5,
+      "heading_inside": true,
+      "view": "purchase"
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "object": "creative",
+      "document_overflow": false,
+      "title_width": 298,
+      "title_height": 57.5,
+      "heading_inside": true,
+      "view": "creative"
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "object": "person",
+      "document_overflow": false,
+      "title_width": 209,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "person"
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "object": "chat",
+      "document_overflow": false,
+      "title_width": 298,
+      "title_height": 28.75,
+      "heading_inside": true,
+      "view": "chat"
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "object": "idea",
+      "document_overflow": false,
+      "title_width": 298,
+      "title_height": 57.5,
+      "heading_inside": true,
+      "view": "idea"
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "object": "operation",
+      "document_overflow": false,
+      "title_width": 298,
+      "title_height": 57.5,
+      "heading_inside": true,
+      "view": "operation"
+    }
+  ],
+  "interactions": [
+    "object tabs render history/discussion",
+    "native dialog keyboard Escape/focus return and dated-cost preview",
+    "density changes row padding",
+    "manual reduced-motion suppresses entity animation",
+    "system reduced-motion suppresses entity animation",
+    "local-only task checklist updates count",
+    "creative A/B visual preview",
+    "chat local insertion uses textContent and wraps long text at 390",
+    "read-only group roster",
+    "supplemental product widths 320/768/1024/1920"
+  ],
+  "axe": [
+    {
+      "theme": "light",
+      "object": "product",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    },
+    {
+      "theme": "light",
+      "object": "task",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    },
+    {
+      "theme": "light",
+      "object": "payout",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    },
+    {
+      "theme": "light",
+      "object": "purchase",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    },
+    {
+      "theme": "light",
+      "object": "creative",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "light",
+      "object": "person",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    },
+    {
+      "theme": "light",
+      "object": "chat",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    },
+    {
+      "theme": "light",
+      "object": "idea",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    },
+    {
+      "theme": "light",
+      "object": "operation",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    },
+    {
+      "theme": "dark",
+      "object": "product",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    },
+    {
+      "theme": "dark",
+      "object": "task",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    },
+    {
+      "theme": "dark",
+      "object": "payout",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    },
+    {
+      "theme": "dark",
+      "object": "purchase",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    },
+    {
+      "theme": "dark",
+      "object": "creative",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "theme": "dark",
+      "object": "person",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    },
+    {
+      "theme": "dark",
+      "object": "chat",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    },
+    {
+      "theme": "dark",
+      "object": "idea",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    },
+    {
+      "theme": "dark",
+      "object": "operation",
+      "violations": [],
+      "incomplete": [
+        "aria-prohibited-attr"
+      ]
+    }
+  ],
+  "errors": [],
+  "external_requests": [],
+  "result": "passed",
+  "checked_on": "2026-11-11",
+  "prototype": "design-prototype.html",
+  "prototype_sha256": "f002ed1f937be6c3a9f8b74244aedbdadb9dcc3356478db4206475e4bc9edc59",
+  "limitations": [
+    "Standalone Chromium prototype; synthetic data only.",
+    "Axe incomplete results need manual assessment; zero violations are not WCAG certification.",
+    "No backend writes, provider/worker execution, real phone keyboard or full screenreader/zoom acceptance.",
+    "Previous independent critic acceptance covers original corrective plan only; design extension requires implementation review."
+  ],
+  "screenshots": [
+    "artifacts/ux-ui-block-review-20261111/design/chat-390-dark.png",
+    "artifacts/ux-ui-block-review-20261111/design/chat-390-light.png",
+    "artifacts/ux-ui-block-review-20261111/design/creative-1440-light.png",
+    "artifacts/ux-ui-block-review-20261111/design/payout-1440-light.png",
+    "artifacts/ux-ui-block-review-20261111/design/payout-390-dark.png",
+    "artifacts/ux-ui-block-review-20261111/design/payout-390-light.png",
+    "artifacts/ux-ui-block-review-20261111/design/person-820-dark.png",
+    "artifacts/ux-ui-block-review-20261111/design/product-1440-light.png",
+    "artifacts/ux-ui-block-review-20261111/design/product-390-dark.png",
+    "artifacts/ux-ui-block-review-20261111/design/product-390-light.png",
+    "artifacts/ux-ui-block-review-20261111/design/product-820-dark.png",
+    "artifacts/ux-ui-block-review-20261111/design/purchase-390-dark.png",
+    "artifacts/ux-ui-block-review-20261111/design/purchase-390-light.png",
+    "artifacts/ux-ui-block-review-20261111/design/task-1440-light.png"
+  ]
+}

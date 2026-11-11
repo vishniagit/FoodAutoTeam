@@ -25,7 +25,9 @@
       "design_proposal": 11
     },
     "current_png": 651,
-    "implementation_packages": 33
+    "implementation_packages": 40,
+    "corrective_packages": 33,
+    "design_packages": 7
   },
   "blocks": {
     "home": {
@@ -18054,10 +18056,316 @@
       "priority": "gate",
       "blocks": [],
       "source_refs": []
+    },
+    {
+      "id": "DS-01",
+      "title": "Деловая визуальная система и два режима плотности",
+      "phase": 2,
+      "priority": "P2",
+      "blocks": [
+        "home",
+        "tasks",
+        "chats",
+        "products",
+        "new-products",
+        "content",
+        "sales",
+        "supply",
+        "finance",
+        "team",
+        "settings",
+        "operations"
+      ],
+      "finding_ids": [],
+      "depends_on": [
+        "UI-12"
+      ],
+      "changes": "Развить существующие foundation.css и scoped styles: иерархия поверхностей, читаемая типографика, спокойная навигация, согласованные таблицы и режимы плотности. Не создавать вторую палитру или глобальные исправления всех span/a.",
+      "acceptance": [
+        "12 блоков используют согласованные роли цвета, размеров и отступов в обеих темах.",
+        "Плотность меняет отступы/высоту строк, сохраняя читаемый текст и 44 px основные мобильные касания.",
+        "390/820/1440, длинные имена/суммы и открытая панель сохраняют доступность имени и действий; UI-12 не считается закрытой одной заменой токена."
+      ],
+      "source_refs": [
+        {
+          "file": "apps/web/ui/foundation.css",
+          "line": 1
+        },
+        {
+          "file": "apps/web/ui/workspace.css",
+          "line": 528
+        }
+      ],
+      "status": "planned_not_implemented",
+      "kind": "design_extension"
+    },
+    {
+      "id": "DS-02",
+      "title": "Шапка объекта, контекст и панель основания",
+      "phase": 2,
+      "priority": "P2",
+      "blocks": [
+        "tasks",
+        "chats",
+        "products",
+        "new-products",
+        "content",
+        "sales",
+        "supply",
+        "finance",
+        "team",
+        "operations"
+      ],
+      "finding_ids": [],
+      "depends_on": [
+        "DS-01",
+        "UI-05",
+        "UI-10",
+        "UI-15",
+        "UI-17"
+      ],
+      "changes": "Развить PageHeader/EntityHeader и существующие dialogs: тип/номер, имя, состояние, предметная identity, основное действие, источник и возврат. Общие части переиспользовать; индивидуальные раскладки оставить в feature-компонентах.",
+      "acceptance": [
+        "Кабинет/offer/комплектация/период видны там, где нужны для идентичности объекта.",
+        "Источники открываются в разрешённом read scope; Escape, focus return и dirty guards сохраняются.",
+        "Layout реагирует на ширину контейнера с sidebar и панелью; неизвестные и недоступные значения имеют разные подписи."
+      ],
+      "source_refs": [
+        {
+          "file": "apps/web/ui/PageHeader.tsx",
+          "line": 25
+        },
+        {
+          "file": "apps/web/features/products/ProductCard.tsx",
+          "line": 31
+        },
+        {
+          "file": "apps/web/features/tasks/TaskDetail.tsx",
+          "line": 19
+        }
+      ],
+      "status": "planned_not_implemented",
+      "kind": "design_extension"
+    },
+    {
+      "id": "DS-03",
+      "title": "Пилот индивидуальных экранов: товар, задача, выплата",
+      "phase": 3,
+      "priority": "P2",
+      "blocks": [
+        "products",
+        "tasks",
+        "finance"
+      ],
+      "finding_ids": [],
+      "depends_on": [
+        "DS-02",
+        "UI-01",
+        "UI-02",
+        "UI-03",
+        "UI-04",
+        "UI-11"
+      ],
+      "changes": "Перенести три пилота из design-prototype.html на реальные разрешённые данные: экономика предложений товара, исполнение задачи с основанием, сверка ожидания/поступления выплаты. Каждый имеет свою композицию и основной сценарий.",
+      "acceptance": [
+        "Товар различает кабинеты и наборы, текущий расчёт и исторический факт, дату/версию стоимости.",
+        "Задача сохраняет чек-лист, допустимые переходы, обсуждение и immutable chat origin.",
+        "Выплата сохраняет account identity, зафиксированное ожидание и реальные даты; представление не обходит правило 30 дней.",
+        "Мобильные карточки содержат те же ключевые поля и действия; скриншот прототипа не заменяет backend-приёмку."
+      ],
+      "source_refs": [
+        {
+          "file": "apps/web/features/products/ProductCard.tsx",
+          "line": 31
+        },
+        {
+          "file": "apps/web/features/tasks/TaskDetail.tsx",
+          "line": 19
+        },
+        {
+          "file": "apps/web/features/finance/PayoutRegister.tsx",
+          "line": 25
+        }
+      ],
+      "status": "planned_not_implemented",
+      "kind": "design_extension"
+    },
+    {
+      "id": "DS-04",
+      "title": "Композиции закупки, приёмки, операций и P&L",
+      "phase": 3,
+      "priority": "P2",
+      "blocks": [
+        "supply",
+        "operations",
+        "finance",
+        "sales"
+      ],
+      "finding_ids": [],
+      "depends_on": [
+        "DS-02",
+        "UI-08",
+        "UI-09",
+        "UI-25",
+        "UI-26"
+      ],
+      "changes": "Поставка строится вокруг этапов, позиций и условий пары; приёмка — расхождений и доказательств; операция — причины и решения; P&L — таблицы периода и состава суммы. Продажи наследуют единый аналитический scope.",
+      "acceptance": [
+        "Canonical supplier conditions, fingerprint, MOQ/кратность и receipt history не теряются в новом оформлении.",
+        "Операция различает недоступный расчёт, неизвестный результат, подтверждение и исполнение; показывает источники по правам.",
+        "P&L сохраняет четыре оси достоверности, accrual basis, manual replace/add и closed snapshot.",
+        "Переходы и экспорт сохраняют period/provider/account/basis; неизвестные суммы не становятся нулём."
+      ],
+      "source_refs": [
+        {
+          "file": "apps/web/ui/foundation.css",
+          "line": 1
+        },
+        {
+          "file": "apps/web/features/finance/PayoutRegister.tsx",
+          "line": 25
+        }
+      ],
+      "status": "planned_not_implemented",
+      "kind": "design_extension"
+    },
+    {
+      "id": "DS-05",
+      "title": "Композиции идеи, материала, сотрудника, чата и остальных разделов",
+      "phase": 3,
+      "priority": "P2",
+      "blocks": [
+        "new-products",
+        "content",
+        "team",
+        "chats",
+        "home",
+        "settings"
+      ],
+      "finding_ids": [],
+      "depends_on": [
+        "DS-02",
+        "UI-05",
+        "UI-07",
+        "UI-13",
+        "UI-24",
+        "UI-27",
+        "UI-28"
+      ],
+      "changes": "Идея показывает гипотезу/этап/следующий результат; материал — визуальный результат/задание/версию; сотрудник — работу и отдельные профиль/вход/права; чат — переписку и связанные объекты. Главная, настройки и знания используют подходящий рабочий формат.",
+      "acceptance": [
+        "Идея использует существующие stage gates и явный результат запуска без выдуманной фактической прибыли.",
+        "Редактор различает dirty параметры и сохранённый материал; CreativeStudio/PhotoCraft продолжают работать.",
+        "Существующий сотрудник связывается с входом без скрытого дубля, payroll ACL сохраняется.",
+        "Цитата/файл/длинное имя не вытесняют composer; задачи сохраняют исходное сообщение.",
+        "Главная отдаёт приоритет решениям, настройки объясняют последствия, знания читаются как документ с версией."
+      ],
+      "source_refs": [
+        {
+          "file": "apps/web/ui/PageHeader.tsx",
+          "line": 25
+        },
+        {
+          "file": "apps/web/features/tasks/TaskDetail.tsx",
+          "line": 19
+        }
+      ],
+      "status": "planned_not_implemented",
+      "kind": "design_extension"
+    },
+    {
+      "id": "DS-06",
+      "title": "Общая система коротких анимаций и уменьшенного движения",
+      "phase": 2,
+      "priority": "P2",
+      "blocks": [
+        "home",
+        "tasks",
+        "chats",
+        "products",
+        "new-products",
+        "content",
+        "sales",
+        "supply",
+        "finance",
+        "team",
+        "settings",
+        "operations"
+      ],
+      "finding_ids": [],
+      "depends_on": [
+        "DS-01"
+      ],
+      "changes": "Ввести motion tokens 110/160/220–240 ms и согласованные easing поверх существующего CSS. Применять при разработке DS-02–05: кнопки, панели, локальные раскрытия и подтверждённая обратная связь. По умолчанию учитывать систему; дать дополнительное отключение.",
+      "acceptance": [
+        "prefers-reduced-motion и явное отключение немедленно убирают CSS/JS-движение; действия и сообщения не зависят от animationend.",
+        "Escape, focus, draft/CAS, неизвестный исход и безопасный retry не ждут окончания эффекта.",
+        "Финансовые числа точны сразу; нет ложного success, счётчиков суммы или анимации всей таблицы на каждом refetch.",
+        "Нет обязательной новой библиотеки, постоянного декоративного движения и длинного появления строк по очереди."
+      ],
+      "source_refs": [
+        {
+          "file": "apps/web/ui/workspace.css",
+          "line": 528
+        },
+        {
+          "file": "apps/web/ui/workspace.css",
+          "line": 779
+        },
+        {
+          "file": "apps/web/ui/foundation.css",
+          "line": 134
+        }
+      ],
+      "status": "planned_not_implemented",
+      "kind": "design_extension"
+    },
+    {
+      "id": "DS-07",
+      "title": "Приёмка нового дизайна в общем протоколе UI-33",
+      "phase": 4,
+      "priority": "gate",
+      "blocks": [
+        "home",
+        "tasks",
+        "chats",
+        "products",
+        "new-products",
+        "content",
+        "sales",
+        "supply",
+        "finance",
+        "team",
+        "settings",
+        "operations"
+      ],
+      "finding_ids": [],
+      "depends_on": [
+        "DS-03",
+        "DS-04",
+        "DS-05",
+        "DS-06",
+        "UI-33"
+      ],
+      "changes": "Расширить единый выпускной протокол UI-33 проверкой новой визуальной системы и объектных композиций. Это одна приёмка/один app snapshot, а не второй независимый выпуск.",
+      "acceptance": [
+        "Каждый из 12 блоков имеет результат визуальной проверки, роли, состояния и доказательства на одном снимке.",
+        "390/820/1440 обе темы, compact/comfortable, reduced motion, длинный текст и открытые панели проверены.",
+        "200/400% zoom, keyboard-only, screenreader и реальная телефонная клавиатура проверены отдельно от desktop эмуляции.",
+        "Все закрываемые UI/DS-сценарии подтверждены; 88 находок не закрываются автоматически переносом макета."
+      ],
+      "source_refs": [
+        {
+          "file": "apps/web/ui/foundation.css",
+          "line": 1
+        }
+      ],
+      "status": "planned_not_implemented",
+      "kind": "design_extension"
     }
   ],
   "supersedes_execution_queue": "docs/ux-ui-finance-review-20261111/plan.txt",
-  "status": "reviewed_plan_ready_not_implemented",
+  "status": "correction_plan_reviewed_with_design_extension",
   "references": "references.json",
   "integration_review": {
     "reviewer": "/root/plan_integration_critic",
@@ -18066,7 +18374,8 @@
     "risks": "integration-risks.json",
     "content_blockers": 0,
     "advisory_resolved": "FIN-10 validation_status=remaining_source_match; no fresh populated-history browser run claimed",
-    "post_review_changes": "Editorial readability, wrapping, review status and the stated evidence-status advisory; domain contracts unchanged."
+    "post_review_changes": "Editorial readability, wrapping, review status and the stated evidence-status advisory; domain contracts unchanged.",
+    "scope": "Original 88 findings and 33 UI packages only; independent acceptance does not cover the subsequent design extension."
   },
   "block_summary": [
     {
@@ -18086,6 +18395,10 @@
         "P2": 7
       },
       "tasks": [
+        "DS-01",
+        "DS-05",
+        "DS-06",
+        "DS-07",
         "UI-01",
         "UI-10",
         "UI-12",
@@ -18113,6 +18426,11 @@
         "P2": 6
       },
       "tasks": [
+        "DS-01",
+        "DS-02",
+        "DS-03",
+        "DS-06",
+        "DS-07",
         "UI-05",
         "UI-10",
         "UI-12",
@@ -18139,6 +18457,11 @@
         "P3": 1
       },
       "tasks": [
+        "DS-01",
+        "DS-02",
+        "DS-05",
+        "DS-06",
+        "DS-07",
         "UI-13",
         "UI-14",
         "UI-15",
@@ -18164,6 +18487,11 @@
         "P2": 3
       },
       "tasks": [
+        "DS-01",
+        "DS-02",
+        "DS-03",
+        "DS-06",
+        "DS-07",
         "UI-02",
         "UI-04",
         "UI-05",
@@ -18194,6 +18522,11 @@
         "P2": 4
       },
       "tasks": [
+        "DS-01",
+        "DS-02",
+        "DS-05",
+        "DS-06",
+        "DS-07",
         "UI-07",
         "UI-10",
         "UI-19",
@@ -18220,6 +18553,11 @@
         "P3": 1
       },
       "tasks": [
+        "DS-01",
+        "DS-02",
+        "DS-05",
+        "DS-06",
+        "DS-07",
         "UI-05",
         "UI-09",
         "UI-16",
@@ -18246,6 +18584,11 @@
         "P2": 3
       },
       "tasks": [
+        "DS-01",
+        "DS-02",
+        "DS-04",
+        "DS-06",
+        "DS-07",
         "UI-01",
         "UI-02",
         "UI-10",
@@ -18272,6 +18615,11 @@
         "P2": 2
       },
       "tasks": [
+        "DS-01",
+        "DS-02",
+        "DS-04",
+        "DS-06",
+        "DS-07",
         "UI-05",
         "UI-08",
         "UI-09",
@@ -18299,6 +18647,12 @@
         "P2": 3
       },
       "tasks": [
+        "DS-01",
+        "DS-02",
+        "DS-03",
+        "DS-04",
+        "DS-06",
+        "DS-07",
         "UI-01",
         "UI-02",
         "UI-03",
@@ -18332,6 +18686,11 @@
         "P3": 1
       },
       "tasks": [
+        "DS-01",
+        "DS-02",
+        "DS-05",
+        "DS-06",
+        "DS-07",
         "UI-01",
         "UI-12",
         "UI-24",
@@ -18357,6 +18716,10 @@
         "P3": 1
       },
       "tasks": [
+        "DS-01",
+        "DS-05",
+        "DS-06",
+        "DS-07",
         "UI-01",
         "UI-10",
         "UI-19",
@@ -18382,6 +18745,11 @@
         "P2": 6
       },
       "tasks": [
+        "DS-01",
+        "DS-02",
+        "DS-04",
+        "DS-06",
+        "DS-07",
         "UI-01",
         "UI-05",
         "UI-10",
@@ -18391,5 +18759,15 @@
       "report": "blocks/operations.txt",
       "coverage": "artifacts/ux-ui-block-review-20261111/blocks/operations/coverage.json"
     }
-  ]
+  ],
+  "design_extension": {
+    "requested_on": "2026-11-11",
+    "status": "concept_and_implementation_plan",
+    "direction": "design-direction.txt",
+    "prototype": "design-prototype.html",
+    "browser_validation": "design-validation.json",
+    "object_previews": 9,
+    "implementation_started": false,
+    "review_scope": "Previous independent critic acceptance covers the original 88 findings and 33 UI packages; DS additions have separate prototype/browser checks and require UI-33/DS-07 implementation acceptance."
+  }
 }
