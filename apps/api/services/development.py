@@ -48,7 +48,7 @@ def economics(rows):
     return values
 
 
-def blocker(db, row, facts=None):
+def blocker(db, row, facts=None, for_execution=False):
     supplier, sku, samples, quotes, order, receipts, accepted, signature = facts if facts is not None else evidence(db, row)
     if supplier and supplier.status == 'blocked': return 'Производитель заблокирован'
     if sku and sku.status == 'archived': return 'Товар в архиве'
@@ -61,10 +61,17 @@ def blocker(db, row, facts=None):
         if not row.economics: return 'Заполните экономику хотя бы одного канала'
         if any(not x['margin_ok'] for x in economics(row.economics)): return 'Маржа канала ниже установленного порога'
     if row.stage == 'approval' and (not accepted or not quotes or not row.economics): return 'Проверьте образец, КП и экономику'
+    if row.stage in ('production', 'receipt') and row.decisions.get('source_hash') != signature:
+        return 'Основания согласования изменились — верните досье на пересмотр'
+    if row.stage in ('approval', 'production', 'receipt'):
+        from .development_basis import status as basis_status
+        grounds = basis_status(db, row, signature, lock=for_execution)
+        if any(item['state'] != 'current' for item in grounds.values()):
+            return 'Подтвердите упаковку и подписанный договор: ' + '; '.join(item['label'] + ' — ' + item['reason'] for item in grounds.values() if item['state'] != 'current')
     if row.stage == 'production':
         if row.decisions.get('source_hash') != signature: return 'Основания согласования изменились — верните досье на пересмотр'
-        if any(key not in row.decisions.get('milestones', {}) for key in ('packaging', 'schedule', 'batch')):
-            return 'Подтвердите упаковку, дату производства и готовность партии'
+        if any(key not in row.decisions.get('milestones', {}) for key in ('schedule', 'batch')):
+            return 'Подтвердите дату производства и готовность партии'
         if not order or order.status not in ('approved', 'in_transit', 'received'): return 'Нужен согласованный заказ выбранного производителя и товара'
     if row.stage == 'receipt':
         if row.decisions.get('source_hash') != signature: return 'Основания согласования изменились — требуется пересмотр'
@@ -86,7 +93,8 @@ def history(row, user, action, note=''):
     row.history = row.history + [{'at': now().isoformat(), 'actor': user['id'], 'action': action, 'note': note,
         'stage': row.stage, 'revision': row.revision, 'version': row.version,
         'snapshot': {'specification': row.specification, 'supplier_id': row.supplier_id, 'sku_id': row.sku_id, 'economics': row.economics,
-                     'budget': str(row.budget) if row.budget is not None else None}}]
+                     'budget': str(row.budget) if row.budget is not None else None,
+                     'production_basis': row.decisions.get('production_basis', {})}}]
 
 
 def next_task(db, row):
@@ -124,6 +132,9 @@ def present(db, user, row):
         result.update(budget=None, economics=[])
         result['history'] = [{**entry, 'snapshot': {k: v for k, v in entry.get('snapshot', {}).items() if k not in ('economics', 'budget')}} for entry in row.history]
     result['outcomes'] = outcomes(db, user, row)
+    from .development_basis import status as basis_status
+    result['production_basis'] = basis_status(db, row, signature)
+    result['context_hash'] = signature
     result['as_of'] = now().isoformat()
     return result
 
@@ -146,12 +157,12 @@ def outcomes(db, user, row):
 
 
 def advance(db, user, row, note):
-    problem = blocker(db, row)
+    problem = blocker(db, row, for_execution=True)
     if problem: raise HTTPException(422, problem)
     if row.stage == 'launched': raise HTTPException(409, 'Продукт уже запущен')
     if row.stage == 'approval':
         if not set(user['roles']) & {'head', 'admin', 'product_manager'}: raise HTTPException(403, 'Нужно решение руководителя или продакт-менеджера')
-        row.decisions = {'revision': row.revision, 'actor': user['id'], 'at': now().isoformat(), 'note': note, 'source_hash': evidence(db, row)[-1]}
+        row.decisions = {**row.decisions, 'revision': row.revision, 'actor': user['id'], 'at': now().isoformat(), 'note': note, 'source_hash': evidence(db, row)[-1]}
     old = row.stage
     row.stage = STAGES[[s[0] for s in STAGES].index(old) + 1][0]
     resolve_task(db, row.tenant_id, 'development_' + old, row.id)

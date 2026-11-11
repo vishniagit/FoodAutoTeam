@@ -1,0 +1,21 @@
+{
+  "processes": 16,
+  "steps": 127,
+  "branches": 43,
+  "handoffs": 37,
+  "total_rows": 207,
+  "outside_map": 4,
+  "unanswered_questions": 25,
+  "modes": {
+    "controlled_manual": 197,
+    "deferred_owner": 3,
+    "native_action": 7
+  },
+  "company_accepted": false,
+  "external_automatically_verified": false,
+  "verification_states": {
+    "capability_supported_not_configured": 197,
+    "deferred_owner": 3,
+    "domain_test_reference_business_acceptance_pending": 7
+  }
+}

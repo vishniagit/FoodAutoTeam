@@ -57,6 +57,8 @@ def test_planning_uses_available_stock_but_physical_shelf_cap(client):
         if not policy:
             policy=ProductPolicy(tenant_id='demo',sku_id=sku.id,price_floor=1,price_ceiling=1000);db.add(policy)
         policy.shelf_life_days=100;policy.safety_days=0
+        from procurement_fixtures import register
+        register(db,'demo',sku.id,supplier.id,lead=7,moq=1,pack=1,safety=0,shelf=100)
         for i in range(30):db.add(SalesDay(tenant_id='demo',sku_id=sku.id,day=now().date()-timedelta(days=i),channel='WB',account='test',units=3,stock=20,revenue=3,ad_spend=0,clicks=0))
         db.commit();ids=sku.id,supplier.id
     result=client.post('/planning/preview',json={'sku_id':ids[0],'supplier_id':ids[1]})

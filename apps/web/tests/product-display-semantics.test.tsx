@@ -34,3 +34,9 @@ it('uses neutral supply metrics for zero while retaining alerts for nonzero valu
  for(const label of ['Срок истёк','На карантине'])expect(screen.getByText(label).closest('article')?.hasAttribute('data-tone')).toBe(false);
  expect(screen.getByText('Просрочены').closest('article')?.getAttribute('data-tone')).toBe('error');
 });
+
+it('keeps an unknown pack out of confirmed warehouse totals and offers the correction',()=>{
+ render(<ProductStock id="sku-a" data={{missing:[],providers:[{provider:'ozon',total:null,empty:0,updated_at:null,warehouses:[{name:'Склад с неизвестной комплектацией',units:null}]}]}}/>);
+ expect(screen.getByText('Количество в учётных единицах неизвестно.')).toBeTruthy();expect(screen.getByRole('link',{name:'Проверить комплектацию'}).getAttribute('href')).toBe('/products/sku-a/channels');
+ const row=screen.getByText('Склад с неизвестной комплектацией').closest('li')!;expect(within(row).getByText('— шт.')).toBeTruthy();expect(within(row).queryByText('0 шт.')).toBeNull();
+});

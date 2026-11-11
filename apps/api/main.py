@@ -59,6 +59,7 @@ from .domains.supply import router as supply_router
 from .domains.growth import router as growth_router
 from .domains.growth_reads import router as growth_reads_router
 from .domains.process_raci import router as process_raci_router
+from .domains.process_results import router as process_results_router
 from .domains.platform import router as platform_router
 from .demo_workspace import demo_seed_disabled, seed_workspace
 from .domains.team import router as team_router
@@ -237,6 +238,7 @@ app.include_router(access_policies_router)
 app.include_router(pii_lifecycle_router)
 app.include_router(growth_reads_router)
 app.include_router(process_raci_router)
+app.include_router(process_results_router)
 app.include_router(effort_reads_router)
 app.include_router(monthly_adoption_router)
 app.include_router(forecast_quality_router)

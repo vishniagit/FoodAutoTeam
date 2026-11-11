@@ -3,22 +3,24 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 class ChannelView(BaseModel):
-    units:int
-    returns:int
+    units:int|None
+    returns:int|None
     revenue:str|None=None
     stock:int|None
     sales_complete:bool
     stock_fresh:bool=False
+    unit_factor_confirmed:bool=True
 
 class AccountChannelView(BaseModel):
     account_id:str
     account:str
     provider:str
-    units:int
-    returns:int
+    units:int|None
+    returns:int|None
     stock:int|None
     sales_complete:bool
     stock_fresh:bool
+    unit_factor_confirmed:bool=True
 
 class ProductView(BaseModel):
     model_config=ConfigDict(extra='allow')
@@ -32,8 +34,8 @@ class ProductView(BaseModel):
     version:int
     photo_url:str|None
     is_bundle:bool
-    units:int
-    returns:int
+    units:int|None
+    returns:int|None
     revenue:str|None=None
     stock:int|None
     stock_complete:bool

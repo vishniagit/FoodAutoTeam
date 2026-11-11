@@ -142,9 +142,6 @@ def preview(body: Scenario, user=Depends(require('procurement.read')), db=Depend
     supplier = owned(db, Supplier, body.supplier_id, tenant) if body.supplier_id else None
     if not supplier and any(v is None for v in (body.lead_days, body.moq, body.pack_size)):
         raise HTTPException(422, 'Выберите поставщика или укажите срок, MOQ и размер упаковки')
-    lead = body.lead_days if body.lead_days is not None else supplier.lead_days
-    moq = body.moq if body.moq is not None else supplier.moq
-    pack = body.pack_size if body.pack_size is not None else supplier.pack_size
     seasonal=body.forecast_mode=='seasonal'
     if seasonal:
         zone=db.scalar(select(BusinessCalendar.timezone).where(BusinessCalendar.tenant_id==tenant)) or 'Europe/Moscow'
@@ -164,6 +161,9 @@ def preview(body: Scenario, user=Depends(require('procurement.read')), db=Depend
     actual_transit = sum(max(0, o.quantity - sum(r.received for r in receipts if r.order_id == o.id)) for o in orders)
     transit = body.in_transit if body.in_transit is not None else actual_transit
     policy = db.scalar(select(ProductPolicy).where(ProductPolicy.tenant_id == tenant, ProductPolicy.sku_id == sku.id))
+    purchasing_parameters = scoped_planning.registered_parameters(db,tenant,sku.id,body.supplier_id,today,
+        {'safety_days':policy.safety_days if policy else None,'shelf_life_days':policy.shelf_life_days if policy else None},body.model_dump())
+    lead,moq,pack=(purchasing_parameters[key] for key in ('lead_days','moq','pack_size'))
     balance = stock_summary(db, tenant, sku, today=today if seasonal else None)
     if seasonal:
         start=date(today.year-2,1,1)
@@ -178,14 +178,15 @@ def preview(body: Scenario, user=Depends(require('procurement.read')), db=Depend
         try:seasonal_planning.aggregate(raw,today)
         except ValueError:
             raw=[];metadata['blocker']='aggregate_units_limit_exceeded'
-        parameters={'lead_days':lead,'moq':moq,'pack_size':pack,'safety_days':policy.safety_days if policy else None,
-            'shelf_life_days':policy.shelf_life_days if policy else None}
+        parameters=purchasing_parameters
         result=seasonal_planning.compute(raw,metadata,today,body.model_dump(mode='json'),parameters,sku.stock,balance['available'],transit,balance['consistent'],bool(supplier and supplier.status=='blocked'))
         return {**result,'sku_id':sku.id,'as_of':today.isoformat(),'read_only':True,'stock':sku.stock,'stock_balance':balance,
             'available_stock':balance['available'],'in_transit':transit,'actual_in_transit':actual_transit,'parameters':parameters,
             'coverage_note':'Отсутствующие даты и неполный набор записанных меток кабинетов исключаются из спроса. Полнота внешних кабинетов не подтверждена.'}
-    shelf_capacity = max(Decimal(0), daily * policy.shelf_life_days * Decimal('0.5') - sku.stock - transit) if policy else None
-    if not policy:
+    shelf_capacity = max(Decimal(0), daily * purchasing_parameters['shelf_life_days'] * Decimal('0.5') - sku.stock - transit) if purchasing_parameters['shelf_life_days'] is not None else None
+    if purchasing_parameters.get('missing_parameters'):
+        recommendation = {'quantity': None, 'blocked': True, 'reason': purchasing_parameters.get('conditions_reason') or 'Заполните подтверждённые параметры закупки SKU'}
+    elif not policy:
         recommendation = {'quantity': 0, 'blocked': True, 'reason': 'Заполните срок годности и страховой запас в настройках SKU'}
     elif not balance['consistent']:
         recommendation = {'quantity': 0, 'blocked': True, 'reason': 'Партийный запас превышает физический: нужна сверка'}
@@ -194,7 +195,7 @@ def preview(body: Scenario, user=Depends(require('procurement.read')), db=Depend
     elif supplier and supplier.status == 'blocked':
         recommendation = {'quantity': 0, 'blocked': True, 'reason': 'Поставщик заблокирован'}
     else:
-        recommendation = recommend_quantity(daily, balance['available'], transit, lead, policy.safety_days, moq, pack, policy.shelf_life_days)
+        recommendation = recommend_quantity(daily, balance['available'], transit, lead, purchasing_parameters['safety_days'], moq, pack, purchasing_parameters['shelf_life_days'])
         if recommendation['quantity'] > shelf_capacity:
             recommendation = {'quantity': 0, 'blocked': True, 'reason': 'Физический запас и MOQ превышают вместимость по сроку годности'}
     return {'sku_id': sku.id, 'as_of': today.isoformat(), 'read_only': True,
@@ -204,8 +205,7 @@ def preview(body: Scenario, user=Depends(require('procurement.read')), db=Depend
             'history_days': len(days), 'excluded_stockout_days': sum(d.stock == 0 for d in days),
             'coverage_note': 'Отсутствующие даты не считаются нулями. День исключается, если в любом записанном канале/кабинете нет запаса. Полнота всех кабинетов не подтверждена.',
             'stock': sku.stock, 'stock_balance': balance, 'available_stock': balance['available'], 'in_transit': transit, 'actual_in_transit': actual_transit,
-            'parameters': {'lead_days': lead, 'moq': moq, 'pack_size': pack, 'safety_days': policy.safety_days if policy else None,
-                           'shelf_life_days': policy.shelf_life_days if policy else None},
+            'parameters': purchasing_parameters,
             'shelf_capacity': str(money(shelf_capacity)) if shelf_capacity is not None else None,
             'recommendation': recommendation, 'backtest': backtest(days)}
 
@@ -228,9 +228,7 @@ def scoped_preview(body,user,db):
     balance,actual_transit=scoped_planning.global_inventory(db,user['tenant_id'],sku,today)
     transit=body.in_transit if body.in_transit is not None else actual_transit
     policy=db.scalar(select(ProductPolicy).options(load_only(ProductPolicy.safety_days,ProductPolicy.shelf_life_days,raiseload=True)).where(ProductPolicy.tenant_id==user['tenant_id'],ProductPolicy.sku_id==sku.id))
-    parameters={'lead_days':body.lead_days if body.lead_days is not None else supplier.lead_days,
-        'moq':body.moq if body.moq is not None else supplier.moq,'pack_size':body.pack_size if body.pack_size is not None else supplier.pack_size,
-        'safety_days':policy.safety_days if policy else None,'shelf_life_days':policy.shelf_life_days if policy else None}
+    parameters={'safety_days':policy.safety_days if policy else None,'shelf_life_days':policy.shelf_life_days if policy else None}
     parameters=scoped_planning.registered_parameters(db,user['tenant_id'],sku.id,body.supplier_id,today,parameters,body.model_dump())
     result=scoped_planning.bounded_compute(source,body.model_dump(mode='json'),parameters,sku.stock,balance,transit,bool(supplier and supplier.status=='blocked'))
     return {**result,'sku_id':sku.id,'read_only':True,'stock':sku.stock,'stock_balance':balance,

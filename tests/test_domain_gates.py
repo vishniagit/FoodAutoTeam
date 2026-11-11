@@ -42,8 +42,14 @@ def object_fixture(client, kind):
             'purchase_order': lambda: PurchaseOrder(supplier_id=supplier.id, sku_id=sku.id,
                                 quantity=3, unit_cost=Decimal('20'), expected_on=date(2030, 1, 1)),
         }
+        if kind == 'purchase_order':
+            from procurement_fixtures import register
+            from apps.api.services.procurement_conditions import Context
+            register(db,'demo',sku.id,supplier.id,lead=10,moq=1,pack=1)
+            db.flush()
         row = factories[kind]()
         row.tenant_id = 'demo'
+        if kind == 'purchase_order':row.conditions_basis=Context(db,'demo').resolve(sku.id,supplier.id)
         db.add(row)
         db.add(QualityDocument(tenant_id='demo', sku_id=sku.id, kind='declaration',
                               number='GATE-DOC', valid_from=now().date()-timedelta(days=1),

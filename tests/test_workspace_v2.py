@@ -59,7 +59,7 @@ def facts(client):
     with Session(app.state.engine) as db:
         import_assortment(db,'demo');db.flush()
         offers=list(db.scalars(select(Offer).where(Offer.id.in_([o1,o2]))))
-        for o in offers:o.unit_factor=1
+        for o in offers:o.unit_factor=1;o.confirmed_by='synthetic-confirmation'
         sku=offers[0].sku_id
         for account,external,quantity,stock in [(a,'123',60,10),(b,'456',30,5)]:
             job=Job(tenant_id='demo',account_id=account,stream_id='synthetic',kind='sales',since=start,until=end,status='done',next_attempt_at=now());db.add(job);db.flush()
@@ -164,8 +164,8 @@ def test_recommendation_uses_channels_with_known_stock(client):
     login(client)
     item=next(i for i in client.get('/v2/supply/recommendations').json()['items'] if i['id']==sku)
     # Ozon only: 30 sold, 5 in stock, 21 days of cover from rule S1.
-    assert item['reason']=='Заполните параметры закупки' and item['stock']==5 and item['quantity'] is None
-    assert item['estimate_quantity']==16 and not item['parameters_complete']
+    assert item['reason']=='Сверьте актуального поставщика и параметры закупки' and item['stock']==5 and item['quantity'] is None
+    assert item['estimate_quantity'] is None and not item['parameters_complete']
     assert item['lead_days'] is None and item['moq'] is None
     assert item['note']=='Без учёта WB: нет данных'
 
@@ -213,8 +213,11 @@ def batch(client):
     with Session(app.state.engine) as db:
         sku=db.scalar(select(SKU).where(SKU.tenant_id=='demo',SKU.code=='ST-001'))
         supplier=Supplier(tenant_id='demo',name='New supplier',country='RU',language='ru',status='active',lead_days=14,moq=10,pack_size=5)
-        db.add(supplier);db.commit()
-        return {'idempotency_key':str(uuid4()),'items':[{'sku_id':sku.id,'sku_version':sku.version,'supplier_id':supplier.id,'supplier_version':1,'quantity':10,'unit_cost':'100.25','expected_on':str(moscow_today()+timedelta(days=14))}]}
+        db.add(supplier);db.flush()
+        from procurement_fixtures import register
+        register(db,'demo',sku.id,supplier.id,lead=14)
+        db.commit()
+        return {'idempotency_key':str(uuid4()),'items':[{'sku_id':sku.id,'sku_version':sku.version,'supplier_id':supplier.id,'supplier_version':1,'parameter_version':1,'quantity':10,'unit_cost':'100.25','expected_on':str(moscow_today()+timedelta(days=14))}]}
 
 
 def test_batch_preview_idempotent_and_stale_versions(client):
@@ -265,7 +268,7 @@ def test_sales_drop_uses_complete_weeks_and_skips_out_of_stock_marketplace(clien
     a,b,o1,o2=sources();today=moscow_today();n=0
     with Session(app.state.engine) as db:
         import_assortment(db,"demo");db.flush()
-        for o in db.scalars(select(Offer).where(Offer.id.in_([o1,o2]))):o.unit_factor=1
+        for o in db.scalars(select(Offer).where(Offer.id.in_([o1,o2]))):o.unit_factor=1;o.confirmed_by='synthetic-confirmation'
         sku=db.scalar(select(Offer).where(Offer.id==o1)).sku_id
         for account in (a,b):
             job=Job(tenant_id="demo",account_id=account,stream_id="synthetic",kind="sales",since=today-timedelta(days=40),until=today,status="done",next_attempt_at=now());db.add(job);db.flush()

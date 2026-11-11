@@ -18,6 +18,7 @@ from decimal import Decimal, ROUND_CEILING
 from sqlalchemy import select
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceStream as Stream
 from .marketplace_reports import today as moscow_today
+from .offer_units import confirmed_factor, quality
 from .money_v2 import catalog
 from . import funnel_v2
 from ..security import permissions
@@ -64,7 +65,7 @@ def report(db, user, days=28):
             unlinked += 1 if c['stock'] or c['units'] else 0
             continue
         if not c['stock'] and not c['units']: continue
-        factor = offer.unit_factor or 1
+        factor = confirmed_factor(offer)
         sold = c['wb']+c['own']
         rate_wb, rate_all = Decimal(c['wb'])/WINDOW, Decimal(sold)/WINDOW
         price = c['revenue']/c['units'] if c['units'] else None
@@ -72,19 +73,20 @@ def report(db, user, days=28):
         need = int((rate_all*days-c['stock']-c['returning']).to_integral_value(ROUND_CEILING))
         stuck = c['stock'] >= STUCK_MIN and c['own'] > 0 and (cover is None or cover > STUCK_DAYS)
         ship = need if need >= MINIMUM and c['own'] > 0 and not stuck else 0
-        status = 'stuck' if stuck else 'ship' if ship else 'ok' if c['stock'] else 'own'
+        status = 'unknown' if factor is None else 'stuck' if stuck else 'ship' if ship else 'ok' if c['stock'] else 'own'
+        if factor is None:ship=None
         funnel = ready.get(offer.sku_id) or {}
         s = skus[offer.sku_id]
         items.append({'id': offer.sku_id, 'code': s.code, 'name': s.name, 'photo_url': photos.get(offer.sku_id), 'nm_id': external, 'article': offer.article,
-                      'unit_factor': factor, 'stock': c['stock'], 'returning': c['returning'], 'to_buyers': c['to_buyers'],
+                      'unit_factor': factor, **quality(offer.sku_id, factor is not None), 'units_basis': 'marketplace_offer_units', 'stock': c['stock'], 'returning': c['returning'], 'to_buyers': c['to_buyers'],
                       'availability': c['availability'], 'availability_label': AVAILABILITY.get(c['availability']),
                       'sold_wb': c['wb'], 'sold_own': c['own'], 'own_share': round(c['own']*100/sold) if sold else None,
                       'daily': str(rate_all.quantize(Decimal('.01'))), 'daily_wb': str(rate_wb.quantize(Decimal('.01'))),
-                      'cover_days': str(cover) if cover is not None else None, 'ship': ship, 'status': status,
+                      'cover_days': str(cover) if cover is not None and factor is not None else None, 'ship': ship, 'status': status,
                       'price': str(price.quantize(Decimal('1'))) if price is not None else None,
                       'value': str((price*c['stock']).quantize(Decimal('1'))) if price is not None and c['stock'] else None,
                       'ready_hours': (funnel.get('now') or {}).get('ready_hours')})
-    order = {'stuck': 0, 'ship': 1, 'own': 2, 'ok': 3}
+    order = {'unknown': -1, 'stuck': 0, 'ship': 1, 'own': 2, 'ok': 3}
     items.sort(key=lambda i: (order[i['status']], -(i['stock'] if i['status'] == 'stuck' else i['ship'] or i['sold_own']), i['name']))
     count = lambda st: [i for i in items if i['status'] == st]
     stuck = count('stuck')
@@ -92,8 +94,9 @@ def report(db, user, days=28):
         for i in items: i['price'] = i['value'] = None
     return {'connected': bool(accounts), 'loaded': any(s.last_success_at for s in streams), 'updated_at': max((s.last_success_at for s in streams if s.last_success_at), default=None),
             'until': str(end), 'window': WINDOW, 'days': days, 'choices': list(DAYS), 'stuck_days': STUCK_DAYS, 'minimum': MINIMUM,
+            'units_basis': 'marketplace_offer_units', 'quantity_complete': all(i['unit_factor_confirmed'] for i in items),
             'totals': {'stock': sum(i['stock'] for i in items), 'sold_wb': sum(i['sold_wb'] for i in items), 'sold_own': sum(i['sold_own'] for i in items),
                        'stuck': len(stuck), 'stuck_units': sum(i['stock'] for i in stuck),
                        'stuck_value': str(sum((Decimal(i['value']) for i in stuck if i['value']), Decimal(0))) if 'marketplace_reports.read' in permissions(user) else None,
-                       'ship': len(count('ship')), 'ship_units': sum(i['ship'] for i in items)},
+                       'ship': len(count('ship')), 'ship_units': None if any(i['ship'] is None for i in items) else sum(i['ship'] for i in items)},
             'unlinked': unlinked, 'items': items}

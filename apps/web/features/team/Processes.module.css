@@ -46,3 +46,8 @@
  .run,.process{padding:14px;}
  .pair{grid-template-columns:1fr;}
 }
+.result{display:grid;justify-items:start;gap:8px;margin-top:10px;padding:12px;border:1px solid var(--ds-border);border-radius:var(--ui-radius);background:var(--ds-surface-soft);min-width:0;overflow-wrap:anywhere;}
+.result p{margin:0;max-width:100%;}
+.result small{display:block;max-width:100%;}
+.result ol{display:grid;gap:8px;padding-left:20px;}
+.result :global(.fat-badge){white-space:normal;}

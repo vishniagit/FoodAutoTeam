@@ -2,7 +2,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
-from sqlalchemy import select, func, and_, or_, String
+from sqlalchemy import select, func, and_, or_, String, case
 from ..models import SKU, Task, now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceJob as Job, MarketplaceStream as Stream
 from ..security import permissions
@@ -11,6 +11,7 @@ from .task_visibility import query_visible_tasks
 from .task_presenter import task_dict
 from .marketplace_work import coverage
 from .marketplace_data_policy import STOCK_FRESH_MINUTES
+from .offer_units import confirmed_factor
 
 
 def period(since=None, until=None):
@@ -68,7 +69,7 @@ def metrics(db, tenant, ids, since, until):
     if not ids: return {}
     # Offers uniquely identify each provider's fact. Every join includes tenant.
     linked = and_(Offer.tenant_id == Fact.tenant_id,Offer.account_id == Fact.account_id,Offer.external_sku == Fact.external_sku)
-    base = select(Offer.sku_id,Fact.account_id,Fact.kind,Fact.category,func.sum(Fact.quantity * func.coalesce(Offer.unit_factor,1)),func.sum(Fact.amount),func.max(Fact.updated_at),func.min(Fact.updated_at)).join(Offer,linked).where(
+    base = select(Offer.sku_id,Fact.account_id,Fact.kind,Fact.category,func.sum(case((and_(Offer.unit_factor > 0, Offer.confirmed_by.is_not(None), Offer.confirmed_by != ''), Fact.quantity * Offer.unit_factor), else_=0)),func.sum(Fact.amount),func.max(Fact.updated_at),func.min(Fact.updated_at)).join(Offer,linked).where(
         Fact.tenant_id == tenant,Offer.sku_id.in_(ids),or_(and_(Fact.kind == 'sales',Fact.day >= since,Fact.day <= until),and_(Fact.kind == 'stocks',Fact.category.in_(('quantity','available_stock_count'))))).group_by(Offer.sku_id,Fact.account_id,Fact.kind,Fact.category)
     offers = list(db.scalars(select(Offer).where(Offer.tenant_id == tenant,Offer.sku_id.in_(ids))))
     accounts = {a.id:a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
@@ -78,12 +79,14 @@ def metrics(db, tenant, ids, since, until):
     for offer in offers:
         if offer.account_id not in accounts: continue
         m = result[offer.sku_id]; m['_linked_accounts'].add(offer.account_id); provider = accounts[offer.account_id].provider
-        if offer.unit_factor is None: m['unit_factor_confirmed'] = False
+        if confirmed_factor(offer) is None: m['unit_factor_confirmed'] = False
         m['sales_complete'] &= complete.get(offer.account_id,False)
-        m['channels'].setdefault(provider,{'units':0,'returns':0,'revenue':Decimal(0),'stock':None,'sales_complete':complete.get(offer.account_id,False)})
+        m['channels'].setdefault(provider,{'units':0,'returns':0,'revenue':Decimal(0),'stock':None,'sales_complete':complete.get(offer.account_id,False),'unit_factor_confirmed':True})
         m['account_channels'].setdefault(offer.account_id,{'account_id':offer.account_id,'account':accounts[offer.account_id].label,
-            'provider':provider,'units':0,'returns':0,'stock':None,'sales_complete':complete.get(offer.account_id,False),'stock_fresh':False})
+            'provider':provider,'units':0,'returns':0,'stock':None,'sales_complete':complete.get(offer.account_id,False),'stock_fresh':False,'unit_factor_confirmed':True})
         m['channels'][provider]['sales_complete'] &= complete.get(offer.account_id,False)
+        m['channels'][provider]['unit_factor_confirmed'] &= confirmed_factor(offer) is not None
+        m['account_channels'][offer.account_id]['unit_factor_confirmed'] &= confirmed_factor(offer) is not None
     for id,account,kind,category,units,amount,updated,oldest in db.execute(base):
         if account not in accounts: continue
         m = result[id]; channel = m['channels'].get(accounts[account].provider)
@@ -107,11 +110,11 @@ def metrics(db, tenant, ids, since, until):
     for m in result.values():
         # No loaded source = unknown. Coverage and factor caveats are explicit.
         if not m['channels']: m['sales_complete'] = False
-        m['stock_complete'] = bool(m['account_channels']) and all(c['stock_fresh'] for c in m['account_channels'].values())
+        m['stock_complete'] = bool(m['account_channels']) and all(c['stock_fresh'] and c['unit_factor_confirmed'] for c in m['account_channels'].values())
         del m['_linked_accounts']; del m['_stock_accounts']
         # Stock cover is known for marketplaces with complete sales and fresh
         # stock; the rest are listed in days_basis so the gap stays visible.
-        usable = [c for c in m['channels'].values() if c['sales_complete'] and c['stock'] is not None and c.get('_fresh')]
+        usable = [c for c in m['channels'].values() if c['sales_complete'] and c['unit_factor_confirmed'] and c['stock'] is not None and c.get('_fresh')]
         m['days_basis'] = sorted(p for p,c in m['channels'].items() if c in usable)
         units = sum(c['units'] for c in usable)
         if usable and units > 0:
@@ -119,6 +122,10 @@ def metrics(db, tenant, ids, since, until):
         for provider,channel in m['channels'].items():
             channel.pop('_fresh', None)
             channel['stock_fresh']=all(c['stock_fresh'] for c in m['account_channels'].values() if c['provider']==provider)
+        for c in [*m['channels'].values(), *m['account_channels'].values()]:
+            if not c['unit_factor_confirmed']:c['units']=c['returns']=c['stock']=None
+        if not m['unit_factor_confirmed']:
+            m['units']=m['returns']=m['stock']=m['days_stock']=None
         m['revenue'] = str(m['revenue'])
         for channel in m['channels'].values(): channel['revenue'] = str(channel['revenue'])
     return result

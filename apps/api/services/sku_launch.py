@@ -8,7 +8,7 @@ from pydantic import BaseModel,ConfigDict,Field,StrictInt,field_validator
 from sqlalchemy import LargeBinary,String,case,cast,func,select,update
 from sqlalchemy.exc import IntegrityError
 from ..domains.catalog import ProductInput
-from ..models import SKU,now
+from ..models import SKU,Task,now
 from ..workspace_models import Idea
 from ..sku_launch_models import SKULaunchRequest as Request,SKULaunchEvidence as Evidence
 from ..security import permissions
@@ -221,6 +221,19 @@ def create(db,user,body):
     return {**evidence_present(db,user,row,entry),'unchanged':False}
 
 
+def complete_sku_task(db,user,row):
+    """Register the result and task transition in the draft's own transaction."""
+    from .task_transitions import change_status
+    tasks=db.scalars(select(Task).where(Task.tenant_id==user['tenant_id'],
+        Task.source=='idea_sku_request',Task.object_ref==row.idea_id,
+        Task.status.not_in(['done','cancelled'])).with_for_update().execution_options(populate_existing=True))
+    for task in tasks:
+        change_status(db,task,task.version,'done',mode='domain_condition',
+            source_kind='sku_launch.draft_created',actor=user['id'])
+        log(db,user,'idea.sku_task_completed',{'task_id':task.id,'idea_id':row.idea_id,
+            'launch_request_id':row.id,'sku_id':row.sku_id})
+
+
 def action(db,user,identity,body):
     authorize(user,True);lease(db)
     initial=owned(db,user,identity)
@@ -251,6 +264,7 @@ def action(db,user,identity,body):
         except IntegrityError:raise HTTPException(409,'Код или EAN уже занят; черновик не создан') from None
         row.sku_id=sku.id;row.status='draft_created'
         log(db,user,'catalog.created',{'id':sku.id,'code':sku.code,'launch_request_id':row.id})
+        complete_sku_task(db,user,row)
     else:row.status='approved' if body.action=='approve' else 'rejected'
     db.flush();entry=append(db,user,row,body.action,key,request_hash,body.reason,previous)
     return {**evidence_present(db,user,row,entry),'unchanged':False}

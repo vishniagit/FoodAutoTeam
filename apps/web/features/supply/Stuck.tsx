@@ -17,9 +17,9 @@ import {responseHelpContext} from '../../lib/contextHelp';
 import {DataTable} from '../../ui/DataTable';
 import type {ColumnDef} from '@tanstack/react-table';
 export type Kind='expiring'|'return'|'blocked'|'defect'|'docs'|'excess'|'other';
-export type StuckItem={id:string;code:string;name:string;photo_url:string|null;units:number;kinds:Partial<Record<Kind,number>>;kind:Kind;available:number;markable:boolean;price:string|null;value:string|null;warehouses:{name:string;kind:Kind;units:number}[]};
-type Total={kind:Kind;name:string;advice:string;units:number;products:number;value:string|null};
-export type Stuck={connected:boolean;loaded:boolean;updated_at:string|null;value_known:boolean;price_days:number;units:number;unlinked_units:number;kinds:Total[];items:StuckItem[]};
+export type StuckItem={id:string;code:string;name:string;photo_url:string|null;units:number|null;kinds:Partial<Record<Kind,number|null>>;kind:Kind;available:number|null;markable:boolean;price:string|null;value:string|null;next_action?:{label:string;href:string}|null;quantity_complete?:boolean;warehouses:{name:string;kind:Kind;units:number|null}[]};
+type Total={kind:Kind;name:string;advice:string;units:number|null;products:number;value:string|null};
+export type Stuck={connected:boolean;loaded:boolean;updated_at:string|null;value_known:boolean;price_days:number;units:number|null;unlinked_units:number;kinds:Total[];items:StuckItem[]};
 export const KIND_NAME:Record<Kind,string>={expiring:'Истекает срок годности',return:'Ждёт вывоза',blocked:'Недоступно к продаже',defect:'Брак',docs:'Ждёт документов',excess:'Излишки',other:'Другой запас'};
 export const KIND_TONE:Record<Kind,string>={expiring:'error',return:'warning',blocked:'warning',defect:'error',docs:'warning',excess:'neutral',other:'neutral'};
 const ORDER:Kind[]=['expiring','return','blocked','defect','docs','excess','other'];
@@ -29,15 +29,15 @@ export const place=(name:string)=>name.replace(/_/g,' ');
 export function kindsNote(kinds:StuckItem['kinds']){return ORDER.filter(k=>kinds[k]).map(k=>KIND_NAME[k].toLowerCase()+' — '+number(kinds[k]!)+' шт.').join(', ');}
 /** The list as CSV rows, one per product and warehouse. */
 export function stuckRows(items:StuckItem[]){return [['Артикул','Товар','Склад Ozon','Что с запасом','Штук','Доступно к продаже, шт.','Цена продажи, ₽','Маркировка'],
- ...items.flatMap(i=>i.warehouses.map(w=>[i.code,i.name,place(w.name),KIND_NAME[w.kind],String(w.units),String(i.available),i.price??'',i.markable?'да':'']))];}
+ ...items.flatMap(i=>i.warehouses.map(w=>[i.code,i.name,place(w.name),KIND_NAME[w.kind],w.units===null?'':String(w.units),i.available===null?'':String(i.available),i.price??'',i.markable?'да':'']))];}
 const URGENCY:Record<Kind,number>=Object.fromEntries(ORDER.map((k,i)=>[k,i])) as Record<Kind,number>;
 /** Table columns; «Что с запасом» sorts by the most urgent kind, then by units. */
 function stuckColumns(valueKnown:boolean):ColumnDef<StuckItem>[]{return [
- {id:'name',header:'Товар',accessorFn:i=>i.name+' '+i.code,meta:{help:{id:'supply-stuck.638867d5'}},cell:({row:{original:i}})=><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id}>{i.name}</Link><small>{i.code}{i.markable?' · товар с обязательной маркировкой':''}</small></div></div>},
- {id:'kinds',header:'Что с запасом',accessorFn:i=>-URGENCY[i.kind]*1e9+i.units,enableGlobalFilter:false,meta:{help:{id:'supply-stuck.1037d3f4'}},cell:({row:{original:i}})=>ORDER.filter(k=>i.kinds[k]).map(k=><div key={k}><span className={ops.state} data-tone={KIND_TONE[k]}><i aria-hidden="true"/>{KIND_NAME[k]}</span> <span className="fat-muted">{number(i.kinds[k]!)} шт.</span></div>)},
+ {id:'name',header:'Товар',accessorFn:i=>i.name+' '+i.code,meta:{help:{id:'supply-stuck.638867d5'}},cell:({row:{original:i}})=><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id}>{i.name}</Link><small>{i.code}{i.markable?' · товар с обязательной маркировкой':''}</small>{i.next_action&&<Link className="fat-link" href={i.next_action.href}>{i.next_action.label}</Link>}</div></div>},
+ {id:'kinds',header:'Что с запасом',accessorFn:i=>-URGENCY[i.kind]*1e9+(i.units??0),enableGlobalFilter:false,meta:{help:{id:'supply-stuck.1037d3f4'}},cell:({row:{original:i}})=>ORDER.filter(k=>i.kinds[k]!==undefined).map(k=><div key={k}><span className={ops.state} data-tone={KIND_TONE[k]}><i aria-hidden="true"/>{KIND_NAME[k]}</span> <span className="fat-muted">{number(i.kinds[k]!)} шт.</span></div>)},
  {id:'warehouses',header:'Склады Ozon',accessorFn:i=>i.warehouses.map(w=>place(w.name)).join(' '),enableSorting:false,meta:{help:{id:'supply-stuck.abe71dea'}},cell:({row:{original:i}})=><small>{i.warehouses.slice(0,4).map(w=>place(w.name)+' — '+number(w.units)+' шт.'+(Object.keys(i.kinds).length>1?' ('+KIND_NAME[w.kind].toLowerCase()+')':'')).join(' · ')}{i.warehouses.length>4?` · ещё ${i.warehouses.length-4}`:''}</small>},
- {id:'available',header:'Доступно к продаже',accessorKey:'available',enableGlobalFilter:false,meta:{numeric:true,help:{id:'supply-stuck.ca042ac9'}},cell:({row:{original:i}})=>i.available?number(i.available)+' шт.':<span className="fat-negative">нет</span>},
- ...(valueKnown?[{id:'value',header:'По цене продажи',accessorFn:(i:StuckItem)=>i.value!==null?Number(i.value):-1,enableGlobalFilter:false,meta:{numeric:true,help:{id:'supply-stuck.7ba78d68'}},cell:({row:{original:i}}:{row:{original:StuckItem}})=>i.value!==null?money(i.value):<span className="fat-muted">продаж не было</span>} satisfies ColumnDef<StuckItem>]:[]),
+ {id:'available',header:'Доступно к продаже',accessorKey:'available',enableGlobalFilter:false,meta:{numeric:true,help:{id:'supply-stuck.ca042ac9'}},cell:({row:{original:i}})=>i.available===null?<span className="fat-muted">неизвестно</span>:i.available?number(i.available)+' шт.':<span className="fat-negative">нет</span>},
+ ...(valueKnown?[{id:'value',header:'По цене продажи',accessorFn:(i:StuckItem)=>i.value!==null?Number(i.value):-1,enableGlobalFilter:false,meta:{numeric:true,help:{id:'supply-stuck.7ba78d68'}},cell:({row:{original:i}}:{row:{original:StuckItem}})=>i.value!==null?money(i.value):<span className="fat-muted">сумма неизвестна</span>} satisfies ColumnDef<StuckItem>]:[]),
 ];}
 /** Ozon stock that cannot be sold as it is: what it is, where, and what to do. */
 export function StuckStock(){const user=useSession(),path=usePathname();const [kind,setKind]=useState<Kind|''>('');

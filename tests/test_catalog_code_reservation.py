@@ -8,7 +8,8 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import create_engine,event,func,select,text
 from sqlalchemy.orm import Session
-from apps.api.models import SKU,Audit
+from apps.api.models import SKU,Audit,Task
+from apps.api.task_transition_models import TaskTransitionFact
 from apps.api.workspace_models import Idea
 from apps.api.sku_launch_models import SKULaunchRequest
 from apps.api.services import catalog_code_reservation as locks,sku_launch as launch
@@ -20,7 +21,7 @@ USER={'id':'author','tenant_id':'synthetic-a','roles':['product_manager']}
 
 def setup(engine):
     with engine.begin() as conn:
-        for model in (SKU,Idea,Audit):model.__table__.create(conn)
+        for model in (SKU,Idea,Audit,Task,TaskTransitionFact):model.__table__.create(conn)
         install(conn)
     with Session(engine) as db:
         db.add(Idea(id='synthetic-idea',tenant_id=USER['tenant_id'],title='Synthetic approved idea',concept='Manual synthetic concept',status='approved',version=3,price=100,cost=50,fees_pct=20,min_margin_pct=10,components={}));db.commit()

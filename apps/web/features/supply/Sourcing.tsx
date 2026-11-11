@@ -16,15 +16,15 @@ import own from './Lots.module.css';
 import {ProductScope} from '../products/ProductScope';
 import {stateCounts} from '../../lib/productContext';
 type Binding={id:string;version:number;supplier_id:string;supplier:string;supplier_blocked:boolean;assignment:'primary'|'reserve'|'unassigned';role:string;state:'active'|'suspended';
- outdated?:boolean;lead_days:number|null;moq:number|null;pack_units:number|null;conditions:string;source_ref:string;effective_on:string;price:string|null};
-type Item={sku_id:string;sku_version:number;name:string;code:string;state:'none'|'single'|'covered';state_name:string;primary_id:string|null;bindings:Binding[]};
+ outdated?:boolean;source_state?:string;lead_days:number|null;moq:number|null;pack_units:number|null;conditions:string;source_ref:string;effective_on:string;price:string|null};
+type Item={sku_id:string;sku_version:number;name:string;code:string;state:'none'|'single'|'covered';state_name:string;primary_id:string|null;conditions_supplier_id?:string|null;conditions_supplier_name?:string|null;bindings:Binding[]};
 type Supplier={id:string;name:string;version:number;lead_days:number;moq:number;pack_size:number};
 type Data={items:Item[];suppliers:Supplier[];prices:{supplier_id:string;sku_id:string;unit:string}[];summary:Record<Item['state'],number>;today:string;can:{write:boolean}};
 const TONE:Record<Item['state'],'neutral'|'warning'|'success'|'error'>={none:'error',single:'warning',covered:'success'};
 const RANK:Record<Item['state'],number>={none:0,single:1,covered:2};
-/** Terms in words; the supplier's general terms fill what the product leaves empty. */
-export function terms(b:{lead_days:number|null;moq:number|null;pack_units:number|null},s?:{lead_days:number;moq:number;pack_size:number}){
- const lead=b.lead_days??s?.lead_days,moq=b.moq??s?.moq,pack=b.pack_units??s?.pack_size;
+/** Only explicitly registered terms; empty fields remain unknown. */
+export function terms(b:{lead_days:number|null;moq:number|null;pack_units:number|null}){
+ const lead=b.lead_days,moq=b.moq,pack=b.pack_units;
  return [lead!=null&&`срок ${lead} дн.`,moq!=null&&`от ${moq} шт.`,pack!=null&&pack>1&&`кратно ${pack}`].filter(Boolean).join(' · ');}
 /** What happens to the current primary supplier when another one becomes primary. */
 export function replaces<B extends {id:string;supplier_id:string}>(item:{primary_id:string|null;bindings:B[]},supplier:string,role:string){
@@ -46,17 +46,17 @@ function SourcingWorkspace({supplier,sku}:{supplier?:string;sku?:string}={}){con
   {sku&&<p className="fat-muted">Показан один товар · <Link className="fat-link" href="/supply/sourcing">все товары</Link></p>}
   {supplier&&<p className="fat-muted">Только товары поставщика «{d.suppliers.find(x=>x.id===supplier)?.name??'—'}» · <Link className="fat-link" href="/supply/sourcing">все товары</Link> · <Link className="fat-link" href={'/supply/suppliers/'+supplier}>карточка поставщика</Link></p>}
   <SupplyToolbar label="Поиск товара" placeholder="Товар, артикул или поставщик" search={q} onSearch={setQ} view={view} onView={setView} views={groups.map(([k,label,f])=>[k,label,d.items.filter(f).length])} shown={shown.length} total={d.items.length} initialView={supplier||sku?'all':'attention'} reset={()=>{setQ('');setView(supplier||sku?'all':'attention')}}/>
-  <details className={own.flowHelp}><summary>Как работают основной и резервный поставщики</summary><p className="fat-muted">Заказы и рекомендации закупки опираются на основного поставщика. Резервный нужен, если основной сорвёт поставку. Условия для товара важнее общих условий поставщика: пустое поле берётся из карточки поставщика.</p><p className="fat-muted">Нет основного — назначьте основного поставщика или обновите устаревшие условия. Без резервного — добавьте резервного на случай срыва. Есть резерв — проверьте закупку с актуальными условиями.</p></details>
+  <details className={own.flowHelp}><summary>Как работают основной и резервный поставщики</summary><p className="fat-muted">Заказы и рекомендации закупки опираются на основного поставщика. Резервный нужен, если основной сорвёт поставку. Для заказа нужны подтверждённые условия именно этого товара. Пустое поле остаётся неизвестным; общие значения поставщика служат подсказкой.</p><p className="fat-muted">Нет основного — назначьте основного поставщика или обновите устаревшие условия. Без резервного — добавьте резервного на случай срыва. Есть резерв — проверьте закупку с актуальными условиями.</p></details>
   {shown.length?<DataTable data={shown} columns={columns} label="Поставщики товаров" stickyColumn="name" cards="sales" rowId={i=>i.sku_id} frameClassName={list.frame}/>
    :<EmptyState title={d.items.length?'Товаров по этому фильтру нет':'Товаров нет'} description="Назначьте основного и резервного поставщика для товара из реестра." action={d.items.length?<Button variant="secondary" onClick={()=>{setQ('');setView('all');}}>Показать все товары</Button>:<Link className="fat-link" href="/products">Открыть товары</Link>}/>}
   <Dialog open={!!ask} onOpenChange={o=>{if(!o)setAsk(null);}} title={ask?.binding?'Условия поставщика для товара':'Поставщик товара'}>{ask&&<Form {...ask} data={d} done={()=>{setAsk(null);for(const key of ['sourcing','supply-recommendations','product-supply'])void client.invalidateQueries({queryKey:[key]});}}/>}</Dialog>
  </>;}
 /** Columns of the sourcing table: product, state in words, suppliers with their terms and the edit links. */
-function sourcingColumns(d:Data,params:Parameters<typeof productHref>[1],setAsk:(a:Ask)=>void):ColumnDef<Item>[]{const by=Object.fromEntries(d.suppliers.map(x=>[x.id,x]));return [
+function sourcingColumns(d:Data,params:Parameters<typeof productHref>[1],setAsk:(a:Ask)=>void):ColumnDef<Item>[]{return [
  {id:'name',header:'Товар',accessorFn:i=>i.name+' '+i.code,cell:({row:{original:i}})=><div className={list.product}><Link className="fat-link" href={productHref(i.sku_id,params,'supply')}>{i.name}</Link><small>{i.code}</small></div>},
  {id:'state',header:'Состояние',accessorFn:i=>RANK[i.state],cell:({row:{original:i}})=><span className={list.state} data-tone={TONE[i.state]}><i aria-hidden="true"/>{i.state_name}</span>},
- {id:'bindings',header:'Поставщики и условия',accessorFn:i=>i.bindings.map(b=>b.supplier).join(' '),enableSorting:false,cell:({row:{original:i}})=><div className={list.bindings}>{i.bindings.length>0?<ul className={styles.history}>{i.bindings.map(b=><li key={b.id} className={b.state!=='active'||b.supplier_blocked?own.off:undefined}><b>{b.role}{b.state!=='active'?' · приостановлен':''}{b.supplier_blocked?' · поставщик заблокирован':''}:</b> <Link className="fat-link" href={'/supply/suppliers/'+b.supplier_id}>{b.supplier}</Link>
-    {terms(b,by[b.supplier_id])&&<> · {terms(b,by[b.supplier_id])}</>}{b.price&&<> · по КП {Number(b.price).toLocaleString('ru-RU')} ₽/шт.</>}{b.conditions&&<> · {b.conditions}</>}{b.outdated&&<> · <span className={list.stale}>условия устарели</span></>}
+ {id:'bindings',header:'Поставщики и условия',accessorFn:i=>i.bindings.map(b=>b.supplier).join(' '),enableSorting:false,cell:({row:{original:i}})=><div className={list.bindings}>{i.conditions_supplier_id&&!i.primary_id&&<p>Поставщик из <Link className="fat-link" href={'/supply/parameters?sku='+i.sku_id}>параметров закупки</Link>: {i.conditions_supplier_name}</p>}{i.bindings.length>0?<ul className={styles.history}>{i.bindings.map(b=><li key={b.id} className={b.state!=='active'||b.supplier_blocked?own.off:undefined}><b>{b.role}{b.state!=='active'?' · приостановлен':''}{b.supplier_blocked?' · поставщик заблокирован':''}:</b> <Link className="fat-link" href={'/supply/suppliers/'+b.supplier_id}>{b.supplier}</Link>
+    {terms(b)&&<> · {terms(b)}</>}{b.price&&<> · по КП {Number(b.price).toLocaleString('ru-RU')} ₽/шт.</>}{b.conditions&&<> · {b.conditions}</>}{b.outdated&&<> · <span className={list.stale}>{b.source_state==='future'?'будущая дата условий':b.source_state==='invalid'?'проверьте основание условий':'условия не актуальны'}</span></>}
     {d.can.write&&<button type="button" className={"fat-link-button "+(own.link)} onClick={()=>setAsk({item:i,binding:b})}>{b.outdated?'обновить условия':'изменить'}</button>}</li>)}</ul>:!d.can.write&&<span className="fat-muted">—</span>}
   {d.can.write&&<button type="button" className="fat-link-button" onClick={()=>setAsk({item:i})}>{i.state==='none'?'Назначить поставщика':'Добавить поставщика'}</button>}</div>},
 ];}
@@ -76,7 +76,8 @@ function Form({item,binding:b,data,done}:Ask&{data:Data;done:()=>void}){
   <div className={styles.pair}><Select label="Поставщик" value={v.supplier} onChange={set('supplier')} disabled={!!b}>{free.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</Select>
    <Select label="Роль" value={v.role} onChange={set('role')}><option value="primary">Основной</option><option value="reserve">Резервный</option><option value="unassigned">Без роли</option></Select></div>
   {old&&<p className={own.warn}>Сейчас основной — {old.supplier}. После сохранения он станет резервным.</p>}
-  {s&&<p className="fat-muted">Общие условия поставщика: срок {s.lead_days} дн., от {s.moq} шт., кратно {s.pack_size}. Заполните, только если для этого товара иначе.</p>}
+  {s&&<p className="fat-muted">Общие условия поставщика: срок {s.lead_days} дн., от {s.moq} шт., кратно {s.pack_size}. Это подсказки. Перенесите подходящие значения и укажите основание, чтобы подтвердить их для товара.</p>}
+  {s&&<Button type="button" variant="secondary" onClick={()=>setV({...v,lead:String(s.lead_days),moq:String(s.moq),pack:String(s.pack_size)})}>Перенести общие значения для проверки</Button>}
   <div className={styles.three}><label>Срок, дн.<input type="number" min={0} max={365} value={v.lead} onChange={set('lead')} placeholder={s?String(s.lead_days):''}/></label>
    <label>Мин. партия, шт.<input type="number" min={1} value={v.moq} onChange={set('moq')} placeholder={s?String(s.moq):''}/></label>
    <label>Кратность, шт.<input type="number" min={1} value={v.pack} onChange={set('pack')} placeholder={s?String(s.pack_size):''}/></label></div>

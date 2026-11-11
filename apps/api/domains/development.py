@@ -1,8 +1,9 @@
 from datetime import date
 from decimal import Decimal
 from typing import Literal
+from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import Field, field_validator
+from pydantic import Field, StrictBool, field_validator
 from sqlalchemy import select
 from ..models import SKU
 from ..workspace_models import Supplier, PurchaseOrder
@@ -16,6 +17,13 @@ from .discovery import commit
 
 router = APIRouter(prefix='/v2/development', tags=['development'])
 options_router = APIRouter(prefix='/v2/development-options', tags=['development'])
+
+
+@options_router.get('/production-basis')
+def production_basis_options(dossier_id: str = Query(max_length=100), user=Depends(require('development.read')), db=Depends(db_session)):
+    from ..services import development_basis
+    row = owned(db, DevelopmentDossier, dossier_id, user['tenant_id'])
+    return development_basis.options(db, user, row)
 
 
 @options_router.get('/orders')
@@ -144,6 +152,58 @@ def action(identity: str, body: Action, user=Depends(require('ideas.write')), db
     return service.present(db, user, row)
 
 
+class ProductionBasis(Strict):
+    version: int = Field(ge=1)
+    kind: Literal['contract', 'packaging']
+    mode: Literal['registered', 'manual']
+    context_hash: str = Field(pattern=r'^[a-f0-9]{64}$')
+    request_key: UUID
+    source_note: str = Field(min_length=3, max_length=2000)
+    reference_id: str | None = Field(default=None, min_length=1, max_length=100)
+    reference_version: int | None = Field(default=None, ge=1)
+    document_ref: str | None = Field(default=None, max_length=1000)
+    document_version: str | None = Field(default=None, max_length=100)
+    decided_by: str | None = Field(default=None, max_length=200)
+    observed_on: date | None = None
+    confirmed: StrictBool = False
+
+    @field_validator('source_note')
+    @classmethod
+    def meaningful(cls, value):
+        if len(value.strip()) < 3: raise ValueError('Укажите содержательное основание')
+        return value.strip()
+
+
+@router.post('/{identity}/production-basis')
+def record_production_basis(identity: str, body: ProductionBasis, user=Depends(require('development.read')), db=Depends(db_session)):
+    from ..services import development_basis
+    from ..models import now
+    if not permissions(user) & {'ideas.write', 'procurement.write'}: raise HTTPException(403)
+    row = owned(db, DevelopmentDossier, identity, user['tenant_id'])
+    key = str(body.request_key)
+    request_hash = service.digest({'actor': user['id'], 'body': body.model_dump(mode='json')})
+    old = next((entry for entry in row.history if entry.get('basis_key') == key), None)
+    if old:
+        if old['basis_request_hash'] != request_hash: raise HTTPException(409, 'Ключ подтверждения уже использован для других данных')
+        return {**service.present(db, user, row), 'basis_receipt': old['basis_record'], 'unchanged': True}
+    if row.stage not in ('economics', 'approval', 'production', 'receipt'):
+        raise HTTPException(422, 'Основания производства фиксируются после проверки образца и до приёмки партии')
+    context_hash = service.evidence(db, row)[-1]
+    if row.stage in ('production', 'receipt') and row.decisions.get('source_hash') != context_hash:
+        raise HTTPException(409, 'Основания согласования изменились; верните досье на пересмотр')
+    record = development_basis.make_record(db, user, row, body, context_hash)
+    claim(db, row, body.version)
+    record['at'] = now().isoformat()
+    record['record_hash'] = service.digest(record)
+    row.decisions = {**row.decisions, 'production_basis': {**row.decisions.get('production_basis', {}), body.kind: record}}
+    service.history(row, user, 'basis_recorded_' + body.kind, body.source_note)
+    row.history = [*row.history[:-1], {**row.history[-1], 'basis_key': key,
+        'basis_request_hash': request_hash, 'basis_record': record}]
+    log(db, user, 'development.production_basis', {'id': row.id, 'kind': body.kind, 'record': record})
+    commit(db)
+    return {**service.present(db, user, row), 'basis_receipt': record, 'unchanged': False}
+
+
 class Milestone(Strict):
     version: int = Field(ge=1)
     kind: Literal['packaging', 'schedule', 'batch']
@@ -158,6 +218,10 @@ def milestone(identity: str, body: Milestone, user=Depends(require('development.
     if row.stage != 'production' or row.decisions.get('source_hash') != service.evidence(db, row)[-1]:
         raise HTTPException(409, 'Нужно актуальное согласование производства')
     if body.kind == 'schedule' and not body.scheduled_on: raise HTTPException(422, 'Укажите дату производства')
+    if body.kind == 'packaging':
+        from ..services.development_basis import status as basis_status
+        if basis_status(db, row, service.evidence(db, row)[-1], lock=True)['packaging']['state'] != 'current':
+            raise HTTPException(422, 'Сначала сверьте версионное основание упаковки')
     claim(db, row, body.version)
     from ..models import now
     values = {**row.decisions.get('milestones', {}), body.kind: {'source_note': body.source_note, 'scheduled_on': body.scheduled_on.isoformat() if body.scheduled_on else None,

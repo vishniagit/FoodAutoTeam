@@ -221,11 +221,20 @@ def test_full_dossier_to_first_batch_and_review_tasks(client):
         'returns_unit': '2', 'tax_unit': '5', 'min_margin_pct': '20', 'source_note': 'Согласованный расчёт запуска'}
     row = client.put(path, json={**fields, 'version': row['version'], 'economics': [channel], 'order_id': order_id}).json()
     for target in ('manufacturer', 'samples', 'economics', 'approval', 'production'):
+        if target == 'production':
+            for kind in ('contract', 'packaging'):
+                ground = {'version': row['version'], 'context_hash': row['context_hash'], 'request_key': str(uuid4()),
+                    'kind': kind, 'mode': 'manual', 'source_note': 'Проверен документ текущей версии',
+                    'document_ref': 'Внешний документ запуска ' + kind, 'document_version': '1', 'decided_by': 'Уполномоченный сотрудник',
+                    'observed_on': now().date().isoformat(), 'confirmed': True}
+                result = client.post(path+'/production-basis', json=ground)
+                assert result.status_code == 200, result.text
+                row = result.json()
         response = client.post(path+'/actions', json={'version': row['version'], 'action': 'advance', 'note': 'Основания проверены'})
         assert response.status_code == 200, response.text
         row = response.json(); assert row['stage'] == target
-    assert row['approval_current'] and 'упаковку' in row['blocker']
-    for kind in ('packaging', 'schedule', 'batch'):
+    assert row['approval_current'] and 'дату производства' in row['blocker']
+    for kind in ('schedule', 'batch'):
         response = client.post(path+'/milestones', json={'version': row['version'], 'kind': kind, 'source_note': 'Письмо производителя', 'scheduled_on': now().date().isoformat()})
         assert response.status_code == 200, response.text
         row = response.json()

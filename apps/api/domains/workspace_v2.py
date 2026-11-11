@@ -5,13 +5,14 @@ from uuid import UUID
 from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, or_, select, update, func
+from sqlalchemy import and_, or_, select, update, func, case
 from sqlalchemy.exc import IntegrityError
 from ..security import db_session, require, permissions
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact
 from ..models import SKU, Task
 from ..workspace_models import Supplier, PurchaseOrder
 from ..services import workspace_v2 as read
+from ..services.offer_units import add_known
 from ..services.assortment import suggestions
 from ..services.operations import claim, resolve_task
 from ..services.audit import log
@@ -44,7 +45,7 @@ def products_export(q:str=Query('',max_length=120),status:Literal['active','draf
     writer.writerow(['Артикул','Товар','Категория','Бренд','Площадки','Продано, шт.','Возвраты, шт.',*(['Выручка, руб.'] if finance else []),'Запас, шт.','Дней запаса','Требует внимания','Период с','Период по'])
     for p in page['items']:
         writer.writerow([safe(p['code']),safe(p['name']),safe(p['category']),safe(p['brand'] or ''),', '.join('WB' if k=='wb' else 'Ozon' for k in p['channels']),
-            p['units'],p['returns'],*([number(p.get('revenue'))] if finance else []),number(p['stock']),number(p['days_stock']),
+            number(p['units']),number(p['returns']),*([number(p.get('revenue'))] if finance else []),number(p['stock']),number(p['days_stock']),
             ', '.join(a['label']+(f' ({a["count"]})' if a['count']>1 else '') for a in p['attention']),str(start),str(end)])
     log(db,user,'products.exported',{'count':len(page['items']),'status':status,'problem':problem})
     db.commit()
@@ -435,8 +436,8 @@ def product_tab(sku_id:str,tab:Literal['data','channels','sales','stock','histor
     if tab=='sales':query=query.where(Fact.day>=start,Fact.day<=end)
     daily=[]
     if tab=='sales':
-        sums=query.with_only_columns(Fact.day,Account.provider,func.sum(Fact.quantity*func.coalesce(Offer.unit_factor,1))).where(Fact.category=='sale').group_by(Fact.day,Account.provider).order_by(Fact.day)
-        daily=[{'day':str(day),'provider':provider,'units':units or 0} for day,provider,units in db.execute(sums)]
+        sums=query.with_only_columns(Fact.day,Account.provider,func.sum(Fact.quantity*Offer.unit_factor),func.min(case((and_(Offer.unit_factor>0,Offer.confirmed_by.is_not(None),Offer.confirmed_by!=''),1),else_=0))).where(Fact.category=='sale').group_by(Fact.day,Account.provider).order_by(Fact.day)
+        daily=[{'day':str(day),'provider':provider,'units':(units or 0) if known else None} for day,provider,units,known in db.execute(sums)]
     if tab=='sales':
         from ..services.funnel_v2 import by_product
         return {'daily':daily,**weekly(db,user,sku_id),'funnel':by_product(db,user['tenant_id']).get(sku_id)}
@@ -451,13 +452,14 @@ def weekly(db,user,sku_id):
     from zoneinfo import ZoneInfo
     end=now().astimezone(ZoneInfo('Europe/Moscow')).date()-timedelta(days=1);start=end-timedelta(days=55)
     linked=and_(Offer.tenant_id==Fact.tenant_id,Offer.account_id==Fact.account_id,Offer.external_sku==Fact.external_sku)
-    rows=db.execute(select(Fact.day,Account.provider,Fact.category,func.sum(Fact.quantity*func.coalesce(Offer.unit_factor,1)),func.sum(Fact.amount)).join(Offer,linked).join(Account,and_(Account.id==Fact.account_id,Account.tenant_id==Fact.tenant_id)).where(
+    rows=db.execute(select(Fact.day,Account.provider,Fact.category,func.sum(Fact.quantity*Offer.unit_factor),func.min(case((and_(Offer.unit_factor>0,Offer.confirmed_by.is_not(None),Offer.confirmed_by!=''),1),else_=0)),func.sum(Fact.amount)).join(Offer,linked).join(Account,and_(Account.id==Fact.account_id,Account.tenant_id==Fact.tenant_id)).where(
         Fact.tenant_id==user['tenant_id'],Offer.sku_id==sku_id,Fact.kind=='sales',Fact.day>=start,Fact.day<=end).group_by(Fact.day,Account.provider,Fact.category)).all()
     finance='finance.read' in permissions(user)
     weeks=[{'since':str(start+timedelta(days=7*i)),'until':str(start+timedelta(days=7*i+6)),'channels':{}} for i in range(8)]
-    for day,provider,category,units,amount in rows:
+    for day,provider,category,units,known,amount in rows:
         week=weeks[(day-start).days//7]['channels'].setdefault(provider,{'units':0,'returns':0,**({'revenue':Decimal(0)} if finance else {})})
-        week['returns' if category=='return' else 'units']+=abs(units or 0)
+        key='returns' if category=='return' else 'units'
+        week[key]=add_known(week[key],abs(units or 0) if known else None)
         if finance:week['revenue']+=(-abs(amount or 0) if category=='return' else abs(amount or 0))
     for week in weeks:
         for channel in week['channels'].values():
@@ -485,15 +487,16 @@ def product_reviews(db,user,sku_id):
 def stock_view(db,user,sku_id):
     """Available stock per marketplace and warehouse from the current snapshot."""
     linked=and_(Offer.tenant_id==Fact.tenant_id,Offer.account_id==Fact.account_id,Offer.external_sku==Fact.external_sku)
-    rows=db.execute(select(Account.provider,Fact.warehouse,func.sum(Fact.quantity*func.coalesce(Offer.unit_factor,1)),func.max(Fact.updated_at)).join(Offer,linked).join(Account,and_(Account.id==Fact.account_id,Account.tenant_id==Fact.tenant_id)).where(
+    rows=db.execute(select(Account.provider,Fact.warehouse,func.sum(Fact.quantity*Offer.unit_factor),func.min(case((and_(Offer.unit_factor>0,Offer.confirmed_by.is_not(None),Offer.confirmed_by!=''),1),else_=0)),func.max(Fact.updated_at)).join(Offer,linked).join(Account,and_(Account.id==Fact.account_id,Account.tenant_id==Fact.tenant_id)).where(
         Fact.tenant_id==user['tenant_id'],Offer.sku_id==sku_id,Fact.kind=='stocks',Fact.category.in_(('quantity','available_stock_count'))).group_by(Account.provider,Fact.warehouse)).all()
     providers={}
-    for provider,warehouse,units,updated in rows:
+    for provider,warehouse,units,known,updated in rows:
+        if not known:units=None
         item=providers.setdefault(provider,{'provider':provider,'total':0,'warehouses':[],'empty':0,'updated_at':None})
-        item['total']+=units or 0;item['updated_at']=max(item['updated_at'],updated) if item['updated_at'] else updated
-        if units:item['warehouses'].append({'name':warehouse or 'Без названия','units':units})
+        item['total']=add_known(item['total'],units);item['updated_at']=max(item['updated_at'],updated) if item['updated_at'] else updated
+        if units is None or units:item['warehouses'].append({'name':warehouse or 'Без названия','units':units})
         else:item['empty']+=1
-    for item in providers.values():item['warehouses'].sort(key=lambda w:-w['units'])
+    for item in providers.values():item['warehouses'].sort(key=lambda w:-(w['units'] or 0))
     linked_providers=sorted({a for a, in db.execute(select(Account.provider).join(Offer,and_(Offer.account_id==Account.id,Offer.tenant_id==Account.tenant_id)).where(Offer.tenant_id==user['tenant_id'],Offer.sku_id==sku_id))})
     return {'providers':[providers[p] for p in sorted(providers)],'missing':[p for p in linked_providers if p not in providers]}
 
@@ -713,35 +716,42 @@ def supply_basis(db,user):
     rule=db.scalar(select(WorkspaceSignalRule).where(WorkspaceSignalRule.tenant_id==user['tenant_id'],WorkspaceSignalRule.code=='S1'))
     parameters={c.sku_id:c for c in db.scalars(select(SKUProcurementParameter).where(SKUProcurementParameter.tenant_id==user['tenant_id'],SKUProcurementParameter.effective_on<=read.period()[1]))}
     from ..services.replenishment import context
-    return conditions,suppliers,(rule.config if rule else {}).get('days',21),(rule.config if rule else {}).get('lead_days',0),parameters,context(db,user)
+    from ..services.procurement_conditions import Context
+    return conditions,suppliers,(rule.config if rule else {}).get('days',21),(rule.config if rule else {}).get('lead_days',0),parameters,context(db,user),Context(db,user['tenant_id'],read.period()[1])
 
 def supply_line(p,basis):
     """How much of one product to order now; 'enough' when stock covers the target on every channel."""
     from decimal import ROUND_CEILING
     conditions,suppliers,target,default_lead=basis[:4]
     parameters=basis[4].get(p['id']) if len(basis)>4 else None
-    condition=conditions.get(p['id']);supplier=suppliers.get(condition.supplier_id) if condition else None
-    current=bool(supplier and condition.sku_version==p['version'] and condition.supplier_version==supplier.version)
-    if parameters:
-        supplier=suppliers.get(parameters.supplier_id);current=bool(supplier)
+    condition=conditions.get(p['id'])
+    view=basis[6] if len(basis)>6 else None
+    supplier_id=view.primary(p['id']) if view else condition.supplier_id if condition else parameters.supplier_id if parameters else None
+    supplier=suppliers.get(supplier_id)
+    resolved=view.resolve(p['id'],supplier_id) if view and supplier else None
+    current=bool(supplier and (resolved is not None or condition and condition.sku_version==p['version'] and condition.supplier_version==supplier.version))
+    if parameters and (not current or parameters.supplier_id!=supplier_id):parameters=None
+    actual_lead=resolved['lead_days'] if resolved else condition.lead_days if current and condition else None
+    actual_moq=resolved['moq'] if resolved else condition.moq if current and condition else None
+    pack=resolved['pack_size'] if resolved else condition.pack_units if current and condition else None
     missing_parameters=[]
     if not current:missing_parameters.append('supplier')
-    actual_lead=(parameters.production_days+parameters.delivery_days if parameters.production_days is not None and parameters.delivery_days is not None else None) if parameters else condition.lead_days if current else None
-    actual_moq=parameters.moq if parameters else condition.moq if current else None
-    if actual_lead is None:missing_parameters.append('lead_days')
-    if actual_moq is None:missing_parameters.append('moq')
+    for key,value in [('lead_days',actual_lead),('moq',actual_moq),('pack_units',pack)]:
+        if value is None:missing_parameters.append(key)
+    if resolved and resolved['state'] in {'conflict','blocked','review'}:missing_parameters.append('conditions_review')
     if parameters:
-        for key in ('pack_units','shelf_life_days','safety_days'):
+        for key in ('shelf_life_days','safety_days'):
             if getattr(parameters,key) is None:missing_parameters.append(key)
         if parameters.safety_days is not None:target=parameters.safety_days
-    lead=actual_lead if actual_lead is not None else default_lead
-    moq=actual_moq or 1
-    pack=(parameters.pack_units or 1) if parameters else (condition.pack_units or supplier.pack_size) if current else 1
+    # An unknown lead never becomes a confirmed default; only the inventory
+    # view below remains available while the actionable recommendation is null.
+    lead=actual_lead if actual_lead is not None else 0
+    moq=actual_moq
     threshold=target+lead
     # Stock cannot move between marketplaces: each channel with complete
     # sales and a known stock is calculated on its own; others are named.
     planning_channels=p.get('account_channels') or p['channels']
-    usable={k:c for k,c in planning_channels.items() if c['sales_complete'] and c['stock'] is not None and c.get('stock_fresh',True)}
+    usable={k:c for k,c in planning_channels.items() if c['sales_complete'] and c['stock'] is not None and c.get('units') is not None and c.get('stock_fresh',True)}
     def source_label(key):
         channel=planning_channels[key];provider=channel.get('provider',key)
         multiple=sum(c.get('provider',k)==provider for k,c in planning_channels.items())>1
@@ -754,13 +764,13 @@ def supply_line(p,basis):
     reason=None
     # Loaded sales show none and the stock reports list no rows: the marketplaces
     # list only products with stock, so this is a product that stopped, not a gap.
-    idle=bool(planning_channels) and all(c['sales_complete'] and not c['units'] and not c['stock'] for c in planning_channels.values())
+    idle=bool(planning_channels) and p.get('unit_factor_confirmed',False) and all(c['sales_complete'] and c.get('units') is not None and c['stock'] is not None and not c['units'] and not c['stock'] for c in planning_channels.values())
     if idle:reason='Не продавался 30 дней, на складах площадок нет — закажите, если товар ещё нужен, или уберите в архив'
     elif not usable:reason='Нет продаж за 30 дней или остатков ни по одной площадке'
     elif not p['unit_factor_confirmed']:reason='Подтвердите единицы продажи и упаковки'
     elif not units:reason='Нет продаж за 30 дней'
     needed=None
-    if not reason and not enough:
+    if not reason and not enough and not missing_parameters:
         raw=sum((max(Decimal(0),Decimal(c['units'])*threshold/30-Decimal(c['stock'])) for c in usable.values()),Decimal(0))
         needed=int((max(raw,Decimal(moq))/pack).to_integral_value(rounding=ROUND_CEILING))*pack if raw>0 else 0
     if len(basis)<6 and parameters and needed and parameters.shelf_life_days is not None and units and Decimal(stock or 0)+needed>Decimal(units)*parameters.shelf_life_days/30:
@@ -770,9 +780,10 @@ def supply_line(p,basis):
         'quantity':estimate if not missing_parameters else None,'estimate_quantity':estimate,
         'parameter_version':parameters.version if parameters else None,
         'parameters_complete':not missing_parameters,'missing_parameters':missing_parameters,
-        'reason':reason or ('Заполните параметры закупки' if missing_parameters else None),
+        'conditions':resolved,'conditions_fingerprint':resolved['fingerprint'] if resolved else None,
+        'reason':reason or (resolved['reason'] if resolved and resolved['reason'] else 'Сверьте актуального поставщика и параметры закупки' if missing_parameters else None),
         'note':'Без учёта '+', '.join(missing)+': нет данных' if missing and usable else None,'supplier_id':supplier.id if current else None,'supplier_name':supplier.name if current else None,'supplier_version':supplier.version if current else None,'lead_days':actual_lead,'moq':actual_moq,'pack_size':pack if current else None,
-        'enough':enough and not missing_parameters,'idle':idle,'units_30':units if usable else None,'target_days':target,'primary_outdated':bool(condition and supplier and not current)}
+        'enough':enough and not missing_parameters,'idle':idle,'units_30':units if usable else None,'target_days':target,'primary_outdated':bool(condition and (not supplier or not current or view and view.binding_state(condition)!='current'))}
     if len(basis)>5 and p['id'] in basis[5]:
         from ..services.replenishment import project
         evidence=basis[5][p['id']]
@@ -787,6 +798,13 @@ def recommendations(user=Depends(require('procurement.read')),db=Depends(db_sess
     return {'items':items,'total':catalog['total'],'has_more':catalog['total']>len(items),'as_of':str(end),
         'suppliers':[{'id':s.id,'name':s.name,'version':s.version,'moq':s.moq,'pack_size':s.pack_size,'lead_days':s.lead_days} for s in basis[1].values()]}
 
+
+@router.get('/supply/order-conditions')
+def order_conditions(sku_id:str,supplier_id:str,user=Depends(require('procurement.read')),db=Depends(db_session)):
+    from ..services.procurement_conditions import Context
+    return Context(db,user['tenant_id'],read.period()[1]).resolve(sku_id,supplier_id)
+
+
 class OrderLine(BaseModel):
     sku_id:str
     sku_version:int=Field(ge=1)
@@ -797,6 +815,7 @@ class OrderLine(BaseModel):
     unit_cost:Decimal=Field(gt=0,max_digits=18,decimal_places=2)
     expected_on:date
     recommendation_hash:str|None=Field(default=None,pattern=r'^[a-f0-9]{64}$')
+    conditions_fingerprint:str|None=Field(default=None,pattern=r'^[a-f0-9]{64}$')
 
 class OrderBatch(BaseModel):
     idempotency_key:UUID
@@ -832,20 +851,19 @@ def validate_orders(body,user,db):
                 raise HTTPException(409,'Запас, поставки или условия изменились. Обновите рекомендацию')
             if recommendation['quantity'] is None or recommendation['quantity']<=0:
                 raise HTTPException(409,recommendation['reason'] or 'Новый заказ больше не требуется')
-        parameter=db.scalar(select(SKUProcurementParameter).where(SKUProcurementParameter.tenant_id==user['tenant_id'],SKUProcurementParameter.sku_id==sku.id,SKUProcurementParameter.supplier_id==supplier.id).with_for_update())
-        moq,pack=supplier.moq,supplier.pack_size
-        if parameter:
-            if line.parameter_version!=parameter.version:raise HTTPException(409,'Параметры закупки изменились; обновите рекомендацию')
-            if parameter.moq is None or parameter.pack_units is None:raise HTTPException(422,'Заполните MOQ и кратность товара')
-            moq,pack=parameter.moq,parameter.pack_units
-        if line.quantity<moq or line.quantity%pack:raise HTTPException(422,'Количество должно учитывать минимальный заказ и кратность упаковки')
+        from ..services import procurement_conditions as purchasing
+        condition_basis=purchasing.locked(db,user['tenant_id'],sku.id,supplier.id,read.period()[1])
+        purchasing.check_expected(condition_basis,line.conditions_fingerprint)
+        parameter=db.scalar(select(SKUProcurementParameter).where(SKUProcurementParameter.tenant_id==user['tenant_id'],SKUProcurementParameter.sku_id==sku.id,SKUProcurementParameter.supplier_id==supplier.id,SKUProcurementParameter.effective_on<=read.period()[1]))
+        if parameter and line.parameter_version!=parameter.version:raise HTTPException(409,'Параметры закупки изменились; обновите рекомендацию')
+        purchasing.validate_quantity(condition_basis,line.quantity,require_complete=True)
         if line.recommendation_hash and parameter and parameter.shelf_life_days is not None:
             pipeline=current[sku.id]['pipeline'];daily=Decimal(current[sku.id]['units_30'] or 0)/30
             if daily and Decimal(pipeline['available_for_horizon'])+pipeline['incoming']+line.quantity>daily*parameter.shelf_life_days:
                 raise HTTPException(422,'Количество превышает спрос до окончания срока годности')
         if line.expected_on<read.period()[1]:raise HTTPException(422,'Дата поставки не может быть в прошлом')
         amount=line.unit_cost*line.quantity;total+=amount
-        lines.append({'sku_id':sku.id,'sku':sku.name,'supplier':supplier.name,'quantity':line.quantity,'unit_cost':str(line.unit_cost),'amount':str(amount),'expected_on':str(line.expected_on),'before':None,'after':'draft',
+        lines.append({'sku_id':sku.id,'sku':sku.name,'supplier':supplier.name,'quantity':line.quantity,'unit_cost':str(line.unit_cost),'amount':str(amount),'expected_on':str(line.expected_on),'before':None,'after':'draft','conditions_basis':condition_basis,
             **({'recommendation_hash':line.recommendation_hash,'pipeline':current[sku.id]['pipeline'],'funding_basis':current[sku.id].get('funding')} if line.recommendation_hash else {})})
     return {'items':lines,'total':str(total),'author':user['id'],'idempotency_key':str(body.idempotency_key),'requires_approval':True,'external_writes':0}
 
@@ -862,8 +880,8 @@ def create_orders(body:OrderBatch,user=Depends(require('procurement.order.write'
         if previous.request_hash!=fingerprint:raise HTTPException(409,'Ключ уже использован для другого заказа')
         return {**previous.result,'unchanged':True}
     preview=validate_orders(body,user,db);orders=[]
-    for line in body.items:
-        row=PurchaseOrder(tenant_id=user['tenant_id'],supplier_id=line.supplier_id,sku_id=line.sku_id,quantity=line.quantity,unit_cost=line.unit_cost,expected_on=line.expected_on,note='Пополнение по рекомендациям')
+    for index,line in enumerate(body.items):
+        row=PurchaseOrder(conditions_basis=preview['items'][index]['conditions_basis'],tenant_id=user['tenant_id'],supplier_id=line.supplier_id,sku_id=line.sku_id,quantity=line.quantity,unit_cost=line.unit_cost,expected_on=line.expected_on,note='Пополнение по рекомендациям')
         db.add(row);db.flush()
         exception_task(db,user['tenant_id'],'purchase_order_approve',row.id,'Согласовать заказ поставщику на '+str(line.unit_cost*line.quantity)+' ₽','head')
         emit(db,user['tenant_id'],'purchase_order.created',{'order_id':row.id})

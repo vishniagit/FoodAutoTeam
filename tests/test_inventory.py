@@ -14,6 +14,8 @@ from apps.api.services.event_worker import operations_tick
 
 
 def shipped(client, sid, product):
+    from procurement_fixtures import confirm
+    confirm(client,product,sid)
     order = client.post('/purchase-orders', json={'supplier_id': sid, 'sku_id': product['id'], 'quantity': 10, 'unit_cost': '100', 'expected_on': str(now().date())}).json()
     assert client.patch('/purchase-orders/'+order['id'], json={'version': 1, 'action': 'approve'}).status_code == 200
     assert client.patch('/purchase-orders/'+order['id'], json={'version': 2, 'action': 'ship'}).status_code == 200

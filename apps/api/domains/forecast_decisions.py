@@ -63,7 +63,9 @@ def replay(row):
     predicted = forecast(days, season=Decimal(inputs['season']))
     daily = Decimal(inputs['manual_daily']) if inputs['manual_daily'] is not None else Decimal(predicted['daily'])
     # All blockers are reconstructed from facts frozen at calculation time.
-    if params['shelf_life_days'] is None:
+    if params.get('missing_parameters'):
+        recommendation = {'quantity': None, 'blocked': True, 'reason': params.get('conditions_reason') or 'Заполните подтверждённые параметры закупки SKU'}
+    elif params['shelf_life_days'] is None:
         recommendation = {'quantity': 0, 'blocked': True, 'reason': 'Заполните срок годности и страховой запас в настройках SKU'}
     elif not saved['stock_balance']['consistent']:
         recommendation = {'quantity': 0, 'blocked': True, 'reason': 'Партийный запас превышает физический: нужна сверка'}

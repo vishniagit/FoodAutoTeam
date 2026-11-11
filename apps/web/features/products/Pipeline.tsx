@@ -18,13 +18,13 @@ type Item={kind:'idea'|'request'|'draft'|'launch';id:string;title:string;stage:s
  tone?:string;days?:number|null;stale?:boolean;first_sale?:string|null};
 type Data={stages:{key:string;label:string;count:number}[];items:Item[];rejected:number;launched:number;stuck?:number;selling?:Record<Launch,number>;stale_days?:Record<string,number>;can:{ideas:boolean;decide:boolean;launch:boolean}};
 const ONE:Record<string,string>={idea:'Идея',committee:'На комитете',approved:'Утверждена',request:'Заявка на запуск',draft:'Готовим к запуску',selling:'Старт продаж'};
-export type Launch='going'|'one_channel'|'falling'|'waiting'|'stalled';
+export type Launch='unknown'|'going'|'one_channel'|'falling'|'waiting'|'stalled';
 /** A product at the start of sales, in a word. */
-export const LAUNCH:Record<Launch,string>={going:'Продажи идут',one_channel:'Одна площадка',falling:'Продажи падают',waiting:'Ждёт первой продажи',stalled:'Продажи остановились'};
+export const LAUNCH:Record<Launch,string>={unknown:'Нужна проверка данных',going:'Продажи идут',one_channel:'Одна площадка',falling:'Продажи падают',waiting:'Ждёт первой продажи',stalled:'Продажи остановились'};
 const dayWord=(n:number)=>{const t=n%10,h=n%100;return t===1&&h!==11?'день':t>=2&&t<=4&&(h<12||h>14)?'дня':'дней';};
 /** The start of sales and stuck stages in one line; empty when there is nothing to say. */
 export function funnelNote(d:Pick<Data,'selling'|'stuck'>){const s=d.selling;const parts:string[]=[];
- if(s){const bad=(['stalled','waiting','falling','one_channel'] as Launch[]).filter(k=>s[k]).map(k=>`${LAUNCH[k].toLowerCase()} — ${s[k]}`);const all=Object.values(s).reduce((a,b)=>a+b,0);
+ if(s){const bad=(['unknown','stalled','waiting','falling','one_channel'] as Launch[]).filter(k=>s[k]).map(k=>`${LAUNCH[k].toLowerCase()} — ${s[k]}`);const all=Object.values(s).reduce((a,b)=>a+b,0);
   if(all)parts.push(`Старт продаж: ${all}${bad.length?' ('+bad.join(', ')+')':''}`);}
  if(d.stuck)parts.push(`застряли на стадии — ${d.stuck}`);
  return parts.join(' · ');}

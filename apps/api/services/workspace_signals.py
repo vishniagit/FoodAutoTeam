@@ -16,6 +16,7 @@ from .audit import log
 from .sla import utc
 from .team_assignment import owners, pick, lock_team
 from .marketplace_data_policy import STOCK_FRESH_MINUTES
+from .offer_units import confirmed_factor
 
 CATALOG = {
     'S1':{'name':'Товар заканчивается','role':'buyer','config':{'days':21,'lead_days':0},'priority':'high','days':1},
@@ -76,27 +77,38 @@ def candidates(db,rule,instant):
             accounts={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==tenant))}
             jobs=list(db.scalars(select(Job).where(Job.tenant_id==tenant,Job.kind=='sales',Job.status=='done',Job.since<=end,Job.until>=start)))
             sales={(a,s):q for a,s,q in db.execute(select(Fact.account_id,Fact.external_sku,func.sum(Fact.quantity)).where(Fact.tenant_id==tenant,Fact.kind=='sales',Fact.category=='sale',Fact.day>=start,Fact.day<=end).group_by(Fact.account_id,Fact.external_sku))}
-            offers={(o.account_id,o.external_sku):o.sku_id for o in db.scalars(select(Offer).where(Offer.tenant_id==tenant,Offer.sku_id.is_not(None)))}
+            offer_rows={(o.account_id,o.external_sku):o for o in db.scalars(select(Offer).where(Offer.tenant_id==tenant,Offer.sku_id.is_not(None)))}
+            offers={key:o.sku_id for key,o in offer_rows.items()}
+            factors={key:confirmed_factor(o) for key,o in offer_rows.items()}
+            uncertain=set()
             names={sku.id:sku.name for sku in skus};totals={}
             for a,s,w,q in db.execute(select(Fact.account_id,Fact.external_sku,Fact.warehouse,func.sum(Fact.quantity)).where(Fact.tenant_id==tenant,Fact.kind=='stocks',Fact.updated_at>=instant-timedelta(minutes=STOCK_FRESH_MINUTES),Fact.category.in_(('quantity','available_stock_count'))).group_by(Fact.account_id,Fact.external_sku,Fact.warehouse)):
                 if a not in accounts or not coverage([j for j in jobs if j.account_id==a],start,end):continue
                 # Earlier versions raised one task per warehouse; mark those
                 # references known so the next active run closes them.
-                known.add(a+':'+s+':'+(w or ''))
                 sku_id=offers.get((a,s))
+                factor=factors.get((a,s))
+                if factor is None:
+                    uncertain.add((sku_id,a));continue
+                known.add(a+':'+s+':'+(w or ''))
                 if sku_id not in names:continue
                 stock,sold=totals.get((sku_id,a),(0,0))
-                totals[sku_id,a]=(stock+(q or 0),sold)
+                totals[sku_id,a]=(stock+(q or 0)*factor,sold)
             for (a,s),q in sales.items():
-                if (offers.get((a,s)),a) in totals:
-                    stock,sold=totals[offers[a,s],a];totals[offers[a,s],a]=(stock,sold+(q or 0))
+                pair=(offers.get((a,s)),a);factor=factors.get((a,s))
+                if factor is None:uncertain.add(pair);continue
+                if pair in totals:
+                    stock,sold=totals[pair];totals[pair]=(stock,sold+(q or 0)*factor)
             # Both marketplaces sell from the seller's own warehouse too (FBS):
             # a product still sold that way this week is not out of stock.
             from .stock_v2 import seller_schemas
             own={}
             for (a,s),units in seller_schemas(db,tenant,accounts,end).items():
-                if offers.get((a,s)):own[offers[a,s],a]=own.get((offers[a,s],a),0)+units['fbs_week']
+                pair=(offers.get((a,s)),a);factor=factors.get((a,s))
+                if factor is None:uncertain.add(pair);continue
+                if pair[0]:own[pair]=own.get(pair,0)+units['fbs_week']*factor
             for (sku_id,a),(stock,sold) in totals.items():
+                if (sku_id,a) in uncertain:continue
                 ref=sku_id+':'+a;known.add(ref)
                 # Products sold a few times a month are not worth a task.
                 if stock==0 and sold>={**CATALOG['S2']['config'],**rule.config}['min_sold'] and not own.get((sku_id,a)):
@@ -143,7 +155,10 @@ def candidates(db,rule,instant):
         names={k:n for k,_,n,_ in KINDS};advice={k:a for k,_,_,a in KINDS}
         fresh=data['updated_at'] is not None and utc(data['updated_at'])>=utc(instant)-timedelta(minutes=STOCK_FRESH_MINUTES)
         if fresh:known.update(db.scalars(select(Offer.sku_id).join(Account,Account.id==Offer.account_id).where(Offer.tenant_id==tenant,Offer.sku_id.is_not(None),Account.provider=='ozon')))
+        unknown={o.sku_id for o in db.scalars(select(Offer).join(Account,Account.id==Offer.account_id).where(Offer.tenant_id==tenant,Offer.sku_id.is_not(None),Account.provider=='ozon')) if confirmed_factor(o) is None}
+        known.difference_update(unknown)
         for p in data['items']:
+            if not p.get('quantity_complete', True):continue
             kinds={k:u for k,u in p['kinds'].items() if k in STUCK_KINDS}
             if not fresh or sum(kinds.values())<STUCK_MIN:continue
             parts=', '.join(f'{names[k].lower()} — {u} шт.' for k,u in sorted(kinds.items(),key=lambda x:STUCK_KINDS.index(x[0])))
@@ -174,7 +189,7 @@ def candidates(db,rule,instant):
         # It is set and closed only on fresh WB stock data.
         from .wb_stock_v2 import report
         data=report(db,{'tenant_id':tenant,'roles':[],'id':'system:workspace-signals'})
-        if data['updated_at'] is not None and utc(data['updated_at'])>=utc(instant)-timedelta(minutes=STOCK_FRESH_MINUTES):
+        if data.get('quantity_complete', True) and data['updated_at'] is not None and utc(data['updated_at'])>=utc(instant)-timedelta(minutes=STOCK_FRESH_MINUTES):
             known.add('wb-stock');t=data['totals']
             if t['stuck']:active['wb-stock']=f'Разобрать запас на складах WB: {t["stuck"]} карт., {t["stuck_units"]} шт. лежат, а продажи идут со своего склада. Проверьте в кабинете WB, где лежит товар и доступен ли он к продаже'
     elif code=='S7':
@@ -238,15 +253,21 @@ def weekly_changes(db,tenant,skus,today):
     # Reuse the same bound expression: PostgreSQL requires the SELECT and
     # GROUP BY expressions to share the same parameter identity.
     recent_period=Fact.day>=split
-    for sku_id,account,recent,quantity in db.execute(select(Offer.sku_id,Fact.account_id,recent_period,func.sum(Fact.quantity*func.coalesce(Offer.unit_factor,1))).join(Offer,linked).where(
-            Fact.tenant_id==tenant,Fact.kind=='sales',Fact.category=='sale',Fact.day>=start,Fact.day<=end,Offer.sku_id.in_(names)).group_by(Offer.sku_id,Fact.account_id,recent_period)):
-        units.setdefault((sku_id,account),[0,0])[1 if recent else 0]+=quantity or 0
+    uncertain=set()
+    for sku_id,account,recent,factor,confirmed,quantity in db.execute(select(Offer.sku_id,Fact.account_id,recent_period,
+            Offer.unit_factor,Offer.confirmed_by,func.sum(Fact.quantity)).join(Offer,linked).where(
+            Fact.tenant_id==tenant,Fact.kind=='sales',Fact.category=='sale',Fact.day>=start,Fact.day<=end,
+            Offer.sku_id.in_(names)).group_by(Offer.sku_id,Fact.account_id,recent_period,Offer.unit_factor,Offer.confirmed_by)):
+        if factor is None or factor<=0 or not confirmed:
+            uncertain.add(sku_id);continue
+        units.setdefault((sku_id,account),[0,0])[1 if recent else 0]+=(quantity or 0)*factor
     empty=set()
     for sku_id,account,quantity in db.execute(select(Offer.sku_id,Fact.account_id,func.sum(Fact.quantity)).join(Offer,linked).where(
             Fact.tenant_id==tenant,Fact.kind=='stocks',Fact.category.in_(('quantity','available_stock_count')),Fact.updated_at>=now()-timedelta(minutes=STOCK_FRESH_MINUTES),Offer.sku_id.in_(names)).group_by(Offer.sku_id,Fact.account_id)):
         if not quantity:empty.add((sku_id,account))
     result={}
     for sku_id in names:
+        if sku_id in uncertain:continue
         loaded=[(a,u) for (s,a),u in units.items() if s==sku_id and a in ready]
         if not loaded:continue
         channels=[(accounts[a].provider,Decimal(u[0])/3,u[1]) for a,u in loaded if (sku_id,a) not in empty]

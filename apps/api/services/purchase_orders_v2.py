@@ -11,7 +11,7 @@ from .operations import money
 from .supplier_quote_page import quote_totals
 from .recurring_v2 import today
 from .tasks_v2 import ACTIVE
-from ..supplier_sku_models import SupplierSKUCondition as Binding
+from .procurement_conditions import Context, approval_state
 
 STATUS = {'draft': 'Ждёт согласования', 'approved': 'Согласован', 'in_transit': 'В пути', 'received': 'Принят', 'cancelled': 'Отменён'}
 # Tasks the order raises along the way (see domains/supply.py); they link back here.
@@ -58,6 +58,7 @@ def listing(db, user, by_supplier=None, by_sku=None):
         for t in db.scalars(select(Task).where(Task.tenant_id == tenant, Task.source.in_(KINDS), Task.object_ref.in_(ids)).order_by(Task.created_at)):
             tasks.setdefault(t.object_ref, []).append(t)
     day = today()
+    view = Context(db, tenant, day)
     items = []
     for o in orders:
         got = receipts.get(o.id, [])
@@ -74,6 +75,15 @@ def listing(db, user, by_supplier=None, by_sku=None):
                 'receipts': [{'id': r.id, 'on': r.created_at.date().isoformat(), 'received': r.received, 'defective': r.defective, 'lot': r.lot,
                               'expires_on': r.expires_on.isoformat(), 'note': r.note} for r in got],
                 'tasks': [{'id': t.id, 'title': t.title, 'kind': KINDS[t.source], 'open': t.status in ACTIVE} for t in tasks.get(o.id, [])]}
+        current = view.resolve(o.sku_id, o.supplier_id) if sku and supplier else None
+        item['conditions'] = current
+        item['conditions_basis'] = o.conditions_basis or {}
+        item['conditions_blocker'] = approval_state(o, current) if current and o.status == 'draft' else 'Товар или поставщик недоступен' if o.status == 'draft' else None
+        if o.status == 'draft' and item['conditions_blocker']:
+            item['actions'] = [a for a in item['actions'] if a != 'approve']
+            if current and current['ready'] and 'procurement.write' in perms:
+                item['actions'].insert(0, 'refresh_conditions')
+            item['next'] = item['conditions_blocker']
         if cost: item.update(unit_cost=str(o.unit_cost), total=str(money(o.quantity*o.unit_cost)))
         items.append(item)
     # Open orders by the day they are due, closed ones after, latest first.
@@ -91,8 +101,7 @@ def listing(db, user, by_supplier=None, by_sku=None):
                    'products': sorted(({'id': s.id, 'name': s.name, 'code': s.code} for s in skus.values() if s.status != 'archived'), key=lambda s: s['name']),
                    'prices': [{'supplier_id': k[0], 'sku_id': k[1], 'unit_cost': v} for k, v in prices.items()],
                    # The primary supplier of each product from "Who supplies", with its lead time for that product.
-                   'primary': [{'sku_id': b.sku_id, 'supplier_id': b.supplier_id, 'lead_days': b.lead_days} for b in db.scalars(select(Binding).where(
-                       Binding.tenant_id == tenant, Binding.assignment == 'primary', Binding.state == 'active'))]}
+                   'primary': [{'sku_id': s.id, 'supplier_id': primary, 'lead_days': view.resolve(s.id, primary)['lead_days']} for s in skus.values() if (primary := view.primary(s.id))]}
     open_sum = sum((Decimal(i['total']) for i in opened), Decimal(0)) if cost else None
     return {'items': opened+closed, 'statuses': [{'key': k, 'label': v, 'count': sum(i['status'] == k for i in items)} for k, v in STATUS.items()],
             'late': sum(i['late'] for i in items), 'open_sum': str(money(open_sum)) if open_sum is not None else None,

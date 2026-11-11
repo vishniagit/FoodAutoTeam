@@ -15,6 +15,7 @@ from ..marketplace_work_models import MarketplaceAccount as Account, Marketplace
 from .marketplace_reports import today as moscow_today
 from .money_v2 import catalog
 from .stock_v2 import seller_schemas, DEFICIT
+from .offer_units import confirmed_factor, quality
 
 DAYS = (14, 28, 42)
 
@@ -47,6 +48,7 @@ def plan(db, user, days=28, minimum=5):
     for key, units in sold.items():
         offer = offers.get(key)
         if not units or not offer or offer.sku_id not in skus: continue
+        factor = confirmed_factor(offer)
         daily = Decimal(units)/28
         rates = demand.get(key) or {}
         weights = rates if sum(rates.values()) else overall
@@ -61,19 +63,19 @@ def plan(db, user, days=28, minimum=5):
             need = int((cluster_daily*days-stock['available']-stock['incoming']).to_integral_value(ROUND_CEILING))
             lines.append({'cluster': name, 'share': round(float(share)*100, 1), 'daily': str(cluster_daily.quantize(Decimal('.01'))),
                           'available': stock['available'], 'incoming': stock['incoming'], 'deficit': stock['deficit'],
-                          'days': str((stock['available']/cluster_daily).quantize(Decimal('1'))) if cluster_daily else None,
-                          'ship': need if need >= minimum else 0})
-        lines.sort(key=lambda l: (-l['ship'], -l['share'], l['cluster']))
-        ship = sum(l['ship'] for l in lines)
+                          'days': str((stock['available']/cluster_daily).quantize(Decimal('1'))) if cluster_daily and factor is not None else None,
+                          'ship': (need if need >= minimum else 0) if factor is not None else None})
+        lines.sort(key=lambda l: (-(l['ship'] or 0), -l['share'], l['cluster']))
+        ship = sum(l['ship'] for l in lines) if factor is not None else None
         for l in lines:
             if l['ship']: totals[l['cluster']]['units'] += l['ship']; totals[l['cluster']]['products'] += 1
         sku = skus[offer.sku_id]; split = schemas.get(key, {'fbs': 0})
         items.append({'id': offer.sku_id, 'external_sku': key[1], 'article': offer.article, 'name': sku.name, 'offer_name': offer.name,
-                      'code': sku.code, 'photo_url': photos.get(offer.sku_id), 'unit_factor': offer.unit_factor or 1,
+                      'code': sku.code, 'photo_url': photos.get(offer.sku_id), 'unit_factor': factor, **quality(offer.sku_id, factor is not None), 'units_basis': 'marketplace_offer_units',
                       'daily': str(daily.quantize(Decimal('.01'))), 'own_share': round(split['fbs']*100/units) if units else 0,
                       'available': sum(l['available'] for l in lines), 'incoming': sum(l['incoming'] for l in lines),
                       'estimated': not sum(rates.values()), 'ship': ship, 'clusters': lines})
-    items.sort(key=lambda i: (-i['ship'], -Decimal(i['daily']), i['name']))
+    items.sort(key=lambda i: (-(i['ship'] or 0), -Decimal(i['daily']), i['name']))
     return {'days': days, 'minimum': minimum, 'choices': list(DAYS), 'until': str(end), 'updated_at': updated,
             'clusters': sorted(({'name': n, **v} for n, v in totals.items()), key=lambda c: (-c['units'], c['name'])),
-            'items': items, 'connected': bool(accounts)}
+            'items': items, 'connected': bool(accounts), 'units_basis': 'marketplace_offer_units', 'quantity_complete': all(i['unit_factor_confirmed'] for i in items)}

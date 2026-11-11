@@ -20,6 +20,7 @@ from ..models import SKU, now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceStream as Stream
 from .money_v2 import catalog, PROVIDERS, per_session
 from .marketplace_data_policy import STOCK_FRESH_MINUTES
+from .offer_units import confirmed_factor, add_known, quality
 
 DEFICIT = {'DEFICIT', 'WAS_DEFICIT'}
 GRADES = {'DEFICIT': 'дефицит', 'WAS_DEFICIT': 'закончился', 'POPULAR': 'хорошо продаётся', 'ACTUAL': 'в норме',
@@ -65,23 +66,26 @@ def overview(db, user, provider='all'):
         stale = updated is not None and updated.replace(tzinfo=None) < fresh.replace(tzinfo=None)
         offer = offers.get((account_id, external))
         if not offer or offer.sku_id not in skus: continue
-        factor = offer.unit_factor or 1
-        units = (quantity or 0)*factor
+        factor = confirmed_factor(offer)
+        units = (quantity or 0)*factor if factor is not None else None
         raw = raw or {}
         region = raw.get('cluster_name') or warehouse or 'Склад'
         grade = raw.get('turnover_grade_cluster') or raw.get('turnover_grade') or ''
         key = (offer.sku_id, account.provider)
-        item = products.setdefault(key, {'sku': offer.sku_id, 'provider': account.provider, 'available': 0, 'daily': Decimal(0), 'own': Decimal(0), 'own_week': 0, 'regions': {}, 'stale': False})
+        item = products.setdefault(key, {'sku': offer.sku_id, 'provider': account.provider, 'available': 0, 'daily': Decimal(0), 'own': Decimal(0), 'own_week': 0, 'regions': {}, 'stale': False, 'offers': {}, 'unit_factor_confirmed': True})
         item['stale'] |= stale
+        item['unit_factor_confirmed'] &= factor is not None
+        raw_offer = item['offers'].setdefault((account_id, external), {'offer_id': offer.id, 'account_id': account_id, 'external_sku': external, 'available_offer_units': 0, 'unit_factor': factor})
+        raw_offer['available_offer_units'] += quantity or 0
         # The WB stock report is one total for all WB warehouses: no regions.
         if raw.get('warehouseId') == 'wb': item['no_regions'] = True
         if account.provider == 'ym': item['no_regions'] = True
-        item['available'] += units
+        item['available'] = add_known(item['available'], units)
         r = item['regions'].setdefault(region, {'name': region, 'available': 0, 'grade': ''})
-        r['available'] += units
+        r['available'] = add_known(r['available'], units)
         if grade and (not r['grade'] or grade in DEFICIT): r['grade'] = grade
         c = clusters.setdefault((account.provider, region), {'provider': account.provider, 'name': region, 'available': 0, 'products': set(), 'deficit': set()})
-        c['available'] += units
+        c['available'] = add_known(c['available'], units)
         if units: c['products'].add(offer.sku_id)
         if grade in DEFICIT: c['deficit'].add(offer.sku_id)
     end = moscow_today()-timedelta(days=1)
@@ -89,35 +93,44 @@ def overview(db, user, provider='all'):
             Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.day > end-timedelta(days=28), Fact.day <= end).group_by(Fact.account_id, Fact.external_sku)):
         offer = offers.get((account_id, external))
         if offer and account_id in accounts and (offer.sku_id, accounts[account_id].provider) in products:
-            products[offer.sku_id, accounts[account_id].provider]['daily'] += Decimal((quantity or 0)*(offer.unit_factor or 1))/28
+            item = products[offer.sku_id, accounts[account_id].provider]
+            factor = confirmed_factor(offer)
+            item['unit_factor_confirmed'] &= factor is not None
+            item['daily'] = add_known(item['daily'], Decimal((quantity or 0)*factor)/28 if factor is not None else None)
     for (account_id, external), units in seller_schemas(db, tenant, accounts, end).items():
         offer = offers.get((account_id, external))
         item = products.get((offer.sku_id, accounts[account_id].provider)) if offer and account_id in accounts else None
         if item:
-            item['own'] += Decimal(units['fbs']*(offer.unit_factor or 1))/28
-            item['own_week'] += units['fbs_week']*(offer.unit_factor or 1)
+            factor = confirmed_factor(offer)
+            item['unit_factor_confirmed'] &= factor is not None
+            item['own'] = add_known(item['own'], Decimal(units['fbs']*factor)/28 if factor is not None else None)
+            item['own_week'] = add_known(item['own_week'], units['fbs_week']*factor if factor is not None else None)
     items = []
     for (sku_id, provider), item in products.items():
         s = skus[sku_id]
-        regions = sorted(item['regions'].values(), key=lambda r: (-r['available'], r['name']))
-        with_stock = [r for r in regions if r['available'] > 0]
+        regions = sorted(item['regions'].values(), key=lambda r: (r['available'] is not None, -(r['available'] or 0), r['name']))
+        with_stock = [r for r in regions if r['available'] is not None and r['available'] > 0]
         deficit = [r['name'] for r in regions if r['grade'] in DEFICIT and r['available'] == 0]
         top = with_stock[0] if with_stock else None
         share = round(top['available']*100/item['available']) if top and item['available'] else None
-        rate = item['daily'] if provider == 'ym' else item['daily']-item['own']
-        days = (Decimal(item['available'])/rate).quantize(Decimal('1')) if rate > 0 else None
-        if item['available'] == 0: status = 'own' if item['own_week'] else 'out'
+        rate = item['daily'] if provider == 'ym' else item['daily']-item['own'] if item['daily'] is not None and item['own'] is not None else None
+        complete = item['unit_factor_confirmed'] and not item['stale']
+        days = (Decimal(item['available'])/rate).quantize(Decimal('1')) if complete and rate is not None and rate > 0 and item['available'] is not None else None
+        if not complete: status = 'unknown'
+        elif item['available'] == 0: status = 'own' if item['own_week'] else 'out'
         elif not item.get('no_regions') and (len(with_stock) == 1 or (share or 0) >= 80): status = 'one_region'
         elif deficit: status = 'deficit'
         else: status = 'ok'
         items.append({'id': sku_id, 'code': s.code, 'name': s.name, 'photo_url': photos.get(sku_id), 'provider': provider,
-                      'available': item['available'], 'daily': str(item['daily'].quantize(Decimal('.01'))), 'days': str(days) if days is not None else None,
-                      'daily_own': str(item['own'].quantize(Decimal('.01'))), 'own_week': item['own_week'],
+                      'available': item['available'], 'daily': str(item['daily'].quantize(Decimal('.01'))) if item['daily'] is not None else None, 'days': str(days) if days is not None else None,
+                      'daily_own': str(item['own'].quantize(Decimal('.01'))) if item['own'] is not None else None, 'own_week': item['own_week'],
                       'regions_with_stock': len(with_stock), 'top_region': top['name'] if top else None, 'top_share': share,
-                      'deficit_regions': deficit, 'status': status, 'stale': item['stale'],
+                      'deficit_regions': deficit if complete else [], 'status': status, 'stale': item['stale'],
+                      **quality(sku_id, item['unit_factor_confirmed']),
+                      **({'quality': 'stale', 'next_action': {'label': 'Обновить остатки', 'href': '/settings/integrations'}} if item['stale'] and item['unit_factor_confirmed'] else {}), 'quantity_complete': complete, 'offers': list(item['offers'].values()),
                       'regions': [{'name': r['name'], 'available': r['available'],
                                    'grade': r['grade'], 'grade_label': GRADES.get(r['grade'], '')} for r in regions]})
-    order = {'out': 0, 'own': 1, 'one_region': 2, 'deficit': 3, 'ok': 4, 'idle': 5}
+    order = {'unknown': -1, 'out': 0, 'own': 1, 'one_region': 2, 'deficit': 3, 'ok': 4, 'idle': 5}
     from ..workspace_v2_models import WorkspaceSignalRule as Rule
     from .workspace_signals import CATALOG
     rule = db.scalar(select(Rule).where(Rule.tenant_id == tenant, Rule.code == 'S2'))
@@ -125,9 +138,9 @@ def overview(db, user, provider='all'):
     for p in items:
         # Out of stock with a few sales a month is not urgent (rule S2 threshold).
         if p['status'] == 'out' and Decimal(p['daily'])*28 < minimum: p['status'] = 'idle'
-    items.sort(key=lambda p: (order[p['status']], -Decimal(p['daily']), p['name']))
+    items.sort(key=lambda p: (order[p['status']], -Decimal(p['daily']) if p['daily'] is not None else Decimal(0), p['name']))
     linked = {(o.sku_id, accounts[o.account_id].provider) for o in offers.values() if o.sku_id in skus and o.account_id in accounts}
     missing = sorted({PROVIDERS.get(a.provider, a.provider) for a in accounts.values() if not sources[a.id]['rows']})
     return {'sources': list(sources.values()), 'missing': missing,
-            'clusters': sorted(({**c, 'products': len(c['products']), 'deficit': len(c['deficit'])} for c in clusters.values()), key=lambda c: (-c['available'], -c['deficit'], c['name'])),
+            'clusters': sorted(({**c, 'products': len(c['products']), 'deficit': len(c['deficit'])} for c in clusters.values()), key=lambda c: (c['available'] is not None, -(c['available'] or 0), -c['deficit'], c['name'])),
             'products': items, 'unknown_products': len({s for s, p in linked if PROVIDERS.get(p, p) in missing})}

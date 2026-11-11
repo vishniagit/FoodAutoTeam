@@ -1116,6 +1116,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v2/supply/order-conditions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Order Conditions */
+        get: operations["order_conditions_v2_supply_order_conditions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/supply/orders/preview": {
         parameters: {
             query?: never;
@@ -3971,6 +3988,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v2/finance/cash-ledger/dictionary/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Category */
+        post: operations["create_category_v2_finance_cash_ledger_dictionary_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/finance/cash-ledger/dictionary/categories/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit Category */
+        patch: operations["edit_category_v2_finance_cash_ledger_dictionary_categories__code__patch"];
+        trace?: never;
+    };
     "/v2/finance/cash-ledger/accounts": {
         parameters: {
             query?: never;
@@ -4281,6 +4332,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v2/finance/cash-ledger/rules/label/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Label Rule Preview */
+        post: operations["label_rule_preview_v2_finance_cash_ledger_rules_label_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/finance/cash-ledger/rules/label": {
         parameters: {
             query?: never;
@@ -4381,6 +4449,109 @@ export interface paths {
         put?: never;
         /** Settle */
         post: operations["settle_v2_finance_cash_ledger_operations__identity__settle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/finance/cash-ledger/linked-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sources */
+        get: operations["sources_v2_finance_cash_ledger_linked_sources_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_v2_finance_cash_ledger_linked_sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/finance/cash-ledger/linked-sources/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch */
+        patch: operations["patch_v2_finance_cash_ledger_linked_sources__identity__patch"];
+        trace?: never;
+    };
+    "/v2/finance/cash-ledger/linked-sources/{identity}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync */
+        post: operations["sync_v2_finance_cash_ledger_linked_sources__identity__sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/finance/cash-ledger/linked-sources/{identity}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Runs */
+        get: operations["runs_v2_finance_cash_ledger_linked_sources__identity__runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/finance/cash-ledger/linked-sources/runs/{identity}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview */
+        get: operations["preview_v2_finance_cash_ledger_linked_sources_runs__identity__preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/finance/cash-ledger/linked-sources/runs/{identity}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply */
+        post: operations["apply_v2_finance_cash_ledger_linked_sources_runs__identity__apply_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5270,6 +5441,23 @@ export interface paths {
         get: operations["detail_process_raci__map_id__versions__number__revisions__revision_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/team/process-runs/{run_id}/steps/{step_key}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Result */
+        post: operations["create_result_v2_team_process_runs__run_id__steps__step_key__results_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6884,6 +7072,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pnl/source-normalization/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Normalization Preview */
+        post: operations["normalization_preview_pnl_source_normalization_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnl/source-normalization/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Normalization Apply */
+        post: operations["normalization_apply_pnl_source_normalization_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pnl/articles": {
         parameters: {
             query?: never;
@@ -7168,6 +7390,40 @@ export interface paths {
         };
         /** History */
         get: operations["history_pnl__month__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnl/{month}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate Month */
+        post: operations["validate_month_pnl__month__validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pnl/{month}/validations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Validations */
+        get: operations["validations_pnl__month__validations_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9899,6 +10155,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v2/development/{identity}/production-basis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Production Basis */
+        post: operations["record_production_basis_v2_development__identity__production_basis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/development/{identity}/milestones": {
         parameters: {
             query?: never;
@@ -9927,6 +10200,23 @@ export interface paths {
         put?: never;
         /** Review */
         post: operations["review_v2_development__identity__reviews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/development-options/production-basis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Production Basis Options */
+        get: operations["production_basis_options_v2_development_options_production_basis_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13647,6 +13937,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/settings/onec-stock/freshness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Freshness */
+        put: operations["save_freshness_settings_onec_stock_freshness_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -14391,15 +14698,20 @@ export interface components {
             /** Provider */
             provider: string;
             /** Units */
-            units: number;
+            units: number | null;
             /** Returns */
-            returns: number;
+            returns: number | null;
             /** Stock */
             stock: number | null;
             /** Sales Complete */
             sales_complete: boolean;
             /** Stock Fresh */
             stock_fresh: boolean;
+            /**
+             * Unit Factor Confirmed
+             * @default true
+             */
+            unit_factor_confirmed: boolean;
         };
         /** AccountInput */
         AccountInput: {
@@ -15339,6 +15651,49 @@ export interface components {
              */
             dry_run: boolean;
         };
+        /** Category */
+        Category: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "opex" | "salary" | "tax" | "cogs_payment" | "transfer" | "financing" | "financial_expense" | "marketplace_income" | "other_income" | "unclassified";
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out" | "both";
+            /** Pnl Code */
+            pnl_code?: ("company_opex" | "advertising" | "fulfillment" | "delivery" | "interest") | null;
+        };
+        /** CategoryEdit */
+        CategoryEdit: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "opex" | "salary" | "tax" | "cogs_payment" | "transfer" | "financing" | "financial_expense" | "marketplace_income" | "other_income" | "unclassified";
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out" | "both";
+            /** Pnl Code */
+            pnl_code?: ("company_opex" | "advertising" | "fulfillment" | "delivery" | "interest") | null;
+            /** Version */
+            version: number;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+        };
         /** ChangeInput */
         ChangeInput: {
             /** Title */
@@ -15380,9 +15735,9 @@ export interface components {
         /** ChannelView */
         ChannelView: {
             /** Units */
-            units: number;
+            units: number | null;
             /** Returns */
-            returns: number;
+            returns: number | null;
             /** Revenue */
             revenue?: string | null;
             /** Stock */
@@ -15394,6 +15749,11 @@ export interface components {
              * @default false
              */
             stock_fresh: boolean;
+            /**
+             * Unit Factor Confirmed
+             * @default true
+             */
+            unit_factor_confirmed: boolean;
         };
         /** Checklist */
         Checklist: {
@@ -16394,17 +16754,6 @@ export interface components {
              */
             request_key: string;
         };
-        /** FreshnessInput */
-        FreshnessInput: {
-            /** Version */
-            version: number;
-            /** Expected Interval Hours */
-            expected_interval_hours?: number | null;
-            /** Declared As Of */
-            declared_as_of?: string | null;
-            /** Source Note */
-            source_note: string;
-        };
         /** GeneralExpense */
         GeneralExpense: {
             /** Code */
@@ -16760,6 +17109,18 @@ export interface components {
              * @enum {string}
              */
             kind: "opex" | "salary" | "tax" | "cogs_payment" | "transfer" | "financing" | "financial_expense" | "marketplace_income" | "other_income" | "unclassified";
+            /** Source Id */
+            source_id?: string | null;
+            /**
+             * Applies To
+             * @default all
+             * @enum {string}
+             */
+            applies_to: "all" | "actual" | "plan";
+            /** Version */
+            version?: number | null;
+            /** Preview Hash */
+            preview_hash?: string | null;
         };
         /** LabelUpdate */
         LabelUpdate: {
@@ -17271,6 +17632,21 @@ export interface components {
             /** Rival Quantity */
             rival_quantity: number | string;
         };
+        /** NormalizationRequest */
+        NormalizationRequest: {
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+            /** Preview Hash */
+            preview_hash?: string | null;
+        };
         /** NormativeCount */
         NormativeCount: {
             /** Role */
@@ -17378,11 +17754,15 @@ export interface components {
         OrderAction: {
             /** Version */
             version: number;
+            /** Quantity */
+            quantity?: number | null;
+            /** Conditions Fingerprint */
+            conditions_fingerprint?: string | null;
             /**
              * Action
              * @enum {string}
              */
-            action: "approve" | "ship" | "cancel" | "reschedule";
+            action: "approve" | "ship" | "cancel" | "reschedule" | "refresh_conditions";
             /** Expected On */
             expected_on?: string | null;
             /**
@@ -17421,6 +17801,8 @@ export interface components {
              * @default
              */
             note: string;
+            /** Conditions Fingerprint */
+            conditions_fingerprint?: string | null;
         };
         /** OrderLine */
         OrderLine: {
@@ -17445,6 +17827,8 @@ export interface components {
             expected_on: string;
             /** Recommendation Hash */
             recommendation_hash?: string | null;
+            /** Conditions Fingerprint */
+            conditions_fingerprint?: string | null;
         };
         /** Overrides */
         Overrides: {
@@ -17495,19 +17879,6 @@ export interface components {
         Paste: {
             /** Text */
             text: string;
-        };
-        /** Patch */
-        Patch: {
-            /** Version */
-            version: number;
-            /** Day */
-            day?: string | null;
-            /** Amount */
-            amount?: number | string | null;
-            /** Category */
-            category?: string | null;
-            /** Note */
-            note?: string | null;
         };
         /** PauseInput */
         PauseInput: {
@@ -18120,9 +18491,9 @@ export interface components {
             /** Is Bundle */
             is_bundle: boolean;
             /** Units */
-            units: number;
+            units: number | null;
             /** Returns */
-            returns: number;
+            returns: number | null;
             /** Revenue */
             revenue?: string | null;
             /** Stock */
@@ -18153,6 +18524,47 @@ export interface components {
             margin?: string | null;
         } & {
             [key: string]: unknown;
+        };
+        /** ProductionBasis */
+        ProductionBasis: {
+            /** Version */
+            version: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "contract" | "packaging";
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "registered" | "manual";
+            /** Context Hash */
+            context_hash: string;
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+            /** Source Note */
+            source_note: string;
+            /** Reference Id */
+            reference_id?: string | null;
+            /** Reference Version */
+            reference_version?: number | null;
+            /** Document Ref */
+            document_ref?: string | null;
+            /** Document Version */
+            document_version?: string | null;
+            /** Decided By */
+            decided_by?: string | null;
+            /** Observed On */
+            observed_on?: string | null;
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
         };
         /** ProfileInput */
         ProfileInput: {
@@ -18759,6 +19171,32 @@ export interface components {
             /** Import Version */
             import_version: number;
         };
+        /**
+         * ResultInput
+         * @description A person's observed result, not a verified response from an external system.
+         */
+        ResultInput: {
+            /** Version */
+            version: number;
+            /** Task Version */
+            task_version: number;
+            /**
+             * Idempotency Key
+             * Format: uuid
+             */
+            idempotency_key: string;
+            /** Outcome */
+            outcome: string;
+            /** Source Ref */
+            source_ref: string;
+            /** Note */
+            note: string;
+            /**
+             * Observed On
+             * Format: date
+             */
+            observed_on: string;
+        };
         /** Reverse */
         Reverse: {
             /** Version */
@@ -19226,6 +19664,25 @@ export interface components {
              */
             request_key: string;
         };
+        /** Schedule */
+        Schedule: {
+            /**
+             * Hour
+             * @default 9
+             */
+            hour: number;
+            /**
+             * Minute
+             * @default 0
+             */
+            minute: number;
+            /**
+             * Timezone
+             * @default Europe/Moscow
+             * @constant
+             */
+            timezone: "Europe/Moscow";
+        };
         /** ScheduleEdit */
         ScheduleEdit: {
             /** Title */
@@ -19620,6 +20077,16 @@ export interface components {
              */
             correction_reason: string;
         };
+        /** Sync */
+        Sync: {
+            /** Version */
+            version: number;
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key?: string;
+        };
         /** SyncRequest */
         SyncRequest: {
             /**
@@ -19822,6 +20289,14 @@ export interface components {
             source_cost?: string | null;
             /** Source Code */
             source_code?: string | null;
+            /**
+             * Cost Basis
+             * @default total_cost
+             * @enum {string}
+             */
+            cost_basis: "total_cost" | "purchase_component";
+            /** Purchase Price */
+            purchase_price?: string | null;
             /**
              * Correction Note
              * @default
@@ -20357,6 +20832,17 @@ export interface components {
             /** Supplier Version */
             supplier_version?: number | null;
         };
+        /** FreshnessInput */
+        apps__api__domains__data_marts__FreshnessInput: {
+            /** Version */
+            version: number;
+            /** Expected Interval Hours */
+            expected_interval_hours?: number | null;
+            /** Declared As Of */
+            declared_as_of?: string | null;
+            /** Source Note */
+            source_note: string;
+        };
         /** Decision */
         apps__api__domains__design__Decision: {
             /** Version */
@@ -20609,6 +21095,77 @@ export interface components {
              * @enum {string}
              */
             allocation: "row_sku" | "account_only" | "revenue_proportional";
+        };
+        /** Apply */
+        apps__api__domains__finance_sources__Apply: {
+            /** Source Version */
+            source_version: number;
+            /** Preview Hash */
+            preview_hash: string;
+            /** Selected Rows */
+            selected_rows?: string[];
+            /**
+             * Activate
+             * @default false
+             */
+            activate: boolean;
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+        };
+        /** Create */
+        apps__api__domains__finance_sources__Create: {
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+            /** Selected Sheets */
+            selected_sheets?: string[];
+            /**
+             * Profile
+             * @default team_finance_v1
+             * @constant
+             */
+            profile: "team_finance_v1";
+            /**
+             * Private
+             * @default true
+             * @constant
+             */
+            private: true;
+            /** Legacy Import Id */
+            legacy_import_id?: string | null;
+            /** Account Mapping */
+            account_mapping?: {
+                [key: string]: string;
+            };
+            schedule?: components["schemas"]["Schedule"];
+        };
+        /** Patch */
+        apps__api__domains__finance_sources__Patch: {
+            /** Version */
+            version: number;
+            /** Name */
+            name?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Selected Sheets */
+            selected_sheets?: string[] | null;
+            /** Profile */
+            profile?: "team_finance_v1" | null;
+            /** Private */
+            private?: true | null;
+            /** Legacy Import Id */
+            legacy_import_id?: string | null;
+            /** Account Mapping */
+            account_mapping?: {
+                [key: string]: string;
+            } | null;
+            schedule?: components["schemas"]["Schedule"] | null;
+            /** Enabled */
+            enabled?: boolean | null;
         };
         /** Create */
         apps__api__domains__forecast_decisions__Create: {
@@ -21046,6 +21603,19 @@ export interface components {
             note: string;
             /** Id */
             id?: string | null;
+        };
+        /** Patch */
+        apps__api__domains__opex__Patch: {
+            /** Version */
+            version: number;
+            /** Day */
+            day?: string | null;
+            /** Amount */
+            amount?: number | string | null;
+            /** Category */
+            category?: string | null;
+            /** Note */
+            note?: string | null;
         };
         /** Decision */
         apps__api__domains__packaging__Decision: {
@@ -21754,6 +22324,21 @@ export interface components {
              */
             dry_run: boolean;
         };
+        /** FreshnessInput */
+        apps__api__domains__warehouse_stock__FreshnessInput: {
+            /** Version */
+            version: number;
+            /**
+             * Warning Hours
+             * @default 24
+             */
+            warning_hours: number;
+            /**
+             * Task Hours
+             * @default 48
+             */
+            task_hours: number;
+        };
         /** ArchiveInput */
         apps__api__domains__workspace_v2__ArchiveInput: {
             /** Sku Ids */
@@ -22252,6 +22837,16 @@ export interface components {
              * @default
              */
             doc: string;
+            /**
+             * Result Required
+             * @default false
+             */
+            result_required: boolean;
+            /**
+             * Result Label
+             * @default
+             */
+            result_label: string;
         };
         /** ScenarioInput */
         apps__api__services__product_economics__ScenarioInput: {
@@ -24323,6 +24918,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    order_conditions_v2_supply_order_conditions_get: {
+        parameters: {
+            query: {
+                sku_id: string;
+                supplier_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -29809,7 +30436,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch"];
+                "application/json": components["schemas"]["apps__api__domains__opex__Patch"];
             };
         };
         responses: {
@@ -29849,6 +30476,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    create_category_v2_finance_cash_ledger_dictionary_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Category"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_category_v2_finance_cash_ledger_dictionary_categories__code__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -30529,7 +31224,9 @@ export interface operations {
     };
     labels_v2_finance_cash_ledger_rules_labels_get: {
         parameters: {
-            query?: never;
+            query?: {
+                source_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -30543,6 +31240,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    label_rule_preview_v2_finance_cash_ledger_rules_label_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelRule"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -30731,6 +31470,226 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Settle"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sources_v2_finance_cash_ledger_linked_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    create_v2_finance_cash_ledger_linked_sources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__finance_sources__Create"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_v2_finance_cash_ledger_linked_sources__identity__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__finance_sources__Patch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_v2_finance_cash_ledger_linked_sources__identity__sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Sync"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    runs_v2_finance_cash_ledger_linked_sources__identity__runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_v2_finance_cash_ledger_linked_sources_runs__identity__preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_v2_finance_cash_ledger_linked_sources_runs__identity__apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__finance_sources__Apply"];
             };
         };
         responses: {
@@ -32565,6 +33524,42 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_result_v2_team_process_runs__run_id__steps__step_key__results_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                step_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResultInput"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -35881,6 +36876,72 @@ export interface operations {
             };
         };
     };
+    normalization_preview_pnl_source_normalization_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NormalizationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    normalization_apply_pnl_source_normalization_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NormalizationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     articles_pnl_articles_get: {
         parameters: {
             query?: never;
@@ -36481,6 +37542,68 @@ export interface operations {
         };
     };
     history_pnl__month__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validate_month_pnl__month__validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validations_pnl__month__validations_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -42103,6 +43226,41 @@ export interface operations {
             };
         };
     };
+    record_production_basis_v2_development__identity__production_basis_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductionBasis"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     milestone_v2_development__identity__milestones_post: {
         parameters: {
             query?: never;
@@ -42152,6 +43310,37 @@ export interface operations {
                 "application/json": components["schemas"]["Review"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    production_basis_options_v2_development_options_production_basis_get: {
+        parameters: {
+            query: {
+                dossier_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -47851,7 +49040,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["FreshnessInput"];
+                "application/json": components["schemas"]["apps__api__domains__data_marts__FreshnessInput"];
             };
         };
         responses: {
@@ -50039,6 +51228,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RowsInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_freshness_settings_onec_stock_freshness_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__warehouse_stock__FreshnessInput"];
             };
         };
         responses: {

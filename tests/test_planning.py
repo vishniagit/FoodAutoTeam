@@ -12,6 +12,7 @@ from apps.api.domains.planning import router, aggregate, backtest
 from apps.api.models import Base, SKU, now
 from apps.api.security import ROLES, actor
 from apps.api.workspace_models import ProductPolicy, PurchaseOrder, Receipt, SalesDay, Supplier
+from procurement_fixtures import register
 
 
 @pytest.fixture
@@ -26,6 +27,7 @@ def planning():
             db.add(SKU(id=tenant, tenant_id=tenant, code='SKU', name='Product', category='food', stock=5, price=999, cost=444))
             db.add(Supplier(id='supplier-'+tenant, tenant_id=tenant, name='Supplier', country='RU', language='ru', lead_days=7, moq=10, pack_size=5))
             db.add(ProductPolicy(tenant_id=tenant, sku_id=tenant, price_floor=100, price_ceiling=200, safety_days=7, shelf_life_days=180))
+            register(db,tenant,tenant,'supplier-'+tenant)
         db.commit()
     with TestClient(app) as client:
         yield client, engine, identity

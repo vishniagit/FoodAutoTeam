@@ -20,7 +20,7 @@ SPECS = {
     'design_project': (DesignProject, 'design', 'Дизайн', ('sku_id','preset_id','source_asset_id','result_asset_id','title','brief','settings','status')),
     'content_card': (ContentCard, 'content', 'Контент', ('sku_id','channel','title','description','facts','status')),
     'contract': (SupplierContract, 'suppliers', 'Договор', ('supplier_id','reference','title','terms','source_text','deviations','status','reason','signed_reference','signed_on')),
-    'purchase_order': (PurchaseOrder, 'procurement', 'Заказ поставщику', ('supplier_id','sku_id','quantity','unit_cost','expected_on','status','note')),
+    'purchase_order': (PurchaseOrder, 'procurement', 'Заказ поставщику', ('supplier_id','sku_id','quantity','unit_cost','expected_on','status','note','conditions_basis')),
 }
 
 def can_read(kind, user):

@@ -25,7 +25,7 @@ export type Point={key:string;tone:string;title:string;text:string;href:string};
 export function focus(id:string,{abc,stuck,wb,moves,funnel,ozon,fees,trend,channel}:{abc?:Item;stuck?:StuckItem;wb?:WbCard[];moves?:Move[];funnel?:FunnelItem;ozon?:TurnItem;fees?:FeeItem;trend?:TrendItem;channel?:ChannelItem}):Point[]{const out:Point[]=[];
  if(abc&&abc.grade==='A'&&abc.stock.length)out.push({key:'leader',tone:'error',title:'Лидер продаж с малым запасом',text:`${abc.share.replace('.',',')} % выручки за 90 дней · ${stockNote(abc.stock)}.`,href:`/products/${id}/stock`});
  // A few units are noise, as for rule S16.
- if(stuck&&stuck.units>=5)out.push({key:'stuck',tone:'warning',title:'Проблемный запас на Ozon',text:kindsNote(stuck.kinds).replace(/^./,c=>c.toUpperCase()),href:`/products/${id}/stock`});
+ if(stuck&&stuck.units!==null&&stuck.units>=5)out.push({key:'stuck',tone:'warning',title:'Проблемный запас на Ozon',text:kindsNote(stuck.kinds).replace(/^./,c=>c.toUpperCase()),href:`/products/${id}/stock`});
  for(const c of wb??[]){
   if(c.status==='stuck')out.push({key:'wb'+c.nm_id,tone:'warning',title:'Запас на складах WB не продаётся',text:`${number(c.stock)} шт. на складах WB, за 28 дней оттуда продано ${number(c.sold_wb)}, со своего склада — ${number(c.sold_own)}.`,href:`/products/${id}/stock`});
   else if(c.status==='ship')out.push({key:'wb'+c.nm_id,tone:'neutral',title:'Можно довезти на WB',text:`${number(c.ship)} шт. — продаётся со своего склада, на складах WB почти нет.`,href:`/products/${id}/stock`});

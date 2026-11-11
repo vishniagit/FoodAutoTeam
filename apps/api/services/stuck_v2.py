@@ -15,6 +15,7 @@ from ..marketplace_work_models import MarketplaceAccount as Account, Marketplace
 from ..security import permissions
 from . import money_v2
 from .marketplace_reports import today as moscow_today
+from .offer_units import confirmed_factor, add_known, quality
 
 # Kind, Ozon stock categories, name, what to do. Most urgent first.
 KINDS = (
@@ -45,13 +46,8 @@ def main_kind(kinds):
 
 def prices(db, user):
     """Average Ozon sale price per product over the last 90 days, net of returns."""
-    until = moscow_today()-timedelta(days=1)
-    out = {}
-    for p in money_v2.sales(db, user, until-timedelta(days=PRICE_DAYS-1), until)['products']:
-        ozon = p['channels'].get('ozon')
-        if p['id'] and ozon and ozon['units'] > 0 and Decimal(ozon['revenue']) > 0:
-            out[p['id']] = Decimal(ozon['revenue'])/ozon['units']
-    return out
+    from .turnover_v2 import prices as product_prices
+    return {sku: value for (sku, provider), value in product_prices(db, user, PRICE_DAYS).items() if provider == 'ozon'}
 
 
 def report(db, user):
@@ -66,41 +62,44 @@ def report(db, user):
     products, unlinked, available = {}, 0, {}
     for account_id, external, warehouse, category, quantity, raw in rows:
         offer = offers.get((account_id, external))
-        units = (quantity or 0)*((offer.unit_factor if offer else None) or 1)
-        if units <= 0: continue
+        factor = confirmed_factor(offer)
+        units = (quantity or 0)*factor if factor is not None else None
+        if (quantity or 0) <= 0: continue
         if not offer or offer.sku_id not in skus:
-            if category != 'available_stock_count': unlinked += units
+            if category != 'available_stock_count': unlinked += quantity or 0
             continue
         sku = offer.sku_id
         if category == 'available_stock_count':
-            available[sku] = available.get(sku, 0)+units
+            available[sku] = add_known(available.get(sku, 0), units)
             continue
         kind = CATEGORY[category]
         s = skus[sku]
         item = products.setdefault(sku, {'id': sku, 'code': s.code, 'name': s.name, 'photo_url': photos.get(sku),
-                                          'units': 0, 'kinds': {}, 'warehouses': {}, 'markable': False})
-        item['units'] += units
-        item['kinds'][kind] = item['kinds'].get(kind, 0)+units
+                                          'units': 0, 'kinds': {}, 'warehouses': {}, 'markable': False, 'unit_factor_confirmed': True, 'offers': []})
+        item['unit_factor_confirmed'] &= factor is not None
+        item['offers'].append({'account_id': account_id, 'external_sku': external, 'kind': kind, 'warehouse': warehouse, 'offer_units': quantity, 'unit_factor': factor})
+        item['units'] = add_known(item['units'], units)
+        item['kinds'][kind] = add_known(item['kinds'].get(kind, 0), units)
         name = (raw or {}).get('warehouse_name') or warehouse or 'Склад Ozon'
         w = item['warehouses'].setdefault((name, kind), {'name': name, 'kind': kind, 'units': 0})
-        w['units'] += units
+        w['units'] = add_known(w['units'], units)
         item['markable'] |= 'MARKABLE' in ((raw or {}).get('item_tags') or [])
     price = prices(db, user) if 'marketplace_reports.read' in permissions(user) else None
     items, totals = [], {kind: {'kind': kind, 'name': name, 'advice': advice, 'units': 0, 'products': 0, 'value': Decimal(0)}
                          for kind, _, name, advice in KINDS}
     for sku, item in products.items():
         unit = price.get(sku) if price is not None else None
-        value = (unit*item['units']).quantize(Decimal('1')) if unit is not None else None
+        value = (unit*item['units']).quantize(Decimal('1')) if unit is not None and item['units'] is not None else None
         for kind, units in item['kinds'].items():
-            t = totals[kind]; t['units'] += units; t['products'] += 1
-            if unit is not None: t['value'] += unit*units
-        main = main_kind(item['kinds'])
-        items.append({**item, 'kind': main, 'available': available.get(sku, 0),
+            t = totals[kind]; t['units'] = add_known(t['units'], units); t['products'] += 1
+            t['value'] = add_known(t['value'], unit*units if unit is not None and units is not None else None)
+        main = min(item['kinds'], key=lambda k: ORDER[k]) if item['units'] is None else main_kind(item['kinds'])
+        items.append({**item, **quality(sku, item['unit_factor_confirmed']), 'quantity_complete': item['unit_factor_confirmed'], 'kind': main, 'available': available.get(sku, 0),
                       'price': str(unit.quantize(Decimal('1'))) if unit is not None else None, 'value': str(value) if value is not None else None,
-                      'warehouses': sorted(item['warehouses'].values(), key=lambda w: (ORDER[w['kind']], -w['units'], w['name']))})
-    items.sort(key=lambda i: (ORDER[i['kind']], -i['units'], i['name']))
-    for t in totals.values(): t['value'] = str(t['value'].quantize(Decimal('1'))) if price is not None else None
+                      'warehouses': sorted(item['warehouses'].values(), key=lambda w: (ORDER[w['kind']], -(w['units'] or 0), w['name']))})
+    items.sort(key=lambda i: (ORDER[i['kind']], -(i['units'] or 0), i['name']))
+    for t in totals.values(): t['value'] = str(t['value'].quantize(Decimal('1'))) if price is not None and t['value'] is not None else None
     return {'connected': bool(accounts), 'loaded': bool(rows) or any(s.last_success_at for s in streams), 'updated_at': updated,
             'value_known': price is not None, 'price_days': PRICE_DAYS,
-            'units': sum(i['units'] for i in items), 'unlinked_units': unlinked,
-            'kinds': [t for t in totals.values() if t['units']], 'items': items}
+            'units': None if any(i['units'] is None for i in items) else sum(i['units'] for i in items), 'unlinked_units': unlinked,
+            'kinds': [t for t in totals.values() if t['products']], 'items': items}

@@ -12,6 +12,7 @@ from ..security import db_session, permissions, require
 from ..services.audit import log
 from ..services.approval_gates import consume_gate
 from ..services.inventory import stock_summary
+from ..services import procurement_conditions as purchase_conditions
 from ..services.operations import claim, emit, exception_task, forecast, money, owned, recommend_quantity, resolve_task
 
 router = APIRouter(tags=['supply'])
@@ -125,22 +126,22 @@ class OrderInput(BaseModel):
     unit_cost: Decimal = Field(gt=0, max_digits=18, decimal_places=2)
     expected_on: date
     note: str = Field(default='', max_length=2000)
+    conditions_fingerprint: str | None = Field(default=None, pattern=r'^[a-f0-9]{64}$')
 
 
 @router.post('/purchase-orders', status_code=201)
 def order_create(body: OrderInput, user=Depends(require('procurement.order.write')), db=Depends(db_session)):
-    supplier = owned(db, Supplier, body.supplier_id, user['tenant_id'])
-    owned(db, SKU, body.sku_id, user['tenant_id'])
-    if supplier.status == 'blocked': raise HTTPException(422, 'Поставщик заблокирован')
-    if body.quantity < supplier.moq or body.quantity % supplier.pack_size: raise HTTPException(422, 'Количество не соответствует MOQ или кратности упаковки')
-    row = PurchaseOrder(tenant_id=user['tenant_id'], **body.model_dump())
+    basis = purchase_conditions.locked(db, user['tenant_id'], body.sku_id, body.supplier_id)
+    purchase_conditions.check_expected(basis, body.conditions_fingerprint)
+    purchase_conditions.validate_quantity(basis, body.quantity)
+    row = PurchaseOrder(tenant_id=user['tenant_id'], conditions_basis=basis, **body.model_dump(exclude={'conditions_fingerprint'}))
     db.add(row)
     db.flush()
     exception_task(db, user['tenant_id'], 'purchase_order_approve', row.id, f'Утвердить заказ на {money(row.quantity * row.unit_cost)} ₽', 'head')
     emit(db, user['tenant_id'], 'purchase_order.created', {'order_id': row.id})
     log(db, user, 'purchase.created', {'id': row.id, **body.model_dump(mode='json')})
     db.commit()
-    return {'id': row.id, 'version': row.version, 'status': row.status}
+    return {'id': row.id, 'version': row.version, 'status': row.status, 'conditions': basis}
 
 
 @router.get('/purchase-orders')
@@ -157,7 +158,9 @@ def orders(user=Depends(require('procurement.read')), db=Depends(db_session)):
 
 class OrderAction(BaseModel):
     version: int = Field(ge=1)
-    action: Literal['approve', 'ship', 'cancel', 'reschedule']
+    quantity: int | None = Field(default=None, ge=1, le=10000000)
+    conditions_fingerprint: str | None = Field(default=None, pattern=r'^[a-f0-9]{64}$')
+    action: Literal['approve', 'ship', 'cancel', 'reschedule', 'refresh_conditions']
     expected_on: date | None = None
     note: str = Field(default='', max_length=2000)
 
@@ -166,6 +169,7 @@ class OrderAction(BaseModel):
 def order_action(order_id: str, body: OrderAction, user=Depends(require('procurement.write')), db=Depends(db_session)):
     if db.get_bind().dialect.name == 'sqlite':
         db.execute(text('UPDATE purchase_orders SET id=id WHERE 0=1'))
+    if body.quantity is not None and body.action != 'refresh_conditions': raise HTTPException(422, 'Количество уточняется при обновлении оснований черновика')
     o = owned(db, PurchaseOrder, order_id, user['tenant_id'])
     # Shared lock chain Order -> SKU: incoming-date/status writers must
     # serialize with supply risk and receipt inventory source snapshots.
@@ -175,7 +179,22 @@ def order_action(order_id: str, body: OrderAction, user=Depends(require('procure
     if body.action in targets and o.status != targets[body.action][0]: raise HTTPException(422, 'Недопустимый переход заказа')
     if o.status in {'received', 'cancelled'}: raise HTTPException(422, 'Заказ уже закрыт')
     if body.action == 'reschedule' and (not body.expected_on or not body.note.strip()): raise HTTPException(422, 'Укажите новую дату и причину')
-    if body.action == 'approve': consume_gate(db, user, 'purchase_order', o, 'approve')
+    if body.action in {'approve', 'refresh_conditions'}:
+        if o.status != 'draft': raise HTTPException(422, 'Основания обновляются только у черновика заказа')
+        basis = purchase_conditions.locked(db, user['tenant_id'], o.sku_id, o.supplier_id)
+        purchase_conditions.check_expected(basis, body.conditions_fingerprint)
+        checked_quantity = body.quantity if body.action == 'refresh_conditions' and body.quantity is not None else o.quantity
+        purchase_conditions.validate_quantity(basis, checked_quantity, require_complete=True)
+        if body.action == 'refresh_conditions':
+            claim(db, o, body.version)
+            o.conditions_basis = basis
+            o.quantity = checked_quantity
+            log(db, user, 'purchase.conditions_refreshed', {'id': o.id, 'fingerprint': basis['fingerprint'], 'source_versions': [{key: source[key] for key in ('kind', 'id', 'version')} for source in basis['sources']]})
+            db.commit()
+            return {'status': o.status, 'version': o.version, 'conditions': basis}
+        problem = purchase_conditions.approval_state(o, basis)
+        if problem: raise HTTPException(409, problem)
+        consume_gate(db, user, 'purchase_order', o, 'approve')
     claim(db, o, body.version)
     if body.action in targets:
         o.status = targets[body.action][1]
@@ -265,13 +284,17 @@ def recommendation(sku_id: str, supplier_id: str, user=Depends(require('procurem
     prediction = forecast(list(daily.values()))
     policy = db.scalar(select(ProductPolicy).where(ProductPolicy.tenant_id == user['tenant_id'], ProductPolicy.sku_id == sku_id))
     transit = sum(max(0, o.quantity - sum(r.received for r in db.scalars(select(Receipt).where(Receipt.tenant_id == user['tenant_id'], Receipt.order_id == o.id)))) for o in db.scalars(select(PurchaseOrder).where(PurchaseOrder.tenant_id == user['tenant_id'], PurchaseOrder.sku_id == sku_id, PurchaseOrder.status.in_(['approved', 'in_transit']))))
-    if not policy: return {'forecast': prediction, 'quantity': 0, 'blocked': True, 'reason': 'Заполните срок годности и страховой запас в настройках SKU'}
+    from ..services.scoped_planning import registered_parameters
+    from ..services.marketplace_reports import today as purchasing_day
+    parameters=registered_parameters(db,user['tenant_id'],sku_id,supplier_id,purchasing_day(),
+        {'safety_days':policy.safety_days if policy else None,'shelf_life_days':policy.shelf_life_days if policy else None},{})
+    if parameters.get('missing_parameters'): return {'forecast':prediction,'parameters':parameters,'quantity':None,'blocked':True,'reason':parameters.get('conditions_reason') or 'Заполните подтверждённые параметры закупки SKU'}
     if not prediction['reliable']: return {'forecast': prediction, 'quantity': 0, 'blocked': True, 'reason': 'Нужно не менее 14 дней наблюдений с доступным запасом'}
     balance = stock_summary(db, user['tenant_id'], sku)
     if not balance['consistent']:
         return {'forecast': prediction, 'stock_balance': balance, 'quantity': 0, 'blocked': True, 'reason': 'Партийный запас превышает физический: нужна сверка'}
-    result = recommend_quantity(prediction['daily'], balance['available'], transit, supplier.lead_days, policy.safety_days, supplier.moq, supplier.pack_size, policy.shelf_life_days)
-    capacity = max(Decimal(0), Decimal(prediction['daily']) * policy.shelf_life_days * Decimal('0.5') - sku.stock - transit)
+    result = recommend_quantity(prediction['daily'], balance['available'], transit, parameters['lead_days'], parameters['safety_days'], parameters['moq'], parameters['pack_size'], parameters['shelf_life_days'])
+    capacity = max(Decimal(0), Decimal(prediction['daily']) * parameters['shelf_life_days'] * Decimal('0.5') - sku.stock - transit)
     if result['quantity'] > capacity:
         result = {'quantity': 0, 'blocked': True, 'reason': 'Физический запас и MOQ превышают вместимость по сроку годности'}
     return {'forecast': prediction, 'stock': sku.stock, 'available_stock': balance['available'], 'stock_balance': balance, 'in_transit': transit, **result}

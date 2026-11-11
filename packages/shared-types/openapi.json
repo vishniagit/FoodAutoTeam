@@ -2757,6 +2757,55 @@
         }
       }
     },
+    "/v2/supply/order-conditions": {
+      "get": {
+        "tags": [
+          "workspace-v2"
+        ],
+        "summary": "Order Conditions",
+        "operationId": "order_conditions_v2_supply_order_conditions_get",
+        "parameters": [
+          {
+            "name": "sku_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sku Id"
+            }
+          },
+          {
+            "name": "supplier_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/supply/orders/preview": {
       "post": {
         "tags": [
@@ -12128,7 +12177,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Patch"
+                "$ref": "#/components/schemas/apps__api__domains__opex__Patch"
               }
             }
           }
@@ -12216,6 +12265,95 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/finance/cash-ledger/dictionary/categories": {
+      "post": {
+        "tags": [
+          "cash-ledger"
+        ],
+        "summary": "Create Category",
+        "operationId": "create_category_v2_finance_cash_ledger_dictionary_categories_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Category"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/finance/cash-ledger/dictionary/categories/{code}": {
+      "patch": {
+        "tags": [
+          "cash-ledger"
+        ],
+        "summary": "Edit Category",
+        "operationId": "edit_category_v2_finance_cash_ledger_dictionary_categories__code__patch",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -13207,12 +13345,80 @@
         ],
         "summary": "Labels",
         "operationId": "labels_v2_finance_cash_ledger_rules_labels_get",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/finance/cash-ledger/rules/label/preview": {
+      "post": {
+        "tags": [
+          "cash-ledger"
+        ],
+        "summary": "Label Rule Preview",
+        "operationId": "label_rule_preview_v2_finance_cash_ledger_rules_label_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabelRule"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -13436,6 +13642,292 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Settle"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/finance/cash-ledger/linked-sources": {
+      "get": {
+        "tags": [
+          "linked-financial-sources"
+        ],
+        "summary": "Sources",
+        "operationId": "sources_v2_finance_cash_ledger_linked_sources_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "linked-financial-sources"
+        ],
+        "summary": "Create",
+        "operationId": "create_v2_finance_cash_ledger_linked_sources_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__finance_sources__Create"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/finance/cash-ledger/linked-sources/{identity}": {
+      "patch": {
+        "tags": [
+          "linked-financial-sources"
+        ],
+        "summary": "Patch",
+        "operationId": "patch_v2_finance_cash_ledger_linked_sources__identity__patch",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__finance_sources__Patch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/finance/cash-ledger/linked-sources/{identity}/sync": {
+      "post": {
+        "tags": [
+          "linked-financial-sources"
+        ],
+        "summary": "Sync",
+        "operationId": "sync_v2_finance_cash_ledger_linked_sources__identity__sync_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sync"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/finance/cash-ledger/linked-sources/{identity}/runs": {
+      "get": {
+        "tags": [
+          "linked-financial-sources"
+        ],
+        "summary": "Runs",
+        "operationId": "runs_v2_finance_cash_ledger_linked_sources__identity__runs_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/finance/cash-ledger/linked-sources/runs/{identity}/preview": {
+      "get": {
+        "tags": [
+          "linked-financial-sources"
+        ],
+        "summary": "Preview",
+        "operationId": "preview_v2_finance_cash_ledger_linked_sources_runs__identity__preview_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/finance/cash-ledger/linked-sources/runs/{identity}/apply": {
+      "post": {
+        "tags": [
+          "linked-financial-sources"
+        ],
+        "summary": "Apply",
+        "operationId": "apply_v2_finance_cash_ledger_linked_sources_runs__identity__apply_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__finance_sources__Apply"
               }
             }
           }
@@ -16890,6 +17382,68 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/team/process-runs/{run_id}/steps/{step_key}/results": {
+      "post": {
+        "tags": [
+          "processes"
+        ],
+        "summary": "Create Result",
+        "operationId": "create_result_v2_team_process_runs__run_id__steps__step_key__results_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "step_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^s[0-9]{1,3}$",
+              "title": "Step Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResultInput"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -22466,6 +23020,84 @@
         }
       }
     },
+    "/pnl/source-normalization/preview": {
+      "post": {
+        "tags": [
+          "monthly pnl"
+        ],
+        "summary": "Normalization Preview",
+        "operationId": "normalization_preview_pnl_source_normalization_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NormalizationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnl/source-normalization/apply": {
+      "post": {
+        "tags": [
+          "monthly pnl"
+        ],
+        "summary": "Normalization Apply",
+        "operationId": "normalization_apply_pnl_source_normalization_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NormalizationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/pnl/articles": {
       "get": {
         "tags": [
@@ -23276,6 +23908,86 @@
         ],
         "summary": "History",
         "operationId": "history_pnl__month__history_get",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnl/{month}/validate": {
+      "post": {
+        "tags": [
+          "monthly pnl"
+        ],
+        "summary": "Validate Month",
+        "operationId": "validate_month_pnl__month__validate_post",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pnl/{month}/validations": {
+      "get": {
+        "tags": [
+          "monthly pnl"
+        ],
+        "summary": "Validations",
+        "operationId": "validations_pnl__month__validations_get",
         "parameters": [
           {
             "name": "month",
@@ -32103,6 +32815,56 @@
         }
       }
     },
+    "/v2/development/{identity}/production-basis": {
+      "post": {
+        "tags": [
+          "development"
+        ],
+        "summary": "Record Production Basis",
+        "operationId": "record_production_basis_v2_development__identity__production_basis_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductionBasis"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/development/{identity}/milestones": {
       "post": {
         "tags": [
@@ -32181,6 +32943,47 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/development-options/production-basis": {
+      "get": {
+        "tags": [
+          "development"
+        ],
+        "summary": "Production Basis Options",
+        "operationId": "production_basis_options_v2_development_options_production_basis_get",
+        "parameters": [
+          {
+            "name": "dossier_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "title": "Dossier Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -39575,7 +40378,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/FreshnessInput"
+                "$ref": "#/components/schemas/apps__api__domains__data_marts__FreshnessInput"
               }
             }
           }
@@ -42376,6 +43179,45 @@
         }
       }
     },
+    "/settings/onec-stock/freshness": {
+      "put": {
+        "tags": [
+          "warehouse-stock"
+        ],
+        "summary": "Save Freshness",
+        "operationId": "save_freshness_settings_onec_stock_freshness_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__warehouse_stock__FreshnessInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -44278,11 +45120,25 @@
             "title": "Provider"
           },
           "units": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Units"
           },
           "returns": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Returns"
           },
           "stock": {
@@ -44303,6 +45159,11 @@
           "stock_fresh": {
             "type": "boolean",
             "title": "Stock Fresh"
+          },
+          "unit_factor_confirmed": {
+            "type": "boolean",
+            "title": "Unit Factor Confirmed",
+            "default": true
           }
         },
         "type": "object",
@@ -47010,6 +47871,145 @@
         ],
         "title": "CatalogImport"
       },
+      "Category": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,60}$",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opex",
+              "salary",
+              "tax",
+              "cogs_payment",
+              "transfer",
+              "financing",
+              "financial_expense",
+              "marketplace_income",
+              "other_income",
+              "unclassified"
+            ],
+            "title": "Kind"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out",
+              "both"
+            ],
+            "title": "Direction"
+          },
+          "pnl_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "company_opex",
+                  "advertising",
+                  "fulfillment",
+                  "delivery",
+                  "interest"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "kind",
+          "direction"
+        ],
+        "title": "Category"
+      },
+      "CategoryEdit": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opex",
+              "salary",
+              "tax",
+              "cogs_payment",
+              "transfer",
+              "financing",
+              "financial_expense",
+              "marketplace_income",
+              "other_income",
+              "unclassified"
+            ],
+            "title": "Kind"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out",
+              "both"
+            ],
+            "title": "Direction"
+          },
+          "pnl_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "company_opex",
+                  "advertising",
+                  "fulfillment",
+                  "delivery",
+                  "interest"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl Code"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "direction",
+          "version"
+        ],
+        "title": "CategoryEdit"
+      },
       "ChangeInput": {
         "properties": {
           "title": {
@@ -47189,11 +48189,25 @@
       "ChannelView": {
         "properties": {
           "units": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Units"
           },
           "returns": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Returns"
           },
           "revenue": {
@@ -47226,6 +48240,11 @@
             "type": "boolean",
             "title": "Stock Fresh",
             "default": false
+          },
+          "unit_factor_confirmed": {
+            "type": "boolean",
+            "title": "Unit Factor Confirmed",
+            "default": true
           }
         },
         "type": "object",
@@ -49944,52 +50963,6 @@
         ],
         "title": "ForecastRecordInput"
       },
-      "FreshnessInput": {
-        "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Version"
-          },
-          "expected_interval_hours": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 8760.0,
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expected Interval Hours"
-          },
-          "declared_as_of": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Declared As Of"
-          },
-          "source_note": {
-            "type": "string",
-            "maxLength": 2000,
-            "minLength": 3,
-            "title": "Source Note"
-          }
-        },
-        "type": "object",
-        "required": [
-          "version",
-          "source_note"
-        ],
-        "title": "FreshnessInput"
-      },
       "GeneralExpense": {
         "properties": {
           "code": {
@@ -51004,7 +51977,7 @@
         "properties": {
           "label": {
             "type": "string",
-            "maxLength": 60,
+            "maxLength": 300,
             "minLength": 1,
             "title": "Label"
           },
@@ -51038,6 +52011,52 @@
               "unclassified"
             ],
             "title": "Kind"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "applies_to": {
+            "type": "string",
+            "enum": [
+              "all",
+              "actual",
+              "plan"
+            ],
+            "title": "Applies To",
+            "default": "all"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "preview_hash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Hash"
           }
         },
         "additionalProperties": false,
@@ -52485,6 +53504,38 @@
         ],
         "title": "NewWatch"
       },
+      "NormalizationRequest": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          },
+          "preview_hash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Hash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "until"
+        ],
+        "title": "NormalizationRequest"
+      },
       "NormativeCount": {
         "properties": {
           "role": {
@@ -52738,13 +53789,39 @@
             "minimum": 1.0,
             "title": "Version"
           },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "conditions_fingerprint": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditions Fingerprint"
+          },
           "action": {
             "type": "string",
             "enum": [
               "approve",
               "ship",
               "cancel",
-              "reschedule"
+              "reschedule",
+              "refresh_conditions"
             ],
             "title": "Action"
           },
@@ -52837,6 +53914,18 @@
             "maxLength": 2000,
             "title": "Note",
             "default": ""
+          },
+          "conditions_fingerprint": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditions Fingerprint"
           }
         },
         "type": "object",
@@ -52916,6 +54005,18 @@
               }
             ],
             "title": "Recommendation Hash"
+          },
+          "conditions_fingerprint": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditions Fingerprint"
           }
         },
         "type": "object",
@@ -53196,74 +54297,6 @@
           "text"
         ],
         "title": "Paste"
-      },
-      "Patch": {
-        "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Version"
-          },
-          "day": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Day"
-          },
-          "amount": {
-            "anyOf": [
-              {
-                "type": "number",
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "category": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 60,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Category"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "version"
-        ],
-        "title": "Patch"
       },
       "PauseInput": {
         "properties": {
@@ -54874,11 +55907,25 @@
             "title": "Is Bundle"
           },
           "units": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Units"
           },
           "returns": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Returns"
           },
           "revenue": {
@@ -55010,6 +56057,136 @@
           "channels"
         ],
         "title": "ProductView"
+      },
+      "ProductionBasis": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "contract",
+              "packaging"
+            ],
+            "title": "Kind"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "registered",
+              "manual"
+            ],
+            "title": "Mode"
+          },
+          "context_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Context Hash"
+          },
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          },
+          "source_note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Source Note"
+          },
+          "reference_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Id"
+          },
+          "reference_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Version"
+          },
+          "document_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Ref"
+          },
+          "document_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Version"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "observed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed On"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "kind",
+          "mode",
+          "context_hash",
+          "request_key",
+          "source_note"
+        ],
+        "title": "ProductionBasis"
       },
       "ProfileInput": {
         "properties": {
@@ -56494,6 +57671,60 @@
         ],
         "title": "ResolveImport"
       },
+      "ResultInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "task_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Task Version"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Idempotency Key"
+          },
+          "outcome": {
+            "type": "string",
+            "pattern": "^(confirmed|needs_review|not_confirmed)$",
+            "title": "Outcome"
+          },
+          "source_ref": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Source Ref"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Note"
+          },
+          "observed_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Observed On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "task_version",
+          "idempotency_key",
+          "outcome",
+          "source_ref",
+          "note",
+          "observed_on"
+        ],
+        "title": "ResultInput",
+        "description": "A person's observed result, not a verified response from an external system."
+      },
       "Reverse": {
         "properties": {
           "version": {
@@ -57705,6 +58936,33 @@
           "request_key"
         ],
         "title": "ScenarioSave"
+      },
+      "Schedule": {
+        "properties": {
+          "hour": {
+            "type": "integer",
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Hour",
+            "default": 9
+          },
+          "minute": {
+            "type": "integer",
+            "maximum": 59.0,
+            "minimum": 0.0,
+            "title": "Minute",
+            "default": 0
+          },
+          "timezone": {
+            "type": "string",
+            "const": "Europe/Moscow",
+            "title": "Timezone",
+            "default": "Europe/Moscow"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Schedule"
       },
       "ScheduleEdit": {
         "properties": {
@@ -58930,6 +60188,26 @@
         ],
         "title": "SurveyInput"
       },
+      "Sync": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "Sync"
+      },
       "SyncRequest": {
         "properties": {
           "since": {
@@ -59485,6 +60763,27 @@
               }
             ],
             "title": "Source Code"
+          },
+          "cost_basis": {
+            "type": "string",
+            "enum": [
+              "total_cost",
+              "purchase_component"
+            ],
+            "title": "Cost Basis",
+            "default": "total_cost"
+          },
+          "purchase_price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Price"
           },
           "correction_note": {
             "type": "string",
@@ -60879,6 +62178,52 @@
         ],
         "title": "Decision"
       },
+      "apps__api__domains__data_marts__FreshnessInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "expected_interval_hours": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 8760.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Interval Hours"
+          },
+          "declared_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declared As Of"
+          },
+          "source_note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Source Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "source_note"
+        ],
+        "title": "FreshnessInput"
+      },
       "apps__api__domains__design__Decision": {
         "properties": {
           "version": {
@@ -61583,6 +62928,242 @@
           "allocation"
         ],
         "title": "Rule"
+      },
+      "apps__api__domains__finance_sources__Apply": {
+        "properties": {
+          "source_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Source Version"
+          },
+          "preview_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Preview Hash"
+          },
+          "selected_rows": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20000,
+            "title": "Selected Rows"
+          },
+          "activate": {
+            "type": "boolean",
+            "title": "Activate",
+            "default": false
+          },
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_version",
+          "preview_hash",
+          "request_key"
+        ],
+        "title": "Apply"
+      },
+      "apps__api__domains__finance_sources__Create": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 20,
+            "title": "Url"
+          },
+          "selected_sheets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Selected Sheets"
+          },
+          "profile": {
+            "type": "string",
+            "const": "team_finance_v1",
+            "title": "Profile",
+            "default": "team_finance_v1"
+          },
+          "private": {
+            "type": "boolean",
+            "const": true,
+            "title": "Private",
+            "default": true
+          },
+          "legacy_import_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legacy Import Id"
+          },
+          "account_mapping": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "maxProperties": 30,
+            "title": "Account Mapping"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "url"
+        ],
+        "title": "Create"
+      },
+      "apps__api__domains__finance_sources__Patch": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "selected_sheets": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 12,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Sheets"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "team_finance_v1"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "private": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Private"
+          },
+          "legacy_import_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legacy Import Id"
+          },
+          "account_mapping": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object",
+                "maxProperties": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Mapping"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Schedule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "Patch"
       },
       "apps__api__domains__forecast_decisions__Create": {
         "properties": {
@@ -62839,6 +64420,74 @@
           "category"
         ],
         "title": "Create"
+      },
+      "apps__api__domains__opex__Patch": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "Patch"
       },
       "apps__api__domains__packaging__Decision": {
         "properties": {
@@ -64835,6 +66484,35 @@
         ],
         "title": "FileInput"
       },
+      "apps__api__domains__warehouse_stock__FreshnessInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "warning_hours": {
+            "type": "integer",
+            "maximum": 720.0,
+            "minimum": 1.0,
+            "title": "Warning Hours",
+            "default": 24
+          },
+          "task_hours": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Task Hours",
+            "default": 48
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "FreshnessInput"
+      },
       "apps__api__domains__workspace_v2__ArchiveInput": {
         "properties": {
           "sku_ids": {
@@ -66395,6 +68073,17 @@
             "type": "string",
             "maxLength": 80,
             "title": "Doc",
+            "default": ""
+          },
+          "result_required": {
+            "type": "boolean",
+            "title": "Result Required",
+            "default": false
+          },
+          "result_label": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Result Label",
             "default": ""
           }
         },

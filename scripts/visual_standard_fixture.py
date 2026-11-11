@@ -21,7 +21,8 @@ from apps.api.workspace_models import Employee
 
 def main():
     destination = Path(sys.argv[1]).resolve()
-    if destination.exists() or not destination.is_relative_to(ROOT / 'artifacts/visual-audit-20261109/runtime'):
+    owned = [ROOT / 'artifacts' / audit / 'runtime' for audit in ('visual-audit-20261109', 'business-process-review-20261111')]
+    if destination.exists() or not any(destination.is_relative_to(directory) for directory in owned):
         raise SystemExit('An owned new visual fixture is required')
     engine = create_engine('sqlite:///' + str(destination))
     migrate(engine)

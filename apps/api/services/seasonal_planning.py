@@ -81,7 +81,7 @@ def manual_profile(values):
 
 
 def demand_basis(report,params):
-    horizon=params['lead_days']+params['safety_days'] if params['safety_days'] is not None else None
+    horizon=params['lead_days']+params['safety_days'] if params['safety_days'] is not None and params['lead_days'] is not None else None
     values=[Decimal(row['units']) for row in report['daily_forecast']]
     supported=horizon is not None and 0<horizon<=84
     demand=sum(values[:horizon],Decimal(0)) if supported else None
@@ -109,7 +109,7 @@ def compute(raw,source,as_of,scenario,params,stock,available,transit,consistent,
     daily=Decimal(scenario['manual_daily']) if manual else Decimal(report['daily'])
     basis=demand_basis(report,params)
     if manual:
-        horizon=params['lead_days']+params['safety_days'] if params['safety_days'] is not None else None
+        horizon=params['lead_days']+params['safety_days'] if params['safety_days'] is not None and params['lead_days'] is not None else None
         half=Decimal(params['shelf_life_days'])/2 if params['shelf_life_days'] is not None else None
         basis={**basis,'basis':'manual_flat_daily','horizon_supported':horizon is not None,'demand_units':str(daily*horizon) if horizon is not None else None,
             'average_daily':str(daily),'shelf_half_days':str(half) if half is not None else None,'shelf_forecast_days':str(half) if half is not None else None,
@@ -119,6 +119,7 @@ def compute(raw,source,as_of,scenario,params,stock,available,transit,consistent,
         shelf_capacity=max(Decimal(0),(daily*params['shelf_life_days']/2 if manual else Decimal(basis['shelf_demand_units']))-stock-transit)
     def blocked(code,reason):return {'quantity':0,'blocked':True,'reason':reason,'reason_code':code}
     if source.get('blocker'):recommendation=blocked(source['blocker'],'История превышает ограничение; частичный прогноз не используется')
+    elif params.get('missing_parameters'):recommendation={**blocked('missing_procurement_parameters',params.get('conditions_reason') or 'Заполните подтверждённые параметры закупки SKU'),'quantity':None}
     elif params['shelf_life_days'] is None:recommendation=blocked('missing_product_policy','Заполните срок годности и страховой запас в настройках SKU')
     elif not consistent:recommendation=blocked('inconsistent_inventory','Партийный запас превышает физический: нужна сверка')
     elif not report['reliable']:recommendation=blocked('insufficient_training_coverage','Нужно не менее 14 наблюдаемых полных дней без дефицита')

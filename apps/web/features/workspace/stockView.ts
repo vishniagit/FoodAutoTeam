@@ -1,6 +1,6 @@
 import {textMatches} from '../../lib/textSearch';
 export const STOCK_PAGE_SIZE=25;
-export const STOCK_STATUSES=['out','own','one_region','deficit','ok','idle'] as const;
+export const STOCK_STATUSES=['unknown','out','own','one_region','deficit','ok','idle'] as const;
 export type StockStatus=typeof STOCK_STATUSES[number];
 export function stockFilters(params:Pick<URLSearchParams,'get'>){
  const status=params.get('status')??'all',provider=params.get('provider')??'all',requested=Number(params.get('page')??1);

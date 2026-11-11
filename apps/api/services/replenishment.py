@@ -136,7 +136,7 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
     shortages, daily, raw = [], Decimal(0), Decimal(0)
     planning_channels=product.get('account_channels') or product['channels']
     for key, channel in planning_channels.items():
-        if not channel['sales_complete'] or channel['stock'] is None or not channel.get('stock_fresh',True):
+        if not product.get('unit_factor_confirmed',True) or not channel['sales_complete'] or channel['stock'] is None or channel.get('units') is None or not channel.get('stock_fresh',True):
             continue
         rate = Decimal(channel['units'])/30
         daily += rate
@@ -146,12 +146,15 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
             'need': int(deficit.to_integral_value(rounding=ROUND_CEILING)),
             'stockout_on': str(day+timedelta(days=int(Decimal(channel['stock'])/rate))) if rate else None})
     net = max(Decimal(0), raw-available-incoming)
-    moq, pack = line['moq'] or 1, line['pack_size'] or 1
-    quantity = int((max(net, Decimal(moq))/pack).to_integral_value(rounding=ROUND_CEILING))*pack if net else 0
+    moq, pack = line['moq'], line['pack_size']
+    constraints_known = line['parameters_complete'] and moq is not None and pack is not None and lead is not None
+    quantity = int((max(net, Decimal(moq))/pack).to_integral_value(rounding=ROUND_CEILING))*pack if net and constraints_known else 0
     reason = line['reason']
     valid = line['estimate_quantity'] is not None
     blockers = []
-    if any(not c['sales_complete'] or c['stock'] is None or not c.get('stock_fresh', True) for c in planning_channels.values()):
+    if not product.get('unit_factor_confirmed',True):
+        blockers.append('Подтвердите единицы продажи и упаковки')
+    if any(not c['sales_complete'] or c['stock'] is None or c.get('units') is None or not c.get('stock_fresh', True) for c in planning_channels.values()):
         blockers.append('Обновите продажи и остатки всех площадок перед заказом')
     if not own['consistent']:
         blockers.append('Остатки партий превышают физический запас: сверьте склад')
@@ -171,7 +174,7 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
         due = str(day+timedelta(days=offset))
         delivered = sum(o['outstanding'] for o in orders if o['status'] != 'draft' and str(day) <= o['expected_on'] <= due)
         shortage = sum((max(Decimal(0), Decimal(c['units'])*offset/30-c['stock']) for c in planning_channels.values()
-            if c['sales_complete'] and c['stock'] is not None and c.get('stock_fresh',True)), Decimal(0))
+            if product.get('unit_factor_confirmed',True) and c['sales_complete'] and c['stock'] is not None and c.get('units') is not None and c.get('stock_fresh',True)), Decimal(0))
         gap=max(Decimal(0),shortage-available-delivered)
         if gap>0 and first_gap is None:first_gap=due
         horizon_gap=max(horizon_gap,gap)
@@ -179,7 +182,7 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
     if quantity==0 and horizon_gap>0:
         blockers.append('До существующей поставки возникает дефицит; ускорьте или перенесите заказ')
     if valid:
-        reason = 'Заполните параметры закупки' if not line['parameters_complete'] else blockers[0] if blockers else None
+        reason = (line.get('conditions') or {}).get('reason') or 'Заполните параметры закупки' if not line['parameters_complete'] else blockers[0] if blockers else None
         line.update(estimate_quantity=quantity, quantity=quantity if line['parameters_complete'] and not blockers else None,
             enough=quantity == 0 and line['parameters_complete'] and not blockers,
             reason=reason or ('Заполните параметры закупки' if not line['parameters_complete'] else None))
@@ -203,7 +206,7 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
         active = [o for o in orders if o['status'] != 'draft']
         payments = [p for o in active if o.get('payment_current') for p in o.get('payments', [])]
         line['funding'] = {'unit_cost': str(price) if price is not None else None,
-            'amount': str((price*quantity).quantize(CENT)) if valid and not blockers and price is not None else None,
+            'amount': str((price*quantity).quantize(CENT)) if valid and constraints_known and not blockers and price is not None else None,
             'source_ref': source, 'quote_id': quote_id,
             'unpaid': str(sum((Decimal(p['remaining']) for p in payments), Decimal(0)).quantize(CENT)),
             'overdue_payments': str(sum((Decimal(p['remaining']) for p in payments if p['overdue']), Decimal(0)).quantize(CENT)),

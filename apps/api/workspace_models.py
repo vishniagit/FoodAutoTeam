@@ -148,6 +148,7 @@ class Quote(Entity, Base):
 
 class PurchaseOrder(Entity, Base):
     __tablename__ = 'purchase_orders'
+    conditions_basis: Mapped[dict] = mapped_column(JSON, default=dict, server_default='{}')
     supplier_id: Mapped[str] = mapped_column(String)
     sku_id: Mapped[str] = mapped_column(String)
     quantity: Mapped[int] = mapped_column(Integer)

@@ -17,6 +17,8 @@ def setup(client):
 def test_order_goes_from_approval_to_receipt(client):
     login(client)
     s,sku=setup(client)
+    from test_procurement_conditions import terms
+    terms(client,{'id':sku},s,moq=10,pack_units=5,lead_days=10)
     d=screen(client);assert d['can']=={'create':True,'write':True,'approve':True,'cost':True}
     assert any(x['id']==s and x['moq']==10 for x in d['suppliers'])
     r=client.post('/purchase-orders',json={'supplier_id':s,'sku_id':sku,'quantity':20,'unit_cost':'12.50','expected_on':(date.today()+timedelta(days=10)).isoformat(),'note':'Под акцию'});assert r.status_code==201,r.text

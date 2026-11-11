@@ -11,7 +11,8 @@ from pydantic import ValidationError
 from sqlalchemy import create_engine,event as sql_event,func,select,text,update
 from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import Session
-from apps.api.models import SKU,Audit
+from apps.api.models import SKU,Audit,Task,now
+from apps.api.task_transition_models import TaskTransitionFact
 from apps.api.workspace_models import Idea
 from apps.api.sku_launch_models import SKULaunchRequest as Request,SKULaunchEvidence as Evidence
 from apps.api.services import sku_launch as service
@@ -28,7 +29,7 @@ HEAD={'id':'head','tenant_id':'a','roles':['head']}
 def db(tmp_path):
     engine=create_engine('sqlite:///'+str(tmp_path/'isolated-launch.db'))
     with engine.begin() as conn:
-        for model in (SKU,Idea,Audit):model.__table__.create(conn)
+        for model in (SKU,Idea,Audit,Task,TaskTransitionFact):model.__table__.create(conn)
         install(conn)
     with Session(engine) as session:
         session.add_all([Idea(id='idea',tenant_id='a',title='Approved manual idea',concept='Explicit manual concept',status='approved',version=3,
@@ -266,3 +267,42 @@ def test_uuid_replay_uses_sql_byte_caps_before_decoding_corrupt_ground(db,corrup
     for statement in reads:
         if 'sku_launch_requests.grounds,' in statement:assert 'CAST(sku_launch_requests.grounds' in statement
         if 'sku_launch_evidence.snapshot,' in statement:assert 'CAST(sku_launch_evidence.snapshot' in statement
+
+
+def test_registered_draft_closes_only_its_own_idea_task_and_replay_is_once(db):
+    created=service.create(db,PM,body());db.commit()
+    service.action(db,HEAD,created['id'],decision(1));db.commit()
+    for identity,tenant,idea,status in [('matching','a','idea','open'),('history','a','idea','done'),
+            ('other-idea','a','different','open'),('foreign','b','idea','open')]:
+        db.add(Task(id=identity,tenant_id=tenant,title='Create the linked SKU',role='product_manager',
+            source='idea_sku_request',object_ref=idea,status=status,due_at=now(),version=1))
+    db.commit()
+    command=decision(2,'create_draft')
+    result=service.action(db,HEAD,created['id'],command);db.commit()
+    assert db.get(Task,'matching').status=='done' and db.get(Task,'matching').version==2
+    assert db.get(Task,'history').version==1
+    assert db.get(Task,'other-idea').status=='open' and db.get(Task,'foreign').status=='open'
+    facts=db.scalars(select(TaskTransitionFact)).all()
+    assert len(facts)==1 and facts[0].task_id=='matching'
+    assert facts[0].source_kind=='sku_launch.draft_created' and facts[0].actor_hash
+    audit=db.scalar(select(Audit).where(Audit.action=='idea.sku_task_completed'))
+    assert audit.detail=={'task_id':'matching','idea_id':'idea','launch_request_id':created['id'],'sku_id':result['sku_id']}
+    assert service.action(db,HEAD,created['id'],command)['unchanged']
+    db.commit()
+    assert db.scalar(select(func.count()).select_from(TaskTransitionFact))==1
+
+
+def test_draft_and_task_completion_roll_back_together(db,monkeypatch):
+    created=service.create(db,PM,body());db.commit()
+    service.action(db,HEAD,created['id'],decision(1));db.commit()
+    db.add(Task(id='matching',tenant_id='a',title='Create the linked SKU',role='product_manager',
+        source='idea_sku_request',object_ref='idea',status='open',due_at=now(),version=1));db.commit()
+    def fail_evidence(*args,**kwargs):raise RuntimeError('Synthetic evidence failure')
+    monkeypatch.setattr(service,'append',fail_evidence)
+    with pytest.raises(RuntimeError,match='Synthetic evidence failure'):
+        service.action(db,HEAD,created['id'],decision(2,'create_draft'))
+    db.rollback()
+    assert db.get(Task,'matching').status=='open' and db.get(Task,'matching').version==1
+    assert db.scalar(select(func.count()).select_from(SKU))==0
+    assert db.scalar(select(func.count()).select_from(TaskTransitionFact))==0
+    assert db.get(Request,created['id']).status=='approved'

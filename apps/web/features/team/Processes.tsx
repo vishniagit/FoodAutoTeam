@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useRef,useState} from 'react';
 import Link from 'next/link';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
@@ -8,8 +8,9 @@ import {Badge,Button,EntityHeader,ErrorState,Skeleton,EmptyState,Select,DateInpu
 import styles from './Processes.module.css';
 import {HelpHeading} from '../../ui/ContextHelp';
 import {useConfirm} from '../../ui/Confirm';
-type Step={key:string;title:string;role:string;days:number;note:string;checklist:string[];doc?:string};
-type RunStep={key:string;title:string;role:string;role_name:string;due_on:string;task_id:string|null;status:string;status_name:string;late:boolean};
+type Step={key:string;title:string;role:string;days:number;note:string;checklist:string[];doc?:string;result_required?:boolean;result_label?:string};
+type StepResult={revision:number;outcome:'confirmed'|'needs_review'|'not_confirmed';source_ref:string;note:string;observed_on:string;recorded_at:string;recorded_by:string;responsible_name:string;basis:'manual_attestation';external_verified:false};
+type RunStep={key:string;title:string;role:string;role_name:string;due_on:string;task_id:string|null;status:string;status_name:string;late:boolean;task_version?:number;result_required?:boolean;result_label?:string;result_state?:string;result?:StepResult|null;result_history?:StepResult[];can_record_result?:boolean;responsible_name?:string|null};
 type Run={id:string;version:number;title:string;started_on:string;state:'running'|'done'|'cancelled';done:number;total:number;current:number|null;late:boolean;steps:RunStep[]};
 type Process={id:string;version:number;title:string;purpose:string;trigger:string;active:boolean;owner_role:string;owner_name:string;steps:(Step&{role_name:string;doc_title?:string|null})[];days:number;roles:string[];
  running:Run[];finished:Run[];launched:number;can_launch:boolean};
@@ -36,7 +37,7 @@ const TEMPLATES:Draft[]=[
 const TONE:Record<string,'neutral'|'warning'|'success'|'error'>={done:'success',cancelled:'neutral',in_progress:'warning',waiting:'warning'};
 /** Team processes: who does what and in how many days; a launch sets the tasks. */
 export function Processes(){
- const confirm=useConfirm();const client=useQueryClient();const [edit,setEdit]=useState<{process:Process|null;draft:Draft}|null>(null);const [launch,setLaunch]=useState<Process|null>(null);
+ const confirm=useConfirm();const client=useQueryClient();const [edit,setEdit]=useState<{process:Process|null;draft:Draft}|null>(null);const [launch,setLaunch]=useState<Process|null>(null);const [resultTarget,setResultTarget]=useState<{runId:string;stepKey:string}|null>(null);
  const query=useQuery({queryKey:['processes'],queryFn:()=>api<Data>('/v2/team/processes')});
  const refresh=()=>void client.invalidateQueries({queryKey:['processes']});
  const stop=useMutation({mutationFn:(r:Run)=>api('/v2/team/process-runs/'+r.id+'/cancel','POST',{version:r.version}),onSettled:refresh});
@@ -45,10 +46,12 @@ export function Processes(){
  if(query.isPending)return <>{header}<Skeleton/></>;
  if(!query.data)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  const d=query.data,running=d.items.flatMap(p=>p.running.map(r=>({run:r,process:p})));
+ const selectedRun=d.items.flatMap(p=>[...p.running,...p.finished]).find(r=>r.id===resultTarget?.runId),selectedStep=selectedRun?.steps.find(s=>s.key===resultTarget?.stepKey);
+ const chooseResult=(run:Run,step:RunStep)=>setResultTarget({runId:run.id,stepKey:step.key});
  const ask=async(r:Run)=>{if(await confirm({title:`Остановить «${r.title}»?`,description:'Невыполненные задачи этого запуска будут отменены.',confirmLabel:'Остановить',danger:true}))stop.mutate(r);};
  return <>{header}{query.error&&<ErrorState error={query.error} retry={()=>void query.refetch()}/>}
   {running.length>0&&<section className={styles.block} aria-labelledby="runs-title" data-help-anchor><HelpHeading as="h2" help={{id:'team-processes.0a0b830a'}} id="runs-title">Идут сейчас · {running.length}</HelpHeading>
-   <ul className={styles.runs}>{running.map(({run,process})=><RunRow key={run.id} run={run} process={process.title} stop={process.can_launch?()=>ask(run):undefined}/>)}</ul>
+   <ul className={styles.runs}>{running.map(({run,process})=><RunRow key={run.id} run={run} process={process.title} stop={process.can_launch?()=>ask(run):undefined} record={step=>chooseResult(run,step)}/>)}</ul>
    {stop.error&&<ErrorState error={stop.error}/>}</section>}
   {d.items.length?<section className={styles.block} aria-labelledby="processes-title" data-help-anchor><HelpHeading as="h2" help={{id:'team-processes.ae8d8352'}} id="processes-title">Процессы · {d.items.length}</HelpHeading>
    <ul className={styles.processes}>{d.items.map(p=><li key={p.id} className={styles.process} data-active={p.active}>
@@ -57,23 +60,45 @@ export function Processes(){
     <small className={styles.meta}>{p.trigger&&<span>{p.trigger}</span>}<span>Отвечает: {p.owner_name}</span><span>Всего {days(p.days)}</span>{p.launched>0&&<span>Запусков: {p.launched}</span>}</small>
     <ol className={styles.steps}>{p.steps.map(s=><li key={s.key}><div><b>{s.title}</b><span className={styles.role}>{s.role_name}</span><span className={styles.days}>{days(s.days)}</span></div>
      {s.note&&<p>{s.note}</p>}{s.checklist.length>0&&<p className={styles.check}>Проверить: {s.checklist.join(' · ')}</p>}{s.doc&&<p className={styles.check}>Инструкция: {s.doc_title?<Link className="fat-link" href={'/team/knowledge?doc='+encodeURIComponent(s.doc)}>{s.doc_title}</Link>:'документ в архиве или удалён'}</p>}</li>)}</ol>
-    {p.finished.length>0&&<details className={styles.finished}><summary>Прошлые запуски · {p.finished.length}</summary><ul>{p.finished.map(r=><li key={r.id}>{r.title} · с {day(r.started_on)} · {r.state==='done'?'выполнен':`остановлен, сделано ${r.done-r.steps.filter(s=>s.status==='cancelled').length} из ${r.total}`}</li>)}</ul></details>}
-    <div className={styles.actions}>{p.can_launch&&<Button onClick={()=>setLaunch(p)}>Запустить</Button>}{d.can.write&&<Button variant="secondary" onClick={()=>setEdit({process:p,draft:{title:p.title,purpose:p.purpose,trigger:p.trigger,owner_role:p.owner_role,active:p.active,steps:p.steps.map(s=>({key:s.key,title:s.title,role:s.role,days:s.days,note:s.note,checklist:s.checklist,doc:s.doc_title?s.doc:''}))}})}>Изменить</Button>}</div>
+    {p.finished.length>0&&<details className={styles.finished}><summary>Прошлые запуски · {p.finished.length}</summary><ul>{p.finished.map(r=><RunRow key={r.id} run={r} process={p.title} record={step=>chooseResult(r,step)}/>)}</ul></details>}
+    <div className={styles.actions}>{p.can_launch&&<Button onClick={()=>setLaunch(p)}>Запустить</Button>}{d.can.write&&<Button variant="secondary" onClick={()=>setEdit({process:p,draft:{title:p.title,purpose:p.purpose,trigger:p.trigger,owner_role:p.owner_role,active:p.active,steps:p.steps.map(s=>({key:s.key,title:s.title,role:s.role,days:s.days,note:s.note,checklist:s.checklist,doc:s.doc_title?s.doc:'',result_required:s.result_required??false,result_label:s.result_label??''}))}})}>Изменить</Button>}</div>
    </li>)}</ul></section>
   :<section className={styles.block}><EmptyState title="Процессов пока нет" action={d.can.write?<Button onClick={()=>setEdit({process:null,draft:blank})}>Создать процесс с нуля</Button>:undefined} description={d.can.write?'Начните с готового шаблона и поправьте под себя: шаги, ответственных и сроки.':'Руководитель ещё не описал процессы команды.'}/>
    {d.can.write&&<ul className={styles.templates}>{TEMPLATES.map(t=><li key={t.title}><button className="fat-control" onClick={()=>setEdit({process:null,draft:structuredClone(t)})}><b>{t.title}</b><small>{t.steps.length} шагов · {days(t.steps.reduce((a,s)=>a+s.days,0))}</small><span>{t.purpose}</span></button></li>)}</ul>}</section>}
   <Dialog open={!!edit} onOpenChange={o=>{if(!o)setEdit(null);}} title={edit?.process?'Изменить процесс':'Новый процесс'}>{edit&&<Editor data={d} process={edit.process} initial={edit.draft} done={()=>{setEdit(null);refresh();}}/>}</Dialog>
+  <Dialog open={!!resultTarget} onOpenChange={o=>{if(!o)setResultTarget(null);}} title="Результат внешнего шага">{selectedRun&&selectedStep&&<ResultForm run={selectedRun} step={selectedStep} today={d.today} refresh={refresh} done={()=>{setResultTarget(null);refresh();}}/>}</Dialog>
   <Dialog open={!!launch} onOpenChange={o=>{if(!o)setLaunch(null);}} title={launch?'Запустить: '+launch.title:''}>{launch&&<Launch process={launch} today={d.today} done={()=>{setLaunch(null);refresh();}}/>}</Dialog>
  </>;}
-function RunRow({run,process,stop}:{run:Run;process:string;stop?:()=>void}){const now=run.current===null?null:run.steps[run.current];
+const RESULT_NAMES:Record<string,string>={missing:'Нет подтверждённого результата',stale:'Основание задачи изменилось',confirmed:'Подтверждено человеком',needs_review:'Требуется сверка',not_confirmed:'Результат не подтверждён'};
+function RunRow({run,process,stop,record}:{run:Run;process:string;stop?:()=>void;record:(step:RunStep)=>void}){const now=run.current===null?null:run.steps[run.current];
  return <li className={styles.run}>
-  <div className={styles.runHead}><b>{run.title}</b><small>{process} · с {day(run.started_on)}</small>{run.late&&<Badge tone="error">Есть просрочка</Badge>}</div>
+  <div className={styles.runHead}><b>{run.title}</b><small>{process} · с {day(run.started_on)}</small>{run.state==='cancelled'&&<Badge tone="neutral">Остановлен</Badge>}{run.late&&<Badge tone="error">Есть просрочка</Badge>}</div>
   <div className={styles.bar} role="img" aria-label={`Сделано ${run.done} из ${run.total}`}><span style={{width:Math.round(run.done*100/run.total)+'%'}}/></div>
   {now&&<p className={styles.now}>Сейчас: <b>{now.title}</b> · {now.role_name} · до {day(now.due_on)}{now.task_id&&<> · <Link className="fat-link" href={'/tasks/'+now.task_id}>задача</Link></>}</p>}
-  <details><summary>Все шаги · сделано {run.done} из {run.total}</summary><ol className={styles.runSteps}>{run.steps.map(s=><li key={s.key}><span>{s.title}</span><small>{s.role_name} · до {day(s.due_on)}</small>
-   <Badge tone={s.late?'error':TONE[s.status]??'neutral'}>{s.late?'Просрочено':s.status_name}</Badge>{s.task_id&&<Link className="fat-link" href={'/tasks/'+s.task_id} aria-label={'Задача: '+s.title}>→</Link>}</li>)}</ol></details>
+  <details open><summary>Все шаги · сделано {run.done} из {run.total}</summary><ol className={styles.runSteps}>{run.steps.map(s=><li key={s.key}><span>{s.title}</span><small>{s.role_name} · до {day(s.due_on)}</small>
+   <Badge tone={s.late?'error':TONE[s.status]??'neutral'}>{s.late?'Просрочено':s.status_name}</Badge>{s.task_id&&<Link className="fat-link" href={'/tasks/'+s.task_id} aria-label={'Задача: '+s.title}>→</Link>}
+   {s.result_required&&<div className={styles.result}><strong>{s.result_label||'Документированный результат'}</strong><Badge tone={s.result_state==='confirmed'?'success':'warning'}>{RESULT_NAMES[s.result_state??'missing']??'Требуется проверка'}</Badge>
+    {s.result&&<><p>{s.result.note}</p><p>Документ: {s.result.source_ref}</p><small>Наблюдение: {day(s.result.observed_on)} · Ответственный: {s.result.responsible_name} · Записал: {s.result.recorded_by}</small><small>Ручное подтверждение. Внешняя система автоматически не проверялась.</small></>}
+    {!s.responsible_name&&s.task_id&&<p><Link className="fat-link" href={'/tasks/'+s.task_id}>Назначьте активного исполнителя задачи</Link></p>}
+    {s.can_record_result&&<Button variant="secondary" size="small" onClick={()=>record(s)}>{s.result?'Уточнить результат':'Записать результат'}</Button>}
+    {(s.result_history?.length??0)>1&&<details><summary>История результата · {s.result_history?.length}</summary><ol>{s.result_history?.map(r=><li key={r.revision}>Версия {r.revision}: {RESULT_NAMES[r.outcome]} · {r.source_ref} · {r.note}</li>)}</ol></details>}
+   </div>}
+  </li>)}</ol></details>
   {stop&&<div className={styles.actions}><Button variant="secondary" onClick={stop}>Остановить</Button></div>}
  </li>;}
+function ResultForm({run,step,today,refresh,done}:{run:Run;step:RunStep;today:string;refresh:()=>void;done:()=>void}){
+ const [v,setV]=useState({outcome:'',source_ref:'',note:'',observed_on:today}),[uncertain,setUncertain]=useState(false);
+ const attempt=useRef<({version:number;task_version:number;idempotency_key:string}&typeof v)|null>(null);
+ const save=useMutation({mutationFn:()=>{attempt.current??={...v,version:run.version,task_version:step.task_version??0,idempotency_key:crypto.randomUUID()};return api('/v2/team/process-runs/'+run.id+'/steps/'+step.key+'/results','POST',attempt.current);},onSuccess:done,onError:(error:Error)=>{const status=(error as Error&{status?:number}).status;if(status&&status<500&&status!==408){attempt.current=null;setUncertain(false);refresh();}else setUncertain(true);}});
+ return <GuardedForm draft={v} busy={save.isPending} error={save.error} reviewHref="/team/processes" className={styles.form} onSubmit={()=>save.mutateAsync()}><p>{step.title} · {step.responsible_name}</p><p className="fat-muted">Запишите наблюдаемый результат и документ. Эта запись подтверждает проверку человеком, а не ответ внешней системы.</p>
+  <fieldset disabled={save.isPending||uncertain} className={styles.part}><Select label="Результат проверки" value={v.outcome} required onChange={e=>setV({...v,outcome:e.target.value})}><option value="">Выберите результат проверки</option><option value="confirmed">Подтверждено человеком</option><option value="needs_review">Есть расхождение, нужна сверка</option><option value="not_confirmed">Нет подтверждения</option></Select>
+   <label>Документ или ссылка на результат<input value={v.source_ref} onChange={e=>setV({...v,source_ref:e.target.value})} minLength={3} maxLength={1000} required placeholder="УПД, публикация, обращение или запись в системе"/></label>
+   <label>Что проверено и получено<textarea rows={3} value={v.note} onChange={e=>setV({...v,note:e.target.value})} minLength={3} maxLength={2000} required/></label>
+   <DateInput label="Дата наблюдения" value={v.observed_on} max={today} min="2000-01-01" onChange={event=>setV({...v,observed_on:event.target.value})} required/>
+  </fieldset>{save.error&&<ErrorState error={save.error}/>} {uncertain&&<p role="status">Ответ сервера не подтверждён. Повтор отправит прежние данные с тем же ключом и не создаст вторую запись.</p>}
+  <Button type="submit" disabled={save.isPending}>{uncertain?'Повторить прежний запрос':'Сохранить результат'}</Button>
+ </GuardedForm>;
+}
 function Launch({process,today,done}:{process:Process;today:string;done:()=>void}){const [v,setV]=useState({title:'',start:today});
  const plan=schedule(process.steps,v.start||today);
  const save=useMutation({mutationFn:()=>api('/v2/team/processes/'+process.id+'/runs','POST',{version:process.version,title:v.title.trim(),start_on:v.start}),onSuccess:done});
@@ -103,6 +128,8 @@ function Editor({data,process,initial,done}:{data:Data;process:Process|null;init
     <label>Дней на шаг<input type="number" min={0} max={60} value={s.days} onChange={e=>setStep(i,{days:Number(e.target.value)})} required/></label></div>
    <label>Подсказка исполнителю<textarea rows={2} value={s.note} onChange={e=>setStep(i,{note:e.target.value})} maxLength={2000}/></label>
    <label>Что проверить, по пункту в строке<textarea rows={2} value={notes[i]??''} onChange={e=>setNotes(notes.map((n,j)=>j===i?e.target.value:n))}/></label>
+   <label className={styles.toggle}><input type="checkbox" checked={s.result_required??false} onChange={e=>setStep(i,{result_required:e.target.checked})}/>Для завершения нужен документированный результат</label>
+   {s.result_required&&<label>Какой результат подтвердить<input value={s.result_label??''} onChange={e=>setStep(i,{result_label:e.target.value})} maxLength={200} placeholder="Например: УПД с кодами, публикация блогера, ответ покупателю"/></label>}
    <Select label="Инструкция из базы знаний" value={s.doc??''} onChange={e=>setStep(i,{doc:e.target.value})}><option value="">Без инструкции</option>{data.docs.map(d=><option key={d.code} value={d.code}>{d.title}</option>)}</Select>
    <div className={styles.actions}>{i>0&&<Button type="button" variant="secondary" onClick={()=>move(i,i-1)}>Выше</Button>}{i<v.steps.length-1&&<Button type="button" variant="secondary" onClick={()=>move(i,i+1)}>Ниже</Button>}
     {v.steps.length>1&&<Button type="button" variant="secondary" onClick={()=>{setV({...v,steps:v.steps.filter((_,j)=>j!==i)});setNotes(notes.filter((_,j)=>j!==i));}}>Убрать шаг</Button>}</div></fieldset>)}

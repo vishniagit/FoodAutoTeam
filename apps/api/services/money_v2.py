@@ -12,6 +12,7 @@ from sqlalchemy import select, func
 from ..models import SKU
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceJob as Job
 from .marketplace_work import coverage
+from .offer_units import confirmed_factor
 
 ZERO = Decimal(0)
 GROUPS = {
@@ -290,7 +291,7 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
         if units:
             offer = offers.get((account.id, external))
             sku = skus.get(offer.sku_id) if offer else None
-            known_factor = offer is not None and offer.unit_factor is not None and offer.unit_factor > 0
+            known_factor = confirmed_factor(offer) is not None
             if offer is not None and not known_factor:
                 unknown_units.add(product_identity(account, external))
             cost = dated.value(sku, day, returned=units < 0) if known_factor else None

@@ -32,7 +32,7 @@ def test_explicit_parameters_drive_recommendation_without_supplier_defaults_or_c
     initial=next(r for r in client.get('/v2/supply/parameters').json()['items'] if r['sku_id']==sku)
     assert initial['version']==0 and initial['production_days'] is None and initial['moq'] is None
     missing=next(r for r in client.get('/v2/supply/recommendations').json()['items'] if r['id']==sku)
-    assert missing['quantity'] is None and missing['estimate_quantity'] is not None
+    assert missing['quantity'] is None and missing['estimate_quantity'] is None
     with Session(app.state.engine) as db:cost=db.get(SKU,sku).cost
     result=client.post('/v2/supply/parameters/batch',json={'items':[body(sku,sid)]})
     assert result.status_code==200,result.text

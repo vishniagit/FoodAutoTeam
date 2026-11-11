@@ -1,0 +1,327 @@
+{
+  "folder_url": "https://drive.google.com/drive/folders/1OXO-bGpvepetXdCyhQUxI6DuwG4AEx7A",
+  "source_status": "AS IS, описан на согласовании; не корпоративное утверждение",
+  "captured_on": "2026-11-11",
+  "files": [
+    {
+      "id": "1SfWq0pMUpCwwumbbNCFSiehi8fA6FJJ-",
+      "name": "00_Инструкция к карте процессов.docx",
+      "folder": "00_Карта процессов",
+      "sha256": "b581a16943f2e25bd38484955ce8e3e45908614fd9ac003ef1a6357025e4f5a4",
+      "bytes": 41202,
+      "source_url": "https://drive.google.com/file/d/1SfWq0pMUpCwwumbbNCFSiehi8fA6FJJ-/view"
+    },
+    {
+      "id": "11ymB_V3Kcc0Ib_apJqjoGFm_n2lQHgh_",
+      "name": "Документы_и_системы.xlsx",
+      "folder": "00_Карта процессов",
+      "sha256": "0aaa73f803b8a97fb86ed1a419defbd1b061ef43d4bfc76ed9639873c44fbdf8",
+      "bytes": 15407,
+      "source_url": "https://drive.google.com/file/d/11ymB_V3Kcc0Ib_apJqjoGFm_n2lQHgh_/view"
+    },
+    {
+      "id": "14T9NArYXzWT-vD8JQETdDupmx9g36G-d",
+      "name": "Карта_процессов.html",
+      "folder": "00_Карта процессов",
+      "sha256": "6d126cd912c84ea8f6362d215eabc4892e25479f50c6d5f23fdde105d5bf8eb8",
+      "bytes": 128423,
+      "source_url": "https://drive.google.com/file/d/14T9NArYXzWT-vD8JQETdDupmx9g36G-d/view"
+    },
+    {
+      "id": "1JMujr1KIiNArN1kS2jA3Pi1eOXXDVuJL",
+      "name": "Реестр_процессов.xlsx",
+      "folder": "00_Карта процессов",
+      "sha256": "e0e9a18c7e424cf427605e87fc821718fcc4e5280ad4ddafb9fd01c16d46cfe5",
+      "bytes": 26948,
+      "source_url": "https://drive.google.com/file/d/1JMujr1KIiNArN1kS2jA3Pi1eOXXDVuJL/view"
+    },
+    {
+      "id": "1qxvza9FSyHuoVqbgqT8JCSTWVex7u_fl",
+      "name": "ОС-01_описание.docx",
+      "folder": "01_ОС-01_Разработка и вывод новинки",
+      "sha256": "0fd8ccab0c586b92338e7c68f263dcb3cdae630e14c97b0c8b0e3d81a99a3710",
+      "bytes": 722502,
+      "source_url": "https://drive.google.com/file/d/1qxvza9FSyHuoVqbgqT8JCSTWVex7u_fl/view"
+    },
+    {
+      "id": "1nsdSm36-2MOWJZn8lfnIxyobXPVehd8P",
+      "name": "ОС-01_процесс.html",
+      "folder": "01_ОС-01_Разработка и вывод новинки",
+      "sha256": "c12708743c611deaca1671b2725be95132d1ddbab460f64e100a269becc5bf99",
+      "bytes": 950557,
+      "source_url": "https://drive.google.com/file/d/1nsdSm36-2MOWJZn8lfnIxyobXPVehd8P/view"
+    },
+    {
+      "id": "1EFeJkvVR8Wg2xeUI-t5pJ9j9XWiX3jJi",
+      "name": "ОБ-01_описание.docx",
+      "folder": "02_ОБ-01_Разработка и согласование упаковки и этикетки",
+      "sha256": "b55073077e1c28ef6635b975c30eb5acce91f65eb1c8d2757bf5fa499335b563",
+      "bytes": 369525,
+      "source_url": "https://drive.google.com/file/d/1EFeJkvVR8Wg2xeUI-t5pJ9j9XWiX3jJi/view"
+    },
+    {
+      "id": "1afcPrHIG4LWNRJrmajV8Z3Ar_BSbjVzw",
+      "name": "ОБ-01_процесс.html",
+      "folder": "02_ОБ-01_Разработка и согласование упаковки и этикетки",
+      "sha256": "8dc89dcd0d437f87b3ad25f2494f97fb8612f20bed8436d8789f465e48e796aa",
+      "bytes": 775937,
+      "source_url": "https://drive.google.com/file/d/1afcPrHIG4LWNRJrmajV8Z3Ar_BSbjVzw/view"
+    },
+    {
+      "id": "1cEIsJ0Ozb06IbRXY96C9Xv6PSWDx79mg",
+      "name": "ОС-02_описание.docx",
+      "folder": "03_ОС-02_Контроль запасов и пополнение ассортимента",
+      "sha256": "18e18ba3868e4e20ce2a427c0b91ec43fff3dd1e5fef9c4010ec222ed0278b25",
+      "bytes": 263463,
+      "source_url": "https://drive.google.com/file/d/1cEIsJ0Ozb06IbRXY96C9Xv6PSWDx79mg/view"
+    },
+    {
+      "id": "1TTsuRNPmO7dRKSYabPGrJo_la7gPhF9-",
+      "name": "ОС-02_процесс.html",
+      "folder": "03_ОС-02_Контроль запасов и пополнение ассортимента",
+      "sha256": "c711ab0fd0ff55f5f0dc621ebce72f5d086296a71cf9f82037d8c9963d2627b0",
+      "bytes": 606581,
+      "source_url": "https://drive.google.com/file/d/1TTsuRNPmO7dRKSYabPGrJo_la7gPhF9-/view"
+    },
+    {
+      "id": "1LnFhxfzf8QV8gPDtBGJzD-ZCzg-4YGvX",
+      "name": "ОБ-02_описание.docx",
+      "folder": "04_ОБ-02_Работа с производителями",
+      "sha256": "5fdb5e0f3d95af4b0679eb18d5fd22133c36513c8c15b3d2e80e0cf1fbdb7a9c",
+      "bytes": 388229,
+      "source_url": "https://drive.google.com/file/d/1LnFhxfzf8QV8gPDtBGJzD-ZCzg-4YGvX/view"
+    },
+    {
+      "id": "1enhTDlE5Awdttu_ABNHTiU6kj4rBOKtv",
+      "name": "ОБ-02_процесс.html",
+      "folder": "04_ОБ-02_Работа с производителями",
+      "sha256": "fdb168437647694131e1df6322dda66958acdaadb8deb2267416781a561c3f57",
+      "bytes": 785731,
+      "source_url": "https://drive.google.com/file/d/1enhTDlE5Awdttu_ABNHTiU6kj4rBOKtv/view"
+    },
+    {
+      "id": "1gTFRbCNw79WQ4fza1MhFKmeyRc1LJU9c",
+      "name": "ОС-03_описание.docx",
+      "folder": "05_ОС-03_Производство и доставка партии на фулфилмент-склад",
+      "sha256": "bac96b2fdf348f404a8f328c7a019816d189d3b77cf2522bf4c668dc7a3da57f",
+      "bytes": 453882,
+      "source_url": "https://drive.google.com/file/d/1gTFRbCNw79WQ4fza1MhFKmeyRc1LJU9c/view"
+    },
+    {
+      "id": "15WVZdXhfTIvZwseDY7-x_wpg1N6Yvain",
+      "name": "ОС-03_процесс.html",
+      "folder": "05_ОС-03_Производство и доставка партии на фулфилмент-склад",
+      "sha256": "278b0a1344dd0ed1416d2aee3c340093782d3f6fdec5b73364ebf924b7c72e4a",
+      "bytes": 904800,
+      "source_url": "https://drive.google.com/file/d/15WVZdXhfTIvZwseDY7-x_wpg1N6Yvain/view"
+    },
+    {
+      "id": "1JAXw7WnCgvFNAEl1Qk8khLGZ6Z7FEsil",
+      "name": "ОБ-04_описание.docx",
+      "folder": "06_ОБ-04_Контроль сроков годности и распродажа остатков",
+      "sha256": "66b37e23f7d253deefa0f90725300f0b1af83b4a06d0986601080ee937563b1a",
+      "bytes": 343888,
+      "source_url": "https://drive.google.com/file/d/1JAXw7WnCgvFNAEl1Qk8khLGZ6Z7FEsil/view"
+    },
+    {
+      "id": "1sQs3sGI9w-vF-wIEBmg41o4k9HczpdF9",
+      "name": "ОБ-04_процесс.html",
+      "folder": "06_ОБ-04_Контроль сроков годности и распродажа остатков",
+      "sha256": "054664105b16805a5d0b7a91450555d0d574bcf81f0e345e8634f2e4073addf2",
+      "bytes": 735485,
+      "source_url": "https://drive.google.com/file/d/1sQs3sGI9w-vF-wIEBmg41o4k9HczpdF9/view"
+    },
+    {
+      "id": "1lCnPPUQ8pOl_hllL6j6C4WH4ccZN_K50",
+      "name": "ОБ-06_описание.docx",
+      "folder": "07_ОБ-06_Учёт товаров — справочник и инвентаризация",
+      "sha256": "7cae30da6a974651f2ac364ddef39212bd013097bc7080e3c4a6261a9e9d7bb6",
+      "bytes": 189129,
+      "source_url": "https://drive.google.com/file/d/1lCnPPUQ8pOl_hllL6j6C4WH4ccZN_K50/view"
+    },
+    {
+      "id": "1w1h1AK8bsk4RluMLfj3OWA9NCE2eTtGf",
+      "name": "ОБ-06_процесс.html",
+      "folder": "07_ОБ-06_Учёт товаров — справочник и инвентаризация",
+      "sha256": "3f6316dda349c32f4224c52513cb707f792e348a903da6daa0bf62723a44f7cb",
+      "bytes": 470795,
+      "source_url": "https://drive.google.com/file/d/1w1h1AK8bsk4RluMLfj3OWA9NCE2eTtGf/view"
+    },
+    {
+      "id": "1vwUF9Z-F4iJzZT_tSXbFSLLTZ1RHES1W",
+      "name": "ОС-04_описание.docx",
+      "folder": "08_ОС-04_Поставка товара на склады маркетплейсов",
+      "sha256": "b8d8607e49cd2202572d98ac9c1db76c91b338c48d9cf07036ada0add17ce160",
+      "bytes": 407432,
+      "source_url": "https://drive.google.com/file/d/1vwUF9Z-F4iJzZT_tSXbFSLLTZ1RHES1W/view"
+    },
+    {
+      "id": "1F1TAbQJBQYT7jdypesEic9uY7vb0EGdc",
+      "name": "ОС-04_процесс.html",
+      "folder": "08_ОС-04_Поставка товара на склады маркетплейсов",
+      "sha256": "88095e165f8d1b91e208fbae80ad22f1462ff78539ff088a3be645c979c62a03",
+      "bytes": 808782,
+      "source_url": "https://drive.google.com/file/d/1F1TAbQJBQYT7jdypesEic9uY7vb0EGdc/view"
+    },
+    {
+      "id": "1G4zrRFctCEtxNRUpuO58alFCkmEqyzMz",
+      "name": "УП-02_описание.docx",
+      "folder": "09_УП-02_Анализ и планирование продаж",
+      "sha256": "a6d5b3cd7b3e8b53beb9a85980c5dff0e2201b59ebf7fb8dfef2a9945853aefa",
+      "bytes": 219089,
+      "source_url": "https://drive.google.com/file/d/1G4zrRFctCEtxNRUpuO58alFCkmEqyzMz/view"
+    },
+    {
+      "id": "1SZuc3SOYUNWD8DiSM_2gr5jL6q4yoOTX",
+      "name": "УП-02_процесс.html",
+      "folder": "09_УП-02_Анализ и планирование продаж",
+      "sha256": "d8163a13f08fbb57f331a542dd25e4bedbdd68d07e27e973521a50112a9c64da",
+      "bytes": 513469,
+      "source_url": "https://drive.google.com/file/d/1SZuc3SOYUNWD8DiSM_2gr5jL6q4yoOTX/view"
+    },
+    {
+      "id": "11zbftmaA3SoFM7PVoufA5XH9qoSggHcb",
+      "name": "ОС-06_описание.docx",
+      "folder": "10_ОС-06_Работа с отзывами и вопросами покупателей",
+      "sha256": "cb89cfd6643d5dfeb234f3e878eb522037f3214d06aadfef2ab0b66536dd3b28",
+      "bytes": 318929,
+      "source_url": "https://drive.google.com/file/d/11zbftmaA3SoFM7PVoufA5XH9qoSggHcb/view"
+    },
+    {
+      "id": "19DzXyOD9vfG-tEYCMHYV8wW-d5g17tjF",
+      "name": "ОС-06_процесс.html",
+      "folder": "10_ОС-06_Работа с отзывами и вопросами покупателей",
+      "sha256": "ee386c4bc114a6f498edab1a99e821ac982adcf821ef0db0708cd329867a4936",
+      "bytes": 681078,
+      "source_url": "https://drive.google.com/file/d/19DzXyOD9vfG-tEYCMHYV8wW-d5g17tjF/view"
+    },
+    {
+      "id": "1V292LdDJ7CJdcs_hq8W1QIcaiojfcIfj",
+      "name": "ОБ-07_описание.docx",
+      "folder": "11_ОБ-07_Продвижение товаров",
+      "sha256": "20646bf13a266c5de2f48e0b585dc719d43abd8674417bc8ff40661b895b57e4",
+      "bytes": 268463,
+      "source_url": "https://drive.google.com/file/d/1V292LdDJ7CJdcs_hq8W1QIcaiojfcIfj/view"
+    },
+    {
+      "id": "1ISwFyqR0VCvvk1jJq7x05pmAxFunOrLk",
+      "name": "ОБ-07_процесс.html",
+      "folder": "11_ОБ-07_Продвижение товаров",
+      "sha256": "e0e7534752ff18d3dcaa4b9037ce89d07cccaeba15783eedb9e94043ec8ebf55",
+      "bytes": 610740,
+      "source_url": "https://drive.google.com/file/d/1ISwFyqR0VCvvk1jJq7x05pmAxFunOrLk/view"
+    },
+    {
+      "id": "1wcmcYdkuwq32tpcCIPI6sr9DUPpEO9Re",
+      "name": "ОС-05_описание.docx",
+      "folder": "12_ОС-05_Ведение товаров на маркетплейсах — карточки, цены, акции",
+      "sha256": "d4e396d75ca0f20ba83ef52ad6f050a31c24d323ee041b5743b9163983d9fed6",
+      "bytes": 301755,
+      "source_url": "https://drive.google.com/file/d/1wcmcYdkuwq32tpcCIPI6sr9DUPpEO9Re/view"
+    },
+    {
+      "id": "1-pMxzl1M6jZjNIk1LNrpY8EM4l-eA05Y",
+      "name": "ОС-05_процесс.html",
+      "folder": "12_ОС-05_Ведение товаров на маркетплейсах — карточки, цены, акции",
+      "sha256": "427095564fc91f639a1790092b76b99d0484e91bb8235f72c2c0edb8af88f1b7",
+      "bytes": 658379,
+      "source_url": "https://drive.google.com/file/d/1-pMxzl1M6jZjNIk1LNrpY8EM4l-eA05Y/view"
+    },
+    {
+      "id": "1MwbgTsANku2RhlhJMwipi_BmY6jzYntq",
+      "name": "ОБ-03_описание.docx",
+      "folder": "13_ОБ-03_Маркировка товаров «Честный знак»",
+      "sha256": "e23d8a2ce8931376d424ad69cfcfa183b0390b3f178d91e46e014c1eb4a16358",
+      "bytes": 194833,
+      "source_url": "https://drive.google.com/file/d/1MwbgTsANku2RhlhJMwipi_BmY6jzYntq/view"
+    },
+    {
+      "id": "1nUQZKXzy0bhktufrYozV86h_2evlZSrr",
+      "name": "ОБ-03_процесс.html",
+      "folder": "13_ОБ-03_Маркировка товаров «Честный знак»",
+      "sha256": "64ba5cfcab877a479c7ebdc552cc95a1f57bd264c61635c53b5cc095bc11300b",
+      "bytes": 472958,
+      "source_url": "https://drive.google.com/file/d/1nUQZKXzy0bhktufrYozV86h_2evlZSrr/view"
+    },
+    {
+      "id": "1foTjfxXJAR-Bpssq5NfIwACq6AM__Vac",
+      "name": "ОБ-05_описание.docx",
+      "folder": "14_ОБ-05_Управление денежными средствами",
+      "sha256": "d516e5490702056daddca311828694a2d8004b23b05ba09717b9f1da0e3d2734",
+      "bytes": 303382,
+      "source_url": "https://drive.google.com/file/d/1foTjfxXJAR-Bpssq5NfIwACq6AM__Vac/view"
+    },
+    {
+      "id": "1GQjrsoOezEV2k6Q40NvtbNnCLGEmrrNQ",
+      "name": "ОБ-05_процесс.html",
+      "folder": "14_ОБ-05_Управление денежными средствами",
+      "sha256": "7c60aa58d35b8431a1b7608565791e3edcf995fc5fa3ab285f6f64fd6c3bd592",
+      "bytes": 670508,
+      "source_url": "https://drive.google.com/file/d/1GQjrsoOezEV2k6Q40NvtbNnCLGEmrrNQ/view"
+    },
+    {
+      "id": "1e8RJuWf29gUpVlRW-Gfs1A7FeZnrEJ6x",
+      "name": "УП-01_описание.docx",
+      "folder": "15_УП-01_Управление ассортиментом",
+      "sha256": "1120697aa8e46dd8e5dcb251813467c4ad5ce08985a1625603c902998a9552e5",
+      "bytes": 216455,
+      "source_url": "https://drive.google.com/file/d/1e8RJuWf29gUpVlRW-Gfs1A7FeZnrEJ6x/view"
+    },
+    {
+      "id": "18lQreerijeUUW47yDZpqekHxlMaFjVMT",
+      "name": "УП-01_процесс.html",
+      "folder": "15_УП-01_Управление ассортиментом",
+      "sha256": "b89145909d54f5d30afec791e2db14698e8b52af4facffed49929a3a39451346",
+      "bytes": 513254,
+      "source_url": "https://drive.google.com/file/d/18lQreerijeUUW47yDZpqekHxlMaFjVMT/view"
+    },
+    {
+      "id": "1ZpwfcOxvPDZHCELp97NZjrSfI2zD4Rm5",
+      "name": "УП-03_описание.docx",
+      "folder": "16_УП-03_Финансовое планирование и учёт результата",
+      "sha256": "f1bc027a7368713ebc84696d635c3e91d336f00f976aa265c1d3cc5fa0294cb5",
+      "bytes": 213193,
+      "source_url": "https://drive.google.com/file/d/1ZpwfcOxvPDZHCELp97NZjrSfI2zD4Rm5/view"
+    },
+    {
+      "id": "1isbIPFBICzOg9gZNOSOSfbNDF2UA5TME",
+      "name": "УП-03_процесс.html",
+      "folder": "16_УП-03_Финансовое планирование и учёт результата",
+      "sha256": "81844ec6df2091f3dadf26b27eedfac8d60749092ae233c39d9894516de865bb",
+      "bytes": 512519,
+      "source_url": "https://drive.google.com/file/d/1isbIPFBICzOg9gZNOSOSfbNDF2UA5TME/view"
+    },
+    {
+      "id": "1wgZGUg6ydi_joDkhVf6kq_S_w7Kq8Dls",
+      "name": "Вопросы и подтверждения команде SlimTeam — 24.10.2026.xlsx",
+      "folder": "Вопросы к команде",
+      "sha256": "76265249e24b2d9b84a9b60f7646dd4e5f9bbcd03cf424916d321a19150d3281",
+      "bytes": 12610,
+      "source_url": "https://drive.google.com/file/d/1wgZGUg6ydi_joDkhVf6kq_S_w7Kq8Dls/view"
+    },
+    {
+      "id": "16KPgbwlGRbOVUvTYIhYuN1RvZxSS33OH",
+      "name": "Кто есть кто и кто что решает.docx",
+      "folder": "Оргструктура",
+      "sha256": "46c8613b113e5a268bccd76c8e0112536996e5b3bb0e7df52feb7f6c6fed8d5e",
+      "bytes": 42638,
+      "source_url": "https://drive.google.com/file/d/16KPgbwlGRbOVUvTYIhYuN1RvZxSS33OH/view"
+    },
+    {
+      "id": "1r7b8U5rVIARdaI2gJooA_76izlKRTDvO",
+      "name": "Матрица процесс × роль.xlsx",
+      "folder": "Оргструктура",
+      "sha256": "ee65e84394161ba781984ae78bf5622486d12d577d098394322a05596e1b5ce9",
+      "bytes": 7733,
+      "source_url": "https://drive.google.com/file/d/1r7b8U5rVIARdaI2gJooA_76izlKRTDvO/view"
+    },
+    {
+      "id": "1GV5bIWHwtHVX9MntP50BL94HkPPM-acz",
+      "name": "Оргструктура — схема.html",
+      "folder": "Оргструктура",
+      "sha256": "157528d69007ab4a186a629424feea28553eecd4c0b2a330c81a14ece8121c81",
+      "bytes": 12962,
+      "source_url": "https://drive.google.com/file/d/1GV5bIWHwtHVX9MntP50BL94HkPPM-acz/view"
+    }
+  ]
+}

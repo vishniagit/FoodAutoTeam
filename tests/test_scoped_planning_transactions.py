@@ -16,6 +16,7 @@ from apps.api.services import scoped_planning as service
 from apps.api.workspace_models import ProductPolicy, SalesDay, Supplier
 from test_scoped_planning import AT, SCOPE
 from test_postgres import postgres  # noqa: F401
+from procurement_fixtures import register
 
 
 def seed(engine, calendar=True):
@@ -23,6 +24,7 @@ def seed(engine, calendar=True):
         db.add(SKU(id='one',tenant_id='one',code='one',name='One',category='food',stock=5,price=100,cost=444))
         db.add(Supplier(id='supplier',tenant_id='one',name='Supplier',country='RU',language='ru',lead_days=7,moq=10,pack_size=5))
         db.add(ProductPolicy(tenant_id='one',sku_id='one',price_floor=1,price_ceiling=200,safety_days=7,shelf_life_days=180))
+        register(db,'one','one','supplier')
         if calendar:db.add(BusinessCalendar(id='calendar',tenant_id='one',timezone='Europe/Moscow'))
         for index in range(1,57):
             db.add(SalesDay(tenant_id='one',sku_id='one',channel='WB',account='main',day=date(2027,1,1)-timedelta(days=index),units=3,stock=1,revenue=Decimal('987654.32')))

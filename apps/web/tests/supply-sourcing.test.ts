@@ -2,8 +2,8 @@ import {describe,expect,it} from 'vitest';
 import {replaces,terms} from '../features/supply/Sourcing';
 
 describe('who supplies',()=>{
- it('takes empty terms from the supplier',()=>{
-  expect(terms({lead_days:12,moq:null,pack_units:null},{lead_days:30,moq:100,pack_size:10})).toBe('срок 12 дн. · от 100 шт. · кратно 10');
+ it('does not turn supplier hints into confirmed SKU terms',()=>{
+  expect(terms({lead_days:12,moq:null,pack_units:null})).toBe('срок 12 дн.');
   expect(terms({lead_days:null,moq:null,pack_units:1})).toBe('');
  });
  it('says which primary is replaced',()=>{

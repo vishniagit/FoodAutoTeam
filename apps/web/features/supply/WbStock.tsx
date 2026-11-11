@@ -18,21 +18,21 @@ import ops from './SupplyOperations.module.css';
 import {SupplyChips} from './SupplyWorkspace';
 import {ContextHelp,HelpHeading} from '../../ui/ContextHelp';
 import {responseHelpContext} from '../../lib/contextHelp';
-export type WbStatus='stuck'|'ship'|'own'|'ok';
-export type WbCard={id:string;code:string;name:string;photo_url:string|null;nm_id:string;article:string|null;unit_factor:number;stock:number;returning:number;to_buyers:number;availability:string|null;availability_label:string|null;
- sold_wb:number;sold_own:number;own_share:number|null;daily:string;daily_wb:string;cover_days:string|null;ship:number;status:WbStatus;price:string|null;value:string|null;ready_hours:number|null};
+export type WbStatus='unknown'|'stuck'|'ship'|'own'|'ok';
+export type WbCard={id:string;code:string;name:string;photo_url:string|null;nm_id:string;article:string|null;unit_factor:number|null;stock:number;returning:number;to_buyers:number;availability:string|null;availability_label:string|null;
+ sold_wb:number;sold_own:number;own_share:number|null;daily:string;daily_wb:string;cover_days:string|null;ship:number|null;status:WbStatus;price:string|null;value:string|null;ready_hours:number|null};
 export type WbStock={connected:boolean;loaded:boolean;updated_at:string|null;until:string;window:number;days:number;choices:number[];stuck_days:number;minimum:number;
- totals:{stock:number;sold_wb:number;sold_own:number;stuck:number;stuck_units:number;stuck_value:string|null;ship:number;ship_units:number};unlinked:number;items:WbCard[]};
-export const STATUS:Record<WbStatus,{name:string;tone:string}>={stuck:{name:'Лежит и не продаётся',tone:'error'},ship:{name:'Можно довезти',tone:'warning'},own:{name:'Только со своего склада',tone:'neutral'},ok:{name:'В норме',tone:'success'}};
+ quantity_complete?:boolean;totals:{stock:number;sold_wb:number;sold_own:number;stuck:number;stuck_units:number;stuck_value:string|null;ship:number;ship_units:number|null};unlinked:number;items:WbCard[]};
+export const STATUS:Record<WbStatus,{name:string;tone:string}>={unknown:{name:'Проверить комплектацию',tone:'warning'},stuck:{name:'Лежит и не продаётся',tone:'error'},ship:{name:'Можно довезти',tone:'warning'},own:{name:'Только со своего склада',tone:'neutral'},ok:{name:'В норме',tone:'success'}};
 /** How long the stock in WB warehouses lasts at the rate it sells from them, in words. */
-export function cover(c:Pick<WbCard,'stock'|'cover_days'>){if(!c.stock)return 'нет на складах WB';if(c.cover_days===null)return 'со складов WB не продавался';const d=Number(c.cover_days);return d>365?'больше чем на год':'на '+number(d)+' дн.';}
+export function cover(c:Pick<WbCard,'stock'|'cover_days'>&{unit_factor?:number|null}){if(c.unit_factor===null)return 'не подтверждено';if(!c.stock)return 'нет на складах WB';if(c.cover_days===null)return 'со складов WB не продавался';const d=Number(c.cover_days);return d>365?'больше чем на год':'на '+number(d)+' дн.';}
 /** The list as CSV rows. */
 export function wbRows(items:WbCard[]){return [['Артикул','Товар','Карточка WB','Что с запасом','На складах WB, шт.','Возвращается от покупателей, шт.','Продано со складов WB за 28 дней, шт.','Продано со своего склада за 28 дней, шт.','Хватит запаса на WB','Довезти, шт.','Оценка WB','По цене продажи, ₽'],
  ...items.map(i=>[i.code,i.name,i.nm_id,STATUS[i.status].name,String(i.stock),String(i.returning),String(i.sold_wb),String(i.sold_own),cover(i),String(i.ship),i.availability_label??'',i.value??''])];}
-const URGENCY:Record<WbStatus,number>={stuck:0,ship:1,own:2,ok:3};
+const URGENCY:Record<WbStatus,number>={unknown:-1,stuck:0,ship:1,own:2,ok:3};
 /** Table columns; status sorts the cards that need action first, cover puts cards not sold from WB last. */
 function wbColumns(soldDays:number,valueKnown:boolean):ColumnDef<WbCard>[]{return [
- {id:'name',header:'Товар',accessorFn:i=>`${i.name} ${i.code} ${i.nm_id}`,meta:{help:{id:'supply-wb-stock.638867d5'}},cell:({row:{original:i}})=><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/stock'}>{i.name}</Link><small>{i.code} · WB {i.nm_id}{i.unit_factor>1?` · в карточке ${i.unit_factor} шт.`:''}</small></div></div>},
+ {id:'name',header:'Товар',accessorFn:i=>`${i.name} ${i.code} ${i.nm_id}`,meta:{help:{id:'supply-wb-stock.638867d5'}},cell:({row:{original:i}})=><div className="fat-product-cell">{i.photo_url?<Image src={i.photo_url} alt="" width={40} height={40} unoptimized/>:<span className="fat-photo-empty"/>}<div><Link className="fat-link" href={'/products/'+i.id+'/stock'}>{i.name}</Link><small>{i.code} · WB {i.nm_id}{(i.unit_factor??0)>1?` · в карточке ${i.unit_factor} шт.`:''}</small></div></div>},
  {id:'status',header:'Что с запасом',accessorFn:i=>URGENCY[i.status],enableGlobalFilter:false,meta:{help:{id:'supply-wb-stock.1037d3f4'}},cell:({row:{original:i}})=><div className={styles.status}><span className={ops.state} data-tone={STATUS[i.status].tone}><i aria-hidden="true"/>{STATUS[i.status].name}</span>{i.availability_label&&<><br/><small className="fat-muted">оценка WB: {i.availability_label}</small></>}</div>},
  {id:'stock',header:'На складах WB',accessorKey:'stock',enableGlobalFilter:false,meta:{numeric:true,help:{id:'supply-wb-stock.e5078da4'}},cell:({row:{original:i}})=><>{number(i.stock)}{i.returning?<><br/><small className="fat-muted">+{number(i.returning)} возвращается</small></>:null}</>},
  {id:'sold',header:`Продано за ${soldDays} дней`,accessorKey:'sold_wb',enableGlobalFilter:false,meta:{help:{id:'supply-wb-stock.5f1770bd'}},cell:({row:{original:i}})=><>{number(i.sold_wb)} со складов WB<br/><small className="fat-muted">{number(i.sold_own)} со своего</small></>},
@@ -52,9 +52,9 @@ export function WbStockPage({period}:{period?:string}){const user=useSession(),p
  const d=query.data,t=d.totals;
  if(!d.connected)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Wildberries не подключён" description="Подключите кабинет WB, и здесь появится запас на его складах и продажи с них." href="/settings/integrations" label="Подключения"/></>;
  if(!d.items.length)return <>{header}<Tabs active={path} items={tabs}/><EmptyState title="Данных пока нет" description="Остатки и продажи WB ещё не загружены или товары не связаны с карточками." href="/settings/integrations" label="Подключения"/></>;
- const sold=t.sold_wb+t.sold_own,shown=d.items.filter(i=>!status||i.status===status),present=(['stuck','ship','own','ok'] as const).filter(s=>d.items.some(i=>i.status===s));
+ const sold=t.sold_wb+t.sold_own,shown=d.items.filter(i=>!status||i.status===status),present=(['unknown','stuck','ship','own','ok'] as const).filter(s=>d.items.some(i=>i.status===s));
  return <>{head(<Button variant="ghost" onClick={event=>{download(`wb-stock-${d.until}.csv`,wbRows(shown));event.currentTarget.closest('details')?.removeAttribute('open');}}>Скачать CSV</Button>)}<Tabs active={path} items={tabs}/>
-  <KpiRow items={[
+  {d.quantity_complete===false&&<p className="fat-notice">Не все комплектации подтверждены. Количества ниже — в единицах предложений WB; рекомендации для непроверенных предложений недоступны.</p>}<KpiRow items={[
    {label:'На складах WB',help:{id:'supply-wb-stock.e5078da4'} as const,value:number(t.stock)+' шт.',note:`по ${d.items.filter(i=>i.stock).length} карточкам`},
    {label:'Продано со складов WB',help:{id:'supply-wb-stock.71df79c3'} as const,value:`${sold?Math.round(t.sold_wb*100/sold):0} %`,note:`${number(t.sold_wb)} из ${number(sold)} шт. за ${d.window} дней`},
    {label:'Лежит и не продаётся',help:{id:'supply-wb-stock.fd7009db'} as const,value:number(t.stuck_units)+' шт.',note:`${number(t.stuck)} карточек${t.stuck_value&&Number(t.stuck_value)?' · ≈ '+money(t.stuck_value):''}`},

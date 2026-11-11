@@ -14,17 +14,24 @@ MAX_INVENTORY_ROWS = 5000
 
 
 def registered_parameters(db,tenant,sku_id,supplier_id,today,fallback,overrides):
-    """Read confirmed SKU settings without mutating a forecast or supplier."""
-    from ..supplier_sku_models import SKUProcurementParameter
-    row=db.scalar(select(SKUProcurementParameter).where(SKUProcurementParameter.tenant_id==tenant,
-        SKUProcurementParameter.sku_id==sku_id,SKUProcurementParameter.effective_on<=today))
-    if row is None or row.supplier_id!=supplier_id:return fallback
-    result={'lead_days':row.production_days+row.delivery_days if row.production_days is not None and row.delivery_days is not None else None,
-        'moq':row.moq,'pack_size':row.pack_units,'safety_days':row.safety_days,'shelf_life_days':row.shelf_life_days,
-        'parameter_version':row.version,'parameter_source_ref':row.source_ref}
+    """Resolve current statements; explicit scenario overrides are not purchase approval."""
+    from .procurement_conditions import Context
+    view=Context(db,tenant,today)
+    basis=view.resolve(sku_id,supplier_id) if supplier_id is not None else None
+    row=view.parameters.get(sku_id)
+    if row is not None and (row.supplier_id!=supplier_id or row.effective_on>today or not row.source_ref.strip()):row=None
+    result={**fallback,**{key:basis[key] if basis else None for key in ('lead_days','moq','pack_size')}}
+    if row:
+        result.update(safety_days=row.safety_days,shelf_life_days=row.shelf_life_days,parameter_version=row.version,parameter_source_ref=row.source_ref)
+    manual=[]
     for key in ('lead_days','moq','pack_size'):
-        if overrides.get(key) is not None:result[key]=overrides[key]
+        if overrides.get(key) is not None:result[key]=overrides[key];manual.append(key)
     result['missing_parameters']=[key for key in ('lead_days','moq','pack_size','safety_days','shelf_life_days') if result[key] is None]
+    if basis and basis['conflicts']:result['missing_parameters'].append('conditions_conflict')
+    result['scenario_overrides']=manual
+    result['conditions_fingerprint']=basis['fingerprint'] if basis else None
+    result['conditions_reason']=basis['reason'] if basis and not manual else None
+    result['purchasing_conditions_confirmed']=bool(basis and basis['ready'] and not manual)
     return result
 
 
@@ -113,7 +120,7 @@ def compute(source, scenario, parameters, stock, balance, transit, supplier_bloc
         'shelf_horizon_capped': seasonal and not manual and half is not None and half > 84,
         'shelf_demand_units': str(shelf_demand) if shelf_demand is not None else None}
     def blocked(code, reason): return {'quantity': 0, 'blocked': True, 'reason_code': code, 'reason': reason}
-    if parameters.get('missing_parameters'): recommendation = blocked('missing_procurement_parameters','Заполните подтверждённые параметры закупки SKU')
+    if parameters.get('missing_parameters'): recommendation = {**blocked('missing_procurement_parameters',parameters.get('conditions_reason') or 'Заполните подтверждённые параметры закупки SKU'),'quantity':None}
     elif source.blocker: recommendation = blocked(source.blocker, 'История неполная или превышает предел; частичный расчёт не используется')
     elif balance.get('source_blocker'): recommendation = blocked(balance['source_blocker'], 'Источник общего запаса превышает предел или содержит неподдерживаемые сведения')
     elif parameters['shelf_life_days'] is None: recommendation = blocked('missing_product_policy', 'Заполните срок годности и страховой запас SKU')
