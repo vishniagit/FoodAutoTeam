@@ -201,3 +201,35 @@ def test_missing_legacy_planning_parameters_stay_unknown_in_frozen_replay(planni
 
 
 from test_planning import planning  # noqa: E402,F401
+
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize('mode,scope', [('baseline',None),('seasonal',None),('baseline',{'channel':'WB','manual_account_label':'conditions-history'}),('seasonal',{'channel':'WB','manual_account_label':'conditions-history'})])
+@pytest.mark.parametrize('manual',[False,True])
+def test_review_terms_block_every_planning_variant_and_frozen_decision(client,mode,scope,manual):
+    from apps.api.workspace_models import SalesDay
+    sku, supplier = setup(client)
+    terms(client,sku,supplier,state='suspended')
+    parameter(client,sku,supplier)
+    with Session(app.state.engine) as db:
+        for index in range(1,31):
+            db.add(SalesDay(tenant_id='demo',sku_id=sku['id'],channel='WB',account='conditions-history',
+                day=today()-timedelta(days=index),units=3,stock=100,revenue=300))
+        db.commit()
+    body={'sku_id':sku['id'],'supplier_id':supplier,'forecast_mode':mode,'demand_scope':scope}
+    if manual:body.update(lead_days=1,moq=1,pack_size=1)
+    response=client.post('/planning/preview',json=body)
+    assert response.status_code==200,response.text
+    result=response.json()
+    assert result['recommendation']['blocked'] and result['recommendation']['quantity'] is None
+    assert 'conditions_review' in result['parameters']['missing_parameters']
+    assert result['parameters']['conditions_reason'] and not result['parameters']['purchasing_conditions_confirmed']
+    saved=client.post('/forecast-decisions',json={**body,'title':'Review of suspended purchasing terms'})
+    assert saved.status_code==201,saved.text
+    identity=saved.json()['id']
+    assert client.post('/forecast-decisions/'+identity+'/decision',json={'version':1,'action':'approve'}).status_code==422
+    replay=client.get('/forecast-decisions/'+identity+'/replay')
+    assert replay.status_code==200,replay.text
+    assert replay.json()['matches']

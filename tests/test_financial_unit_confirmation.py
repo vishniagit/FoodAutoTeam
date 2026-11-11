@@ -39,6 +39,7 @@ def test_finance_confirmation_changes_current_cogs_not_closed_period_or_raw_fact
         return data, next(p for p in data['products'] if p['id'] == sku)
     _, confirmed = current()
     assert confirmed['unit_basis_known'] and Decimal(confirmed['cogs']) == 200 and Decimal(confirmed['profit']) == 600
+    assert confirmed['units'] == 2 and confirmed['offer_units'] == 1 and confirmed['units_basis'] == 'internal_product_units'
 
     body = values(get(client))
     cogs_line = next(line for line in body['lines'] if line['code'] == 'cogs')
@@ -57,6 +58,9 @@ def test_finance_confirmation_changes_current_cogs_not_closed_period_or_raw_fact
 
     data, unknown = current()
     assert not unknown['unit_basis_known'] and unknown['cogs'] is None and unknown['profit'] is None
+    assert unknown['units'] is None and unknown['offer_units'] == 1
+    provider_row = next(p for p in data['providers'] if p['provider'] == provider)
+    assert provider_row['units'] is None and provider_row['offer_units'] == 1 and not provider_row['unit_basis_known']
     assert data['total']['profit'] is None and any(g['key'] == 'packaging' for g in data['gaps'])
     frozen = client.get(PATH).json()
     assert frozen['status'] == 'closed' and frozen['rows'] == closed['rows'] and frozen['totals'] == closed['totals']

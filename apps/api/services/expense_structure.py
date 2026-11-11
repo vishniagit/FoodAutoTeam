@@ -10,6 +10,7 @@ from . import cash_ledger, money_v2
 from .cash_import import CATEGORIES
 from .opex import money
 from .business_accrual import projection
+from .offer_units import add_known
 
 ZERO = Decimal(0)
 OFFICE = {'services', 'subscriptions', 'administration', 'design', 'rent', 'bank'}
@@ -19,7 +20,7 @@ GROUPS = {'marketplace': 'Площадки', 'goods': 'Товар', 'promotion':
 
 
 def ratio(value, denominator):
-    return str((value/denominator).quantize(Decimal('.000001'))) if denominator > 0 else None
+    return str((value/denominator).quantize(Decimal('.000001'))) if denominator is not None and denominator > 0 else None
 
 
 def single_month(since,until):
@@ -127,7 +128,8 @@ def snapshot(db, user, since, until):
     finance = money_v2.finance(db, user, since, until)
     t, rows = finance['total'], []
     revenue = Decimal(t['revenue'])
-    units = sum(p['units'] for p in finance['products'] if not p.get('shared'))
+    quantities = [p['units'] for p in finance['products'] if not p.get('shared')]
+    units = sum(quantities) if all(value is not None for value in quantities) else None
     payroll = cash_ledger.can_payroll(db, user)
     business=projection(db,user['tenant_id'],since,until,hide_payroll=not payroll)
     accrual=business['summary'];categories=business['categories']
@@ -139,7 +141,7 @@ def snapshot(db, user, since, until):
         rows.append({'key': key, 'group': group, 'label': label,
                      'amount': money(value) if value is not None else None,
                      'share': ratio(value*100, revenue) if value is not None else None,
-                     'per_unit': ratio(value, Decimal(units)) if value is not None else None,
+                     'per_unit': ratio(value, Decimal(units)) if value is not None and units is not None else None,
                      'source': source, 'complete': complete and value is not None, **extra})
 
     for key, label in money_v2.GROUPS.items():
@@ -152,11 +154,11 @@ def snapshot(db, user, since, until):
             estimated = bool(p['provider']=='wb' and p.get('estimate'))
             known = p['complete'] and not estimated and not any(u['key']==key for u in p.get('unknown',[]))
             part = by_provider.setdefault(p['provider'], {'provider':p['provider'], 'amount':ZERO, 'revenue':ZERO, 'units':0, 'complete':True, 'estimate':False})
-            part['amount'] -= line; part['revenue'] += Decimal(p['revenue']); part['units'] += p['units']
+            part['amount'] -= line; part['revenue'] += Decimal(p['revenue']); part['units'] = add_known(part['units'], p['units'])
             part['complete'] = part['complete'] and known; part['estimate'] = part['estimate'] or estimated
             value -= line
         providers = [{**p, 'amount':money(p['amount']), 'revenue':money(p['revenue']),
-                      'share':ratio(p['amount']*100,p['revenue']), 'per_unit':ratio(p['amount'],Decimal(p['units']))} for p in by_provider.values()]
+                      'share':ratio(p['amount']*100,p['revenue']), 'per_unit':ratio(p['amount'],Decimal(p['units'])) if p['units'] is not None else None} for p in by_provider.values()]
         # A missing report must not silently certify a zero commission.
         complete = bool(providers) and all(p['complete'] for p in providers) and key != 'wb_estimate'
         sources = sorted({'отчёты Яндекс Маркета' if p['provider'] == 'ym' else 'оценка WB' if p.get('estimate') else 'отчёт WB' if p['provider'] == 'wb' else 'отчёт Ozon' for p in finance['providers']})

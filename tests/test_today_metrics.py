@@ -165,7 +165,7 @@ def test_stock_history_uses_only_successful_captures_of_that_day(client):
     with Session(app.state.engine) as db:
         sku=db.scalar(select(SKU).where(SKU.tenant_id=='demo'));identity=sku.id
         db.execute(update(SKU).where(SKU.tenant_id=='demo',SKU.id!=identity).values(status='archived'))
-        for offer in db.scalars(select(Offer).where(Offer.id.in_([o1,o2]))): offer.sku_id=identity;offer.unit_factor=1
+        for offer in db.scalars(select(Offer).where(Offer.id.in_([o1,o2]))): offer.sku_id=identity;offer.unit_factor=1;offer.confirmed_by='synthetic-confirmation'
         for account,external in [(a,'123'),(b,'456')]:
             job(db,account,'sales',since=BEFORE-timedelta(days=29))
             db.add(Fact(tenant_id='demo',account_id=account,kind='sales',source_id=account,external_sku=external,day=END,category='sale',quantity=30,amount=100,raw={},payload_hash='0'*64,job_id='fixture'))

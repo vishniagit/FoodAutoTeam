@@ -41,7 +41,7 @@ function Summary({data}:{data:WbOverview}){
   {label:'Выручка после возвратов',help:wbMetricHelp(data,'revenue'),value:price(t?.revenue),note:data.ready?`${number(t!.sold)} продано · ${number(t!.returned)} возвращено`:'После полной загрузки'},
   {label:'Удержания WB',help:wbMetricHelp(data,'deductions'),value:price(t?.deductions),note:data.ready&&t?.deduction_pct!=null?number(t.deduction_pct)+' % выручки':'Комиссия и услуги площадки'},
   {label:'Начислено к выплате',help:wbMetricHelp(data,'payout'),value:price(t?.payout),note:'По отчёту WB · не банковское поступление'},
-  {label:'Валовая прибыль',help:wbMetricHelp(data,'profit'),value:price(t?.profit),note:data.ready&&!t?.cost_complete?'Нужна себестоимость товаров':data.ready&&t?.margin!=null?'Маржа '+number(t.margin)+' %':'После себестоимости · без общих расходов'},
+  {label:'Валовая прибыль',help:wbMetricHelp(data,'profit'),value:price(t?.profit),note:data.ready&&t?.unit_basis_known===false?'Проверьте комплектацию':data.ready&&!t?.cost_complete?'Нужна себестоимость товаров':data.ready&&t?.margin!=null?'Маржа '+number(t.margin)+' %':'После себестоимости · без общих расходов'},
  ]} help={{id:'finance-wb-finance.block',context:responseHelpContext(data)}}/>;
 }
 type WbLine=WbOverview['lines'][number];type WbWeek=WbOverview['weeks'][number];
@@ -83,6 +83,7 @@ export function WbFinancePage({view='overview'}:{view?:WbView}){
   {(data.currencies.length>1||data.accounts.length>1||search.get('account_id')||data.selected_report)&&<div className={styles.tableActions}>{data.currencies.length>1&&<Select label="Валюта отчёта" value={data.currency} onChange={event=>change('currency',event.target.value)}>{data.currencies.map(value=><option key={value}>{value}</option>)}</Select>}{data.accounts.length>1&&<Select label="Кабинет WB" value={search.get('account_id')??''} onChange={event=>change('account_id',event.target.value)}><option value="">Все кабинеты</option>{data.accounts.map(account=><option key={account.id} value={account.id}>{account.label}</option>)}</Select>}{search.get('account_id')&&<Button variant="secondary" onClick={()=>change('account_id','')}>Все кабинеты</Button>}{data.selected_report&&<Button variant="secondary" onClick={()=>change('report','')}>Снять отбор отчёта</Button>}</div>}
   <SourceState data={data}/><Summary data={data}/>
   {!data.ready&&<Waiting data={data}/>}
+  {data.ready&&data.total?.unit_basis_known===false&&<p className="fat-notice">Отчёты WB загружены. Себестоимость и прибыль неизвестны: <Link className="fat-link" href="/products">проверьте комплектацию предложений</Link>.</p>}
   {view==='overview'?<Overview data={data} params={effective.toString()}/>:view==='reports'?<WbReportsTable key={effective.toString()} data={data} params={effective.toString()}/>:view==='products'?<WbProductsTable key={effective.toString()} data={data} params={effective.toString()}/>:<WbOperationsTable key={effective.toString()} data={data} params={effective.toString()}/>}
   <p className={styles.footnote}><Wallet size={14} aria-hidden="true"/> Начислено к выплате — расчёт по отчёту WB, а не подтверждение получения денег. Валовая прибыль учитывает текущую себестоимость карточек товаров и коэффициенты упаковки; общие расходы бизнеса и налоги здесь не распределяются. Частичные загрузки в расчёты не включаются.</p>
  </div>;

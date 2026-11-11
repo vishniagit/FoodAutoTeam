@@ -8,6 +8,7 @@ from sqlalchemy import delete, func, select
 
 from ..connectors.http import ResponseError
 from ..marketplace_work_models import MarketplaceFact as Fact
+from .offer_units import confirmed_factor
 
 MOSCOW = ZoneInfo('Europe/Moscow')
 SERVICE_GROUPS = {
@@ -364,7 +365,7 @@ def overview(db, user):
                   'missing_reports':sales.result.get('missing_reports',[]) if sales else []},
         'models':[{'model':key,**{k:len(v) if isinstance(v,set) else v for k,v in value.items()}} for key,value in sorted(models.items())],
         'products':[{'offer_id':o.external_sku,'name':o.name,'sku_id':o.sku_id,'available':stocks.get(o.external_sku),'price':prices.get(o.external_sku),
-                     'ordered_units':ordered.get(o.external_sku,0),'unit_factor_confirmed':o.unit_factor is not None}
+                     'ordered_units':ordered.get(o.external_sku,0),'unit_factor_confirmed':confirmed_factor(o) is not None}
                     for o in sorted(offers,key=lambda o:(-ordered.get(o.external_sku,0),o.name))]}
     if 'finance.read' in permissions(user):
         financial=[f for f in facts if f.kind=='finance' and (not finance or finance.since<=f.day<=finance.until)]

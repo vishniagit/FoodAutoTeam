@@ -150,10 +150,10 @@ def project(item, plan, *, mode, complete, ads_allowed):
     if mode == 'plan' and overrides:
         if not complete or not item['fees_complete'] or not item['payout_known']:
             reason = 'Для плана нужен полный финансовый отчёт площадки'
+        elif not item.get('unit_basis_known', True) or units is None:
+            reason = 'Неизвестна кратность предложения; подтвердите единицы товара'
         elif revenue <= 0 or units <= 0:
             reason = 'Нет положительной выручки и количества для расчёта ставок'
-        elif not item.get('unit_basis_known', True):
-            reason = 'Неизвестна кратность предложения; подтвердите единицы товара'
         elif 'ads_pct' in overrides and not ads_allowed:
             reason = 'Реклама учитывается из другого источника; сначала согласуйте её источник в расходах'
         else:
@@ -175,9 +175,9 @@ def project(item, plan, *, mode, complete, ads_allowed):
         details.append({'key': key, 'label': label, 'amount': money(value) if value is not None else None,
                         'actual_amount': money(before) if before is not None else None,
                         'share': str(value * 100 / revenue) if value is not None and revenue > 0 else None,
-                        'per_unit': str(value / units) if value is not None and units > 0 and item.get('unit_basis_known', True) else None,
+                        'per_unit': str(value / units) if value is not None and units is not None and units > 0 and item.get('unit_basis_known', True) else None,
                         'actual_share': str(before * 100 / revenue) if before is not None and revenue > 0 else None,
-                        'actual_per_unit': str(before / units) if before is not None and units > 0 and item.get('unit_basis_known', True) else None,
+                        'actual_per_unit': str(before / units) if before is not None and units is not None and units > 0 and item.get('unit_basis_known', True) else None,
                         'planned': projected and any(FIELDS[f][0] == key for f in overrides)})
     return {'payout': payout, 'profit': profit, 'delta': delta, 'details': details,
             'state': 'blocked' if reason else 'plan' if projected else 'fact', 'reason': reason,
@@ -229,7 +229,7 @@ def listing(db, user, since, until, mode='fact', provider='all'):
             impact['total'] += sum(result['delta'].values(), ZERO)
             impact['known'] += result['profit_delta_known']
             units, revenue = row['units'], Decimal(row['revenue'])
-            each = lambda value: money(value / units) if value is not None and units > 0 and complete and row.get('unit_basis_known', True) else None
+            each = lambda value: money(value / units) if value is not None and units is not None and units > 0 and complete and row.get('unit_basis_known', True) else None
             profit = result['profit']
             items.append({**{key: row.get(key) for key in ['id', 'code', 'name', 'photo_url', 'version']},
                 'provider': system, 'units': units if complete and row.get('unit_basis_known', True) else None, 'units_before': 0, 'recent': True,
@@ -258,9 +258,9 @@ def apply_structure(actual, scenario):
     for provider, impact in scenario['impacts'].items():
         total_delta += Decimal(impact['total']); known_delta += Decimal(impact['known'])
         for key, value in impact['groups'].items(): by_key[key] += Decimal(value)
-    revenue, units = Decimal(result['total']['revenue']), Decimal(result['total']['units'])
+    revenue, units = Decimal(result['total']['revenue']), Decimal(result['total']['units']) if result['total']['units'] is not None else None
     def ratio(value, denominator):
-        return str((value / denominator).quantize(Decimal('.000001'))) if denominator > 0 else None
+        return str((value / denominator).quantize(Decimal('.000001'))) if denominator is not None and denominator > 0 else None
     for row in result['rows']:
         row['previous_share'] = row['share']
         key = 'ads' if row['key'] == 'ads_marketplace' else row['key']
@@ -273,7 +273,7 @@ def apply_structure(actual, scenario):
             change = Decimal(scenario['impacts'].get(part['provider'], {}).get('groups', {}).get(key, '0'))
             if change and part['amount'] is not None:
                 value = Decimal(part['amount']) + change
-                part.update(amount=money(value), share=ratio(value * 100, Decimal(part['revenue'])), per_unit=ratio(value, Decimal(part.get('units', 0))))
+                part.update(amount=money(value), share=ratio(value * 100, Decimal(part['revenue'])), per_unit=ratio(value, Decimal(part['units'])) if part.get('units') is not None else None)
     for group in result['group_totals']:
         group['previous_share'] = group['share']
         selected = [r for r in result['rows'] if (r['group'] not in {'marketplace', 'goods'} if group['key'] == 'business' else r['group'] == group['key'])]

@@ -7,6 +7,7 @@ from ..marketplace_work_models import MarketplaceFact as Fact
 from ..pnl_models import PnlMonth
 from . import calculation_center as costs, calculation_math, money_v2
 from .expense_scenarios import money
+from .offer_units import confirmed_factor
 
 
 def preview(db, user, sku_id, body):
@@ -35,7 +36,7 @@ def preview(db, user, sku_id, body):
             offer = offers.get((account.id, external))
             if not offer or offer.sku_id != sku_id or not units: continue
             part = periods[str(fact.day)[:7]]
-            factor = offer.unit_factor if offer.unit_factor and offer.confirmed_by else None
+            factor = confirmed_factor(offer)
             old = dated.value(sku, fact.day, returned=units < 0)
             if factor is None or old is None or units < 0:
                 part['complete'] = False

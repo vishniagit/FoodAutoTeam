@@ -5,6 +5,7 @@ from ..models import SKU
 from ..marketplace_work_models import MarketplaceOffer as Offer
 from ..security import permissions
 from .assortment import DEMO_CODES
+from .offer_units import confirmed_factor
 
 GAPS = {'data': ('Не хватает данных', 'neutral'), 'cost': ('Нет себестоимости', 'neutral')}
 
@@ -17,7 +18,7 @@ def kinds():
 def gaps(db, user):
     """Product id → missing data: what a person fills in the product card."""
     tenant, finance = user['tenant_id'], 'finance.read' in permissions(user)
-    unconfirmed = {s for s, in db.execute(select(Offer.sku_id).where(Offer.tenant_id == tenant, Offer.sku_id.is_not(None), Offer.unit_factor.is_(None)))}
+    unconfirmed = {o.sku_id for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.sku_id.is_not(None))) if confirmed_factor(o) is None}
     result = {}
     for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant, SKU.status != 'archived')):
         if s.code in DEMO_CODES: continue

@@ -16,6 +16,7 @@ from ..marketplace_work_models import (
 )
 from .marketplace_work import coverage
 from .money_v2 import PROVIDERS, GROUPS
+from .offer_units import confirmed_factor
 
 ZERO = Decimal(0)
 SNAPSHOT_KINDS = ('stocks', 'prices')
@@ -139,7 +140,7 @@ def report(db, user, kind, since, until, provider='all', *, campaign=None, model
         offer = offer_map.get((f.account_id, f.external_sku))
         return {'id': f.id, 'day': str(f.day), 'offer_id': f.external_sku, 'name': offer.name if offer else f.external_sku,
                 'provider': account_map[f.account_id].provider, 'account_id': f.account_id,
-                'sku_id': offer.sku_id if offer else None, 'unit_confirmed': bool(offer and offer.unit_factor)}
+                'sku_id': offer.sku_id if offer else None, 'unit_confirmed': confirmed_factor(offer) is not None}
 
     metrics, rows, columns, lines, series, groups, weekly = [], [], [], [], [], [], []
     totals, daily = defaultdict(lambda: ZERO), defaultdict(lambda: defaultdict(lambda: ZERO))
@@ -276,7 +277,7 @@ def report(db, user, kind, since, until, provider='all', *, campaign=None, model
             rows.append({'name': offer.name or offer.external_sku, 'offer_id': offer.external_sku,
                 'sku_id': offer.sku_id, 'provider': account_map[offer.account_id].provider,
                 'mapping': 'Подтверждено' if sku else 'Не сопоставлен', 'cost': 'Указана' if sku and sku.cost is not None and sku.cost > 0 else 'Отсутствует',
-                'packaging': 'Подтверждено' if offer.unit_factor and offer.confirmed_by else 'Требует проверки'})
+                'packaging': 'Подтверждено' if confirmed_factor(offer) is not None else 'Требует проверки'})
         metrics = [metric('unmapped', 'Не сопоставлено', sum(r['mapping'] == 'Не сопоставлен' for r in rows)),
                    metric('cost_missing', 'Без себестоимости', sum(r['cost'] == 'Отсутствует' for r in rows)),
                    metric('units_unconfirmed', 'Упаковка требует проверки', sum(r['packaging'] != 'Подтверждено' for r in rows))]

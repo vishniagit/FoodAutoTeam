@@ -27,10 +27,10 @@ def registered_parameters(db,tenant,sku_id,supplier_id,today,fallback,overrides)
     for key in ('lead_days','moq','pack_size'):
         if overrides.get(key) is not None:result[key]=overrides[key];manual.append(key)
     result['missing_parameters']=[key for key in ('lead_days','moq','pack_size','safety_days','shelf_life_days') if result[key] is None]
-    if basis and basis['conflicts']:result['missing_parameters'].append('conditions_conflict')
+    if basis and basis['state'] in {'conflict','review','blocked'}:result['missing_parameters'].append('conditions_review')
     result['scenario_overrides']=manual
     result['conditions_fingerprint']=basis['fingerprint'] if basis else None
-    result['conditions_reason']=basis['reason'] if basis and not manual else None
+    result['conditions_reason']=basis['reason'] if basis and not basis['ready'] else None
     result['purchasing_conditions_confirmed']=bool(basis and basis['ready'] and not manual)
     return result
 

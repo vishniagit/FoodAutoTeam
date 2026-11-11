@@ -9,13 +9,14 @@ from ..marketplace_work_models import MarketplaceFact as Fact, MarketplaceStream
 from .autopilot_planning import decision
 from .marketplace_work import coverage, instant
 from .marketplace_data_policy import business_day
+from .offer_units import confirmed_factor
 
 
 def plan(db, policy, sku, account, offer, state, settings, at):
     day = business_day(at)
     target = account.id + ':' + (offer.external_sku if offer else sku.id)
     snapshot = state['snapshot']
-    if not offer:
+    if not offer or confirmed_factor(offer) is None:
         return [decision(target, sku.name, snapshot, reason='mapping_unconfirmed', blocked=True)]
     if policy.kind == 'content':
         card = db.scalar(select(ContentCard).where(ContentCard.tenant_id == policy.tenant_id,
@@ -89,7 +90,7 @@ def plan(db, policy, sku, account, offer, state, settings, at):
         ShipmentPlan.sku_id == sku.id, ShipmentPlan.cancelled.is_(False), ShipmentPlan.accepted_final.is_(False))))
     planned_internal = sum(p.planned_units - p.accepted_units for p in open_plans)
     own = max(0, sum(r.remaining for r in lots) - planned_internal)
-    factor = offer.unit_factor or 1
+    factor = confirmed_factor(offer)
     units = min(max(0, units), own // factor)
     snapshot = {**snapshot, 'lots': sorted([[r.id, r.version, r.remaining, str(r.expires_on)] for r in lots]),
                 'open_plans': sorted([[p.id, p.version] for p in open_plans]), 'ship_units': units}

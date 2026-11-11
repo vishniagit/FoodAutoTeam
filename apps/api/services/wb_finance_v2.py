@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceStream as Stream, MarketplaceJob as Job, MarketplacePage as Page, MarketplaceFact as Fact
 from ..connectors.http import ResponseError
 from . import money_v2
+from .offer_units import confirmed_factor
 from .marketplace_reports import today
 from .marketplace_work import coverage, instant
 from .wb_finance_math import GROUPS, ZERO, amount, split
@@ -24,7 +25,7 @@ def percentage(part, whole):
 
 def blank():
     return {'revenue': ZERO, 'sales_amount': ZERO, 'returns_amount': ZERO, 'payout': ZERO,
-            'sold': 0, 'returned': 0, 'operations': 0, 'cogs': ZERO, 'cost_complete': True,
+            'sold': 0, 'returned': 0, 'operations': 0, 'cogs': ZERO, 'cost_complete': True, 'unit_basis_known': True,
             'components': {key: ZERO for key in GROUPS}}
 
 
@@ -35,6 +36,7 @@ def add(bucket, row, cost, factor):
     bucket['sold'] += row['sales']; bucket['returned'] += row['returns']; bucket['operations'] += 1
     for key, value in row['components'].items(): bucket['components'][key] += value
     if row['sales'] or row['returns']:
+        if factor is None: bucket['unit_basis_known'] = False
         if cost is None: bucket['cost_complete'] = False
         else: bucket['cogs'] += cost*(row['sales']-row['returns'])*factor
 
@@ -50,7 +52,7 @@ def view(bucket):
             'cogs': money(bucket['cogs']) if bucket['cost_complete'] else None,
             'profit': money(profit) if profit is not None else None,
             'margin': percentage(profit, bucket['revenue']) if profit is not None else None,
-            'cost_complete': bucket['cost_complete'],
+            'cost_complete': bucket['cost_complete'], 'unit_basis_known': bucket['unit_basis_known'],
             'components': {key: money(value) for key, value in bucket['components'].items()}}
 
 
@@ -162,8 +164,8 @@ def report_data(db, user, since=None, until=None, report=None, currency='RUB', a
         external = row['external_sku']
         offer = offers.get((account_id, external))
         sku = skus.get(offer.sku_id) if offer else None
-        factor = offer.unit_factor if offer and offer.unit_factor else 1
-        cost = dated.value(sku, day, returned=bool(row['returns'])) if result['currency'] == 'RUB' else None
+        factor = confirmed_factor(offer)
+        cost = dated.value(sku, day, returned=bool(row['returns'])) if result['currency'] == 'RUB' and factor is not None else None
         product_key = money_v2.row_key(offers, skus, accounts[account_id], external) if external else 'shared:'+account_id
         if external and product_key not in products:
             products[product_key] = {'key': product_key, **money_v2.row_head(product_key, offers, skus, photos, accounts[account_id], external), **blank()}
@@ -186,6 +188,7 @@ def report_data(db, user, since=None, until=None, report=None, currency='RUB', a
         result['ready'], result['quality'] = False, sorted(issues)
         return result, []
     result['total'], result['shared_payout'] = view(total), money(shared)
+    if not total['unit_basis_known']:result['quality'].append('Комплектация предложений не подтверждена: себестоимость и валовая прибыль неизвестны.')
     result['lines'] = [{'key': key, 'label': label, 'amount': money(total['components'][key]),
                         'share': percentage(-total['components'][key], total['revenue'])} for key,label in GROUPS.items()]
     result['daily'] = [{'day': str(start+timedelta(days=i)), **view(daily.get(start+timedelta(days=i), blank()))} for i in range((end-start).days+1)]

@@ -12,6 +12,7 @@ from ..food_models import FoodSpecification
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceOffer as Offer, MarketplaceFact as Fact, MarketplaceJob as Job, MarketplaceStream as Stream
 from .marketplace_work import coverage, instant, digest
 from .marketplace_data_policy import business_day
+from .offer_units import confirmed_factor
 
 MONEY_FIELDS = ('unit_cost', 'logistics', 'storage', 'fees_pct', 'ads_pct', 'returns_pct', 'tax_pct')
 
@@ -101,7 +102,7 @@ def offer_state(db, tenant, sku, account, offer, settings, at=None, *, page=None
     reasons = []
     if sku.status != 'active':
         reasons.append('sku_not_active')
-    if not offer or not offer.confirmed_by or not offer.unit_factor or not offer.packaging:
+    if confirmed_factor(offer) is None or not offer.packaging:
         reasons.append('mapping_unconfirmed')
     streams = page['streams'][account.id] if page is not None else {r.kind: r for r in db.scalars(select(Stream).where(Stream.tenant_id == tenant, Stream.account_id == account.id))}
     for kind, minutes in (('stocks', settings.fresh_minutes), ('prices', settings.fresh_minutes), ('catalog', 1440)):
@@ -123,7 +124,7 @@ def offer_state(db, tenant, sku, account, offer, settings, at=None, *, page=None
     thresholds = page['thresholds'].get(sku.id) if page is not None else db.scalar(select(ProductPolicy).where(ProductPolicy.tenant_id == tenant, ProductPolicy.sku_id == sku.id))
     food = page['food'].get(sku.id) if page is not None else db.scalar(select(FoodSpecification).where(FoodSpecification.tenant_id == tenant, FoodSpecification.sku_id == sku.id))
     shelf_days = min(thresholds.shelf_life_days, food.shelf_life_days) if thresholds and food and food.shelf_life_days else None
-    factor = offer.unit_factor if offer and offer.unit_factor else None
+    factor = confirmed_factor(offer)
     external = offer.external_sku if offer else ''
     facts = page['facts'][account.id, external] if page is not None and offer else list(db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.account_id == account.id,
         Fact.external_sku == external, Fact.kind.in_(('stocks', 'prices'))))) if offer else []

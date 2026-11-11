@@ -17,6 +17,7 @@ from .access_scope_guard import context_for_actor, sku_predicates
 from .audit import log
 from .operations import claim
 from . import calculation_math as math
+from .offer_units import confirmed_factor, quality
 
 CAP = 5000
 BANK_SHEETS = ('затраты факт', 'план затрат', 'ДДС')
@@ -429,18 +430,20 @@ def facts(db, user, sku_id, as_of, channel):
     predicates = [Fact.tenant_id == user['tenant_id'], Fact.day >= start, Fact.day < as_of]
     source_ids = [(o.account_id, o.external_sku) for o in offers]
     pairs = set(source_ids)
+    units_known = bool(offers) and all(confirmed_factor(o) is not None for o in offers)
     daily = defaultdict(int)
     for account, external, day, category, units in db.execute(select(Fact.account_id, Fact.external_sku, Fact.day, Fact.category, Fact.quantity)
         .where(*predicates, Fact.kind == 'sales', Fact.category == 'sale', Fact.account_id.in_([a for a, _ in source_ids] or ['']))):
         if (account, external) in pairs:
             offer = next(o for o in offers if o.account_id == account and o.external_sku == external)
-            if offer.unit_factor: daily[day] += abs(units or 0) * offer.unit_factor
+            factor = confirmed_factor(offer)
+            if factor is not None: daily[day] += abs(units or 0) * factor
     coverage = bool(offers) and all(money_v2.complete(db, user['tenant_id'], account, 'sales', start, as_of - timedelta(days=1)) for account in {o.account_id for o in offers})
-    observations = [{'day': (start + timedelta(days=i)).isoformat(), 'units': daily.get(start + timedelta(days=i), 0) if coverage else daily.get(start + timedelta(days=i)), 'stock': None} for i in range(30)]
+    observations = [{'day': (start + timedelta(days=i)).isoformat(), 'units': (daily.get(start + timedelta(days=i), 0) if coverage else daily.get(start + timedelta(days=i))) if units_known else None, 'stock': None} for i in range(30)]
     total = sum(daily.values())
     return {'sku_id': sku.id, 'channel': channel, 'since': start.isoformat(), 'until': (as_of - timedelta(days=1)).isoformat(),
-            'units': total, 'calendar_daily_average': math.amount(Decimal(total) / 30, 6) if coverage else None,
-            'complete': coverage, 'stock_history_complete': False, 'observations': observations,
+            'units': total if units_known else None, 'calendar_daily_average': math.amount(Decimal(total) / 30, 6) if coverage and units_known else None,
+            'complete': coverage and units_known, **quality(sku.id, units_known), 'stock_history_complete': False, 'observations': observations,
             'forecast_reliable': False, 'reason': 'Для прогноза без искажения OOS нужна подтверждённая история наличия по дням',
             'registered_global_stock': sku.stock, 'global_stock_not_channel_allocation': True}
 

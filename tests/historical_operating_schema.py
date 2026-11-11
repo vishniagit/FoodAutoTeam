@@ -26,6 +26,10 @@ POST_V60_TABLES = {
     'group_chats', 'group_chat_events', 'group_chat_files', 'group_chat_members',
     'group_chat_message_files', 'group_chat_messages', 'group_chat_reads',
     'group_chat_revisions', 'group_chat_task_origins',
+    # Linked financial source tables are also created through a dictionary loop.
+    'finance_linked_sources', 'finance_source_jobs', 'finance_source_runs',
+    'finance_source_applications', 'finance_source_items',
+    'pnl_validation_runs', 'marketplace_normalization_runs', 'onec_stock_settings',
 }
 
 FIRST_POST_V60 = 'd5b0a2f83c71'
@@ -58,5 +62,6 @@ POST_V60_TABLES = POST_V60_TABLES | _created_after_v60()
 def post_v60_object(obj, name, kind):
     table = name if kind == 'table' else getattr(getattr(obj, 'table', None), 'name', None)
     if kind == 'column' and table == 'notifications' and name == 'last_event_at': return True
+    if kind == 'column' and table == 'purchase_orders' and name == 'conditions_basis': return True
     if kind == 'index' and name == 'ix_notifications_tenant_event_id': return True
     return table in POST_V60_TABLES

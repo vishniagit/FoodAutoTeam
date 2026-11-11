@@ -204,7 +204,7 @@ def sources(db, user, month):
             'ads_percent': str(number(expense_groups.get('ads', '0'))*100/Decimal(hist['revenue'])) if complete else None,
             'history': {'since': str(since), 'until': str(until), 'complete': complete, 'units': str(unit_count) if unit_count is not None else None,
                 'average_sale_price': serial_money(Decimal(hist['revenue'])/unit_count) if unit_count else None},
-            'actual': {'units': str(Decimal(actual_row['units'])/factor) if actual_row and factor else None,
+            'actual': {'units': str(Decimal(actual_row['units'])/factor) if actual_row and actual_row['units'] is not None and factor else None,
                 'revenue': actual_row['revenue'] if actual_row else None,
                 'profit': actual_row['profit'] if actual_complete else None, 'complete': actual_complete},
             'actions': actions, 'source': source, 'source_hash': costs.digest(source)})

@@ -9,6 +9,7 @@ from ..calculation_models import CalculationSourceRow as Row,CalculationImport a
 from ..marketplace_work_models import MarketplaceAccount as Account,MarketplaceOffer as Offer,MarketplaceJob as Job,MarketplacePage as Page
 from .access_scope_guard import sku_predicates,context_for_actor
 from .marketplace_work import instant
+from .offer_units import confirmed_factor
 
 MOSCOW=ZoneInfo('Europe/Moscow')
 
@@ -81,15 +82,16 @@ def stock_check(db,user):
                 offer=offers.get((key[0],str(raw.get('sku') or '')))
                 if not offer:continue
                 count=raw.get('available_stock_count')
-                if type(count) is not int or count<0 or not offer.unit_factor:invalid.add((key,offer.sku_id));continue
-                totals[key][offer.sku_id]+=count*offer.unit_factor
+                factor=confirmed_factor(offer)
+                if type(count) is not int or count<0 or factor is None:invalid.add((key,offer.sku_id));continue
+                totals[key][offer.sku_id]+=count*factor
     result=[]
     for row in rows:
         batch=batches.get(row.import_id);p=row.payload or {};raw=p.get('raw') or {};sku=products.get(row.sku_id)
         try:day=date.fromisoformat(batch.metadata_snapshot.get('captured_on',''))
         except (ValueError,AttributeError):day=None
         linked=[o for o in offers.values() if sku and o.sku_id==sku.id and o.article.casefold()==str(p.get('code') or '').casefold()]
-        factor={o.unit_factor for o in linked};source=number(raw.get('N'));api=None;reason=None
+        factor={confirmed_factor(o) for o in linked};source=number(raw.get('N'));api=None;reason=None
         if sku is None:reason='Артикул документа ещё не сопоставлен с товаром'
         elif day is None:reason='Нет даты снимка документа'
         elif len(factor)!=1 or None in factor:reason='Не подтверждены единицы продажи или связь артикула'

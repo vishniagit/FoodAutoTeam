@@ -786,15 +786,20 @@ def profit_report(db, tenant, since, until, account_id=None):
     jobs = db.scalars(select(Job).where(Job.tenant_id == tenant, Job.kind == 'sales', Job.status == 'done', Job.account_id.in_(account_ids), Job.since <= until, Job.until >= since)).all()
     offers = { (row.account_id, row.external_sku): row for row in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.account_id.in_(account_ids))) }
     products = {row.id: row for row in db.scalars(select(SKU).where(SKU.tenant_id == tenant))}
+    from .offer_units import confirmed_factor, add_known
     items = {}; revenue = Decimal(0); gaps = []
     for fact in facts:
         offer = offers.get((fact.account_id, fact.external_sku))
         sku_id = offer.sku_id if offer else None
         key = sku_id or fact.account_id+':'+fact.external_sku
         item = items.setdefault(key, {'key': key, 'sku_id': sku_id, 'name': products[sku_id].name if sku_id in products else offer.name if offer else fact.external_sku,
-            'revenue': Decimal(0), 'expenses': Decimal(0), 'units': 0, 'mapping_confirmed': bool(sku_id)})
+            'revenue': Decimal(0), 'expenses': Decimal(0), 'units': 0, 'offer_units': 0,
+            'units_basis': 'internal_product_units' if sku_id else 'marketplace_offer_units', 'mapping_confirmed': bool(sku_id)})
         item['revenue'] += fact.amount; revenue += fact.amount
-        item['units'] += fact.quantity * (offer.unit_factor or 1) if sku_id else fact.quantity
+        factor = confirmed_factor(offer)
+        item['offer_units'] = add_known(item['offer_units'], fact.quantity)
+        item['units'] = add_known(item['units'], fact.quantity*factor if sku_id and factor is not None and fact.quantity is not None else None if sku_id else fact.quantity)
+        item['unit_basis_known'] = item.get('unit_basis_known', True) and (not sku_id or factor is not None)
     for account in accounts:
         if not coverage([job for job in jobs if job.account_id == account.id], since, until):
             gaps.append({'kind': 'sales', 'account': account.label, 'message': 'Продажи не покрывают весь выбранный период.'})

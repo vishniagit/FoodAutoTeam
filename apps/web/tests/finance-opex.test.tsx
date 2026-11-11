@@ -14,6 +14,15 @@ async function show(total:Partial<FinanceOverview['total']>={}){vi.mocked(api).m
 it('shows both business totals below profit and retains the selected period in expense links',async()=>{
  const section=within(await show());expect(section.getByText('30,33 ₽')).toBeTruthy();expect(section.getByText('29,67 ₽')).toBeTruthy();for(const link of section.getAllByRole('link').filter(link=>['Операционные расходы','Прибыль после расходов'].includes(link.textContent??''))){expect(link.getAttribute('href')).toBe('/finance/expenses?from=2026-01-01&to=2026-01-31')}
 });
+it('keeps converted units unknown and links the pack correction',async()=>{
+ vi.mocked(api).mockResolvedValue({...base,products:[{id:'pack',code:'123',name:'Набор',photo_url:null,linked:true,units:null,offer_units:1,unit_basis_known:false,revenue:'100',fees:'-20',payout:'80',fees_complete:true,providers:['wb'],cost:'20',version:1,cogs:null,profit:null,margin:null}]});
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><Finance/></QueryClientProvider>);
+ await screen.findByText('Количество требует проверки комплектации');
+ expect(screen.getByRole('link',{name:'Проверить комплектацию'}).getAttribute('href')).toBe('/products/pack/channels');
+ const table=screen.getByRole('region',{name:'Экономика по товарам'});
+ expect(within(table).getByRole('row',{name:/Набор/}).textContent).toContain('—');
+ expect(within(table).queryByText('0 шт.')).toBeNull();
+});
 it('does not display an empty journal as zero or invent a profit after expenses',async()=>{
  const section=within(await show({opex:null,opex_count:0,profit_after_opex:null}));expect(section.getByText('не внесены')).toBeTruthy();expect(section.queryByText('0,00 ₽')).toBeNull();expect(section.getByText('—')).toBeTruthy();
 });

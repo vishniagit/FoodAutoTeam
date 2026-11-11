@@ -52,6 +52,17 @@ it('shows missing product cost without inventing zero profit',()=>{
  expect(screen.getAllByRole('link',{name:'Не указана'}).length).toBeGreaterThan(0);
  const table=screen.getByRole('region',{name:'Экономика товаров WB'});expect(table.textContent).toContain('—');
 });
+it('shows unknown pack action while preserving verified settlement amounts',()=>{
+ data.products[0].id='linked-product';data.products[0].linked=true;
+ data.total!.unit_basis_known=false;data.total!.cost_complete=false;data.total!.profit=null;data.total!.cogs=null;
+ data.products[0].unit_basis_known=false;data.products[0].cost_complete=false;data.products[0].profit=null;data.products[0].cogs=null;
+ render(<WbFinancePage view="products"/>);
+ expect(screen.getByText('Проверьте комплектацию')).toBeTruthy();
+ const action=screen.getByRole('link',{name:'Проверить комплектацию'});
+ expect(action.getAttribute('href')).toBe('/products/'+data.products[0].id+'/channels');
+ expect(screen.queryByRole('link',{name:'Не указана'})).toBeNull();
+ expect(screen.getByText('Данные периода полные')).toBeTruthy();
+});
 it('preserves WB filters across all tabs and does not leak them to another section',()=>{
  const params=new URLSearchParams('from=2026-10-14&to=2026-10-20&report=wb-test%3A101&currency=RUB&account_id=wb-test&q=private');
  for(const route of ['/finance/wb','/finance/wb/reports','/finance/wb/products','/finance/wb/operations']){

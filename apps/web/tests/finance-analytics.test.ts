@@ -14,6 +14,11 @@ describe('finance chart calculations',()=>{
   const data=overview();data.total.profit='-40';
   expect(financeAnalytics(data)).toMatchObject({units:6,profitable:1,losses:1,unknown:1,margin:-40*100/300});
  });
+ it('keeps converted quantity unknown when one pack is not confirmed',()=>{
+  const data=overview();data.products[0].units=null;
+  expect(financeAnalytics(data).units).toBeNull();
+  expect(financeAnalytics(data).profitable).toBe(1);
+ });
  it('distinguishes missing profit, zero profit and a period without revenue',()=>{
   const data=overview();data.total.profit=null;
   expect(financeAnalytics(data).margin).toBeNull();

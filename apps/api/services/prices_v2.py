@@ -13,6 +13,7 @@ from ..models import now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact
 from ..security import permissions
 from .money_v2 import catalog, amount, PROVIDERS, per_session
+from .offer_units import confirmed_factor, quality
 
 ZERO = Decimal(0)
 
@@ -48,13 +49,13 @@ def index_data(indexes):
 
 
 def current_prices(db, tenant, accounts, offers, skus):
-    """Prices set now, from the price streams: {(sku_id, provider): fields}."""
+    """Prices set now, keyed by SKU, account and marketplace offer."""
     result = {}
     for account_id, external, amount, raw in db.execute(select(Fact.account_id, Fact.external_sku, Fact.amount, Fact.raw).where(
             Fact.tenant_id == tenant, Fact.kind == 'prices').order_by(Fact.external_sku)):
         account, offer = accounts.get(account_id), offers.get((account_id, external))
         if not account or not offer or offer.sku_id not in skus: continue
-        key = (offer.sku_id, account.provider)
+        key = (offer.sku_id, account.id, external)
         if key in result: continue
         raw = raw or {}
         if account.provider == 'ym':
@@ -105,15 +106,17 @@ def overview(db, user, provider='all'):
             units, seller, buyer, payout = ozon_units(raw, external)
         if not units: continue
         part = 'recent' if day >= split else 'before'
-        item = sums.setdefault((offer.sku_id, account.provider), {'factor': offer.unit_factor or 1, 'recent': [0, ZERO, ZERO, ZERO], 'before': [0, ZERO, ZERO, ZERO]})
+        item = sums.setdefault((offer.sku_id, account.id, external), {'factor': confirmed_factor(offer), 'recent': [0, ZERO, ZERO, ZERO], 'before': [0, ZERO, ZERO, ZERO]})
         bucket = item[part]
         bucket[0] += units; bucket[1] += seller; bucket[2] += buyer; bucket[3] += payout
     finance = 'finance.read' in permissions(user)
     current = current_prices(db, tenant, accounts, offers, skus)
     items = []
-    for sku_id, provider in current:
-        if provider == 'ym': sums.setdefault((sku_id, provider), {'factor': 1, 'recent': [0, ZERO, ZERO, ZERO], 'before': [0, ZERO, ZERO, ZERO]})
-    for (sku_id, provider), item in sums.items():
+    for key in current:
+        sums.setdefault(key, {'factor': confirmed_factor(offers.get((key[1], key[2]))), 'recent': [0, ZERO, ZERO, ZERO], 'before': [0, ZERO, ZERO, ZERO]})
+    for (sku_id, account_id, external), item in sums.items():
+        account, offer = accounts[account_id], offers[account_id, external]
+        provider = account.provider
         sku = skus[sku_id]
         recent, before = item['recent'], item['before']
         basis = recent if recent[0] else before
@@ -121,6 +124,8 @@ def overview(db, user, provider='all'):
         seller, previous = avg(basis, 1), avg(before, 1)
         buyer, payout = avg(basis, 2), avg(basis, 3)
         row = {'id': sku_id, 'code': sku.code, 'name': sku.name, 'photo_url': photos.get(sku_id), 'provider': provider,
+               'offer_id': offer.id, 'account_id': account_id, 'account': account.label, 'external_sku': external,
+               'unit_factor': item['factor'], **quality(sku_id, item['factor'] is not None), 'units_basis': 'marketplace_offer_units',
                'units': recent[0], 'units_before': before[0], 'recent': bool(recent[0]),
                'seller_price': str(seller) if seller is not None else None, 'previous_price': str(previous) if previous is not None else None,
                'price_change': round(float((seller-previous)*100/previous), 1) if seller is not None and previous else None,
@@ -128,11 +133,11 @@ def overview(db, user, provider='all'):
                'marketplace_discount': round(float((seller-buyer)*100/seller), 1) if seller and buyer else None,
                'payout': str(payout) if payout is not None else None,
                'payout_share': round(float(payout*100/seller), 1) if seller and payout is not None else None,
-               'includes_logistics': provider == 'ozon', **current.get((sku_id, provider), {'current_price': None})}
+               'includes_logistics': provider == 'ozon', **current.get((sku_id, account_id, external), {'current_price': None})}
         if finance:
-            cost = sku.cost*item['factor'] if sku.cost and sku.cost > 0 else None
+            cost = sku.cost*item['factor'] if sku.cost and sku.cost > 0 and item['factor'] is not None else None
             profit = payout-cost if cost is not None and payout is not None else None
-            row.update(cost=str(cost.quantize(Decimal('.01'))) if cost is not None else None, version=sku.version,
+            row.update(unit_cost=str(sku.cost) if sku.cost and sku.cost > 0 else None, cost=str(cost.quantize(Decimal('.01'))) if cost is not None else None, version=sku.version,
                        profit=str(profit.quantize(Decimal('1'))) if profit is not None else None,
                        margin=round(float(profit*100/seller), 1) if profit is not None and seller else None)
         items.append(row)
@@ -154,19 +159,23 @@ def competition(db, user):
     percentages), so the needed change is the index itself. Payout per unit
     changes by the marketplace's current payout share."""
     data = overview(db, user)
-    wb = {p['id']: p for p in data['items'] if p['provider'] == 'wb'}
+    wb = {}
+    for p in data['items']:
+        if p['provider'] == 'wb' and p.get('unit_factor_confirmed'):
+            wb.setdefault((p['id'], p['unit_factor']), []).append(p)
     rows = []
     for p in data['items']:
         if p['provider'] != 'ozon' or not p.get('index_value') or not p.get('current_price'): continue
         index = Decimal(str(p['index_value'])); price = Decimal(p['current_price'])
         share = Decimal(str(p['payout_share']))/100 if p['payout_share'] is not None else None
         ozon_price = int(price/index) if index > 1 else None
-        row = {k: p.get(k) for k in ('id', 'code', 'name', 'photo_url', 'units', 'units_before', 'current_price', 'payout', 'payout_share', 'price_index', 'price_index_label', 'index_value', 'external_price', 'external_source', 'commission_percent')}
+        row = {k: p.get(k) for k in ('id', 'code', 'name', 'photo_url', 'offer_id', 'account_id', 'external_sku', 'unit_factor', 'unit_factor_confirmed', 'quality', 'next_action', 'units', 'units_before', 'current_price', 'payout', 'payout_share', 'price_index', 'price_index_label', 'index_value', 'external_price', 'external_source', 'commission_percent')}
         row['buyer_price'] = str((Decimal(row['external_price'])*index).quantize(Decimal('1')))
         row['ozon'] = {'price': ozon_price, 'change': ozon_price-int(price) if ozon_price else 0,
                        'payout_change': int((ozon_price-price)*share) if ozon_price and share is not None else None,
                        'weekly': int((ozon_price-price)*share*p['units']) if ozon_price and share is not None else None} if index > 1 else None
-        other = wb.get(p['id'])
+        matches = wb.get((p['id'], p.get('unit_factor')), []) if p.get('unit_factor_confirmed') else []
+        other = matches[0] if len(matches) == 1 else None
         if index > 1 and other and other.get('current_price'):
             current = Decimal(other['current_price']); target = ceil(current*index)
             wb_share = Decimal(str(other['payout_share']))/100 if other['payout_share'] is not None else None

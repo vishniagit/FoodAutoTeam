@@ -14,6 +14,7 @@ from ..security import permissions
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceJob as Job, MarketplaceOffer as Offer, MarketplacePage as Page
 from . import money_v2
 from .marketplace_work import coverage, instant
+from .offer_units import confirmed_factor
 from .access_scope_guard import sku_predicates, context_for_actor
 
 MOSCOW = ZoneInfo('Europe/Moscow')
@@ -53,6 +54,7 @@ def stock_history(db, user, accounts, jobs, since, until):
     tenant = user['tenant_id']
     ids = set(db.scalars(select(SKU.id).where(*sku_predicates(db, context_for_actor(user)), SKU.status == 'active')))
     offers = {(o.account_id, o.external_sku): o for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.sku_id.in_(ids)))} if ids else {}
+    unconfirmed = {o.sku_id for o in offers.values() if o.account_id in accounts and confirmed_factor(o) is None}
     required = defaultdict(set)
     for offer in offers.values():
         if offer.account_id in accounts: required[offer.sku_id].add(offer.account_id)
@@ -75,20 +77,20 @@ def stock_history(db, user, accounts, jobs, since, until):
                 sku = str(row.get('nmId') if accounts[account].provider == 'wb' else row.get('sku'))
                 offer = offers.get((account, sku))
                 quantity = row.get('quantity') if accounts[account].provider == 'wb' else row.get('available_stock_count')
-                if offer and isinstance(quantity, int) and not isinstance(quantity, bool):
-                    stock[day][offer.sku_id, account] += quantity*(offer.unit_factor or 1)
+                if offer and offer.sku_id not in unconfirmed and isinstance(quantity, int) and not isinstance(quantity, bool):
+                    stock[day][offer.sku_id, account] += quantity*confirmed_factor(offer)
     sold = defaultdict(lambda: defaultdict(int))
     for account, external, day, quantity in db.execute(select(Fact.account_id, Fact.external_sku, Fact.day, Fact.quantity).where(
             Fact.tenant_id == tenant, Fact.kind == 'sales', Fact.category == 'sale', Fact.day >= since-timedelta(days=29), Fact.day <= until)):
         offer = offers.get((account, external))
-        if offer: sold[day][offer.sku_id, account] += abs(quantity or 0)*(offer.unit_factor or 1)
+        if offer and offer.sku_id not in unconfirmed: sold[day][offer.sku_id, account] += abs(quantity or 0)*confirmed_factor(offer)
     result = []
     for day in days(since, until):
         sales_ok = {account for account in accounts if coverage([j for j in jobs if j.account_id == account and j.kind == 'sales'], day-timedelta(days=29), day)}
         count, unknown = 0, 0
         for sku in ids:
             linked = required[sku]
-            if not linked or any((account, day) not in snapshots or account not in sales_ok for account in linked):
+            if sku in unconfirmed or not linked or any((account, day) not in snapshots or account not in sales_ok for account in linked):
                 unknown += 1; continue
             units = sum(sold[d][sku, account] for d in days(day-timedelta(days=29), day) for account in linked)
             available = sum(stock[day][sku, account] for account in linked)

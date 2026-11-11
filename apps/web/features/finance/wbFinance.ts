@@ -1,4 +1,4 @@
-export type WbSummary={revenue:string;sales_amount:string;returns_amount:string;payout:string;deductions:string;deduction_pct:number|null;compensation:string;sold:number;returned:number;operations:number;cogs:string|null;profit:string|null;margin:number|null;cost_complete:boolean;components:Record<string,string>};
+export type WbSummary={revenue:string;sales_amount:string;returns_amount:string;payout:string;deductions:string;deduction_pct:number|null;compensation:string;sold:number;returned:number;operations:number;cogs:string|null;profit:string|null;margin:number|null;cost_complete:boolean;unit_basis_known?:boolean;components:Record<string,string>};
 export type WbProduct=WbSummary&{key:string;id:string|null;code:string;name:string;photo_url:string|null;linked:boolean};
 export type WbReport={key:string;id:string;account_id:string;account:string;since:string;until:string;currency:string;type:number;rows:number;total?:WbSummary};
 export type WbOverview={connected:boolean;ready:boolean;since:string;until:string;currency:string;selected_report:string|null;

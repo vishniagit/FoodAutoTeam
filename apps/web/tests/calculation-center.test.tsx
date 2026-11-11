@@ -19,6 +19,14 @@ function show(child:React.ReactNode){const client=new QueryClient({defaultOption
 beforeEach(()=>{vi.mocked(api).mockReset();nav.replace.mockReset();nav.query='sku=sku&as_of=2026-10-21';vi.mocked(api).mockImplementation(async(path)=>path===('/calculation-center?as_of=2026-10-21')?{as_of:'2026-10-21',items:[product],total:1,missing:1,can_write:true}:{items:[]})});
 
 describe('calculation workspace',()=>{
+ it('shows unknown actual units and the pack action without zero-filled observations',async()=>{
+  vi.mocked(api).mockImplementation(async(path)=>path.includes('/facts?')?{complete:false,unit_factor_confirmed:false,units:null,calendar_daily_average:null,registered_global_stock:10,reason:'Нужна история наличия',next_action:{label:'Проверить комплектацию',href:'/products/sku/channels'},observations:[{day:'2026-10-20',units:null,stock:null}]}:{items:[]});
+  show(<CalculationScenario kind="procurement" product={product} asOf="2026-10-21" write/>);
+  fireEvent.change(screen.getByLabelText('Площадка'),{target:{value:'wb'}});
+  await screen.findByText(/Комплектация не подтверждена/);
+  expect(screen.getByText(/продано — ед/)).toBeTruthy();
+  expect(screen.getByRole('link',{name:'Проверить комплектацию'}).getAttribute('href')).toBe('/products/sku/channels');
+ });
  it('shows unknown cost and keeps product/date when navigating between blocks',async()=>{
   show(<CalculationCenter/>);await screen.findByRole('heading',{name:'Готовность расчётов'});
   expect(screen.getByRole('link',{name:'Экономика товара'}).getAttribute('href')).toContain('sku=sku&as_of=2026-10-21');

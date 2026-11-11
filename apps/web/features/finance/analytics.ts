@@ -5,7 +5,7 @@ export function financeAnalytics(data:FinanceOverview){
  const products=data.products.filter(p=>!p.shared);
  const known=products.filter(p=>p.profit!==null);
  return {
-  units:products.reduce((sum,p)=>sum+p.units,0),
+  units:products.some(p=>p.units===null)?null:products.reduce((sum,p)=>sum+(p.units??0),0),
   profitable:known.filter(p=>Number(p.profit)>0).length,
   losses:known.filter(p=>Number(p.profit)<0).length,
   unknown:products.length-known.length,

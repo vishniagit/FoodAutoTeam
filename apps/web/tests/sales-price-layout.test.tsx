@@ -31,3 +31,17 @@ it('uses the selected table or cards on a phone, preserves the filter and restor
  expect(vi.mocked(api).mock.calls.every(([,method])=>method!=='POST')).toBe(true);
 });
 
+it('keeps same-product packs in separate rows and exposes unknown pack actions in cards',async()=>{
+ vi.mocked(api).mockResolvedValue({since:'2026-10-01',until:'2026-10-28',before_since:'2026-09-03',items:[
+  {...item('one','Один товар'),offer_id:'single',account:'Кабинет 1',external_sku:'123',unit_factor:1},
+  {...item('one','Один товар'),offer_id:'double',account:'Кабинет 2',external_sku:'321',unit_factor:null,unit_factor_confirmed:false,next_action:{label:'Проверить комплектацию',href:'/products/one/channels'}},
+ ]});
+ mount();await screen.findByRole('region',{name:'Цены по товарам'});
+ expect(screen.getAllByRole('link',{name:'Один товар'})).toHaveLength(2);
+ expect(screen.getByText(/Кабинет 1/)).toBeTruthy();expect(screen.getByText(/Кабинет 2/)).toBeTruthy();
+ expect(screen.getByRole('link',{name:'Проверить комплектацию'}).getAttribute('href')).toBe('/products/one/channels');
+ fireEvent.click(screen.getByRole('button',{name:'Карточки'}));
+ expect(screen.getAllByRole('link',{name:'Один товар'})).toHaveLength(2);
+ expect(screen.getByRole('link',{name:'Проверить комплектацию'}).getAttribute('href')).toBe('/products/one/channels');
+});
+

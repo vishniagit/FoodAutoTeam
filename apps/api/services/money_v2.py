@@ -276,6 +276,7 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
     timeline = defaultdict(lambda: {'revenue': ZERO, 'payout': ZERO, 'cogs': ZERO, 'cost_complete': True})
     daily_products = defaultdict(lambda: {'payout': ZERO, 'cogs': ZERO, 'complete': True})
     provider_units = defaultdict(int)
+    provider_offer_units = defaultdict(int)
     unknown_units = set()
 
     def product_identity(account, external):
@@ -284,17 +285,24 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
 
     def record(day, account, external, revenue=ZERO, payout=ZERO, units=0):
         row = timeline[day]
-        provider_units[account.id] += units
         part = daily_products[day, product_identity(account, external) if external else 'shared:'+account.id]
         part['payout'] += payout
         row['revenue'] += revenue; row['payout'] += payout
         if units:
             offer = offers.get((account.id, external))
             sku = skus.get(offer.sku_id) if offer else None
-            known_factor = confirmed_factor(offer) is not None
-            if offer is not None and not known_factor:
+            factor = confirmed_factor(offer)
+            provider_offer_units[account.id] += units
+            item = product(account, external)
+            item['offer_units'] += units
+            if factor is None:
                 unknown_units.add(product_identity(account, external))
-            cost = dated.value(sku, day, returned=units < 0) if known_factor else None
+                provider_units[account.id] = item['units'] = None
+            else:
+                converted = units*factor
+                if provider_units[account.id] is not None: provider_units[account.id] += converted
+                if item['units'] is not None: item['units'] += converted
+            cost = dated.value(sku, day, returned=units < 0) if factor is not None else None
             flow = cost_flow[product_identity(account, external)]
             if cost is None:
                 part['complete'] = False
@@ -302,9 +310,9 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
                 flow['complete'] = False
                 if units < 0 and sku is not None and dated.rows.get(sku.id): flow['return_basis'] = True
             else:
-                part['cogs'] += cost*units
-                row['cogs'] += cost*units
-                flow['value'] += cost*units
+                part['cogs'] += cost*units*factor
+                row['cogs'] += cost*units*factor
+                flow['value'] += cost*units*factor
 
 
     def product(account, external):
@@ -314,14 +322,10 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
             if by_offer:
                 offer = offers.get((account.id, external))
                 head.update(offer_id=offer.id if offer else None, account_id=account.id, external_sku=external)
-            products[key] = {**head, 'units': 0, 'revenue': ZERO, 'fees': ZERO, 'payout': ZERO, 'fees_complete': True, 'providers': set(),
+            products[key] = {**head, 'units': 0, 'offer_units': 0, 'revenue': ZERO, 'fees': ZERO, 'payout': ZERO, 'fees_complete': True, 'providers': set(),
                              'expense_groups': defaultdict(lambda: ZERO)}
         products[key]['providers'].add(account.provider)
         return products[key]
-
-    def factor(account, external):
-        offer = offers.get((account.id, external))
-        return offer.unit_factor if offer and offer.unit_factor else 1
 
     for account in accounts.values():
         lines, revenue, payout, unknown = defaultdict(lambda: ZERO), ZERO, ZERO, []
@@ -335,14 +339,10 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
             for day, external, category, value, quantity in db.execute(select(Fact.day, Fact.external_sku, Fact.category, Fact.amount, Fact.quantity).where(
                     Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'sales', Fact.day >= since, Fact.day <= until)):
                 item = product(account, external)
-                offer = offers.get((account.id, external))
-                if quantity and not (offer and offer.unit_factor and offer.confirmed_by):
-                    unknown_units.add(product_identity(account, external))
-                item['units'] += (quantity or 0)*factor(account, external)
                 item['revenue'] += value or ZERO
                 item['fees_complete'] = False
                 revenue += value or ZERO
-                record(day, account, external, revenue=value or ZERO, units=(quantity or 0)*factor(account, external))
+                record(day, account, external, revenue=value or ZERO, units=quantity or 0)
             from .yandex_market import SERVICE_GROUPS
             unclassified_services = False
             for day, external, category, value, raw in db.execute(select(Fact.day, Fact.external_sku, Fact.category, Fact.amount, Fact.raw).where(
@@ -366,8 +366,7 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
                 total, parts, sold = operations(raw)
                 payout += total
                 for sku, _, units in sold:
-                    product(account, sku)['units'] += units*factor(account, sku)
-                    record(day, account, sku, units=units*factor(account, sku))
+                    record(day, account, sku, units=units)
                 for sku, group, value in parts:
                     item = product(account, sku)
                     item['payout'] += value
@@ -384,10 +383,10 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
                 sign = -1 if category == 'return' else 1
                 gross, paid = sign*abs(value or ZERO), sign*abs(Decimal(str(raw.get('forPay') or 0)))
                 item = product(account, external)
-                item['units'] += sign*abs(quantity or 0)*factor(account, external); item['revenue'] += gross; item['payout'] += paid
+                item['revenue'] += gross; item['payout'] += paid
                 item['fees'] += paid-gross; item['fees_complete'] = False
                 revenue += gross; payout += paid; lines['wb_estimate'] += paid-gross
-                record(day, account, external, revenue=gross, payout=paid, units=sign*abs(quantity or 0)*factor(account, external))
+                record(day, account, external, revenue=gross, payout=paid, units=sign*abs(quantity or 0))
             # Ad spend from the ads stream, once it has loaded: an expense of the product.
             if db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.account_id == account.id, Job.kind == 'ads', Job.status == 'done').limit(1)):
                 unknown.remove('ads'); source = 'продажи (к перечислению) и расход на рекламу'
@@ -401,7 +400,9 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
                     record(day, account, external, payout=-spend)
         ok = complete(db, tenant, account.id, kind, since, until)
         providers.append({'provider': account.provider, 'account_id': account.id, 'label': account.label, 'name': PROVIDERS.get(account.provider, account.provider),
-                          'source': source, 'complete': ok, 'estimate': kind == 'sales', 'payout_known': account.provider != 'ym', 'units': provider_units[account.id], 'revenue': str(revenue), 'payout': str(payout), 'fees': str(payout-revenue) if account.provider != 'ym' else str(sum(lines.values(), ZERO)),
+                          'source': source, 'complete': ok, 'estimate': kind == 'sales', 'payout_known': account.provider != 'ym', 'units': provider_units[account.id],
+                          'offer_units': provider_offer_units[account.id], 'units_basis': 'internal_product_units', 'offer_units_basis': 'marketplace_offer_units_net_returns',
+                          'unit_basis_known': provider_units[account.id] is not None, 'revenue': str(revenue), 'payout': str(payout), 'fees': str(payout-revenue) if account.provider != 'ym' else str(sum(lines.values(), ZERO)),
                           'lines': [{'key': k, 'label': GROUPS[k], 'amount': str(lines[k])} for k in GROUPS if lines.get(k)],
                           'unknown': [{'key': k, 'label': GROUPS[k]} for k in unknown]})
 
@@ -434,6 +435,8 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
             if item['revenue'] != 0 or units: cost_missing.append(sku.id if sku else item['code'] or 'unmapped')
         item['payout_known'] = 'ym' not in item['providers']
         item['unit_basis_known'] = identity not in unknown_units
+        item['units_basis'] = 'internal_product_units'
+        item['offer_units_basis'] = 'marketplace_offer_units_net_returns'
         item['profit'] = (item['payout'] if item.get('shared') else item['payout']-item['cogs'] if item['cogs'] is not None else None) if item['payout_known'] else None
         item['margin'] = str((item['profit']*100/item['revenue']).quantize(Decimal('.1'))) if item['profit'] is not None and item['revenue'] > 0 else None
         for k in ('revenue', 'fees', 'payout', 'cogs', 'profit'):
