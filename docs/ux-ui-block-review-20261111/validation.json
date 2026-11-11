@@ -46,7 +46,7 @@
   ],
   "independent_review_scope": "Original 88 findings and 33 UI packages only; v2 has separate prototype checks, not production acceptance.",
   "files": {
-    "audit.json": "5917656e38a9979e36c99badf83350ebcc99444b78a984dda840272232df71f8",
+    "audit.json": "af249584dbfb50915be4557080e5a621a4cf8b8b0776b0b69dd5ceada4ea612f",
     "blocks/chats.txt": "ea160433029598d3b916e23120340bdde7461f6fdc7329edbe0ef9617844075f",
     "blocks/content.txt": "061293aa52eec2d617ae11843a650544de22276512fadbb373cd2d40e563abcc",
     "blocks/finance.txt": "89d585ec0693e294268410e2d2224aad50fddb61a26dd5e6dfcbf2fac519a57d",
@@ -61,19 +61,31 @@
     "blocks/team.txt": "7d7699289345c76aa35c62d3700d9dc695807737b05d9e040ec7a8563b5b0433",
     "blocks.csv": "e4499ca29ef0b51b0276c60722d7aa3acddb1cc23330beedef40e008797a818b",
     "design-direction-v1.txt": "a8ae386b2f3c532891e105bb9ac17fff3c1987fcdbef825fb2785cd34c60b909",
-    "design-direction.txt": "8d63f4acb88e7d4cc9b6ba37f6b7656de8a95f46abdc12c8325f746fa650907f",
+    "design-direction.txt": "c985c0ac8dc7373095b8207fe85649996ee86d91803d2c4333bc8adeb5d4abb4",
     "design-preview.png": "2905b72ff885bced8b48b126c5bb34233346de052c21f4db255fe618f4087062",
     "design-prototype-v1.html": "f002ed1f937be6c3a9f8b74244aedbdadb9dcc3356478db4206475e4bc9edc59",
-    "design-prototype.html": "e093ea7da156d55b74f312693eeda832a2c57075a76f00abefc1e5f074f072b7",
+    "design-prototype.html": "1ea20d114e602994ce95af5f9dc404b0c46a072c6715d85d6c60a89f8c77f17f",
     "design-validation-v1.json": "58863164c0380affff18b47afc989d54056a98fd01e527b1a4009f0570e2d9dd",
-    "design-validation.json": "9c33deadb85a335be6ca688158d91706beb6f8ec18f03cc155d8e9c240a0ea33",
+    "design-validation.json": "f1a2b6d6ebc5d51211b532c40a4b4bf6865aee3427d810ea18d2f9d3065ec1e1",
     "findings.csv": "06871274e7e5a4c7ac6606e51fe71a026d6afa6dced0518ee8e92a085c24b11c",
     "integration-review.txt": "3dce316b9cbfbb92ee22d421f6c22f2857cc9d095f1c343a95142dae0537ef35",
     "integration-risks.json": "55f0374ef330ab51eeb76e2efcb8195e6cf4c9f47e77350f5e71cd9259741a75",
     "market-review.txt": "fade9d2f32a53c4f4be5c5d35beb3a36c271b2293a0e65c4c700cc617b625f08",
     "plan.txt": "ed5b23d6d1132af73f827ce3f66d139ff6cabc8fe788533aa5d08821d338212f",
+    "preferences-fix.txt": "ba21c76c2a9e4ace78748aad1ad841ca81a50b6544a270fb4bb033bc65da8785",
+    "preferences-preview.png": "4918567f181842b69c0a30f280d479c5c59f388044285170278b05cd0495b9cd",
+    "preferences-validation.json": "958d7d10130da8867579eb702eceb4221848cca0a108c0c24ac7fcfdb08abf28",
     "previous-findings.csv": "ad59c239c1fe6dd77568a845238992b95279c84d26e3175e911c20779fe703d1",
     "references.json": "945b1d5d72bdc772c19b628373fb0e096a113ec56d8cf59ea749c6913d93baca",
     "tasks.csv": "7690b928f131de5f4cd99738973eb26cda5b6740c89cad91db39b019eed70da7"
+  },
+  "preferences_fix": {
+    "result": "passed",
+    "density_cases": 24,
+    "motion_cases": 4,
+    "interactions": 6,
+    "axe_audits": 4,
+    "actual_geometry_and_animations_verified": true,
+    "report": "preferences-validation.json"
   }
 }

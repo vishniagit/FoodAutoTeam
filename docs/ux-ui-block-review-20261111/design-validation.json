@@ -1175,13 +1175,8 @@
   "checked_on": "2026-11-11",
   "version": 2,
   "prototype": "design-prototype.html",
-  "prototype_sha256": "e093ea7da156d55b74f312693eeda832a2c57075a76f00abefc1e5f074f072b7",
-  "limitations": [
-    "Standalone Chromium prototype with synthetic data only; no business API/worker/provider execution.",
-    "Axe incomplete results retained; zero detected violations are not WCAG certification.",
-    "No complete screenreader, real phone keyboard, physical touch or full 200/400% zoom acceptance.",
-    "Original independent critic acceptance covers 88 findings and 33 UI packages, not the later design extension."
-  ],
+  "prototype_sha256": "1ea20d114e602994ce95af5f9dc404b0c46a072c6715d85d6c60a89f8c77f17f",
+  "preferences_validation": "preferences-validation.json",
   "screenshots": [
     "artifacts/ux-ui-block-review-20261111/market/checks/v2-chats-1440-light.png",
     "artifacts/ux-ui-block-review-20261111/market/checks/v2-chats-390-dark.png",
@@ -1210,6 +1205,10 @@
     "artifacts/ux-ui-block-review-20261111/market/checks/v2-tasks-820-dark.png",
     "artifacts/ux-ui-block-review-20261111/market/checks/v2-team-1440-light.png"
   ],
-  "checked_prototype_sha256": "fb73a04a7a3db933dddaf308f84c5382a4b9f4448c559fd54bb60c0d241416d8",
-  "post_check_change": "Only trailing whitespace in embedded font license normalized; tested CSS, JavaScript, font binary and visible markup unchanged."
+  "limitations": [
+    "Standalone prototype with synthetic data, no application API or worker execution.",
+    "Axe incomplete items require manual assessment; no WCAG certification.",
+    "Physical phone keyboard, screenreader and full zoom acceptance are not claimed.",
+    "Original independent critic acceptance covers 88 findings and 33 UI packages only."
+  ]
 }

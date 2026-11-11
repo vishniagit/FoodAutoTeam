@@ -18844,6 +18844,13 @@
         "section": "settings",
         "href": "design-prototype.html#settings"
       }
-    ]
+    ],
+    "preferences_fix": {
+      "status": "fixed_in_prototype",
+      "scope": "density across all 12 sections; explicit effective motion state and live preview",
+      "report": "preferences-validation.json",
+      "notes": "preferences-fix.txt",
+      "application_changed": false
+    }
   }
 }

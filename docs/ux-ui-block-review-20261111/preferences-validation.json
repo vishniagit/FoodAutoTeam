@@ -1,0 +1,467 @@
+{
+  "scope": "Density and motion behavior in standalone prototype",
+  "density": [
+    {
+      "section": "products",
+      "width": 1440,
+      "measurement": "height",
+      "before": {
+        "value": 72,
+        "font": "12px"
+      },
+      "after": {
+        "value": 60,
+        "font": "12px"
+      },
+      "delta": 12
+    },
+    {
+      "section": "home",
+      "width": 1440,
+      "measurement": "height",
+      "before": {
+        "value": 67,
+        "font": "12px"
+      },
+      "after": {
+        "value": 55,
+        "font": "12px"
+      },
+      "delta": 12
+    },
+    {
+      "section": "tasks",
+      "width": 1440,
+      "measurement": "height",
+      "before": {
+        "value": 72,
+        "font": "12px"
+      },
+      "after": {
+        "value": 60,
+        "font": "12px"
+      },
+      "delta": 12
+    },
+    {
+      "section": "new-products",
+      "width": 1440,
+      "measurement": "height",
+      "before": {
+        "value": 142.5,
+        "font": "14px"
+      },
+      "after": {
+        "value": 134.5,
+        "font": "14px"
+      },
+      "delta": 8
+    },
+    {
+      "section": "content",
+      "width": 1440,
+      "measurement": "height",
+      "before": {
+        "value": 190,
+        "font": "14px"
+      },
+      "after": {
+        "value": 150,
+        "font": "14px"
+      },
+      "delta": 40
+    },
+    {
+      "section": "chats",
+      "width": 1440,
+      "measurement": "gap",
+      "before": {
+        "value": 22,
+        "font": "14px"
+      },
+      "after": {
+        "value": 14,
+        "font": "14px"
+      },
+      "delta": 8
+    },
+    {
+      "section": "supply",
+      "width": 1440,
+      "measurement": "height",
+      "before": {
+        "value": 72,
+        "font": "12px"
+      },
+      "after": {
+        "value": 60,
+        "font": "12px"
+      },
+      "delta": 12
+    },
+    {
+      "section": "finance",
+      "width": 1440,
+      "measurement": "height",
+      "before": {
+        "value": 116,
+        "font": "14px"
+      },
+      "after": {
+        "value": 108,
+        "font": "14px"
+      },
+      "delta": 8
+    },
+    {
+      "section": "team",
+      "width": 1440,
+      "measurement": "height",
+      "before": {
+        "value": 72,
+        "font": "12px"
+      },
+      "after": {
+        "value": 60,
+        "font": "12px"
+      },
+      "delta": 12
+    },
+    {
+      "section": "operations",
+      "width": 1440,
+      "measurement": "height",
+      "before": {
+        "value": 72,
+        "font": "12px"
+      },
+      "after": {
+        "value": 60,
+        "font": "12px"
+      },
+      "delta": 12
+    },
+    {
+      "section": "settings",
+      "width": 1440,
+      "measurement": "height",
+      "before": {
+        "value": 80,
+        "font": "14px"
+      },
+      "after": {
+        "value": 68,
+        "font": "14px"
+      },
+      "delta": 12
+    },
+    {
+      "section": "sales",
+      "width": 1440,
+      "measurement": "height",
+      "before": {
+        "value": 291.5,
+        "font": "14px"
+      },
+      "after": {
+        "value": 279.5,
+        "font": "14px"
+      },
+      "delta": 12
+    },
+    {
+      "section": "products",
+      "width": 390,
+      "measurement": "height",
+      "before": {
+        "value": 218,
+        "font": "14px"
+      },
+      "after": {
+        "value": 210,
+        "font": "14px"
+      },
+      "delta": 8
+    },
+    {
+      "section": "home",
+      "width": 390,
+      "measurement": "height",
+      "before": {
+        "value": 67,
+        "font": "12px"
+      },
+      "after": {
+        "value": 57,
+        "font": "12px"
+      },
+      "delta": 10
+    },
+    {
+      "section": "tasks",
+      "width": 390,
+      "measurement": "height",
+      "before": {
+        "value": 190,
+        "font": "14px"
+      },
+      "after": {
+        "value": 164,
+        "font": "14px"
+      },
+      "delta": 26
+    },
+    {
+      "section": "new-products",
+      "width": 390,
+      "measurement": "height",
+      "before": {
+        "value": 153.59375,
+        "font": "14px"
+      },
+      "after": {
+        "value": 145.59375,
+        "font": "14px"
+      },
+      "delta": 8
+    },
+    {
+      "section": "content",
+      "width": 390,
+      "measurement": "height",
+      "before": {
+        "value": 160,
+        "font": "14px"
+      },
+      "after": {
+        "value": 135,
+        "font": "14px"
+      },
+      "delta": 25
+    },
+    {
+      "section": "chats",
+      "width": 390,
+      "measurement": "gap",
+      "before": {
+        "value": 22,
+        "font": "14px"
+      },
+      "after": {
+        "value": 14,
+        "font": "14px"
+      },
+      "delta": 8
+    },
+    {
+      "section": "supply",
+      "width": 390,
+      "measurement": "height",
+      "before": {
+        "value": 218,
+        "font": "14px"
+      },
+      "after": {
+        "value": 210,
+        "font": "14px"
+      },
+      "delta": 8
+    },
+    {
+      "section": "finance",
+      "width": 390,
+      "measurement": "height",
+      "before": {
+        "value": 129.5,
+        "font": "14px"
+      },
+      "after": {
+        "value": 106.5,
+        "font": "14px"
+      },
+      "delta": 23
+    },
+    {
+      "section": "team",
+      "width": 390,
+      "measurement": "height",
+      "before": {
+        "value": 172,
+        "font": "14px"
+      },
+      "after": {
+        "value": 164,
+        "font": "14px"
+      },
+      "delta": 8
+    },
+    {
+      "section": "operations",
+      "width": 390,
+      "measurement": "height",
+      "before": {
+        "value": 172,
+        "font": "14px"
+      },
+      "after": {
+        "value": 164,
+        "font": "14px"
+      },
+      "delta": 8
+    },
+    {
+      "section": "settings",
+      "width": 390,
+      "measurement": "height",
+      "before": {
+        "value": 146.5,
+        "font": "14px"
+      },
+      "after": {
+        "value": 138.5,
+        "font": "14px"
+      },
+      "delta": 8
+    },
+    {
+      "section": "sales",
+      "width": 390,
+      "measurement": "height",
+      "before": {
+        "value": 251.5,
+        "font": "14px"
+      },
+      "after": {
+        "value": 243.5,
+        "font": "14px"
+      },
+      "delta": 8
+    }
+  ],
+  "motion": [
+    {
+      "mode": "manual reduce",
+      "name": "none",
+      "active": 0
+    },
+    {
+      "mode": "system without reduced motion",
+      "observed_animations": [
+        {
+          "name": "preference-panel-in",
+          "duration": "0.22s"
+        },
+        {
+          "name": "preference-panel-in",
+          "duration": "0.22s"
+        }
+      ]
+    },
+    {
+      "mode": "OS reduce",
+      "visible_reason": "Анимации отключены настройкой системы"
+    },
+    {
+      "mode": "actual object panel",
+      "name": "inspector-in",
+      "duration": "0.22s"
+    }
+  ],
+  "interactions": [
+    "Density changes preserve composer draft",
+    "Density preserves active record, query and selection",
+    "Enabled mode produces actual preview animation, including replay",
+    "Live OS preference changes update status and suppress motion",
+    "Preferences and visible selected states survive reload",
+    "Settings page and popup share effective state"
+  ],
+  "axe": [
+    {
+      "width": 1440,
+      "theme": "light",
+      "violations": [],
+      "incomplete": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "violations": [],
+      "incomplete": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "violations": [],
+      "incomplete": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "violations": [],
+      "incomplete": [
+        "color-contrast"
+      ]
+    }
+  ],
+  "errors": [],
+  "external_requests": [],
+  "result": "passed",
+  "checked_on": "2026-11-11",
+  "prototype": "design-prototype.html",
+  "prototype_sha256": "1ea20d114e602994ce95af5f9dc404b0c46a072c6715d85d6c60a89f8c77f17f",
+  "before_fix": [
+    {
+      "section": "products",
+      "width": 1440,
+      "selector": ".records-table tbody tr",
+      "before": 72,
+      "after": 62,
+      "delta": 10
+    },
+    {
+      "section": "home",
+      "width": 1440,
+      "selector": ".agenda-item",
+      "before": 67,
+      "after": 67,
+      "delta": 0
+    },
+    {
+      "section": "products",
+      "width": 390,
+      "selector": ".record-card",
+      "before": 218,
+      "after": 218,
+      "delta": 0
+    },
+    {
+      "section": "content",
+      "width": 1440,
+      "selector": ".creative-preview",
+      "before": 190,
+      "after": 190,
+      "delta": 0
+    },
+    {
+      "preference_labels": "Тема\n\nСветлый / тёмный режим\n\nПереключить\nПлотность\n\nОбычная / компактная\n\nПереключить\nДвижение\n\nСистемное reduce имеет приоритет\n\nПереключить"
+    }
+  ],
+  "screenshots": [
+    "artifacts/ux-ui-block-review-20261111/market/preference-checks/compact-products-1440.png",
+    "artifacts/ux-ui-block-review-20261111/market/preference-checks/compact-products-390.png",
+    "artifacts/ux-ui-block-review-20261111/market/preference-checks/preferences-1440-dark.png",
+    "artifacts/ux-ui-block-review-20261111/market/preference-checks/preferences-1440-light.png",
+    "artifacts/ux-ui-block-review-20261111/market/preference-checks/preferences-390-dark.png",
+    "artifacts/ux-ui-block-review-20261111/market/preference-checks/preferences-390-light.png"
+  ],
+  "limitations": [
+    "Standalone prototype, not the published application.",
+    "Desktop Chromium and emulated mobile viewport; no physical phone or screenreader certification."
+  ]
+}
