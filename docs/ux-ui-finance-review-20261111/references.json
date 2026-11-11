@@ -1,0 +1,69 @@
+{
+  "checked_on": "2026-11-11",
+  "method": "Официальные первичные страницы, открыты в текущем аудите; отбор ориентиров не является рейтингом продуктов.",
+  "references": [
+    {
+      "id": "R1",
+      "product": "Linear",
+      "title": "A calmer interface for a product in motion",
+      "published_on": "2026-03-12",
+      "url": "https://linear.app/now/behind-the-latest-design-refresh",
+      "principle": "Единая иерархия заголовка/навигации/действий; спокойная навигация и разделители; плотность по задаче.",
+      "application": "Один header и toolbar; вторичные инструкции ниже рабочего действия; сохранять существующую фиолетовую идентичность."
+    },
+    {
+      "id": "R2",
+      "product": "Stripe",
+      "title": "Activity breakdown",
+      "published_on": null,
+      "url": "https://docs.stripe.com/reports/activity-breakdown",
+      "principle": "Расшифровка суммы до транзакции с наследованием периода/валюты; полный отфильтрованный экспорт.",
+      "application": "P&L сумма→слагаемые→первичный документ, тот же basis/месяц/площадка; сверка итога и экспорта."
+    },
+    {
+      "id": "R3",
+      "product": "Stripe",
+      "title": "Payout reconciliation report",
+      "published_on": null,
+      "url": "https://docs.stripe.com/reports/payout-reconciliation",
+      "principle": "Разные задачи имеют разные отчёты; дата выплаты и готовность отчёта обозначаются явно.",
+      "application": "Разделить начисления, платежи и расчётные оценки; видимая дата покрытия/обновления."
+    },
+    {
+      "id": "R4",
+      "product": "Shopify",
+      "title": "What's new in Polaris 2.0.0-rc.1",
+      "published_on": "2026-10-01",
+      "url": "https://shopify.dev/changelog/posts/what-s-new-in-polaris-2-0-0-rc-1",
+      "principle": "Единая высота контролов, согласованные таблицы, действия под заголовком на узком окне.",
+      "application": "Улучшить существующие компоненты; источник является RC changelog, перенос библиотеки/RC зависимостей не предлагается."
+    },
+    {
+      "id": "R5",
+      "product": "IBM Carbon",
+      "title": "Data table guidelines",
+      "published_on": "2026-09-30",
+      "url": "https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines",
+      "principle": "Toolbar для поиска/фильтров/действий; прогрессивное раскрытие строк; согласованная плотность.",
+      "application": "Сохранённые представления и единый table toolbar; table/cards по ширине контейнера."
+    },
+    {
+      "id": "R6",
+      "product": "W3C",
+      "title": "Understanding Reflow, SC1.4.10",
+      "published_on": null,
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+      "principle": "320 CSS px/400% reflow с оговорёнными исключениями для двумерных таблиц.",
+      "application": "Проверять доступность ячеек и текста, а не только ширину document."
+    },
+    {
+      "id": "R7",
+      "product": "W3C",
+      "title": "Understanding Focus Not Obscured, SC2.4.11",
+      "published_on": null,
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum",
+      "principle": "Фокусируемый элемент не полностью скрыт интерфейсом; полностью видимый фокус — цель продукта.",
+      "application": "Диалоги, нижняя mobile-навигация, sticky toolbar и раскрытые панели проверять клавиатурой."
+    }
+  ]
+}

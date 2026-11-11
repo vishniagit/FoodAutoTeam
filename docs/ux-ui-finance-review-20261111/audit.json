@@ -1,0 +1,1707 @@
+{
+  "reviewed_on": "2026-11-11",
+  "app_commit": "70a9d811a57a02c83d43035938ecc77664c76314",
+  "repository_head": "6d8a30d4880c8a4e1516402fe0d58855559b0971",
+  "production_changed": false,
+  "implementation_started": false,
+  "counts": {
+    "total": 30,
+    "priorities": {
+      "P1": 6,
+      "P2": 23,
+      "P3": 1
+    },
+    "classes": {
+      "confirmed_defect": 16,
+      "ux_friction": 7,
+      "design_proposal": 7
+    }
+  },
+  "work_packages": {
+    "UX-01": [
+      "FIN-02",
+      "FIN-07"
+    ],
+    "UX-02": [
+      "FIN-01"
+    ],
+    "UX-03": [
+      "FIN-03",
+      "FIN-04"
+    ],
+    "UX-04": [
+      "DATA-04"
+    ],
+    "UX-05": [
+      "V01"
+    ],
+    "UX-06": [
+      "DATA-02"
+    ],
+    "UX-07": [
+      "DATA-01",
+      "DATA-03",
+      "DATA-05",
+      "DATA-08",
+      "FIN-05"
+    ],
+    "UX-08": [
+      "DATA-07",
+      "DATA-11"
+    ],
+    "UX-09": [
+      "DATA-06",
+      "DATA-12"
+    ],
+    "UX-10": [
+      "DATA-10"
+    ],
+    "UX-11": [
+      "FIN-08",
+      "DATA-09"
+    ],
+    "UX-12": [
+      "FIN-09",
+      "FIN-10"
+    ],
+    "UX-13": [
+      "FIN-06",
+      "V06"
+    ],
+    "UX-14": [
+      "V04"
+    ],
+    "UX-15": [
+      "V02"
+    ],
+    "UX-16": [
+      "V03"
+    ],
+    "UX-17": [
+      "V05"
+    ],
+    "UX-18": [
+      "V07"
+    ],
+    "UX-19": [
+      "V08"
+    ],
+    "UX-20": []
+  },
+  "findings": [
+    {
+      "id": "FIN-01",
+      "domain": "finance",
+      "priority": "P1",
+      "reviewer_priority": "P1",
+      "classification": "confirmed_defect",
+      "work_package": "UX-02",
+      "title": "P&L ведёт к расходам по дате оплаты вместо месяца начисления",
+      "routes": [
+        "/finance/pnl/auto",
+        "/finance/pnl",
+        "/finance/expenses"
+      ],
+      "persona": [
+        "Финансист",
+        "Владелец"
+      ],
+      "trigger": "Открыть источник статьи компании за октябрь, когда услуга начислена в октябре и оплачена в ноябре.",
+      "observation": "На actual owned preview создан уникальный учебный расход 1234.56, paid_on=2026-11-03, period=2026-10-01. P&L октября включает его. «Проверить источник» ведёт на /finance/expenses?from=2026-10-01&to=2026-10-31; журнал октября имеет count=0, ноября count=1. Запись после проверки удалена (DELETE 200).",
+      "impact": "Сумма не раскладывается до включённой операции. Финансист может решить, что начисление ошибочно или документ отсутствует, и внести дублирующую ручную сумму.",
+      "sources": [
+        {
+          "file": "apps/api/services/pnl_sources.py",
+          "line": 97,
+          "why": "period_href переносит календарные границы"
+        },
+        {
+          "file": "apps/api/services/pnl_sources.py",
+          "line": 126,
+          "why": "Источник компании считается по месяцу начисления"
+        },
+        {
+          "file": "apps/web/features/finance/CashWorkspace.tsx",
+          "line": 72,
+          "why": "Диапазон передаётся в cash journal"
+        },
+        {
+          "file": "apps/api/domains/cash_ledger.py",
+          "line": 164,
+          "why": "Журнал отбирает Entry.day, дату оплаты"
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/finance/screenshots/proof-actual-pnl-accrual-source.png",
+        "artifacts/ux-ui-finance-review-20261111/finance/screenshots/proof-actual-pnl-source-empty-journal.png"
+      ],
+      "evidence_kind": "actual preview integration + browser, unique synthetic operation removed",
+      "recommendation": "Сделать drill-down по начислению: month, basis=accrual, pnl_code, включённые operation/accrual IDs. Показывать дату начисления и оплаты рядом, итог отбора и объяснение разницы с денежным журналом.",
+      "acceptance": [
+        "Расход Oct/paid Nov виден из P&L Oct; обратный случай не входит в состав Oct.",
+        "Сумма раскрытия равна слагаемому P&L, включая признанные заявки, авансы и распределения.",
+        "Возврат к отчёту сохраняет месяц и исходную статью."
+      ],
+      "dependencies": [
+        "Сервис business_accrual и единый read endpoint состава статьи",
+        "ACL зарплат и заявок",
+        "Навигационный контракт basis/month/pnl_code"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/finance/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "FIN-02",
+      "domain": "finance",
+      "priority": "P1",
+      "reviewer_priority": "P1",
+      "classification": "confirmed_defect",
+      "work_package": "UX-01",
+      "title": "Неполная сумма названа фактом и участвует в отклонении от плана",
+      "routes": [
+        "/finance/pnl/plan"
+      ],
+      "persona": [
+        "Финансист",
+        "Владелец"
+      ],
+      "trigger": "Сравнить план статьи с частичным фактом, например когда полнота журнала ещё не подтверждена.",
+      "observation": "При company_opex.amount=1234.56, complete=false, status=partial колонка «Факт» показывает обычные 1234.56 без статуса/≈; локальный план 1000 даёт «Факт − сумма» 234.56. Это проверено на actual API/UI с учебной операцией; план не сохранялся.",
+      "impact": "Отклонение читается как подтверждённое превышение бюджета, хотя часть фактических расходов ещё не внесена.",
+      "sources": [
+        {
+          "file": "apps/web/features/finance/PnlPlanning.tsx",
+          "line": 23,
+          "why": "Факт использует amount без complete"
+        },
+        {
+          "file": "apps/web/features/finance/PnlPlanning.tsx",
+          "line": 24,
+          "why": "Отклонение использует тот же неполный amount"
+        },
+        {
+          "file": "apps/web/features/finance/PnlReports.tsx",
+          "line": 53,
+          "why": "В динамике подтверждённый факт уже корректно требует complete"
+        }
+      ],
+      "screenshots": [],
+      "evidence_kind": "actual API + browser row text; record removed",
+      "recommendation": "Разделить подтверждённый факт и известную часть: статус у значения, явный текст «предварительное отклонение» либо отсутствие подтверждённого отклонения. Использовать один финансовый value component на всех экранах.",
+      "acceptance": [
+        "Строка complete=false не выглядит как подтверждённый факт.",
+        "Неполнота переносится на отклонения и итоговые показатели; нулевой подтверждённый факт остаётся нулём.",
+        "Динамика, план и основной P&L используют одинаковые определения."
+      ],
+      "dependencies": [
+        "Общий формат financial value/state",
+        "Согласование аналитической семантики отклонений"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/finance/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "FIN-03",
+      "domain": "finance",
+      "priority": "P1",
+      "reviewer_priority": "P1",
+      "classification": "ux_friction",
+      "work_package": "UX-03",
+      "title": "Поле COGS сохраняет по blur без даты, основания и последствий",
+      "routes": [
+        "/finance",
+        "/finance/unit"
+      ],
+      "persona": [
+        "Финансист"
+      ],
+      "trigger": "Открыть исторический период и исправить себестоимость в строке товара на /finance.",
+      "observation": "CostInput PATCH содержит только version и cost. Запись происходит при потере фокуса. Backend при существующей стоимости создаёт версию на сегодня с общим текстом основания; при первом вводе, если раньше не было цены и версий, оставляет legacy cost, применяемый как общая база истории. UI не объясняет это различие. В /finance/unit уже есть редактор с effective_on, source_ref и preview последствий.",
+      "impact": "Одинаковое действие имеет разный временной эффект в зависимости от истории SKU. Пользователь, смотрящий октябрь, не выбирает, исправляет ли он октябрь, цену с сегодняшнего дня или план; документальное основание теряется.",
+      "sources": [
+        {
+          "file": "apps/web/features/finance/Finance.tsx",
+          "line": 105,
+          "why": "Inline CostInput"
+        },
+        {
+          "file": "apps/web/features/finance/Finance.tsx",
+          "line": 108,
+          "why": "PATCH только version/cost"
+        },
+        {
+          "file": "apps/web/features/finance/Finance.tsx",
+          "line": 110,
+          "why": "Commit на blur"
+        },
+        {
+          "file": "apps/api/services/product_cost_history.py",
+          "line": 26,
+          "why": "Расчёт dated/legacy основы"
+        },
+        {
+          "file": "apps/api/services/product_cost_history.py",
+          "line": 46,
+          "why": "Совместимый редактор сам назначает дату и основание"
+        },
+        {
+          "file": "apps/web/features/finance/EconomicsOfferPanel.tsx",
+          "line": 57,
+          "why": "Существующий явный cost impact flow"
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/finance/screenshots/proof-contextmock-cost-autosave.png"
+      ],
+      "evidence_kind": "current bundle browser with context-only intercepted overview/PATCH; backend behavior code-confirmed",
+      "recommendation": "Использовать на /finance существующий редактор себестоимости: дата действия, подтверждённая/плановая, документ, изменение прибыли по затронутым месяцам, явное подтверждение. Быстрый ввод может открывать тот же компактный drawer.",
+      "acceptance": [
+        "Blur не создаёт финансовую версию без понятной пользователю команды.",
+        "Первый и очередной ввод имеют одинаково явные временные правила.",
+        "Перед подтверждением видны старое/новое значение, дата, документ и затронутые месяцы; закрытый срез сохранён."
+      ],
+      "dependencies": [
+        "Переиспользование CostEditor/cost-impact API",
+        "Согласованный dated cost contract",
+        "Обновление query caches P&L/юнит/overview"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/finance/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "FIN-04",
+      "domain": "finance",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "confirmed_defect",
+      "work_package": "UX-03",
+      "title": "Нулевая или очищенная стоимость остаётся в поле без сохранения и объяснения",
+      "routes": [
+        "/finance"
+      ],
+      "persona": [
+        "Финансист"
+      ],
+      "trigger": "В существующей себестоимости ввести 0 или очистить поле и перейти к другому элементу.",
+      "observation": "Из исходных 100 ввод 0 после blur остаётся видимым 0; PATCH отсутствует, поле не восстанавливает 100, сообщения об ошибке нет. Прежняя прибыль 7000 остаётся рядом. Browser проверка использовала только context mock; серверные товары не менялись.",
+      "impact": "Таблица показывает одновременно введённую неподтверждённую стоимость и прибыль по прежней стоимости. Пользователь не различает сохранённые данные и отвергнутый ввод.",
+      "sources": [
+        {
+          "file": "apps/web/features/finance/Finance.tsx",
+          "line": 110,
+          "why": "Ранний return для пустой/неположительной стоимости"
+        },
+        {
+          "file": "apps/web/features/finance/Finance.tsx",
+          "line": 111,
+          "why": "Нет локальной ошибки/сброса значения"
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/finance/screenshots/proof-contextmock-cost-zero-silent.png"
+      ],
+      "evidence_kind": "current browser, context mock only; no server product writes",
+      "recommendation": "Явно валидировать ввод и сохранять статус черновика. При отмене вернуть сохранённое значение; отдельно объяснить, допустима ли подтверждённая нулевая себестоимость.",
+      "acceptance": [
+        "0/пустой ввод не выглядит сохранённым.",
+        "Ошибку связывает с полем aria-describedby; финансовые итоги показывают свою базу.",
+        "Escape/Отмена возвращает сохранённое значение; успешное подтверждение обновляет связанные итоги."
+      ],
+      "dependencies": [
+        "Финансовая политика подтверждённого нуля",
+        "Редактор из FIN-03"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/finance/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "FIN-05",
+      "domain": "finance",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "confirmed_defect",
+      "work_package": "UX-07",
+      "title": "Выбранный финансовый вид не воспроизводится по URL и после перезагрузки",
+      "routes": [
+        "/finance/expenses",
+        "/finance/calendar",
+        "/finance/pnl/period"
+      ],
+      "persona": [
+        "Финансист",
+        "Владелец, получающий ссылку"
+      ],
+      "trigger": "В /finance/expenses?tab=imports нажать «Журнал», затем обновить страницу или отправить ссылку.",
+      "observation": "Actual browser: Журнал выбран aria-pressed=true, URL всё ещё tab=imports; reload возвращает «Выписку». changeTab пишет URL лишь при сценарии. Вкладки overview/sources/rules также исключены из начального whitelist. В календаре since хранится локально; preset/measure динамики P&L также локальны (расширение подтверждено кодом, отдельно в браузере не проверено).",
+      "impact": "Ссылка, reload и предыдущий экран показывают другой контекст. Разговор о факте/плане и документе теряет воспроизводимость.",
+      "sources": [
+        {
+          "file": "apps/web/features/finance/Expenses.tsx",
+          "line": 38,
+          "why": "Неполный whitelist вкладок"
+        },
+        {
+          "file": "apps/web/features/finance/Expenses.tsx",
+          "line": 39,
+          "why": "URL не меняется для большинства вкладок"
+        },
+        {
+          "file": "apps/web/features/finance/FinanceCashCalendar.tsx",
+          "line": 20,
+          "why": "Локальный since"
+        },
+        {
+          "file": "apps/web/features/finance/PnlReports.tsx",
+          "line": 74,
+          "why": "Локальные preset/measure"
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/finance/screenshots/current-1440-expenses-tab-url.png"
+      ],
+      "evidence_kind": "expense tabs actual browser; calendar/period extension code-confirmed",
+      "recommendation": "Хранить значимые финансовые фильтры/виды в URL и читать их при navigation/popstate: tab, basis, month/range, measure и выбранный сценарий. UI-only раскрытия можно оставить локальными.",
+      "acceptance": [
+        "Журнал→reload остаётся журналом; импорт→источники→скопировать URL воспроизводит источники.",
+        "Назад/вперёд восстанавливает выбранный финансовый вид.",
+        "Ссылка на прогноз/факт и календарный диапазон воспроизводит тот же контекст."
+      ],
+      "dependencies": [
+        "Единый URL state contract",
+        "Next navigation и сохранение диапазона"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/finance/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "FIN-06",
+      "domain": "finance",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "ux_friction",
+      "work_package": "UX-13",
+      "title": "Повторяющиеся раскрытые проверки отодвигают финансовую задачу",
+      "routes": [
+        "/finance/pnl",
+        "/finance/pnl/auto",
+        "/finance/pnl/manual",
+        "/finance/pnl/plan",
+        "/finance/pnl/readiness"
+      ],
+      "persona": [
+        "Владелец",
+        "Финансист"
+      ],
+      "trigger": "Открыть источники/план или частично заполненный отчёт с несколькими нерешёнными статьями.",
+      "observation": "На всех этих видах перед содержимым показаны четырёхосевая достоверность и раскрытый список всех missing rows. Actual partial report: заголовок основной таблицы на y=2107.8 при desktop 1440×1000. На 390 px пустая учебная страница плана имеет высоту 8884 px, включая повторный перечень 15 проблем перед самим планом. Это оценка организации интерфейса при incomplete state, а не утверждение о пропущенных production данных.",
+      "impact": "До работы со статьёй или планом нужен длинный скролл; важные предупреждения конкурируют между собой и теряют приоритет.",
+      "sources": [
+        {
+          "file": "apps/web/features/finance/Pnl.tsx",
+          "line": 60,
+          "why": "ReadinessSummary на каждом виде"
+        },
+        {
+          "file": "apps/web/features/finance/Pnl.tsx",
+          "line": 62,
+          "why": "Progress перед содержимым каждого вида"
+        },
+        {
+          "file": "apps/web/features/finance/Pnl.tsx",
+          "line": 77,
+          "why": "Все missing строки раскрыты по умолчанию"
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/finance/screenshots/proof-actual-partial-pnl-hierarchy.png",
+        "artifacts/ux-ui-finance-review-20261111/finance/screenshots/current-390-finance_pnl_plan.png"
+      ],
+      "evidence_kind": "actual preview incomplete/empty states, synthetic fixture",
+      "recommendation": "Сохранить четыре оси достоверности в компактной закрепляемой сводке, раскрывать объяснения по действию. В специализированном виде показывать 1–3 релевантных блокера и счётчик остальных. Приоритет: прибыль/план/источник → точность → действия.",
+      "acceptance": [
+        "Основной контент выбранного вида виден/доступен без прохождения полного перечня нерешённых статей.",
+        "Сводка полноты и критические blockers остаются заметны и доступны с клавиатуры.",
+        "На mobile возврат из исправления возвращает к исходной статье без повторного длинного скролла."
+      ],
+      "dependencies": [
+        "Информационная архитектура P&L",
+        "Приоритизация blockers по влиянию/виду"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/finance/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "FIN-07",
+      "domain": "finance",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "confirmed_defect",
+      "work_package": "UX-01",
+      "title": "Нет источников и подтверждённый ноль выглядят одинаковыми KPI на /finance",
+      "routes": [
+        "/finance"
+      ],
+      "persona": [
+        "Владелец"
+      ],
+      "trigger": "Открыть период без подключённых/загруженных финансовых провайдеров.",
+      "observation": "Actual empty fixture: providers=[], total.complete=false, но Выручка=0, Удержания=0, Валовая прибыль=0 с обычным оформлением. P&L за тот же период корректно показывает отсутствие подключённых источников. Единственный gap overview касается рекламы; общего onboarding/no-source статуса у KPI нет.",
+      "impact": "Отсутствие основания можно принять за нулевой результат бизнеса. Это проверка легитимного пустого состояния интерфейса; она не означает, что в production отсутствуют источники.",
+      "sources": [
+        {
+          "file": "apps/api/services/money_v2.py",
+          "line": 486,
+          "why": "Profit=0 при пустом множестве providers"
+        },
+        {
+          "file": "apps/api/services/money_v2.py",
+          "line": 509,
+          "why": "Общие числовые totals"
+        },
+        {
+          "file": "apps/web/features/finance/Finance.tsx",
+          "line": 82,
+          "why": "KPI выручки без источников"
+        },
+        {
+          "file": "apps/web/features/finance/Finance.tsx",
+          "line": 85,
+          "why": "Валовая прибыль выводится, если profit не null"
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/finance/screenshots/current-1440-finance.png"
+      ],
+      "evidence_kind": "actual empty synthetic fixture; production source population not assessed",
+      "recommendation": "Различать no_source, loading/partial, complete_zero и complete_value. При no_source использовать «нет данных» и действие подключения/загрузки; ноль показывать после подтверждённого покрытия периода.",
+      "acceptance": [
+        "providers=[] не формирует подтверждённо выглядящий 0 прибыли.",
+        "Полностью загруженный период с реальным нулём остаётся 0.",
+        "Семантика согласована с P&L/WB и доступными подписями."
+      ],
+      "dependencies": [
+        "Явное coverage state API",
+        "Единые financial states"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/finance/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "FIN-08",
+      "domain": "finance",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "design_proposal",
+      "work_package": "UX-11",
+      "title": "Путь сумма → товар → операция → документ неодинаков между экранами",
+      "routes": [
+        "/finance",
+        "/finance/structure",
+        "/finance/unit",
+        "/finance/wb"
+      ],
+      "persona": [
+        "Владелец",
+        "Финансист"
+      ],
+      "trigger": "Увидеть необычную прибыль товара/комиссию и попытаться узнать состав именно этой суммы за выбранный период.",
+      "observation": "В P&L уже есть PnlExplain и состав суммы. В /finance большинство чисел — plain cells, товарные ссылки ведут в каталог; статьи/итоги удержаний не открывают отфильтрованные операции. WB имеет отдельный операционный раздел, а /finance/unit — панель условий. Это не отсутствие детализации во всём продукте, а несогласованный путь к ней.",
+      "impact": "Пользователю приходится выбирать нужный финансовый раздел и собирать фильтры заново, чтобы доказать состав суммы. Более лёгкие карточки выглядят конечной точкой.",
+      "sources": [
+        {
+          "file": "apps/web/features/finance/Finance.tsx",
+          "line": 39,
+          "why": "Товар ведёт в каталог"
+        },
+        {
+          "file": "apps/web/features/finance/Finance.tsx",
+          "line": 41,
+          "why": "Числа выручки/удержаний/прибыли без amount drill"
+        },
+        {
+          "file": "apps/web/features/finance/Finance.tsx",
+          "line": 78,
+          "why": "Статья содержит сумму без перехода к операциям"
+        },
+        {
+          "file": "apps/web/features/finance/PnlEvidence.tsx",
+          "line": 31,
+          "why": "Работающий образец детализации"
+        },
+        {
+          "file": "apps/web/features/finance/WbFinanceTables.tsx",
+          "line": 69,
+          "why": "Существующий операционный раздел WB"
+        }
+      ],
+      "screenshots": [],
+      "evidence_kind": "design recommendation grounded in current source/navigation; loaded financial production case not executed",
+      "recommendation": "Стандартизировать amount drawer: определение → формула → факт/план/оценка → источник/покрытие → состав по товарам/операциям → документ. Передавать period/provider/account/sku/article, показывать сохраняемые фильтры и сумму сверки.",
+      "acceptance": [
+        "Необычный расход с overview открывает состав за тот же период и SKU/кабинет.",
+        "Сумма breakdown совпадает с родительской; неизвестная/нераспределённая часть названа явно.",
+        "Переход к документу и возврат сохраняют финансовый контекст."
+      ],
+      "dependencies": [
+        "Общие lineage/read APIs по провайдерам",
+        "P&L evidence reuse",
+        "ACL источников и документов",
+        "URL state FIN-05"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/finance/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "FIN-09",
+      "domain": "finance",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "confirmed_defect",
+      "work_package": "UX-12",
+      "title": "Описание WB утверждает текущую COGS, хотя применяется стоимость на дату операции",
+      "routes": [
+        "/finance/wb",
+        "/finance/wb/products"
+      ],
+      "persona": [
+        "Финансист"
+      ],
+      "trigger": "Сверять прибыль WB после изменения закупочной стоимости.",
+      "observation": "Footer WbFinance сообщает «Валовая прибыль учитывает текущую себестоимость карточек товаров». Реальный report_data создаёт DatedCosts и получает dated.value(sku, day, returned=...). P&L правильно описывает версии на дату операции.",
+      "impact": "Пользователь получает неверное объяснение того, почему история прибыли меняется/не меняется, и не понимает особое основание возвратов.",
+      "sources": [
+        {
+          "file": "apps/web/features/finance/WbFinance.tsx",
+          "line": 88,
+          "why": "Текст о текущей стоимости"
+        },
+        {
+          "file": "apps/api/services/wb_finance_v2.py",
+          "line": 142,
+          "why": "DatedCosts"
+        },
+        {
+          "file": "apps/api/services/wb_finance_v2.py",
+          "line": 168,
+          "why": "Выбор стоимости на дату операции"
+        },
+        {
+          "file": "apps/api/services/product_cost_history.py",
+          "line": 33,
+          "why": "Особое основание возвратов"
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/finance/screenshots/current-1440-finance_wb.png"
+      ],
+      "evidence_kind": "current rendered footer + code-confirmed algorithm; loaded WB data not present in fixture",
+      "recommendation": "Согласовать определение COGS во всех финансовых экранах: версии на дату операции, legacy fallback, подтверждённый коэффициент упаковки, возвраты без исходной даты. Ссылку на историю версии размещать у суммы/источника.",
+      "acceptance": [
+        "Объяснение WB совпадает с фактическим алгоритмом и P&L.",
+        "Пользователь видит применённую версию/период и причину неизвестной COGS возврата."
+      ],
+      "dependencies": [
+        "Единый словарь финансовых определений",
+        "История COGS"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/finance/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "FIN-10",
+      "domain": "finance",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "ux_friction",
+      "work_package": "UX-12",
+      "title": "Причины и суммы прошлых ревизий прогноза сохранены, но не видны пользователю",
+      "routes": [
+        "/finance/pnl/plan"
+      ],
+      "persona": [
+        "Финансист",
+        "Владелец"
+      ],
+      "trigger": "После нескольких обновлений прогноза понять, кто/почему/на сколько изменил ожидание, либо сравнить предыдущую версию.",
+      "observation": "API включает forecast.history с version, lines, reason, created_at; тип frontend это отражает. PnlPlanning отображает только «сохранённых изменений: N». Список history в финансовом UI не используется. История закрытия и история товарного сценария — другие сущности и не раскрывают эти ревизии.",
+      "impact": "Теряется объяснимость управленческого прогноза и возможность сверить причину отклонения с предыдущим ожиданием.",
+      "sources": [
+        {
+          "file": "apps/api/services/pnl_management.py",
+          "line": 47,
+          "why": "history_count"
+        },
+        {
+          "file": "apps/api/services/pnl_management.py",
+          "line": 48,
+          "why": "История reason/date/lines уже передаётся"
+        },
+        {
+          "file": "apps/web/features/finance/pnl.ts",
+          "line": 20,
+          "why": "forecast.history типизирована"
+        },
+        {
+          "file": "apps/web/features/finance/PnlPlanning.tsx",
+          "line": 63,
+          "why": "Отображается только счётчик"
+        }
+      ],
+      "screenshots": [],
+      "evidence_kind": "code-confirmed; populated forecast history not seeded or mutated for audit",
+      "recommendation": "Добавить read-only историю сохранённых ручных переопределений forecast.history: версии, даты, причины и дельты этих полей. Per-revision source_proof хранится, но в существующем history read-ответе отсутствует; показывать только после явного расширения этого read-контракта. Историческая автоматическая основа не сохранена: прежний полный итог показывать неизвестным. Полный effective snapshot для новых ревизий — отдельное возможное расширение, не текущий UI-контракт.",
+      "acceptance": [
+        "Из счётчика открываются сохранённые ручные версии, причины и даты.",
+        "Сравниваются только сохранённые ручные значения; отсутствующая историческая автоматическая основа явно неизвестна.",
+        "Просмотр/сравнение не меняет текущий прогноз, факт или закрытый снимок."
+      ],
+      "dependencies": [
+        "Существующий forecast.history API",
+        "При большом history — пагинация",
+        "Общий revision compare pattern"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/finance/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": "",
+      "recommendation_adjustment": "Уточнено после финансовой критики плана: history.lines содержит overrides, а не исторический effective forecast; первоначальная рекомендация raw review ограничена этим уточнением. Per-revision source_proof requires explicit history read-response extension."
+    },
+    {
+      "id": "DATA-01",
+      "domain": "data",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "confirmed_defect",
+      "work_package": "UX-07",
+      "title": "Каталог не позволяет выбрать все статусы",
+      "routes": [
+        "/products"
+      ],
+      "persona": "Менеджер каталога",
+      "trigger": "Открыть /products?status=draft, затем выбрать «Все статусы».",
+      "observation": "URL становится /products, select возвращается в «В работе» (value=active). Пустой статус удаляется из URL и читается как default active.",
+      "impact": "Нельзя выполнить явно предложенный системой отбор; состав выборки и экспорт остаются рабочими товарами.",
+      "sources": [
+        {
+          "file": "apps/web/features/products/ProductRegistry.tsx",
+          "line": 28
+        },
+        {
+          "file": "apps/web/features/products/ProductRegistry.tsx",
+          "line": 39
+        },
+        {
+          "file": "apps/web/features/products/ProductRegistry.tsx",
+          "line": 66
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/data/13-status-draft.png",
+        "artifacts/ux-ui-finance-review-20261111/data/14-status-all-result.png"
+      ],
+      "evidence_kind": "live-owned-preview",
+      "recommendation": "Представить all отдельным URL-значением и согласовать сериализацию с API, счётчиками и экспортом.",
+      "acceptance": [
+        "Переход draft→all оставляет control «Все статусы» после reload и Back.",
+        "В тестовом каталоге с active/draft/archived all возвращает все три группы; CSV имеет те же ID."
+      ],
+      "dependencies": [
+        "Catalog API status contract",
+        "Catalog export and counts"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/data/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "DATA-02",
+      "domain": "data",
+      "priority": "P1",
+      "reviewer_priority": "P1",
+      "classification": "confirmed_defect",
+      "work_package": "UX-06",
+      "title": "Выбранный период не управляет основной таблицей цен",
+      "routes": [
+        "/sales/prices?from=2026-01-01&to=2026-01-31&period=custom"
+      ],
+      "persona": "Менеджер маркетплейсов",
+      "trigger": "Открыть цены с январским from/to либо изменить общий период.",
+      "observation": "Контрол периода показывает 2026-01-01—2026-01-31, заголовок данных — 4—10 ноября; native query отправляет только provider. Раскрытые источники используют другой период.",
+      "impact": "Разные части одного экрана имеют разные временные основания. Решение о цене может быть принято по непреднамеренному периоду; пустота seed не является основанием finding.",
+      "sources": [
+        {
+          "file": "apps/web/features/sales/Prices.tsx",
+          "line": 55
+        },
+        {
+          "file": "apps/web/features/sales/Prices.tsx",
+          "line": 57
+        },
+        {
+          "file": "apps/web/features/marketplaces/MarketplaceWorkspace.tsx",
+          "line": 53
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/data/08-sales-prices.png"
+      ],
+      "evidence_kind": "live-owned-preview",
+      "recommendation": "Установить один явный контракт периода для таблицы и источников. Если таблица по определению недельная, показывать фиксированную неделю как её собственный scope и явно ограничить действие общего периода.",
+      "acceptance": [
+        "Для двух непересекающихся периодов control, subtitle, query и источники согласованы.",
+        "Если применяется фиксированное окно, пользователь до чтения KPI видит точный период каждой секции; январь не выглядит периодом ноябрьской таблицы."
+      ],
+      "dependencies": [
+        "Sales price reporting contract",
+        "MarketplaceWorkspace filter slots"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/data/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "DATA-03",
+      "domain": "data",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "confirmed_defect",
+      "work_package": "UX-07",
+      "title": "Ссылка на параметры конкретного SKU открывает весь каталог",
+      "routes": [
+        "/supply/parameters?sku={id}"
+      ],
+      "persona": "Закупщик",
+      "trigger": "Перейти по генерируемой ссылке /supply/parameters?sku=<id>.",
+      "observation": "Компонент не читает sku. На owned preview URL содержит один SKU, но видны все 6 строк и 6 редакторов цены.",
+      "impact": "Контекст исправления теряется; при близких названиях повышается вероятность редактировать соседний товар.",
+      "sources": [
+        {
+          "file": "apps/web/features/supply/Sourcing.tsx",
+          "line": 58
+        },
+        {
+          "file": "apps/web/features/supply/ProcurementParameters.tsx",
+          "line": 30
+        },
+        {
+          "file": "apps/web/features/supply/ProcurementParameters.tsx",
+          "line": 34
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/data/15-parameters-sku-ignored.png"
+      ],
+      "evidence_kind": "live-owned-preview",
+      "recommendation": "Поддержать SKU scope, показать его название и действие «Все товары», сохранить контекст возврата.",
+      "acceptance": [
+        "SKU deep link показывает ровно один разрешённый товар, его имя и явный scope.",
+        "Отсутствующий/недоступный SKU имеет отдельное объяснение и не раскрывает весь каталог.",
+        "Сброс поискового фильтра не снимает SKU scope неявно."
+      ],
+      "dependencies": [
+        "ProductScope / scoped route registry",
+        "Access scope"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/data/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "DATA-04",
+      "domain": "data",
+      "priority": "P1",
+      "reviewer_priority": "P1",
+      "classification": "confirmed_defect",
+      "work_package": "UX-04",
+      "title": "Обновление версии другого товара стирает несохранённые параметры",
+      "routes": [
+        "/supply/parameters"
+      ],
+      "persona": "Закупщик",
+      "trigger": "Изменить цену и общий источник; спустя >30 секунд восстановить соединение, когда версия другой строки изменилась.",
+      "observation": "Browser fixture: у SKU A цена 123 и источник «Мой новый источник 123». При GET после reconnect версия SKU B меняется 1→2. Editor remount: A возвращается к 100, источник очищается, «Сохранить 1» становится «Сохранить 0». Dialog guard не срабатывает.",
+      "impact": "Бесшумная потеря работы команды, включая правки к независимым товарам. Это подтверждённое поведение frontend при подменённом browser GET; сбой реального server не утверждается.",
+      "sources": [
+        {
+          "file": "apps/web/features/supply/ProcurementParameters.tsx",
+          "line": 31
+        },
+        {
+          "file": "apps/web/features/supply/ProcurementParameters.tsx",
+          "line": 33
+        },
+        {
+          "file": "apps/web/lib/query.ts",
+          "line": 3
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/data/16-parameters-draft-before.png",
+        "artifacts/ux-ui-finance-review-20261111/data/17-parameters-draft-after.png"
+      ],
+      "evidence_kind": "browser-only-fixture-real-component",
+      "recommendation": "Отделить идентичность редактора от версий списка; хранить draft и observed version по SKU, отмечать конфликт только изменённой строки, предлагать сравнение и повторное применение.",
+      "acceptance": [
+        "Изменение версии любого другого SKU при reconnect не меняет draft, источник, дату и счётчик изменений.",
+        "Для отредактированного SKU конфликт сохраняет исходную version и введённые значения до явного решения пользователя.",
+        "Никакой автоматический rebase не перезаписывает текущую server version."
+      ],
+      "dependencies": [
+        "Draft state management",
+        "Optimistic version conflict UI",
+        "Query refetch lifecycle"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/data/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "DATA-05",
+      "domain": "data",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "confirmed_defect",
+      "work_package": "UX-07",
+      "title": "Отбор WB не отбирает предложения для сопоставления",
+      "routes": [
+        "/products/quality?provider=wb"
+      ],
+      "persona": "Менеджер маркетплейса",
+      "trigger": "Выбрать WB при наличии несопоставленных WB и Ozon.",
+      "observation": "В реальном UI выбран WB, одновременно показаны WB и Ozon из browser fixture. Native Unmatched делает запрос только с offset, без provider и без client filter.",
+      "impact": "Обещанный scope не соблюдается; пользователь тратит время на чужие кабинеты и может сопоставить не то предложение. Период общего wrapper здесь также не является фильтром текущей очереди.",
+      "sources": [
+        {
+          "file": "apps/web/features/products/Unmatched.tsx",
+          "line": 23
+        },
+        {
+          "file": "apps/web/features/marketplaces/MarketplaceWorkspace.tsx",
+          "line": 51
+        },
+        {
+          "file": "apps/web/features/marketplaces/MarketplaceWorkspace.tsx",
+          "line": 53
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/data/21-mapping-wb-includes-ozon.png"
+      ],
+      "evidence_kind": "browser-only-fixture-real-component",
+      "recommendation": "Включить provider/account в API query, ключ кэша, счётчики и pagination. Уточнить либо убрать период у очереди текущих несопоставленных предложений.",
+      "acceptance": [
+        "При provider=wb все строки, counts и последующие страницы относятся только к WB.",
+        "Смена WB→Ozon сбрасывает offset, сохраняет релевантный scope, не показывает cached rows другого provider.",
+        "API и URL воспроизводят тот же список при reload."
+      ],
+      "dependencies": [
+        "Unmatched API pagination/filter contract",
+        "MarketplaceWorkspace"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/data/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "DATA-06",
+      "domain": "data",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "ux_friction",
+      "work_package": "UX-09",
+      "title": "Ошибки пакетной себестоимости не привязаны к товарам и не дают выхода из конфликта",
+      "routes": [
+        "/products/costs"
+      ],
+      "persona": "Финансист",
+      "trigger": "Batch возвращает failed для двух товаров, в том числе version conflict.",
+      "observation": "Одна общая строка показывает только failed[0]. Для второго товара причина отсутствует. Drafts и basis сохраняются, но версия остаётся 1; повторное сохранение отправляет тот же stale payload. На карточках нет per-row ошибок/сравнения/refresh action.",
+      "impact": "Сохранение черновика полезно, но пользователь не может понять все причины и восстановиться без самостоятельного переноса правок. Полная переотправка обычно повторяет тот же конфликт.",
+      "sources": [
+        {
+          "file": "apps/web/features/products/Costs.tsx",
+          "line": 40
+        },
+        {
+          "file": "apps/web/features/products/Costs.tsx",
+          "line": 41
+        },
+        {
+          "file": "apps/web/features/products/Costs.tsx",
+          "line": 42
+        },
+        {
+          "file": "apps/web/features/products/Costs.tsx",
+          "line": 59
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/data/18-costs-partial-failures.png"
+      ],
+      "evidence_kind": "browser-only-fixture-real-component",
+      "recommendation": "Показывать все failed по строкам, дать фильтр «Не сохранено», скачать error report и сравнить исходную/текущую/мою цену. Обновлять observed version только после явного выбора reapply.",
+      "acceptance": [
+        "При 2 разных failed обе причины доступны у правильных SKU.",
+        "Успешные строки исчезают из pending; неуспешные сохраняют draft и исходную version.",
+        "Конфликт можно разрешить на месте без переписывания значений и без повторной записи успешных строк.",
+        "Для 503 текст отличает неизвестный результат от валидированной ошибки строки."
+      ],
+      "dependencies": [
+        "Per-row batch error contract",
+        "Conflict comparison UI",
+        "Dated cost policy must remain unchanged"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/data/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "DATA-07",
+      "domain": "data",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "ux_friction",
+      "work_package": "UX-08",
+      "title": "Дубли себестоимости молча заменяются последней строкой",
+      "routes": [
+        "/products/costs"
+      ],
+      "persona": "Финансист",
+      "trigger": "Вставить COST-A→40, COST-A→90, COST-B→wrong и нажать «Подставить в список».",
+      "observation": "Клиентский parser хранит found[row.id]=cost. Preview сообщает 1 найденный товар и 1 неразобранную строку, но не предупреждает о повторе COST-A; подставляется 90. Не разобранные строки показаны числом без полного списка причин.",
+      "impact": "Существенное различие двух исходных строк пропадает до review. Пользователь может сохранить не ту цену, хотя финальное действие остаётся явным.",
+      "sources": [
+        {
+          "file": "apps/web/features/products/Costs.tsx",
+          "line": 19
+        },
+        {
+          "file": "apps/web/features/products/Costs.tsx",
+          "line": 23
+        },
+        {
+          "file": "apps/web/features/products/Costs.tsx",
+          "line": 50
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/data/19-costs-duplicate-paste-before.png",
+        "artifacts/ux-ui-finance-review-20261111/data/20-costs-duplicate-last-wins.png"
+      ],
+      "evidence_kind": "browser-only-fixture-real-client-parser",
+      "recommendation": "Добавить row-level staging: строка, SKU, исходное значение, новое значение, причина и дубликат. При конфликтующих дублях потребовать явный выбор; дать полный error report.",
+      "acceptance": [
+        "Две разные цены одного SKU не проходят в draft без явного разрешения дубля.",
+        "Preview показывает все непарсируемые строки с номерами и причинами.",
+        "Сумма ready+duplicates+errors соответствует числу непустых строк файла, а не только числу уникальных SKU."
+      ],
+      "dependencies": [
+        "Paste parser",
+        "Import staging UI reuse"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/data/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "DATA-08",
+      "domain": "data",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "ux_friction",
+      "work_package": "UX-07",
+      "title": "Путь готовность→карточка→назад теряет поиск и выбранную очередь",
+      "routes": [
+        "/products/readiness"
+      ],
+      "persona": "Менеджер каталога",
+      "trigger": "Ввести «Кокосовые», открыть карточку товара, нажать Browser Back.",
+      "observation": "Live UI: до перехода query='Кокосовые', после Back query=''. URL не содержит поиска. Readiness view/q — local useState. Такой же паттерн есть в Sourcing, Orders и Prices, но конкретный Back там не воспроизводился.",
+      "impact": "При каждом исправлении пользователь заново собирает очередь; ссылку на точный список нельзя передать коллеге. Условие SKU scope не заменяет состояние очереди.",
+      "sources": [
+        {
+          "file": "apps/web/features/products/Readiness.tsx",
+          "line": 30
+        },
+        {
+          "file": "apps/web/features/products/Readiness.tsx",
+          "line": 43
+        },
+        {
+          "file": "apps/web/lib/productContext.ts",
+          "line": 3
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/data/26-readiness-filter-before-card.png",
+        "artifacts/ux-ui-finance-review-20261111/data/27-readiness-filter-after-back.png"
+      ],
+      "evidence_kind": "live-owned-preview",
+      "recommendation": "Сериализовать q/check/view/page в URL рабочего списка; хранить return context и позицию при переходе к карточке/документу/редактору.",
+      "acceptance": [
+        "Back после карточки восстанавливает строку поиска, проверку, страницу и видимую позицию.",
+        "Скопированный URL открывает ту же очередь с учётом прав.",
+        "Сброс локального фильтра сохраняет явно выбранный SKU/supplier scope."
+      ],
+      "dependencies": [
+        "Shared list URL state",
+        "productContext allowlist",
+        "Workspace-specific return context"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/data/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "DATA-09",
+      "domain": "data",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "design_proposal",
+      "work_package": "UX-11",
+      "title": "Связать происхождение поля с исходным документом, датой и исправлением",
+      "routes": [
+        "/products/{id}/data; /supply/parameters; /supply/sourcing"
+      ],
+      "persona": "Менеджер каталога и закупщик",
+      "trigger": "Пользователь видит «Источник: ...» или устаревшие условия и хочет проверить первичный документ.",
+      "observation": "В ProductDetails provenance содержит updated_at, но текущая строка отображает только source/current. В parameters source_ref — текст; effective_on в строке не показан. Sourcing хранит source_ref/effective_on, но список показывает условия без их дат/ссылки. Live seed имеет «Не указан», поэтому отсутствие реальных источников не объявляется дефектом.",
+      "impact": "Путь список→поле→документ→исправление требует поиска в соседних разделах. Давность наблюдения, дата действия и дата документа трудно различимы.",
+      "sources": [
+        {
+          "file": "apps/web/features/products/ProductDetails.tsx",
+          "line": 19
+        },
+        {
+          "file": "apps/web/features/products/ProductDetails.tsx",
+          "line": 30
+        },
+        {
+          "file": "apps/web/features/products/ProductDetails.tsx",
+          "line": 40
+        },
+        {
+          "file": "apps/web/features/supply/ProcurementParameters.tsx",
+          "line": 26
+        },
+        {
+          "file": "apps/web/features/supply/Sourcing.tsx",
+          "line": 59
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/data/28-product-data-origin.png",
+        "artifacts/ux-ui-finance-review-20261111/data/15-parameters-sku-ignored.png"
+      ],
+      "evidence_kind": "code-supported-design-proposal",
+      "recommendation": "Добавить раскрытие происхождения: документ/версия, дата действия, дата наблюдения, подтверждающий и доступное действие «Исправить». Сохранять immutable source versions и return context; скрытые документы обозначать по правам без раскрытия содержимого.",
+      "acceptance": [
+        "Для заполненного test source открыть точную версию документа можно за ≤2 действия от поля.",
+        "Исправление создаёт новую версию и не меняет старое основание.",
+        "Unknown source остаётся неизвестным; UI предлагает назначить источник, а не подставить фиктивный."
+      ],
+      "dependencies": [
+        "Structured source identity and document/version links",
+        "Provenance API",
+        "Document access checks"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/data/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "DATA-10",
+      "domain": "data",
+      "priority": "P2",
+      "reviewer_priority": "P1",
+      "classification": "design_proposal",
+      "work_package": "UX-10",
+      "title": "Не превращать неизвестную комплектацию в предзаполненное подтверждение одной штуки",
+      "routes": [
+        "/products/quality; /products/{id}/data#channels"
+      ],
+      "persona": "Менеджер каталога",
+      "trigger": "Открыть сопоставление нового предложения либо подтверждение неизвестного unit_factor.",
+      "observation": "Unmatched LinkForm стартует с factor='1', packaging='single'. PackagingForm для unit_factor=null также подставляет 1. Форма требует явного submit; утверждение о неверных server данных не делается.",
+      "impact": "Предзаполнение даёт сильный default bias: незнание числа единиц выглядит готовым значением, влияющим на себестоимость и прибыль предложения.",
+      "sources": [
+        {
+          "file": "apps/web/features/products/Unmatched.tsx",
+          "line": 34
+        },
+        {
+          "file": "apps/web/features/products/Unmatched.tsx",
+          "line": 41
+        },
+        {
+          "file": "apps/web/features/products/ProductEditors.tsx",
+          "line": 37
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/data/22-mapping-assumed-one.png"
+      ],
+      "evidence_kind": "browser-only-fixture-real-component; design recommendation",
+      "recommendation": "Для unknown оставить поле пустым/«Не подтверждено», показать предложение площадки и внутреннюю единицу рядом. Предложить отдельное явное «Подтверждаю 1 шт.» или ввод количества и источника. Подтверждённые значения не сбрасывать.",
+      "acceptance": [
+        "Unknown отображается неподтверждённым; одна штука требует отдельного явного выбора.",
+        "Подтверждённые коэффициент и комплектация сохраняются; расчёты с unknown остаются unknown.",
+        "Подтверждение использует существующие версии/CAS/аудит; закрытые основания не переписываются и новый финансовый регистр не требуется."
+      ],
+      "dependencies": [
+        "Packaging confirmation contract",
+        "Offer unit-cost calculations",
+        "Versioned financial bases"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/data/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": "Предложение уменьшить default bias, а не доказанная автоматическая серверная подстановка 1; существующий явный submit/confirmed_factor сохраняется."
+    },
+    {
+      "id": "DATA-11",
+      "domain": "data",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "ux_friction",
+      "work_package": "UX-08",
+      "title": "Повторная сверка импорта после 409 сбрасывает решения по строкам",
+      "routes": [
+        "/products/import"
+      ],
+      "persona": "Менеджер каталога",
+      "trigger": "В preview выбрать «Обновить», получить 409 и нажать «Повторить сверку».",
+      "observation": "Recheck пересоздаёт choice из initial для всех строк. Browser fixture: update:audit-a становится id:audit-a, то есть «Связать». Источник файла сохранён; diff на обновление перестаёт быть выбран. Это безопаснее слепой записи, но заставляет повторно разбирать весь файл.",
+      "impact": "В большом прайсе решения теряются. Если пользователь ориентируется на прежний обзор, обновления могут превратиться в связи без фактического обновления значений.",
+      "sources": [
+        {
+          "file": "apps/web/features/products/Import.tsx",
+          "line": 45
+        },
+        {
+          "file": "apps/web/features/products/Import.tsx",
+          "line": 66
+        },
+        {
+          "file": "apps/web/features/products/Import.tsx",
+          "line": 135
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/data/23-import-review-before-conflict.png",
+        "artifacts/ux-ui-finance-review-20261111/data/24-import-conflict-recheck-default.png"
+      ],
+      "evidence_kind": "browser-only-fixture-real-component",
+      "recommendation": "Сравнивать old/new preview по source row и stable target. Перенести безопасные неизменившиеся решения в review, конфликтующие выделить и потребовать повторную проверку. Показать число сохранённых/сброшенных решений.",
+      "acceptance": [
+        "При изменении одного target в файле из 100 строк 99 независимых решений остаются видимыми как ранее выбранные.",
+        "Конфликтующая строка не применяется без явной перепроверки.",
+        "Итоговый CTA считает новые выбранные действия; stale preview hash никогда не применяется."
+      ],
+      "dependencies": [
+        "Stable import row identity",
+        "Catalog version diff",
+        "Existing idempotency behavior must remain"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/data/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "DATA-12",
+      "domain": "data",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "design_proposal",
+      "work_package": "UX-09",
+      "title": "Массовой смене категории и бренда нужен просмотр состава и разницы",
+      "routes": [
+        "/products → Массовое изменение → Категория и бренд"
+      ],
+      "persona": "Менеджер каталога",
+      "trigger": "Выбрать несколько товаров и открыть массовую смену категории/бренда.",
+      "observation": "Форма сообщает только количество товаров и новые category/brand, без имён выбранных SKU, текущих значений и row-level before→after. Кнопка явно сообщает объём; фактическая массовая запись в аудите не выполнялась.",
+      "impact": "При выборе на нескольких страницах пользователь не может перепроверить состав и неоднородные исходные значения непосредственно у действия.",
+      "sources": [
+        {
+          "file": "apps/web/features/products/Attention.tsx",
+          "line": 38
+        },
+        {
+          "file": "apps/web/features/products/Attention.tsx",
+          "line": 48
+        },
+        {
+          "file": "apps/web/features/products/Attention.tsx",
+          "line": 51
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/data/33-bulk-category-without-row-review.png"
+      ],
+      "evidence_kind": "live-owned-preview; read-only dialog inspection",
+      "recommendation": "Добавить раскрываемый список выбранных SKU и компактный diff текущих/новых значений прямо в форме, без лишнего обязательного шага. Для mixed values показывать количество отличающихся строк и исключение отдельных SKU.",
+      "acceptance": [
+        "Перед записью доступны ID/названия всех выбранных SKU и изменяемые поля.",
+        "Пустые поля явно сохраняют значения, одинаковые текущие значения помечаются как no-op.",
+        "Итог различает changed/skipped/conflicted и даёт адресные ошибки.",
+        "Механизм не перезаписывает версии, изменённые после выбора, без явной перепроверки."
+      ],
+      "dependencies": [
+        "Bulk preview/read contract",
+        "Selected entity versions",
+        "Row-level result reporting"
+      ],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/data/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "V01",
+      "domain": "visual",
+      "priority": "P1",
+      "reviewer_priority": "P1",
+      "classification": "confirmed_defect",
+      "work_package": "UX-05",
+      "title": "В списке задач на планшетной ширине полностью исчезает название задачи",
+      "routes": [
+        "/tasks?scope=team&layout=list"
+      ],
+      "persona": "Руководитель, исполнитель",
+      "trigger": "Найти и открыть нужную задачу команды",
+      "observation": "На 801/820 px видны статус, срок и исполнитель, но невозможно понять, какая это задача. Шапки «Задача» и «Статус» накладываются. Проверка общего document overflow этот дефект пропускает.",
+      "impact": "На 801/820 px видны статус, срок и исполнитель, но невозможно понять, какая это задача. Шапки «Задача» и «Статус» накладываются. Проверка общего document overflow этот дефект пропускает.",
+      "sources": [
+        {
+          "file": "apps/web/features/tasks/TaskQueue.module.css",
+          "line": 95
+        },
+        {
+          "file": "apps/web/features/tasks/TaskQueue.module.css",
+          "line": 116
+        },
+        {
+          "file": "apps/web/features/workspace/AppShell.module.css",
+          "line": 31
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/visual/light-820-tasks-list.png",
+        "artifacts/ux-ui-finance-review-20261111/visual/dark-820-tasks-list.png",
+        "artifacts/ux-ui-finance-review-20261111/visual/light-820-tasks-list-rail.png"
+      ],
+      "evidence_kind": "baseline_and_interaction",
+      "recommendation": "Переключать список в строку с фактами под названием по доступной ширине рабочей области. Ввести минимальную полезную ширину name track и container query; автосворачивание sidebar использовать лишь как дополнительное средство. Тот же контракт должен работать при открытой контекстной панели.",
+      "acceptance": [
+        "На 390/820/1440 px в light/dark название каждой задачи имеет положительную видимую ширину и не менее 18ch до применения усечения.",
+        "Статус, срок и исполнитель не пересекаются с текстом названия или заголовком соседней колонки.",
+        "Проверить 801, 820, 900, 1024, 1100, 1440 px, rail on/off и доступную область после открытия справки; проверять ink/text geometry, а не только scrollWidth.",
+        "Название доступно мышью и Tab, focus ring не обрезан контейнером."
+      ],
+      "dependencies": [],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/visual/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "V02",
+      "domain": "visual",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "confirmed_defect",
+      "work_package": "UX-15",
+      "title": "Непрерывное длинное название в финансовой таблице рисуется поверх денежных колонок",
+      "routes": [
+        "/finance"
+      ],
+      "persona": "Финансист, аналитик",
+      "trigger": "Сравнить выручку и прибыль товаров",
+      "observation": "Название и количество/выручка зрительно смешиваются, что снижает надёжность чтения финансовой строки. Подтверждено на browser-only synthetic данных, не на реальной production записи.",
+      "impact": "Название и количество/выручка зрительно смешиваются, что снижает надёжность чтения финансовой строки. Подтверждено на browser-only synthetic данных, не на реальной production записи.",
+      "sources": [
+        {
+          "file": "apps/web/features/finance/Finance.tsx",
+          "line": 39
+        },
+        {
+          "file": "apps/web/ui/workspace.css",
+          "line": 191
+        },
+        {
+          "file": "apps/web/ui/workspace.css",
+          "line": 370
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/visual/light-1440-finance-stress.png",
+        "artifacts/ux-ui-finance-review-20261111/visual/dark-1440-finance-stress.png"
+      ],
+      "evidence_kind": "browser_only_synthetic_response",
+      "recommendation": "Задать min-width:0 внутреннему текстовому блоку product cell и явную стратегию переноса непрерывных названий/артикулов. Если выбрано усечение, предоставить полный текст по клавиатуре и в карточке. Не позволять name content рисоваться поверх соседних сумм.",
+      "acceptance": [
+        "В связанной и несвязанной строке название до 200 символов, в том числе без пробелов, не выходит ink-box за границы name cell.",
+        "Все денежные значения сохраняются полностью, выровнены вправо и доступны при горизонтальной прокрутке.",
+        "Проверить 390/820/1440 px и обе темы, обычный текст, непрерывный текст и длинный артикул; sticky column и focus ring остаются читаемыми."
+      ],
+      "dependencies": [],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/visual/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "V03",
+      "domain": "visual",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "confirmed_defect",
+      "work_package": "UX-16",
+      "title": "У миллиардных подписей вертикальной оси обрезается первая цифра",
+      "routes": [
+        "/finance"
+      ],
+      "persona": "Финансовый директор, аналитик",
+      "trigger": "Оценить масштаб выручки на графике площадок",
+      "observation": "Подпись «1,4 млрд» визуально превращается в «,4 млрд». Для финансовой визуализации потеря значащей цифры недопустима. Подтверждено на synthetic сценарии большой выручки.",
+      "impact": "Подпись «1,4 млрд» визуально превращается в «,4 млрд». Для финансовой визуализации потеря значащей цифры недопустима. Подтверждено на synthetic сценарии большой выручки.",
+      "sources": [
+        {
+          "file": "apps/web/features/finance/FinanceAnalytics.tsx",
+          "line": 32
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/visual/light-390-finance-stress.png",
+        "artifacts/ux-ui-finance-review-20261111/visual/dark-1440-finance-stress.png"
+      ],
+      "evidence_kind": "browser_only_synthetic_response",
+      "recommendation": "Резервировать место под фактическую ширину форматированной подписи оси: измерять строки, увеличить YAxis width/left margin либо вынести единицу масштаба в подпись графика. Сохранить доступную таблицу «Данные графика».",
+      "acceptance": [
+        "Для 0, тысяч, миллионов и миллиардов каждая подпись оси целиком находится внутри SVG/видимой области с запасом минимум 4 px.",
+        "Ни один значащий знак или цифра не потеряны на 390/820/1440 px, light/dark.",
+        "Значения tooltip и «Данных графика» соответствуют той же единице и масштабу; клавиатурный доступ к данным сохраняется."
+      ],
+      "dependencies": [],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/visual/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "V04",
+      "domain": "visual",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "confirmed_defect",
+      "work_package": "UX-14",
+      "title": "Визуально широкий поиск содержит input шириной всего 200 px",
+      "routes": [
+        "/tasks?scope=team&layout=list",
+        "/chats",
+        "/products"
+      ],
+      "persona": "Любая рабочая роль",
+      "trigger": "Ввести и проверить длинный поисковый запрос",
+      "observation": "На desktop placeholder обрезан посередине слова при сотнях свободных пикселей справа. Пустая правая часть нарисованного поля не фокусирует ввод; длинный запрос приходится читать в маленьком native input.",
+      "impact": "На desktop placeholder обрезан посередине слова при сотнях свободных пикселей справа. Пустая правая часть нарисованного поля не фокусирует ввод; длинный запрос приходится читать в маленьком native input.",
+      "sources": [
+        {
+          "file": "apps/web/ui/SearchInput.tsx",
+          "line": 8
+        },
+        {
+          "file": "apps/web/ui/workspace.css",
+          "line": 650
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/visual/light-1440-tasks-list.png",
+        "artifacts/ux-ui-finance-review-20261111/visual/dark-820-tasks-list.png"
+      ],
+      "evidence_kind": "baseline_and_keyboard_interaction",
+      "recommendation": "Исправить selector, который сейчас требует ещё одного вложенного .fat, и растянуть native input на оставшуюся ширину flex wrapper. Учитывать иконку очистки и padding; не заменять настоящий input отдельной имитацией поля.",
+      "acceptance": [
+        "На широком поле ширина input не меньше wrapper width минус 80 px; на узком — вся доступная ширина после иконок.",
+        "Клик в любой свободной части нарисованной области ввода ставит каретку в input.",
+        "Запрос до 120 символов вводится и очищается через Escape/кнопку; Tab показывает видимый общий focus ring; Ctrl+K продолжает работать.",
+        "Проверить 390/820/1440 px и light/dark."
+      ],
+      "dependencies": [],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/visual/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "V05",
+      "domain": "visual",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "design_proposal",
+      "work_package": "UX-17",
+      "title": "Заголовок длинного товара получает слишком мало ширины до перехода в мобильную композицию",
+      "routes": [
+        "/products/:sku",
+        "/products/:sku/data"
+      ],
+      "persona": "Продакт-менеджер, оператор каталога",
+      "trigger": "Узнать товар и сразу перейти к данным, продажам или запасу",
+      "observation": "На 820 px длинное реальное по форме название занимает 284 px высоты при track229 px. Период и меню забирают ширину у имени, затем четыре KPI и notices отодвигают навигацию по товару. Это подтверждённая геометрия, а приоритет перестройки — дизайнерское решение.",
+      "impact": "На 820 px длинное реальное по форме название занимает 284 px высоты при track229 px. Период и меню забирают ширину у имени, затем четыре KPI и notices отодвигают навигацию по товару. Это подтверждённая геометрия, а приоритет перестройки — дизайнерское решение.",
+      "sources": [
+        {
+          "file": "apps/web/ui/PageHeader.module.css",
+          "line": 1
+        },
+        {
+          "file": "apps/web/features/products/ProductCard.tsx",
+          "line": 46
+        },
+        {
+          "file": "apps/web/features/products/ProductCard.module.css",
+          "line": 2
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/visual/light-820-product.png",
+        "artifacts/ux-ui-finance-review-20261111/visual/light-390-product.png",
+        "artifacts/ux-ui-finance-review-20261111/visual/light-820-product-rail.png"
+      ],
+      "evidence_kind": "baseline",
+      "recommendation": "При недостаточной ширине области товара переносить period/actions в отдельную строку раньше viewport800. Уплотнить идентификацию товара и KPI на overview; если название сворачивается, дать явное раскрытие полного текста и сохранить доступное полное имя.",
+      "acceptance": [
+        "При 820 px long-title header не выше, чем при 390 px, с сопоставимым числом данных.",
+        "Первая навигация по разделам товара видна до y=520 на 390×900 и 820×900; полный title остаётся доступен без hover-only tooltip.",
+        "Тот же результат в light/dark и при rail on/off; ни название, ни period/actions не пересекаются ink-box."
+      ],
+      "dependencies": [],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/visual/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "V06",
+      "domain": "visual",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "design_proposal",
+      "work_package": "UX-13",
+      "title": "В пустом P&L конкретное начало работы спрятано после большой панели статусов",
+      "routes": [
+        "/finance/pnl"
+      ],
+      "persona": "Финансист, впервые заполняющий месяц",
+      "trigger": "Начать отчёт: подключить/проверить источники либо внести подтверждённые суммы",
+      "observation": "На mobile сначала идут четыре оси статусов, пояснения и ещё закрытый список из 20 следующих действий. Видимая кнопка «Заполнить вручную» начинается только на y=1381. Человек узнаёт, почему отчёт не готов, раньше, чем видит конкретное начало. Не предлагается удалять контроль достоверности.",
+      "impact": "На mobile сначала идут четыре оси статусов, пояснения и ещё закрытый список из 20 следующих действий. Видимая кнопка «Заполнить вручную» начинается только на y=1381. Человек узнаёт, почему отчёт не готов, раньше, чем видит конкретное начало. Не предлагается удалять контроль достоверности.",
+      "sources": [
+        {
+          "file": "apps/web/features/finance/Pnl.tsx",
+          "line": 60
+        },
+        {
+          "file": "apps/web/features/finance/Pnl.tsx",
+          "line": 64
+        },
+        {
+          "file": "apps/web/features/finance/PnlReadiness.tsx",
+          "line": 20
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/visual/light-390-pnl.png",
+        "artifacts/ux-ui-finance-review-20261111/visual/light-820-pnl.png",
+        "artifacts/ux-ui-finance-review-20261111/visual/dark-390-pnl.png"
+      ],
+      "evidence_kind": "baseline_and_interaction",
+      "recommendation": "Для empty-month состояния поднять короткий блок начала работы перед подробной readiness: одно основное действие по актуальной причине и одно вторичное. Четыре статуса показать компактно с раскрытием доказательств и полного списка. Сохранять различие полноты, ручной проверки, сверки и закрытия.",
+      "acceptance": [
+        "На первом экране390×900/820×900 видны причина пустоты и хотя бы один конкретный следующий шаг до y=500.",
+        "В основном блоке начала работы не более одного primary и одного secondary действия; названия описывают результат.",
+        "Все четыре оси достоверности, источники и даты доступны в один клик/Enter; изменения в редакторе не теряются.",
+        "Проверить отдельно empty/current partial/closed/read-only, 390/820/1440 и обе темы."
+      ],
+      "dependencies": [],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/visual/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "V07",
+      "domain": "visual",
+      "priority": "P2",
+      "reviewer_priority": "P2",
+      "classification": "design_proposal",
+      "work_package": "UX-18",
+      "title": "Инструкция «Как пользоваться» всегда раскрыта и отнимает рабочий первый экран",
+      "routes": [
+        "/products/new",
+        "/products/ideas"
+      ],
+      "persona": "Возвращающийся продакт-менеджер",
+      "trigger": "Продвинуть текущую новинку или сравнить идеи",
+      "observation": "На390 «Новые продукты» инструкция занимает около425 px, первая рабочая запись начинается y=782 и почти скрыта нижней навигацией в первом viewport. При повторном входе details снова open. Помощь полезна, но постоянно занимает приоритетное место перед работой.",
+      "impact": "На390 «Новые продукты» инструкция занимает около425 px, первая рабочая запись начинается y=782 и почти скрыта нижней навигацией в первом viewport. При повторном входе details снова open. Помощь полезна, но постоянно занимает приоритетное место перед работой.",
+      "sources": [
+        {
+          "file": "apps/web/features/products/ProductGuide.tsx",
+          "line": 14
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/visual/light-390-new-products.png",
+        "artifacts/ux-ui-finance-review-20261111/visual/light-1440-new-products.png",
+        "artifacts/ux-ui-finance-review-20261111/visual/light-390-ideas.png"
+      ],
+      "evidence_kind": "baseline_and_source",
+      "recommendation": "По умолчанию показывать компактную строку справки для возвращающегося пользователя и помнить раскрытие. Для первого посещения — короткое введение с явной возможностью открыть подробный процесс. Сохранить подсказку «Дальше» непосредственно у каждой новинки.",
+      "acceptance": [
+        "После закрытия инструкции и повторного входа состояние не сбрасывается.",
+        "Первая рабочая запись начинается до y=450 на390×900, когда инструкция закрыта; primary «Новая идея» остаётся видимым.",
+        "Инструкция полностью открывается клавиатурой, корректно объявляет expanded state и доступна в light/dark на390/820/1440."
+      ],
+      "dependencies": [],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/visual/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    },
+    {
+      "id": "V08",
+      "domain": "visual",
+      "priority": "P3",
+      "reviewer_priority": "P3",
+      "classification": "confirmed_defect",
+      "work_package": "UX-19",
+      "title": "В сообщении с длинной фамилией слово «Действия» распадается на строки",
+      "routes": [
+        "/chats?chat=:id"
+      ],
+      "persona": "Участник рабочей группы",
+      "trigger": "Ответить на сообщение или создать из него задачу",
+      "observation": "В пузыре390 длинное имя автора и текстовое меню конкурируют за ширину; «Действия» отображается как «Действ»/«ия» или «Дейс»/«твия». Это локальная шероховатость, а не отказ переписки.",
+      "impact": "В пузыре390 длинное имя автора и текстовое меню конкурируют за ширину; «Действия» отображается как «Действ»/«ия» или «Дейс»/«твия». Это локальная шероховатость, а не отказ переписки.",
+      "sources": [
+        {
+          "file": "apps/web/features/chats/ChatThread.tsx",
+          "line": 107
+        },
+        {
+          "file": "apps/web/features/chats/Chats.module.css",
+          "line": 1
+        }
+      ],
+      "screenshots": [
+        "artifacts/ux-ui-finance-review-20261111/visual/light-390-chat-stress.png",
+        "artifacts/ux-ui-finance-review-20261111/visual/dark-390-chat-focus-stress.png"
+      ],
+      "evidence_kind": "browser_only_synthetic_response",
+      "recommendation": "Для message actions использовать компактный icon trigger с точным aria-label; закрепить собственную ширину контрола и позволить имени автора переноситься независимо. На узком container применять ту же компактную композицию, что и на телефоне.",
+      "acceptance": [
+        "Фамилии до200 символов и непрерывный текст не ломают label/иконку меню и не вытесняют сообщение.",
+        "Меню имеет touch target минимум44×44 px на coarse pointer, доступно Tab/Enter/ArrowDown/Escape и возвращает focus.",
+        "Проверить390/820/1440 вlight/dark; область textarea и последнего сообщения остаётся достижимой."
+      ],
+      "dependencies": [],
+      "raw_review": "artifacts/ux-ui-finance-review-20261111/visual/findings.json",
+      "status": "planned_not_implemented",
+      "priority_adjustment": ""
+    }
+  ],
+  "integration_review_adjustments": [
+    {
+      "id": "DATA-10",
+      "change": "P2 design proposal; no claim of server corruption."
+    },
+    {
+      "id": "FIN-10",
+      "change": "Historical comparisons limited to saved manual overrides; no retroactive reconstruction from current automatic basis."
+    },
+    {
+      "id": "UX-20",
+      "change": "Acceptance stage included as twentieth machine work package."
+    }
+  ],
+  "coverage": {
+    "visual": {
+      "baseline_states": 84,
+      "requested_views": 14,
+      "viewports": [
+        390,
+        820,
+        1440
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "dialog_states": 24,
+      "additional_scenario_png": 6,
+      "synthetic_stress_cases": 12,
+      "keyboard_cases": 3
+    },
+    "finance": {
+      "desktop_navigations": 20,
+      "mobile_captures": 5,
+      "screenshots": 33,
+      "unique_actual_integration_operation_removed": true
+    },
+    "data": {
+      "baseline_routes": 12,
+      "screenshots": 33,
+      "context_only_mock_proofs_separate": true
+    },
+    "native_page_inventory": 140,
+    "inventory_is_not_browser_acceptance": true,
+    "evidence_root": "artifacts/ux-ui-finance-review-20261111"
+  },
+  "plan_review": {
+    "status": "accepted_with_boundaries",
+    "checked_at": "2026-11-11T09:38:50.418604+00:00",
+    "reviewers": [
+      "ux_finance_critic",
+      "ux_data_critic",
+      "ui_design_critic"
+    ],
+    "finance_protocol": "artifacts/ux-ui-finance-review-20261111/finance/plan-final-check-final.txt",
+    "data_visual_protocol_note": "Accepted results delivered by the two independent agents in the current conversation; consolidated by root.",
+    "corrections": [
+      "DATA-10 priority/classification clarified.",
+      "UX-20 included in machine work-package registry.",
+      "Forecast history comparisons restricted to saved overrides; historical automatic basis unknown.",
+      "Per-revision source_proof explicitly requires history read-response extension.",
+      "Closed basis and manual replace/add retained; SKU factor applied once.",
+      "Concept mobile compact-density regression corrected and rechecked."
+    ],
+    "product_findings_closed": false,
+    "implementation_started": false
+  },
+  "concept_validation": {
+    "passed": true,
+    "states": 6,
+    "viewports": [
+      390,
+      820,
+      1440
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "tested": [
+      "table text ink within cells",
+      "no page overflow",
+      "breakdown720000=480000+240000",
+      "Escape/focus return",
+      "quality action",
+      "compact density does not increase row height",
+      "no JS errors"
+    ],
+    "source_sha256": "064892e6ac293f2f05098c5827a38cb8f9d4499292141f8bced08e7e94146039",
+    "proof": "artifacts/ux-ui-finance-review-20261111/concept/acceptance.json",
+    "is_application_acceptance": false
+  }
+}
