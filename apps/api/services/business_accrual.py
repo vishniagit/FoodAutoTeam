@@ -16,6 +16,9 @@ from .opex import money
 
 ZERO=Decimal(0)
 PNL_CODES={'company_opex','advertising','fulfillment','delivery','interest','other_income','writeoffs','depreciation'}
+# Journal advertising counts in profit under these policies. 'both' is for companies whose
+# bank advertising (bloggers, social media) is not a top-up of a marketplace ad account.
+BANK_ADS={'bank','both'}
 
 
 def category_pnl(row,categories):
@@ -53,7 +56,7 @@ def projection(db,tenant,since,until,*,hide_payroll=False):
         if code is None:continue
         valid.append(row);count+=1
         ledger_by_pnl[code]+=amount
-        if code!='advertising' or ads_source=='bank':by_pnl[code]+=amount
+        if code!='advertising' or ads_source in BANK_ADS:by_pnl[code]+=amount
         category={'advertising':'ads','fulfillment':'fulfillment','delivery':'delivery','interest':'interest'}.get(code,
             'salary' if row.kind=='salary' else row.category_code or row.kind)
         if hide_payroll and (row.id in private or row.kind=='salary' or row.category_code=='salary' or row.source.get('split_payroll')):
@@ -62,9 +65,9 @@ def projection(db,tenant,since,until,*,hide_payroll=False):
         if row.period is not None:
             monthly=True
             end=row.period.replace(day=monthrange(row.period.year,row.period.month)[1])
-            if code!='interest' and (code!='advertising' or ads_source=='bank'):
+            if code!='interest' and (code!='advertising' or ads_source in BANK_ADS):
                 prorated+=amount*Decimal(max(0,(min(until,end)-max(since,row.period)).days+1))/Decimal(end.day)
-        elif code!='interest' and (code!='advertising' or ads_source=='bank'):prorated+=amount
+        elif code!='interest' and (code!='advertising' or ads_source in BANK_ADS):prorated+=amount
     approved_ads=ZERO
     for row in recognized:
         by_pnl[row.pnl_code]+=row.amount;count+=1

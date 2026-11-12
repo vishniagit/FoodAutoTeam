@@ -16,7 +16,7 @@ export function financeMetricHelp(data:FinanceOverview,metric:keyof typeof finan
  if(metric==='profit'&&t.profit==null){context.value=t.profit_known;context.complete=false;context.warnings=[...context.warnings??[],'Частичная прибыль только по товарам с известной себестоимостью; покрытие выручки: '+t.cost_coverage+' %.'];}
  if(metric==='opex'||metric==='afterOpex'){
   context.warnings=[...context.warnings??[],
-   'Источник рекламы: '+(t.ads_source==='bank'?'банковская выписка':t.ads_source==='marketplace'?'отчёты площадок':t.ads_source==='unresolved'?'не выбран; результат предварительный':t.ads_source??'не указан')+'.',
+   'Источник рекламы: '+(t.ads_source==='bank'?'банковская выписка':t.ads_source==='marketplace'?'отчёты площадок':t.ads_source==='both'?'отчёты площадок и выписка':t.ads_source==='unresolved'?'не выбран; результат предварительный':t.ads_source??'не указан')+'.',
    ...(t.opex_accrual_since?['Месяцы начисления расходов: '+t.opex_accrual_since+' — '+t.opex_accrual_until+'.']:[]),
    ...(t.accrual_compatible_window===false?['Для сопоставимой прибыли выберите полный календарный месяц.']:[]),
    ...(t.opex==null?['Операционные расходы не внесены; это не нулевые расходы.']:[])];

@@ -437,7 +437,7 @@ def accrual_totals(db, tenant, since, until):
         if row.period is not None and row.kind in {'opex', 'salary', 'tax', 'financial_expense'}: monthly_accruals = True
         if row.category_code == 'ads':
             totals['bank_ads'] += row.amount
-            if ads_source != 'bank': continue
+            if ads_source not in ('bank', 'both'): continue
         if row.kind in {'opex', 'salary', 'tax'}:
             totals['opex'] += row.amount; count += 1
             if row.period:

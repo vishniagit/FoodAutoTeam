@@ -443,7 +443,7 @@ def label_rule(body: LabelRule, user=Depends(require('finance.write')), db=Depen
 
 class AdsPolicy(Input):
     version: int = Field(ge=0, strict=True)
-    ads_source: Literal['bank', 'marketplace', 'unresolved']
+    ads_source: Literal['bank', 'marketplace', 'both', 'unresolved']
 
 
 @router.get('/policy')

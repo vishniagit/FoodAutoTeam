@@ -14797,7 +14797,7 @@ export interface components {
              * Ads Source
              * @enum {string}
              */
-            ads_source: "bank" | "marketplace" | "unresolved";
+            ads_source: "bank" | "marketplace" | "both" | "unresolved";
         };
         /** AdvertisingSettings */
         AdvertisingSettings: {

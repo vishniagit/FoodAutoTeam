@@ -173,9 +173,9 @@ def snapshot(db, user, since, until):
     approved_ads=business['approved_advertising']
     bank_ads=Decimal(categories.get('ads','0'))-approved_ads
     add('ads_bank','promotion','Реклама бизнеса: журнал и согласованные начисления',
-        bank_ads+approved_ads if t['ads_source']=='bank' else approved_ads,
+        bank_ads+approved_ads if t['ads_source'] in ('bank','both') else approved_ads,
         'начисления бизнеса',ledger_known and (t['ads_source']!='unresolved' or bool(approved_ads)) and compatible,
-        included=t['ads_source']=='bank' or bool(approved_ads))
+        included=t['ads_source'] in ('bank','both') or bool(approved_ads))
     private = ZERO
     for code, (label, kind, _) in CATEGORIES.items():
         if kind not in {'opex','salary','financial_expense'} or code=='ads':continue
@@ -189,7 +189,7 @@ def snapshot(db, user, since, until):
     # Custom categories remain visible, folded into the private aggregate for
     # actors without payroll access. Never expose names from private rows.
     custom = sum((Decimal(v) for k, v in categories.items() if k not in CATEGORIES
-                  and (k != '_private_ads' or t['ads_source'] == 'bank')), ZERO)
+                  and (k != '_private_ads' or t['ads_source'] in ('bank','both'))), ZERO)
     if payroll:
         add('ledger_other', 'office', 'Прочие операционные', custom if ledger_known else None, 'журнал', ledger_known and compatible)
     else:
@@ -206,8 +206,10 @@ def snapshot(db, user, since, until):
         quality.append({'key': 'partial_accrual', 'title': 'Расходы за месяцы сопоставлены с частью дней', 'estimate': accrual['opex_prorated']})
     # Retain exact equality for complete data. Known-product profit must not
     # count payouts of products whose cost is still unknown as free profit.
-    known = (Decimal(t['profit_known'])+Decimal(t['ads_adjustment'])-Decimal(accrual['opex'])
-             -Decimal(accrual['financial_expense'])) if ledger_known and compatible and any(p['cogs'] is not None for p in finance['products']) else None
+    # A product without cost leaves the known result whole: its revenue and its own deductions.
+    uncosted = sum((Decimal(p['revenue'])+Decimal(p['fees'] or 0) for p in finance['products'] if not p.get('shared') and p['cogs'] is None), ZERO)
+    known = (revenue-uncosted-sum((Decimal(r['amount']) for r in rows if r['amount'] is not None and r.get('included',True)), ZERO)
+             if ledger_known and compatible and any(p['cogs'] is not None for p in finance['products']) else None)
     net = revenue-sum((Decimal(r['amount']) for r in rows if r['amount'] is not None and r.get('included',True)), ZERO) if not quality else None
     total = {'revenue': money(revenue), 'units': units, 'profit_net': money(net) if net is not None else None,
              'profit_net_known': money(known) if known is not None else None,

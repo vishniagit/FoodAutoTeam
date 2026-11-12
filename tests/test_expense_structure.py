@@ -49,6 +49,8 @@ def test_complete_structure_balances_to_kopeck_and_omits_cash_movements(client):
     assert report['quality'] == []
     assert sum(Decimal(r['amount']) for r in report['rows'])+Decimal(report['total']['profit_net']) == Decimal('1000.00')
     assert Decimal(report['total']['profit_net']) == Decimal('494.49')
+    # With every source complete, the known result is the same full result.
+    assert report['total']['profit_net_known'] == report['total']['profit_net']
     assert not {'production', 'transfer', 'financing', 'cogs_payment'} & {r['key'] for r in report['rows']}
     assert report['total']['tax_payments_reference']=='10.14'
     assert not any(r['key']=='tax' for r in report['rows'])
@@ -92,15 +94,16 @@ def test_historically_private_salary_stays_combined_after_reclassification(clien
     assert data['total']['profit_net'] == net
 
 
-@pytest.mark.parametrize('source', ['bank', 'marketplace', 'unresolved'])
+@pytest.mark.parametrize('source', ['bank', 'marketplace', 'both', 'unresolved'])
 def test_advertising_policy_deducts_only_selected_source(client, source):
     setup(client, source=source, marketplace_ads=True)
     data = get(client)
     ads = {r['key']: r for r in data['rows'] if r['group'] == 'promotion'}
-    assert ads['ads_bank']['amount'] == ('15.16' if source == 'bank' else '0.00')
-    assert ads['ads_bank']['included'] is (source == 'bank')
+    journal = source in ('bank', 'both')
+    assert ads['ads_bank']['amount'] == ('15.16' if journal else '0.00')
+    assert ads['ads_bank']['included'] is journal
     assert ads['ads_marketplace']['amount'] == ('0.00' if source == 'bank' else '100.00')
-    assert data['total']['profit_net_known'] == ('479.33' if source == 'bank' else '394.49')
+    assert data['total']['profit_net_known'] == {'bank': '479.33', 'both': '379.33'}.get(source, '394.49')
     assert ('ads_source' in {q['key'] for q in data['quality']}) is (source == 'unresolved')
 
 
@@ -188,3 +191,20 @@ def test_group_shares_with_net_add_to_one_hundred_and_provider_comparison_exists
     assert 'office' not in {g['key'] for g in groups}
     p=next(p for p in next(r for r in data['rows'] if r['key']=='commission')['providers'] if p['provider']=='wb')
     assert Decimal(p['per_unit'])==300 and 'previous_share' in p
+
+
+def test_both_advertising_sources_are_separate_spends_in_pnl_and_overview(client):
+    # Marketplace deductions (100.00) and journal advertising (15.16) are different money.
+    from apps.api.services import pnl_sources, money_v2
+    from apps.api.pnl_schemas import PnlSettings
+    setup(client, source='both', marketplace_ads=True)
+    user = {'id': 'synthetic', 'tenant_id': 'demo', 'roles': ['admin']}
+    with Session(app.state.engine) as db:
+        rows = pnl_sources.automatic(db, user, START, END, PnlSettings(business_expenses_confirmed=True))['rows']
+        ads = rows['advertising']
+        assert ads['amount'] == '115.16' and ads['complete']
+        assert ads['details'][-1] == {'label': 'Журнал расходов: реклама бизнеса', 'amount': '15.16',
+                                      'note': 'Блогеры, соцсети и другая реклама вне удержаний площадок'}
+        assert not any(i['code'] == 'ads_source' for i in ads['issues'])
+        total = money_v2.finance(db, user, START, END)['total']
+        assert total['ads_adjustment'] == '0.00' and total['opex'] == '115.52'

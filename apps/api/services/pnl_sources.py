@@ -113,6 +113,11 @@ def automatic(db,user,since,until,settings,*,as_of=None):
     if ads_source=='bank':
         bank_ads=business['ledger_by_pnl'].get('advertising',ZERO)
         put('advertising',bank_ads if categories or ledger_complete else None,ledger_complete,'Выбранный источник рекламы — журнал расходов','/finance/expenses')
+    elif ads_source=='both':
+        # Separate spends: marketplace deductions plus journal advertising (bloggers, social media).
+        bank_ads=business['ledger_by_pnl'].get('advertising',ZERO)
+        put('advertising',fees['ads']+bank_ads if fee_known and (categories or ledger_complete) else None,fee_complete and ledger_complete,
+            'Реклама площадок из их отчётов и реклама бизнеса из журнала расходов','/finance/expenses')
     else:
         put('advertising',fees['ads'] if fee_known else None,fee_complete and ads_source=='marketplace','Реклама из отчётов площадок'+(' — источник ещё не выбран' if ads_source=='unresolved' else ''),'/finance/expenses')
     company=business['ledger_by_pnl'].get('company_opex',ZERO)
@@ -161,8 +166,9 @@ def automatic(db,user,since,until,settings,*,as_of=None):
         if code in ('sales','returns','cogs'):basis['self_buyouts']=settings.self_buyouts
         if code in ('taxes','vat_adjustment'):basis['tax_settings']={k:v for k,v in settings.model_dump().items() if k.startswith(('tax_','vat_'))}
         if code in ('marketplace_costs','compensation') or code=='advertising' and ads_source!='bank':basis['facts']=marketplace_basis
+        if code=='advertising':basis['ads_source']=ads_source
         if code=='cogs':basis.update(facts=sorted(fact_basis),products=finance['products'])
-        if code in ('company_opex','fulfillment','delivery','interest','other_income','writeoffs','depreciation') or code=='advertising' and ads_source=='bank':
+        if code in ('company_opex','fulfillment','delivery','interest','other_income','writeoffs','depreciation') or code=='advertising' and ads_source in ('bank','both'):
             def relevant(r):
                 if r.review or r.kind=='unclassified':return True
                 return category_pnl(r,business['catalog'])==code
@@ -171,7 +177,7 @@ def automatic(db,user,since,until,settings,*,as_of=None):
             basis['expense_requests']=sorted((a.id,a.fingerprint) for a in recognized if a.pnl_code==code)
             def mapped_code(r):
                 target=category_pnl(r,business['catalog'])
-                if target=='advertising' and ads_source!='bank':return None
+                if target=='advertising' and ads_source not in ('bank','both'):return None
                 if target in ('fulfillment','delivery') and settings.delivery_treatment=='included_in_cogs':return None
                 return target
             basis['payment_allocations']={r.id:str(mapped[r.id]) for r in all_ledger if r.id in mapped and mapped_code(r)==code}
@@ -236,6 +242,7 @@ def describe(db,user,since,until,settings,finance,accounts,rows,revenue_parts,ac
     reasons={'sales':revenue_issues,'returns':revenue_issues,'cogs':cost_issues,'marketplace_costs':fee_issues,'compensation':fee_issues,
              'company_opex':ledger_issues,'interest':ledger_issues,'fulfillment':list(ledger_issues),'delivery':list(ledger_issues)}
     if accrual['ads_source']=='bank':reasons['advertising']=list(ledger_issues)
+    elif accrual['ads_source']=='both':reasons['advertising']=list(fee_issues)+[i for i in ledger_issues if i not in fee_issues]
     else:
         reasons['advertising']=list(fee_issues)
         if accrual['ads_source']!='marketplace':reasons['advertising'].append(issue('ads_source','Не выбран источник рекламы: отчёты площадок или журнал расходов',ledger_href))
@@ -278,4 +285,6 @@ def describe(db,user,since,until,settings,finance,accounts,rows,revenue_parts,ac
     for code,group in [('compensation','compensation'),('advertising','ads')]:
         if code=='advertising' and accrual['ads_source']=='bank':continue
         rows[code]['details']=[{'label':p['name']+' · '+a.label,'amount':money(sum((Decimal(v['amount']) for v in p['lines'] if v['key']==group),ZERO)*(1 if group=='compensation' else -1)),'note':p['source']} for a,p in accounts]
+    if accrual['ads_source']=='both':
+        rows['advertising']['details'].append({'label':'Журнал расходов: реклама бизнеса','amount':accrual['bank_ads'],'note':'Блогеры, соцсети и другая реклама вне удержаний площадок'})
     if not rows['company_opex'].get('details'):rows['company_opex']['details_note']='Доступен общий итог команды и офиса. Персональная детализация ФОТ требует отдельного допуска.'
