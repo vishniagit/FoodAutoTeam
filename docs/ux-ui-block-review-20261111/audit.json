@@ -18080,12 +18080,13 @@
       "depends_on": [
         "UI-12"
       ],
-      "changes": "Реализовать направление v2 через существующие semantic tokens: полоса быстрого перехода, спокойная навигация, рабочая поверхность и новая предлагаемая палитра. Согласовать плотность и типографику; сохранить light/dark и доступность. Прототип не копируется как глобальный stylesheet.",
+      "changes": "Перенести направление макета 03 в существующие semantic tokens: одна светлая боковая навигация, белые рабочие поверхности, нейтральный серый/графит и сдержанный синий акцент. Зелёные фон и бренд-акцент исключены. Размеры текста, таблиц и двух плотностей проверить на реальной геометрии; сохранить light/dark и доступность.",
       "acceptance": [
         "12 блоков используют согласованные роли цвета, размеров и отступов в обеих темах.",
         "Плотность меняет отступы/высоту строк, сохраняя читаемый текст и 44 px основные мобильные касания.",
         "390/820/1440, длинные имена/суммы и открытая панель сохраняют доступность имени и действий; UI-12 не считается закрытой одной заменой токена.",
-        "Новая композиция заметна на главной, в каталоге и в рабочих очередях; она не ограничивается заменой цвета."
+        "Новая композиция заметна на главной, в каталоге и в рабочих очередях; она не ограничивается заменой цвета.",
+        "Плотность проверена фактическими размерами, включая мобильные карточки; тест изменения data-атрибута недостаточен."
       ],
       "source_refs": [
         {
@@ -18125,7 +18126,7 @@
         "UI-15",
         "UI-17"
       ],
-      "changes": "Развить существующие компоненты и контракты: личный/командный вид, поиск, отбор, столбцы, порядок, URL и split preview на широком экране. На узком экране использовать модальную панель. Точная identity и разрешённые источники остаются в объекте. У каждого feature своя композиция.",
+      "changes": "Развить рабочие виды, отбор, столбцы, порядок, URL, явные Список/Карточки и split preview на широком экране. На узком — модальная панель. Выбор строк, открытие записи и смена плотности остаются разными действиями; точная identity, права и контекст возврата сохраняются.",
       "acceptance": [
         "Кабинет/offer/комплектация/период видны там, где нужны для идентичности объекта.",
         "Источники открываются в разрешённом read scope; Escape, focus return и dirty guards сохраняются.",
@@ -18171,7 +18172,7 @@
         "UI-04",
         "UI-11"
       ],
-      "changes": "Перенести v2 на реальные разрешённые данные: каталог с выбором/столбцами/отбором и точным товаром рядом, очередь задач со списком/доской, реестр выплат с конкретным account+period. UI-исправления и DS-композиция одного компонента проходят совместную приёмку.",
+      "changes": "Перенести макет 03 на реальные разрешённые данные: каталог с выбором/столбцами/отбором и точным товаром рядом, очередь задач со списком/доской, реестр выплат с конкретным account+period. UI-исправления и DS-композиция одного компонента проходят совместную приёмку.",
       "acceptance": [
         "Товар различает кабинеты и наборы, текущий расчёт и исторический факт, дату/версию стоимости.",
         "Задача сохраняет чек-лист, допустимые переходы, обсуждение и immutable chat origin.",
@@ -18260,7 +18261,7 @@
         "UI-27",
         "UI-28"
       ],
-      "changes": "Разные форматы v2: продуктовые этапы в доске/списке; материалы в галерее/редакторе; сотрудники с отдельными профилем/входом/ролями; группы с перепиской/составом/связями; главная с очередью решений и аналитикой; настройки по цели и последствиям.",
+      "changes": "Разные форматы макета 03: продуктовые этапы в доске/списке; материалы в галерее/редакторе; сотрудники с отдельными профилем/входом/ролями; группы с перепиской/составом/связями; главная с очередью решений и аналитикой; настройки по цели и последствиям.",
       "acceptance": [
         "Идея использует существующие stage gates и явный результат запуска без выдуманной фактической прибыли.",
         "Редактор различает dirty параметры и сохранённый материал; CreativeStudio/PhotoCraft продолжают работать.",
@@ -18306,13 +18307,14 @@
       "depends_on": [
         "DS-01"
       ],
-      "changes": "Использовать общие 110/160/220–240 ms tokens и easing при переносе рабочих видов и панелей. На узком экране панель не сдвигается за viewport. Системное reduce и дополнительное отключение имеют приоритет. Числа, статус API, фокус и черновики от эффекта не зависят.",
+      "changes": "Согласовать движение с макетом 03: быстрая обратная связь 110 ms, появление рабочей области 190 ms, панель объекта 300 ms. Отдельный пример для просмотра показывает 480 ms. Системное уменьшение движения и явное отключение имеют приоритет; видимый режим и реальный результат проверяются, числа/фокус/черновик не зависят от анимации.",
       "acceptance": [
         "prefers-reduced-motion и явное отключение немедленно убирают CSS/JS-движение; действия и сообщения не зависят от animationend.",
         "Escape, focus, draft/CAS, неизвестный исход и безопасный retry не ждут окончания эффекта.",
         "Финансовые числа точны сразу; нет ложного success, счётчиков суммы или анимации всей таблицы на каждом refetch.",
         "Нет обязательной новой библиотеки, постоянного декоративного движения и длинного появления строк по очереди.",
-        "Мобильные элементы имеют доступное имя и без видимого текста; анимация не скрывает рабочее действие."
+        "Мобильные элементы имеют доступное имя и без видимого текста; анимация не скрывает рабочее действие.",
+        "Движение проверяется по реальным кадрам и отключению; режим и системная причина видны пользователю. Демо макета доступно отдельным видео."
       ],
       "source_refs": [
         {
@@ -18358,7 +18360,7 @@
         "DS-06",
         "UI-33"
       ],
-      "changes": "На одном финальном app snapshot проверить все переносимые v2-композиции, прежние UI-критерии и доступность маршрутов. Объединить визуальную и предметную приёмку с UI-33; не считать browser mock, локальный экспорт или задачу в памяти доказательством реального серверного исполнения.",
+      "changes": "На одном финальном app snapshot проверить все переносимые композиции макета 03, прежние UI-критерии и доступность маршрутов. Объединить визуальную и предметную приёмку с UI-33; не считать browser mock, локальный экспорт или задачу в памяти доказательством реального серверного исполнения.",
       "acceptance": [
         "Каждый из 12 блоков имеет результат визуальной проверки, роли, состояния и доказательства на одном снимке.",
         "390/820/1440 обе темы, compact/comfortable, reduced motion, длинный текст и открытые панели проверены.",
@@ -18774,17 +18776,17 @@
   ],
   "design_extension": {
     "requested_on": "2026-11-11",
-    "status": "market_referenced_workspace_prototype",
+    "status": "neutral_workspace_prototype_v3",
     "direction": "design-direction.txt",
-    "prototype": "design-prototype.html",
+    "prototype": "foodautoteam-design-v3.html",
     "browser_validation": "design-validation.json",
     "object_previews": 9,
     "implementation_started": false,
     "review_scope": "Previous independent critic acceptance covers the original 88 findings and 33 UI packages; DS additions have separate prototype/browser checks and require UI-33/DS-07 implementation acceptance.",
-    "version": 2,
+    "version": 3,
     "market_review": "market-review.txt",
-    "previous_prototype": "design-prototype-v1.html",
-    "previous_validation": "design-validation-v1.json",
+    "previous_prototype": "design-prototype-v2.html",
+    "previous_validation": "design-validation-v2.json",
     "workspace_sections": 12,
     "change_scope": "Standalone prototype and DS implementation plan; application source and production unchanged.",
     "reference_products": [
@@ -18798,59 +18800,79 @@
     "prototype_routes": [
       {
         "section": "home",
-        "href": "design-prototype.html#home"
+        "href": "foodautoteam-design-v3.html#home"
       },
       {
         "section": "tasks",
-        "href": "design-prototype.html#tasks"
+        "href": "foodautoteam-design-v3.html#tasks"
       },
       {
         "section": "chats",
-        "href": "design-prototype.html#chats"
+        "href": "foodautoteam-design-v3.html#chats"
       },
       {
         "section": "products",
-        "href": "design-prototype.html#products"
+        "href": "foodautoteam-design-v3.html#products"
       },
       {
         "section": "new-products",
-        "href": "design-prototype.html#new-products"
+        "href": "foodautoteam-design-v3.html#new-products"
       },
       {
         "section": "content",
-        "href": "design-prototype.html#content"
+        "href": "foodautoteam-design-v3.html#content"
       },
       {
         "section": "sales",
-        "href": "design-prototype.html#sales"
+        "href": "foodautoteam-design-v3.html#sales"
       },
       {
         "section": "supply",
-        "href": "design-prototype.html#supply"
+        "href": "foodautoteam-design-v3.html#supply"
       },
       {
         "section": "finance",
-        "href": "design-prototype.html#finance"
+        "href": "foodautoteam-design-v3.html#finance"
       },
       {
         "section": "team",
-        "href": "design-prototype.html#team"
+        "href": "foodautoteam-design-v3.html#team"
       },
       {
         "section": "operations",
-        "href": "design-prototype.html#operations"
+        "href": "foodautoteam-design-v3.html#operations"
       },
       {
         "section": "settings",
-        "href": "design-prototype.html#settings"
+        "href": "foodautoteam-design-v3.html#settings"
       }
     ],
     "preferences_fix": {
-      "status": "fixed_in_prototype",
-      "scope": "density across all 12 sections; explicit effective motion state and live preview",
+      "status": "reworked_and_verified_in_v3",
       "report": "preferences-validation.json",
-      "notes": "preferences-fix.txt",
-      "application_changed": false
-    }
+      "visible_geometry": {
+        "desktop_row": [
+          76,
+          50
+        ],
+        "mobile_record": [
+          241,
+          194
+        ]
+      },
+      "manual_cards_view": true,
+      "animation_observed": true
+    },
+    "updated_on": "2026-11-12",
+    "prototype_alias": "design-prototype.html",
+    "palette": "White, neutral gray, graphite, restrained cobalt; no green background.",
+    "screenshots": [
+      "design-v3-preview.png",
+      "design-v3-catalog.png",
+      "design-v3-catalog-compact.png",
+      "design-v3-mobile.png"
+    ],
+    "video": "design-v3-demo.webm",
+    "static_fallback": "Embedded cover and disabled review controls if JavaScript is unavailable."
   }
 }

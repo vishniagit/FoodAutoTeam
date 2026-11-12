@@ -6,336 +6,336 @@
       "width": 1440,
       "measurement": "height",
       "before": {
-        "value": 72,
-        "font": "12px"
+        "value": 76,
+        "font": "13px"
       },
       "after": {
-        "value": 60,
-        "font": "12px"
+        "value": 50,
+        "font": "13px"
       },
-      "delta": 12
+      "delta": 26
     },
     {
       "section": "home",
       "width": 1440,
       "measurement": "height",
       "before": {
-        "value": 67,
-        "font": "12px"
+        "value": 84.390625,
+        "font": "13px"
       },
       "after": {
-        "value": 55,
-        "font": "12px"
+        "value": 62.390625,
+        "font": "13px"
       },
-      "delta": 12
+      "delta": 22
     },
     {
       "section": "tasks",
       "width": 1440,
       "measurement": "height",
       "before": {
-        "value": 72,
-        "font": "12px"
+        "value": 76,
+        "font": "13px"
       },
       "after": {
-        "value": 60,
-        "font": "12px"
+        "value": 50,
+        "font": "13px"
       },
-      "delta": 12
+      "delta": 26
     },
     {
       "section": "new-products",
       "width": 1440,
       "measurement": "height",
       "before": {
-        "value": 142.5,
+        "value": 168.875,
         "font": "14px"
       },
       "after": {
-        "value": 134.5,
+        "value": 140,
         "font": "14px"
       },
-      "delta": 8
+      "delta": 28.875
     },
     {
       "section": "content",
       "width": 1440,
       "measurement": "height",
       "before": {
-        "value": 190,
+        "value": 240,
         "font": "14px"
       },
       "after": {
-        "value": 150,
+        "value": 165,
         "font": "14px"
       },
-      "delta": 40
+      "delta": 75
     },
     {
       "section": "chats",
       "width": 1440,
       "measurement": "gap",
       "before": {
-        "value": 22,
+        "value": 28,
         "font": "14px"
       },
       "after": {
         "value": 14,
         "font": "14px"
       },
-      "delta": 8
+      "delta": 14
     },
     {
       "section": "supply",
       "width": 1440,
       "measurement": "height",
       "before": {
-        "value": 72,
-        "font": "12px"
+        "value": 76,
+        "font": "13px"
       },
       "after": {
-        "value": 60,
-        "font": "12px"
+        "value": 50,
+        "font": "13px"
       },
-      "delta": 12
+      "delta": 26
     },
     {
       "section": "finance",
       "width": 1440,
       "measurement": "height",
       "before": {
-        "value": 116,
+        "value": 143,
         "font": "14px"
       },
       "after": {
-        "value": 108,
+        "value": 125,
         "font": "14px"
       },
-      "delta": 8
+      "delta": 18
     },
     {
       "section": "team",
       "width": 1440,
       "measurement": "height",
       "before": {
-        "value": 72,
-        "font": "12px"
+        "value": 76,
+        "font": "13px"
       },
       "after": {
-        "value": 60,
-        "font": "12px"
+        "value": 50,
+        "font": "13px"
       },
-      "delta": 12
+      "delta": 26
     },
     {
       "section": "operations",
       "width": 1440,
       "measurement": "height",
       "before": {
-        "value": 72,
-        "font": "12px"
+        "value": 76,
+        "font": "13px"
       },
       "after": {
-        "value": 60,
-        "font": "12px"
+        "value": 50,
+        "font": "13px"
       },
-      "delta": 12
+      "delta": 26
     },
     {
       "section": "settings",
       "width": 1440,
       "measurement": "height",
       "before": {
-        "value": 80,
+        "value": 95,
         "font": "14px"
       },
       "after": {
-        "value": 68,
+        "value": 77,
         "font": "14px"
       },
-      "delta": 12
+      "delta": 18
     },
     {
       "section": "sales",
       "width": 1440,
       "measurement": "height",
       "before": {
-        "value": 291.5,
+        "value": 344.5,
         "font": "14px"
       },
       "after": {
-        "value": 279.5,
+        "value": 326.5,
         "font": "14px"
       },
-      "delta": 12
+      "delta": 18
     },
     {
       "section": "products",
       "width": 390,
       "measurement": "height",
       "before": {
-        "value": 218,
+        "value": 241,
         "font": "14px"
       },
       "after": {
-        "value": 210,
+        "value": 194,
         "font": "14px"
       },
-      "delta": 8
+      "delta": 47
     },
     {
       "section": "home",
       "width": 390,
       "measurement": "height",
       "before": {
-        "value": 67,
-        "font": "12px"
+        "value": 76.390625,
+        "font": "13px"
       },
       "after": {
-        "value": 57,
-        "font": "12px"
+        "value": 60.390625,
+        "font": "13px"
       },
-      "delta": 10
+      "delta": 16
     },
     {
       "section": "tasks",
       "width": 390,
       "measurement": "height",
       "before": {
-        "value": 190,
+        "value": 206.5,
         "font": "14px"
       },
       "after": {
-        "value": 164,
+        "value": 168.5,
         "font": "14px"
       },
-      "delta": 26
+      "delta": 38
     },
     {
       "section": "new-products",
       "width": 390,
       "measurement": "height",
       "before": {
-        "value": 153.59375,
+        "value": 168.875,
         "font": "14px"
       },
       "after": {
-        "value": 145.59375,
+        "value": 152.875,
         "font": "14px"
       },
-      "delta": 8
+      "delta": 16
     },
     {
       "section": "content",
       "width": 390,
       "measurement": "height",
       "before": {
-        "value": 160,
+        "value": 210,
         "font": "14px"
       },
       "after": {
-        "value": 135,
+        "value": 145,
         "font": "14px"
       },
-      "delta": 25
+      "delta": 65
     },
     {
       "section": "chats",
       "width": 390,
       "measurement": "gap",
       "before": {
-        "value": 22,
+        "value": 28,
         "font": "14px"
       },
       "after": {
         "value": 14,
         "font": "14px"
       },
-      "delta": 8
+      "delta": 14
     },
     {
       "section": "supply",
       "width": 390,
       "measurement": "height",
       "before": {
-        "value": 218,
+        "value": 241,
         "font": "14px"
       },
       "after": {
-        "value": 210,
+        "value": 194,
         "font": "14px"
       },
-      "delta": 8
+      "delta": 47
     },
     {
       "section": "finance",
       "width": 390,
       "measurement": "height",
       "before": {
-        "value": 129.5,
+        "value": 144,
         "font": "14px"
       },
       "after": {
-        "value": 106.5,
+        "value": 130,
         "font": "14px"
       },
-      "delta": 23
+      "delta": 14
     },
     {
       "section": "team",
       "width": 390,
       "measurement": "height",
       "before": {
-        "value": 172,
+        "value": 187,
         "font": "14px"
       },
       "after": {
-        "value": 164,
+        "value": 149,
         "font": "14px"
       },
-      "delta": 8
+      "delta": 38
     },
     {
       "section": "operations",
       "width": 390,
       "measurement": "height",
       "before": {
-        "value": 172,
+        "value": 208,
         "font": "14px"
       },
       "after": {
-        "value": 164,
+        "value": 149,
         "font": "14px"
       },
-      "delta": 8
+      "delta": 59
     },
     {
       "section": "settings",
       "width": 390,
       "measurement": "height",
       "before": {
-        "value": 146.5,
+        "value": 159,
         "font": "14px"
       },
       "after": {
-        "value": 138.5,
+        "value": 145,
         "font": "14px"
       },
-      "delta": 8
+      "delta": 14
     },
     {
       "section": "sales",
       "width": 390,
       "measurement": "height",
       "before": {
-        "value": 251.5,
+        "value": 288.5,
         "font": "14px"
       },
       "after": {
-        "value": 243.5,
+        "value": 274.5,
         "font": "14px"
       },
-      "delta": 8
+      "delta": 14
     }
   ],
   "motion": [
@@ -349,11 +349,11 @@
       "observed_animations": [
         {
           "name": "preference-panel-in",
-          "duration": "0.22s"
+          "duration": "0.3s"
         },
         {
           "name": "preference-panel-in",
-          "duration": "0.22s"
+          "duration": "0.3s"
         }
       ]
     },
@@ -364,7 +364,7 @@
     {
       "mode": "actual object panel",
       "name": "inspector-in",
-      "duration": "0.22s"
+      "duration": "0.3s"
     }
   ],
   "interactions": [
@@ -396,72 +396,125 @@
       "width": 390,
       "theme": "light",
       "violations": [],
-      "incomplete": [
-        "color-contrast"
-      ]
+      "incomplete": []
     },
     {
       "width": 390,
       "theme": "dark",
       "violations": [],
-      "incomplete": [
-        "color-contrast"
-      ]
+      "incomplete": []
     }
   ],
   "errors": [],
   "external_requests": [],
   "result": "passed",
-  "checked_on": "2026-11-11",
-  "prototype": "design-prototype.html",
-  "prototype_sha256": "1ea20d114e602994ce95af5f9dc404b0c46a072c6715d85d6c60a89f8c77f17f",
-  "before_fix": [
-    {
-      "section": "products",
-      "width": 1440,
-      "selector": ".records-table tbody tr",
-      "before": 72,
-      "after": 62,
-      "delta": 10
-    },
-    {
-      "section": "home",
-      "width": 1440,
-      "selector": ".agenda-item",
-      "before": 67,
-      "after": 67,
-      "delta": 0
-    },
-    {
-      "section": "products",
-      "width": 390,
-      "selector": ".record-card",
-      "before": 218,
-      "after": 218,
-      "delta": 0
-    },
-    {
-      "section": "content",
-      "width": 1440,
-      "selector": ".creative-preview",
-      "before": 190,
-      "after": 190,
-      "delta": 0
-    },
-    {
-      "preference_labels": "Тема\n\nСветлый / тёмный режим\n\nПереключить\nПлотность\n\nОбычная / компактная\n\nПереключить\nДвижение\n\nСистемное reduce имеет приоритет\n\nПереключить"
-    }
-  ],
-  "screenshots": [
-    "artifacts/ux-ui-block-review-20261111/market/preference-checks/compact-products-1440.png",
-    "artifacts/ux-ui-block-review-20261111/market/preference-checks/compact-products-390.png",
-    "artifacts/ux-ui-block-review-20261111/market/preference-checks/preferences-1440-dark.png",
-    "artifacts/ux-ui-block-review-20261111/market/preference-checks/preferences-1440-light.png",
-    "artifacts/ux-ui-block-review-20261111/market/preference-checks/preferences-390-dark.png",
-    "artifacts/ux-ui-block-review-20261111/market/preference-checks/preferences-390-light.png"
-  ],
+  "checked_on": "2026-11-12",
+  "version": 3,
+  "prototype": "foodautoteam-design-v3.html",
+  "prototype_sha256": "a5be5aa952f4e9ba7de95114ebba1b9030ddbcb5374048f8c136efa7757f9263",
+  "visible_controls_proof": {
+    "version": "03",
+    "checks": [
+      {
+        "name": "numeric cells remain separated",
+        "gaps": [
+          {
+            "text": [
+              "236",
+              "310,00 ₽"
+            ],
+            "gap": 93.3125
+          },
+          {
+            "text": [
+              "Неизвестно",
+              "Неизвестно"
+            ],
+            "gap": 66.3125
+          },
+          {
+            "text": [
+              "1 400",
+              "38,50 ₽"
+            ],
+            "gap": 100.3125
+          },
+          {
+            "text": [
+              "412",
+              "184,00 ₽"
+            ],
+            "gap": 93.3125
+          },
+          {
+            "text": [
+              "88",
+              "142,00 ₽"
+            ],
+            "gap": 93.3125
+          },
+          {
+            "text": [
+              "190",
+              "575,00 ₽"
+            ],
+            "gap": 93.3125
+          },
+          {
+            "text": [
+              "0",
+              "119,00 ₽"
+            ],
+            "gap": 93.3125
+          },
+          {
+            "text": [
+              "Неизвестно",
+              "Неизвестно"
+            ],
+            "gap": 66.3125
+          }
+        ]
+      },
+      {
+        "name": "density through visible review bar",
+        "before": 76,
+        "after": 50,
+        "font": "13px"
+      },
+      {
+        "name": "manual list to cards",
+        "result": "distinct rendered layout"
+      },
+      {
+        "name": "actual changing animation frames",
+        "first": {
+          "opacity": 0.130407,
+          "animation": "v3-demo-enter",
+          "active": 1
+        },
+        "mid": 0.617831,
+        "end": 1
+      },
+      {
+        "name": "motion off through visible review bar",
+        "animation": "none"
+      },
+      {
+        "name": "mobile visible density",
+        "before": 241,
+        "after": 194
+      },
+      {
+        "name": "OS reduced motion explained",
+        "state": "В системе включено уменьшение движения"
+      }
+    ],
+    "errors": [],
+    "result": "passed"
+  },
   "limitations": [
-    "Standalone prototype, not the published application.",
-    "Desktop Chromium and emulated mobile viewport; no physical phone or screenreader certification."
+    "Standalone HTML with JavaScript enabled; non-JavaScript viewers show a labelled static preview instead.",
+    "No production app implementation is claimed."
   ]
 }
