@@ -379,3 +379,4 @@ API в этих выпусках не перезапускался (работа
 | 2026-11-10 09:46 UTC | `build-TfctsWXpff2fKS` | `797d49acd47b1d02039ac395f6b61109e7181cb5` | `release-before-20261109-visual-accepted` | без перезапуска | опубликован |
 | 2026-11-10 21:53 UTC | `Tcpvwqwn9ljAiuaT-xeER` | `9792967ed0221a82e9944210ccd61086f00f4bf9` | `release-before-20261110T215001Z-linked-finance` | перезапущены | опубликован |
 | 2026-11-11 07:45 UTC | `build-TfctsWXpff2fKS` | `70a9d811a57a02c83d43035938ecc77664c76314` | `release-before-20261111-business-70a9d81` | перезапущены | опубликован |
+| 2026-11-13 11:16 UTC | `V_zNtxh6BPs8LpqWgAfki` | `6dfb2a89a580488a3974af0461d4aab6ebf08279` | `release-before-20261113T111007Z-pnl-sheet` | перезапущены | опубликован |
