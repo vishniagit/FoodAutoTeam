@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import type {PnlReport,PnlRow} from '../features/finance/pnl';
-import {sheetAttach,sheetCellAmount,sheetChangedCells,sheetDraft,sheetInput,sheetPaste,sheetPayload,sheetPreview,sheetRestoreCell,sheetRows,sheetSetCells,sheetText,sheetTotal,sheetVisibleRows} from '../features/finance/pnlSheetModel';
+import {sheetAttach,sheetCellAmount,sheetChangedCells,sheetDraft,sheetFrame,sheetInput,sheetPaste,sheetPayload,sheetPreview,sheetRestoreCell,sheetRows,sheetSetCells,sheetText,sheetTotal,sheetVisibleRows} from '../features/finance/pnlSheetModel';
 import {pnlFixture} from './pnl-fixtures';
 
 function report(month='2026-10'):PnlReport{return {...pnlFixture(),month,layout:[{kind:'row',code:'sales'},{kind:'row',code:'cogs'},{kind:'total',code:'gross_profit'},{kind:'row',code:'taxes'},{kind:'total',code:'net_profit'}]}}
@@ -72,5 +72,12 @@ describe('interactive P&L sheet drafts and exact atomic payloads',()=>{
  });
  it('requires a reason and refuses a batch when there are no changed cells',()=>{
   const data=report(),initial=sheetDraft([data]);expect(()=>sheetPayload([data],initial,'actual','Документ','k')).toThrow(/Нет изменённых/);expect(()=>sheetPayload([data],initial,'actual','  ','k')).toThrow(/причину/);
+ });
+ it('derives one indexed frame for 12 months with 100 bound custom articles and preserves standalone arithmetic in every mode',()=>{
+  const reports=Array.from({length:12},(_,index)=>{const data=report('2026-'+String(index+1).padStart(2,'0'));data.rows.push(...Array.from({length:100},(_,i)=>{const row=custom(data,i%2?'detail':'additional');return {...row,code:'custom:scale-'+i,custom:{...row.custom!,article_id:'scale-'+i}}}));return data});
+  const draft=sheetSetCells(reports,sheetDraft(reports),'actual',[{month:'2026-12',code:'cogs',value:'250,09'}]);draft['2026-12'].budget['custom:scale-0']='3.01';draft['2026-12'].forecast.cogs='260.01';
+  for(const mode of ['actual','budget','forecast'] as const){const frame=sheetFrame(reports,draft,mode);expect(frame.changedCells).toEqual(sheetChangedCells(reports,draft,mode));for(const data of reports){const view=frame.months[data.month];expect(view.rows.size).toBe(103);expect(view.inputs.size).toBe(103);expect(view.preview).toEqual(sheetPreview(data,draft[data.month]));for(const total of data.totals)expect(view.totals.get(total.key)).toBe(sheetTotal(data,draft[data.month],mode,total.key))}}
+  // Derivation has no persistent cache keyed only by object identity.
+  draft['2026-12'].actual.lines.find(row=>row.code==='cogs')!.amount='270.11';expect(sheetFrame(reports,draft,'actual').months['2026-12'].rows.get('cogs')?.amount).toBe('270.11');
  });
 });

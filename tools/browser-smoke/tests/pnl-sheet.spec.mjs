@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {globSync,mkdirSync} from 'node:fs';
+import {globSync,mkdirSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {installSheetHarness} from './pnl-sheet-fixture.mjs';
@@ -8,7 +8,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../..')
 const output=path.join(root,'artifacts/pnl-sheet/screenshots');
 const axe=globSync(path.join(root,'node_modules/.pnpm/axe-core@*/node_modules/axe-core/axe.min.js'))[0];
 const month='2026-10',company='Расходы компании';
-const sheet=page=>page.getByRole('region',{name:'Рабочая таблица P&L',exact:true});
+const sheet=page=>page.getByRole('region',{name:'Рабочая таблица P&L',exact:true,includeHidden:true});
 const row=(page,code)=>sheet(page).locator('tr[data-pnl-sheet-code="'+code+'"]');
 const cell=(page,code,month)=>row(page,code).locator('td[data-pnl-sheet-month="'+month+'"]');
 const input=(page,code,month)=>row(page,code).locator('input[data-pnl-sheet-month="'+month+'"]');
@@ -25,7 +25,7 @@ async function login(page){
 async function paste(target,text){
  await target.evaluate((node,text)=>{node.focus();const clipboard=new DataTransfer();clipboard.setData('text/plain',text);node.dispatchEvent(new ClipboardEvent('paste',{clipboardData:clipboard,bubbles:true,cancelable:true}))},text);
 }
-async function fits(page,region=sheet(page)){
+async function fits(page,region=page.locator('section[aria-label="Рабочая таблица P&L"]')){
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  const box=await region.boundingBox();expect(box).not.toBeNull();expect(box.x).toBeGreaterThanOrEqual(-1);expect(box.x+box.width).toBeLessThanOrEqual(page.viewportSize().width+1);
  const dialogs=page.getByRole('dialog');
@@ -41,6 +41,18 @@ async function accessible(page,target){
  expect(result.violations.map(item=>({id:item.id,targets:item.nodes.map(node=>node.target)}))).toEqual([]);
 }
 async function shot(page,info,label){mkdirSync(output,{recursive:true});await page.screenshot({path:path.join(output,info.project.name+'-'+label+'.png'),fullPage:true})}
+async function reachableMobileInput(page,info){
+ if(page.viewportSize().width>390)return;
+ const target=input(page,'cogs','2026-10');await target.evaluate(node=>node.scrollIntoView({block:'center',inline:'end',behavior:'instant'}));
+ const rect=await target.evaluate(node=>{
+  const frame=node.closest('[role="region"]'),header=node.closest('tr').querySelector('th'),r=node.getBoundingClientRect(),f=frame.getBoundingClientRect(),h=header.getBoundingClientRect();
+  const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2),left=getComputedStyle(header).position==='sticky'?Math.max(f.left,h.right):f.left;
+  return{input:r.toJSON(),frame:f.toJSON(),rowHeader:h.toJSON(),visibleInputWidth:Math.max(0,Math.min(r.right,f.right)-Math.max(r.left,left)),centerHitsInput:hit===node,scrollLeft:frame.scrollLeft};
+ });
+ mkdirSync(output,{recursive:true});writeFileSync(path.join(output,info.project.name+'-active-cell-rect.json'),JSON.stringify(rect,null,2));
+ expect(rect.centerHitsInput,'active amount cell must receive pointer events').toBe(true);expect(rect.visibleInputWidth,'full amount input must be visible after horizontal scroll').toBeGreaterThanOrEqual(rect.input.width-2);
+ await target.click();await shot(page,info,'active-cell');
+}
 const inspector=page=>page.getByRole('dialog',{name:/^Статья P&L:/});
 
 test('manager expands sources and stages an exact two-month rectangle before one atomic save',async({page},info)=>{
@@ -50,14 +62,15 @@ test('manager expands sources and stages an exact two-month rectangle before one
  await expect(row(page,'custom:office-detail')).toHaveCount(0);
  await click(sheet(page).getByRole('button',{name:'Раскрыть '+company,exact:true}));await expect(row(page,'custom:office-detail')).toBeVisible();
  await click(cell(page,'company_opex','2026-10').getByRole('button',{name:/^Состав /}));
- await expect(inspector(page)).toBeVisible();await expect(inspector(page).getByText('Аренда',{exact:true})).toBeVisible();
+ await expect(inspector(page)).toBeVisible();await expect(inspector(page).locator('summary').filter({hasText:/^Аренда/})).toBeVisible();
  const rental=inspector(page).locator('details').filter({has:page.locator('summary').filter({hasText:'Аренда'})});
  if(await rental.getAttribute('open')!==null)await click(rental.locator('summary'));
  await click(rental.locator('summary'));
  await expect(inspector(page).getByRole('link',{name:'Учебная аренда офиса',exact:true})).toHaveAttribute('href','/finance/expenses?operation=synthetic-rent-2026-10');
- await expect(inspector(page).getByText('Команда и офис — без персональной детализации',{exact:true})).toBeVisible();
+ await expect(inspector(page).locator('summary').filter({hasText:'Команда и офис — без персональной детализации'})).toBeVisible();
  expect(state.breakdowns).toContainEqual({month:'2026-10',code:'company_opex'});await fits(page);await accessible(page,inspector(page));await shot(page,info,'source-structure');
  await inspector(page).getByRole('button',{name:/Закрыть/}).first().click();
+ await reachableMobileInput(page,info);
 
  await input(page,'cogs','2026-10').fill('201,01');await input(page,'cogs','2026-10').press('Enter');expect(state.saves).toEqual([]);
  await paste(input(page,'cogs','2026-09'),'210,25\t220,75\n460,10\t470,20');

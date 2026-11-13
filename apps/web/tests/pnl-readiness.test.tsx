@@ -2,6 +2,7 @@ import {render,screen,fireEvent,within} from '@testing-library/react';
 import {describe,it,expect,vi,beforeEach} from 'vitest';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {PnlReadiness,PnlReadinessSummary} from '../features/finance/PnlReadiness';
+import {PnlSheetReadiness} from '../features/finance/PnlSheetReadiness';
 import {PnlNormalizationRepair} from '../features/finance/PnlNormalizationRepair';
 import type {PnlReport} from '../features/finance/pnl';
 import {pnlFixture} from './pnl-fixtures';
@@ -77,4 +78,18 @@ describe('financial evidence status',()=>{
   expect(within(dialog).getByRole('alert').textContent).toContain('Применение недоступно');
   fireEvent.click(apply);expect(vi.mocked(api).mock.calls).toHaveLength(1);
  });
+});
+
+it('keeps the spreadsheet quality controls visible and explains server checks for unsaved months',()=>{
+ const report=data(),prior={...data(),month:'2026-09'};
+ render(<PnlSheetReadiness reports={[prior,report]} dirtyMonths={new Set([report.month])}/>);
+ expect(screen.getByRole('region',{name:'Контроль финансовых данных'})).toBeTruthy();
+ expect(screen.getByText('Неполные итоги: 2 из 2 месяцев')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Источники, заполнение и сверка'}));
+ const dialog=screen.getByRole('dialog',{name:'Достоверность данных P&L'});
+ for(const name of ['Загрузки','Проверка заполнения','Сверка','Закрытие'])expect(within(dialog).getByRole('heading',{name})).toBeTruthy();
+ expect(within(dialog).getByText('Статусы относятся к данным сервера; изменения формы ещё не сохранены.')).toBeTruthy();
+ fireEvent.change(within(dialog).getByLabelText('Месяц проверки P&L'),{target:{value:'2026-09'}});
+ expect(within(dialog).queryByText('Статусы относятся к данным сервера; изменения формы ещё не сохранены.')).toBeNull();
+ expect(within(dialog).getByRole('link',{name:'Открыть проверку и закрытие месяца'}).getAttribute('href')).toBe('/finance/pnl/readiness?month=2026-09');
 });

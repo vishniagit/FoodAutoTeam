@@ -10,34 +10,57 @@ export type PnlSheetCell={month:string;code:string};
 export type PnlSheetPatch=PnlSheetCell&{value:string};
 export type PnlSheetBatch={request_key:string;reason:string;mode:PnlSheetMode;months:Record<string,unknown>[]};
 export type PnlSheetSaveResult={request_key:string;mode:PnlSheetMode;months:PnlReport[];changed_cells:number;actor:string;created_at:string};
+type SheetInput=PnlDraft['lines'][number]|PnlDraft['custom_articles'][number];
+export type PnlSheetMonthFrame={preview:PnlReport;rows:Map<string,PnlRow>;sources:Map<string,PnlRow>;inputs:Map<string,SheetInput>;changed:Set<string>;totals:Map<string,string|null>;totalStates:Map<string,PnlReport['totals'][number]>};
+export type PnlSheetFrame={months:Record<string,PnlSheetMonthFrame>;changedCells:PnlSheetCell[]};
 
 const clone=<T,>(value:T):T=>JSON.parse(JSON.stringify(value)) as T;
 export function sheetDraft(reports:PnlReport[]):PnlSheetDraft{return Object.fromEntries(reports.map(report=>[report.month,{actual:pnlDraft(report),budget:{...(report.budget?.lines??{})},forecast:{...(report.forecast?.lines??{})}}]))}
 export const sheetLocked=(report:PnlReport)=>!report.can_write||report.status==='closed';
 export function sheetInput(report:PnlReport,draft:PnlSheetMonthDraft,code:string){return code.startsWith('custom:')?draft.actual.custom_articles.find(row=>'custom:'+row.article_id===code):draft.actual.lines.find(row=>row.code===code)}
+const originalInput=(row:PnlRow|undefined):SheetInput|undefined=>row?row.custom?{...row.custom,amount:row.custom.amount??''}:{code:row.code,...row.manual,amount:row.manual.amount??'',allocation:row.allocation??null}:undefined;
+const sameInput=(input:SheetInput|undefined,row:PnlRow|undefined)=>JSON.stringify(input)===JSON.stringify(originalInput(row));
 export function sheetChanged(report:PnlReport,draft:PnlSheetMonthDraft,mode:PnlSheetMode,code:string){
- if(mode==='actual'){
-  const base=sheetDraft([report])[report.month];return JSON.stringify(sheetInput(report,draft,code))!==JSON.stringify(sheetInput(report,base,code));
- }
+ if(mode==='actual')return !sameInput(sheetInput(report,draft,code),report.rows.find(row=>row.code===code));
  const original=mode==='budget'?report.budget?.lines:report.forecast?.lines;
  return (draft[mode][code]??'')!==(original?.[code]??'');
 }
-export function sheetMonthRows(report:PnlReport,draft:PnlSheetMonthDraft):PnlRow[]{return report.rows.filter(row=>!row.custom).flatMap(parent=>[parent,...draft.actual.custom_articles.filter(row=>row.parent_code===parent.code).map(custom=>{
- const saved=report.rows.find(row=>row.custom?.article_id===custom.article_id);
+export function sheetMonthRows(report:PnlReport,draft:PnlSheetMonthDraft):PnlRow[]{
+ const savedRows=new Map(report.rows.filter(row=>row.custom).map(row=>[row.custom!.article_id,row])),children=new Map<string,PnlDraft['custom_articles']>();
+ for(const row of draft.actual.custom_articles){const siblings=children.get(row.parent_code);if(siblings)siblings.push(row);else children.set(row.parent_code,[row])}
+ return report.rows.filter(row=>!row.custom).flatMap(parent=>[parent,...(children.get(parent.code)??[]).map(custom=>{
+ const saved=savedRows.get(custom.article_id);
  return {...(saved??{code:'custom:'+custom.article_id,label:custom.name,parent_code:custom.parent_code,group:custom.group,sign:custom.sign,source_proof:parent.source_proof,auto:{amount:null,complete:false,source:'Ручная статья месяца',href:'/finance/pnl/manual?month='+report.month},manual:{mode:'replace' as const,amount:null,source_note:'',verified:false},amount:null,complete:false}),custom,contributing:custom.effect==='additional'};
  })])}
 export function sheetChangedCells(reports:PnlReport[],draft:PnlSheetDraft,mode:PnlSheetMode){return reports.flatMap(report=>sheetMonthRows(report,draft[report.month]).filter(row=>sheetChanged(report,draft[report.month],mode,row.code)).map(row=>({month:report.month,code:row.code})))}
 export function sheetPreview(report:PnlReport,draft:PnlSheetMonthDraft):PnlReport{
  if(report.status==='closed')return report;
- const all=sheetMonthRows(report,draft),changed=new Set(all.filter(row=>sheetChanged(report,draft,'actual',row.code)).map(row=>row.code));
+ const all=sheetMonthRows(report,draft),sources=new Map(report.rows.map(row=>[row.code,row])),inputs=inputMap(draft),changed=new Set(all.filter(row=>!sameInput(inputs.get(row.code),sources.get(row.code))).map(row=>row.code));
+ return previewMonth(report,all,inputs,changed);
+}
+const inputMap=(draft:PnlSheetMonthDraft):Map<string,SheetInput>=>new Map([...draft.actual.lines.map(row=>[row.code,row] as [string,SheetInput]),...draft.actual.custom_articles.map(row=>['custom:'+row.article_id,row] as [string,SheetInput])]);
+function previewMonth(report:PnlReport,all:PnlRow[],inputs:Map<string,SheetInput>,changed:Set<string>):PnlReport{
+ if(report.status==='closed')return report;
  const rows=all.map(row=>{
-  const input=sheetInput(report,draft,row.code);
+  const input=inputs.get(row.code);
   if(!input)return row;
   if(!changed.has(row.code))return row.custom&&row.parent_code&&changed.has(row.parent_code)?{...row,complete:false,manual_stale:true,status:'partial' as const}:row;
   const next=row.custom?{...row,custom:{...row.custom,...input} as PnlCustom}:{...row,manual:{...row.manual,...input} as PnlManual};
   const result=draftRow(next);return row.custom&&row.parent_code&&changed.has(row.parent_code)?{...result,complete:false,manual_stale:true,status:'partial' as const}:result;
  });
  return draftReport(report,rows,changed);
+}
+/** One immutable render snapshot. No cross-render cache can retain a mutated input or another session. */
+export function sheetFrame(reports:PnlReport[],draft:PnlSheetDraft,mode:PnlSheetMode):PnlSheetFrame{
+ const months:Record<string,PnlSheetMonthFrame>={},changedCells:PnlSheetCell[]=[];
+ for(const report of reports){
+  const month=draft[report.month],sources=new Map(report.rows.map(row=>[row.code,row])),inputs=inputMap(month),all=sheetMonthRows(report,month),actualChanged=new Set(all.filter(row=>!sameInput(inputs.get(row.code),sources.get(row.code))).map(row=>row.code));
+  const changed=mode==='actual'?actualChanged:new Set(all.filter(row=>(month[mode][row.code]??'')!==((mode==='budget'?report.budget?.lines:report.forecast?.lines)?.[row.code]??'')).map(row=>row.code));
+  const preview=previewMonth(report,all,inputs,actualChanged),values=mode==='forecast'?{...report.forecast?.automatic_lines,...Object.fromEntries(Object.entries(month.forecast).filter(([,value])=>value.trim()))}:month.budget;
+  months[report.month]={preview,rows:new Map(preview.rows.map(row=>[row.code,row])),sources,inputs,changed,totalStates:new Map(preview.totals.map(total=>[total.key,total])),totals:new Map(preview.totals.map(total=>[total.key,mode==='actual'?total.amount??(total.known_count?total.draft_amount:null):planningTotal(total,preview.rows,values)]))};
+  for(const code of changed)changedCells.push({month:report.month,code});
+ }
+ return {months,changedCells};
 }
 export function sheetText(report:PnlReport,draft:PnlSheetMonthDraft,mode:PnlSheetMode,code:string){
  const row=sheetMonthRows(report,draft).find(row=>row.code===code);if(!row)return '';
