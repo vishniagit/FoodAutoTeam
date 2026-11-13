@@ -6,7 +6,7 @@ import type {PnlReport} from '../features/finance/pnl';
 import {api} from '../lib/api';
 import {workspaceHref} from '../lib/workspaceHref';
 vi.mock('../lib/api',()=>({api:vi.fn()}));
-vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams('month=2026-09'),usePathname:()=>'/finance/pnl/manual',useRouter:()=>({push:vi.fn()})}));
+vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams('month=2026-09&layout=classic'),usePathname:()=>'/finance/pnl/manual',useRouter:()=>({push:vi.fn()})}));
 const data=():PnlReport=>({month:'2026-09',since:'2026-09-01',until:'2026-09-30',as_of:'2026-10-24',version:0,status:'draft',settings:{recognition_basis:'accrual',tax_regime:'',vat_status:'unknown',tax_rate:null,vat_rate:null,tax_effective_from:null,business_expenses_confirmed:false,delivery_treatment:'unconfirmed',self_buyouts:'unconfirmed',accounting_note:''},source_hash:'a'.repeat(64),
  rows:[{code:'sales',label:'Выручка от продаж',group:'revenue',sign:1,auto:{amount:'1000.12',complete:true,source:'Финансовый отчёт',href:'/sales/report'},manual:{mode:'auto',amount:null,source_note:'',verified:false},amount:'1000.12',complete:true},
  {code:'cogs',label:'Себестоимость проданного товара',group:'goods',sign:-1,auto:{amount:null,complete:false,source:'Стоимость не подтверждена',href:'/products/costs',issues:[{code:'cost',title:'Нет себестоимости у двух товаров',href:'/products/costs'}]},manual:{mode:'auto',amount:null,source_note:'',verified:false},amount:null,complete:false}],

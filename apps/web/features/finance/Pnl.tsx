@@ -23,14 +23,17 @@ import {PnlProductPlan} from './PnlProductPlan';
 import {PnlChangeHistory} from './PnlLineCard';
 import {FinancePeriodControl} from './FinancePeriodControl';
 import {keepPnlInputVisible} from './pnlFocus';
+import {PnlSheet} from './PnlSheet';
 const articles=(count:number)=>{const tail=count%10,teen=count%100>=11&&count%100<=14;return count+' '+(teen||tail===0||tail>=5?'статей':tail===1?'статья':'статьи')};
 type View='report'|'period'|'auto'|'manual'|'plan'|'readiness';
 const titles:Record<View,string>={report:'P&L',period:'Динамика',auto:'Источники',manual:'Заполнение',plan:'План',readiness:'Закрытие месяца'};
 const monthNow=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit'}).formatToParts(new Date());return parts.find(p=>p.type==='year')!.value+'-'+parts.find(p=>p.type==='month')!.value};
 export function Pnl({view='report'}:{view?:View}){
  const params=useSearchParams(),client=useQueryClient(),month=params.get('month')??monthNow();
- const query=useQuery({queryKey:['pnl',month],queryFn:()=>api<PnlReport>('/pnl/'+encodeURIComponent(month)),refetchOnWindowFocus:false,enabled:view!=='period'});
+ const sheet=view==='report'&&params.get('layout')!=='classic';
+ const query=useQuery({queryKey:['pnl',month],queryFn:()=>api<PnlReport>('/pnl/'+encodeURIComponent(month)),refetchOnWindowFocus:false,enabled:view!=='period'&&!sheet});
  const header=<EntityHeader title={titles[view]} description="Управленческий отчёт по начислению" period={<FinancePeriodControl key={month} month={month}/>}/>;
+ if(sheet)return <div className={styles.workspace}>{header}<PnlSheet key={month} month={month}/><p className="fat-muted"><Link href={'/finance/pnl?month='+month+'&layout=classic'}>Открыть подробный отчёт за один месяц</Link></p></div>;
  if(view==='period')return <div className={styles.workspace}>{header}<PnlPeriodView key={month} month={month}/></div>;
  if(query.isPending)return <>{header}<Skeleton label="Загрузка P&L выбранного месяца" retry={()=>void query.refetch()}/></>;const status=(query.error as {status?:number}|null)?.status;if(!query.data||status===401||status===403)return <>{header}<ErrorState error={query.error} retry={()=>void query.refetch()}/></>;
  return <PnlWorkspace key={month+':'+view} data={query.data} view={view} saved={value=>client.setQueryData(['pnl',month],value)} refresh={()=>void query.refetch()} refreshing={query.isFetching} loadError={query.error}/>;

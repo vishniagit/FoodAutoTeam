@@ -57,12 +57,12 @@ async function enterManual(page){
 test('actual P&L draft, source evidence, import, fixed plan and separate forecast',async({page},info)=>{
  test.setTimeout(180000);page.setDefaultTimeout(15000);await page.emulateMedia({reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
- await page.goto('/login?next='+encodeURIComponent('/finance/pnl?month='+month));
+ await page.goto('/login?next='+encodeURIComponent('/finance/pnl?month='+month+'&layout=classic'));
  await page.getByLabel('Логин',{exact:true}).fill('finance-'+info.project.name+'-pnl');
  await page.getByLabel('Пароль',{exact:true}).fill('Synthetic-finance-management-2026');
  await page.getByRole('button',{name:'Войти',exact:true}).click();
- await page.waitForURL('**/finance/pnl?month='+month);
- await page.goto('/finance/pnl?month='+month);
+ await page.waitForURL('**/finance/pnl?month='+month+'&layout=classic');
+ await page.goto('/finance/pnl?month='+month+'&layout=classic');
  await expect(page.getByRole('heading',{name:'Отчёт за месяц',exact:true})).toBeVisible({timeout:45000});
  let observed=await getReport(page);expect(observed.month).toBe(month);expect(observed.can_transition).toBe(true);
 

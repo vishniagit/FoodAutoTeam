@@ -2,6 +2,7 @@
 import {useCallback,useMemo,useState} from 'react';
 import type {ColumnDef} from '@tanstack/react-table';
 import Link from 'next/link';
+import {useSearchParams} from 'next/navigation';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '../../lib/api';
 import {Button,EmptyState,ErrorState,Select,Skeleton} from '../../ui';
@@ -34,6 +35,8 @@ export function CashWorkspace({mode,createOpen=false,onCreateClose,tools=true}:{
  const scope=JSON.stringify([user.id,user.tenant_id,user.demo,user.permissions]);
  const dictionary=useQuery({queryKey:['cash',scope,'dictionary'],queryFn:()=>api<CashDictionary>(cashRoot+'/dictionary')});
  const [split,setSplit]=useState<CashOperation|null>(null);
+ const [dismissed,setDismissed]=useState<string|null>(null),params=useSearchParams(),operation=params?.get('operation');
+ const linked=mode==='journal'&&operation&&operation!==dismissed&&/^[0-9a-f-]{36}$/i.test(operation)?operation:null;
  const [dialog,setDialog]=useState<CashCreate|CashOperation|null>(null),[notice,inline]=useNotice(),active=dialog??(createOpen===true?'expense':createOpen||null);
  const refresh=()=>{void client.invalidateQueries({queryKey:['cash']});void client.invalidateQueries({queryKey:['finance-overview']});void client.invalidateQueries({queryKey:['pnl']});void client.invalidateQueries({queryKey:['pnl-period']})};
  const close=()=>{setDialog(null);onCreateClose?.();refresh()};
@@ -50,11 +53,24 @@ export function CashWorkspace({mode,createOpen=false,onCreateClose,tools=true}:{
   {(mode==='matrix'||mode==='cashflow')&&<Analytics mode={mode} period={period} scope={scope} canConfirm={write&&d.payroll_access}/>}
   {mode==='imports'&&<CashImports scope={scope} write={write} dictionary={d} onApplied={refresh}/>}
   {mode==='payouts'&&<CashPayouts scope={scope} write={write} onDone={refresh}/>}
+  {linked&&<LinkedCashOperation identity={linked} scope={scope} close={()=>{setDismissed(linked);const params=new URLSearchParams(window.location.search);params.delete('operation');window.history.replaceState(window.history.state,'',window.location.pathname+(params.size?'?'+params:''))}}/>}
   <GuardedDialog open={!!split} onOpenChange={open=>{if(!open)setSplit(null)}} title="Разделить банковскую операцию">{split&&<CashSplitForm key={split.id} operation={split} dictionary={d} onDone={()=>{setSplit(null);done()}}/>}</GuardedDialog>
   <GuardedDialog open={write&&!!active} onOpenChange={open=>{if(!open)close()}} title={active==='recurring'?'Повторяющийся платёж':active==='paste'?'Вставка операций из Excel':active&&typeof active==='object'?'Редактирование операции':'Быстрый расход'}>
    {active==='recurring'?<CashRecurringForm dictionary={d} onDone={done}/>:active==='paste'?<CashPasteForm dictionary={d} onDone={done}/>:write&&active?<CashOperationForm key={typeof active==='object'?active.id:'new'} dictionary={d} operation={typeof active==='object'?active:undefined} onDone={done}/>:null}
   </GuardedDialog>
  </div>;
+}
+
+function LinkedCashOperation({identity,scope,close}:{identity:string;scope:string;close:()=>void}){
+ const query=useQuery({queryKey:['cash',scope,'linked-operation',identity],queryFn:()=>api<CashOperation>(cashRoot+'/operations/'+encodeURIComponent(identity)),retry:false}),row=query.data;
+ return <GuardedDialog open onOpenChange={open=>{if(!open)close()}} title="Банковская операция">
+  {query.isPending?<Skeleton label="Загрузка операции"/>:query.error||!row?<ErrorState error={query.error} retry={()=>void query.refetch()}/>:<div className={s.details}>
+   <h3>{row.counterparty||row.category}</h3><dl><dt>Сумма</dt><dd>{cashMoney(row.amount)}</dd><dt>Дата платежа</dt><dd>{row.paid_on}</dd><dt>Месяц начисления</dt><dd>{row.period.slice(0,7)}</dd><dt>Статья</dt><dd>{row.category}</dd><dt>Назначение</dt><dd>{cashKinds[row.kind]??row.kind}</dd></dl>
+   {row.note&&<p>{row.note}</p>}{row.planned&&<p>Плановый платёж; исполнение не подтверждено.</p>}{row.review&&<p>Операция требует проверки.</p>}
+   {splitParts(row).length>0&&<ul>{splitParts(row).map((part,index)=><li key={part.id??index}>{part.category} · {part.period.slice(0,7)} · {cashMoney(part.amount)}</li>)}</ul>}
+   <CashAttachments identity={row.id} scope={scope}/><CashHistory identity={row.id} scope={scope}/>
+  </div>}
+ </GuardedDialog>;
 }
 
 /** Journal columns; the operation name opens its details row, edits sit in the row menu. */

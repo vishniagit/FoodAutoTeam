@@ -9,7 +9,7 @@ import type {PnlPeriod,PnlReport} from '../features/finance/pnl';
 import {api} from '../lib/api';
 vi.mock('../lib/api',()=>({api:vi.fn()}));
 let path='/finance/pnl/manual';
-vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams('month=2026-09'),usePathname:()=>path,useRouter:()=>({push:vi.fn()})}));
+vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams('month=2026-09&layout=classic'),usePathname:()=>path,useRouter:()=>({push:vi.fn()})}));
 const manual={mode:'auto' as const,amount:null,source_note:'',verified:false};
 const data=():PnlReport=>({id:'month-1',month:'2026-09',since:'2026-09-01',until:'2026-09-30',as_of:'2026-10-24',version:1,status:'draft',
  settings:{recognition_basis:'accrual',tax_regime:'',vat_status:'unknown',tax_rate:null,vat_rate:null,tax_effective_from:null,business_expenses_confirmed:false,delivery_treatment:'unconfirmed',self_buyouts:'unconfirmed',accounting_note:''},source_hash:'a'.repeat(64),

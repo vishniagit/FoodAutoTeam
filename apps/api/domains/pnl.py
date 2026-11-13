@@ -1,5 +1,5 @@
 """Separate monthly P&L forms; existing finance and marketplace facts are untouched."""
-from fastapi import APIRouter,Depends,HTTPException,Response
+from fastapi import APIRouter,Depends,HTTPException,Response,Query
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from datetime import date
@@ -135,6 +135,16 @@ def import_preview(month:str,body:PnlImportPreview,user=Depends(require('finance
 def report(month:str,response:Response,user=Depends(require('finance.read')),db=Depends(db_session)):
     response.headers['Cache-Control']='no-store'
     return pnl.report(db,user,month)
+
+
+@router.get('/{month}/breakdown')
+def breakdown(month:str,response:Response,code:str=Query(min_length=1,max_length=60),
+              category:str|None=Query(default=None,min_length=1,max_length=120),
+              offset:int=Query(default=0,ge=0,le=100000),limit:int=Query(default=50,ge=1,le=100),
+              user=Depends(require('finance.read')),db=Depends(db_session)):
+    from ..services import pnl_breakdown
+    response.headers['Cache-Control']='no-store'
+    return pnl_breakdown.breakdown(db,user,month,code,category=category,offset=offset,limit=limit)
 
 
 @router.get('/{month}/product-plan')

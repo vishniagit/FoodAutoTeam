@@ -153,6 +153,7 @@ from .domains.receipt_evidence import router as receipt_evidence_router
 from .domains.lot_allocations import router as lot_allocations_router
 from .domains.sales_signals import router as sales_signals_router
 from .domains.pnl import router as pnl_router
+from .domains.pnl_sheet import router as pnl_sheet_router
 from .domains.competition import router as competition_router
 from .domains.price_economics import router as price_economics_router
 from .domains.supply_risk import router as supply_risk_router
@@ -261,6 +262,7 @@ app.include_router(sales_signals_router)
 app.include_router(price_economics_router)
 app.include_router(competition_router)
 app.include_router(pnl_router)
+app.include_router(pnl_sheet_router)
 app.include_router(supply_risk_router)
 app.include_router(catalog_quality_router)
 app.include_router(catalog_extended_export_router)

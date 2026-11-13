@@ -12,6 +12,7 @@ vi.mock('../ui/PeriodPicker',()=>({usePeriod:()=>'&since=2026-10-01&until=2026-1
 const charts=vi.hoisted(()=>({render:vi.fn(()=>null)}));
 vi.mock('../features/finance/FinancialChart',()=>({FinancialChart:charts.render}));
 vi.mock('../lib/api',()=>({api:vi.fn()}));
+vi.mock('next/navigation',()=>({useSearchParams:()=>new URLSearchParams(window.location.search)}));
 const dictionary={accounts:[{code:'synthetic-bank',name:'Тестовый счёт',version:1}],categories:[{code:'services',name:'Услуги',kind:'opex'},{code:'rent',name:'Аренда',kind:'opex'},{code:'tax',name:'Налоги',kind:'tax'},{code:'income',name:'Поступления',kind:'marketplace_income'}],payroll_access:false};
 const row:CashOperation={id:'operation',version:3,paid_on:'2026-10-10',period:'2026-10-01',amount:'123.45',account:'synthetic-bank',direction:'out',kind:'opex',category_code:'services',category:'Услуги',counterparty:'Синтетический контрагент',note:'Синтетическая операция',vat:null,planned:false,review:false,links:{},source:{}};
 const imported={id:'import',version:2,applied:false,name:'Синтетическая выписка',operations:2,needs_classification:1,invalid_rows:1,balance_differences:0,accounts:[{code:'synthetic-bank',name:'Тестовый счёт'}],issues:[],balances:[],reports:[],payroll_access:false};
@@ -117,4 +118,19 @@ it('shows the category matrix with row headers, a zero for a missing month and e
 it('shows known monthly movements while withholding a chart for an unknown opening balance',async()=>{
  vi.mocked(api).mockImplementation(async path=>{const result=base(path);if(path.startsWith(cashRoot+'/analytics'))return {...result,cashflow:[{code:'synthetic-bank',name:'Тестовый счёт',opening:null,closing:null,opening_verified:false,planned_30:'0.00',planned_60:'0.00',months:[{period:'2026-10-01',opening:null,income:'123.45',payments:'23.45',closing:null}],forecast:null}]};return result});
  mount('cashflow');fireEvent.click(await screen.findByText('Поступления и платежи по месяцам'));expect(screen.getByText(/Пришло 123,45/)).toBeTruthy();expect(screen.getByText(/Ушло 23,45/)).toBeTruthy();expect(charts.render).not.toHaveBeenCalled();
+});
+
+it('opens a concrete bank operation from a P&L source link and removes only that link on close',async()=>{
+ const identity='91000000-0000-4000-8000-000000000001';
+ window.history.replaceState({},'', '/finance/expenses?tab=journal&from=2026-10-01&operation='+identity);
+ vi.mocked(api).mockImplementation(async(path)=>path===cashRoot+'/operations/'+identity?{...row,id:identity}:base(path));
+ try{
+  mount();const dialog=await screen.findByRole('dialog',{name:'Банковская операция'});
+  await within(dialog).findByRole('heading',{name:'Синтетический контрагент'});
+  expect(within(dialog).getByText('2026-10')).toBeTruthy();
+  expect(vi.mocked(api).mock.calls.some(([path])=>path===cashRoot+'/operations/'+identity)).toBe(true);
+  fireEvent.click(within(dialog).getByRole('button',{name:'Закрыть'}));
+  await waitFor(()=>expect(screen.queryByRole('dialog',{name:'Банковская операция'})).toBeNull());
+  expect(window.location.search).toBe('?tab=journal&from=2026-10-01');
+ }finally{window.history.replaceState({},'', '/');}
 });

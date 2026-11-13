@@ -116,7 +116,9 @@ def automatic(db,user,since,until,settings,*,as_of=None):
     elif ads_source=='both':
         # Separate spends: marketplace deductions plus journal advertising (bloggers, social media).
         bank_ads=business['ledger_by_pnl'].get('advertising',ZERO)
-        put('advertising',fees['ads']+bank_ads if fee_known and (categories or ledger_complete) else None,fee_complete and ledger_complete,
+        bank_known=bool(categories) or ledger_complete
+        known_parts=([fees['ads']] if fee_known else [])+([bank_ads] if bank_known else [])
+        put('advertising',sum(known_parts,ZERO) if known_parts else None,fee_complete and ledger_complete,
             'Реклама площадок из их отчётов и реклама бизнеса из журнала расходов','/finance/expenses')
     else:
         put('advertising',fees['ads'] if fee_known else None,fee_complete and ads_source=='marketplace','Реклама из отчётов площадок'+(' — источник ещё не выбран' if ads_source=='unresolved' else ''),'/finance/expenses')

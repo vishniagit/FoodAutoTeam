@@ -250,7 +250,7 @@ def save(db,user,month,body):
     if book and book.status=='closed':raise HTTPException(409,'Месяц закрыт. Сначала откройте корректировку с причиной')
     if body.version!=(book.version if book else 0):raise HTTPException(409,'Форма изменилась. Обновите данные, сохранив свой черновик')
     current=report(db,user,month)
-    before={r['code']:r.get('custom') or r['manual'] for r in current['rows']}
+    before={r['code']:r.get('custom') or {**r['manual'],'allocation':r.get('allocation')} for r in current['rows']}
     if current['source_hash']!=body.source_hash:raise HTTPException(409,'Данные источников изменились. Проверьте автозаполнение перед сохранением')
     mirrors={'custom:'+r.article_id for r in pnl_articles.bindings(db,user['tenant_id'],book) if r.active} if body.custom_articles is None else set()
     unknown=[r.code for r in body.lines if r.code not in LABELS and r.code not in mirrors]
@@ -285,7 +285,7 @@ def save(db,user,month,body):
     pnl_articles.apply(db,user,book,body.custom_articles,{r['code']:r for r in updated['rows'] if not r.get('parent_code')})
     log(db,user,'pnl.form_saved',{'month':month,'version':book.version,'codes':[r.code for r in body.lines if r.code in LABELS]})
     result=report(db,user,month)
-    after={r['code']:r.get('custom') or r['manual'] for r in result['rows']}
+    after={r['code']:r.get('custom') or {**r['manual'],'allocation':r.get('allocation')} for r in result['rows']}
     changes=[{'code':code,'before':before.get(code),'after':after.get(code)} for code in sorted(before.keys()|after.keys()) if before.get(code)!=after.get(code)]
     if current['settings']!=result['settings']:changes.append({'code':'@settings','before':current['settings'],'after':result['settings']})
     db.add(PnlChange(tenant_id=user['tenant_id'],month_id=book.id,version=book.version,changes=serial(changes),created_by=user['id']))

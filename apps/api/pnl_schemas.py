@@ -145,7 +145,7 @@ class PnlBudgetLine(Input):
 
 class PnlBudgetSave(Input):
     budget_version:StrictInt=Field(ge=0)
-    lines:list[PnlBudgetLine]=Field(default_factory=list,max_length=60)
+    lines:list[PnlBudgetLine]=Field(default_factory=list,max_length=160)
 
     @model_validator(mode='after')
     def unique(self):
