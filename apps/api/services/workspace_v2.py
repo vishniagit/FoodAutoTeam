@@ -65,15 +65,15 @@ def source_status(db, tenant):
 
 
 
-def metrics(db, tenant, ids, since, until):
+def metrics(db, tenant, ids, since, until, *, stock_only=False):
     if not ids: return {}
     # Offers uniquely identify each provider's fact. Every join includes tenant.
     linked = and_(Offer.tenant_id == Fact.tenant_id,Offer.account_id == Fact.account_id,Offer.external_sku == Fact.external_sku)
     base = select(Offer.sku_id,Fact.account_id,Fact.kind,Fact.category,func.sum(case((and_(Offer.unit_factor > 0, Offer.confirmed_by.is_not(None), Offer.confirmed_by != ''), Fact.quantity * Offer.unit_factor), else_=0)),func.sum(Fact.amount),func.max(Fact.updated_at),func.min(Fact.updated_at)).join(Offer,linked).where(
-        Fact.tenant_id == tenant,Offer.sku_id.in_(ids),or_(and_(Fact.kind == 'sales',Fact.day >= since,Fact.day <= until),and_(Fact.kind == 'stocks',Fact.category.in_(('quantity','available_stock_count'))))).group_by(Offer.sku_id,Fact.account_id,Fact.kind,Fact.category)
+        Fact.tenant_id == tenant,Offer.sku_id.in_(ids),or_(and_(not stock_only,Fact.kind == 'sales',Fact.day >= since,Fact.day <= until),and_(Fact.kind == 'stocks',Fact.category.in_(('quantity','available_stock_count'))))).group_by(Offer.sku_id,Fact.account_id,Fact.kind,Fact.category)
     offers = list(db.scalars(select(Offer).where(Offer.tenant_id == tenant,Offer.sku_id.in_(ids))))
     accounts = {a.id:a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
-    jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant,Job.kind == 'sales',Job.status == 'done',Job.since <= until,Job.until >= since)))
+    jobs = [] if stock_only else list(db.scalars(select(Job).where(Job.tenant_id == tenant,Job.kind == 'sales',Job.status == 'done',Job.since <= until,Job.until >= since)))
     complete = {a:coverage([j for j in jobs if j.account_id == a],since,until) for a in accounts}
     result = {id:{'units':0,'returns':0,'revenue':Decimal(0),'stock':None,'days_stock':None,'sales_complete':True,'channels':{},'account_channels':{},'updated_at':None,'unit_factor_confirmed':True,'stock_complete':False,'_stock_accounts':set(),'_linked_accounts':set()} for id in ids}
     for offer in offers:

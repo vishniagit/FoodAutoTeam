@@ -1,0 +1,148 @@
+"""Versioned task screen operations using the existing visibility and writers."""
+from datetime import date, datetime, time, timedelta, timezone
+from fastapi import HTTPException
+from sqlalchemy import and_, func, or_, select
+from ..models import Audit, SKU, Task, now
+from ..workspace_models import Employee
+from ..security import ROLES, permissions
+from . import platform_core as core, tasks_v2, task_transitions
+from .audit import log
+from .operations import claim
+from .task_access import assignee, can_work
+from .task_visibility import query_visible_tasks
+from .sla import utc
+
+
+def get(db, user, identity, lock=False):
+    query = query_visible_tasks(user).where(Task.id == identity)
+    task = db.scalar(query.with_for_update() if lock else query)
+    if task is None: raise HTTPException(404, 'Задача не найдена')
+    return task
+
+
+def listing(db, user, *, scope='team', role='', source='', status='active', q='', due_from=None, due_until=None,
+            sort='due', cursor=None, limit=50):
+    core.authorize(user, 'tasks.read')
+    query = query_visible_tasks(user)
+    if scope == 'mine':
+        own = select(Employee.id).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id'], Employee.active.is_(True))
+        query = query.where(Task.assignee_id.in_(own))
+    if role: query = query.where(Task.role == role)
+    if source: query = query.where(Task.source == source)
+    if status == 'active': query = query.where(Task.status.in_(tasks_v2.ACTIVE))
+    elif status != 'all': query = query.where(Task.status == status)
+    if due_from: query = query.where(Task.due_at >= datetime.combine(due_from, time.min, tasks_v2.ZONE))
+    if due_until: query = query.where(Task.due_at < datetime.combine(due_until+timedelta(days=1), time.min, tasks_v2.ZONE))
+    if due_from and due_until and due_from > due_until: raise HTTPException(422, 'Неверный диапазон сроков')
+    from .search import contains_text
+    if q: query = query.where(contains_text(db, (Task.title,), q))
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    descending = sort == 'newest'
+    field = Task.created_at if descending else Task.priority if sort == 'priority' else Task.due_at
+    scope_key = core.cursor_scope(user, 'tasks', [scope, role, source, status, q, due_from, due_until, sort])
+    key = core.decode_cursor(cursor, scope_key)
+    if key is not None:
+        try:
+            if len(key) != 2 or not all(isinstance(v, str) for v in key): raise ValueError()
+            value = key[0] if sort == 'priority' else datetime.fromisoformat(key[0])
+            if sort != 'priority' and value.tzinfo is None: raise ValueError()
+        except ValueError: raise HTTPException(422, 'Неверный курсор задач') from None
+        query = query.where(or_(field < value if descending else field > value, and_(field == value, Task.id > key[1])))
+    # Lexical priority high -> normal is the business order.
+    query = query.order_by(field.desc() if descending else field.asc(), Task.id)
+    rows = list(db.scalars(query.limit(limit+1)))
+    more, rows = len(rows) > limit, rows[:limit]
+    skus, refs, staff = tasks_v2.lookups(db, user['tenant_id'], rows)
+    items = [tasks_v2.item(db, user, t, utc(now()), skus, refs, staff) for t in rows]
+    def row_key(t):
+        v = getattr(t, 'created_at' if descending else 'priority' if sort == 'priority' else 'due_at')
+        return [v if isinstance(v, str) else utc(v).isoformat(), t.id]
+    return {'items': items, 'total': total, 'next_cursor': core.encode_cursor(scope_key, row_key(rows[-1])) if more else None}
+
+
+def detail(db, user, task):
+    data = tasks_v2.detail(db, user, task)
+    data['history'] = [{'at': h['at'], 'text': ' → '.join(v for v in (h.get('from'), h.get('to')) if v), 'actor': h.get('who'),
+                        'lines': [h['how']]} for h in data['history']]
+    comments = db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'], Audit.action == 'task.comment_added',
+        Audit.detail['id'].as_string() == task.id).order_by(Audit.created_at, Audit.id))
+    data['comments'] = [{'id': c.id, 'at': c.created_at, 'author': c.actor, 'text': c.detail['text']} for c in comments]
+    return data
+
+
+def due(value):
+    today = now().astimezone(tasks_v2.ZONE).date()
+    if not today <= value <= today+timedelta(days=365): raise HTTPException(422, 'Срок от сегодня до года вперёд')
+    return datetime.combine(value, time(18), tasks_v2.ZONE).astimezone(timezone.utc)
+
+
+def create(db, user, body):
+    core.authorize(user, 'tasks.write')
+    if body.role not in ROLES: raise HTTPException(422, 'Неизвестная роль')
+    manager = bool(set(user['roles']) & {'head', 'admin'})
+    if not manager and body.role not in user['roles']: raise HTTPException(403, 'Можно создавать задачи только своей роли')
+    if body.assignee_id:
+        person = assignee(db, body.assignee_id, body.role, user['tenant_id'])
+        if not manager and person.subject != user['id']: raise HTTPException(403, 'Можно назначить задачу только себе')
+    if body.sku_id and not db.scalar(select(SKU.id).where(SKU.tenant_id == user['tenant_id'], SKU.id == body.sku_id)):
+        raise HTTPException(404, 'Товар не найден')
+    task = Task(tenant_id=user['tenant_id'], title=body.title, role=body.role, source='manual', status='open',
+                priority=body.priority, assignee_id=body.assignee_id, object_ref=body.sku_id, due_at=due(body.due_on))
+    db.add(task)
+    task_transitions.record_created(db, task, mode='manual', source_kind='task.manual_creation', actor=user['id'])
+    log(db, user, 'task.created', {'id': task.id, 'title': task.title, 'role': task.role, 'assignee_id': task.assignee_id})
+    return detail(db, user, task)
+
+
+def patch(db, user, identity, body):
+    core.authorize(user, 'tasks.write')
+    fields = body.model_fields_set
+    # Follow the established employee -> task lock order.
+    person = None
+    if 'assignee_id' in fields and body.assignee_id:
+        person = db.scalar(select(Employee).where(Employee.id == body.assignee_id,
+            Employee.tenant_id == user['tenant_id']).with_for_update())
+        if person is None: raise HTTPException(404, 'Сотрудник не найден')
+    task = get(db, user, identity, True)
+    if task.version != body.version: raise HTTPException(409, 'Задача изменилась. Обновите страницу')
+    if 'assignee_id' in fields:
+        if 'team.write' not in permissions(user) and (not person or person.subject != user['id'] or
+                task.role not in user['roles'] or task.assignee_id not in (None, person.id)):
+            raise HTTPException(403, 'Можно взять только свободную задачу своей роли на себя')
+        if person: assignee(db, person.id, task.role, user['tenant_id'])
+        if task.status in tasks_v2.CLOSED: raise HTTPException(422, 'Закрытая задача не переназначается')
+    # Check work rights before any reassignment, so an assignment cannot grant
+    # permission to mutate somebody else's task in the same request.
+    if fields - {'version', 'assignee_id'} and not can_work(db, task, user):
+        raise HTTPException(403, 'Задача назначена другому сотруднику')
+    # Each reused writer consumes the current version within one transaction.
+    if 'checklist' in fields: tasks_v2.set_checklist(db, user, task, body.checklist, task.version)
+    if 'due_on' in fields: tasks_v2.reschedule(db, user, task, body.due_on, task.version)
+    if 'status' in fields:
+        allowed = {'open': {'in_progress', 'cancelled'}, 'in_progress': {'waiting', 'done', 'cancelled'},
+                   'waiting': {'done', 'in_progress', 'cancelled'}, 'done': set(), 'cancelled': set()}
+        if body.status not in allowed[task.status]: raise HTTPException(422, 'Недопустимый переход')
+        if task.status == 'waiting' and body.status == 'done' and 'tasks.approve' not in permissions(user):
+            raise HTTPException(403, 'Согласование доступно руководителю')
+        before = task.status
+        task_transitions.change_status(db, task, task.version, body.status, mode='manual',
+                                       source_kind='task.manual_transition', actor=user['id'])
+        log(db, user, 'task.status_changed', {'id': task.id, 'from': before, 'to': task.status})
+    if 'assignee_id' in fields:
+        before = task.assignee_id
+        claim(db, task, task.version)
+        task.assignee_id = body.assignee_id
+        log(db, user, 'task.assigned', {'id': task.id, 'before': before, 'after': task.assignee_id})
+    return detail(db, user, task)
+
+
+def comment(db, user, identity, body):
+    core.authorize(user, 'tasks.write')
+    task = get(db, user, identity, True)
+    if not can_work(db, task, user): raise HTTPException(403, 'Задача назначена другому сотруднику')
+    claim(db, task, body.version)
+    # Comments are append-only audit entries, stored in the same transaction.
+    event = Audit(tenant_id=user['tenant_id'], actor=user['id'], action='task.comment_added',
+                  detail={'id': task.id, 'text': body.text, 'version': task.version})
+    db.add(event); db.flush()
+    return {'id': event.id, 'at': event.created_at, 'author': event.actor, 'text': body.text, 'version': task.version}
