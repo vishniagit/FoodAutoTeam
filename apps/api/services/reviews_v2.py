@@ -12,7 +12,7 @@ from .review_replies_v2 import templates, suggest
 OPEN = ('new', 'draft', 'escalated')
 
 
-def overview(db, user, provider_filter='all', start=None, end=None):
+def overview(db, user, provider_filter='all', start=None, end=None, *, include_items=False):
     tenant = user['tenant_id']
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
     offers, skus, photos = catalog(db, tenant)
@@ -55,6 +55,6 @@ def overview(db, user, provider_filter='all', start=None, end=None):
     from .marketplace_source_state import sources as source_states
     sources = [s for s in source_states(db, tenant, 'reviews') if s['provider'] in ('wb','ozon') and (provider_filter == 'all' or s['provider'] == provider_filter)]
     last30 = [i for i in items if i['day'] >= str(since)]
-    return {'sources': sources, 'open': open_items, 'answered': answered, 'products': products,
+    return {**({'items': items} if include_items else {}), 'sources': sources, 'open': open_items, 'answered': answered, 'products': products,
             'summary': {'open': len(open_items), 'negative_open': sum(1 for i in open_items if i['rating'] <= 3), 'safety_open': sum(1 for i in open_items if i['safety_flag']),
                         'average_30': str((Decimal(sum(i['rating'] for i in last30))/len(last30)).quantize(Decimal('.01'))) if last30 else None, 'count_30': len(last30)}}

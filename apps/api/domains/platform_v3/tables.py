@@ -1,0 +1,255 @@
+"""P8 HTTP surface. Every mutation commits its audit in the same transaction."""
+import json
+from datetime import date
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from pydantic import TypeAdapter, ValidationError
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from ...ai_table_models import AITable, AITableColumn, AITableRow, AITableView, AITableCellHistory, AICellRun
+from ... import ai_table_schemas as s
+from ...models import now
+from ...security import actor, db_session, permissions
+from ...services import ai_tables as service, ai_table_ai as ai, ai_table_import as files, ai_table_costs as costs
+from ...services.ai_table_sources import SOURCES, system_table
+
+router = APIRouter(prefix='/tables', tags=['tables'])
+
+
+def commit(db):
+    try: db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, 'Имя колонки или данные уже изменились') from None
+
+
+@router.get('', response_model=s.TablesOut)
+def listing(user=Depends(actor), db=Depends(db_session)):
+    service.allowed(user)
+    rows = db.scalars(select(AITable).where(AITable.tenant_id == user['tenant_id'], AITable.deleted_at.is_(None)).order_by(AITable.name, AITable.id))
+    items = [service.table_out(t) for t in rows if service.can_access(t, user)]
+    items.extend(service.table_out(system_table(user, 'system:' + key)) for key, (_, right, _) in SOURCES.items() if right in permissions(user))
+    return {'items': items}
+
+
+@router.post('', status_code=201, response_model=s.TableDetail)
+def create(body: s.TableCreate, user=Depends(actor), db=Depends(db_session)):
+    obj = service.create(db, user, body)
+    result = service.detail(db, obj); commit(db); return result
+
+
+@router.post('/import', response_model=s.ImportPreviewOut, openapi_extra={'requestBody': {'required':True, 'content': {
+    'application/octet-stream': {'schema': {'type':'string','format':'binary'}},
+    'text/csv': {'schema': {'type':'string','format':'binary'}},
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {'schema': {'type':'string','format':'binary'}},
+}}})
+async def import_preview(request: Request, filename: str = Query(min_length=1, max_length=200),
+                         sheet: str | None = Query(default=None, max_length=200), user=Depends(actor)):
+    service.allowed(user, True)
+    return files.preview(await request.body(), filename, sheet)
+
+
+@router.post('/import/apply', status_code=201, response_model=s.TableDetail)
+def import_apply(body: s.ImportApply, user=Depends(actor), db=Depends(db_session)):
+    obj = files.apply(db, user, body)
+    result = service.detail(db, obj); commit(db); return result
+
+
+@router.get('/{identity}', response_model=s.TableDetail)
+def get_table(identity: str, user=Depends(actor), db=Depends(db_session)):
+    return service.detail(db, service.table(db, user, identity))
+
+
+@router.patch('/{identity}', response_model=s.TableDetail)
+def edit_table(identity: str, body: s.TableEdit, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True); service.version(obj, body.version)
+    if 'acl' in body.model_fields_set and body.acl.model_dump() != obj.acl and obj.owner != user['id'] and 'admin' not in user['roles']:
+        raise HTTPException(403, 'Доступ меняет владелец таблицы или администратор')
+    for key, value in body.model_dump(exclude={'version'}, exclude_unset=True).items(): setattr(obj, key, value)
+    service.changed(db, user, obj, kind='table_updated')
+    result = service.detail(db, obj); commit(db); return result
+
+
+@router.delete('/{identity}', response_model=s.Ok)
+def delete_table(identity: str, body: s.Version, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True); service.version(obj, body.version)
+    if obj.owner != user['id'] and 'admin' not in user['roles']: raise HTTPException(403, 'Удаляет владелец таблицы или администратор')
+    obj.deleted_at = now(); service.changed(db, user, obj, kind='table_deleted'); commit(db); return {'ok': True}
+
+
+@router.post('/{identity}/columns', status_code=201, response_model=s.ColumnOut)
+def add_column(identity: str, body: s.ColumnCreate, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True)
+    if len(service.columns(db, obj)) >= 200: raise HTTPException(422, 'Предел таблицы — 200 колонок')
+    service.validate_config(db, user, obj, body)
+    col = AITableColumn(tenant_id=obj.tenant_id, table_id=obj.id, **body.model_dump()); db.add(col); db.flush()
+    service.recalculate(db, user, obj); service.changed(db, user, obj, kind='column_created')
+    result = service.column_out(col); commit(db); return result
+
+
+@router.get('/{identity}/columns', response_model=s.ColumnsOut)
+def get_columns(identity: str, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity)
+    return {'items': [service.column_out(c) for c in service.columns(db, obj)]}
+
+
+@router.patch('/{identity}/columns/{column_id}', response_model=s.ColumnOut)
+def edit_column(identity: str, column_id: str, body: s.ColumnEdit, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True); col = service.owned(db, AITableColumn, obj, column_id)
+    service.version(col, body.version)
+    updates = body.model_dump(exclude={'version'}, exclude_unset=True)
+    current = {k:v for k,v in service.column_out(col).items() if k not in ('id','version')}
+    body = s.ColumnCreate.model_validate({**current, **updates})
+    if body.key != col.key: raise HTTPException(422, 'Ключ колонки неизменяемый; создайте новую колонку')
+    if obj.binding and col.key in obj.binding['columns'].values() and body.type != col.type: raise HTTPException(422, 'Сначала измените привязку себестоимости')
+    service.validate_config(db, user, obj, body)
+    rows = list(db.scalars(select(AITableRow).where(AITableRow.table_id == obj.id, AITableRow.tenant_id == obj.tenant_id, AITableRow.deleted_at.is_(None))))
+    if body.type != col.type and rows: raise HTTPException(422, 'Тип заполненной таблицы меняется через новую колонку')
+    if col.type == 'link' and body.config != col.config and any(r.cells.get(col.key) for r in rows): raise HTTPException(422, 'Нельзя менять цель заполненной связи')
+    candidate = AITableColumn(**body.model_dump())
+    if col.type not in ('formula', 'lookup'):
+        for row in rows: service.normalize(candidate, row.cells.get(col.key))
+    for key, value in body.model_dump().items(): setattr(col, key, value)
+    col.version += 1; db.flush(); service.recalculate(db, user, obj); service.changed(db, user, obj, kind='column_updated')
+    result = service.column_out(col); commit(db); return result
+
+
+@router.delete('/{identity}/columns/{column_id}', response_model=s.Ok)
+def delete_column(identity: str, column_id: str, body: s.Version, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True); col = service.owned(db, AITableColumn, obj, column_id); service.version(col, body.version)
+    if obj.binding and col.key in obj.binding['columns'].values(): raise HTTPException(422, 'Колонка используется в привязке себестоимости')
+    col.deleted_at = now(); col.version += 1; db.flush()
+    service.recalculate(db, user, obj); service.changed(db, user, obj, kind='column_deleted'); commit(db); return {'ok': True}
+
+
+@router.post('/{identity}/views', status_code=201, response_model=s.ViewOut)
+def add_view(identity: str, body: s.ViewCreate, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True); service.validate_view(db, obj, body)
+    view = AITableView(tenant_id=obj.tenant_id, table_id=obj.id, **body.model_dump()); db.add(view); db.flush()
+    service.changed(db, user, obj, kind='view_created')
+    result = s.ViewOut(**service.present(view, 'id name kind filters sorts group_by hidden_columns column_widths version'))
+    commit(db); return result
+
+
+@router.get('/{identity}/views', response_model=s.ViewsOut)
+def get_views(identity: str, user=Depends(actor), db=Depends(db_session)):
+    return {'items': service.detail(db, service.table(db, user, identity))['views']}
+
+
+@router.patch('/{identity}/views/{view_id}', response_model=s.ViewOut)
+def edit_view(identity: str, view_id: str, body: s.ViewEdit, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True); view = service.owned(db, AITableView, obj, view_id); service.version(view, body.version)
+    service.validate_view(db, obj, body)
+    for key, value in body.model_dump(exclude={'version'}, exclude_unset=True).items(): setattr(view, key, value)
+    view.version += 1; service.changed(db, user, obj, kind='view_updated')
+    result = service.present(view, 'id name kind filters sorts group_by hidden_columns column_widths version'); commit(db); return result
+
+
+@router.delete('/{identity}/views/{view_id}', response_model=s.Ok)
+def delete_view(identity: str, view_id: str, body: s.Version, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True); view = service.owned(db, AITableView, obj, view_id); service.version(view, body.version)
+    db.delete(view); service.changed(db, user, obj, kind='view_deleted'); commit(db); return {'ok': True}
+
+
+def json_query(value, schema):
+    try: return TypeAdapter(schema).validate_python(json.loads(value))
+    except (ValueError, ValidationError): raise HTTPException(422, 'Некорректный JSON фильтра или сортировки') from None
+
+
+@router.get('/{identity}/rows', response_model=s.RowsOut)
+def rows(identity: str, limit: int = Query(default=100, ge=1, le=500), cursor: str | None = Query(default=None, max_length=2000),
+         filters: str = Query(default='[]', max_length=10000), sorts: str = Query(default='[]', max_length=4000),
+         view_id: str | None = Query(default=None, max_length=64), since: date | None = None, until: date | None = None,
+         user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity)
+    fs, ss = json_query(filters, list[s.Filter]), json_query(sorts, list[s.Sort])
+    if len(fs) > 20 or len(ss) > 5: raise HTTPException(422, 'Слишком много фильтров или сортировок')
+    if view_id:
+        view = service.owned(db, AITableView, obj, view_id)
+        fs = fs or [s.Filter.model_validate(f) for f in view.filters]; ss = ss or [s.Sort.model_validate(v) for v in view.sorts]
+    return service.get_rows(db, user, obj, fs, ss, limit, cursor, since, until)
+
+
+@router.post('/{identity}/rows', status_code=201, response_model=s.RowsOut)
+def add_rows(identity: str, body: s.RowsCreate, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True); created = service.add_rows(db, user, obj, body.rows)
+    cols = service.columns(db, obj)
+    result = {'items': [service.row_out(db, user, obj, cols, r) for r in created], 'version': obj.version}
+    commit(db); return result
+
+
+@router.delete('/{identity}/rows/{row_id}', response_model=s.Ok)
+def delete_row(identity: str, row_id: str, body: s.Version, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True); row = service.owned(db, AITableRow, obj, row_id); service.version(row, body.version)
+    row.version += 1; service.history(db, user, obj, row, row.cells, {}); row.deleted_at = now(); row.updated_by = user['id']
+    service.changed(db, user, obj, [row.id], 'row_deleted'); commit(db); return {'ok': True}
+
+
+@router.patch('/{identity}/cells', response_model=s.RowsOut)
+def patch_cells(identity: str, body: s.CellsEdit, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True); modified = service.patch_cells(db, user, obj, body.edits)
+    cols = service.columns(db, obj)
+    result = {'items': [service.row_out(db, user, obj, cols, r) for r in modified], 'version': obj.version}
+    commit(db); return result
+
+
+@router.get('/{identity}/history', response_model=s.HistoryOut)
+def history(identity: str, row_id: str | None = None, limit: int = Query(default=100, ge=1, le=500), user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity)
+    all_columns = list(db.scalars(select(AITableColumn).where(AITableColumn.tenant_id == obj.tenant_id, AITableColumn.table_id == obj.id)))
+    restricted = service.restricted_columns(db, user, all_columns)
+    query = select(AITableCellHistory).where(AITableCellHistory.tenant_id == obj.tenant_id, AITableCellHistory.table_id == obj.id)
+    if row_id: query = query.where(AITableCellHistory.row_id == row_id)
+    records = db.scalars(query.order_by(AITableCellHistory.created_at.desc(), AITableCellHistory.id).limit(limit))
+    return {'items': [service.present(r, 'id row_id column_key actor before after row_version created_at') for r in records if r.column_key not in restricted]}
+
+
+@router.post('/{identity}/ai-run', status_code=202, response_model=s.RunsOut)
+def ai_run(identity: str, body: s.AIRun, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True); result = {'items': [ai.run_out(r) for r in ai.enqueue(db, user, obj, body)]}
+    commit(db); return result
+
+
+@router.get('/{identity}/ai-runs', response_model=s.RunsOut)
+def ai_runs(identity: str, status: str | None = Query(default=None, max_length=20), limit: int = Query(default=100, ge=1, le=500),
+            cursor: str | None = Query(default=None, max_length=2000), user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity)
+    fingerprint = service.digest([obj.id, obj.version, status]); offset = service.offset_cursor(cursor, fingerprint)
+    query = select(AICellRun).where(AICellRun.tenant_id == obj.tenant_id, AICellRun.table_id == obj.id)
+    if status: query = query.where(AICellRun.status == status)
+    runs = list(db.scalars(query.order_by(AICellRun.created_at, AICellRun.id).offset(offset).limit(limit + 1)))
+    all_columns = list(db.scalars(select(AITableColumn).where(AITableColumn.tenant_id == obj.tenant_id, AITableColumn.table_id == obj.id)))
+    restricted = service.restricted_columns(db, user, all_columns)
+    hidden_ids = {c.id for c in all_columns if c.key in restricted}
+    return {'items': [{**ai.run_out(r), **({'output': None} if r.column_id in hidden_ids else {})} for r in runs[:limit]],
+            'next_cursor': service.encode_cursor({'q': fingerprint, 'offset': offset + limit}) if len(runs) > limit else None}
+
+
+@router.post('/{identity}/ai-runs/accept', response_model=s.RunsOut)
+def accept(identity: str, body: s.AIDecision, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True); result = {'items': [ai.run_out(r) for r in ai.decide(db, user, obj, body)]}
+    commit(db); return result
+
+
+@router.get('/{identity}/export.xlsx', response_class=Response, responses={200: {'content': {'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {'schema': {'type': 'string', 'format': 'binary'}}}}})
+def export(identity: str, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity)
+    return Response(files.export(db, user, obj), media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    headers={'Content-Disposition': 'attachment; filename="slimteam-table.xlsx"'})
+
+
+@router.put('/{identity}/binding', response_model=s.TableDetail)
+def bind(identity: str, body: s.CostBinding, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True); costs.bind(db, user, obj, body)
+    result = service.detail(db, obj); commit(db); return result
+
+
+@router.post('/{identity}/binding/preview', response_model=s.CostPreviewOut)
+def cost_preview(identity: str, body: s.CostPreview, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity)
+    return costs.preview(db, user, obj, body.effective_on)
+
+
+@router.post('/{identity}/binding/apply', response_model=s.CostApplyOut)
+def cost_apply(identity: str, body: s.CostApply, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True); result = costs.apply(db, user, obj, body)
+    commit(db); return result

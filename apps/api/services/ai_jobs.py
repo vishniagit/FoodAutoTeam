@@ -15,7 +15,7 @@ from decimal import Decimal
 from typing import Callable
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import sessionmaker
 from ..ai_job_models import AIJob
 from ..ai_models import AIBudget, AIRouteConfig
@@ -196,6 +196,8 @@ class TaskSpec:
     personal: bool = False   # built with the requester's rights: only the requester sees it
 
 
+from .ai_table_ai import BatchOutput, source as table_source, prompt as table_prompt
+
 TASKS = {
     'content_draft': TaskSpec('content_draft', 'Черновик карточки товара', 'content.write', 'sku', 'internal',
                               'content_draft.v1', ContentDraft, content_source, content_prompt, content_check),
@@ -203,6 +205,8 @@ TASKS = {
                             'day_summary.v1', DaySummary, day_source, day_prompt, personal=True),
     'weekly_comment': TaskSpec('weekly_comment', 'Комментарий к отчёту в Telegram', 'marketplace_reports.read', 'week',
                                'internal', 'weekly_comment.v1', WeeklyComment, week_source, week_prompt),
+    'table_ai_cell': TaskSpec('table_ai_cell', 'ИИ-колонка таблицы', 'tables.write', 'table_batch', 'internal',
+                              'table_ai_cell.v1', BatchOutput, table_source, table_prompt, personal=True),
 }
 
 
@@ -260,6 +264,15 @@ def visible(db, user, job_id):
     task = spec(job.task_code)
     if task.permission not in permissions(user): raise HTTPException(403, 'Недостаточно прав')
     if task.personal and job.requested_by != user['id']: raise HTTPException(404, 'Черновик не найден')
+    if job.task_code == 'table_ai_cell':
+        from .ai_table_ai import Run, Column
+        from .ai_tables import table, restricted_columns
+        run = db.scalar(select(Run).where(Run.tenant_id == user['tenant_id'], Run.job_id == job.id))
+        if run is None: raise HTTPException(404, 'Пакет не найден')
+        obj = table(db, user, run.table_id)
+        cols = list(db.scalars(select(Column).where(Column.tenant_id == obj.tenant_id, Column.table_id == obj.id)))
+        hidden = restricted_columns(db, user, cols)
+        if any(c.id == run.column_id and c.key in hidden for c in cols): raise HTTPException(403, 'Нет доступа к исходным полям ИИ-колонки')
     return job
 
 
@@ -267,14 +280,21 @@ def claim(db):
     """The oldest queued job, or a running one whose lease expired."""
     at = now()
     query = select(AIJob).where((AIJob.status == 'queued') | ((AIJob.status == 'running') & (AIJob.lease_until < at))) \
-        .order_by(AIJob.created_at).limit(1)
+        .order_by(case((AIJob.task_code == 'day_summary', 0), (AIJob.task_code == 'content_draft', 1),
+                       (AIJob.task_code == 'table_ai_cell', 2), else_=3), AIJob.created_at).limit(1)
     if db.bind.dialect.name == 'postgresql': query = query.with_for_update(skip_locked=True)
     job = db.scalar(query)
     if job is None: return None
     if job.attempts >= MAX_ATTEMPTS:
         job.status, job.error, job.finished_at = 'failed', 'Модель не ответила за отведённое время', at
+        if job.task_code == 'table_ai_cell':
+            from .ai_table_ai import mark
+            mark(db, job, 'failed')
         db.commit(); return claim(db)
     job.status, job.lease_until, job.attempts = 'running', at + LEASE, job.attempts + 1
+    if job.task_code == 'table_ai_cell':
+        from .ai_table_ai import mark
+        mark(db, job, 'running')
     db.commit()
     return job.id
 
@@ -291,13 +311,27 @@ async def run(session_factory: sessionmaker, providers, job_id):
         try:
             facts = task.source(db, {'id': job.requested_by, 'tenant_id': job.tenant_id, 'roles': job.roles, 'demo': False}, job.subject_id)
         except HTTPException as error:
-            job.status, job.error, job.finished_at = 'failed', str(error.detail), now(); db.commit(); return
+            job.status, job.error, job.finished_at = 'failed', str(error.detail), now()
+            if job.task_code == 'table_ai_cell':
+                from .ai_table_ai import mark
+                mark(db, job, 'failed')
+            db.commit(); return
         text = task.prompt(facts)
         identity = {'id': job.requested_by, 'tenant_id': job.tenant_id, 'roles': job.roles}
         request = GatewayRequest(task_code=task.code, data_class=task.data_class, operation='complete', prompt_version=task.prompt_version,
                                  input_text=text[:20000], estimated_cost=ESTIMATE, allowed_numbers=numbers_in(text),
                                  idempotency_key=f'job:{job.id}:{job.attempts}')
-    outcome = await Gateway(session_factory, providers).invoke(identity, request, task.schema)
+    try:
+        outcome = await Gateway(session_factory, providers).invoke(identity, request, task.schema)
+    except (HTTPException, PermissionError):
+        with session_factory() as db:
+            job = db.get(AIJob, job_id)
+            job.status, job.error, job.finished_at, job.lease_until = 'failed', 'Бюджет ИИ исчерпан или маршрут недоступен', now(), None
+            if job.task_code == 'table_ai_cell':
+                from .ai_table_ai import mark
+                mark(db, job, 'failed')
+            db.commit()
+        return
     with session_factory() as db:
         job = db.get(AIJob, job_id)
         job.call_id = outcome.call.get('id')
@@ -310,6 +344,14 @@ async def run(session_factory: sessionmaker, providers, job_id):
             except ValueError as error:
                 job.status, job.error = 'failed', str(error)
         job.finished_at, job.lease_until = now(), None
+        if job.task_code == 'table_ai_cell':
+            from .ai_table_ai import complete, mark
+            if job.status == 'done':
+                try:
+                    with db.begin_nested(): complete(db, job)
+                except (HTTPException, ValueError):
+                    job.status, job.error, job.result = 'failed', 'Ответ ИИ не прошёл проверку таблицы или права изменились', None
+            if job.status == 'failed': mark(db, job, 'failed')
         db.commit()
 
 
@@ -336,6 +378,7 @@ async def system_draft(session_factory, providers, tenant, task_code, subject_id
 
 
 def decide(db, user, job, decision, rating=None):
+    if job.task_code == 'table_ai_cell': raise HTTPException(422, 'Принимайте предложения через таблицу')
     if job.status != 'done': raise HTTPException(409, 'Черновик ещё не готов')
     changed = db.execute(update(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.id == job.id, AIJob.decision.is_(None))
                          .values(decision=decision, rating=rating, updated_at=now()), execution_options={'synchronize_session': False})

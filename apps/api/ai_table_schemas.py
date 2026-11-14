@@ -1,0 +1,262 @@
+"""Public P8 contracts shared by HTTP handlers and services."""
+from datetime import date, datetime
+from typing import Any, Literal
+from uuid import UUID
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from .security import ROLES
+
+ColumnType = Literal['text', 'number', 'money', 'percent', 'date', 'select', 'multiselect', 'checkbox', 'link', 'lookup', 'formula', 'ai']
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+
+
+class ACL(Input):
+    read: list[str] = Field(default_factory=lambda: list(ROLES), max_length=20)
+    write: list[str] = Field(default_factory=lambda: [r for r in ROLES if r != 'viewer'], max_length=20)
+
+    @model_validator(mode='after')
+    def roles_known(self):
+        if (set(self.read) | set(self.write)) - ROLES.keys(): raise ValueError('Неизвестная роль')
+        return self
+
+
+class TableCreate(Input):
+    name: str = Field(min_length=1, max_length=200)
+    description: str = Field(default='', max_length=4000)
+    acl: ACL = Field(default_factory=ACL)
+
+
+class TableEdit(TableCreate):
+    version: int = Field(ge=1, strict=True)
+
+
+class Version(Input):
+    version: int = Field(ge=1, strict=True)
+
+
+class ColumnCreate(Input):
+    key: str = Field(pattern=r'^[a-zA-Z][a-zA-Z0-9_]{0,63}$')
+    title: str = Field(min_length=1, max_length=200)
+    type: ColumnType = 'text'
+    config: dict[str, Any] = Field(default_factory=dict)
+    position: int = Field(default=0, ge=0, le=10000, strict=True)
+    width: int = Field(default=160, ge=40, le=2000, strict=True)
+    hidden: bool = False
+
+
+class ColumnEdit(ColumnCreate):
+    version: int = Field(ge=1, strict=True)
+
+
+class Filter(Input):
+    key: str = Field(max_length=64)
+    op: Literal['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'in', 'empty', 'not_empty'] = 'eq'
+    value: Any = None
+
+
+class Sort(Input):
+    key: str = Field(max_length=64)
+    direction: Literal['asc', 'desc'] = 'asc'
+
+
+class ViewCreate(Input):
+    name: str = Field(min_length=1, max_length=200)
+    kind: Literal['grid', 'kanban', 'gallery'] = 'grid'
+    filters: list[Filter] = Field(default_factory=list, max_length=20)
+    sorts: list[Sort] = Field(default_factory=list, max_length=5)
+    group_by: str | None = Field(default=None, max_length=64)
+    hidden_columns: list[str] = Field(default_factory=list, max_length=200)
+    column_widths: dict[str, int] = Field(default_factory=dict, max_length=200)
+
+
+class ViewEdit(ViewCreate):
+    version: int = Field(ge=1, strict=True)
+
+
+class RowCreate(Input):
+    cells: dict[str, Any] = Field(default_factory=dict, max_length=200)
+
+
+class RowsCreate(Input):
+    rows: list[RowCreate] = Field(min_length=1, max_length=500)
+
+
+class CellEdit(Input):
+    row_id: str = Field(max_length=64)
+    key: str = Field(max_length=64)
+    value: Any
+    version: int = Field(ge=1, strict=True)
+
+
+class CellsEdit(Input):
+    edits: list[CellEdit] = Field(min_length=1, max_length=2000)
+
+
+class AIRun(Input):
+    column: str = Field(max_length=64)
+    row_ids: list[str] | None = Field(default=None, min_length=1, max_length=10000)
+    all_empty: bool = False
+
+    @model_validator(mode='after')
+    def selection(self):
+        if bool(self.row_ids) == self.all_empty: raise ValueError('Выберите строки или все пустые')
+        if self.row_ids and len(set(self.row_ids)) != len(self.row_ids): raise ValueError('Повтор строки')
+        return self
+
+
+class AIDecision(Input):
+    run_ids: list[str] = Field(min_length=1, max_length=500)
+    decision: Literal['accepted', 'rejected'] = 'accepted'
+
+
+class ImportData(Input):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=False)
+    filename: str = Field(max_length=200)
+    sheet: str = Field(max_length=200)
+    sheets: list[str] = Field(max_length=200)
+    header_row: int = Field(ge=1)
+    columns: list[ColumnCreate] = Field(min_length=1, max_length=200)
+    rows: list[RowCreate] = Field(min_length=1, max_length=12000)
+    errors: list[dict] = Field(default_factory=list)
+    rounding: list[dict] = Field(default_factory=list)
+    source_formulas: list[dict] = Field(default_factory=list)
+    formulas_evaluated: Literal[False] = False
+    money_unit: Literal['kopecks'] = 'kopecks'
+
+
+class ImportPreviewOut(Input):
+    preview: ImportData
+    preview_hash: str
+    row_count: int
+
+
+class ImportApply(Input):
+    name: str = Field(min_length=1, max_length=200)
+    preview_hash: str = Field(pattern=r'^[a-f0-9]{64}$')
+    preview: ImportData
+    acl: ACL = Field(default_factory=ACL)
+
+
+class CostBinding(Input):
+    version: int = Field(ge=1, strict=True)
+    target: Literal['product_costs'] = 'product_costs'
+    columns: dict[Literal['sku', 'purchase', 'delivery', 'packaging', 'confirmed'], str]
+
+
+class CostPreview(Input):
+    effective_on: date
+
+
+class CostApply(CostPreview):
+    fingerprint: str = Field(pattern=r'^[a-f0-9]{64}$')
+    request_key: UUID
+    codes: list[str] = Field(min_length=1, max_length=5000)
+    note: str = Field(default='', max_length=1000)
+
+
+class ColumnOut(ColumnCreate):
+    id: str
+    version: int
+
+
+class ViewOut(ViewCreate):
+    id: str
+    version: int
+
+
+class TableOut(TableCreate):
+    id: str
+    owner: str
+    source_kind: Literal['user', 'system']
+    version: int
+    binding: dict | None = None
+
+
+class TableDetail(TableOut):
+    columns: list[ColumnOut]
+    views: list[ViewOut]
+
+
+class TablesOut(Input):
+    items: list[TableOut]
+
+
+class ColumnsOut(Input):
+    items: list[ColumnOut]
+
+
+class ViewsOut(Input):
+    items: list[ViewOut]
+
+
+class RowOut(Input):
+    id: str
+    cells: dict[str, Any]
+    version: int
+    position: int
+    missing: dict[str, str] = Field(default_factory=dict)
+
+
+class RowsOut(Input):
+    items: list[RowOut]
+    next_cursor: str | None = None
+    version: int
+    reason: str | None = None
+
+
+class RunOut(Input):
+    id: str
+    row_id: str
+    column_id: str
+    status: str
+    output: dict | None
+    error: str | None
+    job_id: str | None
+    prompt_hash: str
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class RunsOut(Input):
+    items: list[RunOut]
+    next_cursor: str | None = None
+
+
+class Ok(Input):
+    ok: bool = True
+
+
+class HistoryItem(Input):
+    id: str
+    row_id: str
+    column_key: str
+    actor: str
+    before: dict
+    after: dict
+    row_version: int
+    created_at: datetime
+
+
+class HistoryOut(Input):
+    items: list[HistoryItem]
+
+
+class CostPreviewOut(Input):
+    effective_on: date
+    items: list[dict]
+    proposals: list[dict] = Field(default_factory=list)
+    summary: dict[str, int]
+    skipped: list[dict]
+    table_version: int
+    fingerprint: str
+    history_start: date | None = None
+    today: date | None = None
+
+
+class CostApplyOut(Input):
+    import_id: str
+    applied: int
+    effective_on: date
+    unchanged: bool
