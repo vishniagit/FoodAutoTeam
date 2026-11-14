@@ -9,26 +9,30 @@ import httpx
 
 
 class ExecutionError(Exception):
-    def __init__(self, code, *, uncertain=False, retry_after=None):
+    def __init__(self, code, *, uncertain=False, retry_after=None, details=None):
         self.code, self.uncertain, self.retry_after = code, uncertain, retry_after
+        self.details = details
         super().__init__(code)
 
 
 def enabled(provider, kind, tenant):
     from ..services.marketplace_work import configured_tenant
-    supported = {'wb': {'price', 'ads', 'reply', 'content'}, 'ozon': {'price', 'ads', 'reply'}}
+    wave = {'card_create', 'card_update', 'card_media', 'price', 'promo_join', 'promo_leave', 'review_reply', 'question_answer'}
+    supported = {'wb': (wave - {'promo_leave'}) | {'ads', 'reply', 'content'}, 'ozon': wave | {'ads', 'reply'}, 'ym': wave}
     credentials = bool(os.getenv('WB_API_TOKEN')) if provider == 'wb' else bool(
         os.getenv('OZON_PERFORMANCE_CLIENT_ID') and os.getenv('OZON_PERFORMANCE_CLIENT_SECRET')) if kind == 'ads' else bool(
+        os.getenv('YANDEX_API_TOKEN') and os.getenv('YANDEX_BUSINESS_ID')) if provider == 'ym' else bool(
         os.getenv('OZON_CLIENT_ID') and os.getenv('OZON_API_KEY'))
     return (kind in supported.get(provider, set()) and credentials
             and os.getenv('AUTOPILOT_LIVE_WRITES', '').lower() == 'true'
             and tenant == configured_tenant()
-            and kind in os.getenv('AUTOPILOT_LIVE_KINDS', '').split(','))
+            and kind in {value.strip() for value in os.getenv('AUTOPILOT_LIVE_KINDS', '').split(',')})
 
 
 class MarketplaceExecutor:
     def __init__(self, provider, kind, tenant, *, transport=None, read_only=False):
         self.provider, self.kind = provider, kind
+        self.tenant, self.injected_transport = tenant, transport is not None
         if transport is None and not read_only and not enabled(provider, kind, tenant):
             raise ExecutionError('live_executor_disabled')
         self.client = httpx.Client(timeout=httpx.Timeout(30, connect=5), follow_redirects=False,
@@ -40,11 +44,24 @@ class MarketplaceExecutor:
         self.client.close()
 
     def request(self, method, host, path, payload=None, *, write=False):
+        hosts = {'wb': {'https://content-api.wildberries.ru', 'https://discounts-prices-api.wildberries.ru',
+                       'https://feedbacks-api.wildberries.ru', 'https://advert-api.wildberries.ru', 'https://dp-calendar-api.wildberries.ru'},
+                 'ozon': {'https://api-seller.ozon.ru', 'https://api-performance.ozon.ru'},
+                 'ym': {'https://api.partner.market.yandex.ru'}}
+        if host not in hosts.get(self.provider, set()) or not path.startswith('/') or path.startswith('//') or any(c in path for c in ('?', '#', '://')):
+            raise ExecutionError('invalid_marketplace_endpoint')
+        if write and (self.read_only or not self.injected_transport and not enabled(self.provider, self.kind, self.tenant)):
+            raise ExecutionError('live_executor_disabled')
         if self.provider == 'wb':
             token = os.getenv('WB_API_TOKEN', '')
             if not token:
                 raise ExecutionError('credentials_missing')
             headers = {'Authorization': token}
+        elif self.provider == 'ym':
+            from .yandex_market import credentials
+            if not credentials():
+                raise ExecutionError('credentials_missing')
+            headers = {'Api-Key': credentials()}
         elif host == 'https://api-performance.ozon.ru':
             if self.token is None:
                 client_id, secret = os.getenv('OZON_PERFORMANCE_CLIENT_ID', ''), os.getenv('OZON_PERFORMANCE_CLIENT_SECRET', '')
@@ -69,7 +86,7 @@ class MarketplaceExecutor:
                 params=payload if method == 'GET' else None, json=payload if method != 'GET' else None)
         except httpx.HTTPError:
             raise ExecutionError('source_timeout', uncertain=write) from None
-        if response.status_code == 429:
+        if response.status_code == 429 or self.provider == 'ym' and response.status_code == 420:
             try:
                 seconds = max(1, min(86400, int(response.headers.get('X-Ratelimit-Retry') or response.headers.get('Retry-After') or '60')))
             except ValueError:
@@ -80,7 +97,12 @@ class MarketplaceExecutor:
         if response.status_code >= 500:
             raise ExecutionError('source_unavailable', uncertain=write)
         if not 200 <= response.status_code < 300:
-            raise ExecutionError('source_rejected')
+            try:
+                raw = response.json()
+                details = {k: raw[k] for k in ('code', 'message', 'errorText', 'errors') if k in raw} if isinstance(raw, dict) else None
+            except ValueError:
+                details = None
+            raise ExecutionError('source_rejected', details=details)
         if response.status_code == 204:
             return {}
         try:

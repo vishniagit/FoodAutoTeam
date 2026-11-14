@@ -11,6 +11,7 @@ from starlette.responses import StreamingResponse
 from ...ai_job_models import AIJob
 from ...marketplace_work_models import MarketplaceStream
 from ...models import Notification, now
+from ...mp_action_models import MPAction
 from ...security import actor, db_session, permissions
 from ...services import notification_inbox
 
@@ -23,6 +24,13 @@ def snapshot(request, since):
     with Session(request.app.state.engine) as db:
         user = actor(request, db)  # Recheck expiry, deactivation and current ACL on every poll.
         result = []
+        if 'mp_actions.read' in permissions(user):
+            from ...services.mp_actions import visible
+            for action in db.scalars(select(MPAction).where(visible(user), MPAction.updated_at >= since)
+                                     .order_by(MPAction.updated_at, MPAction.id)):
+                result.append(('mp_action', action.id, str(action.version),
+                               {'id': action.id, 'provider': action.provider, 'kind': action.kind,
+                                'status': action.status, 'version': action.version, 'batch_id': action.batch_id}))
         for job in db.scalars(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.requested_by == user['id'], AIJob.updated_at >= since)
                               .order_by(AIJob.updated_at, AIJob.id)):
             result.append(('ai_job', job.id, str(job.updated_at), {'id': job.id, 'status': job.status, 'attempts': job.attempts, 'finished_at': job.finished_at}))

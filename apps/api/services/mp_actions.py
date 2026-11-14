@@ -1,0 +1,161 @@
+"""Tenant-scoped, human-confirmed immutable drafts. Mutations include audit."""
+from uuid import uuid4
+from fastapi import HTTPException
+from sqlalchemy import and_, or_, select, update
+from ..connectors.mp_actions import action_type, clean, has_secrets
+from ..models import now
+from ..mp_action_models import MPAction
+from ..security import DOMAIN_ROLES, permissions
+from .audit import log
+from . import pagination
+
+
+def access(user, *, kind=None, confirm=False):
+    allowed = set(DOMAIN_ROLES['mp_actions']) | {'head', 'admin'}
+    if not set(user['roles']) & allowed or 'mp_actions.read' not in permissions(user):
+        raise HTTPException(403, 'Нет доступа к действиям в кабинетах')
+    if confirm and ('mp_actions.write' not in permissions(user) or not set(user['roles']) & {'head', 'admin', 'marketplace_manager'}):
+        raise HTTPException(403, 'Подтверждать может руководитель или менеджер маркетплейсов')
+    if kind is not None and 'mp_actions.write' not in permissions(user):
+        raise HTTPException(403, 'Нет права создавать действия')
+    if kind is not None and not set(user['roles']) & {'head', 'admin', 'marketplace_manager'} and not kind.startswith('card_'):
+        raise HTTPException(403, 'Дизайнер может создавать только действия с карточками')
+
+
+def visible(user):
+    scope = MPAction.tenant_id == user['tenant_id']
+    if not set(user['roles']) & {'head', 'admin', 'marketplace_manager'}:
+        scope = and_(scope, MPAction.kind.in_(('card_create', 'card_update', 'card_media')))
+    return scope
+
+
+def output(row):
+    return {key: getattr(row, key) for key in ('id', 'tenant_id', 'provider', 'kind', 'subject', 'payload', 'preview', 'request',
+        'status', 'response', 'error', 'batch_id', 'created_by', 'confirmed_by', 'created_at', 'updated_at', 'confirmed_at', 'finished_at', 'version')}
+
+
+def get(db, user, identity):
+    access(user)
+    row = db.scalar(select(MPAction).where(visible(user), MPAction.id == identity))
+    if row is None:
+        raise HTTPException(404, 'Действие не найдено')
+    return row
+
+
+def create(db, user, bodies):
+    # Check all ACLs before writing any part of a batch.
+    for body in bodies:
+        access(user, kind=body.kind)
+        if has_secrets(body.payload):
+            raise HTTPException(422, 'Секреты запрещены в payload')
+    batch = str(uuid4()) if len(bodies) > 1 else None
+    result = []
+    for body in bodies:
+        if has_secrets(body.payload):
+            raise HTTPException(422, 'Секреты запрещены в payload')
+        adapter = action_type(body.provider, body.kind, body.payload)
+        errors = adapter.validate()
+        payload = clean(body.payload)
+        request = adapter.build_request().dump() if not errors else {}
+        preview = {'before': payload.get('before'), 'after': clean(adapter.desired()) if not errors else None,
+                   'validation_errors': errors, 'validation_warnings': adapter.warnings(), 'source': 'local_snapshot',
+                   'notice': 'Снимок из локальных данных. Перед живой записью площадка читается повторно.'}
+        row = MPAction(id=str(uuid4()), tenant_id=user['tenant_id'], provider=body.provider, kind=body.kind,
+            subject=body.subject, payload=payload, preview=preview, request=request, status='draft',
+            created_by=user['id'], response={}, version=1, batch_id=batch)
+        db.add(row)
+        db.flush()
+        log(db, user, 'mp_action.draft', {'id': row.id, 'provider': row.provider, 'kind': row.kind,
+            'created_by': row.created_by, 'confirmed_by': None, 'version': 1})
+        result.append(row)
+    db.commit()
+    return {'items': [output(row) for row in result], 'batch_id': batch}
+
+
+
+def transition(db, row, status, actor, *, error=None):
+    previous = row.status
+    row.status, row.updated_at, row.error = status, now(), error
+    row.version += 1
+    if status in ('done', 'failed', 'verify_failed', 'cancelled', 'dry_run_ok'):
+        row.finished_at = now()
+    log(db, {'id': actor, 'tenant_id': row.tenant_id}, 'mp_action.' + status,
+        {'id': row.id, 'from': previous, 'status': status, 'created_by': row.created_by,
+         'confirmed_by': row.confirmed_by, 'version': row.version, 'error': error})
+    db.flush()
+
+
+def mutate(db, user, row, version, target):
+    access(user, confirm=target == 'confirmed')
+    if target == 'cancelled' and not set(user['roles']) & {'head', 'admin', 'marketplace_manager'} and row.created_by != user['id']:
+        raise HTTPException(403, 'Можно отменять только свои черновики')
+    if target == 'confirmed' and row.preview.get('validation_errors'):
+        raise HTTPException(422, {'message': 'Исправьте ошибки новым черновиком', 'errors': row.preview['validation_errors']})
+    statuses = ('draft',) if target == 'confirmed' else ('draft', 'confirmed')
+    # Atomic CAS works on SQLite too; a stale UI cannot confirm/cancel new data.
+    previous = row.status
+    changed = db.execute(update(MPAction).where(MPAction.id == row.id, MPAction.tenant_id == user['tenant_id'],
+        MPAction.version == version, MPAction.status.in_(statuses)).values(version=MPAction.version + 1),
+        execution_options={'synchronize_session': False}).rowcount
+    if changed != 1:
+        raise HTTPException(409, 'Действие уже изменилось или завершено. Повтор — новым черновиком.')
+    db.refresh(row)
+    # transition increments version, so restore the CAS increment in the identity map.
+    row.version -= 1
+    row.status = previous
+    if target == 'confirmed':
+        row.confirmed_by, row.confirmed_at = user['id'], now()
+    transition(db, row, target, user['id'])
+    return row
+
+
+def confirm(db, user, identity, version):
+    row = mutate(db, user, get(db, user, identity), version, 'confirmed')
+    db.commit()
+    return output(row)
+
+
+def cancel(db, user, identity, version):
+    row = mutate(db, user, get(db, user, identity), version, 'cancelled')
+    db.commit()
+    return output(row)
+
+
+def confirm_batch(db, user, batch, versions):
+    access(user, confirm=True)
+    rows = list(db.scalars(select(MPAction).where(visible(user), MPAction.batch_id == batch).order_by(MPAction.id)))
+    if not rows:
+        raise HTTPException(404, 'Пакет не найден')
+    if {r.id for r in rows} != set(versions):
+        raise HTTPException(409, 'Состав пакета изменился; передайте версии всех действий')
+    try:
+        for row in rows:
+            mutate(db, user, row, versions[row.id], 'confirmed')
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return {'items': [output(row) for row in rows], 'batch_id': batch}
+
+
+def listing(db, user, *, limit=50, cursor=None, **filters):
+    access(user)
+    digest = pagination.fingerprint('mp_actions', user['tenant_id'], user['id'], user['roles'], sorted(permissions(user)), filters)
+    query = select(MPAction).where(visible(user))
+    for key, value in filters.items():
+        if value is not None:
+            query = query.where(getattr(MPAction, key) == value)
+    at = now()
+    if cursor:
+        try:
+            bookmark = pagination.decode(cursor, digest)
+        except pagination.CursorError:
+            raise HTTPException(422, 'Недействительный курсор') from None
+        at = bookmark.as_of
+        query = query.where(or_(MPAction.created_at < bookmark.created_at,
+                                and_(MPAction.created_at == bookmark.created_at, MPAction.id < bookmark.identity)))
+    rows = list(db.scalars(query.where(MPAction.created_at <= at).order_by(MPAction.created_at.desc(), MPAction.id.desc()).limit(limit + 1)))
+    more = len(rows) > limit
+    rows = rows[:limit]
+    next_cursor = pagination.encode(pagination.Cursor(rows[-1].created_at, rows[-1].id, at, digest)) if more else None
+    return {'items': [output(row) for row in rows], 'next_cursor': next_cursor}

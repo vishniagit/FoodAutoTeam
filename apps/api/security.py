@@ -26,6 +26,7 @@ for r in ('head', 'admin'):
     PERMISSIONS[r] |= {'approvals.configure', 'team.write'}
 
 DOMAIN_ROLES = {
+    'mp_actions': {'marketplace_manager', 'designer'},
     'suppliers': {'buyer', 'product_manager'},
     'samples': {'buyer', 'product_manager'},
     'procurement': {'buyer', 'logistician'},
