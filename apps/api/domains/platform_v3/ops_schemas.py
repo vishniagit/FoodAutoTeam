@@ -1,0 +1,362 @@
+"""Screen contracts for P6/P11/P12. Money is an exact decimal string."""
+from datetime import date, datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
+
+from ...pnl_schemas import PnlLineInput
+
+Provider = Literal['wb', 'ozon', 'ym']
+Data = dict[str, JsonValue]
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+
+
+class Issue(BaseModel):
+    code: str
+    title: str
+    href: str | None = None
+
+
+class PnlRow(BaseModel):
+    code: str
+    label: str
+    group: str
+    sign: int
+    amount: str | None
+    draft_amount: str | None
+    status: str
+    complete: bool
+    issues: list[Issue]
+    manual: Data
+    auto: Data
+    plan: str | None = None
+    forecast: str | None = None
+    contributing: bool = True
+    parent_code: str | None = None
+    source_proof: str | None = None
+    allocation: dict[str, str] | None = None
+    manual_stale: bool = False
+
+
+class PnlTotal(BaseModel):
+    key: str
+    label: str
+    amount: str | None
+    draft_amount: str | None
+    complete: bool
+    formula: str
+    row_codes: list[str]
+    known_count: int
+    plan: str | None = None
+    forecast: str | None = None
+
+
+class Waterfall(BaseModel):
+    code: str
+    label: str
+    amount: str | None
+    complete: bool
+
+
+class PnlMonth(BaseModel):
+    month: str
+    version: int
+    source_hash: str
+    status: str
+    rows: list[PnlRow]
+    totals: list[PnlTotal]
+    waterfall: list[Waterfall]
+    payroll_access: bool
+    can_close: bool
+    can_write: bool
+    can_transition: bool
+    settings: Data
+    budget: Data
+    forecast: Data
+    readiness: Data
+    blockers: list[Data]
+    history: list[Data]
+
+
+class Deviation(BaseModel):
+    month: str
+    previous_month: str
+    code: str
+    amount: str | None
+    percent: str | None
+    complete: bool
+    reason: str | None
+
+
+class PnlScreen(BaseModel):
+    months: list[PnlMonth]
+    deviations: list[Deviation]
+
+
+class ManualInput(PnlLineInput):
+    # The route supplies code, so clients need not repeat it in the body.
+    code: str = ''
+    version: int = Field(ge=0, strict=True)
+    source_hash: str = Field(pattern=r'^[a-f0-9]{64}$')
+
+
+class CloseStep(BaseModel):
+    code: str
+    label: str
+    state: Literal['complete', 'blocked', 'pending']
+    issues: list[str]
+
+
+class CloseScreen(BaseModel):
+    month: str
+    status: str
+    version: int
+    source_hash: str
+    can_close: bool
+    steps: list[CloseStep]
+
+
+class Expense(BaseModel):
+    id: str
+    version: int
+    paid_on: date
+    period: date
+    amount: str
+    vat: str | None
+    account: str
+    direction: str
+    kind: str
+    category: str
+    category_code: str
+    counterparty: str
+    note: str
+    planned: bool
+    review: bool
+    source: Data
+    links: dict[str, str]
+
+
+class Expenses(BaseModel):
+    items: list[Expense]
+    count: int
+    offset: int
+    has_more: bool
+    payroll_access: bool
+    since: date
+    until: date
+
+
+class ExpensePatch(Input):
+    version: int = Field(ge=1, strict=True)
+    category_code: str | None = Field(default=None, min_length=1, max_length=60)
+    kind: Literal['opex', 'salary', 'tax', 'cogs_payment', 'transfer', 'financing', 'financial_expense', 'marketplace_income', 'other_income', 'unclassified'] | None = None
+    period: date | None = None
+    note: str | None = Field(default=None, max_length=500)
+    links: dict[str, str] | None = Field(default=None, max_length=3)
+
+
+class Items(BaseModel):
+    items: list[Data]
+
+
+class SourceHistory(Items):
+    job: Data | None = None
+    changes: list[Data]
+
+
+class Structure(BaseModel):
+    since: date
+    until: date
+    rows: list[Data]
+    total: Data
+    quality: list[Data]
+    group_totals: list[Data]
+    groups: list[Data]
+    payroll_access: bool
+    partial: bool
+    previous: Data
+    pnl_bridge: Data | None = None
+    frozen: bool = False
+    closed_months: list[str] = Field(default_factory=list)
+
+
+class UnitScreen(BaseModel):
+    month: str
+    sources: Data
+    scenarios: Data
+
+
+class Payouts(Items):
+    summary: Data
+    banks: list[str]
+    today: date
+    can: dict[str, bool]
+    reason: str | None
+
+
+class Cost(BaseModel):
+    id: str
+    code: str
+    name: str
+    version: int
+    cost: str | None
+    cost_since: date | None
+    state: Literal['confirmed', 'missing', 'undated']
+    reason: str | None
+
+
+class Costs(BaseModel):
+    items: list[Cost]
+    tables: list[Data]
+    missing: int
+    today: date
+
+
+class FeedbackItem(BaseModel):
+    id: str
+    source_id: str
+    account_id: str | None
+    provider: Provider
+    kind: Literal['review', 'question']
+    sku_id: str | None
+    external_sku: str | None
+    name: str
+    text: str
+    rating: int | None
+    answer: str | None
+    answered: bool
+    status: str
+    created_at: datetime
+    deadline: datetime
+    overdue: bool
+    version: int
+
+
+class FeedbackPage(BaseModel):
+    items: list[FeedbackItem]
+    next_cursor: str | None
+    reason: str | None
+
+
+class DraftRequest(Input):
+    request_key: UUID
+
+
+class DraftJob(BaseModel):
+    id: str
+    task_code: str
+    subject_id: str
+    status: str
+    result: Data | None
+    error: str | None
+    decision: str | None
+    rating: int | None
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class LatestDraft(BaseModel):
+    job: DraftJob | None
+
+
+class TemplateInput(Input):
+    code: str = Field(pattern=r'^[a-z][a-z0-9_]{0,39}$')
+    title: str = Field(min_length=3, max_length=200)
+    text: str = Field(min_length=10, max_length=4000)
+    active: bool = True
+
+
+class TemplateUpdate(TemplateInput):
+    version: int = Field(ge=1, strict=True)
+
+
+class Template(TemplateInput):
+    version: int
+
+
+class Templates(BaseModel):
+    items: list[Template]
+
+
+class Version(Input):
+    version: int = Field(ge=1, strict=True)
+
+
+class Deleted(BaseModel):
+    deleted: bool
+
+
+class Reply(Input):
+    id: str = Field(min_length=1, max_length=128)
+    version: int = Field(ge=1, strict=True)
+    text: str = Field(min_length=2, max_length=5000)
+    confirmed: Literal[True]
+
+
+class Send(Input):
+    items: list[Reply] = Field(min_length=1, max_length=100)
+
+
+class FeedbackInsights(BaseModel):
+    days: int
+    products: list[Data]
+    themes: list[Data]
+    rating_trend: list[Data]
+    reason: str | None
+
+
+class SupplyScreen(BaseModel):
+    """Existing calculation details retained under named, stable sections."""
+    data: Data
+    reason: str | None
+
+
+class Stream(BaseModel):
+    provider: str
+    kind: str
+    name: str
+    state: str
+    last_success_at: datetime | None
+    interval_minutes: int
+
+
+class Integrations(BaseModel):
+    streams: list[Stream]
+    tokens: dict[str, Literal['задан', 'не задан']]
+
+
+class Notifications(BaseModel):
+    preferences: Data
+    telegram: Data
+
+
+class AuditScreen(BaseModel):
+    items: list[Data]
+    more: bool
+    next: str | None
+    areas: dict[str, str]
+    days: int
+
+
+class Sessions(BaseModel):
+    scope: str
+    can_manage_tenant: bool
+    sessions: list[Data]
+    limitations: dict[str, bool]
+
+
+class AISettings(BaseModel):
+    gateway: Data
+    queue: list[Data]
+    daily_limit: int
+    slots: int
+
+
+class Automation(BaseModel):
+    read_only: Literal[True] = True
+    flags: dict[str, bool]
+    live_kinds: list[str]

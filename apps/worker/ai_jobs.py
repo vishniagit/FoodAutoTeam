@@ -42,7 +42,7 @@ def main():
     logging.basicConfig(level=logging.INFO)
     engine = create_engine(os.environ['DATABASE_URL'], pool_pre_ping=True)
     require_current_schema(engine)
-    asyncio.run(loop(sessionmaker(bind=engine), {'codex': CodexProvider()}))
+    asyncio.run(loop(sessionmaker(bind=engine), {'codex': CodexProvider()}, slots=max(1, int(os.getenv('AI_JOBS_SLOTS', '2')))))
 
 
 if __name__ == '__main__':

@@ -1,0 +1,97 @@
+"""Finance screens use the core's payroll boundary, CAS and transaction audit."""
+from fastapi import APIRouter, Depends, Query
+from fastapi.encoders import jsonable_encoder
+
+from ...security import db_session, require
+from ...pnl_schemas import PnlTransition
+from ...services import platform_finance as view, pnl, finance_sources, cash_rules, expense_structure, product_economics
+from ...domains import cash_ledger as ledger_api
+from ...domains.pnl import persist
+from ...services.platform_ops_cache import cached
+from . import ops_schemas as s
+from .ops_common import private_response, whole_assortment
+
+router = APIRouter(tags=['platform-finance'], dependencies=[Depends(private_response), Depends(whole_assortment)])
+
+
+@router.get('/pnl', response_model=s.PnlScreen)
+def screen(months: str = Query(min_length=7, max_length=95), user=Depends(require('finance.read')), db=Depends(db_session)):
+    return cached(db, user, 'pnl', lambda: view.screen(db, user, months), months)
+
+
+@router.put('/pnl/{month}/manual/{code}', response_model=s.PnlMonth)
+def manual(month: str, code: str, body: s.ManualInput, user=Depends(require('finance.write')), db=Depends(db_session)):
+    return persist(db, lambda: view.manual(db, user, month, code, body))
+
+
+@router.get('/pnl/{month}/close', response_model=s.CloseScreen)
+def close_checklist(month: str, user=Depends(require('finance.read')), db=Depends(db_session)):
+    return cached(db, user, 'pnl-close', lambda: view.closing(pnl.report(db, user, month)), month)
+
+
+@router.post('/pnl/{month}/close', response_model=s.CloseScreen)
+def close(month: str, body: PnlTransition, user=Depends(require('finance.write')), db=Depends(db_session)):
+    return persist(db, lambda: view.closing(pnl.transition(db, user, month, body, 'close')))
+
+
+@router.get('/expenses', response_model=s.Expenses)
+def expenses(period: str, category: str | None = Query(None, max_length=60), review: bool | None = None,
+             offset: int = Query(0, ge=0, le=100000), limit: int = Query(50, ge=1, le=100),
+             user=Depends(require('finance.read')), db=Depends(db_session)):
+    return view.expenses(db, user, period, category, review, offset, limit)
+
+
+@router.patch('/expenses/{identity}', response_model=s.Expense)
+def edit(identity: str, body: s.ExpensePatch, user=Depends(require('finance.write')), db=Depends(db_session)):
+    return persist(db, lambda: view.edit_expense(db, user, identity, body))
+
+
+@router.get('/expenses/{identity}/history', response_model=s.Items)
+def expense_history(identity: str, user=Depends(require('finance.read')), db=Depends(db_session)):
+    return jsonable_encoder(ledger_api.history(identity, user, db))
+
+
+@router.get('/finance/rules', response_model=s.Items)
+def rules(user=Depends(require('finance.read')), db=Depends(db_session)):
+    return ledger_api.rules(user, db)
+
+
+@router.post('/finance/rules/preview', response_model=s.Data)
+def rule_preview(body: ledger_api.LabelRule, user=Depends(require('finance.write')), db=Depends(db_session)):
+    return cash_rules.preview(db, user, **ledger_api.label_values(body))
+
+
+@router.put('/finance/rules', response_model=s.Data)
+def save_rule(body: ledger_api.LabelRule, user=Depends(require('finance.write')), db=Depends(db_session)):
+    return ledger_api.label_rule(body, user, db)
+
+
+@router.get('/finance/sources', response_model=s.Items)
+def sources(user=Depends(require('finance.read')), db=Depends(db_session)):
+    return jsonable_encoder(finance_sources.list_sources(db, user))
+
+
+@router.get('/finance/sources/{identity}/history', response_model=s.SourceHistory)
+def source_history(identity: str, user=Depends(require('finance.read')), db=Depends(db_session)):
+    return view.source_history(db, user, identity)
+
+
+@router.get('/finance/structure', response_model=s.Structure)
+def structure(period: str, user=Depends(require('finance.read')), db=Depends(db_session)):
+    return cached(db, user, 'expense-structure', lambda: jsonable_encoder(expense_structure.report(db, user, *pnl.month_dates(period))), period)
+
+
+@router.get('/finance/unit', response_model=s.UnitScreen)
+def unit(month: str, user=Depends(require('finance.read')), db=Depends(db_session)):
+    return cached(db, user, 'unit', lambda: jsonable_encoder({'month': month, 'sources': product_economics.sources(db, user, month),
+                             'scenarios': product_economics.listing(db, user, month)}), month)
+
+
+@router.get('/finance/payouts', response_model=s.Payouts)
+def payouts(user=Depends(require('finance.read')), db=Depends(db_session)):
+    return cached(db, user, 'payouts', lambda: view.payouts(db, user))
+
+
+@router.get('/costs', response_model=s.Costs)
+def costs(user=Depends(require('finance.read')), db=Depends(db_session)):
+    return cached(db, user, 'costs', lambda: jsonable_encoder(view.costs(db, user)))

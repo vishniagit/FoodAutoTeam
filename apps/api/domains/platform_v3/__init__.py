@@ -7,6 +7,10 @@ from .events import router as events_router
 from .actions import router as actions_router
 from .tables import router as tables_router
 from .reports import router as reports_router
+from .finance import router as finance_router
+from .feedback import router as feedback_router
+from .supply import router as supply_router
+from .settings import router as settings_router
 
 router = APIRouter(prefix='/v3', tags=['platform-v3'])
 
@@ -32,3 +36,8 @@ router.include_router(actions_router)
 router.include_router(tables_router)
 
 router.include_router(reports_router)
+
+router.include_router(finance_router)
+router.include_router(feedback_router)
+router.include_router(supply_router)
+router.include_router(settings_router)

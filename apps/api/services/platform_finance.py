@@ -1,0 +1,168 @@
+"""P6 projections of the existing ledger and monthly P&L, without new accounting."""
+from copy import deepcopy
+from decimal import Decimal
+
+from fastapi import HTTPException
+from fastapi.encoders import jsonable_encoder
+from sqlalchemy import func, select
+
+from ..opex_models import OpexEntry
+from ..pnl_schemas import PnlSave
+from . import cash_ledger, pnl, pnl_management
+
+
+def monthly(db, user, month):
+    result = deepcopy(pnl.report(db, user, month))
+    # Preserve the core's known values; partial totals never masquerade as final.
+    for row in result['rows']:
+        row['draft_amount'] = row['amount']
+    result['waterfall'] = [
+        {'code': r['code'], 'label': r['label'],
+         'amount': pnl.money(Decimal(r['amount']) * r['sign']) if r['amount'] is not None else None,
+         'complete': r['complete']}
+        for r in result['rows'] if r.get('contributing', True)
+    ]
+    result['history'] = pnl_management.changes(db, user, month)['items']
+    return jsonable_encoder(result)
+
+
+def screen(db, user, months):
+    values = months.split(',')
+    if not 1 <= len(values) <= 12 or len(set(values)) != len(values):
+        raise HTTPException(422, 'Выберите от 1 до 12 разных месяцев')
+    for month in values:
+        pnl.month_dates(month)
+    items = [monthly(db, user, month) for month in sorted(values)]
+    deviations = []
+    for previous, current in zip(items, items[1:]):
+        old = {r['key']: r for r in previous['totals']}
+        for row in current['totals']:
+            before = old.get(row['key'], {})
+            a, b = row['draft_amount'], before.get('draft_amount')
+            known = row.get('known_count', 0) and before.get('known_count', 0)
+            delta = Decimal(a) - Decimal(b) if known and a is not None and b is not None else None
+            percent = delta / abs(Decimal(b)) * 100 if delta is not None and Decimal(b) else None
+            deviations.append({'month': current['month'], 'previous_month': previous['month'], 'code': row['key'],
+                'amount': pnl.money(delta), 'percent': pnl.money(percent),
+                'complete': row['complete'] and before.get('complete', False),
+                'reason': 'Нет данных для сравнения' if delta is None else 'Нулевая база сравнения' if percent is None else None})
+    return {'months': items, 'deviations': deviations}
+
+
+def manual(db, user, month, code, body):
+    if body.code and body.code != code:
+        raise HTTPException(422, 'Код строки не совпадает с адресом')
+    current = pnl.report(db, user, month)
+    payload = body.model_dump(exclude={'version', 'source_hash'})
+    payload['code'] = code
+    # Do not update settings or other rows from a stale client copy.
+    saved = pnl.save(db, user, month, PnlSave(version=body.version, source_hash=body.source_hash,
+        settings=current['settings'], lines=[payload]))
+    return monthly(db, user, saved['month'])
+
+
+def closing(data):
+    groups = [
+        ('sources', 'Загрузка источников', {'sales', 'returns', 'other_income', 'normalization', 'reconciliation'}),
+        ('costs', 'Себестоимость', {'cogs'}),
+        ('marketplace', 'Расходы площадок', {'marketplace_costs', 'compensation'}),
+        ('advertising', 'Реклама', {'advertising', 'self_buyouts'}),
+        ('company', 'Команда и офис', {'company_opex'}),
+        ('execution', 'Фулфилмент, доставка и списания', {'fulfillment', 'delivery', 'writeoffs', 'delivery_policy'}),
+        ('financing', 'Амортизация и проценты', {'depreciation', 'interest'}),
+        ('taxes', 'Налоги и НДС', {'taxes', 'vat_adjustment', 'tax_settings', 'tax_date'}),
+        ('close', 'Сохранение и закрытие месяца', {'calendar'}),
+    ]
+    assigned = set().union(*(g[2] for g in groups))
+    steps = []
+    for code, label, keys in groups:
+        issues = [b['title'] for b in data['blockers'] if b['key'] in keys or
+                  (code == 'close' and b['key'] not in assigned)]
+        if code == 'close' and not data.get('version'):
+            issues.append('Сначала сохраните форму месяца')
+        state = 'complete' if data['status'] == 'closed' or not issues else 'blocked'
+        if code == 'close' and data['status'] != 'closed' and not issues:
+            state = 'pending'
+        steps.append({'code': code, 'label': label, 'state': state, 'issues': issues})
+    return {k: data[k] for k in ('month', 'status', 'version', 'source_hash')} | {
+        'steps': steps, 'can_close': bool(data['can_close'] and data['version'] and data['status'] == 'draft' and data['can_transition'])}
+
+
+def expenses(db, user, month, category, review, offset, limit):
+    start, end = pnl.month_dates(month)
+    query = cash_ledger.visible_query(db, user).where(OpexEntry.period >= start, OpexEntry.period <= end)
+    if category:
+        query = query.where(OpexEntry.category_code == category)
+    if review is not None:
+        query = query.where(OpexEntry.review == review)
+    count = db.scalar(select(func.count()).select_from(query.subquery()))
+    rows = list(db.scalars(query.order_by(OpexEntry.day.desc(), OpexEntry.id).offset(offset).limit(limit + 1)))
+    return {'items': [cash_ledger.present(r) for r in rows[:limit]], 'count': count, 'offset': offset,
+            'has_more': len(rows) > limit, 'payroll_access': cash_ledger.can_payroll(db, user), 'since': start, 'until': end}
+
+
+def edit_expense(db, user, identity, body):
+    from ..domains.cash_ledger import Edit
+    row = cash_ledger.owned(db, user, identity)
+    values = cash_ledger.present(row)
+    # Internal provenance and review state cannot be supplied by the caller.
+    values = {k: v for k, v in values.items() if k in Edit.model_fields and k != 'id'}
+    changes = body.model_dump(exclude={'version'}, exclude_unset=True)
+    if any(value is None for value in changes.values()):
+        raise HTTPException(422, 'Пустое значение изменения недопустимо')
+    values.update(changes, version=body.version)
+    result = cash_ledger.write(db, user, Edit(**values), identity)
+    return cash_ledger.present(result)
+
+
+def costs(db, user):
+    from . import costs_v2, ai_tables
+    from ..ai_table_models import AITable
+    result = costs_v2.listing(db, user)
+    for item in result['items']:
+        missing = item['cost'] is None
+        item['state'] = 'missing' if missing else 'confirmed' if item['cost_since'] else 'undated'
+        item['reason'] = 'Себестоимость не указана' if missing else 'Не задана дата действия' if not item['cost_since'] else None
+    tables = [ai_tables.table_out(t) for t in db.scalars(select(AITable).where(
+        AITable.tenant_id == user['tenant_id'], AITable.deleted_at.is_(None), AITable.binding.is_not(None)))
+        if (t.binding or {}).get('target') == 'product_costs' and ai_tables.can_access(t, user)]
+    return {**result, 'tables': tables}
+
+
+def source_history(db, user, identity):
+    from ..models import Audit
+    from . import finance_sources
+    result = finance_sources.list_runs(db, user, identity)
+    changes = db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'],
+        Audit.action.in_(('finance.source_configured', 'finance.source_applied')),
+        Audit.detail['source_id'].as_string() == identity).order_by(Audit.created_at.desc(), Audit.id.desc()).limit(100))
+    result['changes'] = [{'id': a.id, 'action': a.action, 'created_at': a.created_at,
+                          'version': a.detail.get('version')} for a in changes]
+    return jsonable_encoder(result)
+
+
+def payouts(db, user):
+    from . import payout_register_v2, yandex_payments
+    result = payout_register_v2.listing(db, user)
+    # YM keeps bank orders, not the WB/Ozon settlement-period register. Preserve
+    # that basis rather than inventing a settlement window or a bank receipt.
+    for item in yandex_payments.orders(db, user['tenant_id']).values():
+        account, number, day = item['key']
+        amount = item['amount']
+        received = item['received']
+        conflict = item['conflict']
+        state = 'conflict' if conflict else 'matched' if received == amount else 'partial' if received else 'waiting'
+        result['items'].append({'key': ':'.join(('ym', account, number, day)), 'provider': 'ym', 'channel': 'Яндекс Маркет',
+            'basis': 'bank_order', 'bank_order': number, 'since': day, 'until': day,
+            'amount': None if conflict else pnl.money(amount), 'report_amount': pnl.money(amount), 'complete': not conflict,
+            'received': None if conflict else pnl.money(received), 'difference': None if conflict else pnl.money(received - amount),
+            'state': state, 'state_name': {'conflict': 'Противоречивые поручения', 'matched': 'Сошлось', 'partial': 'Пришло частично', 'waiting': 'Ждём деньги'}[state],
+            'receipt_ids': item['receipt_ids'], 'reason': 'Суммы строк одного поручения не совпадают' if conflict else None})
+        if not conflict and state in ('waiting', 'partial'):
+            result['summary']['expected_open'] = pnl.money(Decimal(result['summary']['expected_open']) + amount - received)
+        if state == 'waiting':
+            result['summary']['waiting'] += 1
+        if conflict:
+            result['summary']['mismatch'] += 1
+    result['reason'] = None if result['items'] else 'Нет загруженных расчётных периодов и банковских поручений площадок'
+    return result

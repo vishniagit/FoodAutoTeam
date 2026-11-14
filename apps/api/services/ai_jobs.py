@@ -199,6 +199,7 @@ class TaskSpec:
 from .ai_table_ai import BatchOutput, source as table_source, prompt as table_prompt
 
 from .report_summary import Summary as ReportSummary, source as report_source, prompt as report_prompt
+from .platform_feedback import ReplyDraft, source as feedback_source, prompt as feedback_prompt, check_reply
 
 TASKS = {
     'content_draft': TaskSpec('content_draft', 'Черновик карточки товара', 'content.write', 'sku', 'internal',
@@ -211,6 +212,12 @@ TASKS = {
                               'table_ai_cell.v1', BatchOutput, table_source, table_prompt, personal=True),
     'report_summary': TaskSpec('report_summary', 'Вывод по отчёту', 'reports.read', 'report', 'internal',
                                'report_summary.v1', ReportSummary, report_source, report_prompt, personal=True),
+    # Owner consent of 14.11.2026 covers customer free text for these two
+    # purposes. Other PD tasks retain the gateway's existing region policy.
+    'review_reply': TaskSpec('review_reply', 'Черновик ответа на отзыв', 'reviews.write', 'feedback', 'internal',
+                            'review_reply.v1', ReplyDraft, feedback_source, feedback_prompt, check_reply, personal=True),
+    'question_answer': TaskSpec('question_answer', 'Черновик ответа на вопрос', 'reviews.write', 'feedback', 'internal',
+                               'question_answer.v1', ReplyDraft, feedback_source, feedback_prompt, check_reply, personal=True),
 }
 
 
@@ -246,7 +253,7 @@ def enqueue(db, user, task_code, subject_id, key):
     existing = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.idempotency_key == key))
     if existing:
         if (existing.task_code, existing.subject_id) != (task_code, subject_id): raise HTTPException(409, 'Ключ уже использован для другой задачи')
-        return visible(db,user,existing.id) if task_code == 'report_summary' else existing
+        return visible(db,user,existing.id) if task_code in ('report_summary', 'review_reply', 'question_answer') else existing
     task.source(db, user, subject_id)  # 404 for a subject of another tenant, before anything is queued
     pending = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.task_code == task_code,
                                             AIJob.subject_id == subject_id, AIJob.status.in_(('queued', 'running')),
@@ -280,6 +287,8 @@ def visible(db, user, job_id):
     if job.task_code == 'report_summary':
         from .report_summary import source
         source(db, user, job.subject_id)  # fresh report/source/finance/payroll ACL
+    if job.task_code in ('review_reply', 'question_answer'):
+        feedback_source(db, user, job.subject_id)
     return job
 
 
@@ -287,7 +296,7 @@ def claim(db):
     """The oldest queued job, or a running one whose lease expired."""
     at = now()
     query = select(AIJob).where((AIJob.status == 'queued') | ((AIJob.status == 'running') & (AIJob.lease_until < at))) \
-        .order_by(case((AIJob.task_code == 'day_summary', 0), (AIJob.task_code == 'content_draft', 1),
+        .order_by(case((AIJob.task_code.in_(('day_summary', 'review_reply', 'question_answer')), 0), (AIJob.task_code == 'content_draft', 1),
                        (AIJob.task_code == 'table_ai_cell', 2), else_=3), AIJob.created_at).limit(1)
     if db.bind.dialect.name == 'postgresql': query = query.with_for_update(skip_locked=True)
     job = db.scalar(query)
@@ -314,9 +323,9 @@ FAILURES = {'output_validation_failed': 'Ответ модели не прошё
 
 
 def report_audit(db,job):
-    if job.task_code == 'report_summary':
+    if job.task_code in ('report_summary', 'review_reply', 'question_answer'):
         from .audit import log
-        log(db,{'id':job.requested_by,'tenant_id':job.tenant_id},'reports.summary_status',
+        log(db,{'id':job.requested_by,'tenant_id':job.tenant_id},'reports.summary_status' if job.task_code == 'report_summary' else 'review.ai_draft_status',
             {'job_id':job.id,'subject_id':job.subject_id,'status':job.status})
 
 
@@ -361,11 +370,11 @@ async def run(session_factory: sessionmaker, providers, job_id):
                 job.status, job.result = 'done', outcome.output.model_dump()
             except ValueError as error:
                 job.status, job.error = 'failed', str(error)
-        if job.task_code == 'report_summary' and job.status == 'done':
+        if job.task_code in ('report_summary', 'review_reply', 'question_answer') and job.status == 'done':
             try:
                 task.source(db, {'id': job.requested_by, 'tenant_id': job.tenant_id, 'roles': job.roles, 'demo': False}, job.subject_id)
             except HTTPException:
-                job.status, job.result, job.error = 'failed', None, 'Права на отчёт изменились'
+                job.status, job.result, job.error = 'failed', None, 'Права на отчёт изменились' if job.task_code == 'report_summary' else 'Права автора ИИ-запроса изменились'
         job.finished_at, job.lease_until = now(), None
         if job.task_code == 'table_ai_cell':
             from .ai_table_ai import complete, mark
