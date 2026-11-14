@@ -10,7 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.responses import StreamingResponse
 from ...ai_job_models import AIJob
 from ...marketplace_work_models import MarketplaceStream
-from ...models import Notification, now
+from ...models import Audit, Notification, now
 from ...mp_action_models import MPAction
 from ...security import actor, db_session, permissions
 from ...services import notification_inbox
@@ -48,6 +48,21 @@ def snapshot(request, since):
             for stream in db.scalars(select(MarketplaceStream).where(MarketplaceStream.tenant_id == user['tenant_id'], MarketplaceStream.last_success_at >= since)
                                      .order_by(MarketplaceStream.last_success_at, MarketplaceStream.id)):
                 result.append(('sync_completed', stream.id, str(stream.last_success_at), {'id': stream.id, 'kind': stream.kind, 'last_success_at': stream.last_success_at}))
+        if 'tables.read' in permissions(user):
+            from ...ai_table_models import AITable
+            from ...services.ai_tables import allowed, can_access
+            try:
+                allowed(user)
+            except HTTPException:
+                pass
+            else:
+                # Join limits candidates before loading any event. ACL is always fresh;
+                # payloads contain identifiers only, never cell contents or prompts.
+                for event, table in db.execute(select(Audit, AITable).join(AITable, AITable.id == Audit.detail['table_id'].as_string()).where(
+                        Audit.tenant_id == user['tenant_id'], AITable.tenant_id == user['tenant_id'], Audit.action == 'table_changed',
+                        Audit.created_at >= since).order_by(Audit.created_at, Audit.id)):
+                    if can_access(table, user):
+                        result.append(('table_changed', event.id, str(event.created_at), event.detail))
         return result
 
 

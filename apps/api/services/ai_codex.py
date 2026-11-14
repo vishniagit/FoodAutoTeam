@@ -35,14 +35,21 @@ class CodexProvider:
 
     async def invoke(self, request: GatewayRequest, model: str) -> ProviderResult:
         try:
-            text, usage = await codex_cli.complete(FRAME.format(task=request.input_text),
+            frame = FRAME.replace('ОДНИМ JSON-объектом', 'ОДНИМ JSON-массивом') if request.task_code == 'table_ai_cell' else FRAME
+            text, usage = await codex_cli.complete(frame.format(task=request.input_text),
                                                    model=None if model in ('', 'codex', 'default') else model)
         except TransientError:
             raise ProviderFailure(Decimal(0), retryable=True) from None
         except ConnectorError:
             raise ProviderFailure(Decimal(0), retryable=False) from None
         try:
-            data = payload(text)
+            if request.task_code == 'table_ai_cell':
+                candidate = re.sub(r'^\s*```(?:json)?\s*|\s*```\s*$', '', text.strip())
+                rows = json.loads(candidate)
+                if not isinstance(rows, list): raise ValueError('not an array')
+                data = {'items': rows}
+            else:
+                data = payload(text)
         except ValueError:
             # A reply that is not JSON is worth one more try; the gateway caps retries.
             raise ProviderFailure(Decimal(0), retryable=True) from None

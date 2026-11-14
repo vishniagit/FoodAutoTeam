@@ -5,6 +5,7 @@ from .schemas import Health, Me, Prefs
 from .users import router as users_router
 from .events import router as events_router
 from .actions import router as actions_router
+from .tables import router as tables_router
 
 router = APIRouter(prefix='/v3', tags=['platform-v3'])
 
@@ -27,3 +28,4 @@ def health(request: Request, user=Depends(actor), db=Depends(db_session)):
 router.include_router(users_router)
 router.include_router(events_router)
 router.include_router(actions_router)
+router.include_router(tables_router)

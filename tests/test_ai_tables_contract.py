@@ -1,0 +1,28 @@
+"""P8 has an independently generated platform contract; legacy web is untouched."""
+from pathlib import Path
+from apps.api.main import app
+from scripts.export_openapi import platform_schema
+
+
+def test_platform_types_cover_all_p8_paths_and_transitive_schemas():
+    schema = platform_schema(app.openapi())
+    types = (Path(__file__).resolve().parents[1] / 'apps/platform/src/api/schema.d.ts').read_text()
+    paths = {p:v for p,v in schema['paths'].items() if p.startswith('/v3/tables')}
+    assert len(paths) == 19
+    for path in paths: assert '"' + path + '": {' in types
+    definitions = schema['components']['schemas']
+    def check(value):
+        if isinstance(value,dict):
+            if '$ref' in value:
+                key = value['$ref'].rsplit('/',1)[-1]
+                assert key in definitions and (key + ': {') in types
+            for child in value.values(): check(child)
+        elif isinstance(value,list):
+            for child in value: check(child)
+    check(schema)
+    for route in paths.values():
+        for method,operation in route.items():
+            if method not in ('get','post','patch','put','delete'): continue
+            code = '201' if '201' in operation['responses'] else '202' if '202' in operation['responses'] else '200'
+            content = operation['responses'][code]['content']
+            if 'application/json' in content: assert '$ref' in content['application/json']['schema']
