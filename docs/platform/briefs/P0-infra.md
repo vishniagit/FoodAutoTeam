@@ -52,7 +52,7 @@
 - Стенд-API платформы — порт 13110: тот же `platform_main`, база стенда, `PLATFORM_MODE=true`, `COOKIE_SECURE=false`.
 
 ## 5. Внешние бэкапы
-- `scripts/backup_offsite.sh`: после ежедневного дампа копирует его через `ssh archive-10-10-1-88` (конфиг ssh уже есть) в `/mnt/archive/slimteam/pg/`.
+- `scripts/backup_offsite.sh`: после ежедневного дампа копирует его через `ssh archive-10-10-1-88` (конфиг ssh уже есть) в `/mnt/archive/ubuntuai/slimteam-pg/`.
   - Хранение: 14 дневных и 8 недельных копий.
   - Проверка размера и `pg_restore --list` после копирования.
 - Unit или timer: шаблон в `deploy/platform/`.

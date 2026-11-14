@@ -9,14 +9,14 @@ from .backup_postgres import ROOT, backup
 from .stand_refresh import latest_dump, verify_dump
 
 HOST = 'archive-10-10-1-88'
-DIRECTORY = '/mnt/archive/slimteam/pg'
+DIRECTORY = '/mnt/archive/ubuntuai/slimteam-pg'
 NAME = re.compile(r'[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}\.dump\Z')
 
 # Run on the archive host. Uploads stay private and partial until all checks
 # pass; failed verification never removes a previous successful backup.
 REMOTE = r'''
 import datetime, hashlib, json, os, pathlib, re, shutil, subprocess, sys
-root=pathlib.Path('/mnt/archive/slimteam/pg')
+root=pathlib.Path('/mnt/archive/ubuntuai/slimteam-pg')
 name=sys.argv[1]
 if not re.fullmatch(r'[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}\.dump',name): raise SystemExit(2)
 partial=root/(name+'.partial')
