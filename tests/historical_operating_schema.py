@@ -30,6 +30,11 @@ POST_V60_TABLES = {
     'finance_linked_sources', 'finance_source_jobs', 'finance_source_runs',
     'finance_source_applications', 'finance_source_items',
     'pnl_validation_runs', 'marketplace_normalization_runs', 'onec_stock_settings',
+    # New platform (platform.slimteam.ru) tables, some created through helper loops.
+    'platform_user_prefs', 'platform_login_attempts', 'mp_actions', 'mp_action_lanes', 'mp_categories',
+    'mp_attributes', 'mp_attribute_values', 'ai_tables', 'ai_table_columns', 'ai_table_rows', 'ai_table_views',
+    'ai_cell_runs', 'ai_table_cell_history', 'fact_sku_day', 'saved_reports_v3', 'dashboards_v3',
+    'report_schedules_v3', 'report_deliveries_v3',
 }
 
 FIRST_POST_V60 = 'd5b0a2f83c71'
@@ -57,6 +62,18 @@ def _created_after_v60():
 
 
 POST_V60_TABLES = POST_V60_TABLES | _created_after_v60()
+
+# Tables of the new platform; frozen head-pinned comparisons ignore them.
+PLATFORM_TABLES = {'platform_user_prefs', 'platform_login_attempts', 'mp_actions', 'mp_action_lanes', 'mp_categories',
+                   'mp_attributes', 'mp_attribute_values', 'ai_tables', 'ai_table_columns', 'ai_table_rows', 'ai_table_views',
+                   'ai_cell_runs', 'ai_table_cell_history', 'fact_sku_day', 'saved_reports_v3', 'dashboards_v3',
+                   'report_schedules_v3', 'report_deliveries_v3'}
+
+
+def not_platform_object(obj, name, kind, reflected, compare_to):
+    table = name if kind == 'table' else getattr(getattr(obj, 'table', None), 'name', None)
+    return table not in PLATFORM_TABLES
+
 
 
 def post_v60_object(obj, name, kind):

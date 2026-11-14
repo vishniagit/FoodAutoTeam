@@ -10,6 +10,7 @@ from alembic.migration import MigrationContext
 from sqlalchemy import create_engine, inspect, text
 from apps.api.main import app  # noqa: F401 -- register the full runtime metadata
 from apps.api.models import Base
+from tests.historical_operating_schema import not_platform_object
 
 HEAD='y1c5e7a9b3d4'
 PARENT='x0b4d6f8a2c3'
@@ -51,7 +52,7 @@ def test_current_head_has_zero_metadata_drift_and_empty_roundtrip_preserves_orde
     engine,settings=migrated
     with engine.begin() as connection:
         preserved(connection)
-        assert compare_metadata(MigrationContext.configure(connection,opts={'compare_type':True}),Base.metadata)==[]
+        assert compare_metadata(MigrationContext.configure(connection,opts={'compare_type':True,'include_object':not_platform_object}),Base.metadata)==[]
         basis=connection.scalar(text("SELECT conditions_basis FROM purchase_orders WHERE id='legacy-order'"))
         assert (json.loads(basis) if isinstance(basis,str) else basis)=={}
         settings.attributes['connection']=connection
@@ -59,7 +60,7 @@ def test_current_head_has_zero_metadata_drift_and_empty_roundtrip_preserves_orde
         assert 'conditions_basis' not in {c['name'] for c in inspect(connection).get_columns('purchase_orders')}
         preserved(connection)
         command.upgrade(settings,HEAD)
-        assert compare_metadata(MigrationContext.configure(connection,opts={'compare_type':True}),Base.metadata)==[]
+        assert compare_metadata(MigrationContext.configure(connection,opts={'compare_type':True,'include_object':not_platform_object}),Base.metadata)==[]
         preserved(connection)
 
 
