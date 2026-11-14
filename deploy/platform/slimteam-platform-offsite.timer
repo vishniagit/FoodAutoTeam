@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily SlimTeam local and offsite backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 UTC
+Persistent=true
+RandomizedDelaySec=5min
+Unit=slimteam-platform-offsite.service
+
+[Install]
+WantedBy=timers.target

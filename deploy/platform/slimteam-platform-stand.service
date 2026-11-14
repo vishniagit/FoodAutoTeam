@@ -1,0 +1,17 @@
+[Unit]
+Description=SlimTeam isolated stand API and SPA
+After=network.target foodautoteam-postgresql.service
+Requires=foodautoteam-postgresql.service
+
+[Service]
+WorkingDirectory=/home/vishnia/Foodautoteam-platform
+EnvironmentFile=/home/vishnia/Foodautoteam-platform/.env.platform-stand
+ExecStart=/home/vishnia/Foodautoteam-platform/.venv/bin/python -m uvicorn apps.api.platform_main:app --host 127.0.0.1 --port 13110 --no-proxy-headers --no-access-log
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

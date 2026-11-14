@@ -1,0 +1,64 @@
+"""Small screen projections over the existing platform core; no external I/O."""
+from sqlalchemy import func, select
+from ..ai_job_models import AIJob
+from ..marketplace_work_models import MarketplaceAccount, MarketplaceStream
+from ..models import now
+from ..platform_models import PlatformUserPrefs
+from ..security import DOMAIN_ROLES, ROLES, permissions
+from ..workspace_models import Employee
+from .audit import log
+
+PLATFORM_ROLES = ('head', 'marketplace_manager', 'designer', 'admin', 'viewer')
+SECTION_PERMISSIONS = {
+    'home': 'tasks.read', 'tasks': 'tasks.read', 'products': 'catalog.read', 'sales': 'sales.read',
+    'supply': 'procurement.read', 'finance': 'finance.read', 'settings': 'integrations.read',
+    'new-products': 'ideas.read', 'team': 'team.read', 'autopilot': 'autopilot.read',
+}
+
+
+def me(db, user):
+    grants = permissions(user)
+    employee = db.scalar(select(Employee).where(Employee.tenant_id == user['tenant_id'], Employee.subject == user['id']))
+    row = db.get(PlatformUserPrefs, (user['tenant_id'], user['id']))
+    return {'id': user['id'], 'tenant_id': user['tenant_id'], 'name': employee.name if employee else None,
+            'roles': user['roles'], 'permissions': sorted(grants),
+            'sections': [section for section, permission in SECTION_PERMISSIONS.items() if permission in grants],
+            'domain_roles': {domain: sorted(roles | {'head', 'admin'}) for domain, roles in DOMAIN_ROLES.items()},
+            'available_roles': {role: ROLES[role] for role in PLATFORM_ROLES}, 'prefs': row.prefs if row else {}}
+
+
+def save_prefs(db, user, prefs):
+    from .team_assignment import lock_team
+    lock_team(db, user['tenant_id'])
+    value = prefs.model_dump()
+    row = db.get(PlatformUserPrefs, (user['tenant_id'], user['id']))
+    if row is None:
+        row = PlatformUserPrefs(tenant_id=user['tenant_id'], subject=user['id'])
+        db.add(row)
+    row.prefs = value
+    row.updated_at = now()
+    log(db, user, 'platform.prefs.updated', value)
+    db.commit()
+    return value
+
+
+def health(db, user, version):
+    syncs = dict(db.execute(select(MarketplaceAccount.provider, func.max(MarketplaceStream.last_success_at))
+        .join(MarketplaceStream, (MarketplaceStream.account_id == MarketplaceAccount.id) & (MarketplaceStream.tenant_id == MarketplaceAccount.tenant_id))
+        .where(MarketplaceAccount.tenant_id == user['tenant_id']).group_by(MarketplaceAccount.provider)).all())
+    # Job status is evidence of activity, not proof that a worker is currently alive.
+    jobs = AIJob.tenant_id == user['tenant_id']
+    if not set(user['roles']) & {'head', 'admin'}:
+        jobs = jobs & (AIJob.requested_by == user['id'])
+    counts = dict(db.execute(select(AIJob.status, func.count()).where(jobs).group_by(AIJob.status)).all())
+    last = db.scalar(select(func.max(AIJob.updated_at)).where(jobs))
+    expired = db.scalar(select(func.count()).select_from(AIJob).where(jobs, AIJob.status == 'running', AIJob.lease_until <= now()))
+    queued, running = counts.get('queued', 0), counts.get('running', 0)
+    state = 'lease_expired' if expired else 'running' if running else 'queued' if queued else 'idle' if last else 'no_data'
+    reason = {'no_data': 'Нет данных о заданиях ИИ', 'queued': 'Есть очередь; доступность воркера не подтверждена',
+              'idle': 'Нет активных заданий; доступность воркера не подтверждена',
+              'lease_expired': 'Истёк срок аренды выполняемого задания'}.get(state)
+    return {'status': 'ok', 'version': version,
+            'marketplaces': [{'provider': provider, 'last_success_at': syncs.get(provider),
+                              'reason': None if syncs.get(provider) else 'Нет данных об успешной синхронизации'} for provider in ('wb', 'ozon', 'ym')],
+            'ai': {'state': state, 'queued': queued, 'running': running, 'last_activity_at': last, 'reason': reason}}

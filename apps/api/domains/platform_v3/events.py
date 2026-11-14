@@ -1,0 +1,81 @@
+"""Cookie-authenticated SSE invalidations. Each poll releases its DB connection."""
+import asyncio
+import json
+import time
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
+from starlette.responses import StreamingResponse
+from ...ai_job_models import AIJob
+from ...marketplace_work_models import MarketplaceStream
+from ...models import Notification, now
+from ...security import actor, db_session, permissions
+from ...services import notification_inbox
+
+router = APIRouter()
+POLL_SECONDS = 2.5
+HEARTBEAT_SECONDS = 20
+
+
+def snapshot(request, since):
+    with Session(request.app.state.engine) as db:
+        user = actor(request, db)  # Recheck expiry, deactivation and current ACL on every poll.
+        result = []
+        for job in db.scalars(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.requested_by == user['id'], AIJob.updated_at >= since)
+                              .order_by(AIJob.updated_at, AIJob.id)):
+            result.append(('ai_job', job.id, str(job.updated_at), {'id': job.id, 'status': job.status, 'attempts': job.attempts, 'finished_at': job.finished_at}))
+        # Reuse object-level ACL from the personal inbox; never stream role titles blindly.
+        try:
+            notification_inbox.access(user)
+        except HTTPException:
+            pass
+        else:
+            for row in db.scalars(select(Notification).where(notification_inbox.visible_predicate(user), Notification.last_event_at >= since)
+                                  .order_by(Notification.last_event_at, Notification.id)):
+                result.append(('notification', row.id, str(row.last_event_at) + ':' + str(row.event_count),
+                               {'id': row.id, 'kind': row.kind, 'event_count': row.event_count}))
+        if 'integrations.read' in permissions(user):
+            for stream in db.scalars(select(MarketplaceStream).where(MarketplaceStream.tenant_id == user['tenant_id'], MarketplaceStream.last_success_at >= since)
+                                     .order_by(MarketplaceStream.last_success_at, MarketplaceStream.id)):
+                result.append(('sync_completed', stream.id, str(stream.last_success_at), {'id': stream.id, 'kind': stream.kind, 'last_success_at': stream.last_success_at}))
+        return result
+
+
+async def events(request):
+    # This is an invalidation feed, not a durable message queue. Reconnect starts
+    # with ready and the client refetches its screens (documented contract).
+    since = now()
+    seen = {}
+    yield 'event: ready\ndata: {}\n\n'
+    heartbeat = time.monotonic()
+    while not await request.is_disconnected():
+        poll_started = now()
+        try:
+            rows = await run_in_threadpool(snapshot, request, since)
+        except HTTPException:
+            yield 'event: auth_required\ndata: {}\n\n'
+            return
+        for kind, identity, version, payload in rows:
+            key = (kind, identity)
+            if seen.get(key) != version:
+                seen[key] = version
+                yield 'event: ' + kind + '\ndata: ' + json.dumps(jsonable_encoder(payload), ensure_ascii=False) + '\n\n'
+        # Overlap covers commits that began before the previous poll. Retain
+        # only recent versions so memory does not grow with a long connection.
+        from datetime import timedelta
+        since = poll_started - timedelta(seconds=30)
+        seen = {(kind, identity): version for kind, identity, version, _ in rows}
+        if time.monotonic() - heartbeat >= HEARTBEAT_SECONDS:
+            yield ': heartbeat\n\n'
+            heartbeat = time.monotonic()
+        await asyncio.sleep(POLL_SECONDS)
+
+
+@router.get('/events', response_class=StreamingResponse, responses={200: {'content': {'text/event-stream': {'schema': {'type': 'string'}}}}})
+async def stream(request: Request, user=Depends(actor), db=Depends(db_session)):
+    db.close()  # Release the initial authentication transaction before streaming.
+    return StreamingResponse(events(request), media_type='text/event-stream', headers={
+        'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no',
+    })

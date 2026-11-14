@@ -119,6 +119,7 @@ from .domains.review_analysis import router as review_analysis_router
 from .domains.data_marts import router as data_marts_router
 from .domains.sessions import router as sessions_router
 from .domains.local_auth import router as local_auth_router
+from .domains.platform_v3 import router as platform_v3_router
 from .domains.team_setup import router as team_setup_router
 from .domains.streams import router as streams_router
 from .domains.onboarding import router as onboarding_router
@@ -294,6 +295,7 @@ app.include_router(expense_requests_router)
 app.include_router(finance_management_router)
 app.include_router(discussions_router)
 app.include_router(local_auth_router)
+app.include_router(platform_v3_router)
 app.include_router(module_visibility_router)
 app.include_router(team_setup_router)
 for domain_router in (finance_router, master_data_router, supply_router, growth_router, platform_router, team_router, crm_router, design_router, samples_router, workload_router, planning_router, radar_router, task_types_router, contracts_router, quarantine_router, notification_settings_router, disposal_router, business_calendar_router, food_specs_router, approval_policies_router, time_norms_router, attachments_router, packaging_router, content_quality_router, forecast_decisions_router, lot_costs_router, content_experiments_router, change_reviews_router, review_analysis_router, data_marts_router, sessions_router, streams_router, onboarding_router, effort_router, prompts_router, ai_gateway_router, queue_health_router, knowledge_router, retention_router, assistant_tools_router, rfq_router, quality_expiry_router, warehouse_stock_router):
@@ -307,6 +309,10 @@ async def no_cache(request, call_next):
     status = 500
     try:
         try:
+            from .services.request_path import app_path
+            path = app_path(request.scope)
+            if os.getenv('PLATFORM_MODE', 'false').lower() == 'true' and (path.startswith('/demo/') or path in {'/demo', '/auth/demo'}):
+                raise HTTPException(404)
             enforce_peer_limit(request)
         except HTTPException as exc:
             response = JSONResponse(status_code=exc.status_code, content={'detail': exc.detail}, headers=exc.headers)
@@ -356,6 +362,7 @@ def logout(response: Response, request: Request, user=Depends(actor), db=Depends
     oidc = db.get(OIDCSession, hashlib.sha256(token.encode()).hexdigest())
     if oidc:
         db.delete(oidc)
+    log(db, user, 'auth.logout', {})
     db.commit()
     response.delete_cookie('slim_session')
     return {'ok': True}

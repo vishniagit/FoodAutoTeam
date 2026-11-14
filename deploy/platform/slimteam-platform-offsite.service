@@ -1,0 +1,14 @@
+[Unit]
+Description=SlimTeam daily PostgreSQL backup with verified offsite retention
+After=network-online.target foodautoteam-postgresql.service
+Wants=network-online.target
+Requires=foodautoteam-postgresql.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/vishnia/Foodautoteam-platform
+EnvironmentFile=/home/vishnia/Foodautoteam-platform/.env.platform
+ExecStart=/home/vishnia/Foodautoteam-platform/scripts/backup_offsite.sh
+TimeoutStartSec=60min
+UMask=0077
+NoNewPrivileges=true

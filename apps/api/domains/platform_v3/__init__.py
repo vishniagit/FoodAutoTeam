@@ -1,0 +1,27 @@
+from fastapi import APIRouter, Depends, Request
+from ...security import actor, db_session
+from ...services import platform
+from .schemas import Health, Me, Prefs
+from .users import router as users_router
+from .events import router as events_router
+
+router = APIRouter(prefix='/v3', tags=['platform-v3'])
+
+
+@router.get('/me', response_model=Me)
+def me(user=Depends(actor), db=Depends(db_session)):
+    return platform.me(db, user)
+
+
+@router.put('/me/prefs', response_model=Prefs)
+def prefs(body: Prefs, user=Depends(actor), db=Depends(db_session)):
+    return platform.save_prefs(db, user, body)
+
+
+@router.get('/health', response_model=Health)
+def health(request: Request, user=Depends(actor), db=Depends(db_session)):
+    return platform.health(db, user, request.app.version)
+
+
+router.include_router(users_router)
+router.include_router(events_router)

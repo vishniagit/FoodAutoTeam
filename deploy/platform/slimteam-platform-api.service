@@ -1,0 +1,17 @@
+[Unit]
+Description=SlimTeam platform API and static SPA
+After=network.target foodautoteam-postgresql.service
+Requires=foodautoteam-postgresql.service
+
+[Service]
+WorkingDirectory=/home/vishnia/Foodautoteam-platform
+EnvironmentFile=/home/vishnia/Foodautoteam-platform/.env.platform
+ExecStart=/home/vishnia/Foodautoteam-platform/.venv/bin/python -m uvicorn apps.api.platform_main:app --host 10.77.0.11 --port 3010 --proxy-headers --forwarded-allow-ips=10.77.0.1 --no-access-log
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

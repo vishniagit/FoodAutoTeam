@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly SlimTeam stand copy
+
+[Timer]
+OnCalendar=*-*-* 04:45:00 UTC
+Persistent=true
+Unit=slimteam-platform-stand-refresh.service
+
+[Install]
+WantedBy=timers.target

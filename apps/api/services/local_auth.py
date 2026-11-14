@@ -104,6 +104,14 @@ def login(db, username, password, previous_cookie=None):
     valid = verify_password(password, account.password_hash if account else None)
     if not account or not account.active or not valid:
         raise HTTPException(401, LOGIN_ERROR)
+    # Password resets, role edits and logins share the team lock. A slow KDF
+    # must not issue a fresh session using credentials revoked in the meantime.
+    encoded = account.password_hash
+    from .team_assignment import lock_team
+    lock_team(db, account.tenant_id)
+    db.refresh(account, with_for_update=True)
+    if not account.active or account.password_hash != encoded:
+        raise HTTPException(401, LOGIN_ERROR)
     token = issue_session(db, account, previous_cookie)
     db.commit()
     return token

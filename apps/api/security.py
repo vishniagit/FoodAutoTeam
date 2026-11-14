@@ -61,7 +61,11 @@ for role in ('head', 'admin', 'finance', 'marketplace_manager'):
     PERMISSIONS[role].add('marketplace_reports.sync')
 
 def demo_enabled():
-    return os.getenv('DEMO_MODE', 'false').lower() == 'true'
+    return os.getenv('PLATFORM_MODE', 'false').lower() != 'true' and os.getenv('DEMO_MODE', 'false').lower() == 'true'
+
+
+def web_origins():
+    return [origin.strip() for origin in os.getenv('WEB_ORIGIN', 'http://127.0.0.1:3000').split(',') if origin.strip()]
 
 def db_session(request: Request):
     with Session(request.app.state.engine) as session:
@@ -118,7 +122,7 @@ def request_actor(request, db, verified_user):
 def actor(request: Request, db=Depends(db_session)):
     if request.method not in ('GET', 'HEAD', 'OPTIONS'):
         origin = request.headers.get('origin')
-        trusted = os.getenv('WEB_ORIGIN', 'http://127.0.0.1:3000').split(',')
+        trusted = web_origins()
         if origin and origin not in trusted:
             raise HTTPException(403, 'Недопустимый источник запроса')
         if request.cookies.get('slim_session') and not origin:

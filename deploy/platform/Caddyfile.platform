@@ -1,0 +1,13 @@
+platform.slimteam.ru {
+    encode gzip
+    request_body {
+        max_size 50MB
+    }
+    reverse_proxy 10.77.0.11:3010 {
+        flush_interval -1
+        transport http {
+            dial_timeout 5s
+            response_header_timeout 240s
+        }
+    }
+}

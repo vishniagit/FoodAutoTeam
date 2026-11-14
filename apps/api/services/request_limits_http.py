@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from starlette.requests import Request
 from typing import Mapping,TypeVar
 from .request_limits import RequestLimiter,Decision
+from .request_path import app_path
 
 ActorT=TypeVar('ActorT',bound=Mapping[str,object])
 
@@ -19,13 +20,13 @@ def limiter_for(request:Request)->RequestLimiter:
 
 def peer_scope(path:str)->str:
     if path=='/health':return 'health'
-    if path=='/auth' or path.startswith('/auth/'):return 'login'
+    if path=='/auth' or path.startswith(('/auth/', '/v3/auth/')):return 'login'
     return 'public'
 
 
 def enforce_peer_limit(request:Request)->Decision:
     try:
-        decision=limiter_for(request).peer(peer_scope(request.url.path),request.client.host if request.client else None)
+        decision=limiter_for(request).peer(peer_scope(app_path(request.scope)),request.client.host if request.client else None)
     except (ValueError,RuntimeError):
         raise HTTPException(503,'Контроль нагрузки временно недоступен',headers={'Retry-After':'1'}) from None
     if not decision.allowed:

@@ -1,0 +1,16 @@
+[Unit]
+Description=Refresh SlimTeam stand from the latest verified local backup
+After=foodautoteam-postgresql.service slimteam-platform-stand.service slimteam-platform-offsite.service
+Requires=foodautoteam-postgresql.service
+Conflicts=slimteam-platform-stand.service
+OnSuccess=slimteam-platform-stand.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/vishnia/Foodautoteam-platform
+# Must contain a local superuser source URL; stand API uses a separate role.
+EnvironmentFile=/home/vishnia/Foodautoteam-platform/.env.platform-backup
+ExecStart=/home/vishnia/Foodautoteam-platform/scripts/stand-refresh.sh --replace --apply
+TimeoutStartSec=45min
+UMask=0077
+NoNewPrivileges=true
