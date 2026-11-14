@@ -14,6 +14,8 @@ from apps.api.services.recurring_v2 import tick as recurring_tick
 from apps.api.services.discovery import worker_tick as discovery_tick
 from apps.api.services.lifecycle import tick as lifecycle_tick
 from apps.api.services.autopilot_worker import tick as autopilot_tick
+from apps.api.services.mp_action_worker import tick as mp_actions_tick
+from apps.api.services.mp_catalog import tick as mp_catalog_tick
 from apps.api.services.telegram_report_delivery import tick as telegram_report_tick
 from apps.api.services.telegram_report_bot import tick as telegram_menu_tick
 from apps.api.services.onec_stock import freshness_tick as onec_freshness_tick
@@ -33,6 +35,7 @@ def run_cycle(engine):
         ('marketplace', marketplace_tick), ('workspace_signals', workspace_signals_tick),
         ('recurring', recurring_tick), ('discovery', discovery_tick), ('lifecycle', lifecycle_tick),
         ('autopilot', autopilot_tick), ('telegram_reports', telegram_report_tick),
+        ('mp_actions', mp_actions_tick), ('mp_catalog', mp_catalog_tick),
         ('telegram_menu', telegram_menu_tick), ('onec_freshness', onec_freshness_tick),
         ('financial_validation', financial_validation_tick),
     ):
@@ -56,5 +59,5 @@ def run_cycle(engine):
         errors['heartbeat_finish'] = error_code(error)
     return {**{stage: results.get(stage, {}) for stage in (
         'scheduler', 'delivery', 'digests', 'sales_signals', 'forecast_quality', 'personal_delivery',
-        'automatic_capture', 'marketplace', 'workspace_signals', 'discovery', 'lifecycle', 'autopilot',
+        'automatic_capture', 'marketplace', 'workspace_signals', 'discovery', 'lifecycle', 'autopilot', 'mp_actions', 'mp_catalog',
         'telegram_reports', 'telegram_menu', 'onec_freshness', 'financial_validation')}, 'errors': errors}

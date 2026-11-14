@@ -61,6 +61,17 @@ def sanitize(connection):
     connection.execute(text("UPDATE marketplace_sync_jobs SET status='failed', lease_until=NULL, error='Stand refresh: copied job disabled' WHERE status IN ('queued','running','retry')"))
     connection.execute(text("UPDATE ai_jobs SET status='failed', lease_until=NULL, error='Stand refresh: copied job disabled' WHERE status IN ('queued','running')"))
     connection.execute(text('UPDATE rules SET enabled=false'))
+    # A restored human confirmation never authorizes a write from a stand.
+    from apps.api.mp_action_models import MPAction, MPActionLane
+    from apps.api.services.mp_actions import transition
+    from sqlalchemy import select
+    from sqlalchemy.orm import Session
+    with Session(bind=connection) as db:
+        for row in db.scalars(select(MPAction).where(MPAction.status.in_(('confirmed', 'running')))):
+            transition(db, row, 'cancelled', 'system:stand-refresh', error='Копия базы: выполнение в кабинете отключено')
+        for lane in db.scalars(select(MPActionLane)):
+            lane.next_at, lane.catalog_at, lane.catalog_cursor = None, None, {}
+        db.flush()
     # An audit row is part of the same stand-only transaction.
     from sqlalchemy.orm import Session
     from apps.api.services.audit import log
