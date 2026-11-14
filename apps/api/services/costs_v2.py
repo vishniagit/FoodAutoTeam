@@ -26,7 +26,7 @@ def listing(db, user):
     since = lambda identity: next((r.effective_on.isoformat() for r in reversed(dated.get(identity, [])) if r.effective_on <= today), None)
     rows = [{'id': p['id'], 'code': p['code'], 'name': p['name'], 'ean': p.get('ean'), 'version': p['version'], 'cost': p['cost'],
              'units': p['units'], 'revenue': p['revenue'], 'price': p['price'], 'dated': bool(dated.get(p['id'])), 'cost_since': since(p['id'])} for p in items]
-    rows.sort(key=lambda r: (r['cost'] is not None, -r['units'], r['name']))
+    rows.sort(key=lambda r: (r['cost'] is not None, r['units'] is None, -(r['units'] or 0), r['name']))
     return {'items': rows, 'missing': sum(1 for r in rows if r['cost'] is None), 'since': start.isoformat(), 'until': end.isoformat(), 'today': today.isoformat(), 'can_edit': can_edit(user)}
 
 
