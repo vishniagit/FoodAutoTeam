@@ -1,0 +1,66 @@
+"""Role home composition. The requested layout never changes actor authority."""
+from datetime import timedelta
+from fastapi import HTTPException
+from sqlalchemy import func, select
+from ..models import now
+from ..mp_action_models import MPAction
+from ..workspace_models import Review
+from ..marketplace_work_models import MarketplaceStream
+from ..security import permissions
+from . import platform_core as core, platform_sales, platform_tasks, platform_products
+from . import attention_v2, content_v2, pnl, platform_read_cache
+
+
+def myday(db, user, role=None):
+    core.authorize(user, 'tasks.read')
+    role = role or next((r for r in ('head', 'marketplace_manager', 'designer') if r in user['roles']), user['roles'][0])
+    if role not in user['roles'] and not set(user['roles']) & {'head', 'admin'}:
+        raise HTTPException(403, 'Рабочая роль не назначена')
+    window = core.period(db=db, user=user)
+    sales = platform_sales.overview(db, user, window)
+    from ..report_schemas import ReportPeriod
+    long_window = ReportPeriod(since=window.until-timedelta(days=59), until=window.until)
+    rows, _ = core.aggregate(db, user, long_window, ['day', 'provider'], metrics=['revenue', 'units'])
+    last_month = (window.until.replace(day=1)-timedelta(days=1)).strftime('%Y-%m')
+    mini = {'month': last_month, 'totals': [], 'reason': core.REDACTED}
+    if 'finance.read' in permissions(user):
+        result = platform_read_cache.cached(db, user, 'myday-pnl:'+last_month, lambda: pnl.report(db, user, last_month))
+        mini = {'month': last_month, 'reason': None, 'totals': [{**r, 'preliminary': not r['complete'] or result['status'] != 'closed'} for r in result['totals']]}
+    decisions = []
+    if 'mp_actions.write' in permissions(user) and set(user['roles']) & {'head', 'admin', 'marketplace_manager'}:
+        actions = db.scalars(select(MPAction).where(MPAction.tenant_id == user['tenant_id'], MPAction.status == 'draft')
+                             .order_by(MPAction.created_at, MPAction.id).limit(100))
+        decisions.extend({'id': a.id, 'kind': 'mp_action', 'title': a.kind+': '+a.subject, 'status': a.status, 'version': a.version} for a in actions)
+    if 'approvals.read' in permissions(user):
+        from ..domains.approvals import approvals
+        decisions.extend({'id': a['id'], 'kind': 'approval', 'title': a['title'], 'status': a['effective_status'], 'version': a['version']}
+                         for a in approvals(user, db) if a['can_decide'])
+    counts = attention_v2.counts(db, user, 'active')
+    queue, photos, unanswered = [], [], None
+    role_reason = None
+    reviews_reason = 'нет данных: отзывы не загружены'
+    if role in ('designer', 'marketplace_manager'):
+        data = content_v2.audit(db, user)
+        role_reason = 'нет данных: каталог карточек не загружен' if not data['cards'] else None
+        queue = [platform_products.content_card(c) for c in data['items'] if c['errors'] or c['warnings']]
+        skus = platform_products.catalog(db, user)
+        known_content = {c['sku_id'] for c in data['items']}
+        counts['kinds'].append({'key': 'missing_content', 'label': 'Товары без загруженного контента',
+                               'count': sum(s.id not in known_content for s in skus)})
+        details, _ = platform_products.attributes(db, user, skus)
+        photos = [{**{k: getattr(s, k) for k in ('id', 'code', 'name')}, 'photo_url': details[s.id].photo_url}
+                  for s in skus if s.id in details and details[s.id].photo_url][:20]
+        if role == 'marketplace_manager' and 'reviews.read' in permissions(user):
+            loaded = db.scalar(select(Review.id).where(Review.tenant_id == user['tenant_id']).limit(1)) or db.scalar(
+                select(MarketplaceStream.id).where(MarketplaceStream.tenant_id == user['tenant_id'],
+                    MarketplaceStream.kind == 'reviews', MarketplaceStream.last_success_at.is_not(None)).limit(1))
+            if loaded:
+                unanswered = db.scalar(select(func.count()).select_from(Review).where(Review.tenant_id == user['tenant_id'],
+                                          Review.status.in_(('new', 'draft', 'escalated'))))
+                reviews_reason = None
+    return {'role': role, 'generated_at': now(), 'sales': sales,
+            'revenue_60d': [{'day': r['dimensions']['day'], 'provider': r['dimensions']['provider'], 'metrics': r['metrics']} for r in rows],
+            'movers': platform_sales.trends(db, user, window), 'pnl': mini,
+            'tasks': platform_tasks.listing(db, user, scope='mine', limit=20), 'decisions': decisions,
+            'attention': counts['kinds'], 'content_queue': queue, 'photos': photos,
+            'unanswered_reviews': unanswered, 'reviews_reason': reviews_reason, 'role_data_reason': role_reason}

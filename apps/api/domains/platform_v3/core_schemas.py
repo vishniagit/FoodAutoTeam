@@ -1,0 +1,399 @@
+"""PA1 screen contracts. Decimal strings and explicit missing-data reasons."""
+from datetime import date, datetime
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+Provider = Literal['all', 'wb', 'ozon', 'ym']
+TaskStatus = Literal['open', 'in_progress', 'waiting', 'done', 'cancelled']
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+
+
+class Measure(BaseModel):
+    value: str | None = None
+    known_value: str | None = None
+    complete: bool = False
+    reason: str | None = None
+
+
+class Period(BaseModel):
+    since: date
+    until: date
+
+
+class SeriesPoint(BaseModel):
+    day: date
+    provider: str
+    metrics: dict[str, Measure]
+
+
+class Comparison(BaseModel):
+    current: dict[str, Measure]
+    previous: dict[str, Measure] | None = None
+    delta: dict[str, Measure]
+    delta_pct: dict[str, Measure]
+
+
+class ProviderSummary(Comparison):
+    provider: str
+
+
+class SalesOverview(Comparison):
+    period: Period
+    previous_period: Period | None
+    daily: list[SeriesPoint]
+    providers: list[ProviderSummary]
+    source: str = 'fact_sku_day / reports_v3 / money_v2'
+
+
+class ProductRef(BaseModel):
+    id: str
+    code: str
+    name: str
+
+
+class ChecklistItem(Input):
+    key: str = Field('', max_length=80)
+    label: str = Field(min_length=1, max_length=300)
+    done: bool = False
+
+
+class HistoryItem(BaseModel):
+    at: datetime
+    text: str
+    actor: str | None = None
+    lines: list[str] = Field(default_factory=list)
+
+
+class Comment(BaseModel):
+    id: str
+    at: datetime
+    author: str
+    text: str
+
+
+class TaskItem(BaseModel):
+    id: str
+    title: str
+    status: TaskStatus
+    priority: str
+    role: str
+    source: str
+    due_at: datetime
+    created_at: datetime
+    assignee_id: str | None
+    assignee_name: str | None
+    version: int
+    can_update: bool
+    product: ProductRef | None
+    href: str | None
+    bucket: str | None
+
+
+class TaskDetail(TaskItem):
+    checklist: list[ChecklistItem]
+    history: list[HistoryItem]
+    comments: list[Comment]
+    object_ref: str | None
+    checklist_fixed: bool
+
+
+class TaskPage(BaseModel):
+    items: list[TaskItem]
+    total: int
+    next_cursor: str | None
+
+
+class TaskColumn(TaskPage):
+    status: TaskStatus
+
+
+class TaskBoard(BaseModel):
+    columns: list[TaskColumn]
+
+
+class TaskCalendar(TaskPage):
+    month: str
+    timezone: str = 'Europe/Moscow'
+
+
+class TaskCreate(Input):
+    title: str = Field(min_length=3, max_length=200)
+    role: str = Field(min_length=1, max_length=40)
+    priority: Literal['normal', 'high'] = 'normal'
+    due_on: date
+    assignee_id: str | None = Field(None, max_length=100)
+    sku_id: str | None = Field(None, max_length=100)
+
+
+class TaskPatch(Input):
+    version: int = Field(ge=1, le=2147483646)
+    status: TaskStatus | None = None
+    assignee_id: str | None = Field(None, max_length=100)
+    due_on: date | None = None
+    checklist: list[ChecklistItem] | None = Field(None, max_length=100)
+
+    @model_validator(mode='after')
+    def changes(self):
+        if not self.model_fields_set - {'version'}:
+            raise ValueError('Укажите изменяемые поля')
+        if any(getattr(self, k) is None for k in self.model_fields_set & {'status', 'due_on', 'checklist'}):
+            raise ValueError('Поле не может быть null')
+        keys = [i.key for i in self.checklist or [] if i.key]
+        if len(keys) != len(set(keys)):
+            raise ValueError('Ключи чек-листа должны быть разными')
+        return self
+
+
+class CommentCreate(Input):
+    version: int = Field(ge=1, le=2147483646)
+    text: str = Field(min_length=1, max_length=4000)
+
+
+class CommentResult(Comment):
+    version: int
+
+
+class ProductChannel(BaseModel):
+    provider: str
+    revenue: Measure
+    units: Measure
+    share: Measure
+
+
+class ProductItem(ProductRef):
+    category: str
+    brand: str
+    status: str
+    photo_url: str | None
+    marketplaces: list[str]
+    revenue: Measure
+    units: Measure
+    change: Measure
+    change_pct: Measure
+    sparkline: list[SeriesPoint]
+    channels: list[ProductChannel]
+    stock: Measure
+    price: Measure
+    price_max: Measure
+    price_basis: str
+    cost: Measure
+    has_cost: bool | None
+    content_rating: Measure
+    content_errors: int | None
+    abc: Literal['A', 'B', 'C'] | None
+    no_sales_30d: bool | None
+
+
+class ProductPage(BaseModel):
+    items: list[ProductItem]
+    total: int
+    next_cursor: str | None
+    period: Period
+
+
+class ContentIssue(BaseModel):
+    code: str
+    level: str
+    title: str
+    detail: str | None = None
+
+
+class ContentField(BaseModel):
+    label: str
+    value: str | None
+
+
+class ProductContent(BaseModel):
+    sku_id: str | None = None
+    provider: str
+    external_id: str
+    name: str
+    photo_url: str | None
+    photos: int
+    description_length: int
+    rating: Measure
+    issues: list[ContentIssue]
+    fields: list[ContentField]
+
+
+class Difference(BaseModel):
+    field: str
+    values: dict[str, str | None]
+
+
+class Timeline(BaseModel):
+    items: list[HistoryItem]
+    more: bool
+
+
+class OfferEconomics(BaseModel):
+    offer_id: str
+    provider: str
+    price: Measure
+    unit_cost: Measure
+    expenses: Measure
+    profit: Measure
+    margin: Measure
+
+
+class ProductDetail(BaseModel):
+    product: ProductItem
+    content: list[ProductContent]
+    content_reason: str | None
+    differences: list[Difference]
+    daily: list[SeriesPoint]
+    economics: dict[str, Measure]
+    offer_economics: list[OfferEconomics]
+    tasks: list[TaskItem]
+    timeline: Timeline
+
+
+class Mover(ProductRef):
+    photo_url: str | None
+    current: Measure
+    previous: Measure
+    delta: Measure
+    delta_pct: Measure
+    small_base: bool
+
+
+class Trends(BaseModel):
+    period: Period
+    growing: list[Mover]
+    falling: list[Mover]
+    reason: str | None = None
+    small_base_threshold: str = '1000'
+
+
+class ABCItem(ProductRef):
+    revenue: Measure
+    units: Measure
+    share: Measure
+    abc: Literal['A', 'B', 'C'] | None
+
+
+class ABC(BaseModel):
+    period: Period
+    items: list[ABCItem]
+    reason: str | None
+
+
+class GeoItem(BaseModel):
+    name: str
+    units: Measure
+    returns: Measure
+    revenue: Measure
+    share: Measure
+
+
+class Geo(BaseModel):
+    period: Period
+    provider: str = 'wb'
+    complete: bool
+    reason: str | None
+    countries: list[GeoItem]
+    regions: list[GeoItem]
+
+
+class FunnelItem(ProductRef):
+    current: dict[str, Measure]
+    previous: dict[str, Measure]
+    flags: list[str]
+
+
+class Funnel(BaseModel):
+    provider: str
+    reason: str | None
+    current: dict[str, Measure]
+    previous: dict[str, Measure]
+    items: list[FunnelItem]
+
+
+class PriceItem(ProductRef):
+    provider: str
+    offer_id: str
+    price: Measure
+    buyer_price: Measure
+    index: Measure
+    discount: Measure
+    promotion: str | None
+
+
+class Prices(BaseModel):
+    items: list[PriceItem]
+    reason: str | None
+    action_endpoint: str = '/v3/actions'
+    promotion_reason: str = 'нет данных: календарь акций не загружен; участие оформляется через mp_actions'
+
+
+class AdItem(BaseModel):
+    id: str | None
+    name: str
+    spend: Measure
+    revenue: Measure
+    orders: Measure
+    views: Measure
+    clicks: Measure
+    drr: Measure
+
+
+class Ads(BaseModel):
+    period: Period
+    items: list[AdItem]
+    campaigns: list[AdItem]
+    summary: dict[str, Measure]
+    reason: str | None
+    read_only: Literal[True] = True
+
+
+class Decision(BaseModel):
+    id: str
+    kind: str
+    title: str
+    status: str
+    version: int
+
+
+class MiniPnlTotal(BaseModel):
+    key: str
+    label: str
+    amount: str | None
+    draft_amount: str | None
+    complete: bool
+    preliminary: bool
+
+
+class MiniPnl(BaseModel):
+    month: str
+    totals: list[MiniPnlTotal]
+    reason: str | None
+
+
+class Attention(BaseModel):
+    key: str
+    label: str
+    count: int
+
+
+class Photo(ProductRef):
+    photo_url: str
+
+
+class MyDay(BaseModel):
+    role: str
+    generated_at: datetime
+    sales: SalesOverview
+    revenue_60d: list[SeriesPoint]
+    movers: Trends
+    pnl: MiniPnl
+    tasks: TaskPage
+    decisions: list[Decision]
+    attention: list[Attention]
+    content_queue: list[ProductContent]
+    photos: list[Photo]
+    unanswered_reviews: int | None
+    reviews_reason: str | None
+    role_data_reason: str | None
