@@ -198,6 +198,8 @@ class TaskSpec:
 
 from .ai_table_ai import BatchOutput, source as table_source, prompt as table_prompt
 
+from .report_summary import Summary as ReportSummary, source as report_source, prompt as report_prompt
+
 TASKS = {
     'content_draft': TaskSpec('content_draft', 'Черновик карточки товара', 'content.write', 'sku', 'internal',
                               'content_draft.v1', ContentDraft, content_source, content_prompt, content_check),
@@ -207,6 +209,8 @@ TASKS = {
                                'internal', 'weekly_comment.v1', WeeklyComment, week_source, week_prompt),
     'table_ai_cell': TaskSpec('table_ai_cell', 'ИИ-колонка таблицы', 'tables.write', 'table_batch', 'internal',
                               'table_ai_cell.v1', BatchOutput, table_source, table_prompt, personal=True),
+    'report_summary': TaskSpec('report_summary', 'Вывод по отчёту', 'reports.read', 'report', 'internal',
+                               'report_summary.v1', ReportSummary, report_source, report_prompt, personal=True),
 }
 
 
@@ -242,7 +246,7 @@ def enqueue(db, user, task_code, subject_id, key):
     existing = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.idempotency_key == key))
     if existing:
         if (existing.task_code, existing.subject_id) != (task_code, subject_id): raise HTTPException(409, 'Ключ уже использован для другой задачи')
-        return existing
+        return visible(db,user,existing.id) if task_code == 'report_summary' else existing
     task.source(db, user, subject_id)  # 404 for a subject of another tenant, before anything is queued
     pending = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.task_code == task_code,
                                             AIJob.subject_id == subject_id, AIJob.status.in_(('queued', 'running')),
@@ -273,6 +277,9 @@ def visible(db, user, job_id):
         cols = list(db.scalars(select(Column).where(Column.tenant_id == obj.tenant_id, Column.table_id == obj.id)))
         hidden = restricted_columns(db, user, cols)
         if any(c.id == run.column_id and c.key in hidden for c in cols): raise HTTPException(403, 'Нет доступа к исходным полям ИИ-колонки')
+    if job.task_code == 'report_summary':
+        from .report_summary import source
+        source(db, user, job.subject_id)  # fresh report/source/finance/payroll ACL
     return job
 
 
@@ -290,11 +297,13 @@ def claim(db):
         if job.task_code == 'table_ai_cell':
             from .ai_table_ai import mark
             mark(db, job, 'failed')
+        report_audit(db,job)
         db.commit(); return claim(db)
     job.status, job.lease_until, job.attempts = 'running', at + LEASE, job.attempts + 1
     if job.task_code == 'table_ai_cell':
         from .ai_table_ai import mark
         mark(db, job, 'running')
+    report_audit(db,job)
     db.commit()
     return job.id
 
@@ -302,6 +311,13 @@ def claim(db):
 FAILURES = {'output_validation_failed': 'Ответ модели не прошёл проверку: в нём есть числа или поля, которых нет в данных',
             'provider_failure': 'Codex не смог ответить. Попробуйте позже',
             'billing_uncertain': 'Codex не ответил вовремя', 'route_changed': 'Настройки ИИ изменились во время работы'}
+
+
+def report_audit(db,job):
+    if job.task_code == 'report_summary':
+        from .audit import log
+        log(db,{'id':job.requested_by,'tenant_id':job.tenant_id},'reports.summary_status',
+            {'job_id':job.id,'subject_id':job.subject_id,'status':job.status})
 
 
 async def run(session_factory: sessionmaker, providers, job_id):
@@ -315,6 +331,7 @@ async def run(session_factory: sessionmaker, providers, job_id):
             if job.task_code == 'table_ai_cell':
                 from .ai_table_ai import mark
                 mark(db, job, 'failed')
+            report_audit(db,job)
             db.commit(); return
         text = task.prompt(facts)
         identity = {'id': job.requested_by, 'tenant_id': job.tenant_id, 'roles': job.roles}
@@ -330,6 +347,7 @@ async def run(session_factory: sessionmaker, providers, job_id):
             if job.task_code == 'table_ai_cell':
                 from .ai_table_ai import mark
                 mark(db, job, 'failed')
+            report_audit(db,job)
             db.commit()
         return
     with session_factory() as db:
@@ -343,6 +361,11 @@ async def run(session_factory: sessionmaker, providers, job_id):
                 job.status, job.result = 'done', outcome.output.model_dump()
             except ValueError as error:
                 job.status, job.error = 'failed', str(error)
+        if job.task_code == 'report_summary' and job.status == 'done':
+            try:
+                task.source(db, {'id': job.requested_by, 'tenant_id': job.tenant_id, 'roles': job.roles, 'demo': False}, job.subject_id)
+            except HTTPException:
+                job.status, job.result, job.error = 'failed', None, 'Права на отчёт изменились'
         job.finished_at, job.lease_until = now(), None
         if job.task_code == 'table_ai_cell':
             from .ai_table_ai import complete, mark
@@ -352,6 +375,7 @@ async def run(session_factory: sessionmaker, providers, job_id):
                 except (HTTPException, ValueError):
                     job.status, job.error, job.result = 'failed', 'Ответ ИИ не прошёл проверку таблицы или права изменились', None
             if job.status == 'failed': mark(db, job, 'failed')
+        report_audit(db,job)
         db.commit()
 
 

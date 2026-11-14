@@ -39,12 +39,13 @@ DOMAIN_ROLES = {
     'finance': {'finance'},
     'sales': {'marketplace_manager', 'product_manager'},
     'tables': set(ROLES) - {'viewer'},
+    'reports': set(ROLES) - {'viewer'},
 }
 for domain, writers in DOMAIN_ROLES.items():
     for role in ROLES:
         if role in writers | {'head', 'admin'}:
             PERMISSIONS[role].add(domain + '.write')
-        readers = writers | {'head', 'admin'} | ({'viewer'} if domain in {'content', 'reviews', 'compliance', 'integrations', 'sales', 'tables'} else set())
+        readers = writers | {'head', 'admin'} | ({'viewer'} if domain in {'content', 'reviews', 'compliance', 'integrations', 'sales', 'tables', 'reports'} else set())
         if role in readers or (domain in {'suppliers', 'procurement'} and role == 'finance'):
             PERMISSIONS[role].add(domain + '.read')
 for role in ROLES:
