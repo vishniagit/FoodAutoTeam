@@ -6,7 +6,7 @@ cost not entered) is
 returned as unknown and listed in `gaps`, never as zero.
 """
 from collections import defaultdict
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from sqlalchemy import select, func
 from ..models import SKU
@@ -98,6 +98,18 @@ def complete(db, tenant, account_id, kind, since, until):
     return coverage(list(jobs), since, until)
 
 
+def complete_days(db, tenant, account_id, kind, since, until):
+    """The same coverage rule as complete(), with account evidence loaded once."""
+    started = active_since(db, tenant, account_id)
+    jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.account_id == account_id, Job.kind == kind,
+        Job.status == 'done', Job.since <= until, Job.until >= since)))
+    cursor, result = since, {}
+    while cursor <= until:
+        result[cursor] = bool(started and cursor < started) or coverage(jobs, cursor, cursor)
+        cursor += timedelta(days=1)
+    return result
+
+
 def loaded_through(db, tenant, account_id, kind, since, until):
     """The last day up to which the period is covered without gaps, or None."""
     started = active_since(db, tenant, account_id)
@@ -134,7 +146,7 @@ def row_head(key, offers, skus, photos, account=None, external=''):
             'photo_url': None, 'linked': False, 'provider': account.provider if account else None}
 
 
-def sales(db, user, since, until, provider='all'):
+def sales(db, user, since, until, provider='all', *, include_daily=False, by_offer=False):
     tenant = user['tenant_id']
     prev_since, prev_until = previous(since, until)
     accounts = accounts_of(db, tenant)
@@ -147,6 +159,7 @@ def sales(db, user, since, until, provider='all'):
     totals = {(a, p): empty() for a in accounts for p in ('current', 'previous')}
     daily = defaultdict(lambda: defaultdict(lambda: ZERO))
     products, updated = {}, None
+    fact_rows = defaultdict(lambda: {'revenue_operational': ZERO, 'units': 0, 'returns': 0, 'returns_amount': ZERO, 'orders_units': 0})
     for account_id, external, day, category, total, quantity, changed in rows:
         account = accounts.get(account_id)
         if not account: continue
@@ -163,6 +176,11 @@ def sales(db, user, since, until, provider='all'):
         if part == 'previous':
             item['previous_revenue'] += net
             continue
+        if include_daily and by_offer:
+            detail = fact_rows[day, account_id, external]
+            detail['revenue_operational'] += net
+            detail['returns' if is_return else 'units'] += units
+            if is_return: detail['returns_amount'] += value
         daily[str(day)][account.provider] += net
         if is_return: item['returns'] += units
         else: item['units'] += units
@@ -200,7 +218,7 @@ def sales(db, user, since, until, provider='all'):
         p['revenue'], p['previous_revenue'] = str(p['revenue']), str(p['previous_revenue'])
         for c in p['channels'].values(): c['revenue'] = str(c['revenue'])
     items.sort(key=lambda p: -Decimal(p['revenue']))
-    return {'since': str(since), 'until': str(until),
+    result = {'since': str(since), 'until': str(until),
             'revenue_basis': {'key': 'operational_sales_net_returns', 'label': 'Выручка по продажам',
                               'description': 'Оперативные продажи минус возвраты по дате продажи площадки; календарные дни МСК, включая выбранный последний день.',
                               'timezone': 'Europe/Moscow'},
@@ -209,6 +227,33 @@ def sales(db, user, since, until, provider='all'):
             'complete': bool(providers) and all(p['complete'] for p in providers), 'previous_complete': bool(providers) and all(p['previous_complete'] for p in providers),
             'total': {'current': view(sums['current']), 'previous': view(sums['previous'])},
             'providers': providers, 'daily': days, 'products': items, 'updated_at': updated}
+    if include_daily and by_offer:
+        # Count normalized orders once at account/day grain. An Ozon posting
+        # with several products must never turn into several orders. Units
+        # retain the established today_metrics.orders basis (cancelled excluded).
+        from .today_metrics import orders as order_metrics
+        order_jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.kind == 'orders', Job.status == 'done',
+            Job.since <= until, Job.until >= since-timedelta(days=30))))
+        identities, unrecognized = defaultdict(set), set()
+        for account_id, external, day, quantity, raw in db.execute(select(Fact.account_id, Fact.external_sku, Fact.day, Fact.quantity, Fact.raw).where(
+                Fact.tenant_id == tenant, Fact.kind == 'orders', Fact.category == 'ordered', Fact.day >= since, Fact.day <= until)):
+            if account_id not in accounts: continue
+            fact_rows[day,account_id,external]['orders_units'] += quantity or 0
+            account = accounts[account_id]
+            identity = raw.get('srid') if account.provider == 'wb' else (str(raw.get('_schema'))+':'+str(raw['posting_number']) if raw.get('posting_number') else None)
+            if identity: identities[day,account_id].add(identity)
+            else: unrecognized.add((day,account_id))
+        result['order_daily'] = []
+        for account_id, account in accounts.items():
+            measured = order_metrics(db,tenant,{account_id:account},order_jobs,since,until)
+            for entry in measured['daily']:
+                key = (date.fromisoformat(entry['day']),account_id)
+                known = entry['value'] is not None
+                result['order_daily'].append(dict(day=key[0],account_id=account_id,orders=len(identities[key]),
+                    units_complete=known,complete=known and key not in unrecognized))
+        result['fact_rows'] = [dict(day=day, account_id=account_id, external_sku=external, **values)
+                               for (day, account_id, external), values in fact_rows.items()]
+    return result
 
 
 def ozon_operations(raw):
@@ -274,7 +319,9 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
     dated = DatedCosts(db, tenant, skus.keys())
     cost_flow = defaultdict(lambda: {'value': ZERO, 'complete': True})
     timeline = defaultdict(lambda: {'revenue': ZERO, 'payout': ZERO, 'cogs': ZERO, 'cost_complete': True})
-    daily_products = defaultdict(lambda: {'payout': ZERO, 'cogs': ZERO, 'complete': True})
+    daily_products = defaultdict(lambda: {'payout': ZERO, 'revenue': ZERO, 'cogs': ZERO, 'complete': True,
+                                         'expense_groups': defaultdict(lambda: ZERO)})
+    fact_identity = {}
     provider_units = defaultdict(int)
     provider_offer_units = defaultdict(int)
     unknown_units = set()
@@ -283,10 +330,13 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
         offer = offers.get((account.id, external))
         return offer.id if by_offer and offer else row_key(offers, skus, account, external)
 
-    def record(day, account, external, revenue=ZERO, payout=ZERO, units=0):
+    def record(day, account, external, revenue=ZERO, payout=ZERO, units=0, group=None, expense=ZERO):
         row = timeline[day]
         part = daily_products[day, product_identity(account, external) if external else 'shared:'+account.id]
         part['payout'] += payout
+        part['revenue'] += revenue
+        if group: part['expense_groups'][group] -= expense
+        fact_identity[day, product_identity(account, external) if external else 'shared:'+account.id] = (account.id, external)
         row['revenue'] += revenue; row['payout'] += payout
         if units:
             offer = offers.get((account.id, external))
@@ -355,6 +405,7 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
                 item = product(account, external)
                 item['fees'] += value or ZERO
                 item['expense_groups'][group] -= value or ZERO
+                record(day, account, external, group=group, expense=value or ZERO)
             if complete(db, tenant, account.id, 'finance', since, until):
                 unknown = ['other'] if unclassified_services else []
             # The service report is available for inspection. It is not the
@@ -370,7 +421,8 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
                 for sku, group, value in parts:
                     item = product(account, sku)
                     item['payout'] += value
-                    record(day, account, sku, revenue=value if group == 'revenue' else ZERO, payout=value)
+                    record(day, account, sku, revenue=value if group == 'revenue' else ZERO, payout=value,
+                           group=group if group != 'revenue' else None, expense=value)
                     if group == 'revenue': revenue += value; item['revenue'] += value
                     else:
                         lines[group] += value; item['fees'] += value
@@ -386,7 +438,7 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
                 item['revenue'] += gross; item['payout'] += paid
                 item['fees'] += paid-gross; item['fees_complete'] = False
                 revenue += gross; payout += paid; lines['wb_estimate'] += paid-gross
-                record(day, account, external, revenue=gross, payout=paid, units=sign*abs(quantity or 0))
+                record(day, account, external, revenue=gross, payout=paid, units=sign*abs(quantity or 0), group='wb_estimate', expense=paid-gross)
             # Ad spend from the ads stream, once it has loaded: an expense of the product.
             if db.scalar(select(Job.id).where(Job.tenant_id == tenant, Job.account_id == account.id, Job.kind == 'ads', Job.status == 'done').limit(1)):
                 unknown.remove('ads'); source = 'продажи (к перечислению) и расход на рекламу'
@@ -397,7 +449,7 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
                     item = product(account, external)
                     item['payout'] -= spend; item['fees'] -= spend
                     payout -= spend; lines['ads'] -= spend
-                    record(day, account, external, payout=-spend)
+                    record(day, account, external, payout=-spend, group='ads', expense=-spend)
         ok = complete(db, tenant, account.id, kind, since, until)
         providers.append({'provider': account.provider, 'account_id': account.id, 'label': account.label, 'name': PROVIDERS.get(account.provider, account.provider),
                           'source': source, 'complete': ok, 'estimate': kind == 'sales', 'payout_known': account.provider != 'ym', 'units': provider_units[account.id],
@@ -528,6 +580,11 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
             'groups': [{'key': k, 'label': v} for k, v in GROUPS.items()], 'products': items, 'gaps': gaps}
 
     if include_daily:
+        if by_offer:
+            result['fact_rows'] = [dict(day=day, account_id=fact_identity[day, identity][0],
+                external_sku=fact_identity[day, identity][1], revenue=part['revenue'], cogs=part['cogs'],
+                cost_complete=part['complete'], profit_known=part['payout']-part['cogs'] if part['complete'] else ZERO,
+                expense_groups=dict(part['expense_groups'])) for (day, identity), part in daily_products.items()]
         jobs = list(db.scalars(select(Job).where(Job.tenant_id == tenant, Job.status == 'done',
                    Job.since <= until, Job.until >= since, Job.kind.in_(('sales', 'finance')))))
         result['daily'] = []

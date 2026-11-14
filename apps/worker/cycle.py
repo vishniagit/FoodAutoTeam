@@ -1,4 +1,6 @@
 """Independent committed stages; bounded metadata without exception payloads."""
+from apps.api.services.facts_v3 import tick as facts_tick
+from apps.api.services.report_schedules import tick as report_schedules_tick
 from apps.api.models import now
 from apps.api.services.automation import scheduler_tick
 from apps.api.services.event_worker import operations_delivery_tick, operations_scan_tick
@@ -32,7 +34,7 @@ def run_cycle(engine):
         ('scheduler', scheduler_tick), ('delivery', operations_delivery_tick), ('scan', operations_scan_tick),
         ('digests', digest_tick), ('sales_signals', sales_signal_tick), ('forecast_quality', forecast_quality_tick),
         ('personal_delivery', personal_delivery_tick), ('automatic_capture', automatic_capture_tick),
-        ('marketplace', marketplace_tick), ('workspace_signals', workspace_signals_tick),
+        ('marketplace', marketplace_tick), ('facts_v3', facts_tick), ('report_schedules', report_schedules_tick), ('workspace_signals', workspace_signals_tick),
         ('recurring', recurring_tick), ('discovery', discovery_tick), ('lifecycle', lifecycle_tick),
         ('autopilot', autopilot_tick), ('telegram_reports', telegram_report_tick),
         ('mp_actions', mp_actions_tick), ('mp_catalog', mp_catalog_tick),
@@ -60,4 +62,4 @@ def run_cycle(engine):
     return {**{stage: results.get(stage, {}) for stage in (
         'scheduler', 'delivery', 'digests', 'sales_signals', 'forecast_quality', 'personal_delivery',
         'automatic_capture', 'marketplace', 'workspace_signals', 'discovery', 'lifecycle', 'autopilot', 'mp_actions', 'mp_catalog',
-        'telegram_reports', 'telegram_menu', 'onec_freshness', 'financial_validation')}, 'errors': errors}
+        'telegram_reports', 'telegram_menu', 'onec_freshness', 'financial_validation', 'facts_v3', 'report_schedules')}, 'errors': errors}
