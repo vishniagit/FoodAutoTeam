@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Что заказать",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": 0
+  },
+  {
+    "name": "Заказы поставщикам",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": 0
+  },
+  {
+    "name": "Поставщики",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": 0
+  },
+  {
+    "name": "Лоты",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": 0
+  },
+  {
+    "name": "Планы поставок",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": 0
+  },
+  {
+    "name": "Условия по SKU",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": 0
+  },
+  {
+    "name": "Параметры закупок",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": 0
+  },
+  {
+    "name": "Риски поставок",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": 0
+  },
+  {
+    "name": "Карантин и списание",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": 0
+  },
+  {
+    "name": "Выдача со склада",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": 0
+  }
+]

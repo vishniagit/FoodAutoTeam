@@ -1,0 +1,10 @@
+{
+  "order_id": "0dea093e-4bc7-4216-8ca5-23b40c2ca47b",
+  "receipt_id": "b85bd312-6c08-4d0a-afb0-ef97e985f0e2",
+  "quantity": 20,
+  "received": 18,
+  "defective": 2,
+  "stock_before": 16,
+  "stock_after": 32,
+  "all_mutations_via_forms": true
+}

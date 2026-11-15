@@ -1,0 +1,27 @@
+
+Running 19 tests using 1 worker
+
+(node:46) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/p20.spec.ts:51:1 › head: real stand order, approval, discrepancy receipt, stock, print and numeric XLSX (726ms)
+  ✓   2 e2e/p20.spec.ts:212:1 › head: replenishment to approval and discrepancy receipt through platform forms (4.4s)
+  ✓   3 e2e/p20.spec.ts:328:1 › head: supplier create/edit, contacts and contract through platform forms (3.3s)
+  ✓   4 e2e/p20.spec.ts:421:1 › head: shipment create, status changes and download through platform forms (2.8s)
+  ✓   5 e2e/p20.spec.ts:511:5 › head: screens light/compact, axe and responsive layout (8.5s)
+  ✓   6 e2e/p20.spec.ts:511:5 › head: screens light/comfort, axe and responsive layout (9.5s)
+  ✓   7 e2e/p20.spec.ts:511:5 › head: screens light/spacious, axe and responsive layout (9.5s)
+  ✓   8 e2e/p20.spec.ts:511:5 › head: screens dark/compact, axe and responsive layout (9.3s)
+  ✓   9 e2e/p20.spec.ts:511:5 › head: screens dark/comfort, axe and responsive layout (8.8s)
+  ✓  10 e2e/p20.spec.ts:511:5 › head: screens dark/spacious, axe and responsive layout (8.9s)
+  ✓  11 e2e/p20.spec.ts:604:1 › head: cached navigation and facade response fit the acceptance budgets (1.6s)
+  -  12 e2e/p20.spec.ts:667:1 › head: legacy screens use the same local fixture for visual comparison
+  ✓  13 e2e/p20.spec.ts:723:1 › P1 registry prototype for comparison with the supply registry (1.0s)
+  ✓  14 e2e/p20.spec.ts:736:3 › manager: procurement writes denied and only permitted warehouse screens visible (1.3s)
+  ✓  15 e2e/p20.spec.ts:736:3 › designer: procurement writes denied and only permitted warehouse screens visible (1.3s)
+  ✓  16 e2e/p20z-operations.spec.ts:50:1 › head: SKU conditions bind a checked quote and fractional procurement parameters save through forms (2.5s)
+  ✓  17 e2e/p20z-operations.spec.ts:105:1 › head: later arrival risk is previewed and its immutable evidence saved through forms (2.1s)
+  ✓  18 e2e/p20z-operations.spec.ts:144:1 › head: quarantine, approved disposal, release and FEFO issue change only the fixture stock through forms (4.4s)
+  ✓  19 e2e/p20z-operations.spec.ts:219:1 › head: receipt documents and photo upload and download through the order card preserve bytes (2.8s)
+
+  1 skipped
+  18 passed (1.5m)

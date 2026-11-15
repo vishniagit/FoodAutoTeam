@@ -1,0 +1,36 @@
+{
+  "pytest": {
+    "platform_and_contracts_passed": 142,
+    "legacy_passed": 83,
+    "total_passed": 225,
+    "new_p20_tests": 71
+  },
+  "vitest": {
+    "files": 34,
+    "passed": 128
+  },
+  "typecheck": "PASS",
+  "lint": "PASS",
+  "build": "PASS",
+  "alembic_check": "No new upgrade operations detected (stand, read-only)",
+  "browser": {
+    "passed": 18,
+    "skipped": 1,
+    "unexpected": 0,
+    "skip_reason": "Legacy audit stand HTTP 500",
+    "production_build": true
+  },
+  "axe": {
+    "checks": 60,
+    "violations": 0
+  },
+  "ports": {
+    "13126": "free",
+    "13127": "free"
+  },
+  "test_data": {
+    "rolled_back": true,
+    "remaining_rows": {}
+  },
+  "commits_created": 0
+}

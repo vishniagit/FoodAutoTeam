@@ -1,7 +1,7 @@
+import { p20 } from "../../i18n/p20";
 import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { toast } from "sonner";
 import { api } from "../../api/client";
 import { result, type Me, type SearchItem } from "../../shell/model";
 import { p12 as t } from "../../i18n/p12";
@@ -20,7 +20,6 @@ import { Dialog, Tabs } from "../../ui/overlays";
 import { DataTable } from "../../ui/data";
 import {
   DateValue,
-  Failure,
   Missing,
   State,
   Status,
@@ -41,6 +40,10 @@ import {
   type Tab,
 } from "./model";
 import { load, supplyKey } from "./queries";
+import { OrderComposer, ProcurementOrders } from "./ProcurementOrders";
+import { ProcurementSuppliers } from "./ProcurementSuppliers";
+import ProcurementOperations from "./ProcurementOperations";
+import { procurementTabs, type ProcurementTab } from "./procurement-model";
 import "./supply.css";
 import WarehouseImport from "./WarehouseImport";
 const providers = [
@@ -60,6 +63,14 @@ export default function Supply({
   const params = new URLSearchParams(location.search);
   const [tab, setTab] = useState<Tab>(() => allowed.includes(params.get("tab") as Tab) ? params.get("tab") as Tab : allowed[0] ?? "stock");
   const [focus, setFocus] = useState(params.get("selected") ?? "");
+  const extra = me.permissions.includes("procurement.read")
+    ? (Object.keys(procurementTabs) as (keyof typeof procurementTabs)[])
+    : me.permissions.includes("suppliers.read") &&
+        me.permissions.includes("catalog.read")
+      ? ["conditions" as const]
+      : [];
+  const allTabs = [...allowed, ...extra];
+  const [tab, setTab] = useState<Tab | ProcurementTab>(allowed[0] ?? "stock");
   const [search, setSearch] = useState(""),
     [provider, setProvider] = useState<"all" | "wb" | "ozon" | "ym">("all"),
     [days, setDays] = useState("28");
@@ -97,13 +108,28 @@ export default function Supply({
           value={tab}
           onChange={(v) => { setTab(v as Tab); setFocus(""); }}
           items={allowed.map((value) => ({
+          onChange={(v) => setTab(v as Tab | ProcurementTab)}
+          items={allTabs.map((value) => ({
             value,
-            label: t.tabs[value],
+            label:
+              value in procurementTabs
+                ? procurementTabs[value as keyof typeof procurementTabs]
+                : t.tabs[value as Tab],
             content:
-              tab === value ? (
+              tab !== value ? undefined : value === "orders" ? (
+                <ProcurementOrders me={me} search={search} select={select} />
+              ) : value === "suppliers" ? (
+                <ProcurementSuppliers me={me} search={search} />
+              ) : value in procurementTabs ? (
+                <ProcurementOperations
+                  key={value}
+                  tab={value as Exclude<ProcurementTab, "orders" | "suppliers">}
+                  search={search}
+                />
+              ) : (
                 <SupplyView
                   key={value}
-                  tab={value}
+                  tab={value as Tab}
                   me={me}
                   search={search}
                   provider={provider}
@@ -111,7 +137,7 @@ export default function Supply({
                   focus={focus}
                   select={select}
                 />
-              ) : undefined,
+              ),
           }))}
         />
       </div>
@@ -142,35 +168,7 @@ function SupplyView({
   });
   const [selected, setSelected] = useState<string[]>([]),
     [sort, setSort] = useState("urgency"),
-    [dialog, setDialog] = useState(false),
-    [due, setDue] = useState(
-      new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Moscow" }),
-    );
-  const [role, setRole] = useState(me.roles[0]);
-  const client = useQueryClient();
-  const task = useMutation({
-    mutationFn: () =>
-      result(
-        api.POST("/v3/supply/task", {
-          body: { sku_ids: selected, due_on: due, role },
-        }),
-      ),
-    onSuccess: async (created) => {
-      setDialog(false);
-      setSelected([]);
-      toast.success(t.taskCreated, {
-        action: {
-          label: t.openTask,
-          onClick: () =>
-            select({ kind: "task", id: created.id, title: created.title }),
-        },
-      });
-      await Promise.all([
-        client.invalidateQueries({ queryKey: ["platform", "tasks"] }),
-        client.invalidateQueries({ queryKey: ["platform", "myday"] }),
-      ]);
-    },
-  });
+    [dialog, setDialog] = useState(false);
   const data = query.data?.data ?? {},
     sourceRows = rows(data.sources);
   const allRows = rows(data.items ?? data.products);
@@ -178,7 +176,8 @@ function SupplyView({
   const filtered = filterRows(focus ? display.filter((row) => row.id === focus) : display, search);
   const visible = tab === "replenishment" ? urgent(filtered, sort) : filtered;
   const canTask =
-    tab === "replenishment" && me.permissions.includes("tasks.write");
+    tab === "replenishment" &&
+    me.permissions.includes("procurement.order.write");
   const columns = useMemo<ColumnDef<Row>[]>(() => {
     const col = (
       key: string,
@@ -558,7 +557,8 @@ function SupplyView({
                   disabled={!selected.length}
                   onClick={() => setDialog(true)}
                 >
-                  {t.createTask} · {selected.length}
+                  {p20.copy178}
+                  {selected.length}
                 </Button>
               )}
               <span className="muted">{t.maxSelection}</span>
@@ -596,57 +596,19 @@ function SupplyView({
       )}
       <Dialog
         open={dialog}
-        onOpenChange={(v) => {
-          if (!task.isPending) setDialog(v);
-        }}
-        title={t.taskTitle}
-        description={t.taskHint}
+        onOpenChange={setDialog}
+        title={p20.copy179}
+        description={p20.copy180}
       >
-        <form
-          className="stack p12-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            task.mutate();
-          }}
-        >
-          <ul>
-            {allRows
-              .filter((r) => selected.includes(text(r.id)))
-              .map((r) => (
-                <li key={text(r.id)}>
-                  {text(r.code)} · {text(r.name)} ·{" "}
-                  <Value value={r.quantity} reason={r.reason} />
-                </li>
-              ))}
-          </ul>
-          <Input
-            label={t.due}
-            type="date"
-            value={due}
-            required
-            onChange={(e) => setDue(e.target.value)}
+        {dialog && (
+          <OrderComposer
+            selected={allRows.filter((r) => selected.includes(text(r.id)))}
+            done={() => {
+              setDialog(false);
+              setSelected([]);
+            }}
           />
-          <Select
-            label={t.role}
-            value={role}
-            onChange={setRole}
-            options={(me.roles.some((r) => ["head", "admin"].includes(r))
-              ? Object.keys(me.available_roles)
-              : me.roles
-            ).map((value) => ({
-              value,
-              label: me.available_roles[value] ?? value,
-            }))}
-          />
-          <Failure error={task.error} />
-          <Button
-            variant="primary"
-            type="submit"
-            disabled={task.isPending || !due}
-          >
-            {t.createTask}
-          </Button>
-        </form>
+        )}
       </Dialog>
     </div>
   );

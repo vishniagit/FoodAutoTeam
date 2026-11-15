@@ -1,0 +1,15 @@
+{
+  "order_id": "a1e08cae-c397-47b6-8c2b-5a796e077e62",
+  "receipt_id": "8dc848c3-8def-4222-a0b8-2956b9302090",
+  "approval": "approved",
+  "quantity": 20,
+  "received": 18,
+  "defective": 2,
+  "registered_stock_before": 0,
+  "registered_stock_after": 16,
+  "unit_cost": "12.35",
+  "total": "247.00",
+  "replay_unchanged": true,
+  "conditions_frozen": true,
+  "external_writes": 0
+}

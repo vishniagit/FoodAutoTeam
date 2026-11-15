@@ -1,0 +1,17 @@
+{
+  "read_only": "on",
+  "rows": {
+    "suppliers": 0,
+    "purchase_orders": 0,
+    "receipts": 0,
+    "shipment_plans": 0,
+    "supplier_sku_conditions": 0,
+    "sku_procurement_parameters": 0,
+    "supplier_contracts": 0,
+    "inventory_disposals": 0,
+    "inventory_issues": 0,
+    "manufacturer_profiles": 0,
+    "lot_costs": 0,
+    "order_payment_plans": 0
+  }
+}

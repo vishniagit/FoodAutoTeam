@@ -15,6 +15,8 @@ from .finance import router as finance_router
 from .finance_input import router as finance_input_router
 from .feedback import router as feedback_router
 from .supply import router as supply_router
+from .procurement import router as procurement_router
+from .procurement_ops import router as procurement_ops_router
 from .settings import router as settings_router
 from .search import router as search_router
 from .factory import router as factory_router
@@ -56,6 +58,8 @@ router.include_router(finance_router)
 router.include_router(finance_input_router)
 router.include_router(feedback_router)
 router.include_router(supply_router)
+router.include_router(procurement_router)
+router.include_router(procurement_ops_router)
 router.include_router(settings_router)
 router.include_router(search_router)
 router.include_router(factory_router)

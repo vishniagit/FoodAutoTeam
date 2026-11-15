@@ -1,0 +1,24 @@
+{
+  "order.xlsx": {
+    "quantity": 20,
+    "unit_cost": 12.35,
+    "total": 247,
+    "money_type": "number",
+    "date_type": "date",
+    "currency_format": "# ##0,00 ₽"
+  },
+  "order-ui.xlsx": {
+    "quantity": 20,
+    "unit_cost": 12.35,
+    "total": 247,
+    "money_type": "number",
+    "date_type": "date",
+    "currency_format": "# ##0,00 ₽"
+  },
+  "shipments.xlsx": {
+    "planned": 10,
+    "sent": 10,
+    "accepted": 8,
+    "date_type": "date"
+  }
+}
