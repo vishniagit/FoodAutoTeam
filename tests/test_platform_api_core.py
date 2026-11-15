@@ -222,8 +222,8 @@ def test_role_home_content_decisions_and_read_services(client, populated):
     assert funnel['current']['openCount']['value'] == '200'
     assert funnel['items'][0]['current']['orderCount']['value'] == '10'
     ads = client.get('/v3/sales/ads').json()
-    assert ads['items'][0]['spend']['value'] == '25'
-    assert ads['campaigns'][0]['name'] == 'Кампания campaign'
+    assert Decimal(ads['items'][0]['spend']['value']) == Decimal('25.00')
+    assert ads['campaigns'][0]['name'] == 'Кампания campaign · название не загружено'
     detail = client.get('/v3/products/sku').json()
     assert Decimal(detail['product']['price']['value']) == Decimal('99')
     assert 'единицу каталога' in detail['product']['price_basis']

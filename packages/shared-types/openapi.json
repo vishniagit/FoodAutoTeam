@@ -36822,6 +36822,59 @@
         }
       }
     },
+    "/v3/tables/{identity}/ai-estimate": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "tables"
+        ],
+        "summary": "Ai Estimate",
+        "operationId": "ai_estimate_v3_tables__identity__ai_estimate_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AIRun"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIEstimate"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/tables/{identity}/ai-run": {
       "post": {
         "tags": [
@@ -37434,6 +37487,121 @@
         }
       }
     },
+    "/v3/reports/chart-guidance": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Chart Guidance",
+        "operationId": "chart_guidance_v3_reports_chart_guidance_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChartGuidanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChartGuidance"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/reports/filter-values": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Filter Values",
+        "operationId": "filter_values_v3_reports_filter_values_get",
+        "parameters": [
+          {
+            "name": "dimension",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dimension"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Until"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "system",
+              "title": "Source"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilterChoices"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/reports/schedule-options": {
       "get": {
         "tags": [
@@ -37663,6 +37831,92 @@
         }
       }
     },
+    "/v3/reports/{identity}/summaries": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Summaries",
+        "operationId": "summaries_v3_reports__identity__summaries_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryHistory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/reports/{identity}/summary-estimate": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Summary Estimate",
+        "operationId": "summary_estimate_v3_reports__identity__summary_estimate_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIEstimate"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/reports/{identity}/summary": {
       "post": {
         "tags": [
@@ -37751,6 +38005,145 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SummaryResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/reports/{identity}/deliveries": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Deliveries",
+        "operationId": "deliveries_v3_reports__identity__deliveries_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deliveries"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/reports/{identity}/delivery-preview": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Delivery Preview",
+        "operationId": "delivery_preview_v3_reports__identity__delivery_preview_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/reports/{identity}/test-delivery": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Test Delivery",
+        "operationId": "test_delivery_v3_reports__identity__test_delivery_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestDeliveryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deliveries"
                 }
               }
             }
@@ -73202,6 +73595,51 @@
         ],
         "title": "AIDecision"
       },
+      "AIEstimate": {
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "batches": {
+            "type": "integer",
+            "title": "Batches"
+          },
+          "estimated_cost": {
+            "type": "string",
+            "title": "Estimated Cost"
+          },
+          "budget_remaining": {
+            "type": "string",
+            "title": "Budget Remaining"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rows",
+          "batches",
+          "estimated_cost",
+          "budget_remaining",
+          "ready"
+        ],
+        "title": "AIEstimate"
+      },
       "AIHealth": {
         "properties": {
           "state": {
@@ -75853,6 +76291,20 @@
       },
       "Breakdown": {
         "properties": {
+          "previous_metrics": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Measure"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Metrics"
+          },
           "dimensions": {
             "additionalProperties": {
               "anyOf": [
@@ -78421,6 +78873,26 @@
         ],
         "title": "ChannelView"
       },
+      "ChartAnnotation": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day",
+          "label"
+        ],
+        "title": "ChartAnnotation"
+      },
       "ChartExport": {
         "properties": {
           "title": {
@@ -78504,6 +78976,119 @@
           "title"
         ],
         "title": "ChartExportColumn"
+      },
+      "ChartGuidance": {
+        "properties": {
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/ChartPlan"
+            },
+            "type": "array",
+            "title": "Plans"
+          },
+          "annotations": {
+            "items": {
+              "$ref": "#/components/schemas/ChartAnnotation"
+            },
+            "type": "array",
+            "title": "Annotations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "metric",
+          "plans",
+          "annotations"
+        ],
+        "title": "ChartGuidance"
+      },
+      "ChartGuidanceRequest": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriod"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "revenue",
+              "before_tax"
+            ],
+            "title": "Metric",
+            "default": "revenue"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "all",
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider",
+            "default": "all"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "period"
+        ],
+        "title": "ChartGuidanceRequest"
+      },
+      "ChartPlan": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "forecast": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "month",
+          "plan",
+          "forecast",
+          "reason"
+        ],
+        "title": "ChartPlan"
       },
       "ChartPreferences": {
         "properties": {
@@ -81348,6 +81933,96 @@
           "deleted"
         ],
         "title": "Deleted"
+      },
+      "Deliveries": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeliveryItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "Deliveries"
+      },
+      "DeliveryItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "status",
+          "error",
+          "target"
+        ],
+        "title": "DeliveryItem"
+      },
+      "DeliveryPreview": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "period": {
+            "$ref": "#/components/schemas/ReportPeriod"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleDestination"
+            },
+            "type": "array",
+            "title": "Targets"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "period",
+          "targets",
+          "version"
+        ],
+        "title": "DeliveryPreview"
       },
       "DemandObservation": {
         "properties": {
@@ -84557,6 +85232,46 @@
           "key"
         ],
         "title": "Filter"
+      },
+      "FilterChoice": {
+        "properties": {
+          "value": {
+            "title": "Value"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "FilterChoice"
+      },
+      "FilterChoices": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FilterChoice"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "FilterChoices"
       },
       "Finalize": {
         "properties": {
@@ -95499,6 +96214,16 @@
       },
       "QueryResult": {
         "properties": {
+          "marginals": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/Row"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Marginals"
+          },
           "source": {
             "type": "string",
             "title": "Source"
@@ -97728,6 +98453,27 @@
               }
             ],
             "title": "Delta"
+          },
+          "delta_percent": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Percent"
           }
         },
         "additionalProperties": false,
@@ -98113,6 +98859,17 @@
       },
       "RunOut": {
         "properties": {
+          "row_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Name"
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -99876,6 +100633,20 @@
       },
       "SeriesPoint": {
         "properties": {
+          "previous_metrics": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Measure"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Metrics"
+          },
           "day": {
             "type": "string",
             "format": "date",
@@ -101519,6 +102290,63 @@
           "priority"
         ],
         "title": "Suggestion"
+      },
+      "SummaryHistory": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryHistoryItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SummaryHistory"
+      },
+      "SummaryHistoryItem": {
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/SummaryResult"
+          },
+          "report_version": {
+            "type": "integer",
+            "title": "Report Version"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "job",
+          "report_version",
+          "period"
+        ],
+        "title": "SummaryHistoryItem"
       },
       "SummaryRequest": {
         "properties": {
@@ -103884,6 +104712,27 @@
           "stages"
         ],
         "title": "TermsInput"
+      },
+      "TestDeliveryRequest": {
+        "properties": {
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_key",
+          "version"
+        ],
+        "title": "TestDeliveryRequest"
       },
       "Timeline": {
         "properties": {
@@ -110540,6 +111389,16 @@
             "type": "string",
             "title": "Small Base Threshold",
             "default": "1000"
+          },
+          "previous_period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Period-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "weekly": {
             "items": {

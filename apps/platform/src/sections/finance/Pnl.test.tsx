@@ -12,7 +12,13 @@ import { f } from "./copy";
 import Pnl from "./Pnl";
 import type { PnlMonth } from "./model";
 vi.mock("../../api/client", () => ({ api: { GET: vi.fn(), PUT: vi.fn() } }));
-vi.mock("../../ui/Chart", () => ({ default: () => null }));
+const chart = vi.hoisted(() => vi.fn());
+vi.mock("../../ui/Chart", () => ({
+  default: (props: unknown) => {
+    chart(props);
+    return null;
+  },
+}));
 beforeEach(() =>
   vi.stubGlobal(
     "ResizeObserver",
@@ -156,4 +162,17 @@ describe("P&L cells", () => {
     await screen.findByRole("heading", { name: f.report });
     expect(screen.queryByRole("button", { name: /^Изменить:/ })).toBeNull();
   });
+});
+
+it("marks a waterfall of known but unconfirmed P&L contributions as partial", async () => {
+  const data = month();
+  data.waterfall_groups = [
+    { code: "company", label: "Компания", amount: "-100.01", complete: false },
+    { code: "result", label: "Результат", amount: "-100.01", complete: false },
+  ];
+  show(data);
+  await waitFor(() => expect(chart).toHaveBeenCalled());
+  expect(chart).toHaveBeenLastCalledWith(
+    expect.objectContaining({ id: "finance.pnl", partial: true }),
+  );
 });

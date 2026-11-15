@@ -1,0 +1,15 @@
+
+Running 8 tests using 1 worker
+
+(node:16) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 apps/platform/e2e/f6b.spec.ts:106:3 › head: chart and report rights remain unchanged (5.1s)
+  ✓  2 apps/platform/e2e/f6b.spec.ts:106:3 › manager: chart and report rights remain unchanged (3.8s)
+  ✓  3 apps/platform/e2e/f6b.spec.ts:106:3 › designer: chart and report rights remain unchanged (1.9s)
+  ✓  4 apps/platform/e2e/f6b.spec.ts:140:1 › calendar comparison and each chart view retain drill context (15.2s)
+  ✓  5 apps/platform/e2e/f6b.spec.ts:182:1 › AI table money matches the grid and empty fill requires a budget confirmation (4.4s)
+  ✓  6 apps/platform/e2e/f6b.spec.ts:302:1 › report filters, ruble chart and pivot are accessible in both themes (5.0s)
+  ✓  7 apps/platform/e2e/f6b.spec.ts:350:1 › saved AI summaries keep context and test deliveries require a preview (4.3s)
+  ✓  8 apps/platform/e2e/f6b.spec.ts:468:1 › chart accessibility and mobile height across themes and densities (11.7s)
+
+  8 passed (52.3s)

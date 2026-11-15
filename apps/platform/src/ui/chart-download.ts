@@ -17,10 +17,29 @@ export function download(blob: Blob, filename: string) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export function downloadCSV(data: PreparedChart) {
+export function chartFilename(
+  data: PreparedChart,
+  label: string,
+  extension: string,
+) {
+  const name =
+    label
+      .replace(/[<>:"/\\|?*]/g, " ")
+      .split("")
+      .filter((ch) => ch.charCodeAt(0) >= 32)
+      .join("")
+      .trim()
+      .slice(0, 100) || "График";
+  const range =
+    data.range && !name.includes(data.range[0].split("-").reverse().join("."))
+      ? " " + data.range.join("—")
+      : "";
+  return name + range + "." + extension;
+}
+export function downloadCSV(data: PreparedChart, label = "График") {
   download(
     new Blob([csv(data)], { type: "text/csv;charset=utf-8" }),
-    "График.csv",
+    chartFilename(data, label, "csv"),
   );
 }
 export function exportConditions(
@@ -88,7 +107,7 @@ export async function downloadXLSX(
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       },
     ),
-    response.filename,
+    chartFilename(data, label, "xlsx"),
   );
 }
 export async function downloadPNG(
@@ -156,7 +175,7 @@ export async function downloadPNG(
         "image/png",
       ),
     );
-    download(blob, "График.png");
+    download(blob, chartFilename(data, label, "png"));
   } finally {
     URL.revokeObjectURL(url);
   }

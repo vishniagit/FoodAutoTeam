@@ -2,11 +2,13 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import Chart from "./Chart";
 import { defaults, type ChartSettings } from "./chart-model";
+const update = vi.hoisted(() => vi.fn());
 const handlers = vi.hoisted(() => new Map<string, (event: unknown) => void>());
 vi.mock("echarts/core", () => ({
   use: vi.fn(),
   registerPreprocessor: vi.fn(),
   init: () => ({
+    getDom: () => document.createElement("div"),
     setOption: vi.fn(),
     getWidth: () => 1000,
     resize: vi.fn(),
@@ -18,9 +20,9 @@ vi.mock("echarts/core", () => ({
 vi.mock("./use-chart-settings", () => ({
   useChartSettings: (_id: string, settings: ChartSettings) => ({
     settings,
-    update: vi.fn(),
+    update,
     reset: vi.fn(),
-    canReport: false,
+    canReport: true,
     status: "idle",
   }),
 }));
@@ -39,6 +41,7 @@ vi.stubGlobal(
 afterEach(() => {
   cleanup();
   handlers.clear();
+  update.mockClear();
 });
 const values = [1, 2];
 const labels = ["01.10.2026", "02.10.2026"];
@@ -109,4 +112,42 @@ it("opens keyboard and table selections, and ignores the invisible waterfall ser
     dataIndex: 0,
   });
   expect(open).toHaveBeenCalledOnce();
+});
+
+it("uses an icon view group, one action menu and resets percent when leaving it", () => {
+  render(
+    <Chart
+      label="Выручка"
+      values={[1, 2, 3]}
+      labels={[...labels, "03.10.2026"]}
+      series={[
+        { id: "wb", label: "WB", values: [1, 2, 3] },
+        { id: "ozon", label: "Ozon", values: [2, 3, 4] },
+      ]}
+      initialSettings={{ ...defaults, view: "percent", mode: "share" }}
+    />,
+  );
+  expect(screen.getByRole("group", { name: "Вид графика" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Столбцы" }));
+  expect(update).toHaveBeenLastCalledWith({ view: "bar", mode: "absolute" });
+  expect(screen.getAllByLabelText("Действия с графиком")).toHaveLength(1);
+});
+it("hides a builder transfer inside report charts and shows a known partial subtotal", () => {
+  render(<Chart label="Выручка" values={[10, 20]} partial reportContext />);
+  expect(screen.queryByText("Открыть в конструкторе отчётов")).toBeNull();
+  expect(screen.getByText("Известная часть")).toBeTruthy();
+  expect(screen.getByText(/30/)).toBeTruthy();
+});
+it("uses the selected period for a categorical report title", () => {
+  render(
+    <Chart
+      label="Категории"
+      values={[10, 20]}
+      labels={["Еда", "Напитки"]}
+      period={["2026-09-01", "2026-10-31"]}
+    />,
+  );
+  expect(screen.getByRole("heading", { level: 2 }).textContent).toContain(
+    "01.09.2026 — 31.10.2026",
+  );
 });

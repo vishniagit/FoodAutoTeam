@@ -16,6 +16,8 @@ import { response, State, useAction } from "../tables/shared";
 import { r } from "./copy";
 import {
   canEdit,
+  lastFullMonth,
+  period as queryPeriod,
   moveWidget,
   reportKey,
   type Document,
@@ -23,7 +25,7 @@ import {
 } from "./model";
 import ReportResult from "./ReportResult";
 import { ExportButton, PrintArea, PrintButton } from "./ExportPrint";
-import { periodLabel } from "../../ui/PeriodPicker";
+import PeriodPicker, { periodLabel } from "../../ui/PeriodPicker";
 import { output } from "./export-copy";
 export default function Dashboards({
   me,
@@ -119,6 +121,7 @@ function Dashboard({
     [access, setAccess] = useState(
       document.acl.read?.length ? "team" : "private",
     );
+  const [override, setOverride] = useState<string | null>(null);
   const action = useAction(reportKey),
     update = (i: number, value: Widget) =>
       setWidgets((items) => items.map((old, n) => (n === i ? value : old)));
@@ -133,8 +136,10 @@ function Dashboard({
         />
         <ExportButton
           disabled={
+            override !== null ||
             JSON.stringify(widgets) !==
-              JSON.stringify(document.widgets ?? []) || name !== document.name
+              JSON.stringify(document.widgets ?? []) ||
+            name !== document.name
           }
           run={() =>
             response(
@@ -145,6 +150,26 @@ function Dashboard({
           }
         />
         <PrintButton disabled={widgets.length === 0} />
+        {override ? (
+          <>
+            <PeriodPicker
+              mode="period"
+              label={r.dashboardPeriod}
+              value={override}
+              onChange={setOverride}
+            />
+            <Button onClick={() => setOverride(null)}>{r.savedPeriods}</Button>
+          </>
+        ) : (
+          <Button
+            onClick={() => {
+              const p = lastFullMonth();
+              setOverride(`${p.since}:${p.until}`);
+            }}
+          >
+            {r.dashboardPeriod}
+          </Button>
+        )}
         <span className="small muted no-print">{output.savedOnly}</span>
         {writable && (
           <>
@@ -383,7 +408,7 @@ function Dashboard({
                         ?.name ?? r.report,
                   }}
                 />
-                <WidgetResult id={widget.report_id} />
+                <WidgetResult id={widget.report_id} override={override} />
               </article>
             </ScreenBlock>
           ))}
@@ -392,7 +417,13 @@ function Dashboard({
     </div>
   );
 }
-function WidgetResult({ id }: { id: string }) {
+function WidgetResult({
+  id,
+  override,
+}: {
+  id: string;
+  override: string | null;
+}) {
   const doc = useQuery({
     queryKey: [...reportKey, id, "document"],
     queryFn: () =>
@@ -414,10 +445,16 @@ function WidgetResult({ id }: { id: string }) {
     enabled: !!doc.data?.query,
     staleTime: 30_000,
   });
+  const effective = doc.data?.query
+    ? {
+        ...doc.data.query,
+        ...(override ? { period: queryPeriod(override) } : {}),
+      }
+    : undefined;
   const query = useQuery({
-    queryKey: [...reportKey, "query", doc.data?.query],
+    queryKey: [...reportKey, "query", effective],
     queryFn: () =>
-      response(api.POST("/v3/reports/query", { body: doc.data!.query! })),
+      response(api.POST("/v3/reports/query", { body: effective! })),
     enabled: !!doc.data?.query && !!catalog.data,
     staleTime: 30_000,
   });
@@ -441,7 +478,7 @@ function WidgetResult({ id }: { id: string }) {
                   </p>
                   <ReportResult
                     chartId={`dashboard.report.${id}`}
-                    reportQuery={doc.data.query ?? undefined}
+                    reportQuery={effective}
                     data={query.data}
                     catalog={catalog.data}
                     kind={doc.data.kind ?? "table"}

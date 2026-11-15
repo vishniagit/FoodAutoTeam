@@ -1,0 +1,9 @@
+
+ RUN  v5.0.3 /home/vishnia/Foodautoteam-wt/F6b/apps/platform
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 4 skipped (5)
+   Start at  21:54:01
+   Duration  2.70s (import 44%, transform 25%, environment 24%, tests 6%)
+

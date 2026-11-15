@@ -10,7 +10,6 @@ import {
   Input,
   Select as BaseSelect,
   Tooltip,
-  Badge,
 } from "../../ui/primitives";
 import { Tabs } from "../../ui/overlays";
 import PeriodPicker from "../../ui/PeriodPicker";
@@ -28,6 +27,7 @@ import {
 } from "./model";
 import ReportResult from "./ReportResult";
 import Automation from "./Automation";
+import Filters from "./Filters";
 import { ExportButton, PrintArea, PrintButton } from "./ExportPrint";
 import { periodLabel } from "../../ui/PeriodPicker";
 import { output } from "./export-copy";
@@ -111,8 +111,6 @@ function Editor({
       document?.acl.read?.length ? "team" : "private",
     ),
     [range, setRange] = useState(`${draft.period.since}:${draft.period.until}`);
-  const [filterKey, setFilterKey] = useState(""),
-    [filterValue, setFilterValue] = useState("");
   const tables = useQuery({
     queryKey: [...tableKey, "list"],
     queryFn: () => response(api.GET("/v3/tables")),
@@ -412,54 +410,12 @@ function Editor({
                   : []),
               ]}
             />
-            <details>
-              <summary>{r.filter}</summary>
-              <div className="stack">
-                <Select
-                  label={r.filterDimension}
-                  value={
-                    filterKey || catalog.data?.dimensions[0]?.key || "none"
-                  }
-                  onChange={setFilterKey}
-                  options={
-                    catalog.data?.dimensions.map((d) => ({
-                      value: d.key,
-                      label: d.name,
-                    })) ?? []
-                  }
-                />
-                <Input
-                  label={r.filterValues}
-                  value={filterValue}
-                  onChange={(e) => setFilterValue(e.target.value)}
-                />
-                <Button
-                  disabled={!filterValue}
-                  onClick={() => {
-                    const key = filterKey || catalog.data?.dimensions[0]?.key;
-                    if (key)
-                      change({
-                        filters: {
-                          ...draft.filters,
-                          [key]: filterValue.split(",").map((v) => v.trim()),
-                        },
-                      });
-                  }}
-                >
-                  {r.addFilter}
-                </Button>
-                {Object.entries(draft.filters ?? {}).map(([key, values]) => (
-                  <Badge key={key}>
-                    {catalog.data?.dimensions.find((d) => d.key === key)
-                      ?.name ?? key}
-                    : {values.map(String).join(", ")}
-                  </Badge>
-                ))}
-                <Button onClick={() => change({ filters: {} })}>
-                  {r.reset}
-                </Button>
-              </div>
-            </details>
+            <Filters
+              query={draft}
+              catalog={catalog.data}
+              owner={`${me.tenant_id}:${me.id}`}
+              change={change}
+            />
             <Select
               label={r.order}
               value={draft.sort?.[0]?.key ?? "none"}
@@ -559,10 +515,19 @@ function Editor({
             <Tabs
               value={kind ?? "table"}
               onChange={(v) => setKind(v as Kind)}
-              items={Object.entries(r.kinds).map(([value, label]) => ({
-                value,
-                label,
-              }))}
+              items={Object.entries(r.kinds)
+                .filter(
+                  ([value]) =>
+                    value !== "waterfall" ||
+                    (effective.dimensions?.length === 1 &&
+                      !["day", "week", "month", effective.date_column].includes(
+                        effective.dimensions[0],
+                      )),
+                )
+                .map(([value, label]) => ({
+                  value,
+                  label,
+                }))}
             />
             {catalog.data && effective.metrics.length > 0 && (
               <>

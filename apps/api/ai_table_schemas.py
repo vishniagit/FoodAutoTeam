@@ -242,6 +242,7 @@ class TableSummary(Input):
 
 
 class RunOut(Input):
+    row_name: str | None = None
     id: str
     row_id: str
     column_id: str

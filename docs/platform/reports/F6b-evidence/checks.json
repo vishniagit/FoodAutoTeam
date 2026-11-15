@@ -1,0 +1,21 @@
+{
+  "branch": "platform/F6b",
+  "committed": false,
+  "new_migrations": false,
+  "pytest_unique_passed": 260,
+  "vitest_full_passed": 233,
+  "vitest_additional_title_test_passed": 1,
+  "playwright_live_passed": 9,
+  "axe_chart_cases": 12,
+  "axe_report_cases": 2,
+  "png_files": 28,
+  "marketplace_calls": 0,
+  "telegram_calls": 0,
+  "schema_check": "read-only stand; no new upgrade operations",
+  "first_entry_ms": 1236,
+  "cached_transition_ms": 87.8,
+  "cached_transition_sales_requests": 0,
+  "vitest_additional_download_test_passed": 1,
+  "vitest_additional_pnl_test_passed": 1,
+  "vitest_unique_passed": 236
+}

@@ -166,7 +166,7 @@ def test_warehouse_names_from_local_wb_sales(client, populated, engine):
 def test_campaign_has_attributed_revenue_and_no_percentage_on_small_base(client, populated):
     data = client.get('/v3/sales/ads?period=2026-11').json()
     row = data['campaigns'][0]
-    assert row['revenue']['value'] == '300'
+    assert Decimal(row['revenue']['value']) == Decimal('300.00')
     assert row['drr']['value'] is None and row['drr']['reason']
 
 
@@ -180,3 +180,20 @@ def test_price_effect_percentages_require_sufficient_base(client, populated, mon
     assert result['units_change']['value'] is None and result['units_change']['reason']
     assert result['revenue_change']['value'] is None and result['revenue_change']['reason']
     assert result['before']['value'] == '100'
+
+
+def test_f6b_advertising_keeps_kopecks_and_reconciles_campaign_and_product_totals(client,populated,engine):
+    from datetime import date
+    from apps.api.marketplace_work_models import MarketplaceAccount
+    with Session(engine) as db:
+        account=db.scalar(select(MarketplaceAccount).where(MarketplaceAccount.provider=='wb'))
+        for i,(campaign,sku,amount) in enumerate([('a','123','0.40'),('b','123','0.40'),('b','456','0.40')]):
+            db.add(Fact(tenant_id='pa1',account_id=account.id,kind='ads',source_id='f6b-'+str(i),external_sku=sku,day=date(2026,12,1),category=campaign,
+                amount=Decimal(amount),quantity=1,raw={'campaign_name':'Кампания '+campaign},payload_hash='fixture',job_id='fixture'))
+        db.commit()
+    data=client.get('/v3/sales/ads?period=2026-12').json()
+    expected=Decimal('1.20')
+    assert sum(Decimal(r['spend']['value']) for r in data['items'])==expected
+    assert sum(Decimal(r['spend']['value']) for r in data['campaigns'])==expected
+    assert Decimal(data['summary']['spend']['value'])==expected
+    assert {r['name'] for r in data['campaigns']}=={'Кампания a','Кампания b'}

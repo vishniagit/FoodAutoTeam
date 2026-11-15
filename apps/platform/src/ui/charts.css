@@ -143,8 +143,7 @@
   color: var(--text);
 }
 .chart-panel .chart-legend button[aria-pressed="false"] {
-  text-decoration: line-through;
-  background: var(--surface-hover);
+  opacity: 0.4;
 }
 .chart-panel .chart-legend small {
   color: var(--muted);
@@ -221,4 +220,67 @@
   .chart-panel .chart {
     height: 280px;
   }
+}
+
+.chart-heading {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  align-items: center;
+}
+.chart-heading > div:first-child {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.chart-heading .chart-toolbar {
+  margin: 0;
+  align-items: center;
+}
+.chart-views {
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  border-radius: var(--r1);
+}
+.chart-views [aria-pressed="true"] {
+  background: var(--surface-hover);
+  color: var(--accent);
+}
+.chart-menu > div {
+  left: auto;
+  right: 0;
+}
+.chart-menu summary {
+  border: 0;
+  list-style: none;
+}
+.chart-menu summary::-webkit-details-marker {
+  display: none;
+}
+.chart-menu .button {
+  width: 100%;
+  justify-content: start;
+}
+@media (max-width: 600px) {
+  .chart-panel .chart {
+    min-height: 220px;
+  }
+}
+
+.chart-previous-legend {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted);
+}
+.chart-previous-legend .mp-marker {
+  opacity: 0.4;
+}
+.chart-guidance {
+  display: grid;
+  gap: 4px;
+}
+
+/* Existing graph cards delegate their title to the graph header. */
+.card:has(> .chart-panel) > .card-heading > h2 {
+  display: none;
 }

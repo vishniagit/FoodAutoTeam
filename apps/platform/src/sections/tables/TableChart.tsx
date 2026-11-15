@@ -43,7 +43,10 @@ export default function TableChart({
                   v === undefined ||
                   (typeof v === "string" && !v.trim())
                   ? null
-                  : finite(typeof v === "number" ? v : Number(v));
+                  : finite(
+                      (typeof v === "number" ? v : Number(v)) /
+                        (column.type === "money" ? 100 : 1),
+                    );
               }),
             },
           ],

@@ -123,3 +123,27 @@
     max-height: 640px;
   }
 }
+
+.report-limitations {
+  border-left: 3px solid var(--warning);
+  padding: 8px 12px;
+  background: var(--surface-hover);
+}
+.p89-summary {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.p89-ai-estimate {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.p89-ai-estimate dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.report-delivery-preview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}

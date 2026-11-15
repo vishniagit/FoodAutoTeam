@@ -17,6 +17,8 @@ def overview(db, user, window, provider='all', compare='previous_period', *, rev
     old_window = reports_v3.previous_period(window, compare)
     old_rows, previous = aggregate(old_window, ['provider']) if old_window else ([], None)
     days, _ = aggregate(window, ['day', 'provider'])
+    old_days, _ = aggregate(old_window, ['day','provider']) if old_window else ([], None)
+    old_daily = {(r['dimensions']['day'],r['dimensions']['provider']):r['metrics'] for r in old_days}
     old_map = {r['dimensions']['provider']: r['metrics'] for r in old_rows}
     current_map = {r['dimensions']['provider']: r['metrics'] for r in current_rows}
     providers = [provider] if provider != 'all' else ['wb', 'ozon', 'ym']
@@ -27,7 +29,9 @@ def overview(db, user, window, provider='all', compare='previous_period', *, rev
     for offset in range((window.until-window.since).days+1):
         day = window.since+timedelta(days=offset)
         for p in providers:
-            daily.append({'day': day, 'provider': p, 'metrics': lookup.get((str(day), p), empty)})
+            previous_day = reports_v3.comparison_date(day,window,old_window,compare) if old_window else None
+            daily.append({'day': day, 'provider': p, 'metrics': lookup.get((str(day), p), empty),
+                'previous_metrics':old_daily.get((str(previous_day),p),empty) if old_window else None})
     return {**core.comparison(current, previous), 'period': window, 'previous_period': old_window,
             'daily': daily, 'providers': summaries,
             'source': 'money_v2.sales: продажи минус возвраты, календарные дни МСК' if revenue_metric == 'revenue_operational' else 'fact_sku_day / reports_v3 / money_v2'}
@@ -96,7 +100,7 @@ def ads(db, user, window, provider):
     def cell(key, value):
         return core.redact(user, core.measure(value, present), key not in {'orders', 'views', 'clicks', 'campaigns'})
     def item(r):
-        return {'id': r.get('id'), 'name': r.get('name') or 'Кампания '+r.get('id', ''),
+        return {'id': r.get('id'), 'name': r.get('name') or 'Кампания '+str(r.get('id') or '')+' · название не загружено',
                 **{k: cell(k, r.get(k)) for k in ('spend', 'revenue', 'orders', 'views', 'clicks', 'drr')}}
     return {'period': window, 'items': [item(r) for r in data['items']], 'campaigns': [item(r) for r in data['campaigns']],
             'summary': {k: cell(k, v) for k, v in data['summary'].items()},

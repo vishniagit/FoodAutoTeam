@@ -91,9 +91,9 @@ def rankings(db, user, window, provider='all', *, revenue_metric='revenue'):
     return sorted(rows, key=lambda r: (r['revenue']['value'] is None, -Decimal(r['revenue']['value'] or 0), r['id']))
 
 
-def movers(db, user, window, provider='all', *, revenue_metric='revenue'):
+def movers(db, user, window, provider='all', *, revenue_metric='revenue', compare='previous_period'):
     current, totals = fact_map(db, user, window, provider=provider, metrics=[revenue_metric, 'units'])
-    old, old_totals = fact_map(db, user, reports_v3.previous_period(window, 'previous_period'), provider=provider, metrics=[revenue_metric, 'units'])
+    old, old_totals = fact_map(db, user, reports_v3.previous_period(window, compare), provider=provider, metrics=[revenue_metric, 'units'])
     skus = catalog(db, user); details, channels = attributes(db, user, skus)
     monday = window.until-timedelta(days=window.until.weekday())
     weeks = ReportPeriod(since=monday-timedelta(days=49), until=window.until)

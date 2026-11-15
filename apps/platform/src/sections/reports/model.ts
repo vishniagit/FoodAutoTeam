@@ -10,11 +10,24 @@ export type Metric = components["schemas"]["MetricValue"];
 export type Widget = components["schemas"]["Widget"];
 export type Kind = components["schemas"]["ReportCreate"]["kind"];
 export const reportKey = ["platform", "reports"] as const;
+export function lastFullMonth(now = new Date()): Query["period"] {
+  const month = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Moscow",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(now);
+  const year = Number(month.find((p) => p.type === "year")!.value),
+    index = Number(month.find((p) => p.type === "month")!.value) - 1;
+  return {
+    since: new Date(Date.UTC(year, index - 1, 1)).toISOString().slice(0, 10),
+    until: new Date(Date.UTC(year, index, 0)).toISOString().slice(0, 10),
+  };
+}
 export const defaultQuery: Query = {
   source: "system",
   metrics: ["revenue"],
   dimensions: ["month", "provider"],
-  period: { since: "2026-09-01", until: "2026-10-31" },
+  period: lastFullMonth(),
   compare: null,
   limit: 1000,
   filters: {},
@@ -91,6 +104,8 @@ export function chartData(data: Pick<Result, "rows">, key: string) {
     );
     return {
       labels: times.map((v) => label(time, v)),
+      dates: times,
+      pointIds: times,
       values: times.map(() => null as number | null),
       series: providers.map((id) => ({
         id,
@@ -113,6 +128,7 @@ export function chartData(data: Pick<Result, "rows">, key: string) {
           .map(([key, value]) => label(key, value))
           .join(" · ") || r.total,
     ),
+    pointIds: data.rows.map((row) => JSON.stringify(row.dimensions)),
     values: data.rows.map((row) => numeric(row.metrics[key])),
     previousValues: data.rows.map((row) =>
       numeric((row as Result["rows"][number]).previous?.[key]),

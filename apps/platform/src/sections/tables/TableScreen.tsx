@@ -43,6 +43,7 @@ import {
 } from "./model";
 import { Data, Failure, response, State, useAction } from "./shared";
 import ColumnDialog from "./ColumnDialog";
+import AIConfirmation from "../reports/AIConfirmation";
 import LayoutTools from "./LayoutTools";
 import RowCards from "./RowCards";
 import { gridEntries, orderedColumns, type Summary } from "./adaptive";
@@ -141,6 +142,9 @@ function Content({
   const [column, setColumn] = useState<Column | null | undefined>(undefined),
     [selected, setSelected] = useState<string[]>([]),
     [aiColumn, setAiColumn] = useState("");
+  const [aiEstimate, setAiEstimate] = useState<
+    components["schemas"]["AIEstimate"] | null
+  >(null);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [mobileTools, setMobileTools] = useState(false);
   const [history, setHistory] = useState(false),
@@ -819,6 +823,27 @@ function Content({
           await client.invalidateQueries({ queryKey: [...tableKey, id] });
         }}
       />
+      {aiEstimate && (
+        <AIConfirmation
+          estimate={aiEstimate}
+          title={t.runEmpty}
+          close={() => setAiEstimate(null)}
+          busy={action.busy}
+          error={action.error}
+          confirm={() =>
+            void action.run(
+              () =>
+                response(
+                  api.POST("/v3/tables/{identity}/ai-run", {
+                    params: { path: { identity: id } },
+                    body: { column: aiKey, all_empty: true },
+                  }),
+                ),
+              () => setAiEstimate(null),
+            )
+          }
+        />
+      )}
       <details
         className="p26-extra"
         onToggle={(e) => setExtra(e.currentTarget.open)}
@@ -876,13 +901,15 @@ function Content({
                       <Button
                         disabled={action.busy}
                         onClick={() =>
-                          void action.run(() =>
-                            response(
-                              api.POST("/v3/tables/{identity}/ai-run", {
-                                params: { path: { identity: id } },
-                                body: { column: aiKey, all_empty: true },
-                              }),
-                            ),
+                          void action.run(
+                            () =>
+                              response(
+                                api.POST("/v3/tables/{identity}/ai-estimate", {
+                                  params: { path: { identity: id } },
+                                  body: { column: aiKey, all_empty: true },
+                                }),
+                              ),
+                            setAiEstimate,
                           )
                         }
                       >
@@ -954,8 +981,14 @@ function Content({
                               ?.title
                           }{" "}
                           ·{" "}
-                          {rows.findIndex((r) => r.id === run.row_id) + 1 ||
-                            run.row_id}
+                          {run.row_name ??
+                            rows
+                              .find((r) => r.id === run.row_id)
+                              ?.cells[
+                                table.columns.find((c) => c.type === "text")
+                                  ?.key ?? ""
+                              ]?.toString() ??
+                            t.noValue}
                         </strong>
                         <p>
                           {run.error ??

@@ -119,9 +119,11 @@ class Row(Strict):
     metrics: dict[str,MetricValue]
     previous: dict[str,MetricValue] | None = None
     delta: dict[str,str | None] | None = None
+    delta_percent: dict[str,str | None] | None = None
 
 
 class QueryResult(Strict):
+    marginals: dict[str,list[Row]] = Field(default_factory=dict)
     source: str
     period: ReportPeriod
     previous_period: ReportPeriod | None
@@ -202,3 +204,81 @@ class ScheduleOptions(Strict):
 Period = ReportPeriod
 Sort = ReportSort
 Version = ReportVersion
+
+
+class FilterChoice(Strict):
+    value: Any
+    label: str
+
+
+class FilterChoices(Strict):
+    items: list[FilterChoice]
+    truncated: bool = False
+
+
+class SummaryHistoryItem(Strict):
+    job: SummaryResult
+    report_version: int
+    period: ReportPeriod | None
+    cost: str | None = None
+
+
+class SummaryHistory(Strict):
+    items: list[SummaryHistoryItem]
+
+
+class AIEstimate(Strict):
+    rows: int
+    batches: int
+    estimated_cost: str
+    budget_remaining: str
+    ready: bool
+    reason: str | None = None
+
+
+class TestDeliveryRequest(Strict):
+    request_key: UUID
+    version: int = Field(ge=1)
+
+
+class DeliveryItem(Strict):
+    id: str
+    created_at: datetime
+    status: str
+    error: str | None
+    target: str
+
+
+class Deliveries(Strict):
+    items: list[DeliveryItem]
+
+
+class DeliveryPreview(Strict):
+    text: str
+    period: ReportPeriod
+    targets: list[ScheduleDestination]
+    version: int
+
+
+class ChartGuidanceRequest(Strict):
+    period: ReportPeriod
+    metric: Literal['revenue','before_tax'] = 'revenue'
+    provider: Literal['all','wb','ozon','ym'] = 'all'
+
+
+class ChartPlan(Strict):
+    month: str
+    plan: str | None
+    forecast: str | None
+    reason: str | None
+
+
+class ChartAnnotation(Strict):
+    day: date
+    label: str
+
+
+class ChartGuidance(Strict):
+    metric: str
+    plans: list[ChartPlan]
+    annotations: list[ChartAnnotation]

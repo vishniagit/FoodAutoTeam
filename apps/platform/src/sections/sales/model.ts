@@ -23,7 +23,12 @@ export function providerName(id: string) {
   return t.providers.find((p) => p.value === id)?.label ?? id;
 }
 export function seriesFor(
-  rows: { day: string; provider: string; metrics: Record<string, Measure> }[],
+  rows: {
+    day: string;
+    provider: string;
+    metrics: Record<string, Measure>;
+    previous_metrics?: Record<string, Measure> | null;
+  }[],
   metric = "revenue",
 ) {
   const labels = [...new Set(rows.map((r) => r.day))].sort();
@@ -33,12 +38,22 @@ export function seriesFor(
   const byKey = new Map(
     rows.map((r) => [`${r.day}:${r.provider}`, r.metrics[metric]]),
   );
+  const previous = new Map(
+    rows.map((r) => [`${r.day}:${r.provider}`, r.previous_metrics?.[metric]]),
+  );
   return {
     labels,
     series: providers.map((id) => ({
       id,
       label: providerName(id),
       values: labels.map((day) => numeric(byKey.get(`${day}:${id}`))),
+      ...(rows.some((r) => r.previous_metrics)
+        ? {
+            previousValues: labels.map((day) =>
+              numeric(previous.get(`${day}:${id}`)),
+            ),
+          }
+        : {}),
     })),
   };
 }
@@ -52,6 +67,7 @@ export function breakdownSeries(
       day: r.dimensions[dimension] ?? t.noData,
       provider: r.dimensions.provider ?? "all",
       metrics: r.metrics,
+      previous_metrics: r.previous_metrics,
     })),
     metric,
   );

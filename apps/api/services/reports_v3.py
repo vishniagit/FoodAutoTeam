@@ -124,14 +124,37 @@ def validate(db,user,body):
     return body
 
 
+def shift_month(day, months):
+    index = day.year * 12 + day.month - 1 + months
+    year, month = divmod(index, 12)
+    return date(year, month + 1, min(day.day, calendar.monthrange(year, month + 1)[1]))
+
+
+def whole_months(period):
+    return period.since.day == 1 and period.until.day == calendar.monthrange(period.until.year, period.until.month)[1]
+
+
 def previous_period(period,compare):
     if compare == 'previous_period':
         end=period.since-timedelta(days=1)
+        if whole_months(period):
+            months=(period.until.year-period.since.year)*12+period.until.month-period.since.month+1
+            return type(period)(since=shift_month(period.since,-months),until=end)
         return type(period)(since=end-(period.until-period.since),until=end)
     if compare == 'previous_year':
         def shifted(d): return d.replace(year=d.year-1,day=min(d.day,calendar.monthrange(d.year-1,d.month)[1]))
         return type(period)(since=shifted(period.since),until=shifted(period.until))
     return None
+
+
+def comparison_date(day, period, previous, compare=None):
+    """Map a selected date back without duplicating the last day of a shorter month."""
+    if whole_months(period) or compare=='previous_year':
+        months=(previous.since.year-period.since.year)*12+previous.since.month-period.since.month
+        result=shift_month(day,months)
+        return result if result.day==day.day and previous.since<=result<=previous.until else None
+    result=previous.since+(day-period.since)
+    return result if previous.since<=result<=previous.until else None
 
 
 def cell(value,complete,reason=None):
@@ -247,7 +270,7 @@ def ai_aggregate(db,user,body,period):
     return [aggregate(rows,dict(zip(body.dimensions,[json.loads(v) for v in key]))) for key,rows in grouped.items()],aggregate(selected,{})
 
 
-def query(db,user,metrics,dimensions=(),filters=None,period=None,compare=None,limit=100,sort=(),source='system',date_column=None):
+def query(db,user,metrics,dimensions=(),filters=None,period=None,compare=None,limit=100,sort=(),source='system',date_column=None,_marginals=True):
     body=validate(db,user,Query(metrics=metrics,dimensions=list(dimensions),filters=filters or {},period=period,
         compare=compare,limit=limit,sort=list(sort),source=source,date_column=date_column))
     previous=previous_period(body.period,body.compare)
@@ -261,8 +284,15 @@ def query(db,user,metrics,dimensions=(),filters=None,period=None,compare=None,li
                 for k in ('day','week','month'):
                     if result.get(k):
                         day=date.fromisoformat(result[k][:10])
+                        original_day=day.day
                         if compare=='previous_year': day=day.replace(year=day.year+1,day=min(day.day,calendar.monthrange(day.year+1,day.month)[1]))
+                        elif k=='month' or whole_months(body.period):
+                            months=(body.period.since.year-previous.since.year)*12+body.period.since.month-previous.since.month
+                            day=shift_month(day,months)
                         else: day+=body.period.since-previous.since
+                        if k=='day' and (compare=='previous_year' or whole_months(body.period)) and day.day!=original_day:
+                            result[k]='unmatched:'+result[k]
+                            continue
                         if k=='week': day-=timedelta(days=day.weekday())
                         if k=='month': day=day.replace(day=1)
                         result[k]=str(day)
@@ -272,6 +302,8 @@ def query(db,user,metrics,dimensions=(),filters=None,period=None,compare=None,li
             row['previous']=old['metrics'] if old else {m:cell(None,False) for m in body.metrics}
             row['delta']={m:str(Decimal(row['metrics'][m]['value'])-Decimal(row['previous'][m]['value']))
                 if row['metrics'][m]['value'] is not None and row['previous'][m]['value'] is not None else None for m in body.metrics}
+            row['delta_percent']={m:str((Decimal(row['delta'][m])/abs(Decimal(row['previous'][m]['value']))*100).quantize(Decimal('.01'),rounding=ROUND_HALF_UP))
+                if row['delta'][m] is not None and Decimal(row['previous'][m]['value']) != 0 else None for m in body.metrics}
         for row in rows: attach(row,lookup.get(key(row)))
         attach(totals,before_total)
     rows.sort(key=lambda r:json.dumps(r['dimensions'],sort_keys=True,ensure_ascii=False))
@@ -289,7 +321,12 @@ def query(db,user,metrics,dimensions=(),filters=None,period=None,compare=None,li
     if source=='system' and (set(body.dimensions)|set(body.filters)) & {'sku','category','brand','sku_status'}:
         notes.append('Общие значения площадки не распределены по товарам. Товарные итоги таких метрик помечены неполными.')
     if 'warehouse' in body.dimensions: notes.append('нет данных: финансовый источник не задаёт склад; распределение не выполнялось.')
-    return {'source':source,'period':body.period.model_dump(mode='json'),'previous_period':previous.model_dump(mode='json') if previous else None,
+    marginals={}
+    if _marginals and len(body.dimensions)>1:
+        for name, dimensions in (('rows',body.dimensions[:1]),('columns',body.dimensions[1:])):
+            marginal=query(db,user,metrics,dimensions,body.filters,body.period,body.compare,1000,(),source,date_column,False)
+            marginals[name]=marginal['rows']
+    return {'marginals':marginals,'source':source,'period':body.period.model_dump(mode='json'),'previous_period':previous.model_dump(mode='json') if previous else None,
             'rows':rows[:limit],'totals':totals,'row_count':len(rows),'truncated':len(rows)>limit,'notes':notes}
 
 

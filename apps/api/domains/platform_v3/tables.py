@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from ...ai_table_models import AITable, AITableColumn, AITableRow, AITableView, AITableCellHistory, AICellRun
 from ... import ai_table_schemas as s
+from ...report_schemas import AIEstimate
 from ...models import now
 from ...security import actor, db_session, permissions
 from ...services import ai_tables as service, ai_table_ai as ai, ai_table_import as files, ai_table_costs as costs
@@ -214,6 +215,12 @@ def history(identity: str, row_id: str | None = None, limit: int = Query(default
     return {'items': [service.present(r, 'id row_id column_key actor before after row_version created_at') for r in records if r.column_key not in restricted]}
 
 
+@router.post('/{identity}/ai-estimate', response_model=AIEstimate)
+def ai_estimate(identity: str, body: s.AIRun, user=Depends(actor), db=Depends(db_session)):
+    obj = service.table(db, user, identity, True, True)
+    return ai.estimate(db, user, obj, body)
+
+
 @router.post('/{identity}/ai-run', status_code=202, response_model=s.RunsOut)
 def ai_run(identity: str, body: s.AIRun, user=Depends(actor), db=Depends(db_session)):
     obj = service.table(db, user, identity, True, True); result = {'items': [ai.run_out(r) for r in ai.enqueue(db, user, obj, body)]}
@@ -231,7 +238,13 @@ def ai_runs(identity: str, status: str | None = Query(default=None, max_length=2
     all_columns = list(db.scalars(select(AITableColumn).where(AITableColumn.tenant_id == obj.tenant_id, AITableColumn.table_id == obj.id)))
     restricted = service.restricted_columns(db, user, all_columns)
     hidden_ids = {c.id for c in all_columns if c.key in restricted}
-    return {'items': [{**ai.run_out(r), **({'output': None} if r.column_id in hidden_ids else {})} for r in runs[:limit]],
+    title_column = next((c for c in service.columns(db,obj) if c.type in ('text','select') and c.key not in restricted),None)
+    row_names = {}
+    if title_column:
+        for row in db.scalars(select(AITableRow).where(AITableRow.tenant_id==obj.tenant_id,AITableRow.table_id==obj.id,AITableRow.id.in_([r.row_id for r in runs]),AITableRow.deleted_at.is_(None))):
+            cells,_ = service.computed(db,user,obj,service.columns(db,obj),row.cells)
+            if cells.get(title_column.key) is not None: row_names[row.id] = str(cells[title_column.key])[:200]
+    return {'items': [{**ai.run_out(r), 'row_name':row_names.get(r.row_id), **({'output': None} if r.column_id in hidden_ids else {})} for r in runs[:limit]],
             'next_cursor': service.encode_cursor({'q': fingerprint, 'offset': offset + limit}) if len(runs) > limit else None}
 
 
