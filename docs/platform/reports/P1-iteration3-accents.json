@@ -1,0 +1,386 @@
+[
+  {
+    "theme": "light",
+    "accent": "green",
+    "buttonContrast": 6.181583028612875,
+    "platformDeltaE": {
+      "wb": 23.670449694817435,
+      "ozon": 31.225256596017058,
+      "ym": 19.154442732807052
+    },
+    "selection": "#06703f",
+    "neutralSelection": false,
+    "statusDeltaE": {
+      "success": 4.600164267207416,
+      "warning": 15.51235091675362,
+      "serious": 19.943657437042614,
+      "danger": 24.884848964838095
+    },
+    "statusTextContrast": {
+      "success": 6.242476994284341,
+      "warning": 5.884054237454006,
+      "serious": 5.687645085890549,
+      "danger": 5.442543573418212
+    }
+  },
+  {
+    "theme": "light",
+    "accent": "blue",
+    "buttonContrast": 6.5947020767925,
+    "platformDeltaE": {
+      "wb": 9.430912561581716,
+      "ozon": 36.91753788021717,
+      "ym": 28.581485470035766
+    },
+    "selection": "#344054",
+    "neutralSelection": true,
+    "statusDeltaE": {
+      "success": 19.220517225922,
+      "warning": 25.90569849865983,
+      "serious": 27.130627108250945,
+      "danger": 27.962050905570194
+    },
+    "statusTextContrast": {
+      "success": 6.242476994284341,
+      "warning": 5.884054237454006,
+      "serious": 5.687645085890549,
+      "danger": 5.442543573418212
+    }
+  },
+  {
+    "theme": "light",
+    "accent": "indigo",
+    "buttonContrast": 7.106243006045605,
+    "platformDeltaE": {
+      "wb": 12.836160113832326,
+      "ozon": 37.81303334630323,
+      "ym": 34.96888223393745
+    },
+    "selection": "#344054",
+    "neutralSelection": true,
+    "statusDeltaE": {
+      "success": 25.960706203280758,
+      "warning": 29.141602859151945,
+      "serious": 28.92875534255802,
+      "danger": 27.904250365566675
+    },
+    "statusTextContrast": {
+      "success": 6.242476994284341,
+      "warning": 5.884054237454006,
+      "serious": 5.687645085890549,
+      "danger": 5.442543573418212
+    }
+  },
+  {
+    "theme": "light",
+    "accent": "violet",
+    "buttonContrast": 7.274403064463004,
+    "platformDeltaE": {
+      "wb": 18.235785358486645,
+      "ozon": 33.72549229871703,
+      "ym": 37.47314578990842
+    },
+    "selection": "#792fb5",
+    "neutralSelection": false,
+    "statusDeltaE": {
+      "success": 27.84170297391927,
+      "warning": 26.770732884018155,
+      "serious": 25.1966173103717,
+      "danger": 22.60098967123256
+    },
+    "statusTextContrast": {
+      "success": 6.242476994284341,
+      "warning": 5.884054237454006,
+      "serious": 5.687645085890549,
+      "danger": 5.442543573418212
+    }
+  },
+  {
+    "theme": "light",
+    "accent": "pink",
+    "buttonContrast": 7.336995054094849,
+    "platformDeltaE": {
+      "wb": 25.226549202625613,
+      "ozon": 27.978934278615515,
+      "ym": 38.94502300001058
+    },
+    "selection": "#9b1589",
+    "neutralSelection": false,
+    "statusDeltaE": {
+      "success": 28.760133538925924,
+      "warning": 22.65647167107344,
+      "serious": 19.538192433083275,
+      "danger": 15.171253980857294
+    },
+    "statusTextContrast": {
+      "success": 6.242476994284341,
+      "warning": 5.884054237454006,
+      "serious": 5.687645085890549,
+      "danger": 5.442543573418212
+    }
+  },
+  {
+    "theme": "light",
+    "accent": "orange",
+    "buttonContrast": 6.382054091746017,
+    "platformDeltaE": {
+      "wb": 36.401405760693216,
+      "ozon": 4.058782617295174,
+      "ym": 27.9611196955815
+    },
+    "selection": "#344054",
+    "neutralSelection": true,
+    "statusDeltaE": {
+      "success": 34.29796043197821,
+      "warning": 23.527686276698397,
+      "serious": 21.12420584414816,
+      "danger": 21.221141466792073
+    },
+    "statusTextContrast": {
+      "success": 6.242476994284341,
+      "warning": 5.884054237454006,
+      "serious": 5.687645085890549,
+      "danger": 5.442543573418212
+    }
+  },
+  {
+    "theme": "light",
+    "accent": "teal",
+    "buttonContrast": 6.216827540426453,
+    "platformDeltaE": {
+      "wb": 18.232080636446344,
+      "ozon": 31.181672536257437,
+      "ym": 20.079942728145916
+    },
+    "selection": "#056d64",
+    "neutralSelection": false,
+    "statusDeltaE": {
+      "success": 5.470065819214183,
+      "warning": 16.179523483016528,
+      "serious": 19.719859318160843,
+      "danger": 23.59287657420623
+    },
+    "statusTextContrast": {
+      "success": 6.242476994284341,
+      "warning": 5.884054237454006,
+      "serious": 5.687645085890549,
+      "danger": 5.442543573418212
+    }
+  },
+  {
+    "theme": "light",
+    "accent": "graphite",
+    "buttonContrast": 6.5423192944157895,
+    "platformDeltaE": {
+      "wb": 17.88137952088348,
+      "ozon": 26.58906329855658,
+      "ym": 23.643594890989768
+    },
+    "selection": "#595e64",
+    "neutralSelection": false,
+    "statusDeltaE": {
+      "success": 9.355078163066159,
+      "warning": 11.498919300667632,
+      "serious": 13.589779839247823,
+      "danger": 16.330877888788567
+    },
+    "statusTextContrast": {
+      "success": 6.242476994284341,
+      "warning": 5.884054237454006,
+      "serious": 5.687645085890549,
+      "danger": 5.442543573418212
+    }
+  },
+  {
+    "theme": "dark",
+    "accent": "green",
+    "buttonContrast": 9.977225269460035,
+    "platformDeltaE": {
+      "wb": 28.667065256809636,
+      "ozon": 31.35427914234814,
+      "ym": 17.067178738290462
+    },
+    "selection": "#66d592",
+    "neutralSelection": false,
+    "statusDeltaE": {
+      "success": 8.418291624687111,
+      "warning": 16.310457294072435,
+      "serious": 18.370586678611126,
+      "danger": 20.867923496243147
+    },
+    "statusTextContrast": {
+      "success": 7.235224581199811,
+      "warning": 7.730028032442992,
+      "serious": 7.273214009307318,
+      "danger": 7.3310588082168575
+    }
+  },
+  {
+    "theme": "dark",
+    "accent": "blue",
+    "buttonContrast": 9.45754419282144,
+    "platformDeltaE": {
+      "wb": 17.75604931005514,
+      "ozon": 31.443803006012917,
+      "ym": 23.8212943001474
+    },
+    "selection": "#8cbefd",
+    "neutralSelection": false,
+    "statusDeltaE": {
+      "success": 14.821280416125962,
+      "warning": 21.4418159308945,
+      "serious": 18.66743156771009,
+      "danger": 16.43844577734673
+    },
+    "statusTextContrast": {
+      "success": 7.235224581199811,
+      "warning": 7.730028032442992,
+      "serious": 7.273214009307318,
+      "danger": 7.3310588082168575
+    }
+  },
+  {
+    "theme": "dark",
+    "accent": "indigo",
+    "buttonContrast": 9.235758637430516,
+    "platformDeltaE": {
+      "wb": 18.539838982457628,
+      "ozon": 29.500513708988308,
+      "ym": 26.095865670673557
+    },
+    "selection": "#adb3fd",
+    "neutralSelection": false,
+    "statusDeltaE": {
+      "success": 16.942786837884192,
+      "warning": 21.26783715792841,
+      "serious": 17.500905532508217,
+      "danger": 14.261482412187885
+    },
+    "statusTextContrast": {
+      "success": 7.235224581199811,
+      "warning": 7.730028032442992,
+      "serious": 7.273214009307318,
+      "danger": 7.3310588082168575
+    }
+  },
+  {
+    "theme": "dark",
+    "accent": "violet",
+    "buttonContrast": 8.994904544441482,
+    "platformDeltaE": {
+      "wb": 20.98051334512417,
+      "ozon": 28.133475490091342,
+      "ym": 29.773672201597662
+    },
+    "selection": "#cea4fe",
+    "neutralSelection": false,
+    "statusDeltaE": {
+      "success": 20.7627349195837,
+      "warning": 22.478910304921772,
+      "serious": 17.781084457891005,
+      "danger": 13.500421471335155
+    },
+    "statusTextContrast": {
+      "success": 7.235224581199811,
+      "warning": 7.730028032442992,
+      "serious": 7.273214009307318,
+      "danger": 7.3310588082168575
+    }
+  },
+  {
+    "theme": "dark",
+    "accent": "pink",
+    "buttonContrast": 7.191106038984796,
+    "platformDeltaE": {
+      "wb": 26.215420301982288,
+      "ozon": 23.388450515823497,
+      "ym": 34.86136200559196
+    },
+    "selection": "#f472dc",
+    "neutralSelection": false,
+    "statusDeltaE": {
+      "success": 29.47062230286682,
+      "warning": 27.324514587709352,
+      "serious": 21.794227795788533,
+      "danger": 17.26410790342611
+    },
+    "statusTextContrast": {
+      "success": 7.235224581199811,
+      "warning": 7.730028032442992,
+      "serious": 7.273214009307318,
+      "danger": 7.3310588082168575
+    }
+  },
+  {
+    "theme": "dark",
+    "accent": "orange",
+    "buttonContrast": 6.382054091746017,
+    "platformDeltaE": {
+      "wb": 34.978120726033985,
+      "ozon": 8.383719504392928,
+      "ym": 28.094469810220623
+    },
+    "selection": "#d3deeb",
+    "neutralSelection": true,
+    "statusDeltaE": {
+      "success": 26.597036303673377,
+      "warning": 19.762541241283508,
+      "serious": 17.217333106652507,
+      "danger": 17.82658027190198
+    },
+    "statusTextContrast": {
+      "success": 7.235224581199811,
+      "warning": 7.730028032442992,
+      "serious": 7.273214009307318,
+      "danger": 7.3310588082168575
+    }
+  },
+  {
+    "theme": "dark",
+    "accent": "teal",
+    "buttonContrast": 9.891987829194633,
+    "platformDeltaE": {
+      "wb": 23.408175264257945,
+      "ozon": 32.55704624602313,
+      "ym": 17.51020092770489
+    },
+    "selection": "#48d3c5",
+    "neutralSelection": false,
+    "statusDeltaE": {
+      "success": 8.510999627984502,
+      "warning": 18.66116762984221,
+      "serious": 19.05803646412775,
+      "danger": 20.002455819316438
+    },
+    "statusTextContrast": {
+      "success": 7.235224581199811,
+      "warning": 7.730028032442992,
+      "serious": 7.273214009307318,
+      "danger": 7.3310588082168575
+    }
+  },
+  {
+    "theme": "dark",
+    "accent": "graphite",
+    "buttonContrast": 9.416800815427928,
+    "platformDeltaE": {
+      "wb": 22.428558893138604,
+      "ozon": 24.788199544797035,
+      "ym": 21.179374952846235
+    },
+    "selection": "#b5bbc2",
+    "neutralSelection": false,
+    "statusDeltaE": {
+      "success": 9.489076305040877,
+      "warning": 13.04381052627691,
+      "serious": 10.208611880994987,
+      "danger": 9.240130451914542
+    },
+    "statusTextContrast": {
+      "success": 7.235224581199811,
+      "warning": 7.730028032442992,
+      "serious": 7.273214009307318,
+      "danger": 7.3310588082168575
+    }
+  }
+]

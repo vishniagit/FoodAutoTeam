@@ -1,0 +1,470 @@
+{
+  "light": {
+    "green": {
+      "steps": [
+        "#f6fef8",
+        "#eefbf1",
+        "#dff5e6",
+        "#ceeed8",
+        "#b4e1c2",
+        "#95d1a9",
+        "#6bb888",
+        "#399c64",
+        "#06703f",
+        "#076035",
+        "#05532e",
+        "#013219"
+      ],
+      "primary": "#06703f",
+      "on": "#ffffff",
+      "hero": "#06703f",
+      "heroText": "#ffffff",
+      "heroContrast": 6.181583028612875,
+      "buttonContrast": 6.181583028612875,
+      "distances": {
+        "wb": 23.670449694817435,
+        "ozon": 31.225256596017058,
+        "ym": 19.154442732807052
+      },
+      "neutralSelection": false,
+      "selection": "#06703f"
+    },
+    "blue": {
+      "steps": [
+        "#fafcff",
+        "#f2f7ff",
+        "#e4f0ff",
+        "#d4e6fe",
+        "#b8d7ff",
+        "#96c4ff",
+        "#62a7fe",
+        "#2885ef",
+        "#025cb3",
+        "#044e99",
+        "#034486",
+        "#002854"
+      ],
+      "primary": "#025cb3",
+      "on": "#ffffff",
+      "hero": "#025cb3",
+      "heroText": "#ffffff",
+      "heroContrast": 6.5947020767925,
+      "buttonContrast": 6.5947020767925,
+      "distances": {
+        "wb": 9.430912561581716,
+        "ozon": 36.91753788021717,
+        "ym": 28.581485470035766
+      },
+      "neutralSelection": true,
+      "selection": "#344054"
+    },
+    "indigo": {
+      "steps": [
+        "#fbfbff",
+        "#f5f6ff",
+        "#ebedff",
+        "#dfe2fe",
+        "#cbd0ff",
+        "#b4baff",
+        "#9498fd",
+        "#7474ef",
+        "#4f42c9",
+        "#4331b8",
+        "#3a2c9f",
+        "#211d5d"
+      ],
+      "primary": "#4f42c9",
+      "on": "#ffffff",
+      "hero": "#4f42c9",
+      "heroText": "#ffffff",
+      "heroContrast": 7.106243006045605,
+      "buttonContrast": 7.106243006045605,
+      "distances": {
+        "wb": 12.836160113832326,
+        "ozon": 37.81303334630323,
+        "ym": 34.96888223393745
+      },
+      "neutralSelection": true,
+      "selection": "#344054"
+    },
+    "violet": {
+      "steps": [
+        "#fdfbff",
+        "#f9f4ff",
+        "#f3eaff",
+        "#ecddff",
+        "#e0c8fe",
+        "#d2aefd",
+        "#bb8aef",
+        "#a064db",
+        "#792fb5",
+        "#6b1ba5",
+        "#5c1a8e",
+        "#361453"
+      ],
+      "primary": "#792fb5",
+      "on": "#ffffff",
+      "hero": "#792fb5",
+      "heroText": "#ffffff",
+      "heroContrast": 7.274403064463004,
+      "buttonContrast": 7.274403064463004,
+      "distances": {
+        "wb": 18.235785358486645,
+        "ozon": 33.72549229871703,
+        "ym": 37.47314578990842
+      },
+      "neutralSelection": false,
+      "selection": "#792fb5"
+    },
+    "pink": {
+      "steps": [
+        "#fffafe",
+        "#fff3fc",
+        "#ffe6f8",
+        "#fed7f4",
+        "#fabeec",
+        "#f1a3e0",
+        "#dd7eca",
+        "#c454b0",
+        "#9b1589",
+        "#870577",
+        "#760368",
+        "#47093e"
+      ],
+      "primary": "#9b1589",
+      "on": "#ffffff",
+      "hero": "#9b1589",
+      "heroText": "#ffffff",
+      "heroContrast": 7.336995054094849,
+      "buttonContrast": 7.336995054094849,
+      "distances": {
+        "wb": 25.226549202625613,
+        "ozon": 27.978934278615515,
+        "ym": 38.94502300001058
+      },
+      "neutralSelection": false,
+      "selection": "#9b1589"
+    },
+    "orange": {
+      "steps": [
+        "#fffbf9",
+        "#fff4ef",
+        "#ffeadf",
+        "#ffe1d2",
+        "#ffcfb7",
+        "#ffbd9b",
+        "#feaa7e",
+        "#fd9054",
+        "#f87103",
+        "#dc6303",
+        "#954207",
+        "#451b01"
+      ],
+      "primary": "#f87103",
+      "on": "#101522",
+      "hero": "#f87103",
+      "heroText": "#101522",
+      "heroContrast": 6.382054091746017,
+      "buttonContrast": 6.382054091746017,
+      "distances": {
+        "wb": 36.401405760693216,
+        "ozon": 4.058782617295174,
+        "ym": 27.9611196955815
+      },
+      "neutralSelection": true,
+      "selection": "#344054"
+    },
+    "teal": {
+      "steps": [
+        "#f5fefd",
+        "#ecfaf8",
+        "#dcf5f1",
+        "#c9ede8",
+        "#ade0d9",
+        "#8ad1c7",
+        "#5bb7ac",
+        "#099b8f",
+        "#056d64",
+        "#075d55",
+        "#05504a",
+        "#01302c"
+      ],
+      "primary": "#056d64",
+      "on": "#ffffff",
+      "hero": "#056d64",
+      "heroText": "#ffffff",
+      "heroContrast": 6.216827540426453,
+      "buttonContrast": 6.216827540426453,
+      "distances": {
+        "wb": 18.232080636446344,
+        "ozon": 31.181672536257437,
+        "ym": 20.079942728145916
+      },
+      "neutralSelection": false,
+      "selection": "#056d64"
+    },
+    "graphite": {
+      "steps": [
+        "#fbfcfc",
+        "#f6f7f8",
+        "#edeef0",
+        "#e3e5e7",
+        "#d2d4d8",
+        "#bec1c6",
+        "#a1a5aa",
+        "#82878d",
+        "#595e64",
+        "#4b5056",
+        "#41454b",
+        "#27292c"
+      ],
+      "primary": "#595e64",
+      "on": "#ffffff",
+      "hero": "#595e64",
+      "heroText": "#ffffff",
+      "heroContrast": 6.5423192944157895,
+      "buttonContrast": 6.5423192944157895,
+      "distances": {
+        "wb": 17.88137952088348,
+        "ozon": 26.58906329855658,
+        "ym": 23.643594890989768
+      },
+      "neutralSelection": false,
+      "selection": "#595e64"
+    }
+  },
+  "dark": {
+    "green": {
+      "steps": [
+        "#0c110d",
+        "#111a14",
+        "#15261b",
+        "#173221",
+        "#184129",
+        "#185533",
+        "#1d6e42",
+        "#2d935b",
+        "#66d592",
+        "#77e5a2",
+        "#95f3b7",
+        "#c6ffd8"
+      ],
+      "primary": "#66d592",
+      "on": "#101522",
+      "hero": "#076035",
+      "heroText": "#ffffff",
+      "heroContrast": 7.682202901274691,
+      "buttonContrast": 9.977225269460035,
+      "distances": {
+        "wb": 28.667065256809636,
+        "ozon": 31.35427914234814,
+        "ym": 17.067178738290462
+      },
+      "neutralSelection": false,
+      "selection": "#66d592"
+    },
+    "blue": {
+      "steps": [
+        "#0b1016",
+        "#0f1823",
+        "#122236",
+        "#132c4a",
+        "#123865",
+        "#0e4786",
+        "#0e5caf",
+        "#1c7ce5",
+        "#8cbefd",
+        "#a8ceff",
+        "#c4ddfe",
+        "#e4f0ff"
+      ],
+      "primary": "#8cbefd",
+      "on": "#101522",
+      "hero": "#044e99",
+      "heroText": "#ffffff",
+      "heroContrast": 8.219500971028094,
+      "buttonContrast": 9.45754419282144,
+      "distances": {
+        "wb": 17.75604931005514,
+        "ozon": 31.443803006012917,
+        "ym": 23.8212943001474
+      },
+      "neutralSelection": false,
+      "selection": "#8cbefd"
+    },
+    "indigo": {
+      "steps": [
+        "#0e0f16",
+        "#151623",
+        "#1e1f36",
+        "#25274a",
+        "#303065",
+        "#3d3c86",
+        "#504eaf",
+        "#6c6ae4",
+        "#adb3fd",
+        "#c0c5ff",
+        "#d3d8ff",
+        "#ebedff"
+      ],
+      "primary": "#adb3fd",
+      "on": "#101522",
+      "hero": "#4331b8",
+      "heroText": "#ffffff",
+      "heroContrast": 8.860304203966361,
+      "buttonContrast": 9.235758637430516,
+      "distances": {
+        "wb": 18.539838982457628,
+        "ozon": 29.500513708988308,
+        "ym": 26.095865670673557
+      },
+      "neutralSelection": false,
+      "selection": "#adb3fd"
+    },
+    "violet": {
+      "steps": [
+        "#110e15",
+        "#1a1421",
+        "#271c33",
+        "#332245",
+        "#432a5d",
+        "#57337a",
+        "#7241a0",
+        "#975ad1",
+        "#cea4fe",
+        "#d9baff",
+        "#e5d0ff",
+        "#f3eaff"
+      ],
+      "primary": "#cea4fe",
+      "on": "#101522",
+      "hero": "#6b1ba5",
+      "heroText": "#ffffff",
+      "heroContrast": 9.031265101524236,
+      "buttonContrast": 8.994904544441482,
+      "distances": {
+        "wb": 20.98051334512417,
+        "ozon": 28.133475490091342,
+        "ym": 29.773672201597662
+      },
+      "neutralSelection": false,
+      "selection": "#cea4fe"
+    },
+    "pink": {
+      "steps": [
+        "#140d12",
+        "#1f131c",
+        "#2f192a",
+        "#3e1e38",
+        "#53234a",
+        "#6d2961",
+        "#8e357e",
+        "#ba4aa7",
+        "#f472dc",
+        "#feabeb",
+        "#ffc6f1",
+        "#ffe6f8"
+      ],
+      "primary": "#f472dc",
+      "on": "#101522",
+      "hero": "#870577",
+      "heroText": "#ffffff",
+      "heroContrast": 9.058481004763445,
+      "buttonContrast": 7.191106038984796,
+      "distances": {
+        "wb": 26.215420301982288,
+        "ozon": 23.388450515823497,
+        "ym": 34.86136200559196
+      },
+      "neutralSelection": false,
+      "selection": "#f472dc"
+    },
+    "orange": {
+      "steps": [
+        "#150d0a",
+        "#21140d",
+        "#321b0f",
+        "#43210d",
+        "#5a2707",
+        "#743102",
+        "#964101",
+        "#c45a0d",
+        "#f87103",
+        "#feb895",
+        "#ffcfb7",
+        "#ffeadf"
+      ],
+      "primary": "#f87103",
+      "on": "#101522",
+      "hero": "#813701",
+      "heroText": "#ffffff",
+      "heroContrast": 8.466584520903227,
+      "buttonContrast": 6.382054091746017,
+      "distances": {
+        "wb": 34.978120726033985,
+        "ozon": 8.383719504392928,
+        "ym": 28.094469810220623
+      },
+      "neutralSelection": true,
+      "selection": "#d3deeb"
+    },
+    "teal": {
+      "steps": [
+        "#0b1110",
+        "#0f1a18",
+        "#122623",
+        "#11322e",
+        "#0c413c",
+        "#02544d",
+        "#0a6c64",
+        "#0e9085",
+        "#48d3c5",
+        "#5ce4d5",
+        "#81f2e4",
+        "#bdfef4"
+      ],
+      "primary": "#48d3c5",
+      "on": "#101522",
+      "hero": "#075d55",
+      "heroText": "#ffffff",
+      "heroContrast": 7.760675780464989,
+      "buttonContrast": 9.891987829194633,
+      "distances": {
+        "wb": 23.408175264257945,
+        "ozon": 32.55704624602313,
+        "ym": 17.51020092770489
+      },
+      "neutralSelection": false,
+      "selection": "#48d3c5"
+    },
+    "graphite": {
+      "steps": [
+        "#0f0f10",
+        "#171718",
+        "#212223",
+        "#2a2b2d",
+        "#36383b",
+        "#45484c",
+        "#5a5e63",
+        "#797e84",
+        "#b5bbc2",
+        "#c5cbd2",
+        "#d6dbe2",
+        "#eceff3"
+      ],
+      "primary": "#b5bbc2",
+      "on": "#101522",
+      "hero": "#4b5056",
+      "heroText": "#ffffff",
+      "heroContrast": 8.136341593455768,
+      "buttonContrast": 9.416800815427928,
+      "distances": {
+        "wb": 22.428558893138604,
+        "ozon": 24.788199544797035,
+        "ym": 21.179374952846235
+      },
+      "neutralSelection": false,
+      "selection": "#b5bbc2"
+    }
+  }
+}

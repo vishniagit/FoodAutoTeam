@@ -1,0 +1,713 @@
+import { c } from "../i18n/real";
+import { data, photoUrl } from "../lab/model";
+import { msg, fmt } from "../i18n/ru";
+import {
+  forwardRef,
+  useId,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type CSSProperties,
+} from "react";
+import * as Check from "@radix-ui/react-checkbox";
+import * as Toggle from "@radix-ui/react-switch";
+import * as Dropdown from "@radix-ui/react-select";
+import { Slot } from "@radix-ui/react-slot";
+import { cva, type VariantProps } from "class-variance-authority";
+import { AnimatedNumber } from "./AnimatedNumber";
+import * as SparkPopover from "@radix-ui/react-popover";
+import * as Tips from "@radix-ui/react-tooltip";
+import {
+  Check as CheckIcon,
+  ChevronDown,
+  ArrowUpRight,
+  ArrowDownRight,
+  Package,
+  Plus,
+  CircleCheck,
+  TriangleAlert,
+  OctagonAlert,
+  Info,
+  Dot,
+} from "lucide-react";
+import { money, delta } from "../lib/format";
+
+export type Tone =
+  "neutral" | "success" | "warning" | "serious" | "danger" | "info";
+export const buttonVariants = cva("button", {
+  variants: {
+    variant: {
+      primary: "primary",
+      secondary: "secondary",
+      ghost: "ghost",
+      danger: "danger",
+    },
+    size: {
+      default: "size-default",
+      compact: "size-compact",
+      large: "size-large",
+      icon: "size-icon",
+    },
+  },
+  defaultVariants: { variant: "secondary", size: "default" },
+});
+export const badgeVariants = cva("badge", {
+  variants: {
+    tone: {
+      neutral: "neutral",
+      success: "success",
+      warning: "warning",
+      serious: "serious",
+      danger: "danger",
+      info: "info",
+    },
+  },
+  defaultVariants: { tone: "neutral" },
+});
+export const Button = forwardRef<
+  HTMLButtonElement,
+  ButtonHTMLAttributes<HTMLButtonElement> &
+    VariantProps<typeof buttonVariants> & {
+      icon?: ReactNode;
+      asChild?: boolean;
+    }
+>(function Button(
+  {
+    variant = "secondary",
+    size,
+    icon,
+    asChild = false,
+    children,
+    className = "",
+    ...props
+  },
+  ref,
+) {
+  const Component = asChild ? Slot : "button";
+  return (
+    <Component
+      ref={ref}
+      className={buttonVariants({ variant, size, className })}
+      {...props}
+    >
+      {asChild ? (
+        children
+      ) : (
+        <>
+          {icon}
+          {children}
+        </>
+      )}
+    </Component>
+  );
+});
+export function IconButton({
+  label,
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      title={label}
+      {...props}
+    >
+      {children}
+    </Button>
+  );
+}
+export function Input({
+  label,
+  hint,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
+  const id = useId();
+  return (
+    <label className="field" htmlFor={id}>
+      <span id={`${id}-label`}>{label}</span>
+      <input
+        id={id}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        {...props}
+      />
+      {hint && <small id={`${id}-hint`}>{hint}</small>}
+    </label>
+  );
+}
+export type Option = { value: string; label: string };
+export function Select({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: readonly Option[];
+}) {
+  return (
+    <Dropdown.Root value={value} onValueChange={onChange}>
+      <Dropdown.Trigger
+        className="select"
+        aria-label={label}
+        title={options.find((o) => o.value === value)?.label}
+      >
+        <Dropdown.Value />
+        <Dropdown.Icon>
+          <ChevronDown size={14} />
+        </Dropdown.Icon>
+      </Dropdown.Trigger>
+      <Dropdown.Portal>
+        <Dropdown.Content
+          className="select-content"
+          position="popper"
+          sideOffset={5}
+        >
+          <Dropdown.Viewport>
+            {options.map((o) => (
+              <Dropdown.Item
+                className="select-item"
+                key={o.value}
+                value={o.value}
+              >
+                <Dropdown.ItemText>{o.label}</Dropdown.ItemText>
+                <Dropdown.ItemIndicator>
+                  <CheckIcon size={14} />
+                </Dropdown.ItemIndicator>
+              </Dropdown.Item>
+            ))}
+          </Dropdown.Viewport>
+        </Dropdown.Content>
+      </Dropdown.Portal>
+    </Dropdown.Root>
+  );
+}
+export function Checkbox({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <Check.Root
+      className="checkbox"
+      aria-label={label}
+      checked={checked}
+      onCheckedChange={(v) => onChange(v === true)}
+    >
+      <Check.Indicator>
+        <CheckIcon size={14} />
+      </Check.Indicator>
+    </Check.Root>
+  );
+}
+export function Switch({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="switch-label">
+      <Toggle.Root
+        className="switch"
+        aria-label={label}
+        checked={checked}
+        onCheckedChange={onChange}
+      >
+        <Toggle.Thumb className="switch-thumb" />
+      </Toggle.Root>
+      {label}
+    </label>
+  );
+}
+export function Tooltip({
+  text,
+  children,
+}: {
+  text: string;
+  children: ReactNode;
+}) {
+  return (
+    <Tips.Provider delayDuration={150}>
+      <Tips.Root>
+        <Tips.Trigger asChild>{children}</Tips.Trigger>
+        <Tips.Portal>
+          <Tips.Content className="tooltip" sideOffset={8}>
+            {text}
+            <Tips.Arrow />
+          </Tips.Content>
+        </Tips.Portal>
+      </Tips.Root>
+    </Tips.Provider>
+  );
+}
+export function Badge({
+  children,
+  tone = "neutral",
+}: {
+  children: ReactNode;
+  tone?: Tone;
+}) {
+  const StatusIcon = {
+    neutral: Dot,
+    success: CircleCheck,
+    warning: TriangleAlert,
+    serious: TriangleAlert,
+    danger: OctagonAlert,
+    info: Info,
+  }[tone];
+  return (
+    <span className={badgeVariants({ tone })}>
+      <StatusIcon size={12} aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+export function MarketplaceTag({ market }: { market: string }) {
+  return (
+    <span className={`market ${market}`}>
+      <span className="market-key" aria-hidden="true" />
+      {{ wb: "WB", ozon: "Ozon", ym: msg("yam") }[market] ?? market}
+    </span>
+  );
+}
+export function Money({
+  value,
+  reason,
+}: {
+  value: number | null;
+  reason?: string;
+}) {
+  return (
+    <span
+      className={value === null ? "muted" : "money"}
+      title={value === null ? reason : undefined}
+    >
+      {value === null ? (
+        money(null)
+      ) : (
+        <AnimatedNumber value={value} format={money} />
+      )}
+      {value === null && reason && <small className="reason">{reason}</small>}
+    </span>
+  );
+}
+export function Delta({ value }: { value: number | null }) {
+  return (
+    <span
+      title={value === null ? c.noBaseline : undefined}
+      className={`delta ${value === null ? "muted" : value >= 0 ? "positive" : "negative"}`}
+    >
+      {value !== null &&
+        (value >= 0 ? (
+          <ArrowUpRight size={14} />
+        ) : (
+          <ArrowDownRight size={14} />
+        ))}
+      {value === null ? "—" : delta(value)}
+    </span>
+  );
+}
+export function Avatar({
+  name,
+  initials,
+}: {
+  name: string;
+  initials?: string;
+}) {
+  return (
+    <span className="avatar" title={name} aria-label={name}>
+      {initials ?? name.slice(0, 2)}
+    </span>
+  );
+}
+export function ProductThumb({
+  name,
+  index = 0,
+  large = false,
+  transitionId,
+  transitionActive = false,
+  photo,
+}: {
+  name: string;
+  index?: number;
+  large?: boolean;
+  transitionId?: string;
+  transitionActive?: boolean;
+  photo?: string | null;
+}) {
+  const src = photoUrl(
+    photo ?? data.products.find((p) => p.name === name)?.photo,
+  );
+  return (
+    <span
+      role="img"
+      aria-label={src ? name : c.noPhoto}
+      className={`product-thumb art-${index % 3} ${large ? "large" : ""}`}
+      data-product-transition={transitionId}
+      style={
+        transitionId && transitionActive
+          ? { viewTransitionName: `product-${transitionId}` }
+          : undefined
+      }
+    >
+      {src ? (
+        <img
+          src={src}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        <span className="photo-placeholder" title={c.noPhoto}>
+          <Package size={large ? 40 : 16} />
+          {large && <small>{c.noPhoto}</small>}
+        </span>
+      )}
+    </span>
+  );
+}
+export function Card({
+  title,
+  aside,
+  children,
+  className = "",
+}: {
+  title?: ReactNode;
+  aside?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`card ${className}`}>
+      {title && (
+        <div className="card-heading">
+          <h2>{title}</h2>
+          {aside}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+export function Sparkline({
+  values,
+  labels,
+  unit = msg("chart_unit_money"),
+  compact = false,
+}: {
+  values: (number | null)[];
+  labels?: string[];
+  unit?: string;
+  compact?: boolean;
+}) {
+  const finite = values.filter((v): v is number => v !== null);
+  const max = Math.max(...finite, 1),
+    min = Math.min(...finite, 0);
+  const paths: string[] = [];
+  let segment = "";
+  values.forEach((v, i) => {
+    if (v === null) {
+      if (segment) paths.push(segment);
+      segment = "";
+    } else
+      segment += `${segment ? " L" : "M"} ${((i * 120) / Math.max(values.length - 1, 1)).toFixed(2)} ${(32 - ((v - min) / Math.max(max - min, 1)) * 28).toFixed(2)}`;
+  });
+  if (segment) paths.push(segment);
+  const graphic = (
+    <svg
+      className={`sparkline ${compact ? "sparkline-compact" : ""}`}
+      viewBox="0 0 120 36"
+      aria-hidden="true"
+    >
+      {values.every((v) => v !== null) &&
+        paths.map((d, i) => (
+          <path
+            key={`fill-${i}`}
+            d={`${d} L 120 36 L 0 36 Z`}
+            className="sparkline-fill"
+            stroke="none"
+          />
+        ))}
+      {paths.map((d, i) => (
+        <path
+          key={i}
+          d={d}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
+    </svg>
+  );
+  return (
+    <SparkPopover.Root>
+      <SparkPopover.Trigger asChild>
+        <button
+          className="sparkline-control"
+          aria-label={
+            unit.includes(c.weekKey)
+              ? c.trendWeeks
+              : fmt("sparkline_days", values.length)
+          }
+        >
+          {graphic}
+        </button>
+      </SparkPopover.Trigger>
+      <SparkPopover.Portal>
+        <SparkPopover.Content className="popover sparkline-data" sideOffset={8}>
+          <div className="table-scroll" tabIndex={0}>
+            <table>
+              <caption>{msg("chart_data")}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{msg("data")}</th>
+                  <th scope="col">{unit}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {values.map((value, i) => (
+                  <tr key={i}>
+                    <th scope="row">{labels?.[i] ?? String(i + 1)}</th>
+                    <td className="numeric">
+                      {value === null
+                        ? c.unknown
+                        : new Intl.NumberFormat("ru-RU", {
+                            maximumFractionDigits: 2,
+                          }).format(value)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </SparkPopover.Content>
+      </SparkPopover.Portal>
+    </SparkPopover.Root>
+  );
+}
+export function Kpi({
+  label,
+  value,
+  change,
+  values,
+  trendLabels,
+  hint,
+  unit,
+}: {
+  label: string;
+  value: ReactNode;
+  change?: number | null;
+  values?: (number | null)[];
+  trendLabels?: string[];
+  hint?: ReactNode;
+  unit?: string;
+}) {
+  return (
+    <Card className="kpi">
+      <span className="kpi-label">{label}</span>
+      <strong>{value}</strong>
+      <div className="kpi-bottom">
+        <div className="kpi-comparison">
+          {change != null ? (
+            <Delta value={change} />
+          ) : (
+            <span className="muted" title={c.noBaseline}>
+              —
+            </span>
+          )}
+          {values && (
+            <Sparkline values={values} labels={trendLabels} unit={unit} />
+          )}
+        </div>
+        <small
+          className="kpi-service"
+          title={typeof hint === "string" ? hint : undefined}
+        >
+          {hint ?? c.previous}
+        </small>
+      </div>
+    </Card>
+  );
+}
+export function EmptyState({
+  title = msg("poka_nichego_net"),
+  reason,
+  action,
+}: {
+  title?: string;
+  reason: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="empty">
+      <Package size={28} aria-hidden="true" />
+      <h3>{title}</h3>
+      <p>{reason}</p>
+      {action}
+    </div>
+  );
+}
+export function Skeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="skeleton-wrap" role="status" aria-label={msg("zagruzka")}>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="skeleton" />
+      ))}
+    </div>
+  );
+}
+export function JobProgress({
+  label,
+  value,
+  state = "running",
+}: {
+  label: string;
+  value: number;
+  state?: "running" | "error" | "done" | "queued";
+}) {
+  const text = {
+    running: msg("v_rabote"),
+    error: msg("oshibka_povtor_vruchnuyu"),
+    done: msg("gotovo"),
+    queued: msg("v_ocheredi"),
+  }[state];
+  return (
+    <div className="job">
+      <div className="row-between">
+        <span>{label}</span>
+        <small>{text}</small>
+      </div>
+      <progress aria-label={label} value={value} max={100} />
+      <small className="muted">{value}%</small>
+    </div>
+  );
+}
+export function PeriodPicker({
+  includePrevious = false,
+  value,
+  onChange,
+}: {
+  value: string;
+  includePrevious?: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Select
+      label={msg("period")}
+      value={value}
+      onChange={onChange}
+      options={[
+        ...(includePrevious ? [{ value: "sep", label: msg("september") }] : []),
+        { value: "oct", label: msg("oktyabr_2026") },
+        { value: "nov", label: msg("noyabr_2026") },
+      ]}
+    />
+  );
+}
+export function DatePicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <Input
+      label={msg("srok")}
+      type="date"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+export function Separator() {
+  return <hr className="separator" />;
+}
+export function Metric({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="metric">
+      <span className="muted">{label}</span>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+export function FilterChip({
+  active,
+  children,
+  onClick,
+}: {
+  active: boolean;
+  children: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      className={`filter-chip ${active ? "active" : ""}`}
+      aria-pressed={active}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+export function PageHeader({
+  title,
+  subtitle,
+  action,
+  level = 1,
+}: {
+  title: string;
+  subtitle: string;
+  action?: ReactNode;
+  level?: 1 | 2;
+}) {
+  const Heading = level === 1 ? "h1" : "h2";
+  return (
+    <header className="page-header">
+      <div>
+        <Heading>{title}</Heading>
+        <p>{subtitle}</p>
+      </div>
+      {action}
+    </header>
+  );
+}
+export function Toolbar({ children }: { children: ReactNode }) {
+  return <div className="toolbar">{children}</div>;
+}
+export function AddButton({
+  children,
+  onClick,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <Button icon={<Plus size={16} />} variant="primary" onClick={onClick}>
+      {children}
+    </Button>
+  );
+}
+export function TokenSwatch({ token }: { token: string }) {
+  return (
+    <div className="swatch">
+      <span style={{ background: `var(${token})` } as CSSProperties} />
+      <code>{token}</code>
+    </div>
+  );
+}

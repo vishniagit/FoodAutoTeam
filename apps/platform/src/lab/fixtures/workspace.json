@@ -1,0 +1,230 @@
+{
+  "provenance": {
+    "kind": "illustrative",
+    "capturedAt": null,
+    "reason": "Стенд API :8790 и :13110 недоступен на момент подготовки P1. Товары, задачи, ряды продаж — макетные примеры, не рабочие показатели.",
+    "reference": "Два итога P&L за октябрь взяты из docs/platform/PLAN.md; это документальный ориентир, не API-срез.",
+    "period": "01.10.2026 — 31.10.2026"
+  },
+  "products": [
+    {
+      "id": "p1",
+      "code": "ST-101",
+      "name": "Кедровый грильяж",
+      "category": "ПП-сладости",
+      "weight": "120 г",
+      "price": 490,
+      "cost": null,
+      "stock": 248,
+      "status": "Требует внимания",
+      "tone": "warning",
+      "marketplaces": ["wb", "ozon", "ym"],
+      "quality": 72
+    },
+    {
+      "id": "p2",
+      "code": "ST-102",
+      "name": "Батончик с брусникой",
+      "category": "ПП-сладости",
+      "weight": "45 г · 12 шт",
+      "price": 890,
+      "cost": 340,
+      "stock": 584,
+      "status": "В продаже",
+      "tone": "success",
+      "marketplaces": ["wb", "ozon"],
+      "quality": 96
+    },
+    {
+      "id": "p3",
+      "code": "ST-103",
+      "name": "Костный бульон",
+      "category": "Бульоны",
+      "weight": "300 мл",
+      "price": 390,
+      "cost": 145,
+      "stock": 36,
+      "status": "Мало запаса",
+      "tone": "warning",
+      "marketplaces": ["wb", "ym"],
+      "quality": 91
+    },
+    {
+      "id": "p4",
+      "code": "ST-104",
+      "name": "Кедровое молочко",
+      "category": "Кедровые продукты",
+      "weight": "200 мл",
+      "price": 420,
+      "cost": 175,
+      "stock": 317,
+      "status": "В продаже",
+      "tone": "success",
+      "marketplaces": ["wb", "ozon", "ym"],
+      "quality": 98
+    },
+    {
+      "id": "p5",
+      "code": "ST-105",
+      "name": "Шоколад без сахара",
+      "category": "ПП-сладости",
+      "weight": "80 г",
+      "price": 350,
+      "cost": 118,
+      "stock": 192,
+      "status": "В продаже",
+      "tone": "success",
+      "marketplaces": ["ozon", "ym"],
+      "quality": 94
+    },
+    {
+      "id": "p6",
+      "code": "ST-106",
+      "name": "Кедровая паста",
+      "category": "Кедровые продукты",
+      "weight": "200 г",
+      "price": 680,
+      "cost": null,
+      "stock": 83,
+      "status": "Нет себестоимости",
+      "tone": "danger",
+      "marketplaces": ["wb", "ozon"],
+      "quality": 81
+    }
+  ],
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Проверить себестоимость грильяжа",
+      "owner": "Анна",
+      "initials": "АН",
+      "status": "В работе",
+      "priority": "Высокий",
+      "due": "14.11.2026",
+      "group": "Финансы"
+    },
+    {
+      "id": "t2",
+      "title": "Обновить фото кедрового молочка",
+      "owner": "Мария",
+      "initials": "МР",
+      "status": "В работе",
+      "priority": "Обычный",
+      "due": "14.11.2026",
+      "group": "Контент"
+    },
+    {
+      "id": "t3",
+      "title": "Проверить новую цену батончиков",
+      "owner": "Иван",
+      "initials": "ИВ",
+      "status": "Проверка",
+      "priority": "Высокий",
+      "due": "14.11.2026",
+      "group": "Товары"
+    },
+    {
+      "id": "t4",
+      "title": "Ответить на вопросы о составе",
+      "owner": "Иван",
+      "initials": "ИВ",
+      "status": "Запланировано",
+      "priority": "Обычный",
+      "due": "16.11.2026",
+      "group": "Отзывы"
+    },
+    {
+      "id": "t5",
+      "title": "Подготовить инфографику бульона",
+      "owner": "Мария",
+      "initials": "МР",
+      "status": "Запланировано",
+      "priority": "Обычный",
+      "due": "17.11.2026",
+      "group": "Контент"
+    },
+    {
+      "id": "t6",
+      "title": "Сверить выплаты за октябрь",
+      "owner": "Анна",
+      "initials": "АН",
+      "status": "Готово",
+      "priority": "Обычный",
+      "due": "13.11.2026",
+      "group": "Финансы"
+    }
+  ],
+  "sales": [
+    {
+      "marketplace": "wb",
+      "revenue": 4800000,
+      "units": 12410,
+      "margin": 18.4,
+      "abc": "A"
+    },
+    {
+      "marketplace": "ozon",
+      "revenue": 3100000,
+      "units": 8240,
+      "margin": 16.2,
+      "abc": "A"
+    },
+    {
+      "marketplace": "ym",
+      "revenue": 1600000,
+      "units": 4110,
+      "margin": 14.8,
+      "abc": "B"
+    }
+  ],
+  "trend": [
+    237.61, 271.56, 253.45, 294.19, 286.27, 327.0, 305.5, 341.71, 356.42,
+    316.82, 362.08, 379.05, 350.76, 412.99, 237.61, 271.56, 253.45, 294.19,
+    286.27, 327.0, 305.5, 341.71, 356.42, 316.82, 362.08, 379.05, 350.76,
+    412.99, 237.61, 271.57
+  ],
+  "pnl": [
+    {
+      "id": "revenue",
+      "label": "Выручка-нетто",
+      "amount": 9505855.01,
+      "source": "Ориентир из плана",
+      "status": "Документ"
+    },
+    {
+      "id": "cost",
+      "label": "Себестоимость",
+      "amount": null,
+      "source": "Нет среза себестоимости",
+      "status": "Нет данных"
+    },
+    {
+      "id": "logistics",
+      "label": "Логистика и комиссии",
+      "amount": null,
+      "source": "Нет среза начислений",
+      "status": "Нет данных"
+    },
+    {
+      "id": "advertising",
+      "label": "Реклама",
+      "amount": null,
+      "source": "Нет среза расходов",
+      "status": "Нет данных"
+    },
+    {
+      "id": "manual",
+      "label": "Ручные расходы",
+      "amount": null,
+      "source": "Не заполнено в макете",
+      "status": "Нет данных"
+    },
+    {
+      "id": "profit",
+      "label": "Прибыль до налогов",
+      "amount": 1143283.67,
+      "source": "Ориентир из плана",
+      "status": "Документ"
+    }
+  ]
+}

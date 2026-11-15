@@ -1,0 +1,10 @@
+{
+  "measuredAt": "2026-11-15T01:03:37.673Z",
+  "findings": [],
+  "rawSnapshotIncluded": false,
+  "staticModelIncluded": true,
+  "photos": 48,
+  "behindSyntheticHostingPassword": true,
+  "clientCredentials": "browser same-origin; no credentials stored in bundle",
+  "inputSnapshotSha256": "3741b5a2d48d6dd1153fd9f3a9614a3fcffe11ea8444ab0c70474dc7a49d5b4c"
+}

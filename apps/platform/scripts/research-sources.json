@@ -1,0 +1,92 @@
+[
+  {
+    "id": "linear",
+    "name": "Linear",
+    "url": "https://linear.app/docs/custom-views"
+  },
+  {
+    "id": "notion",
+    "name": "Notion",
+    "url": "https://www.notion.com/help/intro-to-databases"
+  },
+  {
+    "id": "airtable",
+    "name": "Airtable",
+    "url": "https://support.airtable.com/articles/5805061650-airtable-interface-layout-record-detail"
+  },
+  {
+    "id": "attio",
+    "name": "Attio",
+    "url": "https://attio.com/help/reference/managing-your-data/records/create-and-view-records"
+  },
+  {
+    "id": "figma",
+    "name": "Figma",
+    "url": "https://help.figma.com/hc/en-us/articles/360039832014-Design-prototype-and-explore-layer-properties-in-the-right-sidebar"
+  },
+  {
+    "id": "raycast",
+    "name": "Raycast",
+    "url": "https://manual.raycast.com/action-panel"
+  },
+  {
+    "id": "superhuman",
+    "name": "Superhuman",
+    "url": "https://superhuman.com/mail"
+  },
+  {
+    "id": "arc",
+    "name": "Arc",
+    "url": "https://arc.net/"
+  },
+  {
+    "id": "vercel",
+    "name": "Vercel",
+    "url": "https://vercel.com/changelog/dashboard-navigation-redesign-rollout"
+  },
+  {
+    "id": "stripe",
+    "name": "Stripe",
+    "url": "https://docs.stripe.com/dashboard/search"
+  },
+  {
+    "id": "ramp",
+    "name": "Ramp",
+    "url": "https://support.ramp.com/introduction-to-homepage/"
+  },
+  {
+    "id": "shopify",
+    "name": "Shopify Admin / Polaris",
+    "url": "https://help.shopify.com/en/manual/products/searching-filtering"
+  },
+  {
+    "id": "mpstats",
+    "name": "MPStats",
+    "url": "https://mpstats.io/"
+  },
+  {
+    "id": "moneyplace",
+    "name": "Moneyplace",
+    "url": "https://moneyplace.io/"
+  },
+  {
+    "id": "sellerboard",
+    "name": "Sellerboard",
+    "url": "https://help.sellerboard.com/2-1-8-reports/"
+  },
+  {
+    "id": "wb",
+    "name": "Кабинет WB",
+    "url": "https://seller.wildberries.ru/instructions/ru/am/material/how-to-create-card"
+  },
+  {
+    "id": "ozon",
+    "name": "Кабинет Ozon",
+    "url": "https://seller.ozon.ru/media/beginners/kak-ustroen-lichnyj-kabinet-prodavca-ozon-obzor-versii-dlya-kompyutera/"
+  },
+  {
+    "id": "ym",
+    "name": "Кабинет Яндекс Маркета",
+    "url": "https://yandex.ru/support/marketplace/ru/analytics/overview"
+  }
+]
