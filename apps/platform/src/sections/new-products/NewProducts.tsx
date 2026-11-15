@@ -2,7 +2,7 @@ import Research from "./Research";
 import Packaging from "./Packaging";
 import { p22 } from "../../i18n/p22";
 import { mobileCopy } from "../../i18n/mobile";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowRight, Plus, Sparkles } from "lucide-react";
@@ -37,9 +37,6 @@ import {
   safeLink,
 } from "./model";
 import "./new-products.css";
-import { charts as chartCopy } from "../../i18n/charts";
-import { Skeleton } from "../../ui/primitives";
-const Chart = lazy(() => import("../../ui/Chart"));
 
 export default function NewProducts({
   me,
@@ -746,136 +743,5 @@ function Missing({ value }: { value: unknown }) {
     <span title={t.noData}>{t.missing}</span>
   ) : (
     <>{str(value)}</>
-function Research({ open }: { open: (item: Item) => void }) {
-  const [offset, setOffset] = useState(0);
-  const query = useQuery({
-    queryKey: [...key, "research", offset],
-    queryFn: () =>
-      result(
-        api.GET("/v3/new-products/research", {
-          params: { query: { offset, limit: 50 } },
-        }),
-      ),
-    staleTime: 60_000,
-  });
-  const d = query.data;
-  return (
-    <div className="stack dashboard-gap">
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
-      {d && (
-        <>
-          <p className="muted">{d.source}</p>
-          {d.reason && <EmptyState title={t.noData} reason={d.reason} />}
-          <Suspense fallback={<Skeleton rows={5} />}>
-            <Chart
-              id="research.scores"
-              type="bar"
-              label={chartCopy.research}
-              labels={d.radar.map((r) => str(r.title))}
-              values={d.radar.map((r) =>
-                r.score == null ||
-                r.score === "" ||
-                !Number.isFinite(Number(r.score))
-                  ? null
-                  : Number(r.score),
-              )}
-              unit={chartCopy.score}
-              basis={d.source}
-              reason={d.reason ?? undefined}
-              aggregation="none"
-            />
-          </Suspense>
-          <Card title={t.radar}>
-            {d.radar.map((r) => (
-              <div className="np-record" key={str(r.id)}>
-                <button
-                  className="np-name"
-                  onClick={() =>
-                    open({
-                      id: str(r.id),
-                      kind: "idea",
-                      title: str(r.title),
-                      stage: str(r.status),
-                      version: Number(r.idea_version),
-                      updated_at: new Date().toISOString(),
-                    })
-                  }
-                >
-                  {str(r.title)}
-                </button>
-                <span>
-                  {t.score}: <Missing value={r.score} />
-                </span>
-                <small>{t.sourceReason}</small>
-              </div>
-            ))}
-          </Card>
-          <Card title={t.candidates}>
-            {d.candidates.map((r) => (
-              <div className="np-record" key={str(r.id)}>
-                <strong>
-                  {str(r.name)} · {status(r.status)}
-                </strong>
-                <p>{str(r.summary)}</p>
-                {safeLink(r.source_url) && (
-                  <a
-                    href={safeLink(r.source_url)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {t.source}
-                  </a>
-                )}
-                <small>{str(r.notes)}</small>
-              </div>
-            ))}
-            {d.searches.map((r) => (
-              <div className="np-record" key={str(r.id)}>
-                {str(record(r.brief).query ?? record(r.brief).category)} ·{" "}
-                {status(r.status)} · {dateValue(r.created_at)}
-                <p>{str(r.progress)}</p>
-              </div>
-            ))}
-          </Card>
-          <Card title={t.competitors}>
-            {d.competitors.map((r) => (
-              <div className="np-record" key={str(r.id)}>
-                <strong>{str(r.seller)}</strong>
-                <span>
-                  {str(r.provider)} · {str(r.region)}
-                </span>
-                <span>
-                  {record(r.latest).price
-                    ? money(Number(record(r.latest).price))
-                    : t.missing}{" "}
-                  · {dateValue(record(r.latest).observed_at)}
-                </span>
-                <small>
-                  {r.fresh === true ? t.sourceDate : t.sourceReason}
-                </small>
-              </div>
-            ))}
-          </Card>
-          <div className="row">
-            <Button
-              disabled={!offset}
-              onClick={() => setOffset(Math.max(0, offset - 50))}
-            >
-              {t.previous}
-            </Button>
-            <Button
-              disabled={!d.has_more}
-              onClick={() => setOffset(offset + 50)}
-            >
-              {t.next}
-            </Button>
-          </div>
-        </>
-      )}
-    </div>
   );
 }

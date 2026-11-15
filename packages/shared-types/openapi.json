@@ -37115,6 +37115,134 @@
         }
       }
     },
+    "/v3/reports/export": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Export Query",
+        "operationId": "export_query_v3_reports_export_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Query"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workbook"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/reports/{identity}/export": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Export Report",
+        "operationId": "export_report_v3_reports__identity__export_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workbook"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/dashboards/{identity}/export": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-reports"
+        ],
+        "summary": "Export Dashboard",
+        "operationId": "export_dashboard_v3_dashboards__identity__export_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workbook"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/reports/catalog": {
       "get": {
         "tags": [
@@ -39633,6 +39761,660 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Ads"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/marketplaces": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales-reports"
+        ],
+        "summary": "Marketplaces",
+        "operationId": "marketplaces_v3_sales_marketplaces_get",
+        "parameters": [
+          {
+            "name": "breakdown",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "sku",
+                "category",
+                "day"
+              ],
+              "type": "string",
+              "default": "sku",
+              "title": "Breakdown"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "source",
+                "net_amount",
+                "sales_quantity",
+                "returns_quantity",
+                "returns_share",
+                "name"
+              ],
+              "type": "string",
+              "default": "source",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "30d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketplaceReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/marketplaces/sync": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-sales-reports"
+        ],
+        "summary": "Sync",
+        "operationId": "sync_v3_sales_marketplaces_sync_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncJob"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/marketplaces/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales-reports"
+        ],
+        "summary": "Job",
+        "operationId": "job_v3_sales_marketplaces_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncJob"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/signals": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales-reports"
+        ],
+        "summary": "Signals",
+        "operationId": "signals_v3_sales_signals_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "7d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Signals"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/focus": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales-reports"
+        ],
+        "summary": "Focus",
+        "operationId": "focus_v3_sales_focus_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesFocus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/decisions": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales-reports"
+        ],
+        "summary": "Listing",
+        "operationId": "listing_v3_sales_decisions_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesDecisions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-sales-reports"
+        ],
+        "summary": "Create",
+        "operationId": "create_v3_sales_decisions_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__services__sales_decisions__CreateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesDecision"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/decisions/{identity}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales-reports"
+        ],
+        "summary": "Detail",
+        "operationId": "detail_v3_sales_decisions__identity__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesDecision"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/decisions/reject": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-sales-reports"
+        ],
+        "summary": "Reject",
+        "operationId": "reject_v3_sales_decisions_reject_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__services__sales_decisions__CreateInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesDecision"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/decisions/{identity}/events": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-sales-reports"
+        ],
+        "summary": "Event",
+        "operationId": "event_v3_sales_decisions__identity__events_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__services__sales_decisions__EventInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesDecision"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/competition": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales-reports"
+        ],
+        "summary": "Competitors",
+        "operationId": "competitors_v3_sales_competition_get",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Competition"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/competition/{identity}/history": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales-reports"
+        ],
+        "summary": "History",
+        "operationId": "history_v3_sales_competition__identity__history_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/export": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-sales-reports"
+        ],
+        "summary": "Export",
+        "operationId": "export_v3_sales_export_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesExport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workbook"
                 }
               }
             }
@@ -61039,6 +61821,156 @@
         }
       }
     },
+    "/v3/charts/preferences/{chart_id}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-charts"
+        ],
+        "summary": "Preferences",
+        "operationId": "preferences_v3_charts_preferences__chart_id__get",
+        "parameters": [
+          {
+            "name": "chart_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[A-Za-z0-9_.:-]+$",
+              "title": "Chart Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ChartPreferences"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Preferences V3 Charts Preferences  Chart Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-charts"
+        ],
+        "summary": "Save Preferences",
+        "operationId": "save_preferences_v3_charts_preferences__chart_id__put",
+        "parameters": [
+          {
+            "name": "chart_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[A-Za-z0-9_.:-]+$",
+              "title": "Chart Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChartPreferences"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChartPreferences"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/charts/export": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-charts"
+        ],
+        "summary": "Export",
+        "operationId": "export_v3_charts_export_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChartExport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Export"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/settings/modules": {
       "get": {
         "tags": [
@@ -66383,7 +67315,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Observation"
+                "$ref": "#/components/schemas/Observation-Input"
               }
             }
           }
@@ -76993,6 +77925,178 @@
         ],
         "title": "ChannelView"
       },
+      "ChartExport": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ChartExportColumn"
+            },
+            "type": "array",
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Columns"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "maxItems": 10000,
+            "title": "Rows"
+          },
+          "conditions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Conditions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "columns",
+          "rows"
+        ],
+        "title": "ChartExport"
+      },
+      "ChartExportColumn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "date",
+              "number",
+              "money",
+              "percent"
+            ],
+            "title": "Kind",
+            "default": "text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "ChartExportColumn"
+      },
+      "ChartPreferences": {
+        "properties": {
+          "view": {
+            "type": "string",
+            "enum": [
+              "line",
+              "area",
+              "bar",
+              "stacked",
+              "percent",
+              "waterfall",
+              "table"
+            ],
+            "title": "View",
+            "default": "line"
+          },
+          "metric": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Metric",
+            "default": ""
+          },
+          "period": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Period",
+            "default": "loaded"
+          },
+          "compare": {
+            "type": "string",
+            "enum": [
+              "none",
+              "previous"
+            ],
+            "title": "Compare",
+            "default": "none"
+          },
+          "grain": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Grain",
+            "default": "day"
+          },
+          "hidden": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Hidden"
+          },
+          "breakdown": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Breakdown",
+            "default": "original"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "absolute",
+              "share",
+              "change"
+            ],
+            "title": "Mode",
+            "default": "absolute"
+          },
+          "zero": {
+            "type": "boolean",
+            "title": "Zero",
+            "default": true
+          },
+          "top": {
+            "type": "integer",
+            "maximum": 7.0,
+            "minimum": 1.0,
+            "title": "Top",
+            "default": 5
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ChartPreferences"
+      },
       "Check": {
         "properties": {
           "key": {
@@ -77633,6 +78737,27 @@
         ],
         "title": "CommentView"
       },
+      "Competition": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CompetitionItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "max_age_hours": {
+            "type": "integer",
+            "title": "Max Age Hours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "max_age_hours"
+        ],
+        "title": "Competition"
+      },
       "CompetitionImportApply": {
         "properties": {
           "file_name": {
@@ -77702,6 +78827,85 @@
           "content_base64"
         ],
         "title": "CompetitionImportInput"
+      },
+      "CompetitionItem": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "title": "Offer Id"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "external_sku": {
+            "type": "string",
+            "title": "External Sku"
+          },
+          "current_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Price"
+          },
+          "fresh": {
+            "type": "boolean",
+            "title": "Fresh"
+          },
+          "benchmark": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Benchmark"
+          },
+          "watches": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Watches"
+          },
+          "comparisons": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Comparisons"
+          },
+          "signals": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Signals"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "offer_id",
+          "provider",
+          "name",
+          "external_sku",
+          "current_price",
+          "fresh",
+          "benchmark",
+          "watches",
+          "comparisons",
+          "signals"
+        ],
+        "title": "CompetitionItem"
       },
       "ComponentInput": {
         "properties": {
@@ -83132,6 +84336,117 @@
         ],
         "title": "FloorInput"
       },
+      "FocusCard": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "href": {
+            "type": "string",
+            "title": "Href"
+          },
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/FocusMetric"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/FocusProduct"
+            },
+            "type": "array",
+            "title": "Products"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "href",
+          "period",
+          "metrics",
+          "products"
+        ],
+        "title": "FocusCard"
+      },
+      "FocusMetric": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "value",
+          "unit",
+          "reason"
+        ],
+        "title": "FocusMetric"
+      },
+      "FocusProduct": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "FocusProduct"
+      },
       "ForecastInput": {
         "properties": {
           "as_of": {
@@ -85966,6 +87281,198 @@
         ],
         "title": "MapItem"
       },
+      "MarketplaceReport": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/Period-Output"
+          },
+          "calculated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Calculated At"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "calculated_at",
+          "sources"
+        ],
+        "title": "MarketplaceReport"
+      },
+      "MarketplaceRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "article": {
+            "type": "string",
+            "title": "Article",
+            "default": ""
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "sales_quantity": {
+            "type": "integer",
+            "title": "Sales Quantity"
+          },
+          "returns_quantity": {
+            "type": "integer",
+            "title": "Returns Quantity"
+          },
+          "sales_amount": {
+            "type": "string",
+            "title": "Sales Amount"
+          },
+          "returns_amount": {
+            "type": "string",
+            "title": "Returns Amount"
+          },
+          "net_amount": {
+            "type": "string",
+            "title": "Net Amount"
+          },
+          "returns_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returns Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "sales_quantity",
+          "returns_quantity",
+          "sales_amount",
+          "returns_amount",
+          "net_amount"
+        ],
+        "title": "MarketplaceRow"
+      },
+      "MarketplaceSource": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          },
+          "next_retry_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Retry At"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totals"
+          },
+          "returns_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returns Share"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "complete",
+          "rows"
+        ],
+        "title": "MarketplaceSource"
+      },
       "MarketplaceStreamSettings": {
         "properties": {
           "version": {
@@ -88157,7 +89664,7 @@
         ],
         "title": "ObjectTab"
       },
-      "Observation": {
+      "Observation-Input": {
         "properties": {
           "version": {
             "type": "integer",
@@ -88203,6 +89710,84 @@
           "B",
           "source_note",
           "comparability_note"
+        ],
+        "title": "Observation"
+      },
+      "Observation-Output": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "title": "Offer Id"
+          },
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "external_sku": {
+            "type": "string",
+            "title": "External Sku"
+          },
+          "observation": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Observation"
+          },
+          "source_hash": {
+            "type": "string",
+            "title": "Source Hash"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/Suggestion"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
+          "gaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gaps"
+          },
+          "can_create": {
+            "type": "boolean",
+            "title": "Can Create"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "offer_id",
+          "sku_id",
+          "name",
+          "code",
+          "provider",
+          "external_sku",
+          "observation",
+          "source_hash",
+          "suggestions",
+          "gaps",
+          "can_create"
         ],
         "title": "Observation"
       },
@@ -96031,6 +97616,188 @@
         ],
         "title": "SLA"
       },
+      "SalesDecision": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "task_id": {
+            "type": "string",
+            "title": "Task Id"
+          },
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "history": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "provider",
+          "status",
+          "revision",
+          "task_id",
+          "can_write",
+          "note",
+          "history"
+        ],
+        "title": "SalesDecision"
+      },
+      "SalesDecisions": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SalesDecision"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "title": "SalesDecisions"
+      },
+      "SalesExport": {
+        "properties": {
+          "tab": {
+            "type": "string",
+            "enum": [
+              "overview",
+              "trends",
+              "abc",
+              "geo",
+              "funnel",
+              "prices",
+              "ads",
+              "signals",
+              "marketplaces",
+              "competition"
+            ],
+            "title": "Tab"
+          },
+          "period": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Period",
+            "default": "30d"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "all",
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider",
+            "default": "all"
+          },
+          "compare": {
+            "type": "string",
+            "enum": [
+              "previous_period",
+              "previous_year",
+              "none"
+            ],
+            "title": "Compare",
+            "default": "previous_period"
+          },
+          "breakdown": {
+            "type": "string",
+            "enum": [
+              "sku",
+              "category",
+              "day"
+            ],
+            "title": "Breakdown",
+            "default": "sku"
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Q",
+            "default": ""
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "source",
+              "net_amount",
+              "sales_quantity",
+              "returns_quantity",
+              "returns_share",
+              "name"
+            ],
+            "title": "Sort",
+            "default": "source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tab"
+        ],
+        "title": "SalesExport"
+      },
+      "SalesFocus": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FocusCard"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SalesFocus"
+      },
       "SalesInput": {
         "properties": {
           "sku_id": {
@@ -97986,6 +99753,43 @@
         ],
         "title": "SignalTasks"
       },
+      "Signals": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "title": "Since"
+          },
+          "until": {
+            "type": "string",
+            "title": "Until"
+          },
+          "as_of": {
+            "type": "string",
+            "title": "As Of"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Observation-Output"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "weekly": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Weekly"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "until",
+          "as_of",
+          "items",
+          "weekly"
+        ],
+        "title": "Signals"
+      },
       "Sort": {
         "properties": {
           "key": {
@@ -98962,6 +100766,39 @@
         ],
         "title": "Structure"
       },
+      "Suggestion": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "price",
+              "ads",
+              "supply"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "label",
+          "reason",
+          "priority"
+        ],
+        "title": "Suggestion"
+      },
       "SummaryRequest": {
         "properties": {
           "request_key": {
@@ -99548,6 +101385,30 @@
           "reason"
         ],
         "title": "SyncHealth"
+      },
+      "SyncJob": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "progress": {
+            "type": "string",
+            "title": "Progress",
+            "default": ""
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "SyncJob"
       },
       "SyncRequest": {
         "properties": {
@@ -102213,7 +104074,8 @@
             "enum": [
               "grid",
               "kanban",
-              "gallery"
+              "gallery",
+              "chart"
             ],
             "title": "Kind",
             "default": "grid"
@@ -102283,7 +104145,8 @@
             "enum": [
               "grid",
               "kanban",
-              "gallery"
+              "gallery",
+              "chart"
             ],
             "title": "Kind",
             "default": "grid"
@@ -102359,7 +104222,8 @@
             "enum": [
               "grid",
               "kanban",
-              "gallery"
+              "gallery",
+              "chart"
             ],
             "title": "Kind",
             "default": "grid"
@@ -102632,6 +104496,24 @@
           "report_id"
         ],
         "title": "Widget"
+      },
+      "Workbook": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content_base64": {
+            "type": "string",
+            "title": "Content Base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "content_base64"
+        ],
+        "title": "Workbook"
       },
       "WorkingCalendarResult": {
         "properties": {

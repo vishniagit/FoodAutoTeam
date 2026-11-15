@@ -35,7 +35,6 @@ import Prices from "./Prices";
 import MarketplaceReport from "./MarketplaceReport";
 import Signals from "./Signals";
 import { ExportButton } from "../reports/ExportPrint";
-import { api } from "../../api/client";
 import { response } from "../tables/shared";
 import type { components } from "../../api/schema";
 import "./sales.css";

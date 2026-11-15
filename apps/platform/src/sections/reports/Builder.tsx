@@ -576,19 +576,14 @@ function Editor({
                     calculatedAt={query.dataUpdatedAt}
                   >
                     <ReportResult
+                      chartId={`report.${document?.id ?? "preview"}`}
+                      reportQuery={effective}
+                      initialSettings={transfer?.settings}
                       data={query.data}
                       catalog={catalog.data}
                       kind={kind ?? "table"}
                     />
                   </PrintArea>
-                  <ReportResult
-                    chartId={`report.${document?.id ?? "preview"}`}
-                    reportQuery={effective}
-                    initialSettings={transfer?.settings}
-                    data={query.data}
-                    catalog={catalog.data}
-                    kind={kind ?? "table"}
-                  />
                 )}
               </>
             )}

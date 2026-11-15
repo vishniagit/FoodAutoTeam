@@ -1,8 +1,6 @@
 import { p20 } from "../../i18n/p20";
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { api } from "../../api/client";
 import { result, type Me, type SearchItem } from "../../shell/model";
