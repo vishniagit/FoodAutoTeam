@@ -1,6 +1,6 @@
 from datetime import datetime
-from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from typing import Literal, get_args
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator
 from .product_schemas import ProductPrefs
 from .sales_schemas import SalesPrefs
 from .feedback_schemas import FeedbackPrefs
@@ -47,6 +47,24 @@ class Prefs(BaseModel):
     @classmethod
     def legacy_density(cls, value):
         return 'comfort' if value == 'comfortable' else value
+
+    @field_validator('open_tabs', mode='before')
+    @classmethod
+    def drop_unknown_tabs(cls, value):
+        # Tabs saved by a newer or rolled-back release must not break /v3/me: drop unknown ones.
+        if not isinstance(value, list): return []
+        kept = []
+        for item in value[:20]:
+            try: kept.append(ObjectTab.model_validate(item))
+            except ValidationError: continue
+        return kept
+
+    @field_validator('pinned_sections', mode='before')
+    @classmethod
+    def drop_unknown_sections(cls, value):
+        if not isinstance(value, list): return []
+        allowed = set(get_args(Section))
+        return [item for item in value if item in allowed][:10]
 
 
 class SearchItem(BaseModel):

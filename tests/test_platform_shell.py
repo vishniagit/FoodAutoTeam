@@ -109,3 +109,16 @@ def test_prefs_legacy_normalization_and_authoritative_full_payload(client):
     for patch in ({'accent': 'red'}, {'density': 'wide'}, {'direction': 'c'}, {'theme': 'black'}, {'open_tabs': [{'kind': 'bad', 'id': '../', 'title': 'x'}]}):
         assert client.put('/api/v3/me/prefs', json=patch).status_code == 422
     assert client.put('/api/v3/me/prefs', json={'density': 'comfortable'}).json()['density'] == 'comfort'
+
+
+def test_prefs_drop_unknown_tabs_and_sections_instead_of_failing():
+    # Saved prefs from a newer or rolled-back release must not break /v3/me.
+    from apps.api.domains.platform_v3.schemas import Prefs
+    prefs = Prefs.model_validate({
+        'open_tabs': [{'kind': 'future_kind', 'id': 'x', 'title': 'X'}, {'kind': 'task', 'id': 't1', 'title': 'T'},
+                      {'kind': 'task', 'id': 'bad id!', 'title': 'B'}, 'junk'],
+        'pinned_sections': ['home', 'future_section', 5],
+    })
+    assert [(t.kind, t.id) for t in prefs.open_tabs] == [('task', 't1')]
+    assert prefs.pinned_sections == ['home']
+    assert Prefs.model_validate({'open_tabs': 'junk'}).open_tabs == []
