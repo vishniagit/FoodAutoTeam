@@ -2052,6 +2052,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/autopilot/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rules */
+        get: operations["rules_v3_autopilot_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/rules/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Policy */
+        put: operations["save_policy_v3_autopilot_rules_policy_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/rules/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Stock */
+        put: operations["save_stock_v3_autopilot_rules_stock_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/rules/{identity}/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trial */
+        post: operations["trial_v3_autopilot_rules__identity__trial_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/rules/{identity}/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Drafts */
+        post: operations["drafts_v3_autopilot_rules__identity__drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Decisions */
+        get: operations["decisions_v3_autopilot_decisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/journal/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Journal */
+        get: operations["journal_v3_autopilot_journal__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Signals */
+        get: operations["signals_v3_autopilot_signals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/editor/workspace/{sku_id}": {
         parameters: {
             query?: never;
@@ -6347,6 +6483,296 @@ export interface components {
             } | null;
             /** Error */
             error?: string | null;
+        };
+        /** Rules */
+        Rules: {
+            /** Items */
+            items: components["schemas"]["AutopilotRule"][];
+            /** Can Configure */
+            can_configure: boolean;
+            /** Can Decide */
+            can_decide: boolean;
+            /** Accounts */
+            accounts: components["schemas"]["RuleAccount"][];
+        };
+        /** AutopilotRule */
+        AutopilotRule: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Provider */
+            provider: string | null;
+            /** Name */
+            name: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Version */
+            version: number;
+            /** Condition */
+            condition: string;
+            /** Effect */
+            effect: string;
+            /** Settings */
+            settings: {
+                [key: string]: unknown;
+            };
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Draft Count */
+            draft_count: number;
+            /** Task Count */
+            task_count?: number | null;
+            /** Legacy Mode */
+            legacy_mode?: string | null;
+        };
+        /** RuleAccount */
+        RuleAccount: {
+            /** Id */
+            id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Label */
+            label: string;
+        };
+        /** PolicySave */
+        PolicySave: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "price" | "reply" | "content";
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon";
+            /** Version */
+            version: number;
+            /** Enabled */
+            enabled: boolean;
+            settings: components["schemas"]["DraftSettings"];
+        };
+        /** DraftSettings */
+        DraftSettings: {
+            /** Sku Ids */
+            sku_ids?: string[];
+            /** Account Ids */
+            account_ids?: string[];
+            /**
+             * Fresh Minutes
+             * @default 120
+             */
+            fresh_minutes: number;
+            /**
+             * History Days
+             * @default 28
+             */
+            history_days: number;
+            /**
+             * Daily Budget
+             * @default 0
+             */
+            daily_budget: number | string;
+            /** Max Step Pct */
+            max_step_pct: number | string;
+            /**
+             * Min Margin Pct
+             * @default 15
+             */
+            min_margin_pct: number | string;
+            /**
+             * Target Stock Days
+             * @default 28
+             */
+            target_stock_days: number;
+            /**
+             * Safety Days
+             * @default 7
+             */
+            safety_days: number;
+            /**
+             * Min Shelf Days
+             * @default 30
+             */
+            min_shelf_days: number;
+            /**
+             * Origin Label
+             * @default
+             */
+            origin_label: string;
+            /**
+             * Destination Label
+             * @default
+             */
+            destination_label: string;
+            /**
+             * Max Drr Pct
+             * @default 15
+             */
+            max_drr_pct: number | string;
+            /**
+             * Min Ad Spend
+             * @default 1000
+             */
+            min_ad_spend: number | string;
+            /** Finance Map */
+            finance_map?: {
+                [key: string]: "revenue" | "returns" | "commission" | "logistics" | "storage" | "ads" | "other" | "tax" | "compensation";
+            };
+        };
+        /** StockSave */
+        StockSave: {
+            /** Version */
+            version: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Threshold */
+            threshold: number;
+            /** Schedule Minutes */
+            schedule_minutes: number;
+            /** Source Note */
+            source_note: string;
+            /**
+             * Idempotency Key
+             * Format: uuid
+             */
+            idempotency_key: string;
+        };
+        /** TrialInput */
+        TrialInput: {
+            /** Version */
+            version: number;
+            /**
+             * Cursor
+             * @default
+             */
+            cursor: string;
+        };
+        /** Trial */
+        Trial: {
+            /** Rule Id */
+            rule_id: string;
+            /** Version */
+            version: number;
+            /** Preview Hash */
+            preview_hash: string;
+            /** Items */
+            items: components["schemas"]["Candidate"][];
+            /** Next Cursor */
+            next_cursor: string;
+            /**
+             * External Requests
+             * @default 0
+             * @constant
+             */
+            external_requests: 0;
+        };
+        /** Candidate */
+        Candidate: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Subject */
+            subject: string;
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /** After */
+            after: {
+                [key: string]: unknown;
+            } | null;
+            /** Eligible */
+            eligible: boolean;
+            /** Reason */
+            reason: string | null;
+        };
+        /** TrialCreate */
+        TrialCreate: {
+            /** Version */
+            version: number;
+            /**
+             * Cursor
+             * @default
+             */
+            cursor: string;
+            /** Preview Hash */
+            preview_hash: string;
+        };
+        /** Generated */
+        Generated: {
+            /** Items */
+            items: components["schemas"]["Action-Output"][];
+            /** Batch Id */
+            batch_id: string | null;
+            /**
+             * Tasks Created
+             * @default 0
+             */
+            tasks_created: number;
+        };
+        /** DecisionPage */
+        DecisionPage: {
+            /** Items */
+            items: components["schemas"]["Action-Output"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Journal */
+        Journal: {
+            item: components["schemas"]["Action-Output"];
+            /** Events */
+            events: components["schemas"]["JournalEvent"][];
+            /** Readback */
+            readback: {
+                [key: string]: unknown;
+            } | null;
+            /** Readback Reason */
+            readback_reason: string | null;
+        };
+        /** JournalEvent */
+        JournalEvent: {
+            /** Id */
+            id: string;
+            /** Action */
+            action: string;
+            /** Actor */
+            actor: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** SignalTasks */
+        SignalTasks: {
+            /** Items */
+            items: components["schemas"]["SignalTask"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** SignalTask */
+        SignalTask: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** EditorWorkspace */
         EditorWorkspace: {
@@ -11048,6 +11474,261 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FactoryJob"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rules_v3_autopilot_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rules"];
+                };
+            };
+        };
+    };
+    save_policy_v3_autopilot_rules_policy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicySave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutopilotRule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_stock_v3_autopilot_rules_stock_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutopilotRule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trial_v3_autopilot_rules__identity__trial_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrialInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trial"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drafts_v3_autopilot_rules__identity__drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrialCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Generated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decisions_v3_autopilot_decisions_get: {
+        parameters: {
+            query?: {
+                provider?: ("wb" | "ozon" | "ym") | null;
+                kind?: string | null;
+                rule_id?: string | null;
+                status?: ("draft" | "confirmed" | "running" | "done" | "failed" | "verify_failed" | "cancelled" | "dry_run_ok") | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    journal_v3_autopilot_journal__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Journal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    signals_v3_autopilot_signals_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalTasks"];
                 };
             };
             /** @description Validation Error */

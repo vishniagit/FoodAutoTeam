@@ -75,6 +75,7 @@ const Tables = lazy(() => import("../sections/tables/Tables"));
 const Reports = lazy(() => import("../sections/reports/Reports"));
 const Factory = lazy(() => import("../sections/factory/Factory"));
 const Editor = lazy(() => import("../sections/editor/Editor"));
+const Autopilot = lazy(() => import("../sections/autopilot/Autopilot"));
 
 const icons = {
   home: House,
@@ -662,7 +663,9 @@ function Workspace({
               ) : section === "supply" ? (
                 <Suspense fallback={<Skeleton rows={5} />}><Supply me={me} select={openObject} /></Suspense>
               ) : section === "settings" ? (
-                <Suspense fallback={<Skeleton rows={5} />}><SettingsScreen me={me} profile={pref} /></Suspense>
+                <Suspense fallback={<Skeleton rows={5} />}><SettingsScreen me={me} profile={pref} openAutopilot={() => go("/autopilot")} /></Suspense>
+              ) : section === "autopilot" ? (
+                <Suspense fallback={<Skeleton rows={5} />}><Autopilot me={me} select={openObject} /></Suspense>
               ) : (
                 <SectionStub section={section} />
               )}

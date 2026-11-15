@@ -1,0 +1,39 @@
+{
+  "pytest_regression": {
+    "passed": 377,
+    "skipped": 2,
+    "deselected": 7
+  },
+  "pytest_postgres": {
+    "passed": 4
+  },
+  "pytest_autopilot_final": {
+    "passed": 26
+  },
+  "vitest": {
+    "files": 27,
+    "passed": 99
+  },
+  "typecheck": "passed",
+  "eslint_and_tokens": "passed",
+  "build": "passed",
+  "openapi": "passed",
+  "alembic_check_readonly": "No new upgrade operations detected",
+  "playwright_fixture": {
+    "passed": 3
+  },
+  "playwright_stand": {
+    "passed": 2,
+    "intentional_skips": 1
+  },
+  "axe": {
+    "scans": 36,
+    "violations": 0
+  },
+  "external_marketplace_requests": 0,
+  "disposable_p13c_schemas_remaining": 0,
+  "owner_process_cleanup_needed": [
+    "127.0.0.1:13118",
+    "127.0.0.1:13119"
+  ]
+}

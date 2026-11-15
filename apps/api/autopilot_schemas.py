@@ -48,7 +48,7 @@ class Settings(Strict):
 
 class PolicyInput(Strict):
     version: int = Field(ge=0, strict=True)
-    mode: Literal['disabled', 'observe', 'approval', 'auto'] = 'observe'
+    mode: Literal['disabled', 'observe', 'approval', 'auto', 'drafts'] = 'observe'
     settings: Settings
 
 

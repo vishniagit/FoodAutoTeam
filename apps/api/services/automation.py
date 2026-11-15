@@ -7,11 +7,13 @@ from .task_transitions import change_status, record_created
 from .sla import deadline_for_task, halfway_reached, utc
 from .inventory import stock_summary
 
-def run_rule(db, rule, user, instant=None):
+def run_rule(db, rule, user, instant=None, *, sku_ids=None, create_only=False):
     instant = instant or now()
     created = closed = 0
     if rule.enabled:
-        for sku in db.scalars(select(SKU).where(SKU.tenant_id == rule.tenant_id)):
+        query=select(SKU).where(SKU.tenant_id == rule.tenant_id)
+        if sku_ids is not None:query=query.where(SKU.id.in_(sku_ids))
+        for sku in db.scalars(query):
             task = db.scalar(select(Task).where(Task.tenant_id==rule.tenant_id, Task.object_ref==sku.id, Task.source=='stock_low', Task.status.not_in(['done','cancelled'])).with_for_update().execution_options(populate_existing=True))
             stock = stock_summary(db, rule.tenant_id, sku, today=utc(instant).date())
             if sku.status=='active' and stock['available'] < rule.threshold and not task:
@@ -20,7 +22,7 @@ def run_rule(db, rule, user, instant=None):
                 db.add(task)
                 record_created(db,task,mode="rule",source_kind="rule.stock_low",actor=user.get("id") or None,at=instant)
                 created += 1
-            elif (sku.status != 'active' or (stock['consistent'] and stock['available'] >= rule.threshold)) and task:
+            elif not create_only and (sku.status != 'active' or (stock['consistent'] and stock['available'] >= rule.threshold)) and task:
                 change_status(db,task,task.version,'done',mode='rule',source_kind='rule.stock_low',actor=user.get('id') or None,at=instant)
                 closed += 1
         result={'created':created,'closed':closed,'external_writes':0}

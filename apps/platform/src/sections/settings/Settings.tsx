@@ -10,6 +10,7 @@ import { api } from "../../api/client";
 import type { Me } from "../../shell/model";
 import { result } from "../../shell/model";
 import { p12 as t } from "../../i18n/p12";
+import { t as autopilotCopy } from "../autopilot/copy";
 import {
   Badge,
   Button,
@@ -52,9 +53,11 @@ const key = ["platform", "settings"] as const;
 export default function Settings({
   me,
   profile,
+  openAutopilot,
 }: {
   me: Me;
   profile: ReactNode;
+  openAutopilot: () => void;
 }) {
   const [tab, setTab] = useState<SettingsTab>("profile");
   return (
@@ -85,7 +88,7 @@ export default function Settings({
                   ) : value === "ai" ? (
                     <AI />
                   ) : (
-                    <Automation />
+                    <Automation openAutopilot={openAutopilot} />
                   )}
                 </div>
               ) : undefined,
@@ -898,44 +901,11 @@ function AI() {
     </>
   );
 }
-function Automation() {
-  const query = useQuery({
-    queryKey: [...key, "automation"],
-    queryFn: ({ signal }) =>
-      result(api.GET("/v3/settings/automation", { signal })),
-    staleTime: 30_000,
-  });
+function Automation({ openAutopilot }: { openAutopilot: () => void }) {
   return (
-    <Card title={t.settingsTabs.automation} aside={<Badge>{t.readOnly}</Badge>}>
-      <p className="muted">{t.automationHint}</p>
-      <State query={query} />
-      {query.data && (
-        <>
-          <dl className="live-facts">
-            {Object.entries(query.data.flags).map(([flag, value]) => (
-              <div key={flag}>
-                <dt>{t.flags[flag as keyof typeof t.flags] ?? flag}</dt>
-                <dd>{value ? t.enabled : t.disabled}</dd>
-              </div>
-            ))}
-          </dl>
-          <h3>{t.liveKinds}</h3>
-          <p>{query.data.live_kinds.join(", ") || t.noLiveKinds}</p>
-          <Table label={t.rules} headings={[t.name, t.status, t.lastRun]}>
-            {(query.data.rules ?? []).map((r, i) => (
-              <tr key={i}>
-                <th scope="row">{text(r.name)}</th>
-                <td>
-                  <Status value={r.mode} />
-                </td>
-                <td>
-                  <DateValue value={r.last_run_at} time />
-                </td>
-              </tr>
-            ))}
-          </Table>
-        </>
-      )}
+    <Card title={t.settingsTabs.automation}>
+      <p className="muted">{autopilotCopy.hint}</p>
+      <Button onClick={openAutopilot}>{autopilotCopy.openAutopilot}</Button>
     </Card>
   );
 }
