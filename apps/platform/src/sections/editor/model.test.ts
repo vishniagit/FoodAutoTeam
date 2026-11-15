@@ -24,6 +24,7 @@ describe("editor documents", () => {
       height: 1200,
       bytes: 1000,
       image_url: "/api/v3/editor/assets/source/image",
+      publication_enabled: false,
     });
     const photo = next.layers.at(-1)!;
     expect(doc.layers.some((l) => l.kind === "photo")).toBe(false);

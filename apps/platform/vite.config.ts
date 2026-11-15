@@ -24,7 +24,7 @@ export default defineConfig({
       globPatterns: ['**/*.{js,css,html,woff2,png,svg,webp,json}'],
       maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       navigateFallback: '/index.html',
-      navigateFallbackDenylist: [/^\/api\//],
+      navigateFallbackDenylist: [/^\/api\//, /^\/media\//],
       // No API responses, credentials, or customer data in service-worker caches.
     },
     devOptions: { enabled: false },

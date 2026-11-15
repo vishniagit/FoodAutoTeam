@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Response
 from ...security import actor, db_session, require
 from ...workspace_models import DesignAsset
 from ...services import platform_editor as service
+from ...services import published_media
 from ...services.operations import owned
 from ...services.audit import log
 from . import editor_schemas as s
@@ -39,6 +40,20 @@ def image(asset_id: str, user=Depends(reader), db=Depends(db_session)):
 @router.get('/media/{sku_id}', response_model=list[s.AssetView])
 def media(sku_id: str, user=Depends(reader), db=Depends(db_session)):
     return service.assets(db, user, sku_id, media=True)
+
+
+@router.post('/assets/{asset_id}/publish', response_model=s.PublicationView)
+def publish(asset_id: str, body: s.PublicationConsent, user=Depends(require('design.write')), db=Depends(db_session)):
+    row = published_media.publish(db, user, asset_id)
+    db.commit()
+    return published_media.view(row)
+
+
+@router.post('/publications/{publication_id}/revoke', response_model=s.PublicationView)
+def revoke(publication_id: str, body: s.PublicationConsent, user=Depends(reader), db=Depends(db_session)):
+    row = published_media.revoke(db, user, publication_id)
+    db.commit()
+    return published_media.view(row)
 
 
 @router.post('/projects', response_model=s.ProjectView, status_code=201)

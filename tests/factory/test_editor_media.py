@@ -39,11 +39,16 @@ def test_owned_export_metadata_and_dry_run_even_when_live_gate_allows(seeded, mo
     action = seeded.post('/v3/actions', json=checked['draft']).json()['items'][0]
     assert action['preview']['validation_errors'] == []
     assert EDITOR_PUBLICATION_NOTICE in action['preview']['validation_warnings']
-    assert seeded.post('/v3/actions/'+action['id']+'/confirm', json={'version': 1}).status_code == 200
+    response = seeded.post('/v3/actions/'+action['id']+'/confirm', json={'version': 1})
+    assert response.status_code == 409 and 'PUBLIC_MEDIA_BASE_URL' in response.text
     monkeypatch.setattr(mp_action_worker, 'enabled', lambda *_: True)
     def forbidden(*args, **kwargs):
         raise AssertionError('No marketplace transport may be constructed')
     with Session(seeded.app.state.engine) as db:
+        # A legacy queued action is still fenced by the worker's safety guard.
+        row = db.get(MPAction, action['id'])
+        row.status = 'confirmed'
+        db.commit()
         assert mp_action_worker.step(db, provider, executor_factory=forbidden) == 'dry_run_ok'
         row = db.get(MPAction, action['id'])
         assert row.response == {'external_requests': 0, 'reason': EDITOR_PUBLICATION_NOTICE}

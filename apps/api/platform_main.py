@@ -2,11 +2,14 @@
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends, Request, Response
 from starlette.exceptions import HTTPException
 from starlette.responses import FileResponse, HTMLResponse
 from starlette.staticfiles import StaticFiles
+from sqlalchemy.exc import SQLAlchemyError
 from .main import app as api
+from .security import db_session
+from .services import published_media
 
 ROOT = Path(__file__).resolve().parents[2]
 PLACEHOLDER = '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>SlimTeam</title><main><h1>SlimTeam</h1><p>Платформа готовится к запуску.</p></main></html>'
@@ -37,6 +40,25 @@ def create_app(dist=None):
             yield
 
     app = FastAPI(title='SlimTeam Platform', lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.media_limiter = published_media.PublicMediaLimiter()
+
+    @app.get('/media/{filename:path}')
+    def media(filename: str, request: Request, db=Depends(db_session)):
+        # uvicorn trusts forwarded peers only from the configured Caddy address.
+        peer = request.client.host if request.client else 'unknown'
+        if not request.app.state.media_limiter.allow(peer):
+            return Response(status_code=429, headers={'Retry-After': '60', 'Cache-Control': 'no-store'})
+        try:
+            row = published_media.public_read(db, filename)
+        except SQLAlchemyError:
+            # Never let SQL exception parameters expose the public URL token.
+            return Response(status_code=503, headers={'Cache-Control': 'no-store'})
+        if row is None:
+            return Response(status_code=404, headers={'Cache-Control': 'no-store'})
+        return Response(row.data, media_type=row.content_type, headers={
+            'Cache-Control': 'public, max-age=31536000, immutable',
+            'ETag': '"' + row.sha256 + '"', 'Content-Disposition': 'inline',
+            'X-Content-Type-Options': 'nosniff'})
 
     @app.middleware('http')
     async def security_headers(request, call_next):

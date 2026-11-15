@@ -860,7 +860,11 @@ function Wizard({
                     </div>
                   ))}
                   {!!exports.data?.length && (
-                    <p className="p10-warning">{f.publication}</p>
+                    <p className="p10-warning">
+                      {exports.data?.[0]?.publication_enabled
+                        ? f.publicationPending
+                        : f.publication}
+                    </p>
                   )}
                 </section>
                 {hint("photos") && <p role="alert">{hint("photos")}</p>}
@@ -961,7 +965,12 @@ function Wizard({
                     {prepare.data.batch_id && (
                       <Button
                         disabled={
-                          !canConfirm || batch.isPending || batch.isSuccess
+                          !canConfirm ||
+                          batch.isPending ||
+                          batch.isSuccess ||
+                          prepare.data.items.some(
+                            (item) => item.preview.publication_blocked === true,
+                          )
                         }
                         onClick={() => batch.mutate()}
                       >
