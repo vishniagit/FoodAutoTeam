@@ -56,4 +56,9 @@ def search(db, user, q):
             if len(found) == 8:
                 break
         append(kind, found)
+    if {'team.read', 'tasks.read'} <= grants:
+        from .platform_team import knowledge_rows
+        for row in knowledge_rows(db, user, q)[:8]:
+            items.append({'kind': 'knowledge', 'id': row['document']['id'],
+                          'title': row['content']['title'], 'subtitle': row['content']['owner']})
     return {'items': items}

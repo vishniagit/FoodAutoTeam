@@ -1,4 +1,5 @@
 import PeriodPicker from "../ui/PeriodPicker";
+const Team = lazy(() => import("../sections/team/Team"));
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
@@ -636,7 +637,7 @@ function Workspace({
                       >
                         <PanelRightOpen size={18} />
                       </IconButton>
-                    ) : activeObject ? (
+                    ) : activeObject && activeObject.kind !== "knowledge" ? (
                       <Button
                         onClick={() => setSelected({ ...activeObject, title })}
                       >
@@ -666,6 +667,8 @@ function Workspace({
                     go={go}
                   />
                 </Suspense>
+              ) : section === "team" ? (
+                <Suspense fallback={<Skeleton rows={5} />}><Team me={me} id={activeObject?.id} select={openObject} go={go} /></Suspense>
               ) : activeObject ? (
                 <section className="panel">
                   <Suspense fallback={<Skeleton rows={5} />}>

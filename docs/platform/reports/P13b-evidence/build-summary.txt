@@ -1,0 +1,9 @@
+✓ 3650 modules transformed.
+../../../../../../tmp/codex-P13b-work/dist/assets/workbox-window.prod.es5-Bd17z0YL.js     5.65 kB │ gzip:   2.20 kB
+✓ built in 757ms
+PWA v2.0.0
+mode      generateSW
+precache  153 entries (4557.63 KiB)
+files generated
+  ../../../../../../tmp/codex-P13b-work/dist/sw.js
+  ../../../../../../tmp/codex-P13b-work/dist/workbox-9c191d2f.js

@@ -1,0 +1,92 @@
+[
+  {
+    "role": "head",
+    "endpoint": "/v3/team/people",
+    "ms": 14.88,
+    "status": 200
+  },
+  {
+    "role": "head",
+    "endpoint": "/v3/team/knowledge",
+    "ms": 21.1,
+    "status": 200
+  },
+  {
+    "role": "head",
+    "endpoint": "/v3/team/processes",
+    "ms": 25.92,
+    "status": 200
+  },
+  {
+    "role": "head",
+    "endpoint": "/v3/team/maps",
+    "ms": 8.83,
+    "status": 200
+  },
+  {
+    "role": "head",
+    "endpoint": "/v3/team/chats",
+    "ms": 8.78,
+    "status": 200
+  },
+  {
+    "role": "manager",
+    "endpoint": "/v3/team/people",
+    "ms": 11.7,
+    "status": 200
+  },
+  {
+    "role": "manager",
+    "endpoint": "/v3/team/knowledge",
+    "ms": 19.0,
+    "status": 200
+  },
+  {
+    "role": "manager",
+    "endpoint": "/v3/team/processes",
+    "ms": 26.45,
+    "status": 200
+  },
+  {
+    "role": "manager",
+    "endpoint": "/v3/team/maps",
+    "ms": 9.34,
+    "status": 200
+  },
+  {
+    "role": "manager",
+    "endpoint": "/v3/team/chats",
+    "ms": 11.87,
+    "status": 200
+  },
+  {
+    "role": "designer",
+    "endpoint": "/v3/team/people",
+    "ms": 13.46,
+    "status": 200
+  },
+  {
+    "role": "designer",
+    "endpoint": "/v3/team/knowledge",
+    "ms": 14.14,
+    "status": 200
+  },
+  {
+    "role": "designer",
+    "endpoint": "/v3/team/processes",
+    "ms": 29.03,
+    "status": 200
+  },
+  {
+    "role": "designer",
+    "endpoint": "/v3/team/maps",
+    "ms": 12.96,
+    "status": 200
+  },
+  {
+    "role": "designer",
+    "endpoint": "/v3/team/chats",
+    "ms": 11.62,
+    "status": 200
+  }
+]

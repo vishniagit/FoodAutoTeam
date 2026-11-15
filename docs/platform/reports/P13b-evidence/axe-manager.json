@@ -1,0 +1,72 @@
+[
+  {
+    "role": "manager",
+    "theme": "light",
+    "density": "comfort",
+    "screen": "people",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "density": "comfort",
+    "screen": "workload",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "density": "comfort",
+    "screen": "processes",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "density": "comfort",
+    "screen": "knowledge",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "density": "comfort",
+    "screen": "chats",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "people",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "workload",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "processes",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "knowledge",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "chats",
+    "violations": []
+  }
+]

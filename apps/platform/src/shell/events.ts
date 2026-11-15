@@ -74,6 +74,8 @@ export function useLiveEvents(subject: string) {
                 table_changed: s.tableChanged,
                 snapshot_updated: "",
                 task_changed: "",
+                chat_changed: "",
+                discussion_changed: "",
               }[kind];
           if (text) toast(text);
           if (

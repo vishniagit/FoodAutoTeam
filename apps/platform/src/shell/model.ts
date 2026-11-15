@@ -57,6 +57,7 @@ export const objectSection = {
   task: "tasks",
   table: "tables",
   report: "reports",
+  knowledge: "team",
 } as const;
 export const objectPath = (item: Pick<ObjectTab, "kind" | "id">) =>
   `/${objectSection[item.kind]}/${encodeURIComponent(item.id)}`;
@@ -128,7 +129,9 @@ export const eventKeys = {
   ],
   table_changed: ["tables", "reports", "search"],
   snapshot_updated: ["myday", "finance", "products"],
-  task_changed: ["tasks", "myday", "search"],
+  task_changed: ["tasks", "myday", "search", "team"],
+  chat_changed: ["team"],
+  discussion_changed: ["team"],
 } as const;
 export const retryDelay = (attempt: number) =>
   Math.min(30_000, 1000 * 2 ** Math.min(attempt, 5));

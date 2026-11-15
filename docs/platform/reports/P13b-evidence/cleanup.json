@@ -1,0 +1,64 @@
+{
+  "read_only_verification": true,
+  "tasks": [
+    {
+      "id": "991c7257-c0a3-4d67-89df-6a56d44a3d35",
+      "status": "cancelled"
+    },
+    {
+      "id": "3eed8ee3-e6ee-47fb-837b-4b7652d6138e",
+      "status": "cancelled"
+    },
+    {
+      "id": "946ea847-e18d-4c22-953c-136e0ab2efce",
+      "status": "cancelled"
+    },
+    {
+      "id": "bd13976a-16d3-4da0-b442-871ff33743cf",
+      "status": "cancelled"
+    },
+    {
+      "id": "e3b866dd-ddce-420a-9546-cbe93a3cf10d",
+      "status": "cancelled"
+    },
+    {
+      "id": "4a2f3739-a640-4359-9e6e-b018f76ae5d0",
+      "status": "cancelled"
+    },
+    {
+      "id": "2458e76e-e45a-49e2-bc21-4b51195d5b05",
+      "status": "cancelled"
+    }
+  ],
+  "chats": [
+    {
+      "id": "0154cbed-3c57-40cb-9b2a-d80e88d4f2b7",
+      "archived": true
+    },
+    {
+      "id": "f7e28770-32c4-4f7a-b150-b124573ae72d",
+      "archived": true
+    }
+  ],
+  "processes": [
+    {
+      "id": "deb464b2-31d8-4977-b4d5-7fae1b151452",
+      "active": false
+    },
+    {
+      "id": "d91f98d2-7d66-4cfc-9971-96b476900725",
+      "active": false
+    }
+  ],
+  "runs": [
+    {
+      "id": "b6f4dced-12ca-4fa5-bced-e4f106644c08",
+      "cancelled": true
+    },
+    {
+      "id": "86e5c162-1a46-4510-bde2-ef40f83b02f1",
+      "cancelled": true
+    }
+  ],
+  "test_knowledge_tabs_removed": 1
+}

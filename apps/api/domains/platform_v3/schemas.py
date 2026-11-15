@@ -11,7 +11,7 @@ Section = Literal['home', 'tasks', 'products', 'sales', 'feedback', 'supply', 'f
 
 class ObjectTab(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    kind: Literal['product', 'task', 'table', 'report']
+    kind: Literal['product', 'task', 'table', 'report', 'knowledge']
     id: str = Field(min_length=1, max_length=100, pattern=r'^[A-Za-z0-9_:-]+$')
     title: str = Field(min_length=1, max_length=200)
 
@@ -50,7 +50,7 @@ class Prefs(BaseModel):
 
 
 class SearchItem(BaseModel):
-    kind: Literal['product', 'task', 'table', 'report']
+    kind: Literal['product', 'task', 'table', 'report', 'knowledge']
     id: str
     title: str
     subtitle: str | None = None

@@ -1,0 +1,128 @@
+.p13b-team {
+  min-width: 0;
+}
+.p13b-person-area {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 280px;
+  white-space: normal;
+}
+.p13b-team .table-scroll td:first-child {
+  max-width: 240px;
+  white-space: normal;
+}
+.p13b-team .table-scroll td:first-child .button {
+  white-space: normal;
+  text-align: left;
+}
+.p13b-team .table-scroll td:first-child small {
+  display: block;
+  margin-left: var(--s3);
+}
+.p13b-team .card:not(.kpi) > h2,
+.p13b-team .card:not(.kpi) > h3,
+.p13b-team .card:not(.kpi) > ol,
+.p13b-team .card:not(.kpi) > .p13b-article,
+.p13b-team .card:not(.kpi) > .p13b-editor,
+.p13b-team .card:not(.kpi) > form,
+.p13b-team .card:not(.kpi) > .p13b-thread,
+.p13b-team .card:not(.kpi) > .row-between {
+  margin: var(--s4);
+}
+.p13b-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s4);
+}
+.p13b-task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  padding-block: var(--s3);
+  border-bottom: 1px solid var(--border);
+}
+.p13b-task > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.p13b-task .button {
+  white-space: normal;
+  text-align: left;
+}
+.p13b-knowledge,
+.p13b-chat-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--s4);
+  align-items: start;
+}
+.p13b-article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s1);
+  padding-block: var(--s3);
+  border-bottom: 1px solid var(--border);
+}
+.p13b-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.p13b-step,
+.p13b-message {
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+}
+.p13b-thread {
+  max-height: 60vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.p13b-step .field {
+  min-width: 0;
+}
+.p13b-editor {
+  max-height: 65vh;
+  overflow-y: auto;
+}
+.p13b-team textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  padding: var(--s3);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+}
+.p13b-team .toolbar {
+  flex-wrap: wrap;
+}
+.p13b-team h2 {
+  margin-block: var(--s2) var(--s4);
+}
+@media (max-width: 760px) {
+  .p13b-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .p13b-knowledge,
+  .p13b-chat-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p13b-team [role="tablist"] {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+.p13b-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
