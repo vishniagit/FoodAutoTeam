@@ -60482,6 +60482,13 @@
             "type": "array",
             "title": "Rating Trend"
           },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/FeedbackProvider"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
           "reason": {
             "anyOf": [
               {
@@ -60500,6 +60507,7 @@
           "products",
           "themes",
           "rating_trend",
+          "providers",
           "reason"
         ],
         "title": "FeedbackInsights"
@@ -60568,6 +60576,17 @@
             "type": "string",
             "title": "Name"
           },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
           "text": {
             "type": "string",
             "title": "Text"
@@ -60608,8 +60627,15 @@
             "title": "Created At"
           },
           "deadline": {
-            "type": "string",
-            "format": "date-time",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Deadline"
           },
           "overdue": {
@@ -60682,6 +60708,152 @@
           "reason"
         ],
         "title": "FeedbackPage"
+      },
+      "FeedbackPrefs": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "all",
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider",
+            "default": "all"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "all",
+              "review",
+              "question"
+            ],
+            "title": "Kind",
+            "default": "all"
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "all",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "title": "Rating",
+            "default": "all"
+          },
+          "product": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Product",
+            "default": ""
+          },
+          "unanswered": {
+            "type": "boolean",
+            "title": "Unanswered",
+            "default": false
+          },
+          "deadline": {
+            "type": "string",
+            "enum": [
+              "all",
+              "overdue",
+              "pending"
+            ],
+            "title": "Deadline",
+            "default": "all"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FeedbackPrefs"
+      },
+      "FeedbackProvider": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "wb",
+              "ozon",
+              "ym"
+            ],
+            "title": "Provider"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "unanswered": {
+            "type": "integer",
+            "title": "Unanswered"
+          },
+          "unanswered_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unanswered Share"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "rating_trend": {
+            "items": {
+              "$ref": "#/components/schemas/RatingPoint"
+            },
+            "type": "array",
+            "title": "Rating Trend"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "count",
+          "unanswered",
+          "unanswered_share",
+          "average",
+          "rating_trend"
+        ],
+        "title": "FeedbackProvider"
       },
       "FillInput": {
         "properties": {
@@ -63243,6 +63415,7 @@
                 "tasks",
                 "products",
                 "sales",
+                "feedback",
                 "supply",
                 "finance",
                 "settings",
@@ -67216,6 +67389,7 @@
                 "tasks",
                 "products",
                 "sales",
+                "feedback",
                 "supply",
                 "finance",
                 "settings",
@@ -67236,6 +67410,9 @@
           },
           "sales": {
             "$ref": "#/components/schemas/SalesPrefs"
+          },
+          "feedback": {
+            "$ref": "#/components/schemas/FeedbackPrefs"
           }
         },
         "additionalProperties": {
@@ -69661,6 +69838,37 @@
           "rating"
         ],
         "title": "RatingInput"
+      },
+      "RatingPoint": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "average",
+          "count"
+        ],
+        "title": "RatingPoint"
       },
       "ReadChat": {
         "properties": {
