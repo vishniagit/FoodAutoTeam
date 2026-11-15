@@ -6,6 +6,8 @@ cost not entered) is
 returned as unknown and listed in `gaps`, never as zero.
 """
 from collections import defaultdict
+from copy import deepcopy
+import json
 from datetime import date, timedelta
 from decimal import Decimal
 from sqlalchemy import select, func
@@ -51,10 +53,12 @@ def per_session(function=None, *, scope=None):
         def wrapper(db, user, *args, **kwargs):
             from ..security import permissions
             part = scope(user) if scope else frozenset(permissions(user))
-            key = (function.__module__, function.__name__, user['tenant_id'], part, args, tuple(sorted(kwargs.items())))
+            db.connection()
+            params = json.dumps([args, kwargs], sort_keys=True, default=str)
+            key = (function.__module__, function.__name__, db.get_transaction(), user['tenant_id'], user['id'], part, params)
             if key not in db.info: db.info[key] = function(db, user, *args, **kwargs)
             # A shallow copy: callers may replace top-level keys (the prices endpoint filters items).
-            return dict(db.info[key])
+            return deepcopy(db.info[key])
         return wrapper
     return decorate(function) if function else decorate
 
@@ -80,6 +84,16 @@ def active_since(db, tenant, account_id):
     settlement. Without a successful load covering earlier days (WB and Ozon
     history simply starts where loading started) nothing is assumed.
     """
+    db.connection()
+    key = ('active-since', db.get_transaction(), tenant, account_id)
+    if key in db.info:
+        return db.info[key]
+    result = _active_since(db, tenant, account_id)
+    db.info[key] = result
+    return result
+
+
+def _active_since(db, tenant, account_id):
     kinds = ('orders', 'finance', 'sales')
     first = db.scalar(select(func.min(Fact.day)).where(Fact.tenant_id == tenant, Fact.account_id == account_id, Fact.kind.in_(kinds)))
     if first is None: return None

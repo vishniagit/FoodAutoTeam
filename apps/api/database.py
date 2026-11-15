@@ -18,7 +18,7 @@ def install_audit_triggers(conn):
 
 def migrate(engine):
     config = Config(str(ROOT / 'alembic.ini'))
-    with engine.begin() as connection:
+    with engine.connect() as connection:
         config.attributes['connection'] = connection
         tables = set(inspect(connection).get_table_names())
         if tables and 'alembic_version' not in tables:
@@ -29,8 +29,12 @@ def migrate(engine):
                 actual = {column['name'] for column in inspect(connection).get_columns(table)}
                 if actual != set(columns):
                     raise RuntimeError(f'Исходная таблица {table} отличается от проверенной первой версии')
+            connection.commit()
             command.stamp(config, '0001')
+        # Alembic must own its transaction for CONCURRENTLY/autocommit blocks.
+        connection.commit()
         command.upgrade(config, 'head')
+        connection.commit()
 
 def require_current_schema(engine):
     config = Config(str(ROOT / 'alembic.ini'))

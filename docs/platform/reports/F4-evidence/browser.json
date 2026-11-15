@@ -1,0 +1,128 @@
+[
+  {
+    "role": "HEAD",
+    "theme": "light",
+    "density": "compact",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "HEAD",
+    "theme": "light",
+    "density": "comfort",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "HEAD",
+    "theme": "light",
+    "density": "spacious",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "HEAD",
+    "theme": "dark",
+    "density": "compact",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "HEAD",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "HEAD",
+    "theme": "dark",
+    "density": "spacious",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "MANAGER",
+    "theme": "light",
+    "density": "compact",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "MANAGER",
+    "theme": "light",
+    "density": "comfort",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "MANAGER",
+    "theme": "light",
+    "density": "spacious",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "MANAGER",
+    "theme": "dark",
+    "density": "compact",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "MANAGER",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "MANAGER",
+    "theme": "dark",
+    "density": "spacious",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "DESIGNER",
+    "theme": "light",
+    "density": "compact",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "DESIGNER",
+    "theme": "light",
+    "density": "comfort",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "DESIGNER",
+    "theme": "light",
+    "density": "spacious",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "DESIGNER",
+    "theme": "dark",
+    "density": "compact",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "DESIGNER",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "role": "DESIGNER",
+    "theme": "dark",
+    "density": "spacious",
+    "violations": [],
+    "errors": []
+  }
+]

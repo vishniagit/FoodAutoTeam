@@ -133,6 +133,7 @@ def test_heartbeat_failure_does_not_block_business_stage_commits(worker_engine,m
 
 
 def test_stage_failure_is_visible_without_blocking_finance_and_last_success_is_preserved(worker_engine,monkeypatch):
+    monkeypatch.setenv('TELEGRAM_POLL_IN_SHARED_WORKER', 'true')
     monkeypatch.setattr(cycle,'telegram_menu_tick',lambda _: {'status':'complete','handled':0})
     assert cycle.run_cycle(worker_engine)['errors']=={}
     with Session(worker_engine) as db:

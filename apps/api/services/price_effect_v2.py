@@ -25,7 +25,7 @@ the change: a marketplace discount can absorb a seller's rise.
 from datetime import timedelta
 from decimal import Decimal
 from sqlalchemy import select, func
-from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact
+from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceOffer as Offer
 from .money_v2 import catalog, PROVIDERS
 from .prices_v2 import ozon_units
 from .marketplace_reports import today as moscow_today
@@ -40,7 +40,7 @@ MIN_UNITS = 5
 ZERO = Decimal(0)
 
 
-def sales_days(db, tenant, start, until, sku_id=None, active_only=False):
+def raw_sales_days(db, tenant, start, until, sku_id=None, active_only=False, *, by_offer=False):
     """Observed sales by product, marketplace and day; account-specific links."""
     accounts = {a.id: a for a in db.scalars(select(Account).where(Account.tenant_id == tenant))}
     offers, skus, _ = catalog(db, tenant)
@@ -70,9 +70,38 @@ def sales_days(db, tenant, start, until, sku_id=None, active_only=False):
         else:
             units, seller, buyer, _ = ozon_units(raw, external)
         if not units or not seller: continue
-        bucket = out.setdefault((offer.sku_id, account.provider), {}).setdefault(day, [0, ZERO, ZERO])
+        key = (account.id, external) if by_offer else (offer.sku_id, account.provider)
+        bucket = out.setdefault(key, {}).setdefault(day, [0, ZERO, ZERO])
         bucket[0] += units; bucket[1] += seller; bucket[2] += buyer
     return out
+
+
+def sales_days(db, tenant, start, until, sku_id=None, active_only=False):
+    """Normalized price evidence, built with the facts worker, never accrual prices."""
+    from ..report_models import FactSKUDay as Daily
+    from ..models import SKU
+    query = select(Offer.sku_id, Account.provider, Daily.day, func.sum(Daily.seller_units),
+                   func.sum(Daily.seller_amount), func.sum(Daily.buyer_amount)).select_from(Daily).join(
+        Offer, (Offer.tenant_id == Daily.tenant_id) & (Offer.account_id == Daily.account_id) & (Offer.external_sku == Daily.offer)).join(
+        SKU, (SKU.id == Offer.sku_id) & (SKU.tenant_id == Daily.tenant_id)).join(
+        Account, (Account.id == Daily.account_id) & (Account.tenant_id == Daily.tenant_id)).where(
+        Daily.tenant_id == tenant, Daily.day >= start, Daily.day <= until)
+    if sku_id:
+        query = query.where(Offer.sku_id == sku_id)
+    if active_only:
+        query = query.where(SKU.status == 'active')
+    # Before the first rebuild, retain the legacy evidence and never invent zeros.
+    ready = db.scalar(select(func.max(Daily.seller_units)).where(
+        Daily.tenant_id == tenant, Daily.day >= start, Daily.day <= until))
+    missing = db.scalar(select(Daily.id).where(Daily.tenant_id == tenant,
+        Daily.day >= start, Daily.day <= until, Daily.seller_units.is_(None)).limit(1))
+    if ready is None or missing:
+        return raw_sales_days(db, tenant, start, until, sku_id, active_only)
+    result = {}
+    for sku, provider, day, units, seller, buyer in db.execute(query.group_by(Offer.sku_id, Account.provider, Daily.day)):
+        if units and seller:
+            result.setdefault((sku, provider), {})[day] = [int(units), seller, buyer or ZERO]
+    return result
 
 
 def weekly(db, tenant, until, weeks=WEEKS, sku_id=None, active_only=False):

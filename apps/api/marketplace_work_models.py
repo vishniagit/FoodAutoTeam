@@ -1,7 +1,7 @@
 """Additive operating data. Identity never depends on a rotating API secret."""
 from datetime import date, datetime
 from decimal import Decimal
-from sqlalchemy import JSON, Boolean, Date, DateTime, Integer, Numeric, String, UniqueConstraint, Index, text
+from sqlalchemy import column, JSON, Boolean, Date, DateTime, Integer, Numeric, String, UniqueConstraint, Index, text
 from sqlalchemy.orm import Mapped, mapped_column
 from .models import Base, Entity
 
@@ -34,6 +34,7 @@ class MarketplaceStream(Entity, Base):
 class MarketplaceJob(Entity, Base):
     __tablename__ = 'marketplace_sync_jobs'
     __table_args__ = (Index('ix_marketplace_jobs_due', 'status', 'next_attempt_at'),
+        Index('ix_marketplace_jobs_tenant_updated', 'tenant_id', column('updated_at').desc()),
         Index('uq_marketplace_active_job', 'tenant_id', 'stream_id', unique=True,
               sqlite_where=text("status IN ('queued','running','retry')"),
               postgresql_where=text("status IN ('queued','running','retry')")),)
@@ -83,6 +84,7 @@ class MarketplaceFact(Entity, Base):
     __tablename__ = 'marketplace_facts'
     __table_args__ = (UniqueConstraint('tenant_id', 'account_id', 'kind', 'source_id', name='uq_marketplace_fact'),
                      Index('ix_marketplace_fact_period', 'tenant_id', 'kind', 'day', 'account_id'),
+                     Index('ix_marketplace_facts_tenant_updated', 'tenant_id', column('updated_at').desc()),
                      Index('ix_marketplace_fact_identity_period','tenant_id','account_id','external_sku','kind','day'))
     account_id: Mapped[str] = mapped_column(String)
     kind: Mapped[str] = mapped_column(String(20))

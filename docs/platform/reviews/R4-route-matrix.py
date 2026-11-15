@@ -1,35 +1,39 @@
-import sys, os
-sys.path.insert(0, os.path.expanduser('~/Foodautoteam-wt/INT'))
-from fastapi.routing import APIRoute
-from apps.api.main import app
-def names(dep_list_calls, out):
-    for c in dep_list_calls:
-        if getattr(c, '__name__', '') == 'dependency' and c.__closure__:
-            for cell in c.__closure__:
-                v = cell.cell_contents
-                if isinstance(v, str): out.add('req:' + v)
-        else:
-            out.add(getattr(c, '__name__', str(c)))
-def deps(d, out):
-    for sub in d.dependencies:
-        names([sub.call], out); deps(sub, out)
-    return out
-def walk(routes, prefix, extra):
-    for r in routes:
-        if isinstance(r, APIRoute):
-            yield prefix + r.path, r, extra
-        elif type(r).__name__ == '_IncludedRouter':
-            ctx = r.include_context
-            yield from walk(r.original_router.routes, prefix + ctx.prefix, extra + list(ctx.dependencies) + list(r.original_router.dependencies))
-for path, r, extra in walk(app.routes, '', []):
-    if '/v3/' not in path and not path.endswith('/v3'): continue
-    s = deps(r.dependant, set())
-    from fastapi.dependencies.utils import get_parameterless_sub_dependant
-    for e in extra:
-        names([e.dependency], s)
-        try: deps(get_parameterless_sub_dependant(depends=e, path=path), s)
-        except Exception: pass
-    reqs = sorted(x for x in s if x.startswith('req:'))
-    flag = '' if reqs else ('ACTOR-ONLY' if 'actor' in s else 'NO-AUTH')
-    for m in sorted(r.methods):
-        print(m, path, r.endpoint.__module__.rsplit('.',1)[-1]+'.'+r.endpoint.__name__, ','.join(reqs), flag, sep='\t')
+"""Enumerate effective /v3 dependencies without starting an API or opening a DB."""
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+
+def matrix(app):
+    from fastapi.routing import iter_route_contexts
+    from apps.api.security import actor
+    for context in iter_route_contexts(app.routes):
+        if not (context.path or '').startswith('/v3/'):
+            continue
+        calls = []
+        def visit(dependency):
+            if dependency.call:
+                calls.append(dependency.call)
+            for child in dependency.dependencies:
+                visit(child)
+        visit(context.dependant)
+        guards = {}
+        for call in calls:
+            if getattr(call, '__module__', '') == 'apps.api.security' and getattr(call, '__name__', '') == 'dependency':
+                for cell in call.__closure__ or ():
+                    if isinstance(cell.cell_contents, str):
+                        guards[cell.cell_contents] = call
+        for method in sorted(context.methods):
+            yield {'route': method+' '+context.path, 'actor': actor in calls,
+                   'permissions': sorted(guards), 'guards': guards,
+                   'handler': context.endpoint.__module__+'.'+context.endpoint.__name__}
+
+
+if __name__ == '__main__':
+    from apps.api.main import app
+    for row in matrix(app):
+        print(json.dumps({k: v for k, v in row.items() if k != 'guards'}, ensure_ascii=False))

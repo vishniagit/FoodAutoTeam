@@ -1,7 +1,7 @@
 """Sales UI projections. Only local read services; no marketplace I/O."""
 from datetime import date, timedelta
 from decimal import Decimal
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 from ..marketplace_work_models import MarketplaceFact as Fact
 from ..security import permissions
 from ..report_schemas import ReportPeriod
@@ -13,6 +13,8 @@ SMALL = Decimal('1000')
 
 def overview(db, user, window, provider='all', compare='previous_period'):
     data = base.overview(db, user, window, provider, compare, metrics=METRICS)
+    for point in data['daily']:
+        point['metrics'] = {k: v for k, v in point['metrics'].items() if k in {'revenue', 'units', 'orders', 'returns'}}
     revenue = data['current']['revenue']['value']
     total = Decimal(revenue) if revenue is not None else None
     for channel in data['providers']:
@@ -144,10 +146,13 @@ def funnel(db, user, window, provider, compare='previous_period'):
 
 def prices(db, user, window, provider='all'):
     from . import prices_v2, price_effect_v2
-    data = base.prices(db, user, provider)
     source = prices_v2.overview(db, user, provider)
+    data = base.prices(db, user, provider, source=source)
     finance = 'finance.read' in permissions(user)
     by_offer = {r['offer_id']: r for r in source['items']}
+    ozon = {(r['account_id'], r['external_sku']) for r in source['items'] if r['provider'] == 'ozon'} if finance else set()
+    snapshots = {(f.account_id, f.external_sku): f.raw or {} for f in db.scalars(select(Fact).where(
+        Fact.tenant_id == user['tenant_id'], Fact.kind == 'prices', tuple_(Fact.account_id, Fact.external_sku).in_(ozon)))} if ozon else {}
     for row in data['items']:
         raw = by_offer[row['offer_id']]
         row['action_context'] = None
@@ -159,8 +164,7 @@ def prices(db, user, window, provider='all'):
             if row['provider'] == 'wb': before['discount'] = raw.get('seller_discount')
             row['action_context'] = dict(external_sku=raw['external_sku'], offer_id=raw['external_sku'], before=before)
             if row['provider'] == 'ozon':
-                fact = db.scalar(select(Fact).where(Fact.tenant_id == user['tenant_id'], Fact.account_id == raw['account_id'], Fact.external_sku == raw['external_sku'], Fact.kind == 'prices'))
-                snapshot = (fact.raw or {}) if fact else {}
+                snapshot = snapshots.get((raw['account_id'], raw['external_sku']), {})
                 row['action_context'].update(offer_id=snapshot.get('offer_id'), product_id=snapshot.get('product_id') or snapshot.get('id'))
     effects = []
     if finance:

@@ -230,4 +230,4 @@ def invalidate(db, user):
     from ..platform_snapshot_models import PlatformReadSnapshot as Snapshot
     db.execute(update(Snapshot).where(Snapshot.tenant_id == user['tenant_id'],
         Snapshot.kind.in_(('pnl_month', 'product_economics', 'expense_structure')))
-        .values(payload=null(), requested_at=now(), lease_token=None, lease_until=None))
+        .values(payload=null(), computed_at=None, requested_at=now(), lease_token=None, lease_until=None))

@@ -36,6 +36,8 @@ def rebuild(db, tenant, since, until):
     accounts = {a.id:a for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider.in_(money_v2.PROVIDERS)))}
     offers = {(o.account_id,o.external_sku):o for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant))}
     sku_ids = set(db.scalars(select(SKU.id).where(SKU.tenant_id == tenant)))
+    from .price_effect_v2 import raw_sales_days
+    price_days = raw_sales_days(db, tenant, since, until, by_offer=True)
     output = []
     for start, end in months(since,until):
         # Keep a calendar-month source choice, including when replacing a slice
@@ -94,6 +96,8 @@ def rebuild(db, tenant, since, until):
             for account_id in accounts: row(cursor,account_id,'')
             cursor += timedelta(days=1)
         for target in rows.values():
+            units, seller, buyer = price_days.get((target['account_id'], target['offer']), {}).get(target['day'], (0, Decimal(0), Decimal(0)))
+            target.update(seller_units=units, seller_amount=seller, buyer_amount=buyer)
             if since <= target['day'] <= until:
                 target['complete_mask'] = sum(BITS[k] for k,ok in target['completeness'].items() if ok)
                 output.append(target)

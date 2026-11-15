@@ -1,0 +1,3664 @@
+{
+  "GET /v3/me": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.me"
+  },
+  "PUT /v3/me/prefs": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.prefs"
+  },
+  "GET /v3/health": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.health"
+  },
+  "GET /v3/admin/users": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.users.users"
+  },
+  "POST /v3/admin/users": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.users.create"
+  },
+  "PUT /v3/admin/users/{identity}": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.users.edit"
+  },
+  "POST /v3/admin/users/{identity}/reset-password": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.users.reset"
+  },
+  "POST /v3/auth/accept-invite": {
+    "actor": false,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.users.accept"
+  },
+  "POST /v3/auth/password": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.users.password"
+  },
+  "GET /v3/events": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.events.stream"
+  },
+  "POST /v3/actions": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.actions.create"
+  },
+  "GET /v3/actions": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.actions.listing"
+  },
+  "GET /v3/actions/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.actions.detail"
+  },
+  "POST /v3/actions/{identity}/confirm": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.actions.confirm"
+  },
+  "POST /v3/actions/{identity}/cancel": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.actions.cancel"
+  },
+  "POST /v3/actions/batches/{batch_id}/confirm": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.actions.batch_confirm"
+  },
+  "GET /v3/tables": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.listing"
+  },
+  "POST /v3/tables": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.create"
+  },
+  "POST /v3/tables/import": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.import_preview"
+  },
+  "POST /v3/tables/import/apply": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.import_apply"
+  },
+  "GET /v3/tables/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.get_table"
+  },
+  "PATCH /v3/tables/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.edit_table"
+  },
+  "DELETE /v3/tables/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.delete_table"
+  },
+  "POST /v3/tables/{identity}/columns": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.add_column"
+  },
+  "GET /v3/tables/{identity}/columns": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.get_columns"
+  },
+  "PATCH /v3/tables/{identity}/columns/{column_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.edit_column"
+  },
+  "DELETE /v3/tables/{identity}/columns/{column_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.delete_column"
+  },
+  "POST /v3/tables/{identity}/views": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.add_view"
+  },
+  "GET /v3/tables/{identity}/views": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.get_views"
+  },
+  "PATCH /v3/tables/{identity}/views/{view_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.edit_view"
+  },
+  "DELETE /v3/tables/{identity}/views/{view_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.delete_view"
+  },
+  "GET /v3/tables/{identity}/rows": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.rows"
+  },
+  "POST /v3/tables/{identity}/rows": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.add_rows"
+  },
+  "GET /v3/tables/{identity}/summary": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.summary"
+  },
+  "DELETE /v3/tables/{identity}/rows/{row_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.delete_row"
+  },
+  "PATCH /v3/tables/{identity}/cells": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.patch_cells"
+  },
+  "GET /v3/tables/{identity}/history": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.history"
+  },
+  "POST /v3/tables/{identity}/ai-run": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.ai_run"
+  },
+  "GET /v3/tables/{identity}/ai-runs": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.ai_runs"
+  },
+  "POST /v3/tables/{identity}/ai-runs/accept": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.accept"
+  },
+  "GET /v3/tables/{identity}/export.xlsx": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.export"
+  },
+  "PUT /v3/tables/{identity}/binding": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.bind"
+  },
+  "POST /v3/tables/{identity}/binding/preview": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.cost_preview"
+  },
+  "POST /v3/tables/{identity}/binding/apply": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.tables.cost_apply"
+  },
+  "POST /v3/reports/export": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.export_query"
+  },
+  "POST /v3/reports/{identity}/export": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.export_report"
+  },
+  "POST /v3/dashboards/{identity}/export": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.export_dashboard"
+  },
+  "GET /v3/reports/catalog": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.catalog"
+  },
+  "POST /v3/reports/query": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.query"
+  },
+  "GET /v3/reports/schedule-options": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.schedule_options"
+  },
+  "GET /v3/reports": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.list_reports"
+  },
+  "POST /v3/reports": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.create_report"
+  },
+  "GET /v3/reports/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.report"
+  },
+  "PUT /v3/reports/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.update_report"
+  },
+  "DELETE /v3/reports/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.delete_report"
+  },
+  "POST /v3/reports/{identity}/summary": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.summary"
+  },
+  "GET /v3/reports/{identity}/summary/{job_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.summary_status"
+  },
+  "GET /v3/reports/{identity}/schedule": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.schedule"
+  },
+  "PUT /v3/reports/{identity}/schedule": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.save_schedule"
+  },
+  "GET /v3/dashboards": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.list_dashboards"
+  },
+  "POST /v3/dashboards": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.create_dashboard"
+  },
+  "GET /v3/dashboards/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.dashboard"
+  },
+  "PUT /v3/dashboards/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.update_dashboard"
+  },
+  "DELETE /v3/dashboards/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.reports.delete_dashboard"
+  },
+  "GET /v3/myday": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.myday.myday"
+  },
+  "GET /v3/tasks": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.listing"
+  },
+  "GET /v3/tasks/board": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.board"
+  },
+  "GET /v3/tasks/filters": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.filter_options"
+  },
+  "GET /v3/tasks/calendar": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.task_calendar"
+  },
+  "POST /v3/tasks": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.create"
+  },
+  "GET /v3/tasks/{identity}": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.detail"
+  },
+  "PATCH /v3/tasks/{identity}": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.patch"
+  },
+  "POST /v3/tasks/{identity}/transition": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.transition"
+  },
+  "POST /v3/tasks/{identity}/comments": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.tasks.comment"
+  },
+  "GET /v3/products": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.products.listing"
+  },
+  "GET /v3/products/matching": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.products.matching"
+  },
+  "POST /v3/products/export": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.products.export"
+  },
+  "GET /v3/products/{sku}/timeline": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.products.timeline"
+  },
+  "GET /v3/products/{sku}": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.products.detail"
+  },
+  "GET /v3/sales/overview": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales.overview"
+  },
+  "GET /v3/sales/abc": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales.abc"
+  },
+  "GET /v3/sales/trends": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales.trends"
+  },
+  "GET /v3/sales/geo": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales.geo"
+  },
+  "GET /v3/sales/funnel": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales.funnel"
+  },
+  "GET /v3/sales/prices": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales.prices"
+  },
+  "GET /v3/sales/ads": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales.ads"
+  },
+  "GET /v3/sales/marketplaces": {
+    "actor": true,
+    "permissions": [
+      "marketplace_reports.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales_reports.marketplaces"
+  },
+  "POST /v3/sales/marketplaces/sync": {
+    "actor": true,
+    "permissions": [
+      "marketplace_reports.sync"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales_reports.sync"
+  },
+  "GET /v3/sales/marketplaces/jobs/{job_id}": {
+    "actor": true,
+    "permissions": [
+      "marketplace_reports.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales_reports.job"
+  },
+  "GET /v3/sales/signals": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales_reports.signals"
+  },
+  "GET /v3/sales/signals/{offer_id}": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales_reports.signal_detail"
+  },
+  "GET /v3/sales/focus": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales_reports.focus"
+  },
+  "GET /v3/sales/decisions": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales_reports.listing"
+  },
+  "GET /v3/sales/decisions/{identity}": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales_reports.detail"
+  },
+  "POST /v3/sales/decisions": {
+    "actor": true,
+    "permissions": [
+      "sales.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales_reports.create"
+  },
+  "POST /v3/sales/decisions/reject": {
+    "actor": true,
+    "permissions": [
+      "sales.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales_reports.reject"
+  },
+  "POST /v3/sales/decisions/{identity}/events": {
+    "actor": true,
+    "permissions": [
+      "sales.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales_reports.event"
+  },
+  "GET /v3/sales/competition": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales_reports.competitors"
+  },
+  "GET /v3/sales/competition/{identity}/history": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.sales_reports.history"
+  },
+  "POST /v3/sales/export": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.sales_reports.export"
+  },
+  "GET /v3/finance/dictionary": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.dictionary"
+  },
+  "GET /v3/finance/imports": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.imports"
+  },
+  "GET /v3/pnl": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.screen"
+  },
+  "PUT /v3/pnl/{month}/manual/{code}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.manual"
+  },
+  "GET /v3/pnl/{month}/close": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.close_checklist"
+  },
+  "POST /v3/pnl/{month}/close": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.close"
+  },
+  "GET /v3/expenses": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.expenses"
+  },
+  "PATCH /v3/expenses/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.edit"
+  },
+  "GET /v3/expenses/{identity}/history": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.expense_history"
+  },
+  "GET /v3/finance/rules": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.rules"
+  },
+  "POST /v3/finance/rules/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.rule_preview"
+  },
+  "PUT /v3/finance/rules": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.save_rule"
+  },
+  "GET /v3/finance/sources": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.sources"
+  },
+  "GET /v3/finance/sources/{identity}/history": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.source_history"
+  },
+  "GET /v3/finance/structure": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.structure"
+  },
+  "GET /v3/finance/unit": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.unit"
+  },
+  "GET /v3/finance/payouts": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.payouts"
+  },
+  "GET /v3/costs": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance.costs"
+  },
+  "POST /v3/expenses": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.create"
+  },
+  "DELETE /v3/expenses/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.delete"
+  },
+  "POST /v3/expenses/bulk-category": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.bulk_category"
+  },
+  "POST /v3/finance/imports/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.import_preview"
+  },
+  "GET /v3/finance/imports/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.import_detail"
+  },
+  "POST /v3/finance/imports/{identity}/apply": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.import_apply"
+  },
+  "POST /v3/finance/sources": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.source_create"
+  },
+  "POST /v3/finance/sources/{identity}/sync": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.source_sync"
+  },
+  "GET /v3/finance/source-runs/{identity}/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.source_preview"
+  },
+  "POST /v3/finance/source-runs/{identity}/apply": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.source_apply"
+  },
+  "GET /v3/finance/calendar": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.calendar"
+  },
+  "PUT /v3/finance/plans/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.plan"
+  },
+  "GET /v3/costs/{identity}/history": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.cost_history"
+  },
+  "POST /v3/costs/{identity}/versions": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.save_cost"
+  },
+  "POST /v3/finance/cost-import/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.cost_preview"
+  },
+  "POST /v3/finance/cost-import/apply": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.cost_apply"
+  },
+  "POST /v3/finance/export": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_input.export"
+  },
+  "GET /v3/finance/advanced/supplier-payments": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.workspace_finance.finance_supplier_payments"
+  },
+  "GET /v3/finance/advanced/wb": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.workspace_finance.finance_wb"
+  },
+  "GET /v3/finance/advanced/wb/operations": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.workspace_finance.finance_wb_operations"
+  },
+  "GET /v3/finance/advanced/payouts": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.workspace_finance.finance_payout_register"
+  },
+  "POST /v3/finance/advanced/wb/import/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.workspace_finance.wb_import_preview"
+  },
+  "POST /v3/finance/advanced/wb/import": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.workspace_finance.wb_import_apply"
+  },
+  "GET /v3/finance/advanced/requests/options": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.expense_requests.options"
+  },
+  "GET /v3/finance/advanced/requests/payment-options": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.expense_requests.payment_options"
+  },
+  "GET /v3/finance/advanced/requests": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.expense_requests.listing"
+  },
+  "POST /v3/finance/advanced/requests": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.expense_requests.create"
+  },
+  "GET /v3/finance/advanced/requests/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.expense_requests.detail"
+  },
+  "GET /v3/finance/advanced/requests/{identity}/history": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.expense_requests.history"
+  },
+  "PATCH /v3/finance/advanced/requests/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.expense_requests.edit"
+  },
+  "POST /v3/finance/advanced/requests/{identity}/submit": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.expense_requests.submit"
+  },
+  "POST /v3/finance/advanced/requests/{identity}/confirm": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.expense_requests.confirm"
+  },
+  "POST /v3/finance/advanced/requests/{identity}/cancel": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.expense_requests.cancel"
+  },
+  "POST /v3/finance/advanced/requests/{identity}/payments": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.expense_requests.payment"
+  },
+  "POST /v3/finance/advanced/requests/{identity}/payments/{allocation_id}/unallocate": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.expense_requests.unallocate"
+  },
+  "GET /v3/finance/advanced/order-payments/cash-options": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.order_payments.cash_options"
+  },
+  "GET /v3/finance/advanced/order-payments/cash-options/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.order_payments.cash_option"
+  },
+  "GET /v3/finance/advanced/order-payments/calendar": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.order_payments.calendar"
+  },
+  "GET /v3/finance/advanced/order-payments/plans": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.order_payments.plans"
+  },
+  "GET /v3/finance/advanced/order-payments/evidence/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.order_payments.evidence"
+  },
+  "GET /v3/finance/advanced/order-payments/orders/{order_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.order_payments.context"
+  },
+  "GET /v3/finance/advanced/order-payments/plans/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.order_payments.detail"
+  },
+  "GET /v3/finance/advanced/order-payments/plans/{identity}/history": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.order_payments.history"
+  },
+  "GET /v3/finance/advanced/lot-costs": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.lot_costs.list_costs"
+  },
+  "GET /v3/finance/advanced/lot-costs/options": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.lot_costs.options"
+  },
+  "GET /v3/finance/advanced/lot-costs/{identity}/history": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.lot_costs.history"
+  },
+  "POST /v3/finance/advanced/lot-costs": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.lot_costs.create"
+  },
+  "PUT /v3/finance/advanced/lot-costs/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.lot_costs.edit"
+  },
+  "POST /v3/finance/advanced/lot-costs/{identity}/finalize": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.lot_costs.finalize"
+  },
+  "POST /v3/finance/advanced/lot-allocations/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.lot_allocations.preview"
+  },
+  "POST /v3/finance/advanced/lot-allocations": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.lot_allocations.persist"
+  },
+  "GET /v3/finance/advanced/lot-allocations": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.lot_allocations.allocations"
+  },
+  "GET /v3/finance/advanced/lot-allocations/options": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.lot_allocations.options"
+  },
+  "GET /v3/finance/advanced/lot-allocations/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.lot_allocations.detail"
+  },
+  "POST /v3/finance/advanced/payout-events": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.payout_reconciliation.record"
+  },
+  "GET /v3/finance/advanced/payout-events": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.payout_reconciliation.history"
+  },
+  "GET /v3/finance/advanced/payout-events/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.payout_reconciliation.exact"
+  },
+  "GET /v3/finance/advanced/calculations": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.calculation_center.overview"
+  },
+  "POST /v3/finance/advanced/calculations/read-file": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.calculation_center.read_file"
+  },
+  "POST /v3/finance/advanced/calculations/imports/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.calculation_center.preview_import"
+  },
+  "POST /v3/finance/advanced/calculations/imports": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.calculation_center.save_import"
+  },
+  "GET /v3/finance/advanced/calculations/imports": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.calculation_center.imports"
+  },
+  "GET /v3/finance/advanced/calculations/rows": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.calculation_center.source_rows"
+  },
+  "POST /v3/finance/advanced/calculations/rows/{identity}/resolve": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.calculation_center.resolve"
+  },
+  "GET /v3/finance/advanced/calculations/rows/{identity}/comparison": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.calculation_center.comparison"
+  },
+  "GET /v3/finance/advanced/calculations/rows/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.calculation_center.source_row"
+  },
+  "GET /v3/finance/advanced/calculations/products/{sku_id}/costs": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.calculation_center.cost_history"
+  },
+  "POST /v3/finance/advanced/calculations/products/{sku_id}/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.calculation_center.preview"
+  },
+  "POST /v3/finance/advanced/calculations/products/{sku_id}/records": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.calculation_center.save_record"
+  },
+  "GET /v3/finance/advanced/calculations/products/{sku_id}/records": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.calculation_center.records"
+  },
+  "GET /v3/finance/advanced/calculations/products/{sku_id}/facts": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.calculation_center.facts"
+  },
+  "POST /v3/finance/advanced/calculations/budget/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.calculation_center.budget_preview"
+  },
+  "POST /v3/finance/advanced/calculations/budget/records": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.calculation_center.save_budget"
+  },
+  "GET /v3/finance/advanced/calculations/budget/records": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.calculation_center.budget_records"
+  },
+  "POST /v3/finance/advanced/calculations/records/{identity}/order": {
+    "actor": true,
+    "permissions": [
+      "procurement.order.write"
+    ],
+    "handler": "apps.api.domains.calculation_center.draft_order"
+  },
+  "PUT /v3/finance/advanced/budget/{month}/plan": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.pnl.save_budget"
+  },
+  "POST /v3/finance/advanced/budget/{month}/approve": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.pnl.approve_budget"
+  },
+  "GET /v3/finance/advanced/budget/{month}/history": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.pnl.changes"
+  },
+  "POST /v3/finance/advanced/budget/{month}/import-preview": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.pnl.import_preview"
+  },
+  "GET /v3/finance/advanced/budget/{month}": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.pnl.report"
+  },
+  "GET /v3/finance/advanced/requests/{identity}/approval": {
+    "actor": true,
+    "permissions": [
+      "approvals.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_advanced.request_approval"
+  },
+  "POST /v3/finance/advanced/requests/{identity}/decision": {
+    "actor": true,
+    "permissions": [
+      "approvals.decide"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_advanced.decision"
+  },
+  "POST /v3/finance/advanced/requests/for-order/{order_id}": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_advanced.request_for_order"
+  },
+  "POST /v3/finance/advanced/payouts/{provider}/{since}/received": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_advanced.receive_payout"
+  },
+  "PUT /v3/finance/advanced/order-payments/orders/{order_id}/terms": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_advanced.order_terms"
+  },
+  "POST /v3/finance/advanced/order-payments/orders/{order_id}/confirm": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_advanced.order_confirm"
+  },
+  "POST /v3/finance/advanced/order-payments/orders/{order_id}/cancel": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_advanced.order_cancel"
+  },
+  "POST /v3/finance/advanced/order-payments/orders/{order_id}/payments": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_advanced.order_payment"
+  },
+  "GET /v3/finance/advanced/plan-fact/{month}": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_advanced.plan_fact"
+  },
+  "GET /v3/finance/advanced/wb/import/template": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_advanced.wb_template"
+  },
+  "GET /v3/finance/advanced/wb/import/source/{job_id}": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_advanced.wb_source"
+  },
+  "GET /v3/finance/advanced/fees": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_advanced.fees"
+  },
+  "POST /v3/finance/advanced/export": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.finance_advanced.export"
+  },
+  "GET /v3/feedback": {
+    "actor": true,
+    "permissions": [
+      "reviews.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.feedback.feed"
+  },
+  "GET /v3/feedback/insights": {
+    "actor": true,
+    "permissions": [
+      "reviews.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.feedback.insights"
+  },
+  "GET /v3/feedback/templates": {
+    "actor": true,
+    "permissions": [
+      "reviews.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.feedback.templates"
+  },
+  "POST /v3/feedback/templates": {
+    "actor": true,
+    "permissions": [
+      "reviews.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.feedback.create_template"
+  },
+  "PUT /v3/feedback/templates/{code}": {
+    "actor": true,
+    "permissions": [
+      "reviews.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.feedback.update_template"
+  },
+  "DELETE /v3/feedback/templates/{code}": {
+    "actor": true,
+    "permissions": [
+      "reviews.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.feedback.delete_template"
+  },
+  "POST /v3/feedback/send": {
+    "actor": true,
+    "permissions": [
+      "reviews.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.feedback.send"
+  },
+  "POST /v3/feedback/{identity}/draft": {
+    "actor": true,
+    "permissions": [
+      "reviews.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.feedback.draft"
+  },
+  "GET /v3/feedback/drafts/{job_id}": {
+    "actor": true,
+    "permissions": [
+      "reviews.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.feedback.draft_status"
+  },
+  "GET /v3/feedback/{identity}/draft": {
+    "actor": true,
+    "permissions": [
+      "reviews.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.feedback.latest_draft"
+  },
+  "GET /v3/supply/replenishment": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.supply.replenishment"
+  },
+  "POST /v3/supply/task": {
+    "actor": true,
+    "permissions": [
+      "procurement.read",
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.supply.create_task"
+  },
+  "GET /v3/supply/stock": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.supply.stock"
+  },
+  "GET /v3/supply/warehouse": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.supply.warehouse"
+  },
+  "GET /v3/supply/wb": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.supply.wb"
+  },
+  "GET /v3/supply/stuck": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.supply.stuck"
+  },
+  "GET /v3/supply/turnover": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.supply.turnover"
+  },
+  "GET /v3/supply/ozon-regions": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.supply.ozon_regions"
+  },
+  "GET /v3/supply/orders": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.supply.orders"
+  },
+  "GET /v3/supply/suppliers": {
+    "actor": true,
+    "permissions": [
+      "suppliers.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.supply.suppliers"
+  },
+  "GET /v3/supply/lots": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.supply.lots"
+  },
+  "GET /v3/supply/procurement/options": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.workspace"
+  },
+  "GET /v3/supply/procurement/workspace": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.workspace"
+  },
+  "GET /v3/supply/procurement/suppliers": {
+    "actor": true,
+    "permissions": [
+      "suppliers.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.suppliers"
+  },
+  "POST /v3/supply/procurement/suppliers": {
+    "actor": true,
+    "permissions": [
+      "suppliers.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.create_supplier"
+  },
+  "GET /v3/supply/procurement/suppliers/{identity}": {
+    "actor": true,
+    "permissions": [
+      "suppliers.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.supplier"
+  },
+  "PUT /v3/supply/procurement/suppliers/{identity}": {
+    "actor": true,
+    "permissions": [
+      "suppliers.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.edit_supplier"
+  },
+  "PATCH /v3/supply/procurement/suppliers/{identity}/status": {
+    "actor": true,
+    "permissions": [
+      "suppliers.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.supplier_status"
+  },
+  "PATCH /v3/supply/procurement/suppliers/{identity}": {
+    "actor": true,
+    "permissions": [
+      "suppliers.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.supplier_status"
+  },
+  "GET /v3/supply/procurement/suppliers/{identity}/profile": {
+    "actor": true,
+    "permissions": [
+      "suppliers.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.supplier_profile"
+  },
+  "PUT /v3/supply/procurement/suppliers/{identity}/profile": {
+    "actor": true,
+    "permissions": [
+      "suppliers.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.save_profile"
+  },
+  "POST /v3/supply/procurement/supplier-quotes": {
+    "actor": true,
+    "permissions": [
+      "suppliers.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.create_quote"
+  },
+  "GET /v3/supply/procurement/suppliers/{identity}/rfq": {
+    "actor": true,
+    "permissions": [
+      "suppliers.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.supplier_rfq"
+  },
+  "GET /v3/supply/procurement/order-conditions": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.conditions"
+  },
+  "POST /v3/supply/procurement/orders": {
+    "actor": true,
+    "permissions": [
+      "procurement.order.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.create_order"
+  },
+  "POST /v3/supply/procurement/orders/preview": {
+    "actor": true,
+    "permissions": [
+      "procurement.order.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.preview_orders"
+  },
+  "POST /v3/supply/procurement/orders/batch": {
+    "actor": true,
+    "permissions": [
+      "procurement.order.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.batch_orders"
+  },
+  "GET /v3/supply/procurement/orders/{identity}": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.order"
+  },
+  "PATCH /v3/supply/procurement/orders/{identity}": {
+    "actor": true,
+    "permissions": [
+      "procurement.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.order_action"
+  },
+  "POST /v3/supply/procurement/orders/{identity}/receipt": {
+    "actor": true,
+    "permissions": [
+      "procurement.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.receive"
+  },
+  "GET /v3/supply/procurement/receipts": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.receipts"
+  },
+  "POST /v3/supply/procurement/orders/{identity}/export": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.export_order"
+  },
+  "GET /v3/supply/procurement/orders/{identity}/print": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.print_order"
+  },
+  "GET /v3/supply/procurement/orders/{identity}/approvals": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.order_approvals"
+  },
+  "POST /v3/supply/procurement/orders/{identity}/approvals": {
+    "actor": true,
+    "permissions": [
+      "approvals.create",
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.request_approval"
+  },
+  "POST /v3/supply/procurement/approvals/{identity}/decision": {
+    "actor": true,
+    "permissions": [
+      "approvals.decide"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.approval_decision"
+  },
+  "POST /v3/supply/procurement/contracts": {
+    "actor": true,
+    "permissions": [
+      "suppliers.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.create_contract"
+  },
+  "PUT /v3/supply/procurement/contracts/{identity}": {
+    "actor": true,
+    "permissions": [
+      "suppliers.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.edit_contract"
+  },
+  "POST /v3/supply/procurement/contracts/{identity}/decision": {
+    "actor": true,
+    "permissions": [
+      "suppliers.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.contract_decision"
+  },
+  "GET /v3/supply/procurement/receipts/{identity}/evidence": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.receipt_evidence"
+  },
+  "POST /v3/supply/procurement/receipts/{identity}/evidence": {
+    "actor": true,
+    "permissions": [
+      "procurement.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.record_evidence"
+  },
+  "GET /v3/supply/procurement/receipts/{identity}/photos/{attachment_id}/download": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.download_photo"
+  },
+  "GET /v3/supply/procurement/receipts/{identity}/attachments": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.receipt_attachments"
+  },
+  "POST /v3/supply/procurement/receipts/{identity}/attachments": {
+    "actor": true,
+    "permissions": [
+      "procurement.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement.upload_receipt_attachment"
+  },
+  "GET /v3/supply/procurement/attachments/{identity}/download": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.procurement.download_attachment"
+  },
+  "GET /v3/supply/procurement/capabilities": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.procurement_ops.capabilities"
+  },
+  "POST /v3/supply/procurement/shipment-plans": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement_ops.create_shipment"
+  },
+  "PUT /v3/supply/procurement/shipment-plans/{identity}": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement_ops.revise_shipment"
+  },
+  "POST /v3/supply/procurement/shipment-plans/{identity}/sent": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement_ops.send_shipment"
+  },
+  "POST /v3/supply/procurement/shipment-plans/{identity}/accepted": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement_ops.accept_shipment"
+  },
+  "POST /v3/supply/procurement/shipment-plans/{identity}/cancel": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement_ops.cancel_shipment"
+  },
+  "PUT /v3/supply/procurement/conditions/pair/{sku_id}/{supplier_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.procurement_ops.save_conditions"
+  },
+  "POST /v3/supply/procurement/shipment-plans/export": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.procurement_ops.export_shipments"
+  },
+  "GET /v3/supply/procurement/shipment-plans": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.shipment_plans.plans"
+  },
+  "GET /v3/supply/procurement/shipment-plans/evidence/{identity}": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.shipment_plans.exact_evidence"
+  },
+  "GET /v3/supply/procurement/shipment-plans/{identity}/history": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.shipment_plans.history"
+  },
+  "GET /v3/supply/procurement/shipment-plans/{identity}": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.shipment_plans.exact"
+  },
+  "GET /v3/supply/procurement/conditions/reference/{kind}/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.supplier_sku_conditions.reference"
+  },
+  "GET /v3/supply/procurement/conditions": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.supplier_sku_conditions.listing"
+  },
+  "GET /v3/supply/procurement/conditions/history/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.supplier_sku_conditions.evidence"
+  },
+  "GET /v3/supply/procurement/conditions/bindings/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.supplier_sku_conditions.detail"
+  },
+  "GET /v3/supply/procurement/conditions/bindings/{identity}/history": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.supplier_sku_conditions.history"
+  },
+  "GET /v3/supply/procurement/conditions/pair/{sku_id}/{supplier_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.supplier_sku_conditions.pair"
+  },
+  "GET /v3/supply/procurement/parameters": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.suppliers_parameters.listing"
+  },
+  "POST /v3/supply/procurement/parameters/batch": {
+    "actor": true,
+    "permissions": [
+      "suppliers.write"
+    ],
+    "handler": "apps.api.domains.suppliers_parameters.save"
+  },
+  "GET /v3/supply/procurement/parameters/suggestions": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.suppliers_parameters.suggestions"
+  },
+  "GET /v3/supply/procurement/parameters/stock-check": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.suppliers_parameters.stock_check"
+  },
+  "GET /v3/supply/procurement/risks/orders": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.supply_risk.orders"
+  },
+  "POST /v3/supply/procurement/risks/{order_id}/preview": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.supply_risk.preview"
+  },
+  "POST /v3/supply/procurement/risks/{order_id}/record": {
+    "actor": true,
+    "permissions": [
+      "procurement.write"
+    ],
+    "handler": "apps.api.domains.supply_risk.record"
+  },
+  "GET /v3/supply/procurement/risks/{order_id}/history": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.supply_risk.history"
+  },
+  "GET /v3/supply/procurement/risks/evidence/{identity}": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.supply_risk.detail"
+  },
+  "GET /v3/supply/procurement/inventory/quarantine": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.quarantine.quarantine_lots"
+  },
+  "PUT /v3/supply/procurement/inventory/lots/{receipt_id}/quarantine": {
+    "actor": true,
+    "permissions": [
+      "procurement.write"
+    ],
+    "handler": "apps.api.domains.quarantine.quarantine_change"
+  },
+  "GET /v3/supply/procurement/inventory/disposals": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.disposal.disposals"
+  },
+  "POST /v3/supply/procurement/inventory/disposals": {
+    "actor": true,
+    "permissions": [
+      "procurement.write"
+    ],
+    "handler": "apps.api.domains.disposal.create_disposal"
+  },
+  "PATCH /v3/supply/procurement/inventory/disposals/{disposal_id}": {
+    "actor": true,
+    "permissions": [
+      "procurement.write"
+    ],
+    "handler": "apps.api.domains.disposal.disposal_action"
+  },
+  "POST /v3/supply/procurement/lot-allocations/preview": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.lot_allocations.preview"
+  },
+  "POST /v3/supply/procurement/lot-allocations": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.lot_allocations.persist"
+  },
+  "GET /v3/supply/procurement/lot-allocations": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.lot_allocations.allocations"
+  },
+  "GET /v3/supply/procurement/lot-allocations/options": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.lot_allocations.options"
+  },
+  "GET /v3/supply/procurement/lot-allocations/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.lot_allocations.detail"
+  },
+  "GET /v3/supply/procurement/inventory/lots": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.supply.inventory_lots"
+  },
+  "GET /v3/supply/procurement/inventory/plan": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.supply.inventory_plan"
+  },
+  "POST /v3/supply/procurement/inventory/issues": {
+    "actor": true,
+    "permissions": [
+      "procurement.write"
+    ],
+    "handler": "apps.api.domains.supply.inventory_issue"
+  },
+  "GET /v3/supply/procurement/inventory/issues": {
+    "actor": true,
+    "permissions": [
+      "procurement.read"
+    ],
+    "handler": "apps.api.domains.supply.inventory_issues"
+  },
+  "GET /v3/settings/integrations": {
+    "actor": true,
+    "permissions": [
+      "integrations.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.settings.integrations"
+  },
+  "GET /v3/settings/notifications": {
+    "actor": true,
+    "permissions": [
+      "notifications.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.settings.notifications"
+  },
+  "PUT /v3/settings/notifications": {
+    "actor": true,
+    "permissions": [
+      "notifications.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.settings.save_notifications"
+  },
+  "GET /v3/settings/audit": {
+    "actor": true,
+    "permissions": [
+      "audit.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.settings.audit"
+  },
+  "GET /v3/settings/sessions": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.settings.sessions"
+  },
+  "POST /v3/settings/sessions/revoke-others": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.settings.revoke_others"
+  },
+  "GET /v3/settings/ai": {
+    "actor": true,
+    "permissions": [
+      "notifications.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.settings.ai"
+  },
+  "GET /v3/settings/automation": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.settings.automation"
+  },
+  "GET /v3/search": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.search.lookup"
+  },
+  "GET /v3/factory/products": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.factory.products"
+  },
+  "GET /v3/factory/categories": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.factory.categories"
+  },
+  "GET /v3/factory/categories/{category_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.factory.category"
+  },
+  "GET /v3/factory/queue": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.factory.queue"
+  },
+  "GET /v3/factory/products/{sku}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.factory.product"
+  },
+  "POST /v3/factory/products/{sku}/validate": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.factory.validate"
+  },
+  "POST /v3/factory/products/{sku}/content": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.factory.content"
+  },
+  "POST /v3/factory/products/{sku}/category": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.factory.suggest_category"
+  },
+  "GET /v3/factory/jobs/{job_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.factory.job"
+  },
+  "GET /v3/new-products": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.listing"
+  },
+  "GET /v3/new-products/options": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.options"
+  },
+  "POST /v3/new-products/quotes": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.create_quote"
+  },
+  "GET /v3/new-products/workbench": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.workbench"
+  },
+  "POST /v3/new-products/dossiers/{identity}/production-basis": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.production_basis"
+  },
+  "POST /v3/new-products/dossiers/{identity}/milestones": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.milestone"
+  },
+  "GET /v3/new-products/research": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.research"
+  },
+  "GET /v3/new-products/research/jobs/{identity}": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.research_job"
+  },
+  "POST /v3/new-products/ideas/{identity}/research": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.enqueue_research"
+  },
+  "POST /v3/new-products/ideas": {
+    "actor": true,
+    "permissions": [
+      "ideas.read",
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.create_idea"
+  },
+  "PATCH /v3/new-products/ideas/{identity}": {
+    "actor": true,
+    "permissions": [
+      "ideas.read",
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.idea_action"
+  },
+  "POST /v3/new-products/dossiers": {
+    "actor": true,
+    "permissions": [
+      "ideas.read",
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.create_dossier"
+  },
+  "PUT /v3/new-products/dossiers/{identity}": {
+    "actor": true,
+    "permissions": [
+      "ideas.read",
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.edit_dossier"
+  },
+  "POST /v3/new-products/dossiers/{identity}/actions": {
+    "actor": true,
+    "permissions": [
+      "ideas.read",
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.dossier_action"
+  },
+  "POST /v3/new-products/samples": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.create_sample"
+  },
+  "PATCH /v3/new-products/samples/{identity}/progress": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.sample_progress"
+  },
+  "POST /v3/new-products/samples/{identity}/evaluation": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.sample_evaluation"
+  },
+  "POST /v3/new-products/samples/{identity}/decision": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.sample_decision"
+  },
+  "POST /v3/new-products/rfqs": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.create_rfq"
+  },
+  "POST /v3/new-products/rfqs/{identity}/events": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.rfq_event"
+  },
+  "POST /v3/new-products/launches": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.create_launch"
+  },
+  "POST /v3/new-products/launches/{identity}/actions": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.launch_action"
+  },
+  "GET /v3/new-products/{kind}/{identity}": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.new_products.detail"
+  },
+  "GET /v3/settings/ai/tasks": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.admin_knowledge.ai_tasks"
+  },
+  "PUT /v3/settings/ai/tasks/{task_code}": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.admin_knowledge.configure_task"
+  },
+  "POST /v3/supply/warehouse/file": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.admin_knowledge.warehouse_file"
+  },
+  "PUT /v3/settings/streams/{identity}": {
+    "actor": true,
+    "permissions": [
+      "integrations.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.admin_knowledge.configure_stream"
+  },
+  "GET /v3/settings/streams": {
+    "actor": true,
+    "permissions": [
+      "integrations.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.admin_knowledge.marketplace_streams"
+  },
+  "GET /v3/settings/local-stream-accounts": {
+    "actor": true,
+    "permissions": [
+      "integrations.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.admin_knowledge.local_stream_accounts"
+  },
+  "POST /v3/settings/accounts/{identity}/capture": {
+    "actor": true,
+    "permissions": [
+      "marketplace_reports.sync"
+    ],
+    "handler": "apps.api.domains.platform_v3.admin_knowledge.capture"
+  },
+  "GET /v3/settings/local-streams/templates": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.streams.templates"
+  },
+  "GET /v3/settings/local-streams": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.streams.streams"
+  },
+  "POST /v3/settings/local-streams": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.streams.create"
+  },
+  "PUT /v3/settings/local-streams/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.streams.edit"
+  },
+  "GET /v3/settings/local-streams/{identity}/batches": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.streams.batches"
+  },
+  "GET /v3/settings/local-streams/{identity}/checkpoints": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.streams.checkpoints"
+  },
+  "PUT /v3/settings/local-streams/{identity}/checkpoint": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.streams.checkpoint"
+  },
+  "POST /v3/settings/local-streams/{identity}/reprocess": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.streams.request_reprocess"
+  },
+  "GET /v3/settings/reprocess-requests": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.streams.requests"
+  },
+  "PATCH /v3/settings/reprocess-requests/{identity}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.streams.request_action"
+  },
+  "GET /v3/settings/queues": {
+    "actor": true,
+    "permissions": [
+      "audit.read"
+    ],
+    "handler": "apps.api.domains.queue_health.get_health"
+  },
+  "PUT /v3/settings/queues": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.queue_health.save_settings"
+  },
+  "POST /v3/settings/queues/{identity}/requeue": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.queue_health.requeue"
+  },
+  "GET /v3/settings/request-metrics": {
+    "actor": true,
+    "permissions": [
+      "audit.read"
+    ],
+    "handler": "apps.api.domains.request_metrics.get_metrics"
+  },
+  "GET /v3/settings/telegram": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.telegram_reports.settings"
+  },
+  "PUT /v3/settings/telegram": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.telegram_reports.save"
+  },
+  "GET /v3/settings/telegram/presets": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.telegram_reports.presets"
+  },
+  "POST /v3/settings/telegram/preview": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.telegram_reports.preview"
+  },
+  "GET /v3/settings/telegram/history": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.telegram_reports.history"
+  },
+  "GET /v3/settings/telegram/bot": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.telegram_report_bot.status"
+  },
+  "POST /v3/settings/telegram/bot/link": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.telegram_report_bot.link"
+  },
+  "POST /v3/settings/telegram/bot/revoke": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.telegram_report_bot.revoke"
+  },
+  "GET /v3/team/knowledge/roles": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.knowledge.role_options"
+  },
+  "GET /v3/team/knowledge/manage": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.knowledge.manage"
+  },
+  "GET /v3/team/knowledge/manage/{document_id}": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.knowledge.manage_detail"
+  },
+  "POST /v3/team/knowledge": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.knowledge.create"
+  },
+  "POST /v3/team/knowledge/{document_id}/versions": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.knowledge.append"
+  },
+  "GET /v3/team/knowledge/{document_id}/versions": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.knowledge.versions"
+  },
+  "GET /v3/team/knowledge/{document_id}/versions/{version_id}": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.knowledge.detail"
+  },
+  "PATCH /v3/team/knowledge/{document_id}/archive": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.knowledge.archive"
+  },
+  "POST /v3/quick-create/product": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.catalog.create"
+  },
+  "POST /v3/quick-create/expense": {
+    "actor": true,
+    "permissions": [
+      "finance.write"
+    ],
+    "handler": "apps.api.domains.cash_ledger.create"
+  },
+  "GET /v3/quick-create/expense-options": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.cash_ledger.dictionary"
+  },
+  "GET /v3/settings/ai/admin": {
+    "actor": true,
+    "permissions": [
+      "notifications.read",
+      "team.write"
+    ],
+    "handler": "apps.api.domains.ai_gateway.overview"
+  },
+  "PUT /v3/settings/ai/budgets": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.ai_gateway.budget_save"
+  },
+  "GET /v3/settings/ai/prompts": {
+    "actor": true,
+    "permissions": [
+      "tasks.read",
+      "team.write"
+    ],
+    "handler": "apps.api.domains.prompts.families"
+  },
+  "GET /v3/settings/ai/prompts/tasks": {
+    "actor": true,
+    "permissions": [
+      "tasks.read",
+      "team.write"
+    ],
+    "handler": "apps.api.domains.prompts.tasks"
+  },
+  "POST /v3/settings/ai/prompts": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.prompts.create"
+  },
+  "GET /v3/settings/ai/prompts/{family_id}/versions": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.prompts.versions"
+  },
+  "POST /v3/settings/ai/prompts/{family_id}/versions": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.prompts.append_version"
+  },
+  "GET /v3/settings/ai/prompts/{family_id}/evals": {
+    "actor": true,
+    "permissions": [
+      "tasks.read",
+      "team.write"
+    ],
+    "handler": "apps.api.domains.prompts.evals"
+  },
+  "POST /v3/settings/ai/prompts/versions/{version_id}/evaluate": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.prompts.run_eval"
+  },
+  "POST /v3/settings/ai/prompts/{family_id}/activate": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.prompts.activate"
+  },
+  "GET /v3/team/people": {
+    "actor": true,
+    "permissions": [
+      "tasks.read",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.people"
+  },
+  "GET /v3/team/knowledge": {
+    "actor": true,
+    "permissions": [
+      "tasks.read",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.articles"
+  },
+  "GET /v3/team/knowledge/{identity}": {
+    "actor": true,
+    "permissions": [
+      "tasks.read",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.article"
+  },
+  "GET /v3/team/processes": {
+    "actor": true,
+    "permissions": [
+      "tasks.read",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.process_list"
+  },
+  "POST /v3/team/processes": {
+    "actor": true,
+    "permissions": [
+      "team.read",
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.create_process"
+  },
+  "PUT /v3/team/processes/{identity}": {
+    "actor": true,
+    "permissions": [
+      "team.read",
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.edit_process"
+  },
+  "POST /v3/team/process-runs/{identity}/steps/{step}/results": {
+    "actor": true,
+    "permissions": [
+      "tasks.write",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.record_result"
+  },
+  "POST /v3/team/processes/{identity}/runs": {
+    "actor": true,
+    "permissions": [
+      "tasks.write",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.launch_process"
+  },
+  "POST /v3/team/process-runs/{identity}/cancel": {
+    "actor": true,
+    "permissions": [
+      "tasks.write",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.cancel_run"
+  },
+  "GET /v3/team/maps": {
+    "actor": true,
+    "permissions": [
+      "tasks.read",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.maps"
+  },
+  "GET /v3/team/maps/{identity}": {
+    "actor": true,
+    "permissions": [
+      "tasks.read",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.map_detail"
+  },
+  "POST /v3/team/maps/{identity}/versions": {
+    "actor": true,
+    "permissions": [
+      "automation.write",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.map_edit"
+  },
+  "GET /v3/team/maps/{identity}/versions/{number}/raci": {
+    "actor": true,
+    "permissions": [
+      "tasks.read",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.raci"
+  },
+  "POST /v3/team/maps/{identity}/versions/{number}/raci": {
+    "actor": true,
+    "permissions": [
+      "automation.write",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.save_raci"
+  },
+  "GET /v3/team/chats": {
+    "actor": true,
+    "permissions": [
+      "tasks.read",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.chats"
+  },
+  "POST /v3/team/chats": {
+    "actor": true,
+    "permissions": [
+      "tasks.write",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.create_chat"
+  },
+  "GET /v3/team/chats/{identity}": {
+    "actor": true,
+    "permissions": [
+      "tasks.read",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.chat"
+  },
+  "GET /v3/team/chats/{identity}/messages": {
+    "actor": true,
+    "permissions": [
+      "tasks.read",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.messages"
+  },
+  "POST /v3/team/chats/{identity}/messages": {
+    "actor": true,
+    "permissions": [
+      "tasks.write",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.send"
+  },
+  "GET /v3/team/discussions/{kind}/{identity}": {
+    "actor": true,
+    "permissions": [
+      "tasks.read",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.discussion"
+  },
+  "POST /v3/team/discussions/{kind}/{identity}": {
+    "actor": true,
+    "permissions": [
+      "tasks.write",
+      "team.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.team.discuss"
+  },
+  "GET /v3/autopilot/rules": {
+    "actor": true,
+    "permissions": [
+      "autopilot.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.autopilot.rules"
+  },
+  "PUT /v3/autopilot/rules/policy": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.autopilot.save_policy"
+  },
+  "PUT /v3/autopilot/rules/stock": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.autopilot.save_stock"
+  },
+  "POST /v3/autopilot/rules/{identity}/trial": {
+    "actor": true,
+    "permissions": [
+      "autopilot.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.autopilot.trial"
+  },
+  "POST /v3/autopilot/rules/{identity}/drafts": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.autopilot.drafts"
+  },
+  "GET /v3/autopilot/decisions": {
+    "actor": true,
+    "permissions": [
+      "autopilot.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.autopilot.decisions"
+  },
+  "GET /v3/autopilot/journal/{identity}": {
+    "actor": true,
+    "permissions": [
+      "autopilot.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.autopilot.journal"
+  },
+  "GET /v3/autopilot/signals": {
+    "actor": true,
+    "permissions": [
+      "autopilot.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.autopilot.signals"
+  },
+  "GET /v3/editor/workspace/{sku_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.editor.workspace"
+  },
+  "POST /v3/editor/assets": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.editor.upload"
+  },
+  "GET /v3/editor/assets/{asset_id}/image": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.editor.image"
+  },
+  "GET /v3/editor/media/{sku_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.editor.media"
+  },
+  "POST /v3/editor/assets/{asset_id}/publish": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.editor.publish"
+  },
+  "POST /v3/editor/publications/{publication_id}/revoke": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.editor.revoke"
+  },
+  "POST /v3/editor/projects": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.editor.create"
+  },
+  "GET /v3/editor/projects/{project_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.editor.detail"
+  },
+  "PUT /v3/editor/projects/{project_id}": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.editor.save"
+  },
+  "GET /v3/editor/projects/{project_id}/versions/{revision_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.editor.version"
+  },
+  "POST /v3/editor/projects/{project_id}/restore": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.editor.restore"
+  },
+  "POST /v3/editor/projects/{project_id}/comments": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.editor.comment"
+  },
+  "POST /v3/editor/projects/{project_id}/export": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.editor.export"
+  },
+  "POST /v3/editor/projects/{project_id}/images": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.editor.request_image"
+  },
+  "GET /v3/editor/images/{job_id}": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.editor.image_status"
+  },
+  "GET /v3/products/catalog/choices": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.choices"
+  },
+  "GET /v3/products/catalog/offers": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.offers"
+  },
+  "PUT /v3/products/catalog/offers/mapping": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.mapping"
+  },
+  "POST /v3/products/catalog/offers/{identity}/unlink": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.unlink"
+  },
+  "POST /v3/products/catalog/offers/unlink": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.unlink_batch"
+  },
+  "POST /v3/products/catalog/offers/{identity}/create": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.create_offer"
+  },
+  "GET /v3/products/catalog/offers/{identity}/history": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.offer_history"
+  },
+  "GET /v3/products/catalog/items/{identity}/data": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.data"
+  },
+  "PATCH /v3/products/catalog/items/{identity}/data": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.edit"
+  },
+  "POST /v3/products/catalog/items/{identity}/status": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.status"
+  },
+  "PUT /v3/products/catalog/items/{identity}/spec": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.spec"
+  },
+  "PUT /v3/products/catalog/items/{identity}/attributes/{key}": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.attribute"
+  },
+  "GET /v3/products/catalog/items/{identity}/attributes/{key}/history": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.attribute_history"
+  },
+  "PUT /v3/products/catalog/items/{identity}/provenance/{key}": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.provenance"
+  },
+  "GET /v3/products/catalog/documents": {
+    "actor": true,
+    "permissions": [
+      "compliance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.documents"
+  },
+  "POST /v3/products/catalog/documents": {
+    "actor": true,
+    "permissions": [
+      "compliance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.create_document"
+  },
+  "PUT /v3/products/catalog/documents/{identity}": {
+    "actor": true,
+    "permissions": [
+      "compliance.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.edit_document"
+  },
+  "GET /v3/products/catalog/documents/{identity}/history": {
+    "actor": true,
+    "permissions": [
+      "compliance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.document_history"
+  },
+  "GET /v3/products/catalog/expiry": {
+    "actor": true,
+    "permissions": [
+      "compliance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.expiry"
+  },
+  "PUT /v3/products/catalog/expiry/policy": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.expiry_policy"
+  },
+  "POST /v3/products/catalog/expiry/scan": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.expiry_scan"
+  },
+  "GET /v3/products/catalog/import/template": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.template"
+  },
+  "GET /v3/products/catalog/import/columns": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.columns"
+  },
+  "GET /v3/products/catalog/import/accounts": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.accounts"
+  },
+  "POST /v3/products/catalog/import/inspect": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.inspect"
+  },
+  "POST /v3/products/catalog/import/preview": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.preview"
+  },
+  "POST /v3/products/catalog/import/apply": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.apply"
+  },
+  "GET /v3/products/catalog/import/history": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.import_history"
+  },
+  "GET /v3/products/catalog/import/defects": {
+    "actor": true,
+    "permissions": [
+      "quality.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.defects"
+  },
+  "POST /v3/products/catalog/import/defects": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.record_defects"
+  },
+  "PATCH /v3/products/catalog/import/defects/{identity}": {
+    "actor": true,
+    "permissions": [
+      "catalog.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.decide_defect"
+  },
+  "POST /v3/products/catalog/export": {
+    "actor": true,
+    "permissions": [
+      "catalog.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.catalog.export"
+  },
+  "GET /v3/autopilot/task-rules": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.rules"
+  },
+  "PUT /v3/autopilot/task-rules": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.save_rule"
+  },
+  "POST /v3/autopilot/task-rules/trial": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.trial"
+  },
+  "GET /v3/autopilot/task-rules/{code}/history": {
+    "actor": true,
+    "permissions": [
+      "automation.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.history"
+  },
+  "GET /v3/tasks/tools/approvals": {
+    "actor": true,
+    "permissions": [
+      "approvals.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.approvals"
+  },
+  "POST /v3/tasks/tools/approvals": {
+    "actor": true,
+    "permissions": [
+      "approvals.create"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.create_approval"
+  },
+  "POST /v3/tasks/tools/approvals/{identity}/decision": {
+    "actor": true,
+    "permissions": [
+      "approvals.decide"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.decide"
+  },
+  "GET /v3/tasks/tools/templates": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.templates"
+  },
+  "PUT /v3/tasks/tools/templates/{code}": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.save_template"
+  },
+  "POST /v3/tasks/tools/templates/{code}/create": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.from_template"
+  },
+  "GET /v3/tasks/tools/schedules": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.schedules"
+  },
+  "POST /v3/tasks/tools/schedules": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.create_schedule"
+  },
+  "PUT /v3/tasks/tools/schedules/{identity}": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.save_schedule"
+  },
+  "GET /v3/settings/calendar": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.calendar"
+  },
+  "PUT /v3/settings/calendar": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.save_calendar"
+  },
+  "POST /v3/settings/calendar/preview": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.calendar_preview"
+  },
+  "POST /v3/tasks/tools/export": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.task_tools.export"
+  },
+  "GET /v3/new-products/discovery": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.discovery.overview"
+  },
+  "PUT /v3/new-products/discovery/settings": {
+    "actor": true,
+    "permissions": [
+      "team.write"
+    ],
+    "handler": "apps.api.domains.discovery.settings"
+  },
+  "POST /v3/new-products/discovery/searches": {
+    "actor": true,
+    "permissions": [
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.discovery.create"
+  },
+  "GET /v3/new-products/discovery/searches/{identity}": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.discovery.exact"
+  },
+  "POST /v3/new-products/discovery/searches/{identity}/cancel": {
+    "actor": true,
+    "permissions": [
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.discovery.cancel"
+  },
+  "POST /v3/new-products/discovery/manual": {
+    "actor": true,
+    "permissions": [
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.discovery.manual"
+  },
+  "GET /v3/new-products/discovery/candidates/{identity}": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.discovery.candidate_exact"
+  },
+  "PATCH /v3/new-products/discovery/candidates/{identity}": {
+    "actor": true,
+    "permissions": [
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.discovery.candidate_update"
+  },
+  "POST /v3/new-products/discovery/saved": {
+    "actor": true,
+    "permissions": [
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.discovery.save_search"
+  },
+  "PATCH /v3/new-products/discovery/saved/{identity}": {
+    "actor": true,
+    "permissions": [
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.discovery.saved_action"
+  },
+  "POST /v3/new-products/discovery/candidates/{identity}/assessment-preview": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.discovery_selection.preview"
+  },
+  "POST /v3/new-products/discovery/candidates/{identity}/assessments": {
+    "actor": true,
+    "permissions": [
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.discovery_selection.save"
+  },
+  "GET /v3/new-products/discovery/candidates/{identity}/assessments": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.discovery_selection.history"
+  },
+  "POST /v3/new-products/discovery/candidates/{identity}/idea": {
+    "actor": true,
+    "permissions": [
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.discovery_selection.idea"
+  },
+  "GET /v3/new-products/radar/config": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.radar.get_config"
+  },
+  "PUT /v3/new-products/radar/config": {
+    "actor": true,
+    "permissions": [
+      "ideas.write"
+    ],
+    "handler": "apps.api.domains.radar.put_config"
+  },
+  "GET /v3/new-products/radar": {
+    "actor": true,
+    "permissions": [
+      "ideas.read"
+    ],
+    "handler": "apps.api.domains.radar.radar"
+  },
+  "GET /v3/new-products/competition": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.competition.overview"
+  },
+  "POST /v3/new-products/competition/watches": {
+    "actor": true,
+    "permissions": [
+      "sales.write"
+    ],
+    "handler": "apps.api.domains.competition.add"
+  },
+  "PATCH /v3/new-products/competition/watches/{identity}": {
+    "actor": true,
+    "permissions": [
+      "sales.write"
+    ],
+    "handler": "apps.api.domains.competition.enabled"
+  },
+  "POST /v3/new-products/competition/watches/{identity}/observations": {
+    "actor": true,
+    "permissions": [
+      "sales.write"
+    ],
+    "handler": "apps.api.domains.competition.observe"
+  },
+  "GET /v3/new-products/competition/watches/{identity}/history": {
+    "actor": true,
+    "permissions": [
+      "sales.read"
+    ],
+    "handler": "apps.api.domains.competition.history"
+  },
+  "GET /v3/packaging/labels": {
+    "actor": true,
+    "permissions": [
+      "design.read"
+    ],
+    "handler": "apps.api.domains.packaging.labels"
+  },
+  "POST /v3/packaging/labels": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.packaging.create"
+  },
+  "PUT /v3/packaging/labels/{identity}": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.packaging.regenerate"
+  },
+  "POST /v3/packaging/labels/{identity}/approve": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.packaging.approve"
+  },
+  "GET /v3/packaging/labels/{identity}/svg": {
+    "actor": true,
+    "permissions": [
+      "design.read"
+    ],
+    "handler": "apps.api.domains.packaging.download"
+  },
+  "POST /v3/packaging/ai/brief": {
+    "actor": true,
+    "permissions": [
+      "design.read"
+    ],
+    "handler": "apps.api.domains.packaging_ai.preview"
+  },
+  "GET /v3/packaging/ai/status": {
+    "actor": true,
+    "permissions": [
+      "design.read"
+    ],
+    "handler": "apps.api.domains.packaging_ai.status"
+  },
+  "GET /v3/packaging/ai/codex/requests": {
+    "actor": true,
+    "permissions": [
+      "design.read"
+    ],
+    "handler": "apps.api.domains.packaging_ai.codex_recent"
+  },
+  "POST /v3/packaging/ai/codex/requests": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.packaging_ai.codex_request"
+  },
+  "POST /v3/packaging/ai/codex/requests/{request_id}/run": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.packaging_ai.codex_run"
+  },
+  "GET /v3/packaging/ai/codex/requests/{request_id}": {
+    "actor": true,
+    "permissions": [
+      "design.read"
+    ],
+    "handler": "apps.api.domains.packaging_ai.codex_status"
+  },
+  "GET /v3/packaging/ai/projects/{project_id}/package": {
+    "actor": true,
+    "permissions": [
+      "design.read"
+    ],
+    "handler": "apps.api.domains.packaging_ai.export_package"
+  },
+  "GET /v3/packaging/ai/history": {
+    "actor": true,
+    "permissions": [
+      "design.read"
+    ],
+    "handler": "apps.api.domains.packaging_ai.history"
+  },
+  "POST /v3/packaging/preview": {
+    "actor": true,
+    "permissions": [
+      "design.read"
+    ],
+    "handler": "apps.api.domains.packaging_preview.preview"
+  },
+  "POST /v3/packaging/preview/pdf": {
+    "actor": true,
+    "permissions": [
+      "design.read"
+    ],
+    "handler": "apps.api.domains.packaging_preview.preview_pdf"
+  },
+  "GET /v3/packaging/design/assets/{asset_id}/image": {
+    "actor": true,
+    "permissions": [
+      "design.read"
+    ],
+    "handler": "apps.api.domains.design.asset_image"
+  },
+  "PUT /v3/packaging/design/projects/{project_id}": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.design.project_edit"
+  },
+  "PATCH /v3/packaging/design/projects/{project_id}": {
+    "actor": true,
+    "permissions": [
+      "design.write"
+    ],
+    "handler": "apps.api.domains.design.decision"
+  },
+  "PATCH /v3/team/chats/{chat_id}/messages/{message_id}": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.group_chats.edit"
+  },
+  "POST /v3/team/chats/{chat_id}/files": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.group_chats.upload"
+  },
+  "GET /v3/team/chats/{chat_id}/files/{file_id}": {
+    "actor": true,
+    "permissions": [
+      "tasks.read"
+    ],
+    "handler": "apps.api.domains.group_chats.file"
+  },
+  "GET /v3/packaging/source/{sku_id}": {
+    "actor": true,
+    "permissions": [
+      "design.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.files_research.packaging_source"
+  },
+  "GET /v3/files/{attachment_id}/download": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.files_research.file_download"
+  },
+  "GET /v3/files/{object_type}/{object_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.files_research.file_list"
+  },
+  "POST /v3/files/{object_type}/{object_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.files_research.file_upload"
+  },
+  "DELETE /v3/files/{attachment_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.files_research.file_delete"
+  },
+  "GET /v3/charts/preferences/{chart_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.charts.preferences"
+  },
+  "PUT /v3/charts/preferences/{chart_id}": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.charts.save_preferences"
+  },
+  "POST /v3/charts/export": {
+    "actor": true,
+    "permissions": [],
+    "handler": "apps.api.domains.platform_v3.charts.export"
+  },
+  "GET /v3/settings/onec-stock": {
+    "actor": true,
+    "permissions": [
+      "integrations.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.onec.settings"
+  },
+  "POST /v3/settings/onec-stock/key": {
+    "actor": true,
+    "permissions": [
+      "integrations.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.onec.issue"
+  },
+  "DELETE /v3/settings/onec-stock/key": {
+    "actor": true,
+    "permissions": [
+      "integrations.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.onec.revoke"
+  },
+  "PUT /v3/settings/onec-stock/freshness": {
+    "actor": true,
+    "permissions": [
+      "integrations.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.onec.freshness"
+  },
+  "POST /v3/supply/warehouse/matching-task": {
+    "actor": true,
+    "permissions": [
+      "catalog.read",
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.onec.matching_task"
+  },
+  "GET /v3/interaction/feedback/{identity}": {
+    "actor": true,
+    "permissions": [
+      "reviews.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.interaction.feedback_link"
+  },
+  "GET /v3/interaction/expenses/{identity}": {
+    "actor": true,
+    "permissions": [
+      "finance.read"
+    ],
+    "handler": "apps.api.domains.platform_v3.interaction.expense_link"
+  },
+  "POST /v3/interaction/tasks/{identity}": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.interaction.change_task"
+  },
+  "POST /v3/interaction/undo/{receipt_id}": {
+    "actor": true,
+    "permissions": [
+      "tasks.write"
+    ],
+    "handler": "apps.api.domains.platform_v3.interaction.undo_task"
+  }
+}

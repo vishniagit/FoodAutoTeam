@@ -6,6 +6,7 @@ from fastapi import FastAPI, Depends, Request, Response
 from starlette.exceptions import HTTPException
 from starlette.responses import FileResponse, HTMLResponse
 from starlette.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 from sqlalchemy.exc import SQLAlchemyError
 from .main import app as api
 from .security import db_session
@@ -41,6 +42,7 @@ def create_app(dist=None):
 
     app = FastAPI(title='SlimTeam Platform', lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.media_limiter = published_media.PublicMediaLimiter()
+    app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=4)
 
     @app.get('/media/{filename:path}')
     def media(filename: str, request: Request, db=Depends(db_session)):
@@ -56,17 +58,20 @@ def create_app(dist=None):
         if row is None:
             return Response(status_code=404, headers={'Cache-Control': 'no-store'})
         return Response(row.data, media_type=row.content_type, headers={
-            'Cache-Control': 'public, max-age=31536000, immutable',
+            'Cache-Control': 'public, max-age=86400',
             'ETag': '"' + row.sha256 + '"', 'Content-Disposition': 'inline',
             'X-Content-Type-Options': 'nosniff'})
 
     @app.middleware('http')
     async def security_headers(request, call_next):
         response = await call_next(request)
-        response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.wbbasket.ru https://*.wb.ru https://cdn1.ozone.ru https://cdn2.ozone.ru https://ir.ozone.ru https://avatars.mds.yandex.net; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+        response.headers.setdefault('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.wbbasket.ru https://*.wb.ru https://cdn1.ozone.ru https://cdn2.ozone.ru https://ir.ozone.ru https://avatars.mds.yandex.net; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'")
         response.headers['X-Frame-Options'] = 'DENY'
         response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
         response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+        response.headers.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()')
+        response.headers.setdefault('Cross-Origin-Opener-Policy', 'same-origin')
         return response
 
     app.mount('/api', api)

@@ -34,6 +34,11 @@ def can_access(table, user, write=False):
     if table.tenant_id != user['tenant_id']: return False
     if write and table.source_kind == 'system': return False
     roles = set(user['roles'])
+    if table.binding and table.binding.get('target') == 'product_costs':
+        if not roles & {'finance', 'head', 'admin'}:
+            return False
+        if ('finance.write' if write else 'finance.read') not in permissions(user):
+            return False
     return (table.owner == user['id'] or 'admin' in roles or
             bool(roles & set(table.acl.get('write', []))) or
             (not write and bool(roles & set(table.acl.get('read', [])))))
@@ -200,6 +205,8 @@ def restricted_columns(db, user, cols, seen=None):
     from .ai_table_sources import check_lookup_field
     by_key = {c.key:c for c in cols}; restricted = set(); seen = set(seen or ())
     for col in cols:
+        if (col.config.get('permission') == 'finance.read' or col.config.get('data_class') == 'finance') and 'finance.read' not in permissions(user):
+            restricted.add(col.key)
         if col.type == 'lookup':
             try: check_lookup_field(user, by_key.get(col.config.get('link_column')), col.config.get('field'))
             except HTTPException: restricted.add(col.key)

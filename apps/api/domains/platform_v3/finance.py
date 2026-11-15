@@ -113,8 +113,19 @@ def structure(period: str, user=Depends(require('finance.read')), db=Depends(db_
 def unit(month: str, user=Depends(require('finance.read')), db=Depends(db_session)):
     sources = platform_snapshots.read(db, user, 'product_economics', {'month': month},
                                      lambda: product_economics.sources(db, user, month))
-    return jsonable_encoder({'month': month, 'sources': sources,
-                            'scenarios': product_economics.listing(db, user, month, live_sources=sources),
+    scenarios = product_economics.listing(db, user, month, live_sources=sources)
+    # The full historical ledger is evidence for server-side calculations;
+    # the grid needs the totals, source identifiers and CAS hash only.
+    sources = jsonable_encoder(sources)
+    for item in sources['items']:
+        source = item.get('source', {})
+        if isinstance(source.get('finance'), dict):
+            source['finance'] = {k: v for k, v in source['finance'].items()
+                                 if k in {'units', 'revenue', 'fees', 'payout', 'profit', 'margin', 'expense_groups'}}
+        source.pop('finance_job_ids', None)
+        source.pop('cost_versions', None)
+        source.pop('settings', None)
+    return jsonable_encoder({'month': month, 'sources': sources, 'scenarios': scenarios,
                             'computed_at': sources['computed_at'], 'refreshing': sources['refreshing']})
 
 

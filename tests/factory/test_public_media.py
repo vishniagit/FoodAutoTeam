@@ -57,7 +57,7 @@ def test_public_headers_copy_exif_dedup_and_revoke(configured):
     assert response.headers['content-type'] == 'image/png'
     assert response.headers['x-content-type-options'] == 'nosniff'
     assert response.headers['content-disposition'] == 'inline'
-    assert response.headers['cache-control'] == 'public, max-age=31536000, immutable'
+    assert response.headers['cache-control'] == 'public, max-age=86400'
     assert response.headers['etag'] == '"'+hashlib.sha256(response.content).hexdigest()+'"'
     assert 'set-cookie' not in response.headers
     with Image.open(io.BytesIO(response.content)) as clean:

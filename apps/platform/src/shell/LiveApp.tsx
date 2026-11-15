@@ -4,7 +4,7 @@ import { Breadcrumbs, ScrollMemory } from "../experience/Navigation";
 import { HelpCenter, SectionHelp } from "../help/Help";
 import { p23 } from "../i18n/p23";
 import { p22 } from "../i18n/p22";
-import PeriodPicker from "../ui/PeriodPicker";
+const PeriodPicker = lazy(() => import("../ui/PeriodPicker"));
 const Team = lazy(() => import("../sections/team/Team"));
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -50,10 +50,10 @@ import {
 } from "../ui/primitives";
 import { Dialog, Inspector, Popover } from "../ui/overlays";
 import { Auth } from "./Auth";
-import { Commands } from "./Commands";
+const Commands = lazy(() => import("./Commands").then((m) => ({ default: m.Commands })));
 import { Registry, Details, SectionStub, QueryState } from "./Screens";
-import Products from "../sections/products/Products";
-import Finance from "../sections/finance/Finance";
+const Products = lazy(() => import("../sections/products/Products"));
+const Finance = lazy(() => import("../sections/finance/Finance"));
 import { useLiveEvents } from "./events";
 import { usePrefs } from "./preferences";
 import {
@@ -760,7 +760,7 @@ function Workspace({
         </div>
       </div>
       {command && (
-        <Commands
+        <Suspense fallback={<Skeleton rows={3} />}><Commands
           open
           close={() => setCommand(false)}
           sections={sections}
@@ -773,7 +773,7 @@ function Workspace({
               ? () => setCreate(true)
               : undefined
           }
-        />
+        /></Suspense>
       )}
       <Inspector
         open={!!selected}
@@ -912,14 +912,14 @@ function CreateTask({
           minLength={3}
           maxLength={200}
         />
-        <PeriodPicker
+        <Suspense fallback={<Skeleton rows={3} />}><PeriodPicker
           mode="date"
           name="due_on"
           label={s.due}
           required
           value={due}
           onChange={setDue}
-        />
+        /></Suspense>
         {error && <p role="alert">{error}</p>}
         <Button type="submit" variant="primary" disabled={pending}>
           {s.create}

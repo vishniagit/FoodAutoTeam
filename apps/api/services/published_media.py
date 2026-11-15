@@ -218,7 +218,7 @@ def publish_action(db, user, row):
 
 class PublicMediaLimiter:
     """Bounded fixed windows per trusted ASGI peer; never retain URL tokens."""
-    def __init__(self, limit=120, window=60, capacity=10000):
+    def __init__(self, limit=1200, window=60, capacity=10000):
         self.limit, self.window, self.capacity = limit, window, capacity
         self.peers, self.lock = OrderedDict(), Lock()
 

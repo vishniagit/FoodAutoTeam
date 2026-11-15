@@ -13,6 +13,7 @@ from ..report_models import FactSKUDay
 from ..report_schemas import Query, ReportPeriod
 from ..security import permissions
 from . import reports_v3
+from .money_v2 import per_session
 from .calculation_center import whole_workspace
 
 REDACTED = 'нет данных: нет права на финансы'
@@ -59,6 +60,7 @@ def period(value='30d', db=None, user=None):
         raise HTTPException(422, 'Период: 30d, ГГГГ-ММ или ГГГГ-ММ-ДД:ГГГГ-ММ-ДД, до 366 дней') from None
 
 
+@per_session
 def aggregate(db, user, window, dimensions=(), provider='all', metrics=None, filters=None):
     # Authorization belongs to the screen. The shared report aggregation itself
     # is reused without inventing roles or elevating the actor.

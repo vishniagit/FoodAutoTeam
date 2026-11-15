@@ -14,7 +14,7 @@ from apps.api.models import Audit, SKU
 from apps.api.ai_table_models import AITableRow, AITableCellHistory, AICellRun, AITable
 from apps.api.ai_job_models import AIJob
 from apps.api.calculation_models import ProductCostVersion
-from apps.api.security import actor
+from apps.api.security import actor, ROLES
 from apps.api.services import ai_table_formula as formulas, ai_table_sources, ai_table_import, ai_jobs
 from apps.api.services.ai_codex import CodexProvider
 from apps.api.connectors import codex_cli
@@ -36,7 +36,7 @@ def no_external_calls(monkeypatch):
 
 def table(client, acl=None):
     login(client, 'head')
-    response = client.post(ROOT, json={'name': 'Тестовая таблица', **({'acl': acl} if acl else {})})
+    response = client.post(ROOT, json={'name': 'Тестовая таблица', 'acl': acl if acl is not None else {'read': list(ROLES), 'write': [r for r in ROLES if r != 'viewer']}})
     assert response.status_code == 201, response.text
     return response.json()
 

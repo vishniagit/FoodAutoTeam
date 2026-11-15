@@ -140,7 +140,7 @@ def test_pnl_matches_core_to_the_cent_and_unknowns_remain_unknown(client):
         assert data['totals'] == core['totals']
         assert [r['amount'] for r in data['rows']] == [r['amount'] for r in core['rows']]
         # A cold screen persists its private projection, without changing accounting.
-        assert list(db.scalars(select(Audit.action))) == ['platform.snapshot_requested', 'platform.snapshot_claimed', 'platform.snapshot_updated']
+        assert list(db.scalars(select(Audit.action))) == []
     checklist = client.get('/v3/pnl/2026-10/close').json()
     assert len(checklist['steps']) == 9
     assert not checklist['can_close']
@@ -421,7 +421,7 @@ def test_cache_invalidates_on_audit_and_revoked_grant_and_never_crosses_logins(c
         assert len(calls) == 1
         platform_ops_cache.cached(db, {**user, 'id': 'someone'}, 'test', compute)
         assert len(calls) == 2
-        db.add(Audit(tenant_id='test', actor='owner', action='test.change', detail={}))
+        db.add(Audit(tenant_id='test', actor='owner', action='finance.test.change', detail={}))
         db.commit()
         platform_ops_cache.cached(db, user, 'test', compute)
         assert len(calls) == 3
@@ -542,6 +542,7 @@ def test_yandex_payouts_use_existing_bank_order_reconciliation(client):
         db.add(OpexEntry(tenant_id='test', day=date(2026, 10, 20), period=date(2026, 10, 1), amount=Decimal('100.12'), account='manual',
             direction='in', kind='marketplace_income', category='Выплата', category_code='marketplace_income',
             counterparty='Яндекс Маркет', links={'payout_id': 'ym-payment', 'ym_source_hash': yandex_payments.proof(order)}, created_by='owner'))
+        db.add(Audit(tenant_id=client.app.state.user['tenant_id'], actor='owner', action='cash.updated', detail={}))
         db.commit()
     platform_ops_cache.clear()
     item = next(r for r in client.get('/v3/finance/payouts').json()['items'] if r['provider'] == 'ym')

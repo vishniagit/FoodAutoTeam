@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
-import { Card, EmptyState, Kpi, Select, Toolbar } from "../../ui/primitives";
-import Chart from "../../ui/Chart";
+import { Card, EmptyState, Kpi, Select, Toolbar, Skeleton } from "../../ui/primitives";
+const Chart = lazy(() => import("../../ui/Chart"));
 import { Context } from "../../lab/context";
 import type { Me } from "../../shell/model";
 import { date } from "../../lib/format";
@@ -92,7 +92,7 @@ function InsightBody() {
           </div>
           <Card title={f.ratingTrend}>
             {dates.length ? (
-              <Chart
+              <Suspense fallback={<Skeleton rows={5} />}><Chart
                 id="feedback.ratings"
                 aggregation="none"
                 label={f.ratingTrend}
@@ -100,7 +100,7 @@ function InsightBody() {
                 labels={dates.map(date)}
                 series={series}
                 unit={f.ratingUnit}
-              />
+              /></Suspense>
             ) : (
               <EmptyState
                 title={f.noData}
@@ -110,7 +110,7 @@ function InsightBody() {
           </Card>
           <Card title={f.share}>
             {data.providers.some((p) => p.count > 0) ? (
-              <Chart
+              <Suspense fallback={<Skeleton rows={5} />}><Chart
                 id="feedback.share"
                 aggregation="none"
                 label={f.share}
@@ -123,7 +123,7 @@ function InsightBody() {
                 labels={data.providers.map((p) => marketName(p.provider))}
                 categoryIds={data.providers.map((p) => p.provider)}
                 unit="%"
-              />
+              /></Suspense>
             ) : (
               <EmptyState
                 title={f.noData}

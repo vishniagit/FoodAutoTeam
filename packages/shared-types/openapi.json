@@ -40184,6 +40184,60 @@
         }
       }
     },
+    "/v3/sales/signals/{offer_id}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales-reports"
+        ],
+        "summary": "Signal Detail",
+        "operationId": "signal_detail_v3_sales_signals__offer_id__get",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "7d",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Observation-Output"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/sales/focus": {
       "get": {
         "tags": [
@@ -112014,6 +112068,7 @@
           "file_ref": {
             "type": "string",
             "maxLength": 500,
+            "pattern": "^(https://[^\\s]+|/api/attachments/[a-zA-Z0-9-]+/download)?$",
             "title": "File Ref",
             "default": ""
           },

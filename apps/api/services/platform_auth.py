@@ -84,10 +84,9 @@ def record_attempt(db, login, ip):
 def login(db, username, password, ip, previous_cookie=None):
     keys = buckets(username, ip)
     lock_buckets(db, *keys)
-    # A locked login remains locked even with a correct password. The shared
-    # external IP budget is checked only on failure: other people's mistakes
-    # must not prevent a valid, otherwise unlocked account from signing in.
     check_bucket(db, Attempt.login_hash, keys[0], LOGIN_LIMIT)
+    if not keys[2]:
+        check_bucket(db, Attempt.ip_hash, keys[1], IP_LIMIT)
     try:
         return local_auth.login(db, username, password, previous_cookie)
     except HTTPException as error:

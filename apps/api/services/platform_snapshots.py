@@ -1,4 +1,4 @@
-"""Durable, actor-specific snapshots. Authorization always precedes a read.
+"""Durable ACL-partitioned snapshots; myday stays personal. Authorization precedes every read.
 
 The key binds tenant, subject, roles, effective permissions, policy, payroll
 grant and Moscow business date. A worker re-resolves the actor before publishing.
@@ -13,26 +13,25 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
-from sqlalchemy import func, literal, or_, select, union_all
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, defer
 
 from ..local_account_models import LocalAccount
-from ..marketplace_work_models import MarketplaceJob, MarketplaceOffer
-from ..models import Audit, OIDCSession, SKU, now
+from ..models import OIDCSession, now
 from ..platform_snapshot_models import PlatformReadSnapshot as Snapshot
-from ..report_models import FactSKUDay
 from ..security import enabled_actor, permissions
 from .access_scope_guard import bind_effective_actor, context_for_actor
 from .access_policy_runtime import resolve
 from .audit import log
 from .cash_ledger import can_payroll
-from . import platform_core as core
+from . import platform_core as core, platform_watermarks as marks
 
-MAX_AGE = timedelta(minutes=10)
-REFRESH_AFTER = timedelta(minutes=9)
+MAX_AGE = timedelta(minutes=30)
+REFRESH_AFTER = timedelta(minutes=30)
+MIN_REFRESH = timedelta(seconds=60)
 LEASE = timedelta(minutes=5)
 PERMISSIONS = {'pnl_month': 'finance.read', 'myday': 'tasks.read', 'product_economics': 'finance.read',
-               'expense_structure': 'finance.read'}
+               'expense_structure': 'finance.read', 'sales_focus': 'sales.read', 'sales_signals': 'sales.read', 'sales_prices': 'sales.read'}
 
 
 def digest(value):
@@ -43,39 +42,65 @@ def aware(value):
     return value.replace(tzinfo=timezone.utc) if value and value.tzinfo is None else value
 
 
-def access_key(db, user):
-    return digest([user['tenant_id'], user['id'], sorted(user['roles']), sorted(permissions(user)),
-                   context_for_actor(user).policy_hash, can_payroll(db, user),
+def access_key(db, user, kind=None):
+    context = context_for_actor(user)
+    scope = [(d.mode, sorted(d.values), d.allow_unknown) for d in (context.brands, context.categories)]
+    personal = kind in (None, 'myday')
+    return digest([user['tenant_id'], user['id'] if personal else None,
+                   sorted(user['roles']), sorted(permissions(user)), scope, context.blocked,
+                   context.policy_hash if personal else None, can_payroll(db, user),
                    str(now().astimezone(ZoneInfo('Europe/Moscow')).date())])
 
 
 def authorize(user, kind, params):
+    if kind not in PERMISSIONS:
+        raise HTTPException(422, 'Неизвестный вид снимка')
     core.authorize(user, PERMISSIONS[kind])
     if kind == 'myday':
         role = params['role']
         if role not in user['roles'] and not set(user['roles']) & {'head', 'admin'}:
             raise HTTPException(403, 'Рабочая роль не назначена')
-    else:
+    elif kind == 'sales_prices':
+        from ..report_schemas import ReportPeriod
+        from datetime import date
+        ReportPeriod(since=date.fromisoformat(params['since']), until=date.fromisoformat(params['until']))
+    elif kind == 'sales_signals':
+        from datetime import date
+        from .sales_decision_metrics import window
+        window(date.fromisoformat(params['since']), date.fromisoformat(params['until']))
+    elif kind != 'sales_focus':
         from .pnl import month_dates
         month_dates(params['month'])
 
 
-def watermark(db, tenant):
-    # Snapshot bookkeeping must not invalidate itself or the next actor's work.
-    queries = [select(literal('audit'), func.count(), func.max(Audit.created_at)).where(
-        Audit.tenant_id == tenant, ~Audit.action.like('platform.snapshot%'),
-        ~Audit.action.like('auth.%'), Audit.action != 'platform.prefs.updated')]
-    for model in (MarketplaceJob, FactSKUDay, SKU, MarketplaceOffer):
-        queries.append(select(literal(model.__tablename__), func.count(), func.max(model.updated_at))
-                       .where(model.tenant_id == tenant))
-    return digest([tuple(row) for row in db.execute(union_all(*queries))])
+def watermark(db, tenant, kind=None):
+    if kind in ('sales_focus', 'sales_signals', 'sales_prices'):
+        return marks.version(db, tenant, domain='sales', prefixes=marks.SALES)
+    if kind == 'myday':
+        return marks.version(db, tenant)
+    return marks.version(db, tenant, domain='finance', prefixes=marks.FINANCE)
+
+
+def due(row, at, mark):
+    if row is None or row.computed_at is None:
+        return True
+    age = at - aware(row.computed_at)
+    if age < MIN_REFRESH:
+        return False
+    if row.watermark != mark:
+        return True
+    # Financial/monthly views depend on source versions and the Moscow date
+    # in their key. Rebuilding unchanged months by TTL consumed idle CPU.
+    # Only views with time-of-day freshness need periodic recalculation.
+    interval = {'myday': timedelta(minutes=10), 'sales_signals': timedelta(minutes=5)}.get(row.kind)
+    return interval is not None and age >= interval
 
 
 def identity(db, user, kind, params):
-    acl = access_key(db, user)
+    acl = access_key(db, user, kind)
     # My day now uses operational sales (the P1 basis), not accrual revenue.
     # Never serve a previously cached financial value under the sales label.
-    key = digest([acl, params, 'operational-p34-v3']) if kind == 'myday' else digest([acl, params])
+    key = digest([acl, params, 'F4-v1'])
     return (user['tenant_id'], kind, key), acl
 
 
@@ -91,10 +116,8 @@ def enqueue(engine, user, kind, params, *, at=None):
         stmt = insert(Snapshot).values(tenant_id=pk[0], kind=kind, key=pk[2], subject=user['id'],
                                        access_key=acl, params=params, requested_at=at)
         stmt = stmt.on_conflict_do_update(index_elements=['tenant_id', 'kind', 'key'],
-            set_={'requested_at': at}, where=Snapshot.requested_at.is_(None))
-        changed = db.execute(stmt).rowcount
-        if changed:
-            log(db, user, 'platform.snapshot_requested', {'kind': kind, 'key': pk[2]})
+            set_={'requested_at': at, 'subject': user['id']}, where=Snapshot.requested_at.is_(None))
+        db.execute(stmt)
         db.commit()
     return pk
 
@@ -104,25 +127,31 @@ def read(db, user, kind, params, compute):
     pk, _ = identity(db, user, kind, params)
     row = db.get(Snapshot, pk)
     at = now()
-    stale = (row is None or row.payload is None or row.watermark != watermark(db, user['tenant_id'])
-             or at - aware(row.computed_at) >= MAX_AGE)
+    stale = due(row, at, watermark(db, user['tenant_id'], kind))
     if stale:
         enqueue(db.get_bind(), user, kind, params, at=at)
     if row is not None and row.payload is not None:
         # A queued request (or failed worker) is not an active calculation.
         running = bool(row.lease_token and row.lease_until and aware(row.lease_until) > at)
         return {**deepcopy(row.payload), 'computed_at': aware(row.computed_at), 'refreshing': running}
+    if kind in ('sales_focus', 'sales_signals', 'sales_prices'):
+        raise HTTPException(503, 'Данные готовятся; повторите запрос через несколько секунд',
+                            headers={'Retry-After': '2'})
     # Previously every cold read recalculated without persisting its result and
     # advertised refreshing forever when no worker served the key. Warm once
     # using the same lease/ACL/publication path as the worker.
-    if refresh(db.get_bind(), pk):
-        db.expire_all()
-        row = db.get(Snapshot, pk)
-        return {**deepcopy(row.payload), 'computed_at': aware(row.computed_at), 'refreshing': False}
-    db.expire_all()
-    row = db.get(Snapshot, pk)
-    running = bool(row and row.lease_token and row.lease_until and aware(row.lease_until) > now())
-    return {**compute(), 'computed_at': now(), 'refreshing': running}
+    refresh(db.get_bind(), pk)
+    # A worker may be in REPEATABLE READ (myday -> cold pnl). Its outer
+    # transaction cannot see a snapshot published by the independent writer.
+    # Read publication in a short fresh transaction instead of expiring every
+    # caller entity or calculating the heavy report a second time.
+    with Session(db.get_bind()) as published:
+        row = published.get(Snapshot, pk)
+        if row is not None and row.payload is not None:
+            running = bool(row.lease_token and row.lease_until and aware(row.lease_until) > now())
+            return {**deepcopy(row.payload), 'computed_at': aware(row.computed_at), 'refreshing': running}
+    raise HTTPException(503, 'Данные готовятся; повторите запрос через несколько секунд',
+                        headers={'Retry-After': '2'})
 
 
 def current_actor(db, subject, tenant):
@@ -143,6 +172,19 @@ def current_actor(db, subject, tenant):
 
 def compute(db, user, kind, params):
     authorize(user, kind, params)
+    if kind == 'sales_focus':
+        from .platform_sales_focus import overview
+        return overview(db, user)
+    if kind == 'sales_prices':
+        from datetime import date
+        from ..report_schemas import ReportPeriod
+        from .platform_sales_ui import prices
+        return prices(db, user, ReportPeriod(since=date.fromisoformat(params['since']), until=date.fromisoformat(params['until'])), params.get('provider', 'all'))
+    if kind == 'sales_signals':
+        from datetime import date
+        from ..report_schemas import ReportPeriod
+        from .platform_sales_reports import compute_signals
+        return compute_signals(db, user, ReportPeriod(since=date.fromisoformat(params['since']), until=date.fromisoformat(params['until'])), params.get('provider', 'all'))
     if kind == 'pnl_month':
         from .platform_finance import monthly
         return monthly(db, user, params['month'])
@@ -169,10 +211,10 @@ def refresh(engine, pk, *, at=None):
             or_(Snapshot.lease_until.is_(None), Snapshot.lease_until <= at)).with_for_update(skip_locked=True))
         if row is None:
             return False
+        if row.computed_at and at-aware(row.computed_at) < MIN_REFRESH:
+            return False
         subject, params = row.subject, row.params
         row.lease_token, row.lease_until = token, at + LEASE
-        log(db, {'tenant_id': pk[0], 'id': 'system:platform-snapshots'},
-            'platform.snapshot_claimed', {'kind': pk[1], 'key': pk[2]})
         db.commit()
     try:
         with Session(engine) as db:
@@ -182,7 +224,7 @@ def refresh(engine, pk, *, at=None):
             actual_pk, acl = identity(db, user, pk[1], params)
             if actual_pk != pk:
                 raise HTTPException(403, 'Права снимка изменились')
-            mark = watermark(db, pk[0])
+            mark = watermark(db, pk[0], pk[1])
             payload = jsonable_encoder(compute(db, user, pk[1], params))
         with Session(engine) as db:
             # Revocation during a long calculation must also prevent publication.
@@ -194,7 +236,6 @@ def refresh(engine, pk, *, at=None):
                 return False
             row.payload, row.watermark, row.computed_at = payload, mark, now()
             row.requested_at = row.lease_token = row.lease_until = None
-            log(db, latest, 'platform.snapshot_updated', {'kind': pk[1], 'key': pk[2]})
             db.commit()
         return True
     except Exception as error:
@@ -229,31 +270,42 @@ def tick(engine, *, at=None, months=None):
             LocalAccount.active.is_(True), LocalAccount.password_hash.is_not(None))).all())
         actors = {(tenant, 'local:'+subject) for tenant, subject in subjects}
         actors.update(db.execute(select(OIDCSession.tenant_id, OIDCSession.subject).where(OIDCSession.expires_at > at)).all())
+    seen, versions = set(), {}
     for tenant, subject in sorted(actors):
         try:
             with Session(engine) as db:
                 user = current_actor(db, subject, tenant)
                 desired = [('myday', {'role': role}) for role in user['roles']
                            if role in {'head', 'admin', 'marketplace_manager', 'designer'}]
+                if 'sales.read' in permissions(user):
+                    # Match the HTTP rolling period when materialized data lags.
+                    end = core.period('7d', db=db, user=user).until
+                    desired += [('sales_focus', {})]
+                    desired += [(kind, {'since': str(end-timedelta(days=days-1)), 'until': str(end), 'provider': 'all'})
+                                for kind in ('sales_signals', 'sales_prices') for days in (7, 30)]
                 if 'finance.read' in permissions(user):
                     desired += [(kind, {'month': month}) for kind in ('pnl_month', 'product_economics', 'expense_structure') for month in default_months]
             for kind, params in desired:
                 with Session(engine) as db:
                     pk, _ = identity(db, user, kind, params)
+                    if pk in seen:
+                        continue
+                    seen.add(pk)
                     row = db.get(Snapshot, pk, options=[defer(Snapshot.payload)])
-                    due = (row is None or row.computed_at is None or
-                           at-aware(row.computed_at) >= REFRESH_AFTER or row.watermark != watermark(db, tenant))
-                if due:
+                    if (tenant, kind) not in versions:
+                        versions[tenant, kind] = watermark(db, tenant, kind)
+                    needs_refresh = due(row, at, versions[tenant, kind])
+                if needs_refresh:
                     enqueue(engine, user, kind, params, at=at)
         except HTTPException:
             continue
     with Session(engine) as db:
         rows = list(db.scalars(select(Snapshot).options(defer(Snapshot.payload))))
-        marks = {tenant: watermark(db, tenant) for tenant in {r.tenant_id for r in rows}}
+        versions = {(r.tenant_id, r.kind): watermark(db, r.tenant_id, r.kind) for r in rows if (r.tenant_id, r.kind) not in versions} | versions
         pending = [(r.tenant_id, r.kind, r.key) for r in rows if
                    (r.lease_until is None or aware(r.lease_until) <= at) and
-                   (r.requested_at is not None or r.computed_at is None or
-                    at-aware(r.computed_at) >= REFRESH_AFTER or r.watermark != marks[r.tenant_id])]
+                   (r.computed_at is None or at-aware(r.computed_at) >= MIN_REFRESH) and
+                   (r.requested_at is not None or due(r, at, versions[r.tenant_id, r.kind]))]
     for pk in pending:
         try:
             refreshed += bool(refresh(engine, pk, at=at))

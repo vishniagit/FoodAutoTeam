@@ -20,6 +20,11 @@ def bind(db, user, obj, body):
         expected = 'checkbox' if role == 'confirmed' else 'text' if role == 'sku' else 'money'
         if key not in cols or cols[key].type != expected: raise HTTPException(422, 'Некорректный тип привязанной колонки: ' + role)
     obj.binding = {'target': body.target, 'columns': body.columns}
+    obj.acl = {'read': ['finance', 'head', 'admin'], 'write': ['finance', 'head', 'admin']}
+    for role, key in body.columns.items():
+        if role != 'sku':
+            cols[key].config = {**cols[key].config, 'permission': 'finance.read', 'data_class': 'finance'}
+            cols[key].version += 1
     tables.changed(db, user, obj, kind='binding')
 
 

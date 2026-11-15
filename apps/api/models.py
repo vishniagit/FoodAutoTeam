@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import uuid4
-from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, Integer, Numeric, String, UniqueConstraint, Index, text
+from sqlalchemy import column, JSON, Boolean, CheckConstraint, DateTime, Integer, Numeric, String, UniqueConstraint, Index, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 def now():
@@ -123,7 +123,10 @@ class NotificationRead(Entity, Base):
 
 class Audit(Entity, Base):
     __tablename__ = 'audit'
-    __table_args__ = (Index('ix_audit_tenant_created_id', 'tenant_id', 'created_at', 'id'),)
+    __table_args__ = (Index('ix_audit_tenant_created_id', 'tenant_id', 'created_at', 'id'),
+        Index('ix_audit_business_version', 'tenant_id', column('created_at').desc(), column('id').desc(),
+              postgresql_where=text("action NOT LIKE 'platform.snapshot%' AND action NOT LIKE 'auth.%' AND action NOT LIKE 'platform.prefs.%'"),
+              sqlite_where=text("action NOT LIKE 'platform.snapshot%' AND action NOT LIKE 'auth.%' AND action NOT LIKE 'platform.prefs.%'")),)
     actor: Mapped[str] = mapped_column(String)
     action: Mapped[str] = mapped_column(String)
     detail: Mapped[dict] = mapped_column(JSON)

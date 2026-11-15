@@ -53,7 +53,8 @@ def test_structure_survives_process_loss_queues_stale_refresh_and_retains_valid_
     engine.dispose()
     original = read(engine, user, 'expense_structure')['response_json']
     with Session(engine) as db:
-        db.get(Snapshot, pk).computed_at = now()-timedelta(minutes=11)
+        db.get(Snapshot, pk).computed_at = now()-timedelta(minutes=31)
+        db.add(Audit(tenant_id='one', actor=user['id'], action='pnl.saved', detail={}))
         db.commit()
     monkeypatch.setattr(service, 'compute', lambda *_: pytest.fail('Stale read must be immediate'))
     assert read(engine, user, 'expense_structure')['response_json'] == original
@@ -98,4 +99,4 @@ def test_worker_warms_expense_structure_for_exactly_last_three_months(engine, mo
     assert not any(u == 'local:manager' and k == 'expense_structure' for u, k, p in calls)
     assert service.tick(engine)['refreshed'] == 0
     with Session(engine) as db:
-        assert db.scalar(select(Audit).where(Audit.action == 'platform.snapshot_updated'))
+        assert db.scalar(select(Audit).where(Audit.action.like('platform.snapshot%'))) is None
