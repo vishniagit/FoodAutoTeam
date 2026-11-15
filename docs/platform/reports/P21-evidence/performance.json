@@ -1,0 +1,7 @@
+{
+  "first_ms": 3767,
+  "warm_ms": 19,
+  "cached_transition_ms": 90,
+  "api_budget_met": true,
+  "transition_budget_met": true
+}

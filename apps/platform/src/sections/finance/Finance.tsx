@@ -6,6 +6,8 @@ import { Context } from "../../lab/context";
 import { defaults } from "../../lib/preferences";
 import type { Me } from "../../shell/model";
 import { f } from "./copy";
+import { a } from "./advanced-copy";
+import "./advanced.css";
 import { lastMonth, previousMonths, validMonths } from "./model";
 import { financeKey } from "./shared";
 import { ExportButton } from "./InputShared";
@@ -24,7 +26,17 @@ const Payouts = lazy(() =>
   import("./Readouts").then((m) => ({ default: m.Payouts })),
 );
 const Costs = lazy(() => import("./Costs"));
-export type Tab = keyof typeof f.tabs;
+const MarketplaceFinance = lazy(() => import("./MarketplaceFinance"));
+const PayoutReconciliation = lazy(() => import("./PayoutReconciliation"));
+const RequestWorkflow = lazy(() => import("./RequestWorkflow"));
+const SupplierPaymentsAdvanced = lazy(
+  () => import("./SupplierPaymentsAdvanced"),
+);
+const LotFinance = lazy(() => import("./LotFinance"));
+const BudgetPlan = lazy(() => import("./BudgetPlan"));
+const CalculationHub = lazy(() => import("./CalculationHub"));
+const tabs = { ...f.tabs, ...a.tabs };
+export type Tab = keyof typeof tabs;
 export default function Finance({ me }: { me: Me }) {
   const [tab, setTab] = useState<Tab>(() => {
     const requested = new URLSearchParams(location.search).get("tab");
@@ -32,6 +44,11 @@ export default function Finance({ me }: { me: Me }) {
       ? (requested as Tab)
       : "pnl";
   });
+  const [tab, setTab] = useState<Tab>(() =>
+    (new URLSearchParams(location.search).get("tab") || "pnl") in tabs
+      ? ((new URLSearchParams(location.search).get("tab") || "pnl") as Tab)
+      : "pnl",
+  );
   const [fresh, setFresh] = useState(false);
   const [months, setMonths] = useState(() => previousMonths(lastMonth(), 2));
   const client = useQueryClient();
@@ -40,6 +57,16 @@ export default function Finance({ me }: { me: Me }) {
   const month = months.at(-1)!;
   const period = tab !== "costs" && tab !== "payouts";
   const comparison = tab === "pnl" || tab === "structure" || tab === "calendar";
+  const period = ![
+    "costs",
+    "payouts",
+    "reconciliation",
+    "requests",
+    "supplier",
+    "lots",
+    "calculations",
+  ].includes(tab);
+  const comparison = tab === "pnl" || tab === "structure";
   const valid = !period || validMonths(comparison ? months : [month]);
   return (
     <Context.Provider
@@ -58,7 +85,7 @@ export default function Finance({ me }: { me: Me }) {
     >
       <div className="stack dashboard-gap p6-finance" data-testid="finance">
         <div className="p6-tabs" role="tablist" aria-label={f.title}>
-          {Object.entries(f.tabs).map(([id, title]) => (
+          {Object.entries(tabs).map(([id, title]) => (
             <button
               type="button"
               key={id}
@@ -71,7 +98,7 @@ export default function Finance({ me }: { me: Me }) {
                 if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key))
                   return;
                 e.preventDefault();
-                const keys = Object.keys(f.tabs) as Tab[];
+                const keys = Object.keys(tabs) as Tab[];
                 const index = keys.indexOf(tab);
                 const next =
                   e.key === "Home"
@@ -155,6 +182,20 @@ export default function Finance({ me }: { me: Me }) {
                 <Unit month={month} />
               ) : tab === "payouts" ? (
                 <Payouts />
+              ) : tab === "marketplace" ? (
+                <MarketplaceFinance month={month} me={me} />
+              ) : tab === "reconciliation" ? (
+                <PayoutReconciliation me={me} />
+              ) : tab === "requests" ? (
+                <RequestWorkflow me={me} month={month} />
+              ) : tab === "supplier" ? (
+                <SupplierPaymentsAdvanced me={me} />
+              ) : tab === "lots" ? (
+                <LotFinance me={me} />
+              ) : tab === "budget" ? (
+                <BudgetPlan me={me} month={month} />
+              ) : tab === "calculations" ? (
+                <CalculationHub me={me} />
               ) : (
                 <Costs me={me} />
               )}

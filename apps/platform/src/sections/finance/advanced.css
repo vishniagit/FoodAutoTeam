@@ -1,0 +1,57 @@
+.p21-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--s4);
+}
+.p21-card {
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: var(--s4);
+  min-width: 0;
+}
+.p21-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  align-items: end;
+}
+.p21-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+  gap: var(--s4);
+}
+.p21-results dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.p21-results dt {
+  color: var(--muted);
+}
+.p21-card form {
+  min-width: 0;
+}
+.p21-card fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.p21-card .field {
+  min-width: 0;
+}
+.p21-card .field input,
+.p21-card .field select,
+.p21-card .field textarea {
+  max-width: 100%;
+}
+.p21-card summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.p21-card small {
+  display: block;
+  color: var(--muted);
+}
+.p21-budget input {
+  width: 144px;
+}
