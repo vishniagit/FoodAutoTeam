@@ -263,7 +263,7 @@ def decisions(db, user, *, provider=None, kind=None, rule_id=None, status=None, 
     mp_actions.access(user)
     filters = dict(provider=provider, kind=kind, rule_id=rule_id, status=status)
     fingerprint = pagination.fingerprint('autopilot-decisions', user['tenant_id'], user['id'], user['roles'], sorted(permissions(user)), filters)
-    query = scoped_actions(user)
+    query = mp_actions.list_projection(scoped_actions(user))
     for field in ('provider', 'kind', 'status'):
         if filters[field] is not None:
             query = query.where(getattr(MPAction, field) == filters[field])
@@ -279,10 +279,10 @@ def decisions(db, user, *, provider=None, kind=None, rule_id=None, status=None, 
         at = bookmark.as_of
         query = query.where(or_(MPAction.created_at < bookmark.created_at,
             and_(MPAction.created_at == bookmark.created_at, MPAction.id < bookmark.identity)))
-    rows = list(db.scalars(query.where(MPAction.created_at <= at).order_by(MPAction.created_at.desc(), MPAction.id.desc()).limit(limit+1)))
+    rows = list(db.execute(query.where(MPAction.created_at <= at).order_by(MPAction.created_at.desc(), MPAction.id.desc()).limit(limit+1)))
     more, rows = len(rows) > limit, rows[:limit]
-    token = pagination.encode(pagination.Cursor(rows[-1].created_at, rows[-1].id, at, fingerprint)) if more else None
-    return {'items': [mp_actions.output(row) for row in rows], 'next_cursor': token}
+    token = pagination.encode(pagination.Cursor(rows[-1][0].created_at, rows[-1][0].id, at, fingerprint)) if more else None
+    return {'items': [mp_actions.list_output(row) for row in rows], 'next_cursor': token}
 
 
 def journal(db, user, identity):

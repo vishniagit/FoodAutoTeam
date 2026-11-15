@@ -49,7 +49,9 @@ def funnel(provider: Literal['wb', 'ozon', 'ym'] = 'wb', period: str | None = Qu
 
 @router.get('/prices', response_model=ui.Prices)
 def prices(opts=Depends(options), user=Depends(sales_user), db=Depends(db_session)):
-    return service.prices(db, user, **opts)
+    from ...services import platform_snapshots
+    params = dict(since=str(opts['window'].since), until=str(opts['window'].until), provider=opts['provider'])
+    return platform_snapshots.read(db, user, 'sales_prices', params, lambda: service.prices(db, user, **opts))
 
 
 @router.get('/ads', response_model=s.Ads)

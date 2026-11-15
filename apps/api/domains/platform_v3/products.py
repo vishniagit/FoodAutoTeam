@@ -40,4 +40,5 @@ def timeline(sku: str, user=Depends(require('catalog.read')), db=Depends(db_sess
 
 @router.get('/{sku}', response_model=p.ProductDetail)
 def detail(sku: str, user=Depends(require('catalog.read')), db=Depends(db_session)):
-    return service.detail(db, user, sku)
+    from ...services.platform_ops_cache import cached
+    return cached(db, user, 'product-detail', lambda: service.detail(db, user, sku), sku)

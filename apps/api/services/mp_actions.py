@@ -1,7 +1,8 @@
 """Tenant-scoped, human-confirmed immutable drafts. Mutations include audit."""
 from uuid import uuid4
 from fastapi import HTTPException
-from sqlalchemy import and_, or_, select, update
+from sqlalchemy import and_, or_, select, update, case
+from sqlalchemy.orm import defer
 from ..connectors.mp_actions import action_type, clean, has_secrets, has_editor_media, EDITOR_PUBLICATION_NOTICE
 from ..models import now
 from ..mp_action_models import MPAction
@@ -153,10 +154,31 @@ def confirm_batch(db, user, batch, versions):
     return {'items': [output(row) for row in rows], 'batch_id': batch}
 
 
+def list_projection(query):
+    # Keep existing small feedback preview fields for batch confirmation.
+    # Card bodies, built requests, responses and before/after blobs live at /{id}.
+    feedback = MPAction.kind.in_(('review_reply', 'question_answer'))
+    return query.options(*(defer(getattr(MPAction, f)) for f in ('payload', 'preview', 'request', 'response'))).add_columns(
+        MPAction.payload['autopilot'], MPAction.preview['validation_errors'],
+        case((feedback, MPAction.payload['text']), else_=None),
+        case((feedback, MPAction.payload['before']), else_=None))
+
+
+def list_output(result):
+    row, autopilot, errors, text, before = result
+    fields = ('id', 'tenant_id', 'provider', 'kind', 'subject', 'status', 'error', 'batch_id',
+              'created_by', 'confirmed_by', 'created_at', 'updated_at', 'confirmed_at', 'finished_at', 'version')
+    payload = {'autopilot': autopilot} if autopilot else {}
+    if text is not None:
+        payload.update(text=text, before=before)
+    return {**{k: getattr(row, k) for k in fields}, 'payload': payload,
+            'preview': {'validation_errors': errors or []}, 'request': {}, 'response': {}}
+
+
 def listing(db, user, *, limit=50, cursor=None, **filters):
     access(user)
     digest = pagination.fingerprint('mp_actions', user['tenant_id'], user['id'], user['roles'], sorted(permissions(user)), filters)
-    query = select(MPAction).where(visible(user))
+    query = list_projection(select(MPAction).where(visible(user)))
     for key, value in filters.items():
         if value is not None:
             query = query.where(getattr(MPAction, key) == value)
@@ -169,8 +191,8 @@ def listing(db, user, *, limit=50, cursor=None, **filters):
         at = bookmark.as_of
         query = query.where(or_(MPAction.created_at < bookmark.created_at,
                                 and_(MPAction.created_at == bookmark.created_at, MPAction.id < bookmark.identity)))
-    rows = list(db.scalars(query.where(MPAction.created_at <= at).order_by(MPAction.created_at.desc(), MPAction.id.desc()).limit(limit + 1)))
+    rows = list(db.execute(query.where(MPAction.created_at <= at).order_by(MPAction.created_at.desc(), MPAction.id.desc()).limit(limit + 1)))
     more = len(rows) > limit
     rows = rows[:limit]
-    next_cursor = pagination.encode(pagination.Cursor(rows[-1].created_at, rows[-1].id, at, digest)) if more else None
-    return {'items': [output(row) for row in rows], 'next_cursor': next_cursor}
+    next_cursor = pagination.encode(pagination.Cursor(rows[-1][0].created_at, rows[-1][0].id, at, digest)) if more else None
+    return {'items': [list_output(row) for row in rows], 'next_cursor': next_cursor}

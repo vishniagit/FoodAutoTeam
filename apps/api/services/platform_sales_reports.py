@@ -53,9 +53,19 @@ def marketplaces(db, user, window, provider='all', breakdown='sku', q='', sort='
 
 
 def signals(db, user, window, provider='all'):
+    from . import platform_snapshots
+    params = dict(since=str(window.since), until=str(window.until), provider=provider)
+    return platform_snapshots.read(db, user, 'sales_signals', params, lambda: compute_signals(db, user, window, provider))
+
+
+def compute_signals(db, user, window, provider='all'):
     platform_core.authorize(user, 'sales.read')
     start, end = sales_decision_metrics.window(window.since, window.until)
     data = sales_decision_metrics.observations(db, user, start, end, provider)
+    for item in data['items']:
+        # Sources carry thousands of job references; detail resolves them on demand.
+        item.pop('sources', None)
+        item.pop('campaign_ids', None)
     # Weekly anomalies retain their actual source period, independently of the
     # period selected for commercial decisions; they are never relabelled.
     return {**data, 'weekly': signals_v2.overview(db, user)}

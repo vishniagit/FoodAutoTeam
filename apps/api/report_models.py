@@ -1,6 +1,7 @@
 """P9 materialized facts and versioned, tenant-owned report documents."""
 from datetime import date, datetime
-from sqlalchemy import JSON, BigInteger, Boolean, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint
+from decimal import Decimal
+from sqlalchemy import column, JSON, BigInteger, Boolean, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from .models import Base, Entity
@@ -19,6 +20,9 @@ class FactSKUDay(Entity, Base):
     sku_id: Mapped[str | None] = mapped_column(String, nullable=True)
     offer: Mapped[str] = mapped_column(String(120), default='')
     grain: Mapped[str] = mapped_column(String(20))
+    seller_units: Mapped[Decimal | None] = mapped_column(Numeric(24, 6), nullable=True)
+    seller_amount: Mapped[Decimal | None] = mapped_column(Numeric(24, 6), nullable=True)
+    buyer_amount: Mapped[Decimal | None] = mapped_column(Numeric(24, 6), nullable=True)
     complete_mask: Mapped[int] = mapped_column(BigInteger, default=0)
     completeness: Mapped[dict] = mapped_column(J, default=dict)
     source: Mapped[dict] = mapped_column(J, default=dict)
@@ -26,6 +30,7 @@ class FactSKUDay(Entity, Base):
         locals()[_metric] = mapped_column(Numeric(24, 6), nullable=True)
     __table_args__ = (
         UniqueConstraint('tenant_id', 'day', 'account_id', 'offer', name='uq_fact_sku_day_grain'),
+        Index('ix_fact_sku_day_tenant_updated', 'tenant_id', column('updated_at').desc()),
         Index('ix_fact_tenant_day', 'tenant_id', 'day'),
         Index('ix_fact_tenant_provider_day', 'tenant_id', 'provider', 'day'),
         Index('ix_fact_tenant_sku_day', 'tenant_id', 'sku_id', 'day'),

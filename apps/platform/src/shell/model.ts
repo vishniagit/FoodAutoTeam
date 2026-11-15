@@ -147,7 +147,7 @@ export const eventKeys = {
     "feedback",
   ],
   table_changed: ["tables", "reports", "search"],
-  snapshot_updated: ["myday", "finance", "products"],
+  snapshot_updated: ["myday", "finance", "products", "sales"],
   task_changed: ["tasks", "myday", "search", "team"],
   chat_changed: ["team"],
   discussion_changed: ["team"],

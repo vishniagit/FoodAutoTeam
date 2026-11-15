@@ -16,6 +16,7 @@ import PeriodPicker from "../../ui/PeriodPicker";
 import { QueryState } from "../../shell/Screens";
 import { date } from "../../lib/format";
 import { c } from "./catalog-copy";
+import { safeLink } from "../new-products/model";
 import { catalogResult, readFile, type Document } from "./catalog-model";
 import { ChoicePicker, useCatalogMutation } from "./catalog-shared";
 import "./catalog.css";
@@ -96,7 +97,15 @@ export function CatalogDocuments({ me, sku }: { me: Me; sku?: string }) {
                   <td>
                     <div className="inline">
                       <Button asChild variant="ghost">
-                        <a href={r.file_ref} target="_blank" rel="noreferrer">
+                        <a
+                          href={
+                            /^\/api\/attachments\/[a-zA-Z0-9-]+\/download$/.test(r.file_ref)
+                              ? r.file_ref
+                              : safeLink(r.file_ref)
+                          }
+                          target="_blank"
+                          rel="noreferrer"
+                        >
                           {c.open}
                         </a>
                       </Button>

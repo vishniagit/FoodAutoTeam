@@ -238,7 +238,9 @@ def test_spa_placeholder_asset_cache_security_and_api_404(client, tmp_path):
 
 
 def test_openapi_v3_contract(client):
-    schema = client.get('/api/openapi.json').json()
+    assert client.get('/api/openapi.json').status_code == 404
+    from apps.api.main import app
+    schema = app.openapi()
     paths = schema['paths']
     for path in ('/v3/me', '/v3/me/prefs', '/v3/health', '/v3/events', '/v3/admin/users', '/v3/auth/accept-invite', '/v3/auth/password'):
         assert path in paths

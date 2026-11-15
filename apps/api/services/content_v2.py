@@ -1,3 +1,4 @@
+from .money_v2 import per_session
 """Marketplace card quality from the loaded catalog: photos, description,
 food characteristics, the declaration of conformity and dimensions.
 
@@ -199,6 +200,7 @@ def check_ozon(row, content):
     return issues, photos, len(text)
 
 
+@per_session
 def audit(db, user):
     tenant, today = user['tenant_id'], moscow_today()
     accounts = dict(db.execute(select(Account.id, Account.label).where(Account.tenant_id == tenant)).all())

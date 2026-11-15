@@ -1,4 +1,5 @@
 """Independent committed stages; bounded metadata without exception payloads."""
+import os
 from apps.api.services.facts_v3 import tick as facts_tick
 from apps.api.services.report_schedules import tick as report_schedules_tick
 from apps.api.models import now
@@ -43,6 +44,12 @@ def run_cycle(engine):
         ('telegram_menu', telegram_menu_tick), ('onec_freshness', onec_freshness_tick),
         ('financial_validation', financial_validation_tick),
     ):
+        if stage == 'platform_snapshots' and os.getenv('PLATFORM_SNAPSHOTS_IN_SHARED_WORKER', 'false').lower() != 'true':
+            results[stage] = {'status': 'dedicated_service'}
+            continue
+        if stage == 'telegram_menu' and os.getenv('TELEGRAM_POLL_IN_SHARED_WORKER', 'false').lower() != 'true':
+            results[stage] = {'status': 'dedicated_service'}
+            continue
         started = now()
         try:
             result = handler(engine)

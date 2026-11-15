@@ -126,7 +126,7 @@ def request_for_order(order_id: str, body: expense_requests.Create,
 
 @router.post('/payouts/{provider}/{since}/received', response_model=FinanceObject)
 def receive_payout(provider: str, since: str, body: workspace_finance.PayoutReceived,
-                   user=Depends(require('finance.read')), db=Depends(db_session)):
+                   user=Depends(require('finance.write')), db=Depends(db_session)):
     def operation():
         from ...services import payout_register_v2
         result = payout_register_v2.receive(db, user, provider, since, body)
@@ -149,22 +149,22 @@ def save_order_payment(db, user, order_id, body, action):
 
 
 @router.put('/order-payments/orders/{order_id}/terms', response_model=FinanceObject)
-def order_terms(order_id: str, body: order_payments.service.TermsInput, user=Depends(actor), db=Depends(db_session)):
+def order_terms(order_id: str, body: order_payments.service.TermsInput, user=Depends(require('finance.write')), db=Depends(db_session)):
     return save_order_payment(db, user, order_id, body, 'terms')
 
 
 @router.post('/order-payments/orders/{order_id}/confirm', response_model=FinanceObject)
-def order_confirm(order_id: str, body: order_payments.service.ActionInput, user=Depends(actor), db=Depends(db_session)):
+def order_confirm(order_id: str, body: order_payments.service.ActionInput, user=Depends(require('finance.write')), db=Depends(db_session)):
     return save_order_payment(db, user, order_id, body, 'confirm')
 
 
 @router.post('/order-payments/orders/{order_id}/cancel', response_model=FinanceObject)
-def order_cancel(order_id: str, body: order_payments.service.ActionInput, user=Depends(actor), db=Depends(db_session)):
+def order_cancel(order_id: str, body: order_payments.service.ActionInput, user=Depends(require('finance.write')), db=Depends(db_session)):
     return save_order_payment(db, user, order_id, body, 'cancel')
 
 
 @router.post('/order-payments/orders/{order_id}/payments', response_model=FinanceObject)
-def order_payment(order_id: str, body: order_payments.service.PaymentInput, user=Depends(actor), db=Depends(db_session)):
+def order_payment(order_id: str, body: order_payments.service.PaymentInput, user=Depends(require('finance.write')), db=Depends(db_session)):
     return save_order_payment(db, user, order_id, body, 'payment')
 
 

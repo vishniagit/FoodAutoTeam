@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   actionNotice,
+  eventKeys,
   addTab,
   objectPath,
   retryDelay,
@@ -69,4 +70,8 @@ it("only action errors and confirmations qualify for system notifications", () =
   );
   expect(actionNotice("ai_job", { status: "failed" })).toBeNull();
   expect(actionNotice("mp_action", { status: "done" })).toBeNull();
+});
+
+it("refreshes sales queries when a worker publishes a sales snapshot", () => {
+  expect(eventKeys.snapshot_updated).toContain("sales");
 });

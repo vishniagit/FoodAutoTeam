@@ -15,7 +15,7 @@ def main():
     parser.add_argument('--once', action='store_true')
     parser.add_argument('--months', help='Additional historical warm-up, comma-separated YYYY-MM')
     args = parser.parse_args()
-    engine = create_engine(os.environ['DATABASE_URL'], pool_pre_ping=True)
+    engine = create_engine(os.environ['DATABASE_URL'], pool_size=4, max_overflow=0, pool_pre_ping=True)
     require_current_schema(engine)
     stop = Event()
     for sig in (signal.SIGINT, signal.SIGTERM):

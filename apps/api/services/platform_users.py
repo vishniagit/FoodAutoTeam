@@ -82,12 +82,21 @@ def reset(db, user, identity, version):
     return invite(db, user, row)
 
 
-def change_password(db, user, old_password, password, previous_cookie):
+def change_password(db, user, old_password, password, previous_cookie, ip="unknown"):
     if not user['id'].startswith('local:'):
         raise HTTPException(409, 'Пароль внешнего входа меняется у провайдера')
+    row = db.scalar(select(LocalAccount).where(LocalAccount.tenant_id == user['tenant_id'], LocalAccount.id == user['id'][6:]))
+    from . import platform_auth
+    keys = platform_auth.buckets(row.login if row else user['id'], ip)
+    platform_auth.lock_buckets(db, *keys)
+    platform_auth.check_bucket(db, platform_auth.Attempt.login_hash, keys[0], platform_auth.LOGIN_LIMIT)
+    if not keys[2]:
+        platform_auth.check_bucket(db, platform_auth.Attempt.ip_hash, keys[1], platform_auth.IP_LIMIT)
     lock_team(db, user['tenant_id'])
-    row = db.scalar(select(LocalAccount).where(LocalAccount.tenant_id == user['tenant_id'], LocalAccount.id == user['id'][6:]).with_for_update())
+    if row is not None:
+        db.refresh(row, with_for_update=True)
     if row is None or not row.active or not local_auth.verify_password(old_password, row.password_hash):
+        platform_auth.record_failure(db, *keys)
         raise HTTPException(400, 'Текущий пароль неверен')
     row.password_hash = local_auth.hash_password(password)
     row.setup_token_hash = row.setup_expires_at = None

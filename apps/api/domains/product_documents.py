@@ -38,7 +38,7 @@ class DocumentInput(BaseModel):
     number: str = Field(min_length=2, max_length=120)
     valid_from: date
     valid_until: date
-    file_ref: str = Field(default='', max_length=500)
+    file_ref: str = Field(default='', max_length=500, pattern=r'^(https://[^\s]+|/api/attachments/[a-zA-Z0-9-]+/download)?$')
     file: FileInput | None = None
     request_id: str = Field(min_length=8, max_length=100)
     revision: str | None = None

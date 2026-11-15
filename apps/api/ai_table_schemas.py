@@ -13,8 +13,8 @@ class Input(BaseModel):
 
 
 class ACL(Input):
-    read: list[str] = Field(default_factory=lambda: list(ROLES), max_length=20)
-    write: list[str] = Field(default_factory=lambda: [r for r in ROLES if r != 'viewer'], max_length=20)
+    read: list[str] = Field(default_factory=list, max_length=20)
+    write: list[str] = Field(default_factory=list, max_length=20)
 
     @model_validator(mode='after')
     def roles_known(self):

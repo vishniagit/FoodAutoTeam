@@ -1,49 +1,37 @@
-"""A short cache of heavy read-only reports, per tenant and set of permissions.
-
-The weekly focus page asks for ten reports at once; computed one after
-another they took 8 seconds. A report is computed again when anything it
-reads may have changed: a marketplace load finished or the number of loaded
-rows changed, products, offers,
-product details or rule settings changed (a product's cost lives on the
-product), the Moscow day turned — and at least every 10 minutes anyway.
-Each caller gets its own copy.
-"""
-from copy import deepcopy
-from threading import Lock
-from time import monotonic
-from sqlalchemy import select, func
-from ..models import SKU
+"""Heavy reports share an indexed, request-local source version."""
 from ..security import permissions
-from ..marketplace_work_models import MarketplaceJob as Job, MarketplaceOffer as Offer, MarketplaceFact as Fact
-from ..workspace_v2_models import WorkspaceSignalRule as Rule
-from .marketplace_reports import today as moscow_today
+from .access_scope_guard import context_for_actor
+from .marketplace_reports import today
+from . import durable_read_cache as shared, platform_watermarks as marks
+from .serialized_cache import SerializedCache
 
 TTL = 600
 SIZE = 64
-_store, _lock = {}, Lock()
+_store = SerializedCache(size=SIZE)
 
 
 def stamp(db, tenant):
-    """What the reports read, as a few last-change marks."""
-    from ..workspace_v2_models import WorkspaceProductDetail as Detail
-    marks = [db.scalar(select(func.max(m.updated_at)).where(m.tenant_id == tenant)) for m in (Job, Offer, SKU, Detail, Rule)]
-    rows = db.scalar(select(func.count(Fact.id)).where(Fact.tenant_id == tenant))
-    return (str(moscow_today()), rows, *map(str, marks))
+    return (str(today()), marks.request_version(db, tenant, domain='sales', prefixes=marks.SALES))
 
 
 def cached(db, user, name, compute, *args):
-    """compute() once per name, arguments, tenant and permissions while the data stands."""
-    key = (name, user['tenant_id'], frozenset(permissions(user)), args)
-    mark = stamp(db, user['tenant_id'])
-    with _lock:
-        hit = _store.get(key)
-        if hit and hit[0] == mark and monotonic()-hit[1] < TTL: return deepcopy(hit[2])
+    fingerprint = shared.key([name, user['tenant_id'], user['id'], sorted(permissions(user)),
+                              context_for_actor(user).policy_hash, args, 'F4-v1'])
+    mark = shared.key(stamp(db, user['tenant_id']))
+    key = (db.get_bind(), fingerprint)
+    hit = _store.get(key, mark, TTL)
+    if hit is not None:
+        return hit
+    hit = shared.read(db, user['tenant_id'], fingerprint, mark)
+    if hit is not None:
+        _store.put(key, mark, hit)
+        return hit
     value = compute()
-    with _lock:
-        if len(_store) >= SIZE: _store.pop(min(_store, key=lambda k: _store[k][1]))
-        _store[key] = (mark, monotonic(), value)
-    return deepcopy(value)
+    if not db.new and not db.dirty and not db.deleted:
+        shared.write(db.get_bind(), user['tenant_id'], fingerprint, mark, value, TTL)
+        _store.put(key, mark, value)
+    return value
 
 
 def clear():
-    with _lock: _store.clear()
+    _store.clear()

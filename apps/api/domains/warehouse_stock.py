@@ -9,6 +9,7 @@ import base64
 import binascii
 import hashlib
 import secrets
+from uuid import uuid4
 from datetime import date
 from decimal import Decimal
 from typing import Literal
@@ -16,8 +17,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from ..models import now
-from ..security import db_session, require
+from ..models import now, Notification
+from ..security import db_session, require, permissions
 from ..services import onec_stock as stock
 from ..services.audit import log
 from ..warehouse_stock_models import IntegrationKey, WarehouseStockSnapshot as Snapshot
@@ -114,9 +115,18 @@ def settings(user=Depends(require('integrations.read')), db=Depends(db_session))
     key = active_key(db, user['tenant_id'])
     last = db.scalar(select(Snapshot).where(Snapshot.tenant_id == user['tenant_id'], Snapshot.source == 'integration').order_by(Snapshot.created_at.desc()).limit(1))
     return {'path': '/api/integrations/onec/stock',
-            'key': {k: getattr(key, k) for k in ('prefix', 'created_by', 'created_at', 'last_used_at')} if key else None,
+            'key': {k: getattr(key, k) for k in ('prefix', 'created_by', 'created_at', 'last_used_at')} if key and 'integrations.write' in permissions(user) else None,
             'last_load': {'as_of': last.as_of, 'loaded_at': last.created_at, 'rows': last.row_count} if last else None,
             'freshness': stock.freshness(db, user['tenant_id'])}
+
+
+def key_notice(db, user, action):
+    # Durable inbox notices only; delivery workers own all external calls.
+    title = 'Выпущен новый ключ 1С' if action == 'issued' else 'Отозван ключ 1С'
+    reference = 'onec_stock:' + uuid4().hex
+    for role in ('head', 'admin'):
+        db.add(Notification(tenant_id=user['tenant_id'], kind='integration.key_' + action,
+                            object_ref=reference, role=role, title=title))
 
 
 @router.post('/settings/onec-stock/key')
@@ -127,6 +137,7 @@ def issue(user=Depends(require('integrations.write')), db=Depends(db_session)):
     value = 'onec_' + secrets.token_urlsafe(32)
     db.add(IntegrationKey(tenant_id=user['tenant_id'], system=SYSTEM, key_hash=hashlib.sha256(value.encode()).hexdigest(), prefix=value[:10], created_by=str(user['id'])[:200]))
     log(db, user, 'integration.key_issued', {'system': SYSTEM, 'prefix': value[:10], 'replaced': bool(old)})
+    key_notice(db, user, 'issued')
     db.commit()
     return {'key': value, 'prefix': value[:10]}
 
@@ -138,6 +149,7 @@ def revoke(user=Depends(require('integrations.write')), db=Depends(db_session)):
     if not key: raise HTTPException(404, 'Ключ не выпущен')
     key.revoked_at = now()
     log(db, user, 'integration.key_revoked', {'system': SYSTEM, 'prefix': key.prefix})
+    key_notice(db, user, 'revoked')
     db.commit()
     return {'ok': True}
 

@@ -25,8 +25,7 @@ def snapshot(request, since):
         user = actor(request, db)  # Recheck expiry, deactivation and current ACL on every poll.
         result = []
         from ...platform_snapshot_models import PlatformReadSnapshot
-        from ...services.platform_snapshots import access_key, authorize
-        acl = access_key(db, user)
+        from ...services.platform_snapshots import identity, authorize
         if 'tasks.read' in permissions(user):
             from ...models import Task
             from ...services.task_visibility import query_visible_tasks
@@ -38,10 +37,11 @@ def snapshot(request, since):
                                {'id': task.id, 'version': task.version}))
         for row in db.execute(select(PlatformReadSnapshot.kind, PlatformReadSnapshot.key,
                 PlatformReadSnapshot.params, PlatformReadSnapshot.computed_at).where(
-                PlatformReadSnapshot.tenant_id == user['tenant_id'], PlatformReadSnapshot.subject == user['id'],
-                PlatformReadSnapshot.access_key == acl, PlatformReadSnapshot.computed_at >= since)):
+                PlatformReadSnapshot.tenant_id == user['tenant_id'], PlatformReadSnapshot.computed_at >= since)):
             try:
                 authorize(user, row.kind, row.params)
+                if identity(db, user, row.kind, row.params)[0][2] != row.key:
+                    continue
             except HTTPException:
                 continue
             result.append(('snapshot_updated', row.kind+':'+row.key, str(row.computed_at),

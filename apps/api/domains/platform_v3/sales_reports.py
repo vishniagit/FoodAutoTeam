@@ -38,10 +38,18 @@ def signals(period: str = Query('7d', max_length=32), provider: s.Provider = 'al
     return service.signals(db, user, core.period(period, db, user), provider)
 
 
+@router.get('/signals/{offer_id}', response_model=s.Observation)
+def signal_detail(offer_id: str, period: str = Query('7d', max_length=32), user=Depends(sales_user), db=Depends(db_session)):
+    window = core.period(period, db, user)
+    start, end = service.sales_decision_metrics.window(window.since, window.until)
+    return service.sales_decision_metrics.observations(db, user, start, end, offer_id=offer_id)['items'][0]
+
+
 @router.get('/focus', response_model=s.SalesFocus)
 def focus(user=Depends(sales_user), db=Depends(db_session)):
     from ...services.platform_sales_focus import overview
-    return overview(db, user)
+    from ...services import platform_snapshots
+    return platform_snapshots.read(db, user, 'sales_focus', {}, lambda: overview(db, user))
 
 
 @router.get('/decisions', response_model=s.SalesDecisions)

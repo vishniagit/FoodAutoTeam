@@ -54,7 +54,18 @@ def client(engine, monkeypatch):
     # must resolve the same synthetic actor as the HTTP dependency.
     from apps.api.services import platform_snapshots
     monkeypatch.setattr(platform_snapshots, 'current_actor', lambda *_: app.dependency_overrides[actor]())
-    yield TestClient(app)
+    class WorkerClient(TestClient):
+        def request(self, method, url, *args, **kwargs):
+            response = super().request(method, url, *args, **kwargs)
+            if response.status_code == 503 and response.headers.get('Retry-After') == '2':
+                from apps.api.platform_snapshot_models import PlatformReadSnapshot
+                with Session(engine) as db:
+                    pending = [(r.tenant_id, r.kind, r.key) for r in db.scalars(select(PlatformReadSnapshot).where(PlatformReadSnapshot.payload.is_(None)))]
+                for key in pending:
+                    assert platform_snapshots.refresh(engine, key)
+                response = super().request(method, url, *args, **kwargs)
+            return response
+    yield WorkerClient(app)
     app.dependency_overrides.clear(); app.state.engine = old
 
 

@@ -53,6 +53,7 @@ async def accept(request: Request, response: Response, db=Depends(db_session)):
 @router.post('/auth/password', response_model=Ok, openapi_extra=credential_schema('old_password', 'password'))
 async def password(request: Request, response: Response, user=Depends(actor), db=Depends(db_session)):
     body = await credentials(request, ('old_password', 'password'))
-    token = await run_in_threadpool(platform_users.change_password, db, user, body['old_password'], body['password'], request.cookies.get('slim_session'))
+    token = await run_in_threadpool(platform_users.change_password, db, user, body['old_password'], body['password'], request.cookies.get('slim_session'),
+                                    request.client.host if request.client else 'unknown')
     set_cookie(response, token)
     return {'ok': True}

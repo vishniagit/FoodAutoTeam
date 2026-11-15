@@ -189,7 +189,12 @@ async def lifespan(app):
     app.state.request_metrics.register_routes(context.path for context in iter_route_contexts(app.routes))
     configure_http_logging()
     url = os.getenv('DATABASE_URL', 'sqlite:///./slimteam.db')
-    app.state.engine = create_engine(url, connect_args={'check_same_thread': False} if url.startswith('sqlite') else {}, pool_pre_ping=True)
+    pool = {} if url.startswith('sqlite') else {
+        'pool_size': int(os.getenv('API_DB_POOL_SIZE', '4')),
+        'max_overflow': int(os.getenv('API_DB_MAX_OVERFLOW', '2')),
+        'pool_timeout': 10, 'pool_recycle': 1800}
+    app.state.engine = create_engine(url, connect_args={'check_same_thread': False} if url.startswith('sqlite') else {},
+                                     pool_pre_ping=True, **pool)
     if app.state.engine.dialect.name == 'sqlite' or os.getenv('AUTO_MIGRATE', 'false') == 'true':
         migrate(app.state.engine)
     else:
@@ -209,7 +214,17 @@ async def lifespan(app):
 from . import workspace_v2_models
 from .domains.workspace_v2 import router as workspace_v2_router
 
-app = FastAPI(title='Slim Team API', version='0.62.0', lifespan=lifespan)
+app = FastAPI(title='Slim Team API', version='0.62.0', lifespan=lifespan,
+              docs_url=None, redoc_url=None, openapi_url=None)
+@app.middleware('http')
+async def transport_security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+    response.headers.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()')
+    response.headers.setdefault('Cross-Origin-Opener-Policy', 'same-origin')
+    return response
+
+
 app.include_router(workspace_v2_router)
 app.include_router(sales_decisions_router)
 app.include_router(b2b_orders_router)

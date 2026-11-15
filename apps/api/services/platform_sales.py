@@ -79,9 +79,9 @@ def funnel(db, user, provider):
             'items': [{**r, 'current': counters(r['now'], True), 'previous': counters(r['before'], True)} for r in data['items']]}
 
 
-def prices(db, user, provider):
+def prices(db, user, provider, source=None):
     from . import prices_v2
-    data = prices_v2.overview(db, user, provider)
+    data = source if source is not None else prices_v2.overview(db, user, provider)
     items = [{**r, 'price': core.redact(user, core.measure(r.get('current_price'))),
               'buyer_price': core.redact(user, core.measure(r.get('buyer_price'))),
               'index': core.measure(r.get('index_value')), 'discount': core.measure(r.get('seller_discount')),

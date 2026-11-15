@@ -3,6 +3,8 @@ import hashlib
 import hmac
 import re
 import secrets
+from threading import BoundedSemaphore
+from functools import wraps
 from datetime import timedelta, timezone
 from fastapi import HTTPException
 from sqlalchemy import delete, select, update
@@ -12,6 +14,22 @@ from .audit import log
 
 ITERATIONS = 600_000
 SESSION_TTL = 8 * 60 * 60
+MAX_ACTIVE_SESSIONS = 8
+_KDF_SLOTS = BoundedSemaphore(2)
+
+
+def bounded_kdf(method):
+    @wraps(method)
+    def wrapped(*args, **kwargs):
+        if not _KDF_SLOTS.acquire(blocking=False):
+            raise HTTPException(429, 'Вход занят; повторите через несколько секунд', headers={'Retry-After': '2'})
+        try:
+            return method(*args, **kwargs)
+        finally:
+            _KDF_SLOTS.release()
+    return wrapped
+
+
 LOGIN_ERROR = 'Неверный логин или пароль'
 SETUP_ERROR = 'Ссылка настройки недействительна или уже использована'
 
@@ -23,6 +41,7 @@ def normalize_login(login):
     return value
 
 
+@bounded_kdf
 def hash_password(password):
     if not isinstance(password, str) or not 12 <= len(password) <= 256:
         raise HTTPException(400, 'Пароль должен содержать от 12 до 256 символов')
@@ -35,6 +54,7 @@ def hash_password(password):
     return f'pbkdf2_sha256${ITERATIONS}${salt.hex()}${digest.hex()}'
 
 
+@bounded_kdf
 def verify_password(password, encoded):
     # An unknown login spends the same bounded KDF work as a known account.
     dummy = f'pbkdf2_sha256${ITERATIONS}$' + '00' * 32 + '$' + '00' * 32
@@ -58,8 +78,16 @@ def issue_session(db, account, previous_cookie=None):
         previous = hashlib.sha256(previous_cookie.encode()).hexdigest()
         db.execute(delete(OIDCSession).where(OIDCSession.token_hash == previous))
         db.execute(delete(DemoSession).where(DemoSession.token_hash == previous))
-    token = secrets.token_urlsafe(32)
     user = identity(account)
+    # Callers hold the account/team lock through pruning and session commit.
+    live = list(db.scalars(select(OIDCSession).where(
+        OIDCSession.tenant_id == user['tenant_id'], OIDCSession.subject == user['id'],
+        OIDCSession.expires_at > now()).order_by(OIDCSession.expires_at.desc(), OIDCSession.token_hash.desc())))
+    for session in live[MAX_ACTIVE_SESSIONS-1:]:
+        db.delete(session)
+    db.execute(delete(OIDCSession).where(OIDCSession.tenant_id == user['tenant_id'],
+        OIDCSession.subject == user['id'], OIDCSession.expires_at <= now()), execution_options={'synchronize_session': False})
+    token = secrets.token_urlsafe(32)
     db.add(OIDCSession(token_hash=hashlib.sha256(token.encode()).hexdigest(), subject=user['id'],
                        tenant_id=user['tenant_id'], roles=user['roles'], expires_at=now()+timedelta(seconds=SESSION_TTL)))
     log(db, user, 'auth.local.login', {})
