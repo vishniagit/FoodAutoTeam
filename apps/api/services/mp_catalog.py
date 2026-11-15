@@ -41,6 +41,12 @@ def validate_card(provider, category, card, *, db, tenant):
     else:
         values = {}
     errors = ['Не заполнен обязательный атрибут: ' + a['name'] for a in required['items'] if values.get(a['id']) in (None, '', [])]
+    # Text fields are optional for callers validating attributes alone (P7).
+    # When supplied by P10 they must respect the marketplace content limits.
+    title_limit, description_limit = {'wb': (60, 2000), 'ozon': (500, 6000), 'ym': (256, 6000)}[provider]
+    for key, maximum in [('title' if provider == 'wb' else 'name', title_limit), ('description', description_limit)]:
+        if key in card and (not isinstance(card[key], str) or not card[key].strip() or len(card[key]) > maximum):
+            errors.append(f'Поле {key}: требуется текст до {maximum} символов')
     attributes = db.scalars(select(MPAttribute).where(MPAttribute.tenant_id == tenant, MPAttribute.provider == provider,
         MPAttribute.category_id == str(category)))
     for attribute in attributes:
@@ -261,7 +267,7 @@ def tick(engine, *, transport=None, at=None):
                     for r in rows:
                         identity = r.pop('external_id')
                         old = next((c for c in categories if c.external_id == identity), None)
-                        r['data'] = {**(old.data if old else {}), **r['data']}
+                        r['data'] = {**(old.data if old else {}), **r['data'], 'source': 'marketplace'}
                         upsert(db, MPCategory, tenant, provider, {'external_id': identity}, r)
                     if provider == 'wb' and len(rows) == 1000:
                         lane.catalog_cursor = {**scope_key, 'offset': cursor.get('offset', 0) + 1000}
@@ -269,6 +275,7 @@ def tick(engine, *, transport=None, at=None):
                         lane.catalog_cursor, lane.catalog_at = {}, at
                 elif stage == 'attributes':
                     store_attributes(db, tenant, provider, category, data)
+                    category.data = {**category.data, 'source': 'marketplace'}
                 else:
                     after = store_values(db, tenant, provider, category, attribute, data)
                     lane.catalog_cursor = {**scope_key, **after} if after else {}

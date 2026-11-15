@@ -1,0 +1,254 @@
+[
+  {
+    "theme": "light",
+    "density": "compact",
+    "step": 1,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "step": 2,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "step": 3,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "step": 4,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "step": 5,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "view": "queue",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "view": "editor-placeholder",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "step": 1,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "step": 2,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "step": 3,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "step": 4,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "step": 5,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "view": "queue",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "view": "editor-placeholder",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "step": 1,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "step": 2,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "step": 3,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "step": 4,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "step": 5,
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "view": "queue",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "view": "editor-placeholder",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "step": 1,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "step": 2,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "step": 3,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "step": 4,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "step": 5,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "view": "queue",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "view": "editor-placeholder",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "step": 1,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "step": 2,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "step": 3,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "step": 4,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "step": 5,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "view": "queue",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "view": "editor-placeholder",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "step": 1,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "step": 2,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "step": 3,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "step": 4,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "step": 5,
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "view": "queue",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "view": "editor-placeholder",
+    "violations": []
+  }
+]

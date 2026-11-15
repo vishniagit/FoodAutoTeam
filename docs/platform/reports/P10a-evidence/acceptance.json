@@ -1,0 +1,83 @@
+[
+  {
+    "sku": "1205010201",
+    "sku_id": "c207c58f-c4f4-4dfc-b863-a1a6225b2e22",
+    "provider": "wb",
+    "valid": true,
+    "action_id": "0c5632a3-965e-42f4-93fa-0ae87425f431",
+    "status": "dry_run_ok",
+    "external_requests": 0
+  },
+  {
+    "sku": "1205010201",
+    "sku_id": "c207c58f-c4f4-4dfc-b863-a1a6225b2e22",
+    "provider": "ozon",
+    "valid": true,
+    "action_id": "7cbf7245-43e8-49aa-9949-d8471106e5ef",
+    "status": "dry_run_ok",
+    "external_requests": 0
+  },
+  {
+    "sku": "1205010201",
+    "sku_id": "c207c58f-c4f4-4dfc-b863-a1a6225b2e22",
+    "provider": "ym",
+    "valid": true,
+    "action_id": "850b068d-8c04-4e1a-89f6-683dfc21b4f6",
+    "status": "dry_run_ok",
+    "external_requests": 0
+  },
+  {
+    "sku": "1206010213",
+    "sku_id": "da3ba686-a1ff-4aaf-8e47-60944e9bc66c",
+    "provider": "wb",
+    "valid": true,
+    "action_id": "6ae36d77-0918-498e-bb0e-891d4cfaf203",
+    "status": "dry_run_ok",
+    "external_requests": 0
+  },
+  {
+    "sku": "1206010213",
+    "sku_id": "da3ba686-a1ff-4aaf-8e47-60944e9bc66c",
+    "provider": "ozon",
+    "valid": true,
+    "action_id": "87d9ca92-57e7-4fbe-a8ae-f92a91ce6455",
+    "status": "dry_run_ok",
+    "external_requests": 0
+  },
+  {
+    "sku": "1206010213",
+    "sku_id": "da3ba686-a1ff-4aaf-8e47-60944e9bc66c",
+    "provider": "ym",
+    "valid": true,
+    "action_id": "ac467a95-abd7-4fc9-babb-4a2ded5ca997",
+    "status": "dry_run_ok",
+    "external_requests": 0
+  },
+  {
+    "sku": "1206010215",
+    "sku_id": "4e639758-69ad-4eb9-9276-b6ee002a8d1f",
+    "provider": "wb",
+    "valid": true,
+    "action_id": "69e083f1-a68d-405e-b5ac-28fb450d4b3c",
+    "status": "dry_run_ok",
+    "external_requests": 0
+  },
+  {
+    "sku": "1206010215",
+    "sku_id": "4e639758-69ad-4eb9-9276-b6ee002a8d1f",
+    "provider": "ozon",
+    "valid": true,
+    "action_id": "6d1ba5b4-ae3a-41c6-9f80-5e3d3ba6c506",
+    "status": "dry_run_ok",
+    "external_requests": 0
+  },
+  {
+    "sku": "1206010215",
+    "sku_id": "4e639758-69ad-4eb9-9276-b6ee002a8d1f",
+    "provider": "ym",
+    "valid": true,
+    "action_id": "139a2ba5-afb4-421b-a6d3-173ffc4331cb",
+    "status": "dry_run_ok",
+    "external_requests": 0
+  }
+]

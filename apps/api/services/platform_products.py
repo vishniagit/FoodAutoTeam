@@ -118,6 +118,12 @@ def content_card(card):
             'rating': core.measure((card.get('content_rating') or {}).get('rating'))}
 
 
+def content_queue(db, user, data=None):
+    """Shared P3 designer queue and P10a factory source."""
+    data = data if data is not None else content_v2.audit(db, user)
+    return [content_card(c) for c in data['items'] if c['errors'] or c['warnings']]
+
+
 def prices(db, user, skus):
     if 'finance.read' not in permissions(user): return {}
     values = {}; today = core.now().astimezone(ZoneInfo('Europe/Moscow')).date()

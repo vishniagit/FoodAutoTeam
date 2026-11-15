@@ -1,0 +1,9 @@
+{
+  "job_id": "5af96782-e7e1-4759-a7fb-3198a87c92cc",
+  "sku_id": "c207c58f-c4f4-4dfc-b863-a1a6225b2e22",
+  "task_code": "content_draft",
+  "status": "failed",
+  "error": "Codex не смог ответить. Попробуйте позже",
+  "result": null,
+  "external_marketplace_requests": 0
+}

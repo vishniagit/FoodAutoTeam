@@ -200,10 +200,15 @@ from .ai_table_ai import BatchOutput, source as table_source, prompt as table_pr
 
 from .report_summary import Summary as ReportSummary, source as report_source, prompt as report_prompt
 from .platform_feedback import ReplyDraft, source as feedback_source, prompt as feedback_prompt, check_reply
+from . import factory_ai
 
 TASKS = {
     'content_draft': TaskSpec('content_draft', 'Черновик карточки товара', 'content.write', 'sku', 'internal',
                               'content_draft.v1', ContentDraft, content_source, content_prompt, content_check),
+    'card_content': TaskSpec('card_content', 'Контент под категорию площадки', 'content.write', 'factory_card', 'internal',
+                            'card_content.v1', factory_ai.CardContent, factory_ai.source, factory_ai.prompt, personal=True),
+    'card_category': TaskSpec('card_category', 'Подсказка категории карточки', 'content.write', 'factory_card', 'internal',
+                             'card_category.v1', factory_ai.CardCategory, factory_ai.source, factory_ai.category_prompt, personal=True),
     'day_summary': TaskSpec('day_summary', 'Сводка дня', 'tasks.read', 'day', 'internal',
                             'day_summary.v1', DaySummary, day_source, day_prompt, personal=True),
     'weekly_comment': TaskSpec('weekly_comment', 'Комментарий к отчёту в Telegram', 'marketplace_reports.read', 'week',
@@ -253,7 +258,7 @@ def enqueue(db, user, task_code, subject_id, key):
     existing = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.idempotency_key == key))
     if existing:
         if (existing.task_code, existing.subject_id) != (task_code, subject_id): raise HTTPException(409, 'Ключ уже использован для другой задачи')
-        return visible(db,user,existing.id) if task_code in ('report_summary', 'review_reply', 'question_answer') else existing
+        return visible(db,user,existing.id) if task_code in ('report_summary', 'review_reply', 'question_answer', 'card_content', 'card_category') else existing
     task.source(db, user, subject_id)  # 404 for a subject of another tenant, before anything is queued
     pending = db.scalar(select(AIJob).where(AIJob.tenant_id == user['tenant_id'], AIJob.task_code == task_code,
                                             AIJob.subject_id == subject_id, AIJob.status.in_(('queued', 'running')),
@@ -275,6 +280,8 @@ def visible(db, user, job_id):
     task = spec(job.task_code)
     if task.permission not in permissions(user): raise HTTPException(403, 'Недостаточно прав')
     if task.personal and job.requested_by != user['id']: raise HTTPException(404, 'Черновик не найден')
+    if job.task_code in ('card_content', 'card_category'):
+        factory_ai.source(db, user, job.subject_id)
     if job.task_code == 'table_ai_cell':
         from .ai_table_ai import Run, Column
         from .ai_tables import table, restricted_columns
@@ -296,7 +303,7 @@ def claim(db):
     """The oldest queued job, or a running one whose lease expired."""
     at = now()
     query = select(AIJob).where((AIJob.status == 'queued') | ((AIJob.status == 'running') & (AIJob.lease_until < at))) \
-        .order_by(case((AIJob.task_code.in_(('day_summary', 'review_reply', 'question_answer')), 0), (AIJob.task_code == 'content_draft', 1),
+        .order_by(case((AIJob.task_code.in_(('day_summary', 'review_reply', 'question_answer')), 0), (AIJob.task_code.in_(('content_draft', 'card_content', 'card_category')), 1),
                        (AIJob.task_code == 'table_ai_cell', 2), else_=3), AIJob.created_at).limit(1)
     if db.bind.dialect.name == 'postgresql': query = query.with_for_update(skip_locked=True)
     job = db.scalar(query)
@@ -323,6 +330,10 @@ FAILURES = {'output_validation_failed': 'Ответ модели не прошё
 
 
 def report_audit(db,job):
+    if job.task_code in ('card_content', 'card_category'):
+        from .audit import log
+        log(db, {'id': job.requested_by, 'tenant_id': job.tenant_id}, 'factory.ai_status',
+            {'job_id': job.id, 'task_code': job.task_code, 'status': job.status})
     if job.task_code in ('report_summary', 'review_reply', 'question_answer'):
         from .audit import log
         log(db,{'id':job.requested_by,'tenant_id':job.tenant_id},'reports.summary_status' if job.task_code == 'report_summary' else 'review.ai_draft_status',
@@ -367,9 +378,11 @@ async def run(session_factory: sessionmaker, providers, job_id):
         else:
             try:
                 task.check(outcome.output)
+                if job.task_code in ('card_content', 'card_category'):
+                    factory_ai.validate_output(db, identity, job, outcome.output)
                 job.status, job.result = 'done', outcome.output.model_dump()
-            except ValueError as error:
-                job.status, job.error = 'failed', str(error)
+            except (ValueError, HTTPException) as error:
+                job.status, job.result, job.error = 'failed', None, str(error.detail) if isinstance(error, HTTPException) else str(error)
         if job.task_code in ('report_summary', 'review_reply', 'question_answer') and job.status == 'done':
             try:
                 task.source(db, {'id': job.requested_by, 'tenant_id': job.tenant_id, 'roles': job.roles, 'demo': False}, job.subject_id)
