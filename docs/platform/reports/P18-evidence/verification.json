@@ -1,0 +1,31 @@
+{
+  "pytest_regression": {
+    "passed": 199,
+    "command": "offline_pytest.py --basetemp=/tmp/codex-P18-regression (11 test files)",
+    "reproduce_runner": "apps/platform/e2e/p18-pytest.py"
+  },
+  "pytest_final_P18_OpenAPI": {
+    "passed": 31,
+    "command": "pytest --basetemp=/tmp/codex-P18-pytest tests/test_platform_p18.py tests/test_openapi_snapshot.py"
+  },
+  "vitest": {
+    "files": 33,
+    "passed": 123
+  },
+  "typecheck": "passed",
+  "lint": "passed",
+  "ruff": "passed",
+  "build": "passed",
+  "alembic_check": "No new upgrade operations detected.",
+  "browser": {
+    "passed": 9,
+    "axe_scans": 42,
+    "violations": 0,
+    "widths": [
+      390,
+      1440,
+      1920
+    ]
+  },
+  "marketplace_telegram_codex_calls": 0
+}

@@ -50,7 +50,7 @@ class Prefs(BaseModel):
 
 
 class SearchItem(BaseModel):
-    kind: Literal['product', 'task', 'table', 'report', 'knowledge']
+    kind: Literal['product', 'task', 'table', 'report', 'knowledge', 'supplier', 'purchase_order']
     id: str
     title: str
     subtitle: str | None = None

@@ -1,0 +1,14 @@
+{
+  "read_only": true,
+  "remaining": {
+    "local_accounts": 0,
+    "skus": 0,
+    "tasks": 0,
+    "knowledge_documents": 0,
+    "prompt_families": 0,
+    "stream_definitions": 0,
+    "suppliers": 0,
+    "ai_budgets": 0,
+    "warehouse_stock_snapshots": 0
+  }
+}

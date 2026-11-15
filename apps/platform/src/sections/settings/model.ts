@@ -15,6 +15,7 @@ export type SettingsTab =
   | "ai"
   | "automation"
   | "calendar";
+  | "system";
 export function availableTabs(
   me: Pick<Me, "permissions" | "roles">,
 ): SettingsTab[] {
@@ -28,7 +29,7 @@ export function availableTabs(
     ...(me.permissions.includes("notifications.read")
       ? ["notifications", "ai"]
       : []),
-    ...(me.permissions.includes("audit.read") ? ["audit"] : []),
+    ...(me.permissions.includes("audit.read") ? ["audit", "system"] : []),
     "sessions",
     ...(me.permissions.includes("tasks.read") ? ["calendar"] : []),
     ...(me.permissions.includes("automation.write") ? ["automation"] : []),

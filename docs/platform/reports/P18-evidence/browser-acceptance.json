@@ -1,0 +1,60 @@
+{
+  "stats": {
+    "startTime": "2026-11-15T16:50:20.469Z",
+    "duration": 160157.193,
+    "expected": 9,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "scenarios": [
+    {
+      "title": "head: settings, knowledge, import and command rights on real stand",
+      "status": "passed",
+      "duration_ms": 9240
+    },
+    {
+      "title": "manager: settings, knowledge, import and command rights on real stand",
+      "status": "passed",
+      "duration_ms": 6020
+    },
+    {
+      "title": "designer: settings, knowledge, import and command rights on real stand",
+      "status": "passed",
+      "duration_ms": 5322
+    },
+    {
+      "title": "head: configure a local stream, create and revise an article, search a supplier",
+      "status": "passed",
+      "duration_ms": 5829
+    },
+    {
+      "title": "head: Telegram presets, local preview and disabled schedule save",
+      "status": "passed",
+      "duration_ms": 3024
+    },
+    {
+      "title": "head: quick create product, import 1C with preview, create expense and idea",
+      "status": "passed",
+      "duration_ms": 6044
+    },
+    {
+      "title": "admin: budget CAS, task switch, prompt versions and local contract",
+      "status": "passed",
+      "duration_ms": 3234
+    },
+    {
+      "title": "head: all P18 screens pass axe in both themes and all densities, mobile containment",
+      "status": "passed",
+      "duration_ms": 104282
+    },
+    {
+      "title": "admin: AI settings axe in light and dark at every density",
+      "status": "passed",
+      "duration_ms": 15872
+    }
+  ],
+  "trace": "off",
+  "automatic_error_screenshot": "off",
+  "database": "stand_savepoints_rolled_back"
+}

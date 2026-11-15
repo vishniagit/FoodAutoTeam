@@ -1,0 +1,50 @@
+{
+  "marketplace_sync_streams": {
+    "rows": 36,
+    "recent_60_days": 36
+  },
+  "marketplace_sync_jobs": {
+    "rows": 6581,
+    "recent_60_days": 6581
+  },
+  "stream_definitions": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "stream_reprocess_requests": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "knowledge_documents": {
+    "rows": 10,
+    "recent_60_days": 10
+  },
+  "knowledge_versions": {
+    "rows": 58,
+    "recent_60_days": 58
+  },
+  "prompt_families": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "prompt_versions": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "ai_budgets": {
+    "rows": 15,
+    "recent_60_days": 15
+  },
+  "warehouse_stock_snapshots": {
+    "rows": 2,
+    "recent_60_days": 2
+  },
+  "warehouse_stock_rows": {
+    "rows": 146,
+    "recent_60_days": 146
+  },
+  "queue_deliveries": {
+    "rows": 6694,
+    "recent_60_days": 6694
+  }
+}

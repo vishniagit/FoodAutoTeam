@@ -6,6 +6,8 @@ import { Dialog } from "../ui/overlays";
 import { shell as s } from "../i18n/shell";
 import { copy3 } from "../i18n/iteration3";
 import { result, type Me, type Prefs, type SearchItem } from "./model";
+import QuickCreate, { quickTitles, type QuickKind } from "./QuickCreate";
+import { t as p18 } from "../sections/settings/p18-copy";
 
 export function Commands({
   open,
@@ -15,6 +17,7 @@ export function Commands({
   select,
   update,
   create,
+  me,
 }: {
   open: boolean;
   close: () => void;
@@ -27,6 +30,7 @@ export function Commands({
 }) {
   const [text, setText] = useState("");
   const [term, setTerm] = useState("");
+  const [quick, setQuick] = useState<QuickKind>();
   useEffect(() => {
     const timer = setTimeout(() => setTerm(text.trim()), 180);
     return () => clearTimeout(timer);
@@ -59,69 +63,122 @@ export function Commands({
       action: () => update({ density: density as Prefs["density"] }),
     })),
     ...(create ? [{ id: "create", label: s.createTask, action: create }] : []),
+    ...(
+      [
+        ["product", "catalog.write"],
+        ["idea", "ideas.write"],
+        ["expense", "finance.write"],
+      ] as const
+    )
+      .filter(([, permission]) => me.permissions.includes(permission))
+      .map(([kind]) => ({
+        id: `create-${kind}`,
+        label: quickTitles[kind],
+        action: () => setQuick(kind),
+      })),
   ].filter((item) =>
     item.label.toLocaleLowerCase("ru").includes(text.toLocaleLowerCase("ru")),
   );
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(value) => {
-        if (!value) close();
-      }}
-      title={s.search}
-      description={s.searchHint}
-    >
-      <Command shouldFilter={false} label={s.search}>
-        <div className="command-search">
-          <Command.Input
-            value={text}
-            onValueChange={setText}
-            aria-label={s.search}
-            placeholder={s.searchPlaceholder}
-            autoFocus
-          />
-        </div>
-        <Command.List>
-          {search.isFetching && <p role="status">{s.searching}</p>}
-          {search.isError && <p role="alert">{s.networkError}</p>}
-          {!search.isFetching &&
-            !commands.length &&
-            !search.data?.items.length && <p>{s.noResults}</p>}
-          {(["product", "task", "table", "report", "knowledge"] as const).map((kind) => (
-            <Command.Group key={kind} heading={s.groups[kind]}>
-              {search.data?.items
-                .filter((item) => item.kind === kind)
-                .map((item) => (
-                  <Command.Item
-                    key={`${kind}:${item.id}`}
-                    value={`${kind}:${item.id}`}
-                    onSelect={() => {
-                      select(item);
-                      close();
-                    }}
-                  >
-                    {item.title}
-                    {item.subtitle && <small>{item.subtitle}</small>}
-                  </Command.Item>
-                ))}
-            </Command.Group>
-          ))}
-          <Command.Group heading={s.commands}>
-            {commands.map((item) => (
-              <Command.Item
-                key={item.id}
-                value={item.id}
-                onSelect={() => {
-                  item.action();
-                  close();
-                }}
+    <>
+      <Dialog
+        open={open && !quick}
+        onOpenChange={(value) => {
+          if (!value) close();
+        }}
+        title={s.search}
+        description={s.searchHint}
+      >
+        <Command shouldFilter={false} label={s.search}>
+          <div className="command-search">
+            <Command.Input
+              value={text}
+              onValueChange={setText}
+              aria-label={s.search}
+              placeholder={s.searchPlaceholder}
+              autoFocus
+            />
+          </div>
+          <Command.List>
+            {search.isFetching && <p role="status">{s.searching}</p>}
+            {search.isError && <p role="alert">{s.networkError}</p>}
+            {!search.isFetching &&
+              !commands.length &&
+              !search.data?.items.length && <p>{s.noResults}</p>}
+            {(
+              [
+                "product",
+                "task",
+                "table",
+                "report",
+                "knowledge",
+                "supplier",
+                "purchase_order",
+              ] as const
+            ).map((kind) => (
+              <Command.Group
+                key={kind}
+                heading={
+                  kind === "supplier" || kind === "purchase_order"
+                    ? p18[kind]
+                    : s.groups[kind]
+                }
               >
-                {item.label}
-              </Command.Item>
+                {search.data?.items
+                  .filter((item) => item.kind === kind)
+                  .map((item) => (
+                    <Command.Item
+                      key={`${kind}:${item.id}`}
+                      value={`${kind}:${item.id}`}
+                      onSelect={() => {
+                        select(item);
+                        close();
+                      }}
+                    >
+                      {item.title}
+                      {item.subtitle && <small>{item.subtitle}</small>}
+                    </Command.Item>
+                  ))}
+              </Command.Group>
             ))}
-          </Command.Group>
-        </Command.List>
-      </Command>
-    </Dialog>
+            <Command.Group heading={s.commands}>
+              {commands.map((item) => (
+                <Command.Item
+                  key={item.id}
+                  value={item.id}
+                  onSelect={() => {
+                    item.action();
+                    if (!item.id.startsWith("create-")) close();
+                  }}
+                >
+                  {item.label}
+                </Command.Item>
+              ))}
+            </Command.Group>
+          </Command.List>
+        </Command>
+      </Dialog>
+      <Dialog
+        open={!!quick}
+        onOpenChange={(value) => {
+          if (!value) setQuick(undefined);
+        }}
+        title={quick ? quickTitles[quick] : p18.create}
+        description={p18.quickHint}
+      >
+        {quick && (
+          <QuickCreate
+            key={quick}
+            kind={quick}
+            select={select}
+            go={go}
+            done={() => {
+              setQuick(undefined);
+              close();
+            }}
+          />
+        )}
+      </Dialog>
+    </>
   );
 }

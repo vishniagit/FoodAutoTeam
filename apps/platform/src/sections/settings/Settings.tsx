@@ -28,13 +28,10 @@ import { Dialog, Tabs } from "../../ui/overlays";
 import {
   DateValue,
   Failure,
-  Missing,
   State,
   Status,
   Table,
   Value,
-  record,
-  rows,
   text,
 } from "../../ui/Operations";
 import {
@@ -50,6 +47,12 @@ import {
   type User,
 } from "./model";
 import NotificationDigest from "./NotificationDigest";
+import Streams from "./Streams";
+import TelegramReport from "./TelegramReport";
+import SystemDiagnostics from "./SystemDiagnostics";
+import AIAdmin from "./AIAdmin";
+import { isAdmin } from "./p18-model";
+import { t as p18 } from "./p18-copy";
 import "../supply/supply.css";
 const key = ["platform", "settings"] as const;
 export default function Settings({
@@ -74,7 +77,7 @@ export default function Settings({
           onChange={(v) => setTab(v as SettingsTab)}
           items={availableTabs(me).map((value) => ({
             value,
-            label: t.settingsTabs[value],
+            label: value === "system" ? p18.system : t.settingsTabs[value],
             content:
               tab === value ? (
                 <div className="stack dashboard-gap" data-p12-settings={value}>
@@ -85,15 +88,17 @@ export default function Settings({
                   ) : value === "users" ? (
                     <Users me={me} />
                   ) : value === "integrations" ? (
-                    <Integrations />
+                    <Integrations me={me} />
                   ) : value === "notifications" ? (
-                    <Notifications />
+                    <Notifications me={me} />
                   ) : value === "audit" ? (
                     <Audit />
+                  ) : value === "system" ? (
+                    <SystemDiagnostics me={me} />
                   ) : value === "sessions" ? (
                     <Sessions />
                   ) : value === "ai" ? (
-                    <AI />
+                    <AI me={me} />
                   ) : (
                     <Automation openAutopilot={openAutopilot} />
                   )}
@@ -376,7 +381,7 @@ function Users({ me }: { me: Me }) {
     </Card>
   );
 }
-function Integrations() {
+function Integrations({ me }: { me: Me }) {
   const query = useQuery({
     queryKey: [...key, "integrations"],
     queryFn: ({ signal }) =>
@@ -388,102 +393,64 @@ function Integrations() {
     <>
       <State query={query} />
       {data && (
-        <>
-          <Card
-            title={t.settingsTabs.integrations}
-            aside={
-              <Button onClick={() => void query.refetch()}>{t.refresh}</Button>
-            }
+        <Card
+          title={t.settingsTabs.integrations}
+          aside={
+            <Button onClick={() => void query.refetch()}>{t.refresh}</Button>
+          }
+        >
+          <Table
+            label={t.token}
+            headings={[t.provider, t.token, t.writeAccess]}
           >
-            <Table
-              label={t.token}
-              headings={[t.provider, t.token, t.writeAccess]}
-            >
-              {Object.entries(data.tokens).map(([provider, value]) => (
-                <tr key={provider}>
-                  <th scope="row">
-                    {t[provider as "wb" | "ozon" | "ym"] ?? provider}
-                  </th>
-                  <td>{value}</td>
-                  <td>{data.write_access?.[provider] ?? t.missing}</td>
-                </tr>
-              ))}
-            </Table>
-            <p className="muted">{data.limits_reason}</p>
-            {data.streams.length ? (
-              <Table
-                label={t.stream}
-                headings={[
-                  t.provider,
-                  t.stream,
-                  t.status,
-                  t.lastSync,
-                  t.interval,
-                  t.nextAttempt,
-                  t.reason,
-                ]}
-              >
-                {data.streams.map((r, i) => (
-                  <tr key={i}>
-                    <th scope="row">
-                      {t[r.provider as "wb" | "ozon" | "ym"] ?? r.provider}
-                    </th>
-                    <td>{r.name}</td>
-                    <td>
-                      <Status value={r.state} />
-                    </td>
-                    <td>
-                      <DateValue value={r.last_success_at} time />
-                    </td>
-                    <td>
-                      <Value value={r.interval_minutes} />
-                    </td>
-                    <td>
-                      <DateValue value={r.next_attempt_at} />
-                    </td>
-                    <td>{r.error ?? t.unknown}</td>
-                  </tr>
-                ))}
-              </Table>
-            ) : (
-              <EmptyState title={t.noStreams} reason={t.notLoaded} />
-            )}
-          </Card>
-          <Card title={t.source}>
-            <Table
-              label={t.source}
-              headings={[t.name, t.status, t.lastSync, t.snapshot]}
-            >
-              {(data.sources ?? []).map((r, i) => (
-                <tr key={i}>
-                  <th scope="row">{text(r.name)}</th>
-                  <td>
-                    <Status value={r.state} />
-                  </td>
-                  <td>
-                    <DateValue value={r.last_success_at} time />
-                  </td>
-                  <td>
-                    <DateValue value={r.as_of} />
-                  </td>
-                </tr>
-              ))}
-            </Table>
-          </Card>
-        </>
+            {Object.entries(data.tokens).map(([provider, value]) => (
+              <tr key={provider}>
+                <th scope="row">
+                  {t[provider as "wb" | "ozon" | "ym"] ?? provider}
+                </th>
+                <td>{value}</td>
+                <td>{data.write_access?.[provider] ?? t.missing}</td>
+              </tr>
+            ))}
+          </Table>
+          <p className="muted">{data.limits_reason}</p>
+        </Card>
+      )}
+      <Streams me={me} />
+      {data && (
+        <Card title={t.source}>
+          <Table
+            label={t.source}
+            headings={[t.name, t.status, t.lastSync, t.snapshot]}
+          >
+            {(data.sources ?? []).map((r, i) => (
+              <tr key={i}>
+                <th scope="row">{text(r.name)}</th>
+                <td>
+                  <Status value={r.state} />
+                </td>
+                <td>
+                  <DateValue value={r.last_success_at} time />
+                </td>
+                <td>
+                  <DateValue value={r.as_of} />
+                </td>
+              </tr>
+            ))}
+          </Table>
+        </Card>
       )}
     </>
   );
 }
-function Notifications() {
+function Notifications({ me }: { me: Me }) {
   const query = useQuery({
     queryKey: [...key, "notifications"],
     queryFn: ({ signal }) =>
       result(api.GET("/v3/settings/notifications", { signal })),
     staleTime: 60_000,
   });
-  const data = query.data,
-    telegram = record(data?.telegram);
+  const data = query.data;
   return (
     <>
       <State query={query} />
@@ -495,35 +462,7 @@ function Notifications() {
             refresh={() => void query.refetch()}
           />
           <NotificationDigest />
-          <Card title={t.telegram}>
-            <dl className="live-facts">
-              {[
-                [t.bot, telegram.token_configured],
-                [t.bound, telegram.tenant_bound],
-                [t.ready, telegram.ready],
-              ].map(([label, value]) => (
-                <div key={text(label)}>
-                  <dt>{text(label)}</dt>
-                  <dd>{value ? t.connected : t.notConnected}</dd>
-                </div>
-              ))}
-            </dl>
-            <h3>{t.report}</h3>
-            {telegram.report ? (
-              <dl className="live-facts">
-                <div>
-                  <dt>{t.status}</dt>
-                  <dd>
-                    {record(record(telegram.report).settings).enabled
-                      ? t.enabled
-                      : t.disabled}
-                  </dd>
-                </div>
-              </dl>
-            ) : (
-              <p className="muted">{t.noReport}</p>
-            )}
-          </Card>
+          {me.permissions.includes("team.write") && <TelegramReport />}
         </>
       )}
     </>
@@ -553,7 +492,9 @@ function NotificationForm({
       ),
     onSuccess: (data) => {
       setPrefs(notificationPrefs(data));
-      void notificationClient.invalidateQueries({ queryKey: ["platform", "notifications", "digest"] });
+      void notificationClient.invalidateQueries({
+        queryKey: ["platform", "notifications", "digest"],
+      });
       refresh();
       toast.success(t.saved);
     },
@@ -800,7 +741,7 @@ function Sessions() {
     </Card>
   );
 }
-function AI() {
+function AI({ me }: { me: Me }) {
   const query = useQuery({
     queryKey: [...key, "ai"],
     queryFn: ({ signal }) => result(api.GET("/v3/settings/ai", { signal })),
@@ -863,49 +804,7 @@ function AI() {
               <EmptyState title={t.empty} reason={t.queue} />
             )}
           </Card>
-          <Card title={t.routes}>
-            <Table
-              label={t.routes}
-              headings={[t.taskCode, t.provider, t.status]}
-            >
-              {rows(data.gateway.routes).map((r, i) => (
-                <tr key={i}>
-                  <th scope="row">{text(r.task_code)}</th>
-                  <td>{text(r.provider)}</td>
-                  <td>{r.enabled ? t.enabled : t.disabled}</td>
-                </tr>
-              ))}
-            </Table>
-          </Card>
-          <Card title={t.budgets}>
-            <p className="muted">{t.budgetHint}</p>
-            {rows(data.gateway.budgets).length ? (
-              <Table
-                label={t.budgets}
-                headings={[t.source, t.budgetLimit, t.spent, t.reserved]}
-              >
-                {rows(data.gateway.budgets).map((r, i) => (
-                  <tr key={i}>
-                    <th scope="row">
-                      {t.scopes[text(r.scope) as keyof typeof t.scopes] ??
-                        text(r.scope)}
-                    </th>
-                    <td>
-                      <Value value={r.monthly_limit} />
-                    </td>
-                    <td>
-                      <Value value={r.spent} />
-                    </td>
-                    <td>
-                      <Value value={r.reserved} />
-                    </td>
-                  </tr>
-                ))}
-              </Table>
-            ) : (
-              <Missing reason={t.budgets} />
-            )}
-          </Card>
+          {isAdmin(me) ? <AIAdmin /> : <p className="muted">{p18.adminOnly}</p>}
         </>
       )}
     </>
