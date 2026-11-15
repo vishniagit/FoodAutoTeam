@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type HTMLAttributes,
+  type ReactNode,
+} from "react";
 import {
   flexRender,
   getCoreRowModel,
@@ -8,6 +14,8 @@ import {
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { p } from "./copy";
 import type { Product } from "./model";
+import { ContextMenu, type ContextAction } from "../../ui/ContextMenu";
+import { productDrag, useObjectFileDrop } from "../../ui/DragDrop";
 const widths: Record<string, number> = {
   select: 40,
   name: 280,
@@ -25,11 +33,15 @@ export function ProductTable({
   columns,
   onOpen,
   sorting,
+  actions,
+  selected = [],
 }: {
   data: Product[];
   columns: ColumnDef<Product>[];
   onOpen: (row: Product) => void;
   sorting: { id: string; direction: "asc" | "desc" };
+  actions: (row: Product) => ContextAction[];
+  selected?: string[];
 }) {
   const scroll = useRef<HTMLDivElement>(null);
   const height = () =>
@@ -110,31 +122,45 @@ export function ProductTable({
           {visible.map((v) => {
             const row = rows[v.index];
             return (
-              <tr
+              <ContextMenu
                 key={row.id}
-                data-index={v.index}
-                style={{ height: rowHeight }}
-                aria-rowindex={v.index + 2}
-                tabIndex={0}
-                onDoubleClick={() => onOpen(row.original)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && e.currentTarget === e.target)
-                    onOpen(row.original);
-                }}
+                label={row.original.name}
+                actions={actions(row.original)}
               >
-                {row.getVisibleCells().map((c) => (
-                  <td
-                    key={c.id}
-                    className={
-                      ["revenue", "change", "stock"].includes(c.column.id)
-                        ? "numeric"
-                        : undefined
-                    }
-                  >
-                    {flexRender(c.column.columnDef.cell, c.getContext())}
-                  </td>
-                ))}
-              </tr>
+                <RegistryRow
+                  product={row.original}
+                  key={row.id}
+                  data-index={v.index}
+                  style={{ height: rowHeight }}
+                  aria-rowindex={v.index + 2}
+                  tabIndex={0}
+                  data-interaction-row
+                  data-selected={selected.includes(row.original.id)}
+                  draggable
+                  onDragStart={(e) => productDrag(e, row.original)}
+                  onDoubleClick={() => onOpen(row.original)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && e.currentTarget === e.target)
+                      onOpen(row.original);
+                  }}
+                >
+                  {(state) =>
+                    row.getVisibleCells().map((c) => (
+                      <td
+                        key={c.id}
+                        className={
+                          ["revenue", "change", "stock"].includes(c.column.id)
+                            ? "numeric"
+                            : undefined
+                        }
+                      >
+                        {flexRender(c.column.columnDef.cell, c.getContext())}
+                        {c.column.id === "actions" && state}
+                      </td>
+                    ))
+                  }
+                </RegistryRow>
+              </ContextMenu>
             );
           })}
           {visible.length > 0 && (
@@ -154,5 +180,20 @@ export function ProductTable({
         </tbody>
       </table>
     </div>
+  );
+}
+function RegistryRow({
+  product,
+  children,
+  ...props
+}: { product: Product; children: (state: ReactNode) => ReactNode } & Omit<
+  HTMLAttributes<HTMLTableRowElement>,
+  "children"
+>) {
+  const files = useObjectFileDrop("product", product.id);
+  return (
+    <tr {...props} {...files.handlers}>
+      {children(files.state)}
+    </tr>
   );
 }

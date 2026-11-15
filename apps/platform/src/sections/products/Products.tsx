@@ -1,5 +1,5 @@
 import PeriodPicker from "../../ui/PeriodPicker";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -41,7 +41,6 @@ import {
   productRef,
   registryPrefs,
   saveView,
-  toggleSelection,
   type Column,
   type Filters,
   type Product,
@@ -54,6 +53,20 @@ import { CatalogImport } from "./CatalogImport";
 import { c } from "./catalog-copy";
 import { catalogResult, download as downloadCatalog } from "./catalog-model";
 import "./products.css";
+import {
+  ContextMenu,
+  ContextMenuButton,
+  objectActions,
+} from "../../ui/ContextMenu";
+import {
+  BulkBar,
+  rangeSelection,
+  runBulk,
+  type BulkResult,
+} from "../../ui/BulkBar";
+import { useListKeyboard } from "../../ui/useShortcuts";
+import { p24 } from "../../i18n/p24";
+import { productDrag, useObjectFileDrop } from "../../ui/DragDrop";
 
 export default function Products({
   me,
@@ -81,6 +94,13 @@ export default function Products({
   const [save, setSave] = useState(false),
     [viewName, setViewName] = useState("");
   const [tasks, setTasks] = useState(false);
+  const root = useRef<HTMLDivElement>(null),
+    anchor = useRef<string | undefined>(undefined),
+    shift = useRef(false);
+  const currentFilters = useRef("");
+  currentFilters.current = JSON.stringify(filters);
+  const keyboard = useListKeyboard(root);
+  const [selecting, setSelecting] = useState(false);
   function change(patch: Partial<Filters>) {
     if (patch.attention !== undefined) setLinkedAttention(false);
     setSelected([]);
@@ -123,6 +143,37 @@ export default function Products({
     [pages],
   );
   const chosenColumns = prefs.current.columns ?? defaultView.columns!;
+  function toggle(id: string, checked: boolean) {
+    setSelected((old) =>
+      rangeSelection(
+        rows.map((r) => r.id),
+        old,
+        id,
+        checked,
+        anchor.current,
+        shift.current,
+      ),
+    );
+    anchor.current = id;
+  }
+  const actions = (r: Product) =>
+    objectActions({
+      open: () => select(productRef(r)),
+      tab: () => select(productRef(r)),
+      preview: () => inspect(productRef(r)),
+      edit: me.permissions.includes("catalog.write")
+        ? () => select(productRef(r))
+        : undefined,
+      task: me.permissions.includes("tasks.write")
+        ? () => {
+            setSelected([r.id]);
+            setTasks(true);
+          }
+        : undefined,
+      code: r.code,
+      href: `/products/${encodeURIComponent(r.id)}`,
+      export: () => download.mutate([r.id]),
+    });
   const activeFilters = [
     filters.status !== "active",
     !!filters.category,
@@ -169,11 +220,17 @@ export default function Products({
         />
       ),
       cell: ({ row: { original: r } }) => (
-        <Checkbox
-          label={`${p.select} ${r.name}`}
-          checked={selected.includes(r.id)}
-          onChange={(v) => setSelected((old) => toggleSelection(old, r.id, v))}
-        />
+        <span
+          onClickCapture={(e) => {
+            shift.current = e.shiftKey;
+          }}
+        >
+          <Checkbox
+            label={`${p.select} ${r.name}`}
+            checked={selected.includes(r.id)}
+            onChange={(v) => toggle(r.id, v)}
+          />
+        </span>
       ),
     },
     {
@@ -193,6 +250,7 @@ export default function Products({
             </span>
           </button>
           <Button
+            data-action="open"
             size="compact"
             variant="ghost"
             onClick={() => select(productRef(r))}
@@ -229,9 +287,9 @@ export default function Products({
       })),
   ];
   const download = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (ids: string[] = selected) => {
       const file = await result(
-        api.POST("/v3/products/export", { body: { ids: selected } }),
+        api.POST("/v3/products/export", { body: { ids } }),
       );
       const bytes = Uint8Array.from(atob(file.content_base64), (c) =>
         c.charCodeAt(0),
@@ -264,7 +322,7 @@ export default function Products({
     update({ products: { ...prefs, current: value } });
   }
   return (
-    <div className="stack products-page p4-products">
+    <div ref={root} tabIndex={-1} className="stack products-page p4-products">
       <PageHeader
         title={p.title}
         subtitle={
@@ -295,6 +353,34 @@ export default function Products({
       ) : (
         <>
           <Toolbar>
+            {keyboard}
+            <Button
+              disabled={selecting || !pages?.[0].total}
+              onClick={() => {
+                setSelecting(true);
+                void (async () => {
+                  const scope = currentFilters.current,
+                    ids: string[] = [];
+                  let cursor: string | undefined;
+                  do {
+                    const page = await result(
+                      api.GET("/v3/products", {
+                        params: { query: { ...filters, cursor, limit: 200 } },
+                      }),
+                    );
+                    ids.push(...page.items.map((r) => r.id));
+                    cursor = page.next_cursor ?? undefined;
+                    if (ids.length > 10_000) throw new Error(p24.tooMany);
+                  } while (cursor);
+                  if (scope === currentFilters.current)
+                    setSelected([...new Set(ids)]);
+                })()
+                  .catch(() => toast.error(p.failed))
+                  .finally(() => setSelecting(false));
+              }}
+            >
+              {p24.all}
+            </Button>
             <Button
               disabled={extended.isPending}
               onClick={() => extended.mutate()}
@@ -554,20 +640,17 @@ export default function Products({
             </span>
           </div>
           {selected.length > 0 && (
-            <Toolbar>
-              <Button onClick={() => setSelected([])}>
-                {p.clearSelection}
-              </Button>
+            <BulkBar count={selected.length} clear={() => setSelected([])}>
               {me.permissions.includes("tasks.write") && (
                 <Button onClick={() => setTasks(true)}>{p.task}</Button>
               )}
               <Button
                 disabled={download.isPending}
-                onClick={() => download.mutate()}
+                onClick={() => download.mutate(selected)}
               >
                 {p.export}
               </Button>
-            </Toolbar>
+            </BulkBar>
           )}
           {!finance && <p className="section-note">{p.noFinancialColumns}</p>}
           <QueryState
@@ -581,44 +664,65 @@ export default function Products({
               prefs.layout === "table" ? (
                 <ProductTable
                   data={rows}
-                  columns={columns}
+                  selected={selected}
                   sorting={{ id: filters.sort, direction: filters.direction }}
                   onOpen={(r) => select(productRef(r))}
+                  actions={actions}
+                  columns={[
+                    ...columns,
+                    {
+                      id: "actions",
+                      header: p24.actions,
+                      cell: () => <ContextMenuButton />,
+                    },
+                  ]}
                 />
               ) : (
                 <div className="p4-tiles">
                   {rows.map((r) => (
-                    <article className="card p4-tile" key={r.id}>
-                      <Checkbox
-                        label={`${p.select} ${r.name}`}
-                        checked={selected.includes(r.id)}
-                        onChange={(v) =>
-                          setSelected((old) => toggleSelection(old, r.id, v))
-                        }
-                      />
-                      <button
-                        className="p4-tile-photo"
-                        onClick={() => inspect(productRef(r))}
+                    <ContextMenu key={r.id} label={r.name} actions={actions(r)}>
+                      <ProductTile
+                        product={r}
+                        data-selected={selected.includes(r.id)}
+                        onClickCapture={(e) => {
+                          shift.current = e.shiftKey;
+                        }}
                       >
-                        <Photo product={r} large />
-                      </button>
-                      <strong title={r.name}>{r.name}</strong>
-                      <small>{r.code}</small>
-                      <Value value={r.revenue} currency />
-                      <Trend product={r} />
-                      <Channels product={r} />
-                      <span>
-                        {p.stock}:{" "}
-                        <Value value={r.stock} snapshotAt={r.stock_as_of} />
-                      </span>
-                      <Badge>
-                        {p.statuses[r.status as keyof typeof p.statuses] ??
-                          r.status}
-                      </Badge>
-                      <Button onClick={() => select(productRef(r))}>
-                        {p.open}
-                      </Button>
-                    </article>
+                        <ContextMenuButton
+                          label={`${p24.actions}: ${r.name}`}
+                        />
+                        <Checkbox
+                          label={`${p.select} ${r.name}`}
+                          checked={selected.includes(r.id)}
+                          onChange={(v) => toggle(r.id, v)}
+                        />
+                        <button
+                          className="p4-tile-photo"
+                          onClick={() => inspect(productRef(r))}
+                        >
+                          <Photo product={r} large />
+                        </button>
+                        <strong title={r.name}>{r.name}</strong>
+                        <small>{r.code}</small>
+                        <Value value={r.revenue} currency />
+                        <Trend product={r} />
+                        <Channels product={r} />
+                        <span>
+                          {p.stock}:{" "}
+                          <Value value={r.stock} snapshotAt={r.stock_as_of} />
+                        </span>
+                        <Badge>
+                          {p.statuses[r.status as keyof typeof p.statuses] ??
+                            r.status}
+                        </Badge>
+                        <Button
+                          data-action="open"
+                          onClick={() => select(productRef(r))}
+                        >
+                          {p.open}
+                        </Button>
+                      </ProductTile>
+                    </ContextMenu>
                   ))}
                 </div>
               )
@@ -684,6 +788,29 @@ export default function Products({
     </div>
   );
 }
+function ProductTile({
+  product,
+  children,
+  ...props
+}: {
+  product: Product;
+  children: import("react").ReactNode;
+} & import("react").HTMLAttributes<HTMLElement>) {
+  const files = useObjectFileDrop("product", product.id);
+  return (
+    <article
+      {...props}
+      {...files.handlers}
+      data-interaction-row
+      className="card p4-tile"
+      draggable
+      onDragStart={(e) => productDrag(e, product)}
+    >
+      {children}
+      {files.state}
+    </article>
+  );
+}
 
 function TaskDialog({
   open,
@@ -700,12 +827,19 @@ function TaskDialog({
   const [title, setTitle] = useState(""),
     [due, setDue] = useState(""),
     [role, setRole] = useState("marketplace_manager");
+  const [progress, setProgress] = useState(0),
+    [outcome, setOutcome] = useState<BulkResult>();
+  useEffect(() => {
+    if (open) {
+      setOutcome(undefined);
+      setProgress(0);
+    }
+  }, [open]);
   const mutation = useMutation({
     mutationFn: async () => {
-      const failed: string[] = [];
-      // Sequential writes bound load and retain only failed products for retry.
-      for (const id of ids) {
-        try {
+      const report = await runBulk(
+        ids.map((id) => ({ id })),
+        async ({ id }) => {
           await result(
             api.POST("/v3/tasks", {
               body: {
@@ -717,15 +851,15 @@ function TaskDialog({
               },
             }),
           );
-        } catch {
-          failed.push(id);
-        }
-      }
-      setIds(failed);
+        },
+        setProgress,
+      );
+      setOutcome(report);
+      setIds(report.failed.map((row) => row.id));
       await client.invalidateQueries({ queryKey: ["platform", "tasks"] });
-      if (failed.length) toast.error(p.partial);
+      if (report.failed.length) toast.error(p.partial);
       else {
-        toast.success(p.created);
+        toast.success(p24.result(report.ok.length, 0));
         close();
       }
     },
@@ -749,6 +883,21 @@ function TaskDialog({
         <p>
           {p.selected}: {ids.length}
         </p>
+        {mutation.isPending && (
+          <p role="status">{p24.progress(progress, ids.length)}</p>
+        )}
+        {outcome && (
+          <div role="status">
+            {p24.result(outcome.ok.length, outcome.failed.length)}
+            <ul>
+              {outcome.failed.map((row) => (
+                <li key={row.id}>
+                  {row.id}: {row.reason}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <Input
           label={p.taskTitle}
           required

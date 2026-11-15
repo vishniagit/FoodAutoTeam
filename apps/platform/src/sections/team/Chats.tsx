@@ -3,6 +3,7 @@ import Attachments, {
   FileAttachments,
   chatFileTypes,
   encodedFile,
+  validFile,
   type AttachmentFile,
 } from "../../ui/Attachments";
 import { Choice } from "./Choice";
@@ -470,6 +471,9 @@ function Composer({
   people: Row[];
 }) {
   const [files, setFiles] = useState<AttachmentFile[]>([]);
+  const [dropError, setDropError] = useState(""),
+    [dropping, setDropping] = useState(false);
+  const dropBusy = useRef(false);
   const [value, setValue] = useState(""),
     [request, setRequest] = useState(() => ({
       key: crypto.randomUUID(),
@@ -510,6 +514,44 @@ function Composer({
   return (
     <form
       className="stack"
+      aria-busy={dropping || mutation.isPending}
+      onDragOver={(e) => {
+        if (chatId && e.dataTransfer.types.includes("Files"))
+          e.preventDefault();
+      }}
+      onDrop={(e) => {
+        if (
+          e.defaultPrevented ||
+          !chatId ||
+          !e.dataTransfer.types.includes("Files")
+        )
+          return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (dropBusy.current || mutation.isPending) return;
+        const selected = [...e.dataTransfer.files];
+        if (
+          files.length + selected.length > 5 ||
+          selected.some((f) => !validFile(f, chatFileTypes))
+        ) {
+          setDropError(p22.fileCount);
+          return;
+        }
+        dropBusy.current = true;
+        setDropping(true);
+        setDropError("");
+        void (async () => {
+          for (const file of selected) {
+            const uploaded = await uploadChatFile(chatId, file);
+            setFiles((old) => [...old, uploaded]);
+          }
+        })()
+          .catch(() => setDropError(p22.uploadFailed))
+          .finally(() => {
+            dropBusy.current = false;
+            setDropping(false);
+          });
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         const next =
@@ -520,6 +562,8 @@ function Composer({
         mutation.mutate(next);
       }}
     >
+      {dropping && <p role="status">{p22.loading}</p>}
+      {dropError && <p role="alert">{dropError}</p>}
       {reply && (
         <div className="row-between">
           <span>
@@ -538,7 +582,7 @@ function Composer({
           required={!chatId || !files.length}
           maxLength={4000}
           value={value}
-          disabled={mutation.isPending}
+          disabled={mutation.isPending || dropping}
           onChange={(e) => setValue(e.target.value)}
         />
       </label>
@@ -567,6 +611,7 @@ function Composer({
           variant="primary"
           disabled={
             mutation.isPending ||
+            dropping ||
             (!value.trim() && !files.length) ||
             value.length > 4000
           }
@@ -589,7 +634,7 @@ function Composer({
           chatId={chatId}
           files={files}
           changed={setFiles}
-          disabled={mutation.isPending}
+          disabled={mutation.isPending || dropping}
         />
       )}
       <Failure error={mutation.error} />
@@ -676,6 +721,29 @@ function MessageText({
   );
 }
 
+async function uploadChatFile(
+  chatId: string,
+  file: File,
+): Promise<AttachmentFile> {
+  const uploaded = await result(
+    api.POST("/v3/team/chats/{chat_id}/files", {
+      params: { path: { chat_id: chatId } },
+      body: {
+        file_name: file.name,
+        mime_type: file.type,
+        content_base64: await encodedFile(file),
+        request_key: crypto.randomUUID(),
+      },
+    }),
+  );
+  return {
+    id: text(uploaded.id),
+    file_name: file.name,
+    mime_type: file.type,
+    size: file.size,
+    can_delete: true,
+  };
+}
 function ChatAttachments({
   chatId,
   files,
@@ -697,27 +765,8 @@ function ChatAttachments({
         changed && !disabled && files.length < 5
           ? async (file) => {
               if (current.current.length >= 5) throw new Error(p22.fileCount);
-              const uploaded = await result(
-                api.POST("/v3/team/chats/{chat_id}/files", {
-                  params: { path: { chat_id: chatId } },
-                  body: {
-                    file_name: file.name,
-                    mime_type: file.type,
-                    content_base64: await encodedFile(file),
-                    request_key: crypto.randomUUID(),
-                  },
-                }),
-              );
-              current.current = [
-                ...current.current,
-                {
-                  id: text(uploaded.id),
-                  file_name: file.name,
-                  mime_type: file.type,
-                  size: file.size,
-                  can_delete: true,
-                },
-              ];
+              const uploaded = await uploadChatFile(chatId, file);
+              current.current = [...current.current, uploaded];
               changed(current.current);
             }
           : undefined

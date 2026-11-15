@@ -19,6 +19,10 @@ import { Fields, ProcurementForm, type Field } from "./ProcurementForm";
 import { number, today, type Draft } from "./procurement-model";
 import { supplyKey } from "./queries";
 import SupplierQuotePanel from "./ProcurementQuotes";
+import { ContextTableRow } from "../../ui/ContextTableRow";
+import { objectActions } from "../../ui/ContextMenu";
+import { requestObjectTask } from "../../ui/InteractionHost";
+import { p24 } from "../../i18n/p24";
 type SupplierUser = Pick<Me, "roles" | "permissions" | "available_roles">;
 const profileLabels = {
   country: p20.copy104,
@@ -65,7 +69,11 @@ export function ProcurementSuppliers({
         record,
       ),
   });
-  const [focus, setFocus] = useState<string | null>(null),
+  const [focus, setFocus] = useState<string | null>(() =>
+      new URLSearchParams(location.search).get("tab") === "suppliers"
+        ? new URLSearchParams(location.search).get("selected")
+        : null,
+    ),
     [create, setCreate] = useState(false);
   const data = query.data ?? {},
     items = rows(data.items).filter((r) =>
@@ -100,6 +108,7 @@ export function ProcurementSuppliers({
                         p20.copy029,
                         p20.copy030,
                         p20.copy123,
+                        p24.actions,
                       ].map((s) => (
                         <th key={s} scope="col">
                           {s}
@@ -109,7 +118,27 @@ export function ProcurementSuppliers({
                   </thead>
                   <tbody>
                     {items.map((r) => (
-                      <tr key={text(r.id)}>
+                      <ContextTableRow
+                        key={text(r.id)}
+                        label={text(r.name)}
+                        actions={objectActions({
+                          open: () => setFocus(text(r.id)),
+                          preview: () => setFocus(text(r.id)),
+                          edit:
+                            data.can_write === true
+                              ? () => setFocus(text(r.id))
+                              : undefined,
+                          href: `/supply?tab=suppliers&selected=${encodeURIComponent(text(r.id))}`,
+                          code: text(r.id),
+                          task: me.permissions.includes("tasks.write")
+                            ? () =>
+                                requestObjectTask({
+                                  title: text(r.name),
+                                  href: `/supply?tab=suppliers&selected=${encodeURIComponent(text(r.id))}`,
+                                })
+                            : undefined,
+                        })}
+                      >
                         <td>
                           <button
                             className="p12-product"
@@ -137,7 +166,7 @@ export function ProcurementSuppliers({
                             reason={p20.copy124}
                           />
                         </td>
-                      </tr>
+                      </ContextTableRow>
                     ))}
                   </tbody>
                 </table>

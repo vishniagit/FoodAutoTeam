@@ -16,6 +16,11 @@ import { State, response, useAction } from "../tables/shared";
 import { canEdit, reportKey } from "./model";
 import { r } from "./copy";
 import "./reports.css";
+import {
+  ContextMenu,
+  ContextMenuButton,
+  objectActions,
+} from "../../ui/ContextMenu";
 const Builder = lazy(() => import("./Builder"));
 const Dashboards = lazy(() => import("./Dashboards"));
 const ChartTransfer = lazy(() => import("../../ui/ChartTransfer"));
@@ -96,61 +101,78 @@ export default function Reports({
               )}
               <div className="p89-report-list">
                 {reports.data?.items.map((doc) => (
-                  <Card key={doc.id}>
-                    <button
-                      className="p89-report-open"
-                      onClick={() => open(doc)}
-                    >
-                      <strong>{doc.name}</strong>
-                      <span className="small muted">
-                        {r.kinds[doc.kind as keyof typeof r.kinds] ?? doc.kind}
-                      </span>
-                    </button>
-                    <Toolbar>
-                      {me.permissions.includes("reports.write") && (
-                        <Button
-                          disabled={action.busy || !doc.query}
-                          onClick={() =>
-                            void action.run(
-                              () =>
-                                response(
-                                  api.POST("/v3/reports", {
-                                    body: {
-                                      name: `${doc.name} · ${r.copy}`,
-                                      query: doc.query!,
-                                      kind: doc.kind as keyof typeof r.kinds,
-                                      acl: { read: [], write: [] },
-                                    },
-                                  }),
-                                ),
-                              open,
-                            )
-                          }
+                  <ContextMenu
+                    key={doc.id}
+                    label={doc.name}
+                    actions={objectActions({
+                      open: () => open(doc),
+                      tab: () => open(doc),
+                      preview: () => open(doc),
+                      edit: canEdit(doc, me) ? () => open(doc) : undefined,
+                      href: `/reports/${encodeURIComponent(doc.id)}`,
+                      code: doc.id,
+                    })}
+                  >
+                    <div data-interaction-row>
+                      <Card>
+                        <ContextMenuButton />
+                        <button
+                          className="p89-report-open"
+                          onClick={() => open(doc)}
                         >
-                          {r.duplicate}
-                        </Button>
-                      )}
-                      {canEdit(doc, me) && (
-                        <Button
-                          variant="danger"
-                          disabled={action.busy}
-                          onClick={() => {
-                            if (window.confirm(r.confirm))
-                              void action.run(() =>
-                                response(
-                                  api.DELETE("/v3/reports/{identity}", {
-                                    params: { path: { identity: doc.id } },
-                                    body: { version: doc.version },
-                                  }),
-                                ),
-                              );
-                          }}
-                        >
-                          {r.remove}
-                        </Button>
-                      )}
-                    </Toolbar>
-                  </Card>
+                          <strong>{doc.name}</strong>
+                          <span className="small muted">
+                            {r.kinds[doc.kind as keyof typeof r.kinds] ??
+                              doc.kind}
+                          </span>
+                        </button>
+                        <Toolbar>
+                          {me.permissions.includes("reports.write") && (
+                            <Button
+                              disabled={action.busy || !doc.query}
+                              onClick={() =>
+                                void action.run(
+                                  () =>
+                                    response(
+                                      api.POST("/v3/reports", {
+                                        body: {
+                                          name: `${doc.name} · ${r.copy}`,
+                                          query: doc.query!,
+                                          kind: doc.kind as keyof typeof r.kinds,
+                                          acl: { read: [], write: [] },
+                                        },
+                                      }),
+                                    ),
+                                  open,
+                                )
+                              }
+                            >
+                              {r.duplicate}
+                            </Button>
+                          )}
+                          {canEdit(doc, me) && (
+                            <Button
+                              variant="danger"
+                              disabled={action.busy}
+                              onClick={() => {
+                                if (window.confirm(r.confirm))
+                                  void action.run(() =>
+                                    response(
+                                      api.DELETE("/v3/reports/{identity}", {
+                                        params: { path: { identity: doc.id } },
+                                        body: { version: doc.version },
+                                      }),
+                                    ),
+                                  );
+                              }}
+                            >
+                              {r.remove}
+                            </Button>
+                          )}
+                        </Toolbar>
+                      </Card>
+                    </div>
+                  </ContextMenu>
                 ))}
               </div>
             </>

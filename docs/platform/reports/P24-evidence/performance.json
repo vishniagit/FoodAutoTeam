@@ -1,0 +1,13 @@
+{
+  "environment": "isolated SQLite fixture, Chromium, reduced motion, 1440x1000",
+  "first_registry_ms": 1063,
+  "cached_tasks_to_products_ms": [
+    24.09999990463257,
+    16.59999990463257,
+    18.899999856948853,
+    12.899999856948853,
+    14.5
+  ],
+  "maximum_ms": 24.09999990463257,
+  "budget_ms": 200
+}

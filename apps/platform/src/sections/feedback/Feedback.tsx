@@ -1,4 +1,10 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ContextMenu,
+  ContextMenuButton,
+  objectActions,
+} from "../../ui/ContextMenu";
+import { requestObjectTask } from "../../ui/InteractionHost";
 import {
   useInfiniteQuery,
   useMutation,
@@ -60,6 +66,20 @@ export default function Feedback({
   const [prepared, setPrepared] = useState<Created | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const canWrite = me.permissions.includes("reviews.write");
+  const linkedId = new URLSearchParams(location.search).get("selected");
+  const linked = useQuery({
+    queryKey: ["platform", "feedback", "linked", linkedId],
+    enabled: !!linkedId,
+    queryFn: () =>
+      result(
+        api.GET("/v3/interaction/feedback/{identity}", {
+          params: { path: { identity: linkedId! } },
+        }),
+      ),
+  });
+  useEffect(() => {
+    if (linked.data) setInspected(linked.data);
+  }, [linked.data]);
   const canConfirm =
     me.permissions.includes("mp_actions.write") &&
     me.roles.some((r) => ["head", "admin", "marketplace_manager"].includes(r));
@@ -125,6 +145,13 @@ export default function Feedback({
   return (
     <div className="stack p11-feedback">
       <PageHeader title={f.title} subtitle={f.subtitle} />
+      {linkedId && (
+        <QueryState
+          pending={linked.isPending}
+          error={linked.error}
+          retry={() => void linked.refetch()}
+        />
+      )}
       <Tabs
         value={tab}
         onChange={setTab}
@@ -294,6 +321,7 @@ export default function Feedback({
             !feed.isError &&
             (rows.length ? (
               <Feed
+                canTask={me.permissions.includes("tasks.write")}
                 rows={rows}
                 selected={selected}
                 canWrite={canWrite}
@@ -379,12 +407,14 @@ function Feed({
   toggle,
   open,
   canWrite,
+  canTask,
 }: {
   rows: Item[];
   selected: Item[];
   toggle: (item: Item, v: boolean) => void;
   open: (item: Item) => void;
   canWrite: boolean;
+  canTask: boolean;
 }) {
   const scroll = useRef<HTMLDivElement>(null);
   const virtual = useVirtualizer({
@@ -410,80 +440,102 @@ function Feed({
         {virtual.getVirtualItems().map((v) => {
           const item = rows[v.index];
           return (
-            <article
-              role="listitem"
-              className="p11-row"
-              data-index={v.index}
-              ref={virtual.measureElement}
+            <ContextMenu
               key={item.id}
-              style={{ transform: `translateY(${v.start}px)` }}
+              label={item.name}
+              actions={objectActions({
+                open: () => open(item),
+                preview: () => open(item),
+                edit: canWrite && !item.answered ? () => open(item) : undefined,
+                code: item.id,
+                href: `/feedback?selected=${encodeURIComponent(item.id)}`,
+                task: canTask
+                  ? () =>
+                      requestObjectTask({
+                        title: item.name,
+                        href: `/feedback?selected=${encodeURIComponent(item.id)}`,
+                        sku: item.sku_id ?? undefined,
+                      })
+                  : undefined,
+              })}
             >
-              <div className="p11-row-top">
-                {canWrite && !item.answered && (
-                  <Checkbox
-                    label={`${f.select}: ${item.name}`}
-                    checked={selected.some((s) => s.id === item.id)}
-                    onChange={(checked) => toggle(item, checked)}
-                  />
-                )}
-                <Badge>{marketName(item.provider)}</Badge>
-                <span className="small">
-                  {item.kind === "review" ? f.review : f.question}
-                </span>
-                <span
-                  title={
-                    item.rating == null
-                      ? f.noRating
-                      : `${f.rating}: ${item.rating}`
-                  }
-                  className="p11-rating"
-                >
-                  {item.rating == null
-                    ? f.unknown
-                    : `${"★".repeat(item.rating)}${"☆".repeat(5 - item.rating)}`}
-                </span>
-                <time className="muted small" dateTime={item.created_at}>
-                  {date(item.created_at)}
-                </time>
-                <Badge tone={item.answered ? "success" : "neutral"}>
-                  {item.answered ? f.statuses.answered : f.unanswered}
-                </Badge>
-              </div>
-              <div className="p11-row-content">
-                <Photo item={item} />
-                <div className="p11-row-body">
-                  <button className="p11-product" onClick={() => open(item)}>
-                    {item.name}
-                  </button>
-                  <p
-                    className="p11-excerpt"
-                    title={!item.text ? f.noText : undefined}
+              <article
+                role="listitem"
+                className="p11-row"
+                data-interaction-row
+                data-index={v.index}
+                ref={virtual.measureElement}
+                key={item.id}
+                style={{ transform: `translateY(${v.start}px)` }}
+              >
+                <div className="p11-row-top">
+                  <ContextMenuButton />
+                  {canWrite && !item.answered && (
+                    <Checkbox
+                      label={`${f.select}: ${item.name}`}
+                      checked={selected.some((s) => s.id === item.id)}
+                      onChange={(checked) => toggle(item, checked)}
+                    />
+                  )}
+                  <Badge>{marketName(item.provider)}</Badge>
+                  <span className="small">
+                    {item.kind === "review" ? f.review : f.question}
+                  </span>
+                  <span
+                    title={
+                      item.rating == null
+                        ? f.noRating
+                        : `${f.rating}: ${item.rating}`
+                    }
+                    className="p11-rating"
                   >
-                    {item.text || f.unknown}
-                  </p>
-                  <div className="row-between">
-                    <Button
-                      variant="ghost"
-                      size="compact"
-                      onClick={() => open(item)}
+                    {item.rating == null
+                      ? f.unknown
+                      : `${"★".repeat(item.rating)}${"☆".repeat(5 - item.rating)}`}
+                  </span>
+                  <time className="muted small" dateTime={item.created_at}>
+                    {date(item.created_at)}
+                  </time>
+                  <Badge tone={item.answered ? "success" : "neutral"}>
+                    {item.answered ? f.statuses.answered : f.unanswered}
+                  </Badge>
+                </div>
+                <div className="p11-row-content">
+                  <Photo item={item} />
+                  <div className="p11-row-body">
+                    <button className="p11-product" onClick={() => open(item)}>
+                      {item.name}
+                    </button>
+                    <p
+                      className="p11-excerpt"
+                      title={!item.text ? f.noText : undefined}
                     >
-                      {f.open}
-                    </Button>
-                    {!item.answered && (
-                      <small
-                        title={
-                          item.deadline
-                            ? date(item.deadline)
-                            : f.deadlineMissing
-                        }
+                      {item.text || f.unknown}
+                    </p>
+                    <div className="row-between">
+                      <Button
+                        variant="ghost"
+                        size="compact"
+                        onClick={() => open(item)}
                       >
-                        {f.deadline}: {deadlineLabel(item)}
-                      </small>
-                    )}
+                        {f.open}
+                      </Button>
+                      {!item.answered && (
+                        <small
+                          title={
+                            item.deadline
+                              ? date(item.deadline)
+                              : f.deadlineMissing
+                          }
+                        >
+                          {f.deadline}: {deadlineLabel(item)}
+                        </small>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </article>
+              </article>
+            </ContextMenu>
           );
         })}
       </div>
@@ -856,28 +908,41 @@ function Actions({ preview }: { preview: (created: Created) => void }) {
       {actions.data?.length ? (
         <ul className="live-list">
           {actions.data.map((a) => (
-            <li key={a.id}>
-              <span>
-                {marketName(a.provider)} · {a.subject}
-                <small>{date(a.created_at)}</small>
-              </span>
-              {a.status === "draft" && (
-                <Button
-                  variant="ghost"
-                  disabled={resume.isPending}
-                  onClick={() => resume.mutate(a)}
-                >
-                  {f.preview}
-                </Button>
-              )}
-              <span role="status">
-                {a.status === "dry_run_ok" ? f.dryRun : statusName(a.status)}
-                {a.error && <small>{a.error}</small>}
-                {["failed", "verify_failed"].includes(a.status) && (
-                  <small>{f.failedAction}</small>
+            <ContextMenu
+              key={a.id}
+              label={a.subject}
+              actions={objectActions({
+                open: a.status === "draft" ? () => resume.mutate(a) : undefined,
+                preview:
+                  a.status === "draft" ? () => resume.mutate(a) : undefined,
+                code: a.id,
+                href: `/#action=${encodeURIComponent(a.id)}`,
+              })}
+            >
+              <li data-interaction-row>
+                <ContextMenuButton />
+                <span>
+                  {marketName(a.provider)} · {a.subject}
+                  <small>{date(a.created_at)}</small>
+                </span>
+                {a.status === "draft" && (
+                  <Button
+                    variant="ghost"
+                    disabled={resume.isPending}
+                    onClick={() => resume.mutate(a)}
+                  >
+                    {f.preview}
+                  </Button>
                 )}
-              </span>
-            </li>
+                <span role="status">
+                  {a.status === "dry_run_ok" ? f.dryRun : statusName(a.status)}
+                  {a.error && <small>{a.error}</small>}
+                  {["failed", "verify_failed"].includes(a.status) && (
+                    <small>{f.failedAction}</small>
+                  )}
+                </span>
+              </li>
+            </ContextMenu>
           ))}
         </ul>
       ) : (

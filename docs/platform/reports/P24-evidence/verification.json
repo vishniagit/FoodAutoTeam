@@ -1,0 +1,220 @@
+{
+  "checked_at": "2026-11-15T19:19:48.062841+00:00",
+  "branch": "platform/P24",
+  "commits_created": false,
+  "typecheck": "passed",
+  "lint_and_tokens": "passed",
+  "production_build": "passed (NODE_OPTIONS=--max-old-space-size=1024)",
+  "vitest_full_run": {
+    "passed": 167,
+    "note": "Full run before final small changes; focused tests repeated afterward"
+  },
+  "vitest_final_focused": {
+    "passed": 17
+  },
+  "pytest_core_interaction_and_openapi": {
+    "passed": 22,
+    "new_p24_tests": 10
+  },
+  "pytest_catalog_files_and_openapi_regression": {
+    "passed": 63,
+    "note": "Independent earlier run, overlaps OpenAPI checks"
+  },
+  "playwright": {
+    "environment": "isolated SQLite fixture; outbound sockets blocked",
+    "statistics": {
+      "startTime": "2026-11-15T19:16:36.198Z",
+      "duration": 82707.238,
+      "expected": 9,
+      "skipped": 1,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "cases": [
+      {
+        "title": "stand: three roles, actual read permissions, menus, keyboard and accessible tasks",
+        "status": "skipped",
+        "duration_ms": 3
+      },
+      {
+        "title": "fixture: context menus on five object types and keyboard-only tasks/products",
+        "status": "passed",
+        "duration_ms": 28365
+      },
+      {
+        "title": "fixture: inline edit conflicts refresh the object and Escape cancels",
+        "status": "passed",
+        "duration_ms": 1687
+      },
+      {
+        "title": "fixture: select twenty filtered tasks, assign with progress, undo all twenty",
+        "status": "passed",
+        "duration_ms": 7395
+      },
+      {
+        "title": "fixture: drag task onto matching employee and undo reassignment",
+        "status": "passed",
+        "duration_ms": 2043
+      },
+      {
+        "title": "fixture: manual checklist order persists, undo restores it, card accepts a file",
+        "status": "passed",
+        "duration_ms": 2108
+      },
+      {
+        "title": "fixture: product can be dragged onto the editor in navigation",
+        "status": "passed",
+        "duration_ms": 1265
+      },
+      {
+        "title": "fixture: interaction screen, accessibility and prototype comparison",
+        "status": "passed",
+        "duration_ms": 11797
+      },
+      {
+        "title": "fixture: three roles preserve visibility and assignment permissions",
+        "status": "passed",
+        "duration_ms": 23389
+      },
+      {
+        "title": "fixture: product card accepts a file and its menu creates a linked task",
+        "status": "passed",
+        "duration_ms": 3696
+      }
+    ]
+  },
+  "axe": {
+    "reports": [
+      {
+        "file": "axe-bulk.json",
+        "states": 6,
+        "violations": 0
+      },
+      {
+        "file": "axe-fixture-role-designer.json",
+        "states": 6,
+        "violations": 0
+      },
+      {
+        "file": "axe-fixture-role-head.json",
+        "states": 6,
+        "violations": 0
+      },
+      {
+        "file": "axe-fixture-role-manager.json",
+        "states": 6,
+        "violations": 0
+      },
+      {
+        "file": "axe-fixture-tasks.json",
+        "states": 6,
+        "violations": 0
+      },
+      {
+        "file": "axe-menu-new-products.json",
+        "states": 6,
+        "violations": 0
+      },
+      {
+        "file": "axe-menu-products.json",
+        "states": 6,
+        "violations": 0
+      },
+      {
+        "file": "axe-menu-supplyorders.json",
+        "states": 6,
+        "violations": 0
+      },
+      {
+        "file": "axe-menu-supplysuppliers.json",
+        "states": 6,
+        "violations": 0
+      },
+      {
+        "file": "axe-menu-tasks.json",
+        "states": 6,
+        "violations": 0
+      }
+    ],
+    "total_states": 60,
+    "violations": 0
+  },
+  "screenshots": [
+    {
+      "file": "checklist-file.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 132715
+    },
+    {
+      "file": "fixture-products-1440.png",
+      "width": 1440,
+      "height": 1085,
+      "bytes": 118562
+    },
+    {
+      "file": "fixture-tasks-1440.png",
+      "width": 1440,
+      "height": 1201,
+      "bytes": 196060
+    },
+    {
+      "file": "fixture-tasks-1920.png",
+      "width": 1920,
+      "height": 1179,
+      "bytes": 198002
+    },
+    {
+      "file": "fixture-tasks-390.png",
+      "width": 390,
+      "height": 1563,
+      "bytes": 90554
+    },
+    {
+      "file": "inline-conflict.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 175130
+    },
+    {
+      "file": "prototype-products-1440.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 97048
+    },
+    {
+      "file": "prototype-tasks-1440.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 95379
+    },
+    {
+      "file": "workload-drag.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 160881
+    }
+  ],
+  "stand": {
+    "alembic_check": "blocked: Target database is not up to date",
+    "api_start": "blocked by require_current_schema",
+    "schema_evidence": "stand-schema.json",
+    "live_role_acceptance": "pending schema update by owner/Claude",
+    "production_database_changed": false
+  },
+  "cleanup": {
+    "status": "complete",
+    "finished_at": "2026-11-15T19:22:47.489636+00:00",
+    "own_api_and_vite_stopped": true,
+    "ports_free": [
+      13134,
+      13135
+    ],
+    "removed_directories": [
+      "/tmp/codex-P24-work"
+    ],
+    "remaining_P24_temporary_paths": [],
+    "foreign_processes_stopped": false
+  },
+  "final_typecheck_lint_diff_check": "passed"
+}

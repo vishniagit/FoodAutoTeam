@@ -1,6 +1,6 @@
 import { p20 } from "../../i18n/p20";
 import { procurementStatus, procurementText } from "../../i18n/procurement";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   useMutation,
   useQueries,
@@ -43,6 +43,10 @@ import {
   saveBlob,
 } from "./procurement-model";
 import { supplyKey } from "./queries";
+import { ContextTableRow } from "../../ui/ContextTableRow";
+import { objectActions } from "../../ui/ContextMenu";
+import { requestObjectTask } from "../../ui/InteractionHost";
+import { p24 } from "../../i18n/p24";
 export const loadOrders = (signal?: AbortSignal) =>
   result(api.GET("/v3/supply/procurement/workspace", { signal })).then(record);
 const actionNames: Record<string, string> = {
@@ -419,6 +423,14 @@ export function ProcurementOrders({
           .toLocaleLowerCase("ru")
           .includes(search.toLocaleLowerCase("ru")),
     );
+  const linked =
+    new URLSearchParams(location.search).get("tab") === "orders"
+      ? new URLSearchParams(location.search).get("selected")
+      : null;
+  useEffect(() => {
+    if (linked && query.data)
+      setFocus(rows(query.data.items).find((r) => r.id === linked) ?? null);
+  }, [linked, query.data]);
   async function download(order: Row, print = false) {
     try {
       setError(null);
@@ -482,6 +494,7 @@ export function ProcurementOrders({
                         p20.copy041,
                         p20.copy042,
                         p20.copy043,
+                        p24.actions,
                       ].map((label) => (
                         <th key={label} scope="col">
                           {label}
@@ -491,7 +504,25 @@ export function ProcurementOrders({
                   </thead>
                   <tbody>
                     {items.map((r) => (
-                      <tr key={text(r.id)}>
+                      <ContextTableRow
+                        key={text(r.id)}
+                        label={text(r.sku_name)}
+                        actions={objectActions({
+                          open: () => setFocus(r),
+                          preview: () => setFocus(r),
+                          href: `/supply?tab=orders&selected=${encodeURIComponent(text(r.id))}`,
+                          code: text(r.id),
+                          export: () => download(r),
+                          task: me.permissions.includes("tasks.write")
+                            ? () =>
+                                requestObjectTask({
+                                  title: text(r.sku_name),
+                                  sku: text(r.sku_id),
+                                  href: `/supply?tab=orders&selected=${encodeURIComponent(text(r.id))}`,
+                                })
+                            : undefined,
+                        })}
+                      >
                         <td>
                           <button
                             className="p12-product"
@@ -550,7 +581,7 @@ export function ProcurementOrders({
                             </Button>
                           </div>
                         </td>
-                      </tr>
+                      </ContextTableRow>
                     ))}
                   </tbody>
                 </table>

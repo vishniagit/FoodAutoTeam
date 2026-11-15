@@ -1,4 +1,9 @@
 import { useState } from "react";
+import {
+  ContextMenu,
+  ContextMenuButton,
+  objectActions,
+} from "../../ui/ContextMenu";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "./request";
@@ -271,30 +276,52 @@ export default function Actions({
       )}
       <ul className="live-list">
         {query.data?.items.map((item) => (
-          <li key={item.id}>
-            <div>
-              <strong>{item.title}</strong>
-              <p className="small muted">
-                {f.stages[item.stage]} ·{" "}
-                {item.provider ? marketName(item.provider) : "—"} ·{" "}
-                {statusName(item.status)}
-              </p>
-            </div>
-            {item.action_id ? (
-              <Button onClick={() => setId(item.action_id!)}>{f.open}</Button>
-            ) : (
-              item.sku_id && (
-                <Button onClick={() => select(item.sku_id!)}>{f.wizard}</Button>
-              )
-            )}
-            {!item.sku_id && item.task_id && (
-              <Button asChild>
-                <a href={`/tasks/${encodeURIComponent(item.task_id)}`}>
-                  {f.task}
-                </a>
-              </Button>
-            )}
-          </li>
+          <ContextMenu
+            key={item.id}
+            label={item.title}
+            actions={objectActions({
+              open: item.action_id
+                ? () => setId(item.action_id!)
+                : item.sku_id
+                  ? () => select(item.sku_id!)
+                  : undefined,
+              preview: item.action_id
+                ? () => setId(item.action_id!)
+                : undefined,
+              code: item.id,
+              href: item.action_id
+                ? `/factory?tab=queue&action=${encodeURIComponent(item.action_id)}`
+                : undefined,
+            })}
+          >
+            <li data-interaction-row>
+              <ContextMenuButton />
+              <div>
+                <strong>{item.title}</strong>
+                <p className="small muted">
+                  {f.stages[item.stage]} ·{" "}
+                  {item.provider ? marketName(item.provider) : "—"} ·{" "}
+                  {statusName(item.status)}
+                </p>
+              </div>
+              {item.action_id ? (
+                <Button onClick={() => setId(item.action_id!)}>{f.open}</Button>
+              ) : (
+                item.sku_id && (
+                  <Button onClick={() => select(item.sku_id!)}>
+                    {f.wizard}
+                  </Button>
+                )
+              )}
+              {!item.sku_id && item.task_id && (
+                <Button asChild>
+                  <a href={`/tasks/${encodeURIComponent(item.task_id)}`}>
+                    {f.task}
+                  </a>
+                </Button>
+              )}
+            </li>
+          </ContextMenu>
         ))}
       </ul>
       {created.map((a) => (

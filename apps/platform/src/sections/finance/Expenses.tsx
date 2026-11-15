@@ -1,9 +1,9 @@
 import PeriodPicker from "../../ui/PeriodPicker";
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import type { Me } from "../../shell/model";
+import { result, type Me } from "../../shell/model";
 import {
   Badge,
   Button,
@@ -40,6 +40,13 @@ import ExpenseCreate from "./ExpenseCreate";
 import Imports from "./Imports";
 import { ExportButton } from "./InputShared";
 import { inputCopy as t } from "./inputCopy";
+import { ExpenseInline } from "./ExpenseInline";
+import { ContextTableRow } from "../../ui/ContextTableRow";
+import { objectActions } from "../../ui/ContextMenu";
+import { requestObjectTask } from "../../ui/InteractionHost";
+import { p24 } from "../../i18n/p24";
+import { BulkBar, BulkConfirm, rangeSelection } from "../../ui/BulkBar";
+import { undoToast } from "../../ui/UndoToast";
 type Dictionary = components["schemas"]["FinanceDictionary"];
 type Rule = components["schemas"]["LabelRule"];
 export default function Expenses({ month, me }: { month: string; me: Me }) {
@@ -96,24 +103,27 @@ function Journal({
   const [checked, setChecked] = useState<Expense[]>([]);
   const [bulkCategory, setBulkCategory] = useState("");
   const [bulkOpen, setBulkOpen] = useState(false);
-  const bulk = useWrite(
-    () =>
-      response(
-        api.POST("/v3/expenses/bulk-category", {
-          body: {
-            items: checked.map((r) => ({ id: r.id, version: r.version })),
-            category_code: bulkCategory,
-          },
-        }),
-      ),
-    () => {
-      setChecked([]);
-      setBulkOpen(false);
-    },
-  );
+  const client = useQueryClient(),
+    changed = useRef<{ before: Expense; after: Expense }[]>([]),
+    anchor = useRef<string | undefined>(undefined),
+    shift = useRef(false);
   const [review, setReview] = useState("all");
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<Expense | null>(null);
+  const linkedId = new URLSearchParams(location.search).get("expense");
+  const linked = useQuery({
+    queryKey: [...financeKey, "linked-expense", linkedId],
+    enabled: !!linkedId,
+    queryFn: () =>
+      result(
+        api.GET("/v3/interaction/expenses/{identity}", {
+          params: { path: { identity: linkedId! } },
+        }),
+      ),
+  });
+  useEffect(() => {
+    if (linked.data) setSelected(linked.data);
+  }, [linked.data]);
   const query = useQuery({
     queryKey: [
       ...financeKey,
@@ -139,6 +149,42 @@ function Journal({
           },
         }),
       ),
+  });
+  const selectionScope = JSON.stringify({ month, category, review, search });
+  const currentScope = useRef(selectionScope);
+  currentScope.current = selectionScope;
+  const selectAll = useMutation({
+    mutationFn: async () => {
+      const scope = selectionScope,
+        items: Expense[] = [];
+      let offset = 0,
+        more = false;
+      do {
+        const page = await result(
+          api.GET("/v3/expenses", {
+            params: {
+              query: {
+                period: month,
+                category: category === "all" ? undefined : category,
+                review: review === "all" ? undefined : review === "yes",
+                q: search,
+                offset,
+                limit: 100,
+              },
+            },
+          }),
+        );
+        items.push(...page.items);
+        more = page.has_more;
+        offset += page.items.length;
+        if (items.length > 10_000 || (more && !page.items.length))
+          throw new Error(p24.tooMany);
+      } while (more);
+      return { scope, items };
+    },
+    onSuccess: ({ scope, items }) => {
+      if (scope === currentScope.current) setChecked(items);
+    },
   });
   const history = useQuery({
     queryKey: [...financeKey, "expense-history", selected?.id],
@@ -193,7 +239,15 @@ function Journal({
           }}
         />
         {me.permissions.includes("finance.write") && (
-          <ExpenseCreate month={month} dictionary={dictionary} />
+          <>
+            <ExpenseCreate month={month} dictionary={dictionary} />
+            <Button
+              disabled={selectAll.isPending}
+              onClick={() => selectAll.mutate()}
+            >
+              {p24.all}
+            </Button>
+          </>
         )}
         <ExportButton
           body={{
@@ -209,36 +263,86 @@ function Journal({
           <span className="small muted">{f.records(query.data.count)}</span>
         )}
       </Toolbar>
+      <Failure error={selectAll.error} />
       {me.permissions.includes("finance.write") && checked.length > 0 && (
-        <Toolbar>
-          <span>{t.selected(checked.length)}</span>
-          <Button onClick={() => setBulkOpen(true)}>{t.bulk}</Button>
-        </Toolbar>
+        <BulkBar count={checked.length} clear={() => setChecked([])}>
+          <Button
+            onClick={() => {
+              changed.current = [];
+              setBulkOpen(true);
+            }}
+          >
+            {t.bulk}
+          </Button>
+        </BulkBar>
       )}
-      <Dialog
+      <BulkConfirm
         open={bulkOpen}
-        onOpenChange={setBulkOpen}
-        title={t.bulk}
-        description={t.selected(checked.length)}
-      >
-        <Select
-          label={f.category}
-          value={bulkCategory}
-          onChange={setBulkCategory}
-          options={dictionary.categories.map((c) => ({
-            value: c.code,
-            label: c.name,
-          }))}
-        />
-        <Failure error={bulk.error} />
-        <Button
-          disabled={bulk.isPending || !bulkCategory}
-          onClick={() => bulk.mutate(undefined)}
-        >
-          {f.save}
-        </Button>
-      </Dialog>
+        close={() => setBulkOpen(false)}
+        label={t.bulk}
+        items={checked}
+        fields={
+          <Select
+            label={f.category}
+            value={bulkCategory}
+            onChange={setBulkCategory}
+            options={dictionary.categories.map((c) => ({
+              value: c.code,
+              label: c.name,
+            }))}
+          />
+        }
+        run={async (row) => {
+          const category = dictionary.categories.find(
+            (c) => c.code === bulkCategory,
+          );
+          if (!category) throw new Error(p24.choose);
+          const after = await result(
+            api.PATCH("/v3/expenses/{identity}", {
+              params: { path: { identity: row.id } },
+              body: {
+                version: row.version,
+                category_code: category.code,
+                kind: category.kind,
+              },
+            }),
+          );
+          changed.current.push({ before: row, after });
+        }}
+        done={async (outcome) => {
+          const changes = [...changed.current];
+          setChecked((old) =>
+            old.filter((row) =>
+              outcome.failed.some((item) => item.id === row.id),
+            ),
+          );
+          if (changes.length)
+            undoToast(async () => {
+              let failed = false;
+              for (const { before, after } of changes) {
+                try {
+                  await result(
+                    api.PATCH("/v3/expenses/{identity}", {
+                      params: { path: { identity: before.id } },
+                      body: {
+                        version: after.version,
+                        category_code: before.category_code,
+                        kind: before.kind as components["schemas"]["ExpensePatch"]["kind"],
+                      },
+                    }),
+                  );
+                } catch {
+                  failed = true;
+                }
+              }
+              await client.invalidateQueries({ queryKey: financeKey });
+              if (failed) throw new Error(p24.undoFailed);
+            });
+          await client.invalidateQueries({ queryKey: financeKey });
+        }}
+      />
       <State query={query} />
+      {linked.error && <Failure error={linked.error} />}
       {query.data && (
         <Card title={`${f.expensesTabs.journal} · ${monthLabel(month)}`}>
           {query.data.items.length ? (
@@ -251,33 +355,94 @@ function Journal({
                 f.counterparty,
                 f.category,
                 f.amount,
+                f.comment,
                 f.status,
                 f.history,
+                p24.actions,
               ]}
             >
               {query.data.items.map((row) => (
-                <tr key={row.id}>
+                <ContextTableRow
+                  key={row.id}
+                  label={row.counterparty || row.category}
+                  actions={objectActions({
+                    open: () => setSelected(row),
+                    preview: () => setSelected(row),
+                    edit: me.permissions.includes("finance.write")
+                      ? () => setSelected(row)
+                      : undefined,
+                    code: row.id,
+                    href: `/finance?tab=expenses&expense=${encodeURIComponent(row.id)}`,
+                    task: me.permissions.includes("tasks.write")
+                      ? () =>
+                          requestObjectTask({
+                            title: row.counterparty || row.category,
+                            href: `/finance?tab=expenses&expense=${encodeURIComponent(row.id)}`,
+                          })
+                      : undefined,
+                  })}
+                >
                   <td>
                     {me.permissions.includes("finance.write") && (
-                      <Checkbox
-                        label={`${t.select}: ${row.counterparty || row.category}`}
-                        checked={checked.some((r) => r.id === row.id)}
-                        onChange={(v) =>
-                          setChecked(
-                            v
-                              ? [...checked, row]
-                              : checked.filter((r) => r.id !== row.id),
-                          )
-                        }
-                      />
+                      <span
+                        onClickCapture={(e) => {
+                          shift.current = e.shiftKey;
+                        }}
+                      >
+                        <Checkbox
+                          label={`${t.select}: ${row.counterparty || row.category}`}
+                          checked={checked.some((r) => r.id === row.id)}
+                          onChange={(v) => {
+                            const ids = rangeSelection(
+                              query.data!.items.map((r) => r.id),
+                              checked.map((r) => r.id),
+                              row.id,
+                              v,
+                              anchor.current,
+                              shift.current,
+                            );
+                            anchor.current = row.id;
+                            setChecked(
+                              ids
+                                .map(
+                                  (id) =>
+                                    query.data!.items.find(
+                                      (r) => r.id === id,
+                                    ) ?? checked.find((r) => r.id === id),
+                                )
+                                .filter((r): r is Expense => !!r),
+                            );
+                          }}
+                        />
+                      </span>
                     )}
                   </td>
                   <td>{date(row.paid_on)}</td>
                   <td>{monthLabel(row.period.slice(0, 7))}</td>
                   <td>{row.counterparty || f.unknown}</td>
-                  <td>{row.category || f.unknown}</td>
+                  <td>
+                    <ExpenseInline
+                      row={row}
+                      field="category_code"
+                      dictionary={dictionary}
+                      disabled={!me.permissions.includes("finance.write")}
+                    />
+                  </td>
                   <td className="numeric">
-                    <Value value={row.amount} />
+                    <ExpenseInline
+                      row={row}
+                      field="amount"
+                      dictionary={dictionary}
+                      disabled={!me.permissions.includes("finance.write")}
+                    />
+                  </td>
+                  <td>
+                    <ExpenseInline
+                      row={row}
+                      field="note"
+                      dictionary={dictionary}
+                      disabled={!me.permissions.includes("finance.write")}
+                    />
                   </td>
                   <td>
                     <Badge tone={row.review ? "warning" : "success"}>
@@ -294,7 +459,7 @@ function Journal({
                         : f.history}
                     </Button>
                   </td>
-                </tr>
+                </ContextTableRow>
               ))}
             </Table>
           ) : (

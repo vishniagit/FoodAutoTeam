@@ -43,6 +43,8 @@ import {
 import { Data, Failure, response, State, useAction } from "./shared";
 import ColumnDialog from "./ColumnDialog";
 const TableChart = lazy(() => import("./TableChart"));
+import { BulkBar, BulkConfirm } from "../../ui/BulkBar";
+import { p24 } from "../../i18n/p24";
 const Grid = lazy(() => import("./LiveGrid"));
 type Rows = components["schemas"]["RowsOut"];
 const roles = ["head", "marketplace_manager", "designer", "viewer"];
@@ -90,6 +92,7 @@ function Content({ table, me }: { table: Detail; me: Me }) {
   const [column, setColumn] = useState<Column | null | undefined>(undefined),
     [selected, setSelected] = useState<string[]>([]),
     [aiColumn, setAiColumn] = useState("");
+  const [removeOpen, setRemoveOpen] = useState(false);
   const [history, setHistory] = useState(false),
     [cell, setCell] = useState<{ row: Row; column: Column } | null>(null),
     [cellOnly, setCellOnly] = useState(false),
@@ -504,6 +507,14 @@ function Content({ table, me }: { table: Detail; me: Me }) {
               inspect={(row, column) => setCell({ row, column })}
               resize={resize}
               runs={runItems}
+              remove={
+                writable
+                  ? (row) => {
+                      setSelected([row.id]);
+                      setRemoveOpen(true);
+                    }
+                  : undefined
+              }
             />
           </Suspense>
         ) : kind === "kanban" ? (
@@ -593,33 +604,6 @@ function Content({ table, me }: { table: Detail; me: Me }) {
         {writable && (
           <>
             <Button onClick={() => setColumn(null)}>{t.addColumn}</Button>
-            {selected.length > 0 && (
-              <Button
-                variant="danger"
-                disabled={action.busy}
-                onClick={() => {
-                  if (window.confirm(t.deleteRows))
-                    void action.run(
-                      async () => {
-                        for (const row of rows.filter((r) =>
-                          selected.includes(r.id),
-                        ))
-                          await response(
-                            api.DELETE("/v3/tables/{identity}/rows/{row_id}", {
-                              params: {
-                                path: { identity: id, row_id: row.id },
-                              },
-                              body: { version: row.version },
-                            }),
-                          );
-                      },
-                      () => setSelected([]),
-                    );
-                }}
-              >
-                {t.deleteRows}
-              </Button>
-            )}
           </>
         )}
         <Button
@@ -632,6 +616,36 @@ function Content({ table, me }: { table: Detail; me: Me }) {
           {t.cellHistory}
         </Button>
       </Toolbar>
+      {writable && (
+        <BulkBar count={selected.length} clear={() => setSelected([])}>
+          <Button
+            variant="danger"
+            disabled={action.busy}
+            onClick={() => setRemoveOpen(true)}
+          >
+            {t.deleteRows}
+          </Button>
+        </BulkBar>
+      )}
+      <BulkConfirm
+        open={removeOpen}
+        close={() => setRemoveOpen(false)}
+        label={t.deleteRows}
+        fields={<p>{p24.irreversible}</p>}
+        items={rows.filter((row) => selected.includes(row.id))}
+        run={(row) =>
+          response(
+            api.DELETE("/v3/tables/{identity}/rows/{row_id}", {
+              params: { path: { identity: id, row_id: row.id } },
+              body: { version: row.version },
+            }),
+          )
+        }
+        done={async (outcome) => {
+          setSelected(outcome.failed.map((r) => r.id));
+          await client.invalidateQueries({ queryKey: [...tableKey, id] });
+        }}
+      />
       {writable && (
         <details>
           <summary>{t.columns}</summary>

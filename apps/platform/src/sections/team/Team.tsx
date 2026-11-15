@@ -15,12 +15,7 @@ import {
 } from "../../ui/primitives";
 import { Inspector, Tabs } from "../../ui/overlays";
 import { DataTable } from "../../ui/data";
-import {
-  DateValue,
-  Failure,
-  Missing,
-  State,
-} from "../../ui/Operations";
+import { DateValue, Failure, Missing, State } from "../../ui/Operations";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { date } from "../../lib/format";
 import { filterPeople, monday, teamKey, type Person, type Tab } from "./model";
@@ -29,6 +24,8 @@ import Processes from "./Processes";
 import Chats from "./Chats";
 import Knowledge from "./Knowledge";
 import "./team.css";
+import { TaskDrop, taskDrag } from "../../ui/DragDrop";
+import { useTaskInteractions, writeTask } from "../tasks/interactions";
 
 export default function Team({
   me,
@@ -84,6 +81,7 @@ function People({
   workload: boolean;
   select: (item: SearchItem) => void;
 }) {
+  const interactions = useTaskInteractions();
   const [q, setQ] = useState(""),
     [week, setWeek] = useState(() =>
       monday(new Date().toISOString().slice(0, 10)),
@@ -102,14 +100,35 @@ function People({
       accessorKey: "name",
       header: t.name,
       cell: ({ row }) => (
-        <>
-          <Button className="p13b-person-name" title={row.original.name} variant="ghost" onClick={() => setPerson(row.original)}>
+        <TaskDrop
+          roles={row.original.roles}
+          disabled={
+            !workload ||
+            !me.permissions.includes("team.write") ||
+            !row.original.active ||
+            !row.original.linked
+          }
+          accept={async (task) => {
+            const receipt = await writeTask(task.id, {
+              version: task.version,
+              assignee_id: row.original.id,
+            });
+            interactions.offerUndo([receipt]);
+            await interactions.refresh();
+          }}
+        >
+          <Button
+            className="p13b-person-name"
+            title={row.original.name}
+            variant="ghost"
+            onClick={() => setPerson(row.original)}
+          >
             {row.original.name}
           </Button>
           {!row.original.active && (
             <small className="muted">{t.inactive}</small>
           )}
-        </>
+        </TaskDrop>
       ),
     },
     {
@@ -302,7 +321,13 @@ function TaskList({
       <State query={query} />
       <Failure error={mutation.error} />
       {query.data?.items.map((task) => (
-        <div className="p13b-task" key={task.id}>
+        <div
+          className="p13b-task"
+          key={task.id}
+          data-p24-drag-task={task.id}
+          draggable={me.permissions.includes("team.write")}
+          onDragStart={(e) => taskDrag(e, task)}
+        >
           <div>
             <Button
               variant="ghost"

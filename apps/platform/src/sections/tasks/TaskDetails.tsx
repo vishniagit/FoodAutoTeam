@@ -11,6 +11,8 @@ import { date } from "../../lib/format";
 import { detailKey, readTask, tasksKey, useTaskMutation } from "./queries";
 import { moscowDate, type TaskStatus } from "./model";
 import "./tasks.css";
+import { ReorderList, useObjectFileDrop } from "../../ui/DragDrop";
+import { useTaskInteractions } from "./interactions";
 export default function TaskDetails({
   id,
   select,
@@ -45,9 +47,12 @@ export default function TaskDetails({
     onSettled: () => client.invalidateQueries({ queryKey: tasksKey }),
   });
   const task = query.data;
+  const interactions = useTaskInteractions();
+  const files = useObjectFileDrop("task", id);
   const busy = mutation.isPending || comments.isPending;
   return (
-    <div className="stack p3-task-detail">
+    <div className="stack p3-task-detail" {...files.handlers}>
+      {files.state}
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -100,6 +105,20 @@ export default function TaskDetails({
           </section>
           <section>
             <h3>{t.checklist}</h3>
+            {task.can_update &&
+              !task.checklist_fixed &&
+              !["done", "cancelled"].includes(task.status) &&
+              task.checklist.length > 1 && (
+                <ReorderList
+                  items={task.checklist}
+                  label={t.checklist}
+                  render={(item) => item.label}
+                  disabled={busy}
+                  onChange={(checklist) =>
+                    interactions.save(task, { checklist })
+                  }
+                />
+              )}
             {task.checklist.map((item, index) => (
               <label className="inline" key={item.key || index}>
                 <input
@@ -200,7 +219,13 @@ export default function TaskDetails({
             )}
           </section>
           <section>
-            <Attachments objectType="task" objectId={task.id} onChanged={() => { void query.refetch(); }} />
+            <Attachments
+              objectType="task"
+              objectId={task.id}
+              onChanged={() => {
+                void query.refetch();
+              }}
+            />
             <h3>{t.comments}</h3>
             <ul className="p3-timeline" aria-label={t.comments}>
               {task.comments.map((row) => (

@@ -1,0 +1,13 @@
+{
+  "checked_at": "2026-11-15T18:53:00.835324+00:00",
+  "database": "slimteam_stand",
+  "transaction_read_only": "on",
+  "database_revisions": [
+    "d6b2a8f4c0e1"
+  ],
+  "code_heads": [
+    "f1a2b3c4d5e6"
+  ],
+  "up_to_date": false,
+  "migrations_applied": false
+}

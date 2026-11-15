@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { api } from "../../api/client";
 import { result, factoryReturn, type Me } from "../../shell/model";
+import { ProductDrop } from "../../ui/DragDrop";
 import { Menu } from "../../ui/overlays";
 import {
   Badge,
@@ -86,6 +87,7 @@ export default function Editor({ me }: { me: Me }) {
   const [name, setName] = useState("");
   return (
     <section className="p10b-editor">
+      <ProductDrop accept={setSku} />
       <PageHeader title={e.title} subtitle={e.subtitle} />
       <p className="mobile-editor-hint">{mobileCopy.editorHint}</p>
       {back && (

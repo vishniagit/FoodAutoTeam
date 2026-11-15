@@ -11,6 +11,9 @@ import {
   type Metric,
 } from "./model";
 import { r } from "./copy";
+import { ContextTableRow } from "../../ui/ContextTableRow";
+import { objectActions } from "../../ui/ContextMenu";
+import { p24 } from "../../i18n/p24";
 const Chart = lazy(() => import("../../ui/Chart"));
 export function Value({
   metric,
@@ -190,10 +193,22 @@ export default function ReportResult({
                 ? [`${name(key)} · ${r.previous}`, `${name(key)} · ${r.delta}`]
                 : []),
             ]),
+            p24.actions,
           ]}
         >
           {data.rows.map((row, i) => (
-            <tr key={i}>
+            <ContextTableRow
+              key={i}
+              label={
+                dims
+                  .map((key) => label(key, row.dimensions[key]))
+                  .join(" · ") || String(i + 1)
+              }
+              actions={objectActions({
+                href: location.pathname + location.search,
+                code: JSON.stringify(row.dimensions),
+              })}
+            >
               {dims.map((key) => (
                 <th scope="row" key={key}>
                   {label(key, row.dimensions[key])}
@@ -208,7 +223,7 @@ export default function ReportResult({
                   compared={compared}
                 />
               ))}
-            </tr>
+            </ContextTableRow>
           ))}
           <tr>
             {dims.length > 0 && (
