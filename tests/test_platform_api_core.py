@@ -44,12 +44,16 @@ def engine(tmp_path):
 
 
 @pytest.fixture
-def client(engine):
+def client(engine, monkeypatch):
     old = getattr(app.state, 'engine', None)
     app.state.engine = engine
     app.state.request_limiter = RequestLimiter(config_from_env({}))
     app.state.request_metrics = RequestMetrics()
     app.dependency_overrides[actor] = lambda: user()
+    # These tests intentionally replace authentication. Snapshot publication
+    # must resolve the same synthetic actor as the HTTP dependency.
+    from apps.api.services import platform_snapshots
+    monkeypatch.setattr(platform_snapshots, 'current_actor', lambda *_: app.dependency_overrides[actor]())
     yield TestClient(app)
     app.dependency_overrides.clear(); app.state.engine = old
 

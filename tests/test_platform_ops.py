@@ -57,7 +57,7 @@ def offline(monkeypatch):
 
 
 @pytest.fixture
-def client(tmp_path):
+def client(tmp_path, monkeypatch):
     from apps.api.services import platform_ops_cache
     platform_ops_cache.clear()
     engine = create_engine('sqlite:///' + str(tmp_path / 'ops.db'), connect_args={'check_same_thread': False})
@@ -70,6 +70,10 @@ def client(tmp_path):
             raise HTTPException(401, 'Требуется вход')
         return app.state.user
     app.dependency_overrides[actor] = identity
+    from apps.api.services import platform_snapshots
+    # Authentication is synthetic here; resolve that same actor during the
+    # cold snapshot's ACL recheck. Real session/revocation tests live in PA3/P2.
+    monkeypatch.setattr(platform_snapshots, 'current_actor', lambda *_: identity())
     for router in (finance.router, feedback.router, supply.router, settings.router):
         app.include_router(router, prefix='/v3')
     with TestClient(app) as connection:
@@ -135,8 +139,8 @@ def test_pnl_matches_core_to_the_cent_and_unknowns_remain_unknown(client):
         core = pnl.report(db, client.app.state.user, '2026-10')
         assert data['totals'] == core['totals']
         assert [r['amount'] for r in data['rows']] == [r['amount'] for r in core['rows']]
-        # A cold screen queues its private projection, without changing accounting.
-        assert list(db.scalars(select(Audit.action))) == ['platform.snapshot_requested']
+        # A cold screen persists its private projection, without changing accounting.
+        assert list(db.scalars(select(Audit.action))) == ['platform.snapshot_requested', 'platform.snapshot_claimed', 'platform.snapshot_updated']
     checklist = client.get('/v3/pnl/2026-10/close').json()
     assert len(checklist['steps']) == 9
     assert not checklist['can_close']

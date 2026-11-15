@@ -4,6 +4,57 @@
  */
 
 export interface paths {
+    "/notifications/inbox/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inbox Summary */
+        get: operations["inbox_summary_notifications_inbox_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inbox Page */
+        get: operations["inbox_page_notifications_inbox_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/inbox/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inbox Read */
+        post: operations["inbox_read_notifications_inbox_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/local/setup": {
         parameters: {
             query?: never;
@@ -1661,6 +1712,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lookup */
+        get: operations["lookup_v3_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/logout": {
         parameters: {
             query?: never;
@@ -1733,6 +1801,119 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** InboxSummary */
+        InboxSummary: {
+            /** Unread Count */
+            unread_count: number;
+        };
+        /** InboxPage */
+        InboxPage: {
+            /** Items */
+            items: components["schemas"]["InboxItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Has More */
+            has_more: boolean;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+        };
+        /** InboxItem */
+        InboxItem: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "tasks" | "approvals" | "events";
+            /** Title */
+            title: string;
+            /** Description */
+            description: string | null;
+            /** Object Label */
+            object_label: string | null;
+            /** Role */
+            role: string;
+            /** Role Label */
+            role_label: string;
+            /** Event Count */
+            event_count: number;
+            /** Unread */
+            unread: boolean;
+            /** Read At */
+            read_at: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Last Event At
+             * Format: date-time
+             */
+            last_event_at: string;
+            /** Href */
+            href: string | null;
+            /** Action Label */
+            action_label: string | null;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "normal" | "warning" | "critical";
+            /** Status Label */
+            status_label: string | null;
+            /** Due At */
+            due_at: string | null;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+        /** ReadInput */
+        apps__api__services__notification_inbox__ReadInput: {
+            /** Items */
+            items: components["schemas"]["SeenInput"][];
+        };
+        /** SeenInput */
+        SeenInput: {
+            /** Id */
+            id: string;
+            /** Seen Event Count */
+            seen_event_count: number;
+        };
+        /** ReadResult */
+        ReadResult: {
+            /** Unread Count */
+            unread_count: number;
+            /**
+             * Ok
+             * @default true
+             * @constant
+             */
+            ok: true;
+        };
         /** CredentialResult */
         CredentialResult: {
             /** Ok */
@@ -1772,30 +1953,43 @@ export interface components {
             theme: "system" | "light" | "dark";
             /**
              * Density
-             * @default comfortable
+             * @default comfort
              * @enum {string}
              */
-            density: "comfortable" | "compact";
+            density: "compact" | "comfort" | "spacious";
+            /**
+             * Accent
+             * @default green
+             * @enum {string}
+             */
+            accent: "green" | "blue" | "indigo" | "violet" | "pink" | "orange" | "teal" | "graphite";
+            /**
+             * Direction
+             * @default a
+             * @enum {string}
+             */
+            direction: "a" | "b";
+            /**
+             * Collapsed
+             * @default false
+             */
+            collapsed: boolean;
+            /** Open Tabs */
+            open_tabs?: components["schemas"]["ObjectTab"][];
             /** Pinned Sections */
             pinned_sections?: ("home" | "tasks" | "products" | "sales" | "supply" | "finance" | "settings" | "new-products" | "team" | "autopilot")[];
         };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
-        };
-        /** ValidationError */
-        ValidationError: {
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
-            ctx?: Record<string, never>;
+        /** ObjectTab */
+        ObjectTab: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "product" | "task" | "table" | "report";
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
         };
         /** Health */
         Health: {
@@ -4582,6 +4776,25 @@ export interface components {
             /** Live Kinds */
             live_kinds: string[];
         };
+        /** SearchResults */
+        SearchResults: {
+            /** Items */
+            items: components["schemas"]["SearchItem"][];
+        };
+        /** SearchItem */
+        SearchItem: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "product" | "task" | "table" | "report";
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle?: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -4591,6 +4804,93 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    inbox_summary_notifications_inbox_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxSummary"];
+                };
+            };
+        };
+    };
+    inbox_page_notifications_inbox_get: {
+        parameters: {
+            query?: {
+                state?: "unread" | "all";
+                category?: "all" | "tasks" | "approvals" | "events";
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inbox_read_notifications_inbox_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__services__notification_inbox__ReadInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     setup_auth_local_setup_post: {
         parameters: {
             query?: never;
@@ -8356,6 +8656,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Automation"];
+                };
+            };
+        };
+    };
+    lookup_v3_search_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

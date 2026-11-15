@@ -1,0 +1,53 @@
+import { expect, it } from "vitest";
+import {
+  actionNotice,
+  addTab,
+  objectPath,
+  retryDelay,
+  safeReturn,
+} from "./model";
+it("preserves typed object identity and bounds persisted tabs", () => {
+  const tabs = Array.from({ length: 20 }, (_, i) => ({
+    id: String(i),
+    kind: "product" as const,
+    title: String(i),
+  }));
+  expect(addTab(tabs, { id: "1", kind: "task", title: "Задача" })).toHaveLength(
+    20,
+  );
+  expect(
+    addTab(tabs, { id: "1", kind: "product", title: "Обновлено" }).at(-1)
+      ?.title,
+  ).toBe("Обновлено");
+  expect(objectPath({ kind: "table", id: "system:sales" })).toBe(
+    "/tables/system%3Asales",
+  );
+});
+it("rejects external and malformed session return targets", () => {
+  for (const path of [
+    "https://evil.test",
+    "//evil.test",
+    "/login",
+    "/products/../../settings",
+    "/products?redirect=evil",
+    "/products\\evil",
+  ])
+    expect(safeReturn(path)).toBe("/home");
+  expect(safeReturn("/products/sku-1")).toBe("/products/sku-1");
+});
+it("backs off without exceeding thirty seconds", () => {
+  expect([0, 1, 2, 3, 4, 5, 10].map(retryDelay)).toEqual([
+    1000, 2000, 4000, 8000, 16000, 30000, 30000,
+  ]);
+});
+it("only action errors and confirmations qualify for system notifications", () => {
+  expect(actionNotice("mp_action", { status: "failed" })).toBe("actionFailed");
+  expect(actionNotice("mp_action", { status: "verify_failed" })).toBe(
+    "actionFailed",
+  );
+  expect(actionNotice("notification", { kind: "approval.waiting" })).toBe(
+    "actionConfirmation",
+  );
+  expect(actionNotice("ai_job", { status: "failed" })).toBeNull();
+  expect(actionNotice("mp_action", { status: "done" })).toBeNull();
+});

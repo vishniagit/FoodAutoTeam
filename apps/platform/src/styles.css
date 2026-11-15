@@ -3773,7 +3773,7 @@ input[type="checkbox"],
   padding: 0;
 }
 .mover {
-  grid-template-columns: minmax(0, 1fr) auto 72px;
+  grid-template-columns: minmax(0, 1fr) minmax(112px, max-content) 88px;
   gap: 8px;
   padding: 12px var(--density-card);
 }
@@ -3782,6 +3782,7 @@ input[type="checkbox"],
 }
 .mover-change {
   text-align: right;
+  white-space: nowrap;
 }
 .mover-change small {
   display: block;

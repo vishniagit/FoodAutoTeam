@@ -77,6 +77,66 @@ def test_snapshot_survives_process_cache_loss_and_does_not_recalculate(engine, m
         assert db.scalar(select(Audit).where(Audit.action == 'platform.snapshot_updated'))
 
 
+def test_cold_read_persists_and_only_a_live_lease_means_refreshing(engine, monkeypatch):
+    user = actor(engine)
+    first = read(engine, user)
+    assert not first['refreshing']
+    monkeypatch.setattr(pnl, 'report', lambda *_a, **_kw: pytest.fail('Cold result must be persisted'))
+    assert not read(engine, user)['refreshing']
+    with Session(engine) as db:
+        row = db.scalar(select(Snapshot))
+        row.lease_token = 'test-worker'
+        row.lease_until = now()+timedelta(minutes=1)
+        db.commit()
+    assert read(engine, user)['refreshing']
+    with Session(engine) as db:
+        db.scalar(select(Snapshot)).lease_until = now()-timedelta(seconds=1)
+        db.commit()
+    assert not read(engine, user)['refreshing']
+
+
+def test_preferences_and_login_do_not_invalidate_business_snapshots(engine):
+    user = actor(engine)
+    with Session(engine) as db:
+        before = service.watermark(db, 'one')
+        for action in ('platform.prefs.updated', 'auth.local.login', 'auth.logout'):
+            db.add(Audit(tenant_id='one', actor=user['id'], action=action, detail={}))
+        db.commit()
+        assert service.watermark(db, 'one') == before
+
+
+def test_all_three_month_combinations_reuse_monthly_payload_byte_for_byte(engine, monkeypatch):
+    from itertools import combinations
+    from fastapi.encoders import jsonable_encoder
+    from apps.api.services.platform_finance import screen
+    user = actor(engine)
+    months = ['2026-09', '2026-10', '2026-11']
+    expected = {}
+    for count in (1, 2, 3):
+        for subset in combinations(months, count):
+            key = ','.join(subset)
+            with Session(engine) as db:
+                expected[key] = screen(db, user, key)
+    for month in months:
+        pk = warm(engine, user, params={'month': month})
+        with Session(engine) as db:
+            # PostgreSQL JSONB changes key order, unlike SQLite JSON. Exercise
+            # that difference even in the offline SQLite regression suite.
+            row = db.get(Snapshot, pk)
+            row.payload = json.loads(json.dumps(row.payload, sort_keys=True))
+            db.commit()
+    monkeypatch.setattr(pnl, 'report', lambda *_a, **_kw: pytest.fail('Warm combinations must not calculate'))
+    for key, original in expected.items():
+        with Session(engine) as db:
+            result = screen(db, user, key, snapshots=True)
+        assert not result['refreshing']
+        result['computed_at'] = None  # Snapshot metadata is the only addition.
+        for month in result['months']:
+            month.pop('computed_at'); month.pop('refreshing')
+        encode = lambda value: json.dumps(jsonable_encoder(value), ensure_ascii=False, separators=(',', ':')).encode()
+        assert encode(result) == encode(original)
+
+
 def test_combined_period_accepts_one_warm_and_one_first_time_month(engine):
     from apps.api.services.platform_finance import screen
     user = actor(engine)
@@ -84,8 +144,8 @@ def test_combined_period_accepts_one_warm_and_one_first_time_month(engine):
     with Session(engine) as db:
         result = screen(db, user, '2026-09,2026-10', snapshots=True)
     assert len(result['months']) == 2 and result['computed_at'].tzinfo is not None
-    assert result['refreshing']
-    assert [row['refreshing'] for row in result['months']] == [True, False]
+    assert not result['refreshing']
+    assert [row['refreshing'] for row in result['months']] == [False, False]
 
 
 def test_manager_role_and_other_identity_cannot_reuse_finance_snapshot(engine):
@@ -165,8 +225,8 @@ def test_stale_response_is_immediate_and_requests_one_refresh(engine, monkeypatc
         if change != 'ttl':
             assert service.watermark(db, 'one') != before
     monkeypatch.setattr(pnl, 'report', lambda *_a, **_kw: pytest.fail('Stale reads must be immediate'))
-    assert read(engine, user)['refreshing']
-    assert read(engine, user)['refreshing']
+    assert not read(engine, user)['refreshing']  # queued, no active lease
+    assert not read(engine, user)['refreshing']
     with Session(engine) as db:
         assert db.get(Snapshot, pk).requested_at is not None
         assert len(list(db.scalars(select(Snapshot)))) == 1

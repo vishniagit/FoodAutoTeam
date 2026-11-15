@@ -41151,6 +41151,50 @@
         }
       }
     },
+    "/v3/search": {
+      "get": {
+        "tags": [
+          "platform-v3"
+        ],
+        "summary": "Lookup",
+        "operationId": "lookup_v3_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/settings/modules": {
       "get": {
         "tags": [
@@ -63703,6 +63747,41 @@
         ],
         "title": "Notifications"
       },
+      "ObjectTab": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "product",
+              "task",
+              "table",
+              "report"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_:-]+$",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "title"
+        ],
+        "title": "ObjectTab"
+      },
       "Observation": {
         "properties": {
           "version": {
@@ -65934,11 +66013,49 @@
           "density": {
             "type": "string",
             "enum": [
-              "comfortable",
-              "compact"
+              "compact",
+              "comfort",
+              "spacious"
             ],
             "title": "Density",
-            "default": "comfortable"
+            "default": "comfort"
+          },
+          "accent": {
+            "type": "string",
+            "enum": [
+              "green",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "orange",
+              "teal",
+              "graphite"
+            ],
+            "title": "Accent",
+            "default": "green"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "a",
+              "b"
+            ],
+            "title": "Direction",
+            "default": "a"
+          },
+          "collapsed": {
+            "type": "boolean",
+            "title": "Collapsed",
+            "default": false
+          },
+          "open_tabs": {
+            "items": {
+              "$ref": "#/components/schemas/ObjectTab"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Open Tabs"
           },
           "pinned_sections": {
             "items": {
@@ -71241,6 +71358,62 @@
           "brief"
         ],
         "title": "SearchInput"
+      },
+      "SearchItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "product",
+              "task",
+              "table",
+              "report"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "title"
+        ],
+        "title": "SearchItem"
+      },
+      "SearchResults": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SearchItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SearchResults"
       },
       "Section": {
         "properties": {

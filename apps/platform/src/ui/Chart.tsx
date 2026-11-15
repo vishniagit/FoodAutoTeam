@@ -94,7 +94,7 @@ export default function Chart({
           top: 32,
           bottom: type === "waterfall" ? 48 : 40,
           left: 56,
-          right: type === "line" ? 128 : 24,
+          right: type === "line" && visible.length > 1 ? 128 : 24,
         },
         tooltip: {
           trigger: type === "line" ? "axis" : "item",
@@ -205,7 +205,8 @@ export default function Chart({
                         },
                       }))
                     : s.values,
-              barMaxWidth: 24,
+              barWidth: type === "waterfall" ? "50%" : undefined,
+              barMaxWidth: type === "waterfall" ? undefined : 24,
               barGap: "8%",
               smooth: 0.18,
               symbol: "circle",
@@ -236,7 +237,7 @@ export default function Chart({
                   : {}),
               },
               endLabel:
-                type === "line" && visible.length <= 4
+                type === "line" && visible.length > 1 && visible.length <= 4
                   ? {
                       show: true,
                       formatter: () => s.label,

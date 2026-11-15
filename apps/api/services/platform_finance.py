@@ -11,6 +11,15 @@ from ..pnl_schemas import PnlSave
 from . import cash_ledger, pnl, pnl_management
 
 
+def ordered(value):
+    """JSONB changes object-key order; keep raw and snapshot wire bytes stable."""
+    if isinstance(value, dict):
+        return {key: ordered(value[key]) for key in sorted(value)}
+    if isinstance(value, list):
+        return [ordered(item) for item in value]
+    return value
+
+
 def monthly(db, user, month):
     result = deepcopy(pnl.report(db, user, month))
     # Preserve the core's known values; partial totals never masquerade as final.
@@ -51,9 +60,9 @@ def screen(db, user, months, *, snapshots=False):
                 'amount': pnl.money(delta), 'percent': pnl.money(percent),
                 'complete': row['complete'] and before.get('complete', False),
                 'reason': 'Нет данных для сравнения' if delta is None else 'Нулевая база сравнения' if percent is None else None})
-    return {'months': items, 'deviations': deviations,
+    return ordered({'months': items, 'deviations': deviations,
             'computed_at': min((m['computed_at'] for m in items), default=None) if snapshots else None,
-            'refreshing': any(m.get('refreshing', False) for m in items)}
+            'refreshing': any(m.get('refreshing', False) for m in items)})
 
 
 def manual(db, user, month, code, body):
