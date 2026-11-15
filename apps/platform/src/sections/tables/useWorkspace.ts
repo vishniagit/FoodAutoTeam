@@ -49,7 +49,9 @@ export function useWorkspace() {
           ? innerWidth
           : Math.max(200, boundary - left - rightPadding);
         element.style.width = fullscreen ? "" : `${Math.floor(width)}px`;
-        setNarrow(width < 900);
+        const viewport = element.querySelector<HTMLElement>(".p26-viewport");
+        if (viewport) observer.observe(viewport);
+        setNarrow((viewport?.clientWidth ?? width) < 720);
       });
     };
     const observer = new ResizeObserver(sync);

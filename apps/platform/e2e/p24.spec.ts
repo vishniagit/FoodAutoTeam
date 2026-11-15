@@ -4,8 +4,10 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { p24 as t } from "../src/i18n/p24";
 import { p as productCopy } from "../src/sections/products/copy";
-const base = "http://127.0.0.1:13134",
-  evidence = resolve("../../docs/platform/reports/P24-evidence");
+const base = process.env.P24_BASE_URL ?? "http://127.0.0.1:13134",
+  evidence = resolve(
+    process.env.P24_EVIDENCE_DIR ?? "../../docs/platform/reports/P24-evidence",
+  );
 const fixture = process.env.P24_FIXTURE === "true";
 mkdirSync(evidence, { recursive: true });
 async function login(context: BrowserContext, role = "head") {

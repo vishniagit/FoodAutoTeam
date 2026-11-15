@@ -1,0 +1,12 @@
+
+Running 5 tests using 1 worker
+
+(node:32) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/p26.spec.ts:136:1 › three stand roles: adaptive table and original write access (4.5s)
+  ✓  2 e2e/p26.spec.ts:168:1 › settings, editor, grouping, dimensions, axe and persisted view (27.0s)
+  ✓  3 e2e/p26.spec.ts:368:1 › 10000 rows x 30 columns: scrolling, resize and cached navigation (14.1s)
+  ✓  4 e2e/p26.spec.ts:468:1 › shell panels, mobile grid and prototype comparison (6.0s)
+  ✓  5 e2e/p26b.spec.ts:12:1 › P19 + P24 + P26: chart, row menu, grouped selection, cancel and delete (5.4s)
+
+  5 passed (58.0s)

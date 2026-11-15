@@ -1,0 +1,2 @@
+Stand revision: f3c4d5e6a7b8
+No new upgrade operations detected.

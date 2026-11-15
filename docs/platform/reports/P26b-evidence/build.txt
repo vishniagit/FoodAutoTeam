@@ -1,0 +1,192 @@
+vite v8.3.2 building client environment for production...
+transforming...
+✓ 3773 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../../../tmp/codex-P26b-work/dist/manifest.webmanifest                           0.50 kB
+../../../../../../tmp/codex-P26b-work/dist/index.html                                     1.19 kB │ gzip:   0.61 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201019142-5yBgA6Yt.webp               20.99 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1206010203-Br6gCXUe.webp               21.89 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201010215-DoOdNTvj.webp               23.22 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1203011107-Db0PUpLr.webp               23.44 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1206010202-CqafMRfp.webp               24.15 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1204010211-HMJLXCBV.webp               24.23 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1206010208-BqV_sbJ1.webp               24.77 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1206010212-BH22EhVC.webp               24.88 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1206010207-ohVcRUPs.webp               25.89 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201008118-DE3q5t09.webp               25.91 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1203014106-CnRT0Mn7.webp               25.93 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1206010229-BZRPj0sd.webp               26.05 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1205011104-DmqhAwH6.webp               26.45 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1206010226-Vvui3ZG7.webp               26.85 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1206010222-Dq7elnlO.webp               26.98 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1205011105-tG3KuSsU.webp               27.26 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201020136-CSpiMbbK.webp               27.42 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1205011103-BnUySwFH.webp               27.43 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1205010212-8Z22NNpv.webp               27.55 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201010216-WPPHbHT7.webp               27.82 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1205010201-DG9mHTRH.webp               27.99 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201010217-GL5n9Y_g.webp               28.53 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1206010211-OQZeYTdW.webp               29.18 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1206010230-D0xdQa7e.webp               30.57 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201010210-Dc6Z4LA0.webp               31.67 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201010230-BZKvKqkz.webp               31.81 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1206010218-8epuALVG.webp               32.82 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1206010217-B2TO_dh3.webp               34.09 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201009122-BL-IU2V0.webp               34.58 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201010211-D1g7g6aM.webp               34.82 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1203005106-BZjG7-gM.webp               37.57 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1206010214-CQTgjkDR.webp               38.50 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1203005105-Dpr749lt.webp               38.94 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201010228-BdSUTh3F.webp               39.04 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201010214-B6MxH59d.webp               39.33 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1206010216-DAuQgmbQ.webp               39.38 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201010233-3J87J6nD.webp               39.44 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201021138-BraWakEV.webp               39.63 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201008117-DjOVWM0-.webp               39.68 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201008119-16Av8Hm7.webp               40.28 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201008120-B15e5X8t.webp               40.89 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201003132-C4kpfQfg.webp               41.16 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201008121-CnEK3IOi.webp               41.39 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1206010201-D071LbOp.webp               41.89 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1205011102-DWncW6AY.webp               43.78 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1205011101-DV3Pi6Vr.webp               44.38 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201010209-C9i-1_z_.webp               44.99 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/1201010218-DU3x-BPT.webp               46.13 kB
+../../../../../../tmp/codex-P26b-work/dist/.vite/manifest.json                           52.82 kB │ gzip:   5.92 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/model-DUaWocQi.json                   149.13 kB │ gzip:  23.83 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/PeriodPicker-DEJy2me1.css               0.70 kB │ gzip:   0.36 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Attachments-R7B0nvyF.css                0.83 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/task-tools-DgfKPv8S.css                 1.14 kB │ gzip:   0.47 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Autopilot-DoJ_Niyq.css                  1.18 kB │ gzip:   0.47 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Day-HDDXXlRr.css                        1.65 kB │ gzip:   0.63 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/tasks-BS_RRYlq.css                      1.75 kB │ gzip:   0.63 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Reports-CIPrjmqA.css                    1.79 kB │ gzip:   0.67 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Feedback-DNXhV20N.css                   1.85 kB │ gzip:   0.74 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Factory-CrNKHooB.css                    2.02 kB │ gzip:   0.75 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/ContextMenu-BJzwVoTV.css                2.08 kB │ gzip:   0.81 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Team-Cy4Qo3bb.css                       2.14 kB │ gzip:   0.71 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Packaging-D3X1Yl2c.css                  2.31 kB │ gzip:   0.78 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/supply-CEt76C4R.css                     3.40 kB │ gzip:   1.04 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Chart-BnEYqd03.css                      3.47 kB │ gzip:   1.13 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Sales-7De0dfvy.css                      4.22 kB │ gzip:   1.23 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Editor-Cg9ge_NZ.css                     4.29 kB │ gzip:   1.23 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Tables-BPu6HcYL.css                     4.98 kB │ gzip:   1.51 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/canvas-color-CW5sRTxu.css               8.07 kB │ gzip:   2.00 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/LiveApp-B92UVUj_.css                   19.99 kB │ gzip:   4.78 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/index-B7iF51I5.css                    102.42 kB │ gzip:  22.09 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/plus-ClEjv2KH.js                        0.18 kB │ gzip:   0.17 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/arrow-right-19xHcqRU.js                 0.19 kB │ gzip:   0.18 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/context-oI3L51LN.js                     0.20 kB │ gzip:   0.17 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/ellipsis-DVTDMpdj.js                    0.28 kB │ gzip:   0.20 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/image-wLxAx2yA.js                       0.30 kB │ gzip:   0.24 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/ContextTableRow-2WzI_Kft.js             0.31 kB │ gzip:   0.22 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/UndoToast-5aho2ixQ.js                   0.34 kB │ gzip:   0.25 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/shield-check-5PsIZV3Y.js                0.35 kB │ gzip:   0.27 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/image-plus-T4h1N6su.js                  0.39 kB │ gzip:   0.27 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/p18-model-BiouRYnV.js                   0.48 kB │ gzip:   0.33 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/settings-Co2h57p0.js                    0.52 kB │ gzip:   0.28 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/calendar-days-kt8BSB6i.js               0.52 kB │ gzip:   0.28 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/sparkles-B_GgJr34.js                    0.54 kB │ gzip:   0.31 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/ProductThumb-CX5QE1uU.js                0.56 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/DataSamples-tsVWzWLb.js                 0.59 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/list-BXrCxPMz.js                        0.65 kB │ gzip:   0.30 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/LiveChart-QAWx3Tv9.js                   0.69 kB │ gzip:   0.44 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/TableChart-Dp5lMT2o.js                  1.16 kB │ gzip:   0.67 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/shared-DBdaKe7G.js                      1.99 kB │ gzip:   1.00 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Personalization--nIi8vjj.js             2.00 kB │ gzip:   0.78 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Closing-DCUCI-VH.js                     2.10 kB │ gzip:   1.01 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/iteration3-B4AXIwPz.js                  2.26 kB │ gzip:   1.16 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/ChartTransfer-l7e7CJyF.js               2.30 kB │ gzip:   1.14 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/useMutation-DB3gE4Ps.js                 2.33 kB │ gzip:   0.96 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Tasks-DLrkpGeD.js                       2.34 kB │ gzip:   1.16 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/model-DwdR8LV1.js                       2.37 kB │ gzip:   1.12 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Screens-rhGUPEyK.js                     2.62 kB │ gzip:   1.00 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Tables-C8ij5v9O.js                      2.81 kB │ gzip:   1.27 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/BudgetPlan-FiT_m0Pe.js                  2.87 kB │ gzip:   1.26 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/shared-uoxzJPtO.js                      2.87 kB │ gzip:   1.27 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/TaskRow-ByCMsQUB.js                     3.32 kB │ gzip:   1.48 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Sales-DuHEct7g.js                       3.35 kB │ gzip:   1.29 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/useQueries-BcxynvPt.js                  3.48 kB │ gzip:   1.50 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Calendar-BuXsJB9l.js                    3.48 kB │ gzip:   1.40 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/advanced-shared-BZ5TWdcn.js             3.63 kB │ gzip:   1.64 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/data-grid-overlay-editor-B_dJyCgS.js    3.71 kB │ gzip:   1.81 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/PayoutReconciliation-2gybjfda.js        3.82 kB │ gzip:   1.55 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Products-CcI1kfOv.js                    3.83 kB │ gzip:   1.47 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/ProductScreen-DohMHHtu.js               3.84 kB │ gzip:   1.50 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/react-dom-B0iBkxEe.js                   3.85 kB │ gzip:   1.39 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Reports-C0Q1b0Qk.js                     4.26 kB │ gzip:   1.73 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Grid-CA8rPuPY.js                        4.36 kB │ gzip:   2.10 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/task-tools-1VxVE0Jh.js                  4.44 kB │ gzip:   1.99 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/preferences-Dv9IaGAu.js                 4.44 kB │ gzip:   1.91 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/DragDrop-DBoNSzwB.js                    4.59 kB │ gzip:   1.84 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/data-bnJuk0M6.js                        4.60 kB │ gzip:   2.02 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Pnl-C5OzryZk.js                         4.67 kB │ gzip:   1.62 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Editor-yPkpAfk3.js                      4.99 kB │ gzip:   1.98 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Day-BbC_7o1L.js                         5.23 kB │ gzip:   1.79 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/TaskDetails-6BnQdH_Z.js                 5.36 kB │ gzip:   1.92 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Tables-wl4AKw4s.js                      5.56 kB │ gzip:   2.34 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/workbox-window.prod.es5-Bd17z0YL.js     5.65 kB │ gzip:   2.20 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/insights-ByvJuwDY.js                    5.66 kB │ gzip:   2.27 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Dashboards-Be2F0cv-.js                  5.84 kB │ gzip:   2.29 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/ReportResult-E_Vs_4ZO.js                6.05 kB │ gzip:   2.33 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Factory-ZWmvA34s.js                     6.12 kB │ gzip:   1.97 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/p3-B2FDOGd2.js                          6.16 kB │ gzip:   2.59 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Readouts-DGS_BfrX.js                    6.50 kB │ gzip:   2.30 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/chart-model-ke3SXWRS.js                 6.53 kB │ gzip:   2.79 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/SupplierPaymentsAdvanced-C5MIwFzB.js    6.63 kB │ gzip:   2.25 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/interactions-DJscDiEE.js                6.74 kB │ gzip:   2.83 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/MarketplaceFinance-BW1oVgvd.js          7.34 kB │ gzip:   2.68 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/copy-BcIsxhIO.js                        7.80 kB │ gzip:   3.05 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/copy-DOANv65N.js                        8.36 kB │ gzip:   3.00 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/LotFinance-CoWFLUjQ.js                  8.39 kB │ gzip:   2.72 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/supply-CsKBpoXN.js                      8.48 kB │ gzip:   3.54 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/react-BqBvWGiZ.js                       8.71 kB │ gzip:   3.36 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/iteration2-YTx3szwu.js                  8.85 kB │ gzip:   3.14 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/shared-BuHy3Jh6.js                      9.07 kB │ gzip:   3.91 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/LiveGrid-BmeFOTw6.js                    9.68 kB │ gzip:   4.14 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/model-Dxh7DmaV.js                      10.75 kB │ gzip:   4.54 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Costs-BYKHyvDE.js                      10.85 kB │ gzip:   3.36 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/RequestWorkflow-CUo2WtIM.js            11.03 kB │ gzip:   3.32 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Attachments-PR0u-aIa.js                11.40 kB │ gzip:   4.88 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Gallery-C5NYt_fX.js                    11.49 kB │ gzip:   4.11 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Reports-Dp8CsdUP.js                    11.92 kB │ gzip:   5.14 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Builder-DyAEjqWU.js                    13.24 kB │ gzip:   4.24 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/CalculationHub-CzD--jix.js             13.58 kB │ gzip:   4.01 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Operations-oAQu1mLV.js                 13.92 kB │ gzip:   5.65 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/App-CAluEfs5.js                        14.09 kB │ gzip:   5.12 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Tasks-CMfMV2KO.js                      15.02 kB │ gzip:   4.80 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Day-DIHxODEH.js                        15.50 kB │ gzip:   5.10 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/number-overlay-editor-Cr5_G9wy.js      16.04 kB │ gzip:   6.08 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Expenses-RinunMfP.js                   22.09 kB │ gzip:   6.12 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Packaging-Bt1_sZLu.js                  22.24 kB │ gzip:   6.73 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Feedback-DlUsurae.js                   22.24 kB │ gzip:   6.90 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Autopilot-CtXYo0Ww.js                  22.89 kB │ gzip:   6.43 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/dist-Bm8WWEAO.js                       22.97 kB │ gzip:   7.80 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Factory--jfxo0zH.js                    26.65 kB │ gzip:   7.81 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/NewProducts-CvCYOQ26.js                33.49 kB │ gzip:   8.53 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/PeriodPicker-Co73Obpx.js               36.76 kB │ gzip:  13.98 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/TableScreen-v47H6aCd.js                36.96 kB │ gzip:  11.66 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Editor-CM8uS_r8.js                     38.15 kB │ gzip:  13.37 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Team-DeuSM2wu.js                       41.73 kB │ gzip:  11.62 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/overlays-BYnKzJJO.js                   45.65 kB │ gzip:  14.60 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Sales-CCb9TMyd.js                      52.96 kB │ gzip:  14.85 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Settings-CdEZL6tr.js                   57.33 kB │ gzip:  13.45 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/react-C3ruhLSJ.js                      69.37 kB │ gzip:  22.73 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/ContextMenu-BIinWki2.js                80.98 kB │ gzip:  22.88 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Supply-C0dV8tYL.js                    102.44 kB │ gzip:  26.52 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/LiveApp-sHo_PxBE.js                   198.18 kB │ gzip:  58.18 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/primitives-D4rf3we-.js                215.52 kB │ gzip:  73.97 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/canvas-color-DBuySfND.js              296.44 kB │ gzip:  94.97 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/ReactKonva-C9RgWuz8.js                330.44 kB │ gzip: 100.85 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/index-DzpoZzyx.js                     354.33 kB │ gzip: 112.60 kB
+../../../../../../tmp/codex-P26b-work/dist/assets/Chart-Cl3RmhUU.js                     544.07 kB │ gzip: 185.85 kB
+
+✓ built in 928ms
+
+PWA v2.0.0
+mode      generateSW
+precache  188 entries (5161.15 KiB)
+files generated
+  ../../../../../../tmp/codex-P26b-work/dist/sw.js
+  ../../../../../../tmp/codex-P26b-work/dist/workbox-9c191d2f.js

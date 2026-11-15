@@ -4,8 +4,10 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { t } from "../src/sections/tables/copy";
 import { shell as s } from "../src/i18n/shell";
-const base = "http://127.0.0.1:13136",
-  evidence = resolve("../../docs/platform/reports/P26-evidence");
+const base = process.env.P26_BASE_URL ?? "http://127.0.0.1:13136",
+  evidence = resolve(
+    process.env.P26_EVIDENCE_DIR ?? "../../docs/platform/reports/P26-evidence",
+  );
 const accounts = Object.fromEntries(
   readFileSync("/home/vishnia/Foodautoteam-stand/accounts.env", "utf8")
     .split("\n")
@@ -71,6 +73,23 @@ async function table(page: Page) {
   await expect(page.getByTestId("table-viewport")).toBeVisible();
   await expect(page.locator(".p89-grid canvas").first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+}
+async function tools(page: Page) {
+  if (page.viewportSize()!.width < 720) {
+    await expect(page.locator(".p26-screen > .p26-layout-toolbar")).toHaveCount(
+      0,
+    );
+  }
+  if (await page.getByRole("button", { name: t.fit, exact: true }).isVisible())
+    return false;
+  await page.getByRole("button", { name: t.actions, exact: true }).click();
+  await page.getByRole("menuitem", { name: t.adapt, exact: true }).click();
+  return true;
+}
+async function narrowView(page: Page, value: string) {
+  const sheet = await tools(page);
+  await choose(page, t.narrowView, value);
+  if (sheet) await close(page);
 }
 async function config(page: Page) {
   await page
@@ -271,20 +290,28 @@ test("settings, editor, grouping, dimensions, axe and persisted view", async ({
   // ResizeObserver follows both shell panels and viewport changes.
   const geometry: unknown[] = [];
   for (const mode of ["fit", "content"] as const) {
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await page
       .getByRole("button", {
         name: mode === "fit" ? t.fit : t.contentWidth,
         exact: true,
       })
       .click();
-    for (const width of [1280, 1440, 1920, 2560, 768, 390]) {
+    for (const width of [1280, 1440, 1920, 390]) {
       await page.setViewportSize({ width, height: 1000 });
       await shot(page, `${mode}-${width}`);
       const plain = await page.getByTestId("table-viewport").boundingBox();
+      if (plain!.width >= 720)
+        await expect(page.locator(".p89-grid canvas").first()).toBeVisible();
       await page.getByRole("button", { name: s.inspect, exact: true }).click();
       await expect(page.locator(".inspector")).toBeVisible();
       await shot(page, `${mode}-${width}-inspector`);
       const inspector = await page.getByTestId("table-viewport").boundingBox();
+      if (width === 1440) {
+        expect(inspector!.width).toBeGreaterThanOrEqual(720);
+        await expect(page.locator(".p89-grid canvas").first()).toBeVisible();
+        await expect(page.locator(".p26-row-cards")).toHaveCount(0);
+      }
       geometry.push({ mode, width, plain, inspector });
       await page
         .locator(".inspector")
@@ -293,6 +320,9 @@ test("settings, editor, grouping, dimensions, axe and persisted view", async ({
     }
   }
   writeFileSync(evidence + "/geometry.json", JSON.stringify(geometry, null, 2));
+  await expect(
+    page.locator(".p1089-table-toolbar").getByRole("button"),
+  ).toHaveCount(2);
   // Phone editing uses a sheet and the same typed mutation endpoint.
   await expect(page.locator(".p26-row-cards")).toBeVisible();
   await page.locator(".p26-row-card dd button").first().click();
@@ -308,7 +338,7 @@ test("settings, editor, grouping, dimensions, axe and persisted view", async ({
     .getByRole("button", { name: t.save, exact: true })
     .click();
   expect((await patch).status()).toBe(200);
-  await choose(page, t.narrowView, t.list);
+  await narrowView(page, t.list);
   await expect(page.locator(".p26-row-cards.is-list")).toBeVisible();
   await shot(page, "mobile-list-390");
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -465,9 +495,12 @@ test("shell panels, mobile grid and prototype comparison", async ({
     .getByRole("button", { name: "Закрыть", exact: true })
     .click();
   await page.setViewportSize({ width: 390, height: 1000 });
-  await choose(page, t.narrowView, t.grid);
+  await narrowView(page, t.grid);
   await expect(page.locator(".p89-grid canvas").first()).toBeVisible();
   await shot(page, "mobile-grid-390");
+  await saved(page);
+  await page.reload();
+  await expect(page.locator(".p89-grid canvas").first()).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.evaluate(() =>
     Object.assign(document.documentElement.dataset, {

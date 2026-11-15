@@ -1,0 +1,8 @@
+P26b cleanup: PASS
+Preview :13142 and temporary API :13143: stopped; ports free.
+Own PostgreSQL: clean fast shutdown confirmed; socket :26262 absent.
+Temporary API/preview sessions exited with code 0.
+Removed /tmp/codex-P26b-work and /tmp/codex-P26b-pytest.
+Remaining /tmp/codex-P26b-*: none.
+Shared stand, production processes and other packages temporary directories were not changed.
+Evidence PNG count: 26.

@@ -1,0 +1,10 @@
+
+Running 3 tests using 1 worker
+
+(node:32) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/p24.spec.ts:158:1 › fixture: context menus on five object types and keyboard-only tasks/products (27.9s)
+  ✓  2 e2e/p24.spec.ts:215:1 › fixture: inline edit conflicts refresh the object and Escape cancels (1.6s)
+  ✓  3 e2e/p24.spec.ts:257:1 › fixture: select twenty filtered tasks, assign with progress, undo all twenty (7.8s)
+
+  3 passed (38.3s)
