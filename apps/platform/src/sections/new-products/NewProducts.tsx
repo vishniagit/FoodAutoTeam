@@ -2,7 +2,7 @@ import Research from "./Research";
 import Packaging from "./Packaging";
 import { p22 } from "../../i18n/p22";
 import { mobileCopy } from "../../i18n/mobile";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowRight, Plus, Sparkles } from "lucide-react";
@@ -37,6 +37,12 @@ import {
   safeLink,
 } from "./model";
 import "./new-products.css";
+import {
+  ContextMenu,
+  ContextMenuButton,
+  objectActions,
+} from "../../ui/ContextMenu";
+import { requestObjectTask } from "../../ui/InteractionHost";
 
 export default function NewProducts({
   me,
@@ -71,6 +77,43 @@ export default function NewProducts({
     staleTime: 60_000,
   });
   const data = page.data;
+  const linkedId = new URLSearchParams(location.search).get("selected");
+  const linkedKind = new URLSearchParams(location.search).get("kind");
+  const linked = useQuery({
+    queryKey: [...key, "linked", linkedKind, linkedId],
+    enabled: !!linkedId && ["idea", "dossier"].includes(linkedKind ?? ""),
+    queryFn: () =>
+      result(
+        api.GET("/v3/new-products/{kind}/{identity}", {
+          params: {
+            path: {
+              kind: linkedKind as "idea" | "dossier",
+              identity: linkedId!,
+            },
+          },
+        }),
+      ),
+  });
+  useEffect(() => {
+    if (linked.data) setSelected(linked.data.item);
+  }, [linked.data]);
+  const objectMenu = (item: Item) =>
+    objectActions({
+      open: () => setSelected(item),
+      preview: () => setSelected(item),
+      edit: me.permissions.includes("ideas.write")
+        ? () => setSelected(item)
+        : undefined,
+      href: `/new-products?kind=${item.kind}&selected=${encodeURIComponent(item.id)}`,
+      code: item.id,
+      task: me.permissions.includes("tasks.write")
+        ? () =>
+            requestObjectTask({
+              title: item.title,
+              href: `/new-products?kind=${item.kind}&selected=${encodeURIComponent(item.id)}`,
+            })
+        : undefined,
+    });
   const columns: ColumnDef<Item>[] = [
     {
       accessorKey: "title",
@@ -166,6 +209,7 @@ export default function NewProducts({
                 data={data.items}
                 columns={columns}
                 onOpen={setSelected}
+                actions={objectMenu}
               />
             </Card>
           ) : (
@@ -186,20 +230,29 @@ export default function NewProducts({
                     {s.label} <Badge>{s.count}</Badge>
                   </h3>
                   {s.items.map((item) => (
-                    <button
-                      className="np-tile"
+                    <ContextMenu
                       key={`${item.kind}:${item.id}`}
-                      onClick={() => setSelected(item)}
+                      label={item.title}
+                      actions={objectMenu(item)}
                     >
-                      <strong>{item.title}</strong>
-                      <span className="muted">
-                        {item.owner || mobileCopy.noOwner}
-                      </span>
-                      {item.due_on && <span>{dateValue(item.due_on)}</span>}
-                      <small>
-                        {item.kind === "idea" ? t.concept : t.dossierLabel}
-                      </small>
-                    </button>
+                      <div className="np-tile" data-interaction-row>
+                        <button
+                          className="text-link"
+                          data-action="open"
+                          onClick={() => setSelected(item)}
+                        >
+                          <strong>{item.title}</strong>
+                        </button>
+                        <ContextMenuButton />
+                        <span className="muted">
+                          {item.owner || mobileCopy.noOwner}
+                        </span>
+                        {item.due_on && <span>{dateValue(item.due_on)}</span>}
+                        <small>
+                          {item.kind === "idea" ? t.concept : t.dossierLabel}
+                        </small>
+                      </div>
+                    </ContextMenu>
                   ))}
                 </section>
               ))}

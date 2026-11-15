@@ -2,7 +2,7 @@ import TaskTools from "./TaskTools";
 import { tt as taskCopy } from "./tools-copy";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   useInfiniteQuery,
   useQuery,
@@ -25,6 +25,7 @@ import {
   EmptyState,
   FilterChip,
   IconButton,
+  Input,
   Select,
   Toolbar,
 } from "../../ui/primitives";
@@ -46,6 +47,13 @@ import {
 } from "./model";
 import { readFilters, tasksKey, useTaskMutation } from "./queries";
 import { TaskRow } from "./TaskRow";
+import {
+  SelectAllTasks,
+  TaskBulkActions,
+  useTaskSelection,
+} from "./interactions";
+import { useListKeyboard } from "../../ui/useShortcuts";
+import { p24 } from "../../i18n/p24";
 import "./tasks.css";
 type Navigation = {
   select: (item: SearchItem) => void;
@@ -218,7 +226,10 @@ function TaskList({
   setMonth: (value: string) => void;
 }) {
   const calendar = filters.view === "calendar";
-  const query = taskQuery(filters);
+  const [search, setSearch] = useState("");
+  const root = useRef<HTMLDivElement>(null);
+  const keyboard = useListKeyboard(root);
+  const query = { ...taskQuery(filters), q: search };
   const data = useInfiniteQuery({
     queryKey: [
       ...tasksKey,
@@ -246,101 +257,137 @@ function TaskList({
     getNextPageParam: (last) => last.next_cursor || undefined,
   });
   const items = data.data?.pages.flatMap((p) => p.items) || [];
+  const selection = useTaskSelection(items, JSON.stringify(query));
   return (
-    <Card>
-      {calendar && (
-        <Toolbar>
-          <IconButton
-            label={t.previous}
-            onClick={() => setMonth(shiftMonth(month, -1))}
-          >
-            <ChevronLeft size={16} />
-          </IconButton>
-          <strong aria-label={t.month}>
-            {new Intl.DateTimeFormat("ru-RU", {
-              month: "long",
-              year: "numeric",
-              timeZone: "UTC",
-            }).format(new Date(`${month}-01`))}
-          </strong>
-          <IconButton
-            label={t.next}
-            onClick={() => setMonth(shiftMonth(month, 1))}
-          >
-            <ChevronRight size={16} />
-          </IconButton>
-          <span className="muted small">{t.monthHint}</span>
-        </Toolbar>
-      )}
-      <QueryState
-        pending={data.isPending}
-        error={data.error}
-        retry={() => void data.refetch()}
-      />
-      {data.data &&
-        (calendar ? (
-          <div className="p3-calendar">
-            {monthDays(month).map((day) => {
-              const rows = items.filter(
-                (task) => moscowDate(task.due_at) === day,
-              );
-              return (
-                <section
-                  key={day}
-                  className="p3-calendar-day"
-                  aria-label={date(day)}
-                >
-                  <h3>
-                    <CalendarDays size={14} />
-                    <time dateTime={day}>{date(day)}</time>
-                  </h3>
-                  {rows.map((task) => (
-                    <button
-                      key={task.id}
-                      className="task-card"
-                      onClick={() => inspect(taskRef(task))}
-                    >
-                      {task.title}
-                      <small>
-                        {task.assignee_name || t.unassigned} ·{" "}
-                        {t.statuses[task.status]}
-                      </small>
-                    </button>
-                  ))}
-                  {!rows.length && (
-                    <span className="muted small">{t.noDue}</span>
-                  )}
-                </section>
-              );
-            })}
-          </div>
-        ) : items.length ? (
-          <VirtualTaskList
-            items={items}
-            label={t.tasks}
-            renderItem={(task) => (
-              <TaskRow task={task} select={select} inspect={inspect} />
-            )}
-          />
-        ) : (
-          <EmptyState title={t.noTasks} reason={t.noTasksHint} />
-        ))}
-      {data.data && (
-        <div className="row-between p3-pagination">
-          <span className="muted small">
-            {t.loaded}: {items.length} / {data.data.pages[0].total}
-          </span>
-          {data.hasNextPage && (
+    <div ref={root} tabIndex={-1} className="stack" data-p24-tasks>
+      <Card>
+        <h2 className="sr-only">{t.list}</h2>
+        {!calendar && (
+          <Toolbar>
+            <Input
+              label={p24.search}
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {keyboard}
             <Button
-              disabled={data.isFetchingNextPage}
-              onClick={() => void data.fetchNextPage()}
+              disabled={!items.length}
+              onClick={() => selection.select(items)}
             >
-              {t.loadMore}
+              {p24.loaded}
             </Button>
-          )}
-        </div>
+            <SelectAllTasks
+              filters={filters}
+              q={search}
+              count={data.data?.pages[0].total ?? 0}
+              select={selection.select}
+            />
+          </Toolbar>
+        )}
+        {calendar && (
+          <Toolbar>
+            <IconButton
+              label={t.previous}
+              onClick={() => setMonth(shiftMonth(month, -1))}
+            >
+              <ChevronLeft size={16} />
+            </IconButton>
+            <strong aria-label={t.month}>
+              {new Intl.DateTimeFormat("ru-RU", {
+                month: "long",
+                year: "numeric",
+                timeZone: "UTC",
+              }).format(new Date(`${month}-01`))}
+            </strong>
+            <IconButton
+              label={t.next}
+              onClick={() => setMonth(shiftMonth(month, 1))}
+            >
+              <ChevronRight size={16} />
+            </IconButton>
+            <span className="muted small">{t.monthHint}</span>
+          </Toolbar>
+        )}
+        <QueryState
+          pending={data.isPending}
+          error={data.error}
+          retry={() => void data.refetch()}
+        />
+        {data.data &&
+          (calendar ? (
+            <div className="p3-calendar">
+              {monthDays(month).map((day) => {
+                const rows = items.filter(
+                  (task) => moscowDate(task.due_at) === day,
+                );
+                return (
+                  <section
+                    key={day}
+                    className="p3-calendar-day"
+                    aria-label={date(day)}
+                  >
+                    <h3>
+                      <CalendarDays size={14} />
+                      <time dateTime={day}>{date(day)}</time>
+                    </h3>
+                    {rows.map((task) => (
+                      <button
+                        key={task.id}
+                        className="task-card"
+                        onClick={() => inspect(taskRef(task))}
+                      >
+                        {task.title}
+                        <small>
+                          {task.assignee_name || t.unassigned} ·{" "}
+                          {t.statuses[task.status]}
+                        </small>
+                      </button>
+                    ))}
+                    {!rows.length && (
+                      <span className="muted small">{t.noDue}</span>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          ) : items.length ? (
+            <VirtualTaskList
+              items={items}
+              label={t.tasks}
+              renderItem={(task) => (
+                <TaskRow
+                  task={task}
+                  select={select}
+                  inspect={inspect}
+                  checked={selection.ids.includes(task.id)}
+                  toggle={(v, shift) => selection.toggle(task.id, v, shift)}
+                />
+              )}
+            />
+          ) : (
+            <EmptyState title={t.noTasks} reason={t.noTasksHint} />
+          ))}
+        {data.data && (
+          <div className="row-between p3-pagination">
+            <span className="muted small">
+              {t.loaded}: {items.length} / {data.data.pages[0].total}
+            </span>
+            {data.hasNextPage && (
+              <Button
+                disabled={data.isFetchingNextPage}
+                onClick={() => void data.fetchNextPage()}
+              >
+                {t.loadMore}
+              </Button>
+            )}
+          </div>
+        )}
+      </Card>
+      {!calendar && (
+        <TaskBulkActions selected={selection.items} clear={selection.clear} />
       )}
-    </Card>
+    </div>
   );
 }
 function TaskBoard({

@@ -78,3 +78,5 @@ from .task_tools import router as task_tools_router
 router.include_router(task_tools_router)
 from .files_research import router as files_research_router
 router.include_router(files_research_router)
+from .interaction import router as interaction_router
+router.include_router(interaction_router)

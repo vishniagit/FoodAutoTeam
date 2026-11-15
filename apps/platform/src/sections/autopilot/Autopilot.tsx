@@ -9,6 +9,11 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../../api/client";
+import {
+  ContextMenu,
+  ContextMenuButton,
+  objectActions,
+} from "../../ui/ContextMenu";
 import { result, type Me, type SearchItem } from "../../shell/model";
 import { money } from "../../lib/format";
 import {
@@ -72,12 +77,17 @@ export default function Autopilot({
         label={t.title}
         value={tab}
         onChange={(value) => setTab(value as Tab | "task-rules")}
-        items={[...(["rules", "queue", "journal"] as const).map((value) => ({
-          value,
-          label: t[value],
-        })), {value:"task-rules",label:taskCopy.rules}]}
+        items={[
+          ...(["rules", "queue", "journal"] as const).map((value) => ({
+            value,
+            label: t[value],
+          })),
+          { value: "task-rules", label: taskCopy.rules },
+        ]}
       />
-      {tab === "task-rules" ? <TaskRules/> : tab === "rules" ? (
+      {tab === "task-rules" ? (
+        <TaskRules />
+      ) : tab === "rules" ? (
         <>
           <Toolbar>
             <p className="muted">{t.hint}</p>
@@ -871,45 +881,57 @@ function DecisionList({
             ]}
           >
             {items.map((item) => (
-              <tr key={item.id}>
-                <td>
-                  {!journal && canDecide && item.status === "draft" && (
-                    <Checkbox
-                      label={`${t.select}: ${item.subject}`}
-                      checked={selected.includes(item.id)}
-                      onChange={(checked) =>
-                        setSelected((old) =>
-                          checked
-                            ? [...old, item.id]
-                            : old.filter((id) => id !== item.id),
-                        )
+              <ContextMenu
+                key={item.id}
+                label={item.subject}
+                actions={objectActions({
+                  open: () => setInspect(item.id),
+                  preview: () => setInspect(item.id),
+                  code: item.id,
+                  href: `/#action=${encodeURIComponent(item.id)}`,
+                })}
+              >
+                <tr data-interaction-row>
+                  <td>
+                    {!journal && canDecide && item.status === "draft" && (
+                      <Checkbox
+                        label={`${t.select}: ${item.subject}`}
+                        checked={selected.includes(item.id)}
+                        onChange={(checked) =>
+                          setSelected((old) =>
+                            checked
+                              ? [...old, item.id]
+                              : old.filter((id) => id !== item.id),
+                          )
+                        }
+                      />
+                    )}
+                  </td>
+                  <th scope="row">{item.subject}</th>
+                  <td>{t.providers[item.provider]}</td>
+                  <td>{t.kinds[item.kind as Kind]}</td>
+                  <td>
+                    {rules.find((r) => r.id === origin(item))?.name ?? t.manual}
+                  </td>
+                  <td>
+                    <Badge
+                      tone={
+                        item.status === "dry_run_ok" || item.status === "done"
+                          ? "success"
+                          : "neutral"
                       }
-                    />
-                  )}
-                </td>
-                <th scope="row">{item.subject}</th>
-                <td>{t.providers[item.provider]}</td>
-                <td>{t.kinds[item.kind as Kind]}</td>
-                <td>
-                  {rules.find((r) => r.id === origin(item))?.name ?? t.manual}
-                </td>
-                <td>
-                  <Badge
-                    tone={
-                      item.status === "dry_run_ok" || item.status === "done"
-                        ? "success"
-                        : "neutral"
-                    }
-                  >
-                    {t.statuses[item.status]}
-                  </Badge>
-                </td>
-                <td>
-                  <Button size="compact" onClick={() => setInspect(item.id)}>
-                    {journal ? t.journal : t.open}
-                  </Button>
-                </td>
-              </tr>
+                    >
+                      {t.statuses[item.status]}
+                    </Badge>
+                  </td>
+                  <td>
+                    <Button size="compact" onClick={() => setInspect(item.id)}>
+                      {journal ? t.journal : t.open}
+                    </Button>
+                    <ContextMenuButton />
+                  </td>
+                </tr>
+              </ContextMenu>
             ))}
           </Table>
         ) : (

@@ -12,6 +12,13 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowUpDown } from "lucide-react";
 import { motion } from "motion/react";
 import { EmptyState, Badge, Button } from "./primitives";
+import {
+  ContextMenu,
+  ContextMenuButton,
+  objectActions,
+  type ContextAction,
+} from "./ContextMenu";
+import { p24 } from "../i18n/p24";
 
 export function DataTable<T>({
   data,
@@ -19,12 +26,14 @@ export function DataTable<T>({
   caption,
   onOpen,
   virtual = false,
+  actions,
 }: {
   data: T[];
   columns: ColumnDef<T>[];
   caption: string;
   onOpen?: (row: T) => void;
   virtual?: boolean;
+  actions?: (row: T) => ContextAction[];
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const table = useReactTable({
@@ -122,6 +131,7 @@ export function DataTable<T>({
                   )}
                 </th>
               ))}
+              {(actions || onOpen) && <th scope="col">{p24.actions}</th>}
             </tr>
           ))}
         </thead>
@@ -129,47 +139,74 @@ export function DataTable<T>({
           {virtual && visible.length > 0 && (
             <tr aria-hidden="true">
               <td
-                colSpan={columns.length}
+                colSpan={columns.length + (actions || onOpen ? 1 : 0)}
                 style={{ height: visible[0].start, padding: 0 }}
               />
             </tr>
           )}
-          {items.map(({ row }) => (
-            <motion.tr
-              layout={rows.length <= 200 && !virtual ? "position" : false}
-              layoutDependency={rows}
-              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-              key={row.id}
-              className={onOpen ? "clickable" : undefined}
-              tabIndex={onOpen ? 0 : undefined}
-              onDoubleClick={() => onOpen?.(row.original)}
-              onKeyDown={(e) => {
-                if (e.target !== e.currentTarget) return;
-                if (e.key === "Enter") onOpen?.(row.original);
-                if (e.key === "j" || e.key === "k") {
-                  e.preventDefault();
-                  const next =
-                    e.key === "j"
-                      ? e.currentTarget.nextElementSibling
-                      : e.currentTarget.previousElementSibling;
-                  (next as HTMLElement | null)?.focus();
+          {items.map(({ row }) => {
+            const content = (
+              <motion.tr
+                layout={rows.length <= 200 && !virtual ? "position" : false}
+                layoutDependency={rows}
+                transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+                key={row.id}
+                data-interaction-row
+                className={onOpen ? "clickable" : undefined}
+                tabIndex={onOpen ? 0 : undefined}
+                onDoubleClick={() => onOpen?.(row.original)}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === "Enter") onOpen?.(row.original);
+                  if (e.key === "j" || e.key === "k") {
+                    e.preventDefault();
+                    const next =
+                      e.key === "j"
+                        ? e.currentTarget.nextElementSibling
+                        : e.currentTarget.previousElementSibling;
+                    (next as HTMLElement | null)?.focus();
+                  }
+                }}
+              >
+                {row.getVisibleCells().map((c) => (
+                  <td
+                    key={c.id}
+                    className={
+                      numericColumn(c.column.id) ? "numeric" : undefined
+                    }
+                  >
+                    {flexRender(c.column.columnDef.cell, c.getContext())}
+                  </td>
+                ))}
+                {(actions || onOpen) && (
+                  <td>
+                    <ContextMenuButton />
+                  </td>
+                )}
+              </motion.tr>
+            );
+            return actions || onOpen ? (
+              <ContextMenu
+                key={row.id}
+                label={caption}
+                actions={
+                  actions?.(row.original) ??
+                  objectActions({
+                    open: () => onOpen?.(row.original),
+                    preview: () => onOpen?.(row.original),
+                  })
                 }
-              }}
-            >
-              {row.getVisibleCells().map((c) => (
-                <td
-                  key={c.id}
-                  className={numericColumn(c.column.id) ? "numeric" : undefined}
-                >
-                  {flexRender(c.column.columnDef.cell, c.getContext())}
-                </td>
-              ))}
-            </motion.tr>
-          ))}
+              >
+                {content}
+              </ContextMenu>
+            ) : (
+              content
+            );
+          })}
           {virtual && visible.length > 0 && (
             <tr aria-hidden="true">
               <td
-                colSpan={columns.length}
+                colSpan={columns.length + (actions || onOpen ? 1 : 0)}
                 style={{
                   height:
                     window.getTotalSize() - visible[visible.length - 1].end,

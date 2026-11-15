@@ -16,8 +16,13 @@ import {
 } from "./catalog-model";
 import { useCatalogMutation } from "./catalog-shared";
 import "./catalog.css";
+import { InlineEdit } from "../../ui/InlineEdit";
+import { useObjectFileDrop } from "../../ui/DragDrop";
+import { result } from "../../shell/model";
+import { useQueryClient } from "@tanstack/react-query";
 
 export function CatalogData({ id, me }: { id: string; me: Me }) {
+  const files = useObjectFileDrop("product", id);
   const query = useQuery({
     queryKey: ["platform", "products", "catalog", "data", id, me.id],
     queryFn: () =>
@@ -28,7 +33,8 @@ export function CatalogData({ id, me }: { id: string; me: Me }) {
       ),
   });
   return (
-    <div className="stack p15-catalog">
+    <div className="stack p15-catalog" {...files.handlers}>
+      {files.state}
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -37,17 +43,12 @@ export function CatalogData({ id, me }: { id: string; me: Me }) {
       <Button variant="ghost" onClick={() => void query.refetch()}>
         {c.reload}
       </Button>
-      {query.data && (
-        <DataForms
-          key={`${id}:${query.data.core.version}:${query.data.spec.version}`}
-          data={query.data}
-          me={me}
-        />
-      )}
+      {query.data && <DataForms key={id} data={query.data} me={me} />}
     </div>
   );
 }
 function DataForms({ data, me }: { data: Data; me: Me }) {
+  const client = useQueryClient();
   const core = data.core;
   const write =
     me.permissions.includes("catalog.write") && core.status !== "archived";
@@ -80,6 +81,61 @@ function DataForms({ data, me }: { data: Data; me: Me }) {
   return (
     <>
       <Card title={c.base}>
+        <dl className="live-facts">
+          {(["name", "brand", "category", "ean"] as const).map((field) => (
+            <div key={field}>
+              <dt>
+                {field === "name"
+                  ? p.title
+                  : field === "category"
+                    ? p.category
+                    : field === "brand"
+                      ? p.brand
+                      : "EAN-13"}
+              </dt>
+              <dd>
+                <InlineEdit
+                  label={
+                    field === "name"
+                      ? p.title
+                      : field === "category"
+                        ? p.category
+                        : field === "brand"
+                          ? p.brand
+                          : "EAN-13"
+                  }
+                  value={core[field] ?? ""}
+                  disabled={!write}
+                  required={field === "name" || field === "category"}
+                  refresh={() =>
+                    client.invalidateQueries({
+                      queryKey: ["platform", "products"],
+                    })
+                  }
+                  save={async (value) => {
+                    await result(
+                      api.PATCH("/v3/products/catalog/items/{identity}/data", {
+                        params: { path: { identity: core.id } },
+                        body: {
+                          version: core.version,
+                          name: core.name,
+                          category: core.category,
+                          brand: core.brand,
+                          is_bundle: core.is_bundle,
+                          ean: core.ean,
+                          [field]: field === "ean" ? value || null : value,
+                        },
+                      }),
+                    );
+                    await client.invalidateQueries({
+                      queryKey: ["platform", "products"],
+                    });
+                  }}
+                />
+              </dd>
+            </div>
+          ))}
+        </dl>
         <form
           className="stack"
           onSubmit={(e) => {

@@ -1,5 +1,10 @@
 import ApprovalComments from "../../ui/ApprovalComments";
 import { p22 } from "../../i18n/p22";
+import {
+  ContextMenu,
+  ContextMenuButton,
+  objectActions,
+} from "../../ui/ContextMenu";
 import { useState } from "react";
 import {
   useInfiniteQuery,
@@ -107,13 +112,25 @@ export default function Actions({
             {drafts.data?.pages
               .flatMap((page) => page.items)
               .map((row) => (
-                <li key={row.id}>
-                  <span>
-                    {t.providersNames[row.provider]} · {t.kinds[row.kind]} ·{" "}
-                    {row.subject}
-                  </span>
-                  <Button onClick={() => show(row.id)}>{t.openAction}</Button>
-                </li>
+                <ContextMenu
+                  key={row.id}
+                  label={row.subject}
+                  actions={objectActions({
+                    open: () => show(row.id),
+                    preview: () => show(row.id),
+                    code: row.id,
+                    href: `/#action=${encodeURIComponent(row.id)}`,
+                  })}
+                >
+                  <li data-interaction-row>
+                    <span>
+                      {t.providersNames[row.provider]} · {t.kinds[row.kind]} ·{" "}
+                      {row.subject}
+                    </span>
+                    <Button onClick={() => show(row.id)}>{t.openAction}</Button>
+                    <ContextMenuButton />
+                  </li>
+                </ContextMenu>
               ))}
           </ul>
           {drafts.data?.pages.every((page) => !page.items.length) && (
@@ -136,11 +153,25 @@ export default function Actions({
             <Badge>{t.approval}</Badge>
             <span>{row.title}</span>
             <small className="muted">{t.approvalHint}</small>
-            <Button onClick={() => setApprovalId(row.id)}>{p22.comments}</Button>
+            <Button onClick={() => setApprovalId(row.id)}>
+              {p22.comments}
+            </Button>
           </div>
         ))}
-      <Dialog open={!!approvalId} onOpenChange={value => { if (!value) setApprovalId(undefined); }} title={p22.comments} description={p22.comments}>
-        {approvalId && <ApprovalComments id={approvalId} canWrite={me.permissions.includes('approvals.create')} />}
+      <Dialog
+        open={!!approvalId}
+        onOpenChange={(value) => {
+          if (!value) setApprovalId(undefined);
+        }}
+        title={p22.comments}
+        description={p22.comments}
+      >
+        {approvalId && (
+          <ApprovalComments
+            id={approvalId}
+            canWrite={me.permissions.includes("approvals.create")}
+          />
+        )}
       </Dialog>
       <Dialog
         open={open}

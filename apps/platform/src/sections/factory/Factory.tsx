@@ -49,6 +49,7 @@ import {
   type Validation,
 } from "./model";
 import "./factory.css";
+import { ProductDrop } from "../../ui/DragDrop";
 
 export default function Factory({ me }: { me: Me }) {
   const [tab, setTab] = useState(() =>
@@ -90,6 +91,7 @@ export default function Factory({ me }: { me: Me }) {
   }
   return (
     <div className="stack dashboard-gap p10-factory">
+      <ProductDrop accept={select} />
       <Tabs
         value={tab}
         onChange={setTab}
@@ -153,9 +155,14 @@ export default function Factory({ me }: { me: Me }) {
             <details>
               <summary>{f.sourceFacts}</summary>
               <dl className="live-facts">
-                {Object.entries(detail.data.source_facts ?? {}).map(([label, value]) => (
-                  <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
-                ))}
+                {Object.entries(detail.data.source_facts ?? {}).map(
+                  ([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ),
+                )}
               </dl>
             </details>
           )}

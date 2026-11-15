@@ -7,6 +7,7 @@ import { Button, Card, EmptyState, Input } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
 import { Failure, State, Table } from "../../ui/Operations";
 import { tt as t } from "./tools-copy";
+import { ReorderList } from "../../ui/DragDrop";
 const key = ["platform", "task-templates"];
 const load = () => result(api.GET("/v3/tasks/tools/templates"));
 type Template = Awaited<ReturnType<typeof load>>["items"][number];
@@ -139,15 +140,24 @@ function Form({
         onChange={(e) => setMinutes(Number(e.target.value))}
       />
       {edit ? (
-        <label>
-          {t.steps}
-          <textarea
-            aria-label={t.steps}
-            required
-            value={steps}
-            onChange={(e) => setSteps(e.target.value)}
+        <div>
+          <label>
+            {t.steps}
+            <textarea
+              aria-label={t.steps}
+              required
+              value={steps}
+              onChange={(e) => setSteps(e.target.value)}
+            />
+          </label>
+          <ReorderList
+            items={steps.split("\n")}
+            label={t.steps}
+            render={(s) => s}
+            onChange={(next) => setSteps(next.join("\n"))}
+            disabled={save.isPending}
           />
-        </label>
+        </div>
       ) : (
         <ol>
           {item.steps.map((s, i) => (

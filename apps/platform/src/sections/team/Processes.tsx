@@ -1,4 +1,5 @@
 import { Choice } from "./Choice";
+import { ReorderList } from "../../ui/DragDrop";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { components } from "../../api/schema";
@@ -286,65 +287,76 @@ function ProcessForm({
           checked={form.active ?? true}
           onChange={(active) => setForm({ ...form, active })}
         />
-        {form.steps.map((step, index) => (
-          <fieldset className="stack p13b-step" key={step.key}>
-            <legend>
-              {t.steps} · {index + 1}
-            </legend>
-            <Input
-              label={t.title}
-              required
-              minLength={2}
-              maxLength={150}
-              value={step.title}
-              onChange={(e) => change(index, { title: e.target.value })}
-            />
-            <Select
-              label={t.responsible}
-              value={step.role}
-              options={roles}
-              onChange={(role) => change(index, { role })}
-            />
-            <Input
-              type="number"
-              min={0}
-              max={60}
-              required
-              label={t.days}
-              value={step.days}
-              onChange={(e) => change(index, { days: Number(e.target.value) })}
-            />
-            <Input
-              label={t.note}
-              maxLength={2000}
-              value={step.note}
-              onChange={(e) => change(index, { note: e.target.value })}
-            />
-            <Choice
-              label={t.resultRequired}
-              checked={step.result_required}
-              onChange={(result_required) => change(index, { result_required })}
-            />
-            <Input
-              label={t.resultLabel}
-              value={step.result_label}
-              maxLength={200}
-              onChange={(e) => change(index, { result_label: e.target.value })}
-            />
-            <Button
-              type="button"
-              disabled={form.steps.length === 1}
-              onClick={() =>
-                setForm({
-                  ...form,
-                  steps: form.steps.filter((_, i) => i !== index),
-                })
-              }
-            >
-              {t.remove}
-            </Button>
-          </fieldset>
-        ))}
+        <ReorderList
+          items={form.steps}
+          label={t.steps}
+          onChange={(steps) => setForm({ ...form, steps })}
+          render={(step, index) => (
+            <fieldset className="stack p13b-step" key={step.key}>
+              <legend>
+                {t.steps} · {index + 1}
+              </legend>
+              <Input
+                label={t.title}
+                required
+                minLength={2}
+                maxLength={150}
+                value={step.title}
+                onChange={(e) => change(index, { title: e.target.value })}
+              />
+              <Select
+                label={t.responsible}
+                value={step.role}
+                options={roles}
+                onChange={(role) => change(index, { role })}
+              />
+              <Input
+                type="number"
+                min={0}
+                max={60}
+                required
+                label={t.days}
+                value={step.days}
+                onChange={(e) =>
+                  change(index, { days: Number(e.target.value) })
+                }
+              />
+              <Input
+                label={t.note}
+                maxLength={2000}
+                value={step.note}
+                onChange={(e) => change(index, { note: e.target.value })}
+              />
+              <Choice
+                label={t.resultRequired}
+                checked={step.result_required}
+                onChange={(result_required) =>
+                  change(index, { result_required })
+                }
+              />
+              <Input
+                label={t.resultLabel}
+                value={step.result_label}
+                maxLength={200}
+                onChange={(e) =>
+                  change(index, { result_label: e.target.value })
+                }
+              />
+              <Button
+                type="button"
+                disabled={form.steps.length === 1}
+                onClick={() =>
+                  setForm({
+                    ...form,
+                    steps: form.steps.filter((_, i) => i !== index),
+                  })
+                }
+              >
+                {t.remove}
+              </Button>
+            </fieldset>
+          )}
+        />
         <Button
           type="button"
           disabled={form.steps.length >= 30}

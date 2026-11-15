@@ -1,0 +1,14 @@
+{
+  "head": {
+    "total": 20,
+    "team_write": true
+  },
+  "manager": {
+    "total": 20,
+    "team_write": false
+  },
+  "designer": {
+    "total": 0,
+    "team_write": false
+  }
+}

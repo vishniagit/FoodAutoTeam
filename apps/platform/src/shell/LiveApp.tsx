@@ -69,6 +69,7 @@ import { SidePanel } from "../ui/SidePanel";
 import { mobileCopy as m } from "../i18n/mobile";
 import "./shell.css";
 import "./mobile.css";
+import { InteractionHost } from "../ui/InteractionHost";
 
 const Feedback = lazy(() => import("../sections/feedback/Feedback"));
 const Supply = lazy(() => import("../sections/supply/Supply"));
@@ -230,6 +231,7 @@ export default function LiveApp() {
         </main>
       )}
       <Toaster richColors closeButton position="bottom-right" />
+      {me.data && <InteractionHost me={me.data} go={go} />}
     </MotionConfig>
   );
 }

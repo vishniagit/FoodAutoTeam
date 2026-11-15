@@ -23,11 +23,13 @@ import "./products.css";
 import { CatalogData } from "./CatalogData";
 import { CatalogDocuments } from "./CatalogDocuments";
 import { c } from "./catalog-copy";
+import { useObjectFileDrop } from "../../ui/DragDrop";
 const Chart = lazy(() => import("../../ui/LiveChart"));
 type Detail = components["schemas"]["ProductDetail"];
 type Point = components["schemas"]["SeriesPoint"];
 
 export default function ProductScreen({ id }: { id: string }) {
+  const files = useObjectFileDrop("product", id);
   const [tab, setTab] = useState("overview");
   const me = useQuery({
     queryKey: sessionKey,
@@ -61,7 +63,8 @@ export default function ProductScreen({ id }: { id: string }) {
   const d = query.data;
   const finance = me.data?.permissions.includes("finance.read");
   return (
-    <div className="stack dashboard-gap p4-detail">
+    <div className="stack dashboard-gap p4-detail" {...files.handlers}>
+      {files.state}
       <QueryState
         pending={query.isPending}
         error={query.error}

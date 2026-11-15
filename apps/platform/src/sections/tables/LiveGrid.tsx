@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ContextMenu,
+  ContextMenuButton,
+  objectActions,
+} from "../../ui/ContextMenu";
 import DataEditor, {
   CompactSelection,
   GridCellKind,
@@ -169,6 +174,7 @@ export default function LiveGrid({
   inspect,
   resize,
   runs,
+  remove,
 }: {
   columns: Column[];
   rows: Row[];
@@ -181,8 +187,12 @@ export default function LiveGrid({
   inspect: (row: Row, column: Column) => void;
   resize: (column: Column, width: number) => void;
   runs: Run[];
+  remove?: (row: Row) => void;
 }) {
   const phone = usePhone();
+  const [contextRow, setContextRow] = useState(0),
+    [menuOpen, setMenuOpen] = useState(false);
+  const row = rows[contextRow];
   const [, refreshTheme] = useState(0);
   const region = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState<GridSelection>({
@@ -289,89 +299,130 @@ export default function LiveGrid({
     [rows, setSelection],
   );
   return (
-    <div className="p89-grid">
-      <div
-        ref={region}
-        className="canvas-grid"
-        role="region"
-        aria-label={t.title}
-      >
-        <DataEditor
-          width="100%"
-          height={440}
-          columns={columns.map((c) => ({
-            id: c.key,
-            title: c.title,
-            width: c.width ?? 160,
-          }))}
-          rows={rows.length + (more ? 1 : 0)}
-          getCellContent={getCellContent}
-          theme={theme}
-          rowHeight={
-            phone ? 44 : parseFloat(styles.getPropertyValue("--row")) || 40
-          }
-          headerHeight={phone ? 44 : 40}
-          freezeColumns={phone ? 1 : 0}
-          rowMarkers="both"
-          gridSelection={{
-            ...current,
-            rows: CompactSelection.fromArray(
-              rows.flatMap((r, i) => (selection.includes(r.id) ? [i] : [])),
-            ),
-          }}
-          onGridSelectionChange={onSelection}
-          provideEditor={editor}
-          getCellsForSelection
-          onCellsEdited={(values) => {
-            commit(() =>
-              values.flatMap(({ location: [x, y], value }) => {
-                const col = columns[x],
-                  row = rows[y];
-                if (!row || !col || !editable(col)) return [];
-                return [
-                  {
-                    row_id: row.id,
-                    key: col.key,
-                    value: parseCell(col, "data" in value ? value.data : null),
-                  },
-                ];
-              }),
-            );
-            return true;
-          }}
-          onPaste={(target, values) => {
-            commit(() => blockEdits(columns, rows, target, values));
-            return false;
-          }}
-          keybindings={{ downFill: true, rightFill: true }}
-          fillHandle={writable}
-          onVisibleRegionChanged={(range) => {
-            if (more && range.y + range.height >= rows.length - 20) loadMore();
-          }}
-          onCellClicked={([x, y]) => {
-            if (rows[y] && columns[x]) inspect(rows[y], columns[x]);
-          }}
-          onColumnResize={(_, width, index) => {
-            if (writable && columns[index])
-              resize(columns[index], Math.round(width));
-          }}
-          smoothScrollY
-          onItemHovered={(event) => {
-            if (!region.current) return;
-            const [x, y] = event.location;
-            const col = columns[x],
-              row = rows[y];
-            region.current.title =
-              event.kind === "cell" && col && row
-                ? (row.missing?.[col.key] ??
-                  (row.cells[col.key] == null
-                    ? t.empty
-                    : String(row.cells[col.key])))
-                : "";
-          }}
-        />
+    <ContextMenu
+      label={row?.id ?? t.title}
+      open={menuOpen}
+      onOpenChange={setMenuOpen}
+      actions={[
+        ...objectActions({
+          preview:
+            row && columns[0] ? () => inspect(row, columns[0]) : undefined,
+          edit:
+            writable && row && columns[0]
+              ? () => inspect(row, columns[0])
+              : undefined,
+          code: row ? JSON.stringify(row.cells) : undefined,
+          href: location.pathname + location.search,
+        }),
+        ...(remove && row
+          ? [
+              {
+                id: "remove",
+                label: t.deleteRows,
+                danger: true,
+                run: () => remove(row),
+              },
+            ]
+          : []),
+      ]}
+    >
+      <div className="p89-grid">
+        <ContextMenuButton />
+        <div
+          ref={region}
+          className="canvas-grid"
+          role="region"
+          aria-label={t.title}
+        >
+          <DataEditor
+            width="100%"
+            height={440}
+            columns={columns.map((c) => ({
+              id: c.key,
+              title: c.title,
+              width: c.width ?? 160,
+            }))}
+            rows={rows.length + (more ? 1 : 0)}
+            getCellContent={getCellContent}
+            theme={theme}
+            rowHeight={
+              phone ? 44 : parseFloat(styles.getPropertyValue("--row")) || 40
+            }
+            headerHeight={phone ? 44 : 40}
+            freezeColumns={phone ? 1 : 0}
+            rowMarkers="both"
+            gridSelection={{
+              ...current,
+              rows: CompactSelection.fromArray(
+                rows.flatMap((r, i) => (selection.includes(r.id) ? [i] : [])),
+              ),
+            }}
+            onGridSelectionChange={onSelection}
+            onCellContextMenu={([, y], event) => {
+              event.preventDefault();
+              if (rows[y]) {
+                setContextRow(y);
+                setMenuOpen(true);
+              }
+            }}
+            provideEditor={editor}
+            getCellsForSelection
+            onCellsEdited={(values) => {
+              commit(() =>
+                values.flatMap(({ location: [x, y], value }) => {
+                  const col = columns[x],
+                    row = rows[y];
+                  if (!row || !col || !editable(col)) return [];
+                  return [
+                    {
+                      row_id: row.id,
+                      key: col.key,
+                      value: parseCell(
+                        col,
+                        "data" in value ? value.data : null,
+                      ),
+                    },
+                  ];
+                }),
+              );
+              return true;
+            }}
+            onPaste={(target, values) => {
+              commit(() => blockEdits(columns, rows, target, values));
+              return false;
+            }}
+            keybindings={{ downFill: true, rightFill: true }}
+            fillHandle={writable}
+            onVisibleRegionChanged={(range) => {
+              if (more && range.y + range.height >= rows.length - 20)
+                loadMore();
+            }}
+            onCellClicked={([x, y]) => {
+              setContextRow(y);
+              if (rows[y] && columns[x]) inspect(rows[y], columns[x]);
+            }}
+            onColumnResize={(_, width, index) => {
+              if (writable && columns[index])
+                resize(columns[index], Math.round(width));
+            }}
+            smoothScrollY
+            onItemHovered={(event) => {
+              if (!region.current) return;
+              const [x, y] = event.location;
+              const col = columns[x],
+                row = rows[y];
+              region.current.title =
+                event.kind === "cell" && col && row
+                  ? (row.missing?.[col.key] ??
+                    (row.cells[col.key] == null
+                      ? t.empty
+                      : String(row.cells[col.key])))
+                  : "";
+            }}
+          />
+        </div>
+        <p className="small muted">{t.instructions}</p>
       </div>
-      <p className="small muted">{t.instructions}</p>
-    </div>
+    </ContextMenu>
   );
 }
