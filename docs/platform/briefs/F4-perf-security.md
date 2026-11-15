@@ -1,0 +1,16 @@
+# F4. Скорость, нагрузка и безопасность
+
+Общие правила — `F-common.md`. **Порты:** vite 13150, uvicorn 13151. Область: backend-инфраструктура (`platform_main.py`, `main.py` (docs), `services/{platform_ops_cache,platform_snapshots,report_cache,platform_sales_ui,prices_v2,price_effect_v2,sales_signals,money_v2}`, `apps/worker/{cycle,platform_snapshots}.py`, индексы-миграция, AI-table ACL), frontend — только `sections/feedback/Insights.tsx` (ленивый Chart) и статические импорты LiveApp. **Границы:** финансовые выплаты/WB-финансы ускоряет F2; выгрузки — F5.
+
+## Исправить
+- **R8-2:** кэш не сбрасывается собственными записями: исключить `platform.snapshot_*`, `auth.*`, prefs; доменные префиксы везде; общий водяной знак данных со снимками.
+- **R8-4/5/6:** снимки — watermark по видам, минимальный интервал, неперсональные виды по хешу прав, а не по пользователю; убрать `platform_snapshots_tick` из общего воркера (`cycle.py`) при работающем отдельном сервисе (флаг); не писать в аудит request/claim (только ошибки); индексы `CONCURRENTLY` (в миграции через autocommit-блок): audit (tenant_id, created_at desc) partial без snapshot/auth, marketplace_sync_jobs (tenant_id, updated_at desc), fact_sku_day (tenant_id, updated_at desc); `count(*)` → счётчик версии.
+- **R8-7/9/10/13:** `/sales/focus` — stamp один раз за запрос, max(updated_at), в снимки воркера; `/sales/signals` — из выхода воркера сигналов, тяжёлые `sources/suggestions` — в detail; `/sales/prices` — один overview, без N+1, недельные суммы из fact_sku_day; `/products/{sku}` — мемоизация в рамках запроса. Цель: тёплые < 500 мс, холодные < 1,5 с, focus холодный < 3 с.
+- **R8-11/12:** списки /actions, /autopilot/decisions — без полных payload (детали по id); /finance/unit и /sales/overview — урезать history; кэши — лимит по байтам, хранить сериализованные bytes; gzip в API (на стенде/без Caddy).
+- **R8-3:** после выноса тяжёлого из запросов — подготовить запуск API в 3 воркерах (in-process кэши в БД/общие) и размер пула; изменения юнитов НЕ применять — описать в отчёте точную команду для Claude.
+- **R8-14/15:** Chart в Insights лениво; облегчить статические импорты LiveApp; Telegram-поллинг — своим циклом в воркере.
+- **R4-1…9:** CSP — не перезаписывать заголовок, если ответ задал свой (sandbox для скачиваний); `/api/docs`, `/api/redoc`, `/api/openapi.json` выключены для внешних запросов (оставить `scripts/export_openapi.py`) — и в платформе, и в старом API; ИИ-таблицы — ACL по умолчанию «только владелец», при привязке к себестоимости ACL {finance, head, admin} и денежные колонки/«confirmed» — restricted; `require('finance.write')` на receive_payout и алиасах оплат; блок ключа 1С — только integrations.write; `file_ref` документов — только https + safeLink; лимит /media — выше и max-age 1 день; логин — не запускать KDF при заполненном IP-бакете/семафор; неверный старый пароль — в счётчик неудач.
+- **R4 hardening:** тест матрицы «роль × маршрут» на основе `docs/platform/reviews/R4-route-matrix.py` (в CI, все /v3); заголовки HSTS, Permissions-Policy, COOP; лимит активных сессий на пользователя; уведомление о выпуске/отзыве ключа 1С.
+
+## Приёмка
+`F-common.md` + таблица замеров до/после по 15 самым медленным эндпоинтам (R8 таблица 1) на стенде; CPU сервиса снимков за 10 минут простоя < 5 %.

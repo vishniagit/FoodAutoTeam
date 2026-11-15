@@ -1,0 +1,38 @@
+## Reviewer 4: security and permissions (commit b2bbc25, stand :13110)
+
+I found nothing critical. I enumerated all 550 /v3 route×method entries through the dependency tree and probed every GET without path parameters as stand-head, stand-manager (marketplace_manager) and stand-designer. 117 routes check only that the user is logged in and do the real permission check inside the service. I code-checked the risky write routes among them (actions, finance order-payments, procurement conditions, streams, tables, factory) and each has a service-level check.
+
+### Findings
+| # | Sev | Where | Issue | Evidence | Fix |
+|---|---|---|---|---|---|
+| 1 | Medium | `platform_main.py` `security_headers` middleware | The outer middleware **overwrites** every response's CSP. The per-download `default-src 'none'; sandbox` is lost on attachment downloads (including inline PDFs), chat files, receipt photos, `/supply/procurement/orders/{id}/print` (text/html) and the WB source file. | In-process TestClient: a route returning the sandbox CSP comes out with only the SPA CSP. `response.headers[...] =` replaces the header. | Set the SPA CSP only when the response has none (`if 'content-security-policy' not in response.headers`). |
+| 2 | Medium | `apps/api/main.py:212` `FastAPI(...)`, mounted at `/api` | `/api/docs` and `/api/openapi.json` need no login. They list the full API (1320 paths). `platform_main` turns docs off only for the outer app. Prod `~/Foodautoteam-platform` has the same code. | Stand: `GET /api/openapi.json` with no cookie → 200. Prod is **suspected** exposed unless Caddy filters it (not checked, per the rules). | Pass `docs_url/redoc_url/openapi_url=None` when `PLATFORM_MODE=true`, or put them behind `audit.read`. |
+| 3 | Medium | `ai_table_schemas.py:15-17` (ACL default), `services/ai_table_costs.py` `bind`, `services/ai_tables.py:199` `restricted_columns` | New tables default to read and write for **all roles**. Binding a table to product costs does not narrow the ACL, and the purchase/delivery/packaging money columns plus `confirmed` are not in `restricted_columns`. That only covers lookups and links. A designer or viewer can read the cost inputs, and a designer can edit them and tick "confirmed". Applying still needs finance.write plus a preview, so this weakens both confidentiality and the second-person check. | Stand: head's tables return 200 for the designer on `/rows`, `/history` and `/export.xlsx`. The ACL lists all 10 roles. | Make the default ACL owner-only. On `bind`, force the ACL to {finance, head, admin} and mark bound columns as restricted without finance.read. |
+| 4 | Low | `finance_advanced.py` `receive_payout` (`POST /finance/advanced/payouts/{p}/{since}/received`) | The route only requires `finance.read`, so analysts pass the route check. It is safe today only because `payout_register_v2.py:74` re-checks finance.write. The four order-payments write aliases likewise rely on `order_payments.authorize`. | Code. | Declare `require('finance.write')` on the route (defence in depth, and the OpenAPI becomes accurate). |
+| 5 | Low | `onec.py` `GET /settings/onec-stock`, `security.py` (every role gets `integrations.read`) | Designer and viewer can read the 1C key metadata: a 10-char prefix (5 random chars), `created_by` user id, `last_used_at`, plus load history. | Stand: designer → 200, `key{prefix,created_by,...}`. | Return the `key` block only to integrations.write. |
+| 6 | Low | `domains/product_documents.py:41` `file_ref` → `CatalogDocuments.tsx:99` `href` | Any URL scheme is accepted (master_data enforces `^https://`). React 19 and `script-src 'self'` block `javascript:`, but `data:` and odd schemes still get through. | Code. | Add pattern `^https://` and run it through `safeLink`. |
+| 7 | Low | `published_media.py` `PublicMediaLimiter(120/60s per peer)` plus `immutable`, max-age 1 year | Marketplace image fetchers share egress IPs, so they can hit 429 and break card ingest. Revoking a link does not purge caches (P10c already admits this). | Code. | Raise the limit or allow-list it per ASN. Use a shorter max-age, e.g. 1 day. |
+| 8 | Low (suspected) | `platform_auth.login` | The IP budget is checked only after PBKDF2 (600k iterations). Rotating usernames from one IP forces a KDF run on every request, even once it starts getting 429. Only the generic peer limiter bounds this. | Code. Lockout itself works: 5×401 then 429 on the stand. | Cap concurrent KDF work with a semaphore, or skip the KDF when the IP bucket is already full and the login is unknown. |
+| 9 | Low | `platform_users.change_password` | A wrong `old_password` returns 400 and is not counted against any failure budget. Someone holding a stolen session can guess the current password, limited only by the per-user request limit. | Code. | Call `platform_auth.record_attempt` on failure. |
+
+### Verified OK
+- **CSRF:** a cookie POST/PUT with no Origin → 403, with a foreign Origin → 403. Cookie is SameSite=strict and HttpOnly. Login and setup require an allowed Origin, and their parser does not echo passwords.
+- **Financial redaction:** the designer and manager see `cost`, revenue, price and margin as `value: null` with a reason in `/v3/products` (including sparklines and channels) and `/v3/myday`. `/v3/reports/query` refuses revenue, margin and cost metrics for non-finance roles.
+- **Payroll:** goes only through `cash_ledger.can_payroll` (the `cash_payroll_grants` hash). `visible_query` drops salary rows and salary revision history. Plans and imports hide payroll without the grant.
+- **AI policy:** gateway and prompt settings are admin-only (head → 403). The `tokens` fields are typed as "задан/не задан" only. Local stream accounts hide `secret_ref`.
+- **1C key:** 256-bit, stored as SHA-256, shown once with no-store. The audit log keeps only the prefix. Revoking or rotating it is handled race-free.
+- **`/media`:** 192-bit token, tenant pinned, revoked → 404, 404s are no-store and nosniff, the token never reaches SQL errors. EXIF and ICC are stripped by copying pixels; PNG/JPEG only, 4 MP limit.
+- **Uploads:** content is sniffed by magic bytes (strict JPEG/PNG/PDF structure). TXT that looks like HTML or SVG is rejected. 5 MB cap, file names checked for path and bidi characters. XLSX parsers enforce zip-bomb and path-traversal limits. Packaging SVG is server-rendered and served as an attachment.
+- **Exports:** XLSX formula injection is blocked everywhere (`data_type='s'`, inlineStr, `safe()`).
+- **Frontend:** no `dangerouslySetInnerHTML`. Markdown renders as React text; links go only to http(s) or relative paths.
+- **IDOR:** attachment, chat-file and receipt downloads re-check their parent object and tenant. MP-action confirm requires head, admin or marketplace_manager.
+
+### Missing but needed (hardening)
+1. An automated test of the role × route matrix (I can hand over a route-enumeration script), so the 117 routes that rely on in-service checks cannot regress.
+2. HSTS, `Permissions-Policy`, `Cross-Origin-Opener-Policy` and a CSP `report-to`, set in the app or confirmed in Caddy (not checked).
+3. Caddy access logs must not store `/media/{token}` paths (P10c item 3, not checked; prod Caddy is on the VPS).
+4. Cap or prune local sessions per user: the designer had 27 live sessions from stand logins.
+5. Alert or notify on 1C key issue and revoke.
+6. Default-deny ACL for user tables and reports.
+
+Stand traffic was GETs plus read-only POSTs (report query) and rejected writes. Nothing was written. Test sessions are logged out and the cookie jars deleted. Scripts are in `/tmp/claude-review-4/` on the server.

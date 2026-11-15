@@ -72,7 +72,7 @@ PLATFORM_TABLES = {'platform_user_prefs', 'platform_login_attempts', 'mp_actions
 
 
 # Platform columns added to shared tables after the historical heads these tests pin.
-PLATFORM_COLUMNS = {('workspace_signal_rules', 'assignee_id')}
+PLATFORM_COLUMNS = {('workspace_signal_rules', 'assignee_id'), ('onec_stock_settings', 'notification_role')}
 
 
 def not_platform_object(obj, name, kind, reflected, compare_to):
