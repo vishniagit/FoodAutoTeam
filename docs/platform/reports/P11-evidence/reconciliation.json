@@ -1,0 +1,43 @@
+{
+  "read_only": "on",
+  "external_requests": 0,
+  "providers": [
+    {
+      "provider": "wb",
+      "feedback": {
+        "review": 17,
+        "question": 3
+      },
+      "legacy_reviews": 17,
+      "legacy_questions": 3,
+      "review_match": true,
+      "question_match": true
+    },
+    {
+      "provider": "ozon",
+      "feedback": {
+        "review": 0,
+        "question": 0
+      },
+      "legacy_reviews": 0,
+      "legacy_questions": 0,
+      "review_match": true,
+      "question_match": true
+    },
+    {
+      "provider": "ym",
+      "feedback": {
+        "review": 0,
+        "question": 0
+      },
+      "legacy_reviews": 0,
+      "legacy_questions": null,
+      "review_match": true,
+      "question_match": null
+    }
+  ],
+  "deadline_filter_counts": {
+    "True": 0,
+    "False": 0
+  }
+}

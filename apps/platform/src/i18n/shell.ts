@@ -44,6 +44,7 @@ export const shell = {
     tasks: "Задачи",
     products: "Товары",
     sales: "Продажи",
+    feedback: "Отзывы и вопросы",
     supply: "Закупки и склад",
     finance: "Финансы / P&L",
     settings: "Настройки",

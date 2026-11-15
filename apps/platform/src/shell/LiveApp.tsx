@@ -5,6 +5,7 @@ import { MotionConfig } from "motion/react";
 import { Toaster, toast } from "sonner";
 import {
   Bell,
+  MessageSquare,
   Search,
   Sparkles,
   PanelLeftClose,
@@ -62,6 +63,7 @@ import {
 import { date } from "../lib/format";
 import "./shell.css";
 
+const Feedback = lazy(() => import("../sections/feedback/Feedback"));
 const Sales = lazy(() => import("../sections/sales/Sales"));
 const Day = lazy(() => import("../sections/day/Day"));
 const Tasks = lazy(() => import("../sections/tasks/Tasks"));
@@ -72,6 +74,7 @@ const icons = {
   tasks: CheckSquare,
   products: Package,
   sales: BarChart3,
+  feedback: MessageSquare,
   supply: Truck,
   finance: Wallet,
   settings: Settings,
@@ -572,7 +575,7 @@ function Workspace({
           )}
           <div className="content-with-dock">
             <main id="content" tabIndex={-1}>
-              {(section !== "products" || activeObject) && (
+              {(!["products", "feedback"].includes(section) || activeObject) && (
                 <PageHeader
                   title={title}
                   subtitle=""
@@ -621,6 +624,8 @@ function Workspace({
                 <Suspense fallback={<Skeleton rows={5} />}>
                   <Sales me={me} update={update} select={openObject} />
                 </Suspense>
+              ) : section === "feedback" ? (
+                <Suspense fallback={<Skeleton rows={5} />}><Feedback me={me} update={update} /></Suspense>
               ) : section === "products" ? (
                 <Products me={me} select={openObject} inspect={setSelected} />
               ) : section === "finance" ? (

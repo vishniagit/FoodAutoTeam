@@ -2034,7 +2034,7 @@ export interface components {
             /** Permissions */
             permissions: string[];
             /** Sections */
-            sections: ("home" | "tasks" | "products" | "sales" | "supply" | "finance" | "settings" | "new-products" | "team" | "autopilot")[];
+            sections: ("home" | "tasks" | "products" | "sales" | "feedback" | "supply" | "finance" | "settings" | "new-products" | "team" | "autopilot")[];
             /** Domain Roles */
             domain_roles: {
                 [key: string]: string[];
@@ -2079,10 +2079,11 @@ export interface components {
             /** Open Tabs */
             open_tabs?: components["schemas"]["ObjectTab"][];
             /** Pinned Sections */
-            pinned_sections?: ("home" | "tasks" | "products" | "sales" | "supply" | "finance" | "settings" | "new-products" | "team" | "autopilot")[];
+            pinned_sections?: ("home" | "tasks" | "products" | "sales" | "feedback" | "supply" | "finance" | "settings" | "new-products" | "team" | "autopilot")[];
             tasks?: components["schemas"]["TaskPreferences"];
             products?: components["schemas"]["ProductPrefs"];
             sales?: components["schemas"]["SalesPrefs"];
+            feedback?: components["schemas"]["FeedbackPrefs"];
         } & {
             [key: string]: components["schemas"]["JsonValue"];
         };
@@ -2229,6 +2230,47 @@ export interface components {
              * @enum {string}
              */
             compare: "previous_period" | "previous_year" | "none";
+        };
+        /** FeedbackPrefs */
+        FeedbackPrefs: {
+            /**
+             * Provider
+             * @default all
+             * @enum {string}
+             */
+            provider: "all" | "wb" | "ozon" | "ym";
+            /**
+             * Kind
+             * @default all
+             * @enum {string}
+             */
+            kind: "all" | "review" | "question";
+            /**
+             * Rating
+             * @default all
+             * @enum {string}
+             */
+            rating: "all" | "1" | "2" | "3" | "4" | "5";
+            /**
+             * Product
+             * @default
+             */
+            product: string;
+            /**
+             * Unanswered
+             * @default false
+             */
+            unanswered: boolean;
+            /**
+             * Deadline
+             * @default all
+             * @enum {string}
+             */
+            deadline: "all" | "overdue" | "pending";
+            /** Since */
+            since?: string | null;
+            /** Until */
+            until?: string | null;
         };
         JsonValue: unknown;
         /** Health */
@@ -5132,6 +5174,8 @@ export interface components {
             external_sku: string | null;
             /** Name */
             name: string;
+            /** Photo Url */
+            photo_url?: string | null;
             /** Text */
             text: string;
             /** Rating */
@@ -5147,11 +5191,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            /**
-             * Deadline
-             * Format: date-time
-             */
-            deadline: string;
+            /** Deadline */
+            deadline: string | null;
             /** Overdue */
             overdue: boolean;
             /** Version */
@@ -5173,8 +5214,40 @@ export interface components {
             rating_trend: {
                 [key: string]: components["schemas"]["JsonValue"];
             }[];
+            /** Providers */
+            providers: components["schemas"]["FeedbackProvider"][];
             /** Reason */
             reason: string | null;
+        };
+        /** FeedbackProvider */
+        FeedbackProvider: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Count */
+            count: number;
+            /** Unanswered */
+            unanswered: number;
+            /** Unanswered Share */
+            unanswered_share: string | null;
+            /** Average */
+            average: string | null;
+            /** Rating Trend */
+            rating_trend: components["schemas"]["RatingPoint"][];
+        };
+        /** RatingPoint */
+        RatingPoint: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Average */
+            average: string | null;
+            /** Count */
+            count: number;
         };
         /** Templates */
         Templates: {

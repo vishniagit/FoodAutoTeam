@@ -1,0 +1,60 @@
+pytest-final.log
+........................................................................ [ 31%]
+........................................................................ [ 62%]
+........................................................................ [ 94%]
+.............                                                            [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/vishnia/Foodautoteam-wt/P11/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+229 passed, 1 warning in 46.47s
+
+pytest-v3.log
+..............                                                           [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/vishnia/Foodautoteam-wt/P11/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+14 passed, 1 warning in 21.39s
+
+vitest.log
+$ vitest run
+
+ RUN  v5.0.3 /home/vishnia/Foodautoteam-wt/P11/apps/platform
+
+
+ Test Files  17 passed (17)
+      Tests  54 passed (54)
+   Start at  04:32:01
+   Duration  16.69s (environment 66%, import 19%, tests 9%, transform 6%, worker 1%)
+
+Environment  jsdom was created 17 times · 9.77s total, 66% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+lint.log
+$ eslint . --max-warnings 0 && node scripts/lint-tokens.mjs
+PASS: no hex outside tokens, no arbitrary Tailwind geometry, CSS spacing follows 4px grid
+
+alembic.log
+No new upgrade operations detected.
+
+browser-acceptance.log
+
+Running 6 tests using 1 worker
+
+(node:32) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/feedback.spec.ts:76:3 › head: live feed, insights, templates and permissions (4.4s)
+  ✓  2 e2e/feedback.spec.ts:76:3 › manager: live feed, insights, templates and permissions (5.3s)
+  ✓  3 e2e/feedback.spec.ts:76:3 › designer: live feed, insights, templates and permissions (2.3s)
+  ✓  4 e2e/feedback.spec.ts:182:1 › live: templates CRUD, reply preview and each marketplace dry run (5.9s)
+  ✓  5 e2e/feedback.spec.ts:339:1 › live: light/dark × three densities, widths, prototype pair and cached navigation (32.9s)
+  ✓  6 e2e/feedback.spec.ts:491:1 › mocked AI: sequential queue, SSE progress, edit and batch confirmation (7.5s)
+
+  6 passed (59.0s)

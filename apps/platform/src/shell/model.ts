@@ -1,4 +1,5 @@
 import type { components } from "../api/schema";
+import { defaults as feedbackDefaults } from "../sections/feedback/model";
 import { api } from "../api/client";
 export type Prefs = Required<components["schemas"]["Prefs"]>;
 export type Me = Omit<components["schemas"]["Me"], "prefs"> & { prefs: Prefs };
@@ -46,6 +47,7 @@ export const getMe = async (): Promise<Me> => {
         provider: "all",
         compare: "previous_period",
       },
+      feedback: { ...feedbackDefaults, ...me.prefs.feedback },
       products: me.prefs.products ?? { layout: "table" },
     },
   };
@@ -60,7 +62,7 @@ export const objectPath = (item: Pick<ObjectTab, "kind" | "id">) =>
   `/${objectSection[item.kind]}/${encodeURIComponent(item.id)}`;
 export function safeReturn(path: unknown) {
   return typeof path === "string" &&
-    /^\/(?:home|tasks|products|sales|supply|finance|settings|new-products|team|autopilot|tables|reports)(?:\/[A-Za-z0-9_%:-]+)?$/.test(
+    /^\/(?:home|tasks|products|sales|feedback|supply|finance|settings|new-products|team|autopilot|tables|reports)(?:\/[A-Za-z0-9_%:-]+)?$/.test(
       path,
     )
     ? path
@@ -73,10 +75,17 @@ export function addTab(tabs: ObjectTab[], item: ObjectTab): ObjectTab[] {
   ].slice(-20);
 }
 export const eventKeys = {
-  ai_job: ["health", "ai", "myday"],
-  mp_action: ["health", "actions", "myday", "notifications"],
+  ai_job: ["health", "ai", "myday", "feedback"],
+  mp_action: ["health", "actions", "myday", "notifications", "feedback"],
   notification: ["notifications", "myday"],
-  sync_completed: ["health", "myday", "products", "sales", "finance"],
+  sync_completed: [
+    "health",
+    "myday",
+    "products",
+    "sales",
+    "finance",
+    "feedback",
+  ],
   table_changed: ["tables", "reports", "search"],
   snapshot_updated: ["myday", "finance", "products"],
   task_changed: ["tasks", "myday", "search"],

@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from ...pnl_schemas import PnlLineInput
 from .snapshot_schemas import SnapshotState
+from .feedback_schemas import FeedbackProvider
 
 Provider = Literal['wb', 'ozon', 'ym']
 Data = dict[str, JsonValue]
@@ -241,13 +242,14 @@ class FeedbackItem(BaseModel):
     sku_id: str | None
     external_sku: str | None
     name: str
+    photo_url: str | None = None
     text: str
     rating: int | None
     answer: str | None
     answered: bool
     status: str
     created_at: datetime
-    deadline: datetime
+    deadline: datetime | None
     overdue: bool
     version: int
 
@@ -322,6 +324,7 @@ class FeedbackInsights(BaseModel):
     products: list[Data]
     themes: list[Data]
     rating_trend: list[Data]
+    providers: list[FeedbackProvider]
     reason: str | None
 
 

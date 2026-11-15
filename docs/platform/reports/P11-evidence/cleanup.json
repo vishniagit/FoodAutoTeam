@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-15",
+  "own_api_stopped": true,
+  "own_preview_stopped": true,
+  "browser_tests_exited": true,
+  "ports_free": {
+    "13116": true,
+    "13117": true
+  },
+  "removed_at_final_cleanup": [
+    "/tmp/codex-P11-work",
+    "/tmp/codex-P11-browser"
+  ],
+  "pytest_temporaries_removed_earlier": true,
+  "remaining_P11_temporary_paths": [],
+  "production_units_restarted": false,
+  "production_database_modified": false,
+  "env_files_modified": false,
+  "git_commits_created": false
+}
