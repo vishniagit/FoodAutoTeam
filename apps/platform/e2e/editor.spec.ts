@@ -3,11 +3,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { e } from "../src/sections/editor/copy";
 import { shell as s } from "../src/i18n/shell";
-const origin = "http://127.0.0.1:13116";
-const evidence = new URL(
-  "../../../docs/platform/reports/P10b-evidence/",
-  import.meta.url,
-).pathname;
+const origin = process.env.P1089FIX_ORIGIN ?? "http://127.0.0.1:13116";
+const evidence = process.env.P1089FIX_EVIDENCE
+  ? `${process.env.P1089FIX_EVIDENCE}/P10b/`
+  : new URL("../../../docs/platform/reports/P10b-evidence/", import.meta.url)
+      .pathname;
 mkdirSync(evidence, { recursive: true });
 const accounts = Object.fromEntries(
   readFileSync("/home/vishnia/Foodautoteam-stand/accounts.env", "utf8")
@@ -20,7 +20,9 @@ const accounts = Object.fromEntries(
 );
 async function login(page: Page, role: string) {
   await page.goto("/login");
-  await page.getByLabel(s.username, { exact: true }).fill(`stand-${role}`);
+  await page
+    .getByLabel(s.username, { exact: true })
+    .fill(`${process.env.P1089FIX_LOGIN_PREFIX ?? "stand"}-${role}`);
   await page.locator('input[name="password"]').evaluate((el, value) => {
     (el as HTMLInputElement).value = value;
   }, accounts[`STAND_${role.toUpperCase()}_PASSWORD`]);

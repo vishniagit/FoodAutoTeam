@@ -94,11 +94,13 @@ export default function ReportResult({
     <div className="stack" data-testid="report-result">
       {incomplete && <Badge tone="warning">{r.incomplete}</Badge>}
       {data.truncated && <p className="small muted">{r.truncated}</p>}
-      {data.notes.map((note) => (
-        <p className="small muted" key={note}>
-          {note}
-        </p>
-      ))}
+      {data.notes
+        .filter((note) => !note.startsWith(r.financialNote))
+        .map((note) => (
+          <p className="small muted" key={note}>
+            {note}
+          </p>
+        ))}
       {kind === "kpi" && (
         <div className="kpi-row">
           {metrics.map((key) => (
@@ -165,6 +167,7 @@ export default function ReportResult({
                   kind === "waterfall" ? undefined : chart.categoryIds
                 }
                 unit={scale === 1000 ? r.thousand : (meta?.unit ?? "")}
+                valueLabels="maximum"
               />
             </Suspense>
           )}

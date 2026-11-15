@@ -1,5 +1,6 @@
 export const t = {
   title: "ИИ-таблицы",
+  actions: "Ещё",
   own: "Мои",
   shared: "Общие",
   system: "Системные источники",

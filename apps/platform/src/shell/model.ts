@@ -60,9 +60,42 @@ export const objectSection = {
 } as const;
 export const objectPath = (item: Pick<ObjectTab, "kind" | "id">) =>
   `/${objectSection[item.kind]}/${encodeURIComponent(item.id)}`;
+export function factoryReturn(path: unknown): string | null {
+  if (typeof path !== "string" || !path.startsWith("/factory?")) return null;
+  const url = new URL(path, "https://platform.invalid");
+  const sku = url.searchParams.get("sku");
+  if (
+    url.pathname !== "/factory" ||
+    url.hash ||
+    !sku ||
+    sku.length > 100 ||
+    url.searchParams.get("step") !== "3" ||
+    [...url.searchParams.keys()].some((k) => !["sku", "step"].includes(k))
+  )
+    return null;
+  return `/factory?${new URLSearchParams({ sku, step: "3" })}`;
+}
 export function safeReturn(path: unknown) {
+  const factory = factoryReturn(path);
+  if (factory) return factory;
+  if (typeof path === "string" && path.startsWith("/editor?")) {
+    const url = new URL(path, "https://platform.invalid");
+    const sku = url.searchParams.get("sku"),
+      back = url.searchParams.get("return");
+    if (
+      url.pathname === "/editor" &&
+      !url.hash &&
+      sku &&
+      sku.length <= 100 &&
+      [...url.searchParams.keys()].every((k) =>
+        ["sku", "return"].includes(k),
+      ) &&
+      (!back || factoryReturn(back))
+    )
+      return url.pathname + url.search;
+  }
   return typeof path === "string" &&
-    /^\/(?:home|tasks|products|sales|feedback|supply|finance|settings|new-products|team|autopilot|tables|reports|editor)(?:\/[A-Za-z0-9_%:-]+)?$/.test(
+    /^\/(?:home|tasks|products|sales|feedback|supply|finance|settings|new-products|team|autopilot|tables|reports|factory|editor)(?:\/[A-Za-z0-9_%:-]+)?$/.test(
       path,
     )
     ? path
@@ -76,7 +109,14 @@ export function addTab(tabs: ObjectTab[], item: ObjectTab): ObjectTab[] {
 }
 export const eventKeys = {
   ai_job: ["health", "ai", "myday", "feedback", "factory", "editor"],
-  mp_action: ["health", "actions", "myday", "notifications", "feedback", "factory"],
+  mp_action: [
+    "health",
+    "actions",
+    "myday",
+    "notifications",
+    "feedback",
+    "factory",
+  ],
   notification: ["notifications", "myday"],
   sync_completed: [
     "health",

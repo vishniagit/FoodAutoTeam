@@ -66,6 +66,24 @@ def media_url(value):
         return False
 
 
+EDITOR_PUBLICATION_NOTICE = 'Файл будет опубликован после настройки хранилища'
+
+
+def editor_asset_id(value):
+    """An internal authenticated image is a draft reference, never a public URL."""
+    import re
+    match = re.fullmatch(r'/api/v3/editor/assets/([A-Za-z0-9_-]+)/image', value) if isinstance(value, str) else None
+    return match.group(1) if match else None
+
+
+def has_editor_media(value):
+    if isinstance(value, dict):
+        return any(has_editor_media(v) for v in value.values())
+    if isinstance(value, list):
+        return any(has_editor_media(v) for v in value)
+    return editor_asset_id(value) is not None
+
+
 @dataclass(frozen=True)
 class RequestSpec:
     method: str
@@ -125,7 +143,8 @@ class ActionType:
                     errors.append('Одно действие создаёт один вариант WB с числовым subjectID')
         if self.kind == 'card_media':
             media = p.get('media')
-            if not isinstance(media, list) or not 1 <= len(media) <= 30 or any(not media_url(url) for url in media):
+            if not isinstance(media, list) or not 1 <= len(media) <= 30 or any(
+                    not media_url(url) and not (p.get('factory') and editor_asset_id(url)) for url in media):
                 errors.append('media: от 1 до 30 HTTPS-ссылок без паролей')
             if self.provider == 'ozon' and not positive(p.get('product_id')):
                 errors.append('Для медиа Ozon нужен product_id')

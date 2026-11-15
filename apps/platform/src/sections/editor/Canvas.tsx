@@ -6,6 +6,8 @@ import {
   useState,
 } from "react";
 import Konva from "konva";
+import { ImagePlus } from "lucide-react";
+import { Button } from "../../ui/primitives";
 import {
   Stage,
   Layer as KonvaLayer,
@@ -62,8 +64,12 @@ export default forwardRef<
     change: (layer: Layer) => void;
     readonly: boolean;
     safe: boolean;
+    addPhoto: () => void;
   }
->(function Canvas({ doc, selected, select, change, readonly, safe }, ref) {
+>(function Canvas(
+  { doc, selected, select, change, readonly, safe, addPhoto },
+  ref,
+) {
   const wrapper = useRef<HTMLDivElement>(null),
     stage = useRef<Konva.Stage>(null),
     content = useRef<Konva.Layer>(null),
@@ -71,6 +77,28 @@ export default forwardRef<
   const guideX = useRef<Konva.Line>(null),
     guideY = useRef<Konva.Line>(null);
   const [available, setAvailable] = useState(405);
+  const [fontsLoaded, setFontsLoaded] = useState(false);
+  useEffect(() => {
+    let disposed = false;
+    // Konva measures and caches line breaks at Text creation. fonts.ready alone
+    // does not request a face that has not yet been used in the DOM.
+    void Promise.all(
+      [400, 600].map((weight) =>
+        document.fonts.load(
+          `${weight} 32px "Inter Variable"`,
+          "Преимущество — уточните по этикетке",
+        ),
+      ),
+    ).then(() => {
+      if (!disposed) setFontsLoaded(true);
+    });
+    return () => {
+      disposed = true;
+    };
+  }, []);
+  useEffect(() => {
+    if (fontsLoaded) stage.current?.batchDraw();
+  }, [fontsLoaded]);
   const [w, h] = sizes[doc.format],
     scale = Math.min(0.45, available / w);
   useEffect(() => {
@@ -93,6 +121,7 @@ export default forwardRef<
     ref,
     () => ({
       image: async (format, encoding, quality) => {
+        if (!fontsLoaded) throw new Error(e.error);
         await document.fonts.ready;
         const images = doc.layers.filter(
           (l) => l.kind === "photo" && l.visible,
@@ -135,7 +164,7 @@ export default forwardRef<
         }
       },
     }),
-    [doc, w, h],
+    [doc, w, h, fontsLoaded],
   );
   const node = (l: Layer) => {
     const props = {
@@ -203,6 +232,9 @@ export default forwardRef<
           text={l.text}
           fontSize={l.font_size}
           fontFamily="Inter Variable"
+          fontStyle="normal"
+          letterSpacing={0}
+          wrap="word"
           fill={l.fill}
           lineHeight={1.18}
         />
@@ -223,6 +255,7 @@ export default forwardRef<
             fill={colors.paper}
             fontSize={l.font_size}
             fontFamily="Inter Variable"
+            letterSpacing={0}
             align="center"
             verticalAlign="middle"
           />
@@ -269,60 +302,75 @@ export default forwardRef<
     <div
       ref={wrapper}
       className="editor-canvas p10b-canvas"
-      role="img"
+      role="group"
       aria-label={e.canvas}
       aria-describedby="p10b-keyboard"
+      data-fonts-ready={fontsLoaded}
     >
-      <Stage
-        ref={stage}
-        width={w * scale}
-        height={h * scale}
-        scaleX={scale}
-        scaleY={scale}
-        onMouseDown={(ev) => {
-          if (ev.target === ev.target.getStage()) select("");
-        }}
-      >
-        <KonvaLayer ref={content}>
-          <Rect width={w} height={h} fill={doc.background} listening={false} />
-          {doc.layers.map(node)}
-        </KonvaLayer>
-        <KonvaLayer listening={false}>
-          {safe && (
+      {fontsLoaded && (
+        <Stage
+          ref={stage}
+          width={w * scale}
+          height={h * scale}
+          scaleX={scale}
+          scaleY={scale}
+          onMouseDown={(ev) => {
+            if (ev.target === ev.target.getStage()) select("");
+          }}
+        >
+          <KonvaLayer ref={content}>
             <Rect
-              x={w * 0.05}
-              y={h * 0.05}
-              width={w * 0.9}
-              height={h * 0.9}
+              width={w}
+              height={h}
+              fill={doc.background}
+              listening={false}
+            />
+            {doc.layers.map(node)}
+          </KonvaLayer>
+          <KonvaLayer listening={false}>
+            {safe && (
+              <Rect
+                x={w * 0.05}
+                y={h * 0.05}
+                width={w * 0.9}
+                height={h * 0.9}
+                stroke={colors.green}
+                dash={[12, 10]}
+                strokeWidth={2}
+              />
+            )}
+            <Line
+              ref={guideX}
+              visible={false}
               stroke={colors.green}
-              dash={[12, 10]}
               strokeWidth={2}
             />
-          )}
-          <Line
-            ref={guideX}
-            visible={false}
-            stroke={colors.green}
-            strokeWidth={2}
-          />
-          <Line
-            ref={guideY}
-            visible={false}
-            stroke={colors.green}
-            strokeWidth={2}
-          />
-        </KonvaLayer>
-        <KonvaLayer>
-          <Transformer
-            ref={transform}
-            rotateEnabled={!readonly}
-            flipEnabled={false}
-            boundBoxFunc={(old, next) =>
-              next.width < 8 || next.height < 8 ? old : next
-            }
-          />
-        </KonvaLayer>
-      </Stage>
+            <Line
+              ref={guideY}
+              visible={false}
+              stroke={colors.green}
+              strokeWidth={2}
+            />
+          </KonvaLayer>
+          <KonvaLayer>
+            <Transformer
+              ref={transform}
+              rotateEnabled={!readonly}
+              flipEnabled={false}
+              boundBoxFunc={(old, next) =>
+                next.width < 8 || next.height < 8 ? old : next
+              }
+            />
+          </KonvaLayer>
+        </Stage>
+      )}
+      {!doc.layers.some((l) => l.kind === "photo" && l.visible) && (
+        <div className="p10b-photo-empty">
+          <ImagePlus size={32} />
+          <span>{e.noPhoto}</span>
+          {!readonly && <Button onClick={addPhoto}>{e.addPhoto}</Button>}
+        </div>
+      )}
     </div>
   );
 });

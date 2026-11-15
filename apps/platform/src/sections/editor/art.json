@@ -1,1 +1,10 @@
-{ "ink": "#20392c", "paper": "#ffffff", "green": "#25644b", "soft": "#edf3eb" }
+{
+  "ink": "#20392c",
+  "paper": "#ffffff",
+  "green": "#25644b",
+  "soft": "#edf3eb",
+  "sand": "#f3e9d7",
+  "rose": "#f4e0de",
+  "sky": "#e0edf4",
+  "lavender": "#e9e3f4"
+}

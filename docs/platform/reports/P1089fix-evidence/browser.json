@@ -1,0 +1,138 @@
+{
+  "passed": 22,
+  "note": "Latest result per scenario; factory and integration fixes were verified by follow-up runs.",
+  "tests": [
+    {
+      "file": "editor.spec.ts",
+      "title": "designer: template → photo and text → versions → WB / Ozon PNG and JPG",
+      "status": "passed",
+      "duration_ms": 8732
+    },
+    {
+      "file": "editor.spec.ts",
+      "title": "head: live access and permissions",
+      "status": "passed",
+      "duration_ms": 2300
+    },
+    {
+      "file": "editor.spec.ts",
+      "title": "manager: live access and permissions",
+      "status": "passed",
+      "duration_ms": 3381
+    },
+    {
+      "file": "editor.spec.ts",
+      "title": "designer: live access and permissions",
+      "status": "passed",
+      "duration_ms": 2578
+    },
+    {
+      "file": "editor.spec.ts",
+      "title": "light/dark × 3 densities, P1 pairs 1440/1920/390, cached transition",
+      "status": "passed",
+      "duration_ms": 26833
+    },
+    {
+      "file": "editor.spec.ts",
+      "title": "AI background: mocked runner queue and result, real project and asset",
+      "status": "passed",
+      "duration_ms": 13409
+    },
+    {
+      "file": "editor.spec.ts",
+      "title": "30 layers: pointer drag and p95 animation frame",
+      "status": "passed",
+      "duration_ms": 6115
+    },
+    {
+      "file": "factory.spec.ts",
+      "title": "head: live wizard, validation, drafts and confirmation rights",
+      "status": "passed",
+      "duration_ms": 9819
+    },
+    {
+      "file": "factory.spec.ts",
+      "title": "manager: live wizard, validation, drafts and confirmation rights",
+      "status": "passed",
+      "duration_ms": 10077
+    },
+    {
+      "file": "factory.spec.ts",
+      "title": "designer: live wizard, validation, drafts and confirmation rights",
+      "status": "passed",
+      "duration_ms": 8990
+    },
+    {
+      "file": "factory.spec.ts",
+      "title": "P1 pairs, axe light/dark × densities, widths and cached transition",
+      "status": "passed",
+      "duration_ms": 79851
+    },
+    {
+      "file": "factory.spec.ts",
+      "title": "action preview: before/after, final dry-run status and accessible dialog",
+      "status": "passed",
+      "duration_ms": 17030
+    },
+    {
+      "file": "p1089fix.spec.ts",
+      "title": "factory → template with own photo → WB export → return → card_media dry run",
+      "status": "passed",
+      "duration_ms": 12912
+    },
+    {
+      "file": "p1089fix.spec.ts",
+      "title": "a real product without photos offers upload and rejects an external return",
+      "status": "passed",
+      "duration_ms": 2335
+    },
+    {
+      "file": "p1089fix.spec.ts",
+      "title": "P1 pairs, Russian canvas, navigation groups, numeric grid, responsive and axe matrix",
+      "status": "passed",
+      "duration_ms": 51631
+    },
+    {
+      "file": "p89.spec.ts",
+      "title": "manager: live tables/reports respect role catalog",
+      "status": "passed",
+      "duration_ms": 4294
+    },
+    {
+      "file": "p89.spec.ts",
+      "title": "designer: live tables/reports respect role catalog",
+      "status": "passed",
+      "duration_ms": 4205
+    },
+    {
+      "file": "p89.spec.ts",
+      "title": "head: live checklist import, edit, conflict, views, history, mock AI 20 rows",
+      "status": "passed",
+      "duration_ms": 8727
+    },
+    {
+      "file": "p89.spec.ts",
+      "title": "head: report builder live September/October totals, save, dashboard and mock summary",
+      "status": "passed",
+      "duration_ms": 6437
+    },
+    {
+      "file": "p89.spec.ts",
+      "title": "head: P1 pairs, light/dark × three densities and collaboration",
+      "status": "passed",
+      "duration_ms": 50645
+    },
+    {
+      "file": "p89.spec.ts",
+      "title": "head: money/date/select editors, block paste, fill-down, formulas and table report source",
+      "status": "passed",
+      "duration_ms": 8955
+    },
+    {
+      "file": "p89.spec.ts",
+      "title": "head: 10000 rows cursor loading, frame budget and editing after scroll",
+      "status": "passed",
+      "duration_ms": 13620
+    }
+  ]
+}

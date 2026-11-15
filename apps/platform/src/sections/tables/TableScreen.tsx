@@ -6,6 +6,7 @@ import {
   type InfiniteData,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { MoreHorizontal } from "lucide-react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import type { Me } from "../../shell/model";
@@ -20,7 +21,7 @@ import {
   EmptyState,
   JobProgress,
 } from "../../ui/primitives";
-import { Dialog, Tabs } from "../../ui/overlays";
+import { Dialog, Menu, Tabs } from "../../ui/overlays";
 import { Kanban } from "../../ui/data";
 import { date } from "../../lib/format";
 import { t } from "./copy";
@@ -66,10 +67,6 @@ export default function TableScreen({
     <div className="stack p89-tables" data-testid="table-screen">
       <Toolbar>
         <Button onClick={() => go("/tables")}>{t.back}</Button>
-        <span className="grow" />
-        <Button asChild>
-          <a href="/finance?tab=costs">{t.finance}</a>
-        </Button>
       </Toolbar>
       <State query={query} />
       {query.data && <Content key={id} table={query.data} me={me} />}
@@ -308,7 +305,7 @@ function Content({ table, me }: { table: Detail; me: Me }) {
   }
   return (
     <>
-      <Toolbar>
+      <div className="toolbar p1089-table-toolbar">
         <Select
           label={t.view}
           value={viewId || "default"}
@@ -329,39 +326,75 @@ function Content({ table, me }: { table: Detail; me: Me }) {
         />
         <span className="grow" />
         {!writable && <Badge>{t.readonly}</Badge>}
-        <Button onClick={() => setSettings(true)}>{t.rename}</Button>
-        <Button
-          onClick={() => {
-            setCellOnly(false);
-            setHistory(true);
-          }}
-        >
-          {t.history}
-        </Button>
-        <Button
-          onClick={() =>
-            void action.run(async () => {
-              const {
-                data,
-                error,
-                response: res,
-              } = await api.GET("/v3/tables/{identity}/export.xlsx", {
-                params: { path: { identity: id } },
-                parseAs: "blob",
-              });
-              if (!res.ok || !data) throw new Error(String(error ?? t.failed));
-              const url = URL.createObjectURL(data);
-              const anchor = document.createElement("a");
-              anchor.href = url;
-              anchor.download = `${table.name}.xlsx`;
-              anchor.click();
-              setTimeout(() => URL.revokeObjectURL(url), 1000);
-            })
+        {writable && (
+          <Button
+            variant="primary"
+            disabled={action.busy}
+            onClick={() =>
+              void action.run(() =>
+                response(
+                  api.POST("/v3/tables/{identity}/rows", {
+                    params: { path: { identity: id } },
+                    body: { rows: [{ cells: {} }] },
+                  }),
+                ),
+              )
+            }
+          >
+            {t.addRow}
+          </Button>
+        )}
+        <Menu
+          trigger={
+            <Button>
+              <MoreHorizontal size={16} />
+              {t.actions}
+            </Button>
           }
-        >
-          {t.export}
-        </Button>
-      </Toolbar>
+          items={[
+            {
+              label: t.rename,
+              action: () => requestAnimationFrame(() => setSettings(true)),
+            },
+            {
+              label: t.history,
+              action: () =>
+                requestAnimationFrame(() => {
+                  setCellOnly(false);
+                  setHistory(true);
+                }),
+            },
+            {
+              label: t.finance,
+              action: () => {
+                location.href = "/finance?tab=costs";
+              },
+            },
+            {
+              label: t.export,
+              action: () =>
+                void action.run(async () => {
+                  const {
+                    data,
+                    error,
+                    response: res,
+                  } = await api.GET("/v3/tables/{identity}/export.xlsx", {
+                    params: { path: { identity: id } },
+                    parseAs: "blob",
+                  });
+                  if (!res.ok || !data)
+                    throw new Error(String(error ?? t.failed));
+                  const url = URL.createObjectURL(data);
+                  const anchor = document.createElement("a");
+                  anchor.href = url;
+                  anchor.download = `${table.name}.xlsx`;
+                  anchor.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                }),
+            },
+          ]}
+        />
+      </div>
       <details className="p89-view-settings">
         <summary>{t.advanced}</summary>
         <div className="p89-controls">
@@ -546,21 +579,6 @@ function Content({ table, me }: { table: Detail; me: Me }) {
       <Toolbar>
         {writable && (
           <>
-            <Button
-              disabled={action.busy}
-              onClick={() =>
-                void action.run(() =>
-                  response(
-                    api.POST("/v3/tables/{identity}/rows", {
-                      params: { path: { identity: id } },
-                      body: { rows: [{ cells: {} }] },
-                    }),
-                  ),
-                )
-              }
-            >
-              {t.addRow}
-            </Button>
             <Button onClick={() => setColumn(null)}>{t.addColumn}</Button>
             {selected.length > 0 && (
               <Button

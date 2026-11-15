@@ -29,6 +29,7 @@ import {
 import { Tabs } from "../../ui/overlays";
 import { Photo } from "../products/shared";
 import { money } from "../../lib/format";
+import { date } from "../../lib/format";
 import Actions from "./Actions";
 import { f } from "./copy";
 import {
@@ -55,12 +56,6 @@ export default function Factory({ me }: { me: Me }) {
   const [sku, setSku] = useState(
     () => new URLSearchParams(location.search).get("sku") ?? "",
   );
-  const [editor, setEditor] = useState(location.hash.startsWith("#editor?"));
-  useEffect(() => {
-    const change = () => setEditor(location.hash.startsWith("#editor?"));
-    window.addEventListener("hashchange", change);
-    return () => window.removeEventListener("hashchange", change);
-  }, []);
   const canConfirm =
     me.roles.some((r) =>
       ["head", "admin", "marketplace_manager"].includes(r),
@@ -89,7 +84,6 @@ export default function Factory({ me }: { me: Me }) {
     setSku(value);
     setTab("wizard");
   }
-  if (editor) return <EditorPlaceholder />;
   return (
     <div className="stack dashboard-gap p10-factory">
       <Tabs
@@ -193,7 +187,9 @@ function Wizard({
   const currentFormRef = useRef(currentFormState);
   currentFormRef.current = currentFormState;
   const [provider, setProvider] = useState<Provider>(saved.selected[0] ?? "wb");
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(() =>
+    new URLSearchParams(location.search).get("step") === "3" ? 2 : 0,
+  );
   const [categorySearch, setCategorySearch] = useState("");
   const [checked, setChecked] = useState(false);
   const [validations, setValidations] = useState<
@@ -205,6 +201,16 @@ function Wizard({
     category: string;
   } | null>(null);
   const form = forms[provider];
+  const exports = useQuery({
+    queryKey: ["platform", "editor", "media", product.id],
+    queryFn: () =>
+      result(
+        api.GET("/v3/editor/media/{sku_id}", {
+          params: { path: { sku_id: product.id } },
+        }),
+      ),
+    staleTime: 0,
+  });
   const canWrite =
     me.permissions.includes("content.write") &&
     me.permissions.includes("mp_actions.write");
@@ -762,9 +768,13 @@ function Wizard({
                     <ImagePlus size={28} />
                     <h3>{f.photos}</h3>
                     <p>{f.media[provider]}</p>
-                    <p className="small muted">{f.unknownPhoto}</p>
+                    {form.photos?.some(
+                      (p) => !p.width || !p.height || !p.bytes,
+                    ) && <p className="small muted">{f.unknownPhoto}</p>}
                     <Button asChild>
-                      <a href={`#editor?sku=${encodeURIComponent(product.id)}`}>
+                      <a
+                        href={`/editor?${new URLSearchParams({ sku: product.id, return: `/factory?${new URLSearchParams({ sku: product.id, step: "3" })}` })}`}
+                      >
                         {f.editor}
                       </a>
                     </Button>
@@ -776,6 +786,69 @@ function Wizard({
                   product={product}
                   change={(photos) => patch({ photos })}
                 />
+                <section aria-label={f.exports} className="stack">
+                  <h3>{f.exports}</h3>
+                  <QueryState
+                    pending={exports.isPending}
+                    error={exports.error}
+                    retry={() => void exports.refetch()}
+                  />
+                  {exports.data?.length === 0 && (
+                    <p className="small muted">{f.noExports}</p>
+                  )}
+                  {exports.data?.map((asset) => (
+                    <div key={asset.id} className="p10-export">
+                      <Photo
+                        product={{
+                          name: asset.name,
+                          photo_url: asset.image_url,
+                        }}
+                      />
+                      <div>
+                        <strong>{asset.name}</strong>
+                        <p className="small muted">
+                          {asset.width} × {asset.height} px ·{" "}
+                          {(asset.bytes / 1_000_000).toLocaleString("ru-RU", {
+                            maximumFractionDigits: 2,
+                          })}{" "}
+                          {f.mb} ·{" "}
+                          {asset.format
+                            ? marketName(
+                                asset.format.startsWith("ozon")
+                                  ? "ozon"
+                                  : asset.format,
+                              )
+                            : f.noData}{" "}
+                          · {asset.encoding?.toUpperCase()} ·{" "}
+                          {asset.created_at ? date(asset.created_at) : f.noData}
+                        </p>
+                      </div>
+                      <Button
+                        disabled={form.photos?.some(
+                          (p) => p.url === asset.image_url,
+                        )}
+                        onClick={() =>
+                          patch({
+                            photos: [
+                              ...(form.photos ?? []),
+                              {
+                                url: asset.image_url,
+                                width: asset.width,
+                                height: asset.height,
+                                bytes: asset.bytes,
+                              },
+                            ],
+                          })
+                        }
+                      >
+                        {f.addPhoto}
+                      </Button>
+                    </div>
+                  ))}
+                  {!!exports.data?.length && (
+                    <p className="p10-warning">{f.publication}</p>
+                  )}
+                </section>
                 {hint("photos") && <p role="alert">{hint("photos")}</p>}
               </>
             )}
@@ -1077,20 +1150,5 @@ function PhotoOrder({
           </Button>
         ))}
     </div>
-  );
-}
-
-export function EditorPlaceholder() {
-  const sku = new URLSearchParams(location.hash.split("?")[1]).get("sku") ?? "";
-  return (
-    <EmptyState
-      title={f.editor}
-      reason={f.editorStub}
-      action={
-        <Button asChild>
-          <a href={`/factory?sku=${encodeURIComponent(sku)}`}>{f.editorBack}</a>
-        </Button>
-      }
-    />
   );
 }

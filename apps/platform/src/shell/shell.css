@@ -36,6 +36,21 @@
 .live-shell .sidebar nav {
   overflow-y: auto;
 }
+.live-nav-group + .live-nav-group {
+  margin-top: 12px;
+}
+.live-nav-group-label {
+  margin: 8px 12px 4px;
+  font-size: var(--density-caption);
+  color: var(--muted);
+}
+.live-shell .sidebar-bottom > .nav-item {
+  margin-bottom: 4px;
+}
+.live-shell .sidebar nav {
+  flex: 1;
+  min-height: 0;
+}
 .live-shell .panel {
   padding: var(--density-card);
 }

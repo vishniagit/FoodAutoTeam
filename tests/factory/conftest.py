@@ -10,8 +10,10 @@ from catalog_fixture import install
 
 @pytest.fixture
 def client(base_client):
+    from apps.api.domains.platform_v3.editor import router as editor
     base_client.app.include_router(router, prefix='/v3')
     base_client.app.include_router(actions, prefix='/v3')
+    base_client.app.include_router(editor, prefix='/v3')
     return base_client
 
 

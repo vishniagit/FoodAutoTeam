@@ -5,6 +5,7 @@ import {
   objectPath,
   retryDelay,
   safeReturn,
+  factoryReturn,
 } from "./model";
 it("preserves typed object identity and bounds persisted tabs", () => {
   const tabs = Array.from({ length: 20 }, (_, i) => ({
@@ -22,6 +23,24 @@ it("preserves typed object identity and bounds persisted tabs", () => {
   expect(objectPath({ kind: "table", id: "system:sales" })).toBe(
     "/tables/system%3Asales",
   );
+});
+it("keeps factory SKU and photo step through login while rejecting external editor returns", () => {
+  const back = "/factory?sku=sku%3A1&step=3";
+  const editor = `/editor?${new URLSearchParams({ sku: "sku:1", return: back })}`;
+  expect(factoryReturn(back)).toBe(back);
+  expect(safeReturn(editor)).toBe(editor);
+  expect(safeReturn(back)).toBe(back);
+  for (const bad of [
+    "https://evil.test/factory?sku=x&step=3",
+    "//evil.test",
+    "/factory?sku=x&step=3&redirect=https://evil.test",
+    "/factory?sku=x&step=3#evil",
+  ]) {
+    expect(factoryReturn(bad)).toBeNull();
+    expect(
+      safeReturn(`/editor?${new URLSearchParams({ sku: "x", return: bad })}`),
+    ).toBe("/home");
+  }
 });
 it("rejects external and malformed session return targets", () => {
   for (const path of [

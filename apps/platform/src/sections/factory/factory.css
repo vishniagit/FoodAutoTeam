@@ -88,6 +88,20 @@
 .p10-photos li[draggable] {
   cursor: grab;
 }
+.p10-export {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  border-radius: var(--r1);
+  padding: 12px;
+}
+.p10-export > div {
+  flex: 1;
+  min-width: 180px;
+  overflow-wrap: anywhere;
+}
 .p10-factory .validation-list a {
   text-decoration: underline;
 }

@@ -11,7 +11,7 @@ from sqlalchemy import func, or_, select, text, update
 from sqlalchemy.orm import Session
 from ..connectors.autopilot import ExecutionError, MarketplaceExecutor, enabled
 from ..connectors.marketplace_work import request_interval, basic_wb_token
-from ..connectors.mp_actions import ReadPending, action_type, clean, contains
+from ..connectors.mp_actions import ReadPending, action_type, clean, contains, has_editor_media, EDITOR_PUBLICATION_NOTICE
 from ..models import now
 from ..mp_action_models import MPAction, MPActionLane
 from ..marketplace_work_models import MarketplaceAccount, MarketplaceStream, MarketplaceJob
@@ -120,6 +120,10 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
         db.add(lane)
         db.flush()
     row = db.scalar(select(MPAction).where(MPAction.provider == provider, MPAction.status == 'running'))
+    if row is not None and has_editor_media(row.payload):
+        transition(db, row, 'failed', 'system:mp-actions', error=EDITOR_PUBLICATION_NOTICE)
+        db.commit()
+        return row.status
     if row is not None and row.payload.get('factory', {}).get('source') == 'fixture':
         transition(db, row, 'failed', 'system:mp-actions', error='Фикстуры разрешены только в сухом прогоне')
         db.commit()
@@ -138,8 +142,9 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
             return row.status
         row.request = adapter.build_request().dump()
         fixture = row.payload.get('factory', {}).get('source') == 'fixture'
-        if fixture or not enabled(provider, row.kind, row.tenant_id):
-            row.response = {'external_requests': 0, 'reason': 'Фикстура: только сухой прогон' if fixture else 'Живая запись этого вида выключена'}
+        pending_media = has_editor_media(row.payload)
+        if pending_media or fixture or not enabled(provider, row.kind, row.tenant_id):
+            row.response = {'external_requests': 0, 'reason': EDITOR_PUBLICATION_NOTICE if pending_media else 'Фикстура: только сухой прогон' if fixture else 'Живая запись этого вида выключена'}
             transition(db, row, 'dry_run_ok', 'system:mp-actions')
             db.commit()
             return row.status

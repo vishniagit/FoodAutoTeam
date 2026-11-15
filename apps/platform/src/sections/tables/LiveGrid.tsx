@@ -193,7 +193,16 @@ export default function LiveGrid({
       attributes: true,
       attributeFilter: ["data-theme", "data-density", "data-accent"],
     });
-    return () => observer.disconnect();
+    let disposed = false;
+    void document.fonts
+      .load('400 14px "Inter Tabular"', "0123456789")
+      .then(() => {
+        if (!disposed) refreshTheme((v) => v + 1);
+      });
+    return () => {
+      disposed = true;
+      observer.disconnect();
+    };
   }, []);
   const styles = getComputedStyle(document.documentElement);
   const color = (key: string) =>
@@ -233,6 +242,9 @@ export default function LiveGrid({
         readonly: !writable,
       };
     const suggestion = suggestions.get(`${row.id}:${column.id}`);
+    const numeric = ["number", "money", "percent"].includes(
+      String(column.type === "ai" ? column.config?.result_type : column.type),
+    );
     return {
       kind: GridCellKind.Text,
       column,
@@ -243,11 +255,15 @@ export default function LiveGrid({
       allowOverlay: writable && editable(column),
       readonly: !writable || !editable(column),
       copyData: editText(column, value),
-      themeOverride: suggestion
-        ? { bgCell: theme.accentLight }
-        : String(value).startsWith("#ОШИБКА")
-          ? { textDark: color("--danger"), bgCell: color("--danger-soft") }
-          : undefined,
+      contentAlign: numeric ? "right" : "left",
+      themeOverride: {
+        ...(numeric ? { fontFamily: "Inter Tabular, monospace" } : {}),
+        ...(suggestion
+          ? { bgCell: theme.accentLight }
+          : String(value).startsWith("#ОШИБКА")
+            ? { textDark: color("--danger"), bgCell: color("--danger-soft") }
+            : {}),
+      },
     } as TypedCell;
   };
   function commit(edits: () => Edit[]) {
