@@ -2443,6 +2443,419 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/team/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** People */
+        get: operations["people_v3_team_people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Articles */
+        get: operations["articles_v3_team_knowledge_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/knowledge/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Article */
+        get: operations["article_v3_team_knowledge__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/processes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Process List */
+        get: operations["process_list_v3_team_processes_get"];
+        put?: never;
+        /** Create Process */
+        post: operations["create_process_v3_team_processes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/processes/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Process */
+        put: operations["edit_process_v3_team_processes__identity__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/process-runs/{identity}/steps/{step}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Result */
+        post: operations["record_result_v3_team_process_runs__identity__steps__step__results_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/processes/{identity}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Launch Process */
+        post: operations["launch_process_v3_team_processes__identity__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/process-runs/{identity}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Run */
+        post: operations["cancel_run_v3_team_process_runs__identity__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/maps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maps */
+        get: operations["maps_v3_team_maps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/maps/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Map Detail */
+        get: operations["map_detail_v3_team_maps__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/maps/{identity}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Map Edit */
+        post: operations["map_edit_v3_team_maps__identity__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/maps/{identity}/versions/{number}/raci": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Raci */
+        get: operations["raci_v3_team_maps__identity__versions__number__raci_get"];
+        put?: never;
+        /** Save Raci */
+        post: operations["save_raci_v3_team_maps__identity__versions__number__raci_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chats */
+        get: operations["chats_v3_team_chats_get"];
+        put?: never;
+        /** Create Chat */
+        post: operations["create_chat_v3_team_chats_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/chats/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chat */
+        get: operations["chat_v3_team_chats__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/chats/{identity}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Messages */
+        get: operations["messages_v3_team_chats__identity__messages_get"];
+        put?: never;
+        /** Send */
+        post: operations["send_v3_team_chats__identity__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/discussions/{kind}/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discussion */
+        get: operations["discussion_v3_team_discussions__kind___identity__get"];
+        put?: never;
+        /** Discuss */
+        post: operations["discuss_v3_team_discussions__kind___identity__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rules */
+        get: operations["rules_v3_autopilot_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/rules/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Policy */
+        put: operations["save_policy_v3_autopilot_rules_policy_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/rules/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Stock */
+        put: operations["save_stock_v3_autopilot_rules_stock_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/rules/{identity}/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trial */
+        post: operations["trial_v3_autopilot_rules__identity__trial_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/rules/{identity}/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Drafts */
+        post: operations["drafts_v3_autopilot_rules__identity__drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Decisions */
+        get: operations["decisions_v3_autopilot_decisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/journal/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Journal */
+        get: operations["journal_v3_autopilot_journal__identity__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Signals */
+        get: operations["signals_v3_autopilot_signals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/editor/workspace/{sku_id}": {
         parameters: {
             query?: never;
@@ -2910,7 +3323,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "product" | "task" | "table" | "report";
+            kind: "product" | "task" | "table" | "report" | "knowledge";
             /** Id */
             id: string;
             /** Title */
@@ -6394,7 +6807,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "product" | "task" | "table" | "report";
+            kind: "product" | "task" | "table" | "report" | "knowledge";
             /** Id */
             id: string;
             /** Title */
@@ -7341,6 +7754,595 @@ export interface components {
             reason: string;
             /** Href */
             href?: string | null;
+        };
+        /** TeamPeople */
+        TeamPeople: {
+            /** Items */
+            items: components["schemas"]["TeamPerson"][];
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /**
+             * Week
+             * Format: date
+             */
+            week: string;
+            /** Unassigned */
+            unassigned: number;
+            /** Open Tasks */
+            open_tasks: number;
+            /** Overdue */
+            overdue: number;
+            /**
+             * Scope
+             * @constant
+             */
+            scope: "visible_tasks";
+            /** Reason */
+            reason: string | null;
+        };
+        /** TeamPerson */
+        TeamPerson: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Roles */
+            roles: string[];
+            /** Role Names */
+            role_names: string[];
+            /** Responsibilities */
+            responsibilities: string[];
+            /** Active */
+            active: boolean;
+            /** Is Self */
+            is_self: boolean;
+            /** Linked */
+            linked: boolean;
+            /** Open Tasks */
+            open_tasks: number;
+            /** Overdue */
+            overdue: number;
+            /** Weeks */
+            weeks: components["schemas"]["TeamWeek"][];
+        };
+        /** TeamWeek */
+        TeamWeek: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Tasks */
+            tasks: number;
+        };
+        /** TeamData */
+        TeamData: {
+            /** Data */
+            data: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /** ProcessInput */
+        ProcessInput: {
+            /** Title */
+            title: string;
+            /**
+             * Purpose
+             * @default
+             */
+            purpose: string;
+            /**
+             * Trigger
+             * @default
+             */
+            trigger: string;
+            /** Owner Role */
+            owner_role: string;
+            /** Steps */
+            steps: components["schemas"]["apps__api__services__processes_v2__StepInput"][];
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+        };
+        /** StepInput */
+        apps__api__services__processes_v2__StepInput: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Role */
+            role: string;
+            /** Days */
+            days: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Checklist */
+            checklist?: string[];
+            /**
+             * Doc
+             * @default
+             */
+            doc: string;
+            /**
+             * Result Required
+             * @default false
+             */
+            result_required: boolean;
+            /**
+             * Result Label
+             * @default
+             */
+            result_label: string;
+        };
+        /** ProcessEdit */
+        ProcessEdit: {
+            /** Title */
+            title: string;
+            /**
+             * Purpose
+             * @default
+             */
+            purpose: string;
+            /**
+             * Trigger
+             * @default
+             */
+            trigger: string;
+            /** Owner Role */
+            owner_role: string;
+            /** Steps */
+            steps: components["schemas"]["apps__api__services__processes_v2__StepInput"][];
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * ResultInput
+         * @description A person's observed result, not a verified response from an external system.
+         */
+        ResultInput: {
+            /** Version */
+            version: number;
+            /** Task Version */
+            task_version: number;
+            /**
+             * Idempotency Key
+             * Format: uuid
+             */
+            idempotency_key: string;
+            /** Outcome */
+            outcome: string;
+            /** Source Ref */
+            source_ref: string;
+            /** Note */
+            note: string;
+            /**
+             * Observed On
+             * Format: date
+             */
+            observed_on: string;
+        };
+        /** RunInput */
+        apps__api__services__processes_v2__RunInput: {
+            /** Version */
+            version: number;
+            /** Title */
+            title: string;
+            /**
+             * Start On
+             * Format: date
+             */
+            start_on: string;
+        };
+        /** RunCancel */
+        RunCancel: {
+            /** Version */
+            version: number;
+        };
+        /** Append */
+        Append: {
+            /** Source Note */
+            source_note: string;
+            /** Xml */
+            xml?: string | null;
+            /** Lane Roles */
+            lane_roles?: {
+                [key: string]: string;
+            };
+            /** Mappings */
+            mappings?: components["schemas"]["apps__api__domains__process_maps__Mapping"][];
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Version */
+            version: number;
+        };
+        /** Mapping */
+        apps__api__domains__process_maps__Mapping: {
+            /** Node Id */
+            node_id: string;
+            /** Task Type Code */
+            task_type_code: string;
+            /** Prompt Family Id */
+            prompt_family_id?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** Record */
+        apps__api__domains__process_raci__Record: {
+            /** Revision */
+            revision: number;
+            /** Map Head Version */
+            map_head_version: number;
+            /** Source Hash */
+            source_hash: string;
+            /**
+             * Effective On
+             * Format: date
+             */
+            effective_on: string;
+            /** Source Note */
+            source_note: string;
+            /** Assignments */
+            assignments: components["schemas"]["apps__api__domains__process_raci__Assignment"][];
+            /** Idempotency Key */
+            idempotency_key: string;
+        };
+        /** Assignment */
+        apps__api__domains__process_raci__Assignment: {
+            /** Node Id */
+            node_id: string;
+            /** R */
+            R?: string[];
+            /** A */
+            A?: string | null;
+            /** C */
+            C?: string[];
+            /** I */
+            I?: string[];
+        };
+        /** CreateChat */
+        CreateChat: {
+            /** Title */
+            title: string;
+            /** Member Ids */
+            member_ids?: string[];
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+        };
+        /** SendMessage */
+        SendMessage: {
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Reply To Id */
+            reply_to_id?: string | null;
+            /** File Ids */
+            file_ids?: string[];
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+        };
+        /** NewMessage */
+        NewMessage: {
+            /** Text */
+            text: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+        };
+        /** Rules */
+        Rules: {
+            /** Items */
+            items: components["schemas"]["AutopilotRule"][];
+            /** Can Configure */
+            can_configure: boolean;
+            /** Can Decide */
+            can_decide: boolean;
+            /** Accounts */
+            accounts: components["schemas"]["RuleAccount"][];
+        };
+        /** AutopilotRule */
+        AutopilotRule: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Provider */
+            provider: string | null;
+            /** Name */
+            name: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Version */
+            version: number;
+            /** Condition */
+            condition: string;
+            /** Effect */
+            effect: string;
+            /** Settings */
+            settings: {
+                [key: string]: unknown;
+            };
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Draft Count */
+            draft_count: number;
+            /** Task Count */
+            task_count?: number | null;
+            /** Legacy Mode */
+            legacy_mode?: string | null;
+        };
+        /** RuleAccount */
+        RuleAccount: {
+            /** Id */
+            id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** Label */
+            label: string;
+        };
+        /** PolicySave */
+        PolicySave: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "price" | "reply" | "content";
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon";
+            /** Version */
+            version: number;
+            /** Enabled */
+            enabled: boolean;
+            settings: components["schemas"]["DraftSettings"];
+        };
+        /** DraftSettings */
+        DraftSettings: {
+            /** Sku Ids */
+            sku_ids?: string[];
+            /** Account Ids */
+            account_ids?: string[];
+            /**
+             * Fresh Minutes
+             * @default 120
+             */
+            fresh_minutes: number;
+            /**
+             * History Days
+             * @default 28
+             */
+            history_days: number;
+            /**
+             * Daily Budget
+             * @default 0
+             */
+            daily_budget: number | string;
+            /** Max Step Pct */
+            max_step_pct: number | string;
+            /**
+             * Min Margin Pct
+             * @default 15
+             */
+            min_margin_pct: number | string;
+            /**
+             * Target Stock Days
+             * @default 28
+             */
+            target_stock_days: number;
+            /**
+             * Safety Days
+             * @default 7
+             */
+            safety_days: number;
+            /**
+             * Min Shelf Days
+             * @default 30
+             */
+            min_shelf_days: number;
+            /**
+             * Origin Label
+             * @default
+             */
+            origin_label: string;
+            /**
+             * Destination Label
+             * @default
+             */
+            destination_label: string;
+            /**
+             * Max Drr Pct
+             * @default 15
+             */
+            max_drr_pct: number | string;
+            /**
+             * Min Ad Spend
+             * @default 1000
+             */
+            min_ad_spend: number | string;
+            /** Finance Map */
+            finance_map?: {
+                [key: string]: "revenue" | "returns" | "commission" | "logistics" | "storage" | "ads" | "other" | "tax" | "compensation";
+            };
+        };
+        /** StockSave */
+        StockSave: {
+            /** Version */
+            version: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Threshold */
+            threshold: number;
+            /** Schedule Minutes */
+            schedule_minutes: number;
+            /** Source Note */
+            source_note: string;
+            /**
+             * Idempotency Key
+             * Format: uuid
+             */
+            idempotency_key: string;
+        };
+        /** TrialInput */
+        TrialInput: {
+            /** Version */
+            version: number;
+            /**
+             * Cursor
+             * @default
+             */
+            cursor: string;
+        };
+        /** Trial */
+        Trial: {
+            /** Rule Id */
+            rule_id: string;
+            /** Version */
+            version: number;
+            /** Preview Hash */
+            preview_hash: string;
+            /** Items */
+            items: components["schemas"]["Candidate"][];
+            /** Next Cursor */
+            next_cursor: string;
+            /**
+             * External Requests
+             * @default 0
+             * @constant
+             */
+            external_requests: 0;
+        };
+        /** Candidate */
+        Candidate: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Subject */
+            subject: string;
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /** After */
+            after: {
+                [key: string]: unknown;
+            } | null;
+            /** Eligible */
+            eligible: boolean;
+            /** Reason */
+            reason: string | null;
+        };
+        /** TrialCreate */
+        TrialCreate: {
+            /** Version */
+            version: number;
+            /**
+             * Cursor
+             * @default
+             */
+            cursor: string;
+            /** Preview Hash */
+            preview_hash: string;
+        };
+        /** Generated */
+        Generated: {
+            /** Items */
+            items: components["schemas"]["Action-Output"][];
+            /** Batch Id */
+            batch_id: string | null;
+            /**
+             * Tasks Created
+             * @default 0
+             */
+            tasks_created: number;
+        };
+        /** DecisionPage */
+        DecisionPage: {
+            /** Items */
+            items: components["schemas"]["Action-Output"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** Journal */
+        Journal: {
+            item: components["schemas"]["Action-Output"];
+            /** Events */
+            events: components["schemas"]["JournalEvent"][];
+            /** Readback */
+            readback: {
+                [key: string]: unknown;
+            } | null;
+            /** Readback Reason */
+            readback_reason: string | null;
+        };
+        /** JournalEvent */
+        JournalEvent: {
+            /** Id */
+            id: string;
+            /** Action */
+            action: string;
+            /** Actor */
+            actor: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** SignalTasks */
+        SignalTasks: {
+            /** Items */
+            items: components["schemas"]["SignalTask"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** SignalTask */
+        SignalTask: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** EditorWorkspace */
         EditorWorkspace: {
@@ -12824,6 +13826,936 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewProductDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    people_v3_team_people_get: {
+        parameters: {
+            query?: {
+                week?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamPeople"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    articles_v3_team_knowledge_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    article_v3_team_knowledge__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    process_list_v3_team_processes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+        };
+    };
+    create_process_v3_team_processes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProcessInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_process_v3_team_processes__identity__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProcessEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_result_v3_team_process_runs__identity__steps__step__results_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+                step: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResultInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    launch_process_v3_team_processes__identity__runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__services__processes_v2__RunInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_run_v3_team_process_runs__identity__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunCancel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    maps_v3_team_maps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+        };
+    };
+    map_detail_v3_team_maps__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    map_edit_v3_team_maps__identity__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Append"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    raci_v3_team_maps__identity__versions__number__raci_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_raci_v3_team_maps__identity__versions__number__raci_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__process_raci__Record"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chats_v3_team_chats_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_chat_v3_team_chats_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateChat"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_v3_team_chats__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    messages_v3_team_chats__identity__messages_get: {
+        parameters: {
+            query?: {
+                before_seq?: number | null;
+            };
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_v3_team_chats__identity__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discussion_v3_team_discussions__kind___identity__get: {
+        parameters: {
+            query?: {
+                before?: string | null;
+            };
+            header?: never;
+            path: {
+                kind: "task" | "product";
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discuss_v3_team_discussions__kind___identity__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "task" | "product";
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMessage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rules_v3_autopilot_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rules"];
+                };
+            };
+        };
+    };
+    save_policy_v3_autopilot_rules_policy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicySave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutopilotRule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_stock_v3_autopilot_rules_stock_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutopilotRule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trial_v3_autopilot_rules__identity__trial_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrialInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trial"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drafts_v3_autopilot_rules__identity__drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrialCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Generated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decisions_v3_autopilot_decisions_get: {
+        parameters: {
+            query?: {
+                provider?: ("wb" | "ozon" | "ym") | null;
+                kind?: string | null;
+                rule_id?: string | null;
+                status?: ("draft" | "confirmed" | "running" | "done" | "failed" | "verify_failed" | "cancelled" | "dry_run_ok") | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    journal_v3_autopilot_journal__identity__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Journal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    signals_v3_autopilot_signals_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalTasks"];
                 };
             };
             /** @description Validation Error */
