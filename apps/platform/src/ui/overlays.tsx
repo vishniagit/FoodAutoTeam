@@ -1,0 +1,374 @@
+import { msg } from "../i18n/ru";
+import { useState, useRef, useEffect, type ReactNode } from "react";
+import * as Modal from "@radix-ui/react-dialog";
+import * as Pops from "@radix-ui/react-popover";
+import * as Menus from "@radix-ui/react-dropdown-menu";
+import * as Tab from "@radix-ui/react-tabs";
+import { motion } from "motion/react";
+import { Command } from "cmdk";
+import { Check, X, ArrowRight, Search } from "lucide-react";
+import { toast } from "sonner";
+import { Button, IconButton, Badge, Checkbox } from "./primitives";
+import { copy } from "../lab/content";
+
+function useReturnFocus() {
+  const previous = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const capture = (event: FocusEvent) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && !target.closest('[role="dialog"]'))
+        previous.current = target;
+    };
+    document.addEventListener("focusin", capture);
+    return () => document.removeEventListener("focusin", capture);
+  }, []);
+  return {
+    onOpenAutoFocus: (event: Event) => {
+      const field = (event.target as HTMLElement).querySelector<HTMLElement>(
+        "input,textarea,[cmdk-input]",
+      );
+      if (field) {
+        event.preventDefault();
+        field.focus();
+      }
+    },
+    onCloseAutoFocus: (event: Event) => {
+      event.preventDefault();
+      const target = previous.current?.isConnected
+        ? previous.current
+        : document.querySelector<HTMLElement>("main");
+      target?.focus();
+    },
+  };
+}
+export function Dialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  const focus = useReturnFocus();
+  return (
+    <Modal.Root open={open} onOpenChange={onOpenChange}>
+      <Modal.Portal>
+        <Modal.Overlay className="overlay" />
+        <Modal.Content className="dialog" {...focus} asChild>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+          >
+            <div className="row-between">
+              <Modal.Title>{title}</Modal.Title>
+              <Modal.Close asChild>
+                <IconButton label={copy.close}>
+                  <X size={18} />
+                </IconButton>
+              </Modal.Close>
+            </div>
+            <Modal.Description className="muted">
+              {description}
+            </Modal.Description>
+            {children}
+          </motion.div>
+        </Modal.Content>
+      </Modal.Portal>
+    </Modal.Root>
+  );
+}
+export function Inspector({
+  open,
+  onOpenChange,
+  title,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  title: string;
+  children: ReactNode;
+}) {
+  const focus = useReturnFocus();
+  return (
+    <Modal.Root open={open} onOpenChange={onOpenChange}>
+      <Modal.Portal>
+        <Modal.Overlay className="overlay inspector-overlay" />
+        <Modal.Content className="inspector" {...focus} asChild>
+          <motion.div
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            transition={{ type: "spring", stiffness: 420, damping: 42 }}
+          >
+            <div className="row-between">
+              <Modal.Title>{title}</Modal.Title>
+              <Modal.Close asChild>
+                <IconButton label={copy.close}>
+                  <X size={18} />
+                </IconButton>
+              </Modal.Close>
+            </div>
+            <Modal.Description className="muted">
+              {msg("detali_vybrannoi_zapisi")}
+            </Modal.Description>
+            {children}
+          </motion.div>
+        </Modal.Content>
+      </Modal.Portal>
+    </Modal.Root>
+  );
+}
+export function Popover({
+  trigger,
+  title,
+  children,
+}: {
+  trigger: ReactNode;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Pops.Root>
+      <Pops.Trigger asChild>{trigger}</Pops.Trigger>
+      <Pops.Portal>
+        <Pops.Content className="popover" sideOffset={6} aria-label={title}>
+          <strong>{title}</strong>
+          {children}
+          <Pops.Close asChild>
+            <Button variant="ghost">{msg("gotovo")}</Button>
+          </Pops.Close>
+        </Pops.Content>
+      </Pops.Portal>
+    </Pops.Root>
+  );
+}
+export function Menu({
+  trigger,
+  items,
+}: {
+  trigger: ReactNode;
+  items: { label: string; action: () => void; disabled?: boolean }[];
+}) {
+  return (
+    <Menus.Root>
+      <Menus.Trigger asChild>{trigger}</Menus.Trigger>
+      <Menus.Portal>
+        <Menus.Content className="menu" sideOffset={6}>
+          {items.map((i) => (
+            <Menus.Item
+              className="menu-item"
+              key={i.label}
+              disabled={i.disabled}
+              onSelect={i.action}
+            >
+              {i.label}
+            </Menus.Item>
+          ))}
+        </Menus.Content>
+      </Menus.Portal>
+    </Menus.Root>
+  );
+}
+export function Tabs({
+  value,
+  onChange,
+  items,
+  label = msg("predstavlenie"),
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  items: { value: string; label: string; content?: ReactNode }[];
+  label?: string;
+}) {
+  return (
+    <Tab.Root value={value} onValueChange={onChange}>
+      <Tab.List className="tabs" aria-label={label}>
+        {items.map((i) => (
+          <Tab.Trigger className="tab" key={i.value} value={i.value}>
+            {i.label}
+          </Tab.Trigger>
+        ))}
+      </Tab.List>
+      {items.map((i) => (
+        <Tab.Content key={i.value} value={i.value}>
+          {i.content}
+        </Tab.Content>
+      ))}
+    </Tab.Root>
+  );
+}
+export type CommandItem = {
+  id: string;
+  label: string;
+  group: string;
+  shortcut?: string;
+  action: () => void;
+};
+export function CommandPalette({
+  open,
+  onOpenChange,
+  items,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  items: CommandItem[];
+}) {
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={copy.search}
+      description={msg("tovary_zadachi_otchety_i_komandy")}
+    >
+      <Command label={copy.search}>
+        <div className="command-search">
+          <Search size={18} />
+          <Command.Input
+            autoFocus
+            placeholder={msg("chto_hotite_naiti")}
+            aria-label={copy.search}
+          />
+        </div>
+        <Command.List>
+          <Command.Empty>
+            {msg("nichego_ne_naideno_izmenite_zapros")}
+          </Command.Empty>
+          {[...new Set(items.map((i) => i.group))].map((group) => (
+            <Command.Group heading={group} key={group}>
+              {items
+                .filter((i) => i.group === group)
+                .map((i) => (
+                  <Command.Item
+                    key={i.id}
+                    value={`${i.label} ${i.id}`}
+                    onSelect={() => {
+                      i.action();
+                      onOpenChange(false);
+                    }}
+                  >
+                    {i.label}
+                    {i.shortcut && <kbd>{i.shortcut}</kbd>}
+                  </Command.Item>
+                ))}
+            </Command.Group>
+          ))}
+        </Command.List>
+      </Command>
+    </Dialog>
+  );
+}
+export function Combobox({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: string[];
+  onChange: (v: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Pops.Root open={open} onOpenChange={setOpen}>
+      <Pops.Trigger asChild>
+        <Button
+          aria-label={value ? `${label}: ${value}` : label}
+          aria-expanded={open}
+        >
+          {value || label}
+        </Button>
+      </Pops.Trigger>
+      <Pops.Portal>
+        <Pops.Content className="popover">
+          <Command label={label}>
+            <Command.Input aria-label={label} placeholder={msg("poisk")} />
+            <Command.List>
+              <Command.Empty>{msg("nichego_ne_naideno")}</Command.Empty>
+              {options.map((o) => (
+                <Command.Item
+                  key={o}
+                  onSelect={() => {
+                    onChange(o);
+                    setOpen(false);
+                  }}
+                >
+                  {o}
+                  {o === value && <Check size={14} />}
+                </Command.Item>
+              ))}
+            </Command.List>
+          </Command>
+        </Pops.Content>
+      </Pops.Portal>
+    </Pops.Root>
+  );
+}
+export function ActionPreview({
+  title,
+  before,
+  after,
+  onComplete,
+}: {
+  title: string;
+  before: ReactNode;
+  after: ReactNode;
+  onComplete?: () => void;
+}) {
+  const [approved, setApproved] = useState(false);
+  const [done, setDone] = useState(false);
+  return (
+    <section
+      className="action-preview"
+      aria-label={msg("predprosmotr_deistviya")}
+    >
+      <div className="row-between">
+        <h3>{title}</h3>
+        <Badge tone={done ? "success" : "warning"}>
+          {done ? msg("provereno_v_makete") : msg("suhoi_progon")}
+        </Badge>
+      </div>
+      <div className="before-after">
+        <div>
+          <small>{msg("bylo")}</small>
+          <strong>{before}</strong>
+        </div>
+        <ArrowRight size={20} />
+        <div>
+          <small>{msg("stanet")}</small>
+          <strong>{after}</strong>
+        </div>
+      </div>
+      <p className="muted small">{copy.previewNotice}</p>
+      <label className="check-label">
+        <Checkbox
+          label={msg("izmeneniya_provereny")}
+          checked={approved}
+          onChange={setApproved}
+        />
+        {msg("izmeneniya_provereny")}
+      </label>
+      <Button
+        variant="primary"
+        disabled={!approved || done}
+        onClick={() => {
+          setDone(true);
+          toast.success(msg("suhoi_progon_zavershen"));
+          onComplete?.();
+        }}
+      >
+        {done ? msg("rezultat_proveren_maket") : msg("podtverdit_suhoi_progon")}
+      </Button>
+      {done && (
+        <p role="status">
+          {msg("predprosmotr_podtverzhdeno_vypolneno_v_makete_provereno_")}
+        </p>
+      )}
+    </section>
+  );
+}

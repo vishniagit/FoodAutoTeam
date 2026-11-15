@@ -1,0 +1,32 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig({
+  plugins: [react(), tailwindcss(), VitePWA({
+    registerType: 'prompt',
+    includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'],
+    manifest: {
+      id: '/', name: 'SlimTeam', short_name: 'SlimTeam', lang: 'ru',
+      description: 'Рабочее пространство команды маркетплейсов',
+      start_url: '/lab/screens/day', scope: '/', display: 'standalone',
+      theme_color: '#176954', background_color: '#f6f7f4',
+      icons: [
+        { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: '/icon-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      ],
+    },
+    workbox: {
+      clientsClaim: true,
+      globPatterns: ['**/*.{js,css,html,woff2,png,svg,webp,json}'],
+      maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+      navigateFallback: '/index.html',
+      navigateFallbackDenylist: [/^\/api\//],
+      // No API responses, credentials, or customer data in service-worker caches.
+    },
+    devOptions: { enabled: false },
+  })],
+  build: { chunkSizeWarningLimit: 1200, manifest: true },
+});

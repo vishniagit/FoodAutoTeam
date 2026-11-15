@@ -1,0 +1,17 @@
+P1 iteration 3 · Existing dataviz validator: contrast() and deltaE() (OKLab ×100). Accent is NOT a categorical series.
+light green: button 6.18:1; ΔE WB 23.67, Ozon 31.23, ЯМ 19.15; selection accent #06703f; ΔE warning 15.51, critical 24.88; status text min 5.44:1; PASS
+light blue: button 6.59:1; ΔE WB 9.43, Ozon 36.92, ЯМ 28.58; selection NEUTRAL #344054; ΔE warning 25.91, critical 27.96; status text min 5.44:1; PASS
+light indigo: button 7.11:1; ΔE WB 12.84, Ozon 37.81, ЯМ 34.97; selection NEUTRAL #344054; ΔE warning 29.14, critical 27.90; status text min 5.44:1; PASS
+light violet: button 7.27:1; ΔE WB 18.24, Ozon 33.73, ЯМ 37.47; selection accent #792fb5; ΔE warning 26.77, critical 22.60; status text min 5.44:1; PASS
+light pink: button 7.34:1; ΔE WB 25.23, Ozon 27.98, ЯМ 38.95; selection accent #9b1589; ΔE warning 22.66, critical 15.17; status text min 5.44:1; PASS
+light orange: button 6.38:1; ΔE WB 36.40, Ozon 4.06, ЯМ 27.96; selection NEUTRAL #344054; ΔE warning 23.53, critical 21.22; status text min 5.44:1; PASS
+light teal: button 6.22:1; ΔE WB 18.23, Ozon 31.18, ЯМ 20.08; selection accent #056d64; ΔE warning 16.18, critical 23.59; status text min 5.44:1; PASS
+light graphite: button 6.54:1; ΔE WB 17.88, Ozon 26.59, ЯМ 23.64; selection accent #595e64; ΔE warning 11.50, critical 16.33; status text min 5.44:1; PASS
+dark green: button 9.98:1; ΔE WB 28.67, Ozon 31.35, ЯМ 17.07; selection accent #66d592; ΔE warning 16.31, critical 20.87; status text min 7.24:1; PASS
+dark blue: button 9.46:1; ΔE WB 17.76, Ozon 31.44, ЯМ 23.82; selection accent #8cbefd; ΔE warning 21.44, critical 16.44; status text min 7.24:1; PASS
+dark indigo: button 9.24:1; ΔE WB 18.54, Ozon 29.50, ЯМ 26.10; selection accent #adb3fd; ΔE warning 21.27, critical 14.26; status text min 7.24:1; PASS
+dark violet: button 8.99:1; ΔE WB 20.98, Ozon 28.13, ЯМ 29.77; selection accent #cea4fe; ΔE warning 22.48, critical 13.50; status text min 7.24:1; PASS
+dark pink: button 7.19:1; ΔE WB 26.22, Ozon 23.39, ЯМ 34.86; selection accent #f472dc; ΔE warning 27.32, critical 17.26; status text min 7.24:1; PASS
+dark orange: button 6.38:1; ΔE WB 34.98, Ozon 8.38, ЯМ 28.09; selection NEUTRAL #d3deeb; ΔE warning 19.76, critical 17.83; status text min 7.24:1; PASS
+dark teal: button 9.89:1; ΔE WB 23.41, Ozon 32.56, ЯМ 17.51; selection accent #48d3c5; ΔE warning 18.66, critical 20.00; status text min 7.24:1; PASS
+dark graphite: button 9.42:1; ΔE WB 22.43, Ozon 24.79, ЯМ 21.18; selection accent #b5bbc2; ΔE warning 13.04, critical 9.24; status text min 7.24:1; PASS

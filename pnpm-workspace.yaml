@@ -1,9 +1,12 @@
 packages:
+  - apps/platform
   - apps/web
   - tools/api-types
   - tools/lint
   - tools/browser-smoke
 allowBuilds:
+  esbuild: true
+  '@swc/core': true
   unrs-resolver: false
 patchedDependencies:
   braces@3.0.3: patches/braces@3.0.3.patch

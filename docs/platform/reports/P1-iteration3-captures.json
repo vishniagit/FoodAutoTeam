@@ -1,0 +1,1346 @@
+[
+  {
+    "file": "iteration3-accent-green-day-a-light-1440.png",
+    "full": "iteration3-accent-green-day-a-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-green-products-a-light-1440.png",
+    "full": "iteration3-accent-green-products-a-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-green-day-a-light-1920.png",
+    "full": "iteration3-accent-green-day-a-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-green-products-a-light-1920.png",
+    "full": "iteration3-accent-green-products-a-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-day-a-light-1440.png",
+    "full": "iteration3-accent-blue-day-a-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "blue",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-products-a-light-1440.png",
+    "full": "iteration3-accent-blue-products-a-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "blue",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-day-a-light-1920.png",
+    "full": "iteration3-accent-blue-day-a-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "blue",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-products-a-light-1920.png",
+    "full": "iteration3-accent-blue-products-a-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "blue",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-indigo-day-a-light-1440.png",
+    "full": "iteration3-accent-indigo-day-a-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "indigo",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-indigo-products-a-light-1440.png",
+    "full": "iteration3-accent-indigo-products-a-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "indigo",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-indigo-day-a-light-1920.png",
+    "full": "iteration3-accent-indigo-day-a-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "indigo",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-indigo-products-a-light-1920.png",
+    "full": "iteration3-accent-indigo-products-a-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "indigo",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-violet-day-a-light-1440.png",
+    "full": "iteration3-accent-violet-day-a-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "violet",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-violet-products-a-light-1440.png",
+    "full": "iteration3-accent-violet-products-a-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "violet",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-violet-day-a-light-1920.png",
+    "full": "iteration3-accent-violet-day-a-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "violet",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-violet-products-a-light-1920.png",
+    "full": "iteration3-accent-violet-products-a-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "violet",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-day-a-light-1440.png",
+    "full": "iteration3-accent-pink-day-a-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "pink",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-products-a-light-1440.png",
+    "full": "iteration3-accent-pink-products-a-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "pink",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-day-a-light-1920.png",
+    "full": "iteration3-accent-pink-day-a-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "pink",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-products-a-light-1920.png",
+    "full": "iteration3-accent-pink-products-a-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "pink",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-day-a-light-1440.png",
+    "full": "iteration3-accent-orange-day-a-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "orange",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-products-a-light-1440.png",
+    "full": "iteration3-accent-orange-products-a-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "orange",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-day-a-light-1920.png",
+    "full": "iteration3-accent-orange-day-a-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "orange",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-products-a-light-1920.png",
+    "full": "iteration3-accent-orange-products-a-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "orange",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-teal-day-a-light-1440.png",
+    "full": "iteration3-accent-teal-day-a-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "teal",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-teal-products-a-light-1440.png",
+    "full": "iteration3-accent-teal-products-a-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "teal",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-teal-day-a-light-1920.png",
+    "full": "iteration3-accent-teal-day-a-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "teal",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-teal-products-a-light-1920.png",
+    "full": "iteration3-accent-teal-products-a-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "teal",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-graphite-day-a-light-1440.png",
+    "full": "iteration3-accent-graphite-day-a-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "graphite",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-graphite-products-a-light-1440.png",
+    "full": "iteration3-accent-graphite-products-a-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "graphite",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-graphite-day-a-light-1920.png",
+    "full": "iteration3-accent-graphite-day-a-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "graphite",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-graphite-products-a-light-1920.png",
+    "full": "iteration3-accent-graphite-products-a-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "graphite",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-day-a-dark-1440.png",
+    "full": "iteration3-accent-blue-day-a-dark-1440-full.png",
+    "screen": "day",
+    "theme": "dark",
+    "direction": "a",
+    "accent": "blue",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-products-a-dark-1440.png",
+    "full": "iteration3-accent-blue-products-a-dark-1440-full.png",
+    "screen": "products",
+    "theme": "dark",
+    "direction": "a",
+    "accent": "blue",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-day-a-dark-1920.png",
+    "full": "iteration3-accent-blue-day-a-dark-1920-full.png",
+    "screen": "day",
+    "theme": "dark",
+    "direction": "a",
+    "accent": "blue",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-products-a-dark-1920.png",
+    "full": "iteration3-accent-blue-products-a-dark-1920-full.png",
+    "screen": "products",
+    "theme": "dark",
+    "direction": "a",
+    "accent": "blue",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-day-a-dark-1440.png",
+    "full": "iteration3-accent-pink-day-a-dark-1440-full.png",
+    "screen": "day",
+    "theme": "dark",
+    "direction": "a",
+    "accent": "pink",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-products-a-dark-1440.png",
+    "full": "iteration3-accent-pink-products-a-dark-1440-full.png",
+    "screen": "products",
+    "theme": "dark",
+    "direction": "a",
+    "accent": "pink",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-day-a-dark-1920.png",
+    "full": "iteration3-accent-pink-day-a-dark-1920-full.png",
+    "screen": "day",
+    "theme": "dark",
+    "direction": "a",
+    "accent": "pink",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-products-a-dark-1920.png",
+    "full": "iteration3-accent-pink-products-a-dark-1920-full.png",
+    "screen": "products",
+    "theme": "dark",
+    "direction": "a",
+    "accent": "pink",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-day-a-dark-1440.png",
+    "full": "iteration3-accent-orange-day-a-dark-1440-full.png",
+    "screen": "day",
+    "theme": "dark",
+    "direction": "a",
+    "accent": "orange",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-products-a-dark-1440.png",
+    "full": "iteration3-accent-orange-products-a-dark-1440-full.png",
+    "screen": "products",
+    "theme": "dark",
+    "direction": "a",
+    "accent": "orange",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-day-a-dark-1920.png",
+    "full": "iteration3-accent-orange-day-a-dark-1920-full.png",
+    "screen": "day",
+    "theme": "dark",
+    "direction": "a",
+    "accent": "orange",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-products-a-dark-1920.png",
+    "full": "iteration3-accent-orange-products-a-dark-1920-full.png",
+    "screen": "products",
+    "theme": "dark",
+    "direction": "a",
+    "accent": "orange",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-green-day-b-light-1440.png",
+    "full": "iteration3-accent-green-day-b-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-green-products-b-light-1440.png",
+    "full": "iteration3-accent-green-products-b-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-green-day-b-light-1920.png",
+    "full": "iteration3-accent-green-day-b-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-green-products-b-light-1920.png",
+    "full": "iteration3-accent-green-products-b-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-day-b-light-1440.png",
+    "full": "iteration3-accent-blue-day-b-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "blue",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-products-b-light-1440.png",
+    "full": "iteration3-accent-blue-products-b-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "blue",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-day-b-light-1920.png",
+    "full": "iteration3-accent-blue-day-b-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "blue",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-products-b-light-1920.png",
+    "full": "iteration3-accent-blue-products-b-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "blue",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-indigo-day-b-light-1440.png",
+    "full": "iteration3-accent-indigo-day-b-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "indigo",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-indigo-products-b-light-1440.png",
+    "full": "iteration3-accent-indigo-products-b-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "indigo",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-indigo-day-b-light-1920.png",
+    "full": "iteration3-accent-indigo-day-b-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "indigo",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-indigo-products-b-light-1920.png",
+    "full": "iteration3-accent-indigo-products-b-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "indigo",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-violet-day-b-light-1440.png",
+    "full": "iteration3-accent-violet-day-b-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "violet",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-violet-products-b-light-1440.png",
+    "full": "iteration3-accent-violet-products-b-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "violet",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-violet-day-b-light-1920.png",
+    "full": "iteration3-accent-violet-day-b-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "violet",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-violet-products-b-light-1920.png",
+    "full": "iteration3-accent-violet-products-b-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "violet",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-day-b-light-1440.png",
+    "full": "iteration3-accent-pink-day-b-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "pink",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-products-b-light-1440.png",
+    "full": "iteration3-accent-pink-products-b-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "pink",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-day-b-light-1920.png",
+    "full": "iteration3-accent-pink-day-b-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "pink",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-products-b-light-1920.png",
+    "full": "iteration3-accent-pink-products-b-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "pink",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-day-b-light-1440.png",
+    "full": "iteration3-accent-orange-day-b-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "orange",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-products-b-light-1440.png",
+    "full": "iteration3-accent-orange-products-b-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "orange",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-day-b-light-1920.png",
+    "full": "iteration3-accent-orange-day-b-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "orange",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-products-b-light-1920.png",
+    "full": "iteration3-accent-orange-products-b-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "orange",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-teal-day-b-light-1440.png",
+    "full": "iteration3-accent-teal-day-b-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "teal",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-teal-products-b-light-1440.png",
+    "full": "iteration3-accent-teal-products-b-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "teal",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-teal-day-b-light-1920.png",
+    "full": "iteration3-accent-teal-day-b-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "teal",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-teal-products-b-light-1920.png",
+    "full": "iteration3-accent-teal-products-b-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "teal",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-graphite-day-b-light-1440.png",
+    "full": "iteration3-accent-graphite-day-b-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "graphite",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-graphite-products-b-light-1440.png",
+    "full": "iteration3-accent-graphite-products-b-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "graphite",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-graphite-day-b-light-1920.png",
+    "full": "iteration3-accent-graphite-day-b-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "graphite",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-graphite-products-b-light-1920.png",
+    "full": "iteration3-accent-graphite-products-b-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "graphite",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-day-b-dark-1440.png",
+    "full": "iteration3-accent-blue-day-b-dark-1440-full.png",
+    "screen": "day",
+    "theme": "dark",
+    "direction": "b",
+    "accent": "blue",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-products-b-dark-1440.png",
+    "full": "iteration3-accent-blue-products-b-dark-1440-full.png",
+    "screen": "products",
+    "theme": "dark",
+    "direction": "b",
+    "accent": "blue",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-day-b-dark-1920.png",
+    "full": "iteration3-accent-blue-day-b-dark-1920-full.png",
+    "screen": "day",
+    "theme": "dark",
+    "direction": "b",
+    "accent": "blue",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-blue-products-b-dark-1920.png",
+    "full": "iteration3-accent-blue-products-b-dark-1920-full.png",
+    "screen": "products",
+    "theme": "dark",
+    "direction": "b",
+    "accent": "blue",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-day-b-dark-1440.png",
+    "full": "iteration3-accent-pink-day-b-dark-1440-full.png",
+    "screen": "day",
+    "theme": "dark",
+    "direction": "b",
+    "accent": "pink",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-products-b-dark-1440.png",
+    "full": "iteration3-accent-pink-products-b-dark-1440-full.png",
+    "screen": "products",
+    "theme": "dark",
+    "direction": "b",
+    "accent": "pink",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-day-b-dark-1920.png",
+    "full": "iteration3-accent-pink-day-b-dark-1920-full.png",
+    "screen": "day",
+    "theme": "dark",
+    "direction": "b",
+    "accent": "pink",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-pink-products-b-dark-1920.png",
+    "full": "iteration3-accent-pink-products-b-dark-1920-full.png",
+    "screen": "products",
+    "theme": "dark",
+    "direction": "b",
+    "accent": "pink",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-day-b-dark-1440.png",
+    "full": "iteration3-accent-orange-day-b-dark-1440-full.png",
+    "screen": "day",
+    "theme": "dark",
+    "direction": "b",
+    "accent": "orange",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-products-b-dark-1440.png",
+    "full": "iteration3-accent-orange-products-b-dark-1440-full.png",
+    "screen": "products",
+    "theme": "dark",
+    "direction": "b",
+    "accent": "orange",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-day-b-dark-1920.png",
+    "full": "iteration3-accent-orange-day-b-dark-1920-full.png",
+    "screen": "day",
+    "theme": "dark",
+    "direction": "b",
+    "accent": "orange",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-accent-orange-products-b-dark-1920.png",
+    "full": "iteration3-accent-orange-products-b-dark-1920-full.png",
+    "screen": "products",
+    "theme": "dark",
+    "direction": "b",
+    "accent": "orange",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-density-compact-day-a-light-1440.png",
+    "full": "iteration3-density-compact-day-a-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1440",
+    "density": "compact"
+  },
+  {
+    "file": "iteration3-density-compact-products-a-light-1440.png",
+    "full": "iteration3-density-compact-products-a-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1440",
+    "density": "compact"
+  },
+  {
+    "file": "iteration3-density-compact-pnl-a-light-1440.png",
+    "full": "iteration3-density-compact-pnl-a-light-1440-full.png",
+    "screen": "pnl",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1440",
+    "density": "compact"
+  },
+  {
+    "file": "iteration3-density-compact-day-a-light-1920.png",
+    "full": "iteration3-density-compact-day-a-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1920",
+    "density": "compact"
+  },
+  {
+    "file": "iteration3-density-compact-products-a-light-1920.png",
+    "full": "iteration3-density-compact-products-a-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1920",
+    "density": "compact"
+  },
+  {
+    "file": "iteration3-density-compact-pnl-a-light-1920.png",
+    "full": "iteration3-density-compact-pnl-a-light-1920-full.png",
+    "screen": "pnl",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1920",
+    "density": "compact"
+  },
+  {
+    "file": "iteration3-density-comfort-day-a-light-1440.png",
+    "full": "iteration3-density-comfort-day-a-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-density-comfort-products-a-light-1440.png",
+    "full": "iteration3-density-comfort-products-a-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-density-comfort-pnl-a-light-1440.png",
+    "full": "iteration3-density-comfort-pnl-a-light-1440-full.png",
+    "screen": "pnl",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-density-comfort-day-a-light-1920.png",
+    "full": "iteration3-density-comfort-day-a-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-density-comfort-products-a-light-1920.png",
+    "full": "iteration3-density-comfort-products-a-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-density-comfort-pnl-a-light-1920.png",
+    "full": "iteration3-density-comfort-pnl-a-light-1920-full.png",
+    "screen": "pnl",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-density-spacious-day-a-light-1440.png",
+    "full": "iteration3-density-spacious-day-a-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1440",
+    "density": "spacious"
+  },
+  {
+    "file": "iteration3-density-spacious-products-a-light-1440.png",
+    "full": "iteration3-density-spacious-products-a-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1440",
+    "density": "spacious"
+  },
+  {
+    "file": "iteration3-density-spacious-pnl-a-light-1440.png",
+    "full": "iteration3-density-spacious-pnl-a-light-1440-full.png",
+    "screen": "pnl",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1440",
+    "density": "spacious"
+  },
+  {
+    "file": "iteration3-density-spacious-day-a-light-1920.png",
+    "full": "iteration3-density-spacious-day-a-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1920",
+    "density": "spacious"
+  },
+  {
+    "file": "iteration3-density-spacious-products-a-light-1920.png",
+    "full": "iteration3-density-spacious-products-a-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1920",
+    "density": "spacious"
+  },
+  {
+    "file": "iteration3-density-spacious-pnl-a-light-1920.png",
+    "full": "iteration3-density-spacious-pnl-a-light-1920-full.png",
+    "screen": "pnl",
+    "theme": "light",
+    "direction": "a",
+    "accent": "green",
+    "width": "1920",
+    "density": "spacious"
+  },
+  {
+    "file": "iteration3-density-compact-day-b-light-1440.png",
+    "full": "iteration3-density-compact-day-b-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1440",
+    "density": "compact"
+  },
+  {
+    "file": "iteration3-density-compact-products-b-light-1440.png",
+    "full": "iteration3-density-compact-products-b-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1440",
+    "density": "compact"
+  },
+  {
+    "file": "iteration3-density-compact-pnl-b-light-1440.png",
+    "full": "iteration3-density-compact-pnl-b-light-1440-full.png",
+    "screen": "pnl",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1440",
+    "density": "compact"
+  },
+  {
+    "file": "iteration3-density-compact-day-b-light-1920.png",
+    "full": "iteration3-density-compact-day-b-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1920",
+    "density": "compact"
+  },
+  {
+    "file": "iteration3-density-compact-products-b-light-1920.png",
+    "full": "iteration3-density-compact-products-b-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1920",
+    "density": "compact"
+  },
+  {
+    "file": "iteration3-density-compact-pnl-b-light-1920.png",
+    "full": "iteration3-density-compact-pnl-b-light-1920-full.png",
+    "screen": "pnl",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1920",
+    "density": "compact"
+  },
+  {
+    "file": "iteration3-density-comfort-day-b-light-1440.png",
+    "full": "iteration3-density-comfort-day-b-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-density-comfort-products-b-light-1440.png",
+    "full": "iteration3-density-comfort-products-b-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-density-comfort-pnl-b-light-1440.png",
+    "full": "iteration3-density-comfort-pnl-b-light-1440-full.png",
+    "screen": "pnl",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1440",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-density-comfort-day-b-light-1920.png",
+    "full": "iteration3-density-comfort-day-b-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-density-comfort-products-b-light-1920.png",
+    "full": "iteration3-density-comfort-products-b-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-density-comfort-pnl-b-light-1920.png",
+    "full": "iteration3-density-comfort-pnl-b-light-1920-full.png",
+    "screen": "pnl",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1920",
+    "density": "comfort"
+  },
+  {
+    "file": "iteration3-density-spacious-day-b-light-1440.png",
+    "full": "iteration3-density-spacious-day-b-light-1440-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1440",
+    "density": "spacious"
+  },
+  {
+    "file": "iteration3-density-spacious-products-b-light-1440.png",
+    "full": "iteration3-density-spacious-products-b-light-1440-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1440",
+    "density": "spacious"
+  },
+  {
+    "file": "iteration3-density-spacious-pnl-b-light-1440.png",
+    "full": "iteration3-density-spacious-pnl-b-light-1440-full.png",
+    "screen": "pnl",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1440",
+    "density": "spacious"
+  },
+  {
+    "file": "iteration3-density-spacious-day-b-light-1920.png",
+    "full": "iteration3-density-spacious-day-b-light-1920-full.png",
+    "screen": "day",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1920",
+    "density": "spacious"
+  },
+  {
+    "file": "iteration3-density-spacious-products-b-light-1920.png",
+    "full": "iteration3-density-spacious-products-b-light-1920-full.png",
+    "screen": "products",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1920",
+    "density": "spacious"
+  },
+  {
+    "file": "iteration3-density-spacious-pnl-b-light-1920.png",
+    "full": "iteration3-density-spacious-pnl-b-light-1920-full.png",
+    "screen": "pnl",
+    "theme": "light",
+    "direction": "b",
+    "accent": "green",
+    "width": "1920",
+    "density": "spacious"
+  },
+  {
+    "file": "iteration3-profile-pink-a-light-1440.png",
+    "screen": "profile",
+    "theme": "light",
+    "direction": "a",
+    "accent": "pink"
+  },
+  {
+    "file": "iteration3-profile-orange-a-light-1440.png",
+    "screen": "profile",
+    "theme": "light",
+    "direction": "a",
+    "accent": "orange"
+  },
+  {
+    "file": "iteration3-profile-pink-a-dark-1440.png",
+    "screen": "profile",
+    "theme": "dark",
+    "direction": "a",
+    "accent": "pink"
+  },
+  {
+    "file": "iteration3-profile-orange-a-dark-1440.png",
+    "screen": "profile",
+    "theme": "dark",
+    "direction": "a",
+    "accent": "orange"
+  },
+  {
+    "file": "iteration3-profile-pink-b-light-1440.png",
+    "screen": "profile",
+    "theme": "light",
+    "direction": "b",
+    "accent": "pink"
+  },
+  {
+    "file": "iteration3-profile-orange-b-light-1440.png",
+    "screen": "profile",
+    "theme": "light",
+    "direction": "b",
+    "accent": "orange"
+  },
+  {
+    "file": "iteration3-profile-pink-b-dark-1440.png",
+    "screen": "profile",
+    "theme": "dark",
+    "direction": "b",
+    "accent": "pink"
+  },
+  {
+    "file": "iteration3-profile-orange-b-dark-1440.png",
+    "screen": "profile",
+    "theme": "dark",
+    "direction": "b",
+    "accent": "orange"
+  },
+  {
+    "file": "iteration3-density-collage-day-a.png",
+    "screen": "day",
+    "kind": "collage",
+    "direction": "a",
+    "width": 4320,
+    "height": 1064
+  },
+  {
+    "file": "iteration3-density-collage-products-a.png",
+    "screen": "products",
+    "kind": "collage",
+    "direction": "a",
+    "width": 4320,
+    "height": 1064
+  },
+  {
+    "file": "iteration3-density-collage-pnl-a.png",
+    "screen": "pnl",
+    "kind": "collage",
+    "direction": "a",
+    "width": 4320,
+    "height": 1064
+  },
+  {
+    "file": "iteration3-density-collage-day-b.png",
+    "screen": "day",
+    "kind": "collage",
+    "direction": "b",
+    "width": 4320,
+    "height": 1064
+  },
+  {
+    "file": "iteration3-density-collage-products-b.png",
+    "screen": "products",
+    "kind": "collage",
+    "direction": "b",
+    "width": 4320,
+    "height": 1064
+  },
+  {
+    "file": "iteration3-density-collage-pnl-b.png",
+    "screen": "pnl",
+    "kind": "collage",
+    "direction": "b",
+    "width": 4320,
+    "height": 1064
+  }
+]

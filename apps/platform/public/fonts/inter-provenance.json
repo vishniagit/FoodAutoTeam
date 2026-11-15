@@ -1,0 +1,21 @@
+{
+  "source": "https://rsms.me/inter/font-files/InterVariable.woff2",
+  "license": "SIL OFL 1.1",
+  "subset": "U+0000–052F,U+1C80–1C8F,U+2DE0–2DFF,U+A640–A69F,U+2000–206F,U+20A0–20CF",
+  "sha256": "b0c7abb2d77a66c27020d8058333b425dade75e52d247367cb8b9fab3830e404",
+  "features": [
+    "tnum",
+    "cv11"
+  ],
+  "file": "InterVariable-v2.woff2",
+  "proseFeatures": [
+    "kern",
+    "liga",
+    "calt"
+  ],
+  "numericFeatures": [
+    "tnum",
+    "cv11"
+  ],
+  "opticalSize": 14
+}

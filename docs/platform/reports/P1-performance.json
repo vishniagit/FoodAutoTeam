@@ -1,0 +1,405 @@
+{
+  "measuredAt": "2026-11-15T01:07:33.329Z",
+  "dataSource": "Provided 2026-11-14 tenant demo snapshot; static same-origin model.json loaded separately from JS",
+  "environment": "Local production preview, desktop 1440, headless Chromium, provided network/CPU (no throttling), real tenant-demo snapshot. Lab metrics; field INP requires real users after deployment.",
+  "labReadyMs": 940.6024430000001,
+  "initialShellGzipBytes": 240796,
+  "initialViewportGzipBytes": 248379,
+  "initialScripts": [
+    "/assets/index-YyzGZaZ-.js",
+    "/assets/workbox-window.prod.es5-Bd17z0YL.js",
+    "/assets/Gallery-yjPOzAwq.js",
+    "/assets/plus-CSZTON9n.js",
+    "/assets/shared-CTnNajw1.js",
+    "/assets/react-BqBvWGiZ.js",
+    "/assets/primitives-D5OIHLPb.js",
+    "/assets/react-dom-B0iBkxEe.js",
+    "/assets/scheduler-C3FEbrz6.js",
+    "/assets/preload-helper-DjzSQ1t3.js",
+    "/assets/overlays-BKeQBhd2.js",
+    "/assets/arrow-right-UIwYmqLq.js",
+    "/assets/react-BBAf82AW.js",
+    "/assets/emotion-is-prop-valid.esm-CbS4mmsI.js",
+    "/assets/content-DKk29rzM.js",
+    "/assets/iteration2-YTx3szwu.js",
+    "/assets/iteration3-B4AXIwPz.js",
+    "/assets/Personalization-BtkMFxSn.js",
+    "/assets/context-oI3L51LN.js",
+    "/assets/sparkles-C5mCV_XG.js"
+  ],
+  "initialShellModules": [
+    "index.html",
+    "_react-BqBvWGiZ.js",
+    "_primitives-D5OIHLPb.js",
+    "_react-dom-B0iBkxEe.js",
+    "_scheduler-C3FEbrz6.js",
+    "_preload-helper-DjzSQ1t3.js",
+    "_overlays-BKeQBhd2.js",
+    "_arrow-right-UIwYmqLq.js",
+    "_react-BBAf82AW.js",
+    "_emotion-is-prop-valid.esm-CbS4mmsI.js",
+    "_content-DKk29rzM.js",
+    "_iteration2-YTx3szwu.js",
+    "_iteration3-B4AXIwPz.js",
+    "_Personalization-BtkMFxSn.js",
+    "_context-oI3L51LN.js",
+    "_sparkles-C5mCV_XG.js"
+  ],
+  "transitions": [
+    {
+      "screen": "products",
+      "milliseconds": 153.5
+    },
+    {
+      "screen": "tasks",
+      "milliseconds": 152.5
+    },
+    {
+      "screen": "day",
+      "milliseconds": 97.59999990463257
+    },
+    {
+      "screen": "sales",
+      "milliseconds": 118.20000004768372
+    },
+    {
+      "screen": "reports",
+      "milliseconds": 140.10000014305115
+    }
+  ],
+  "inp": {
+    "upperBoundMs": 80,
+    "observedInteractions": 13,
+    "eventCount": 32,
+    "method": "EventTiming durationThreshold=16; maximum interaction duration for a short <50-interaction sample; no recorded event means <16ms, not a measured zero.",
+    "events": [
+      {
+        "interactionId": 4215,
+        "duration": 40,
+        "inputDelay": 1.7000000476837158
+      },
+      {
+        "interactionId": 4215,
+        "duration": 40,
+        "inputDelay": 31.799999952316284
+      },
+      {
+        "interactionId": 4215,
+        "duration": 40,
+        "inputDelay": 31.799999952316284
+      },
+      {
+        "interactionId": 4222,
+        "duration": 56,
+        "inputDelay": 2.200000047683716
+      },
+      {
+        "interactionId": 4222,
+        "duration": 56,
+        "inputDelay": 3.1000001430511475
+      },
+      {
+        "interactionId": 4229,
+        "duration": 32,
+        "inputDelay": 1.7999999523162842
+      },
+      {
+        "interactionId": 4229,
+        "duration": 32,
+        "inputDelay": 19.5
+      },
+      {
+        "interactionId": 4229,
+        "duration": 32,
+        "inputDelay": 19.5
+      },
+      {
+        "interactionId": 4236,
+        "duration": 64,
+        "inputDelay": 1.5
+      },
+      {
+        "interactionId": 4236,
+        "duration": 64,
+        "inputDelay": 2.1000001430511475
+      },
+      {
+        "interactionId": 4243,
+        "duration": 32,
+        "inputDelay": 0.7999999523162842
+      },
+      {
+        "interactionId": 4243,
+        "duration": 32,
+        "inputDelay": 20.299999952316284
+      },
+      {
+        "interactionId": 4243,
+        "duration": 32,
+        "inputDelay": 20.299999952316284
+      },
+      {
+        "interactionId": 4250,
+        "duration": 48,
+        "inputDelay": 1.7000000476837158
+      },
+      {
+        "interactionId": 4250,
+        "duration": 48,
+        "inputDelay": 3.1000001430511475
+      },
+      {
+        "interactionId": 4257,
+        "duration": 32,
+        "inputDelay": 0.6999998092651367
+      },
+      {
+        "interactionId": 4257,
+        "duration": 32,
+        "inputDelay": 18.40000009536743
+      },
+      {
+        "interactionId": 4257,
+        "duration": 32,
+        "inputDelay": 18.40000009536743
+      },
+      {
+        "interactionId": 4264,
+        "duration": 72,
+        "inputDelay": 1.9000000953674316
+      },
+      {
+        "interactionId": 4264,
+        "duration": 72,
+        "inputDelay": 3.200000047683716
+      },
+      {
+        "interactionId": 4271,
+        "duration": 48,
+        "inputDelay": 3.0999999046325684
+      },
+      {
+        "interactionId": 4271,
+        "duration": 48,
+        "inputDelay": 4
+      },
+      {
+        "interactionId": 4271,
+        "duration": 48,
+        "inputDelay": 4.099999904632568
+      },
+      {
+        "interactionId": 4278,
+        "duration": 56,
+        "inputDelay": 15.599999904632568
+      },
+      {
+        "interactionId": 4278,
+        "duration": 56,
+        "inputDelay": 16.399999856948853
+      },
+      {
+        "interactionId": 4278,
+        "duration": 56,
+        "inputDelay": 16.5
+      },
+      {
+        "interactionId": 4285,
+        "duration": 80,
+        "inputDelay": 0.10000014305114746
+      },
+      {
+        "interactionId": 4292,
+        "duration": 80,
+        "inputDelay": 0.09999990463256836
+      },
+      {
+        "interactionId": 4292,
+        "duration": 48,
+        "inputDelay": 12.299999952316284
+      },
+      {
+        "interactionId": 4285,
+        "duration": 72,
+        "inputDelay": 19.399999856948853
+      },
+      {
+        "interactionId": 4299,
+        "duration": 80,
+        "inputDelay": 19.100000143051147
+      },
+      {
+        "interactionId": 4299,
+        "duration": 48,
+        "inputDelay": 9.399999856948853
+      }
+    ]
+  },
+  "audits": [
+    {
+      "direction": "a",
+      "theme": "light",
+      "lighthouseVersion": "13.6.0",
+      "categories": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "firstContentfulPaintMs": 201.087,
+      "largestContentfulPaintMs": 524.347,
+      "totalBlockingTimeMs": 0,
+      "cumulativeLayoutShift": 0,
+      "failedAudits": [
+        {
+          "id": "unused-css-rules",
+          "score": 0.5,
+          "title": "Reduce unused CSS"
+        },
+        {
+          "id": "unused-javascript",
+          "score": 0.5,
+          "title": "Reduce unused JavaScript"
+        },
+        {
+          "id": "forced-reflow-insight",
+          "score": 0,
+          "title": "Forced reflow"
+        },
+        {
+          "id": "network-dependency-tree-insight",
+          "score": 0,
+          "title": "Network dependency tree"
+        },
+        {
+          "id": "render-blocking-insight",
+          "score": 0.5,
+          "title": "Render-blocking requests"
+        }
+      ]
+    },
+    {
+      "direction": "a",
+      "theme": "dark",
+      "lighthouseVersion": "13.6.0",
+      "categories": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "firstContentfulPaintMs": 190.081,
+      "largestContentfulPaintMs": 558.205,
+      "totalBlockingTimeMs": 0.5550000000000068,
+      "cumulativeLayoutShift": 0,
+      "failedAudits": [
+        {
+          "id": "unused-css-rules",
+          "score": 0.5,
+          "title": "Reduce unused CSS"
+        },
+        {
+          "id": "unused-javascript",
+          "score": 0.5,
+          "title": "Reduce unused JavaScript"
+        },
+        {
+          "id": "forced-reflow-insight",
+          "score": 0,
+          "title": "Forced reflow"
+        },
+        {
+          "id": "network-dependency-tree-insight",
+          "score": 0,
+          "title": "Network dependency tree"
+        },
+        {
+          "id": "render-blocking-insight",
+          "score": 0.5,
+          "title": "Render-blocking requests"
+        }
+      ]
+    },
+    {
+      "direction": "b",
+      "theme": "light",
+      "lighthouseVersion": "13.6.0",
+      "categories": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "firstContentfulPaintMs": 248.589,
+      "largestContentfulPaintMs": 605.657,
+      "totalBlockingTimeMs": 4.139999999999986,
+      "cumulativeLayoutShift": 0,
+      "failedAudits": [
+        {
+          "id": "largest-contentful-paint",
+          "score": 0.99,
+          "title": "Largest Contentful Paint"
+        },
+        {
+          "id": "unused-css-rules",
+          "score": 0.5,
+          "title": "Reduce unused CSS"
+        },
+        {
+          "id": "unused-javascript",
+          "score": 0.5,
+          "title": "Reduce unused JavaScript"
+        },
+        {
+          "id": "forced-reflow-insight",
+          "score": 0,
+          "title": "Forced reflow"
+        },
+        {
+          "id": "network-dependency-tree-insight",
+          "score": 0,
+          "title": "Network dependency tree"
+        },
+        {
+          "id": "render-blocking-insight",
+          "score": 0.5,
+          "title": "Render-blocking requests"
+        }
+      ]
+    },
+    {
+      "direction": "b",
+      "theme": "dark",
+      "lighthouseVersion": "13.6.0",
+      "categories": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "firstContentfulPaintMs": 200.556,
+      "largestContentfulPaintMs": 548.464,
+      "totalBlockingTimeMs": 0,
+      "cumulativeLayoutShift": 0,
+      "failedAudits": [
+        {
+          "id": "unused-css-rules",
+          "score": 0.5,
+          "title": "Reduce unused CSS"
+        },
+        {
+          "id": "unused-javascript",
+          "score": 0.5,
+          "title": "Reduce unused JavaScript"
+        },
+        {
+          "id": "network-dependency-tree-insight",
+          "score": 0,
+          "title": "Network dependency tree"
+        },
+        {
+          "id": "render-blocking-insight",
+          "score": 0.5,
+          "title": "Render-blocking requests"
+        }
+      ]
+    }
+  ],
+  "pwaNote": "Lighthouse 13 has no PWA category. Chromium installability, manifest and offline are separate Playwright assertions."
+}
