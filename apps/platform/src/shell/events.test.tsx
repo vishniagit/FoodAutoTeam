@@ -68,3 +68,27 @@ it("cancels pending table invalidation when the user leaves the session", async 
   expect(mocks.invalidate).not.toHaveBeenCalled();
   expect(Source.instances[0].close).toHaveBeenCalled();
 });
+it("publishes a deduplicated notification event to the personal inbox cards", () => {
+  vi.stubGlobal("EventSource", Source);
+  const receive = vi.fn();
+  window.addEventListener("platform:notification", receive);
+  const hook = renderHook(() => useLiveEvents("person"));
+  act(() => {
+    for (let i = 0; i < 2; i++)
+      Source.instances[0].dispatchEvent(
+        new MessageEvent("notification", {
+          data: '{"id":"notice","event_count":3}',
+        }),
+      );
+  });
+  expect(receive).toHaveBeenCalledTimes(1);
+  expect((receive.mock.calls[0][0] as CustomEvent).detail).toEqual({
+    id: "notice",
+    event_count: 3,
+  });
+  expect(mocks.invalidate.mock.calls.map((call) => call[0])).toContainEqual({
+    queryKey: ["platform", "notifications"],
+  });
+  hook.unmount();
+  window.removeEventListener("platform:notification", receive);
+});

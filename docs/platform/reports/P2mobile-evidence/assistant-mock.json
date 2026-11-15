@@ -1,0 +1,12 @@
+{
+  "polls": 3,
+  "rated": true,
+  "deleted": true,
+  "asked": {
+    "question": "Что проверить?",
+    "conversation_id": null,
+    "page": "/products",
+    "background": true,
+    "idempotency_key": "3d0f2a56-5711-40ae-8f40-67054bfb382e"
+  }
+}

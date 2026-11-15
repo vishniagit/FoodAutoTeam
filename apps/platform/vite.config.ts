@@ -20,6 +20,7 @@ export default defineConfig({
     },
     workbox: {
       clientsClaim: true,
+      importScripts: ['/notification-worker.js'],
       globPatterns: ['**/*.{js,css,html,woff2,png,svg,webp,json}'],
       maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       navigateFallback: '/index.html',

@@ -1,0 +1,77 @@
+[
+  {
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d",
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": [
+        {
+          "tag": "BUTTON",
+          "class": "tab",
+          "right": 413.40625
+        },
+        {
+          "tag": "BUTTON",
+          "class": "tab",
+          "right": 506.453125
+        },
+        {
+          "tag": "BUTTON",
+          "class": "tab",
+          "right": 680.828125
+        },
+        {
+          "tag": "BUTTON",
+          "class": "tab",
+          "right": 754.671875
+        }
+      ]
+    }
+  },
+  {
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "path": "/editor?sku=bd6c709f-3110-4089-ab07-34e91ac5d06d",
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "path": "/editor?sku=bd6c709f-3110-4089-ab07-34e91ac5d06d",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "path": "/editor?sku=bd6c709f-3110-4089-ab07-34e91ac5d06d",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "path": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "dimensions": {
+      "width": 390,
+      "scroll": 390,
+      "offenders": []
+    }
+  },
+  {
+    "path": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "path": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "theme": "dark",
+    "violations": []
+  }
+]

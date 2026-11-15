@@ -47,6 +47,8 @@ export function useLiveEvents(subject: string) {
           if (seen.has(key)) return;
           seen.add(key);
           if (seen.size > 500) seen.delete(seen.values().next().value!);
+          if (kind === "notification")
+            window.dispatchEvent(new CustomEvent("platform:notification", { detail: payload }));
           if (kind === "table_changed") {
             // Imports and bulk edits emit several audit records in one SSE poll.
             // Coalesce them before refetching every cursor page of a large grid.
@@ -77,20 +79,8 @@ export function useLiveEvents(subject: string) {
                 chat_changed: "",
                 discussion_changed: "",
               }[kind];
-          if (text) toast(text);
-          if (
-            notice &&
-            "Notification" in window &&
-            Notification.permission === "granted"
-          ) {
-            void navigator.serviceWorker?.ready.then((registration) =>
-              registration.showNotification(s.brand, {
-                body: s[notice],
-                tag: `${kind}:${String(payload.id)}`,
-                icon: "/icon-192.png",
-              }),
-            );
-          }
+          if (text && kind !== "notification") toast(text);
+
         });
       }
       source.onerror = () => {

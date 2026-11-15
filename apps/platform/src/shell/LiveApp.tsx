@@ -6,7 +6,6 @@ import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
 import { Toaster, toast } from "sonner";
 import {
-  Bell,
   MessageSquare,
   Search,
   Sparkles,
@@ -63,8 +62,12 @@ import {
   type Prefs,
   type SearchItem,
 } from "./model";
-import { date } from "../lib/format";
+import Notifications from "./Notifications";
+import Assistant from "./Assistant";
+import { SidePanel } from "../ui/SidePanel";
+import { mobileCopy as m } from "../i18n/mobile";
 import "./shell.css";
+import "./mobile.css";
 
 const Feedback = lazy(() => import("../sections/feedback/Feedback"));
 const Supply = lazy(() => import("../sections/supply/Supply"));
@@ -240,8 +243,8 @@ function Workspace({
   go: (path: string) => void;
   onLogout: () => Promise<void>;
 }) {
-  const client = useQueryClient();
   const { update, saving } = usePrefs(me);
+  const address = useRouterState({ select: (state) => state.location.href });
   const connection = useLiveEvents(me.id);
   const [command, setCommand] = useState(false),
     [dock, setDock] = useState(false),
@@ -251,9 +254,6 @@ function Workspace({
     [create, setCreate] = useState(false);
   const [selected, setSelected] = useState<SearchItem | null>(null);
   const [install, setInstall] = useState<InstallEvent | null>(null);
-  const [noticePermission, setNoticePermission] = useState(
-    "Notification" in window ? Notification.permission : "unsupported",
-  );
   const sections = [
     ...me.sections,
     ...(me.permissions.includes("tables.read") ? ["tables"] : []),
@@ -303,19 +303,9 @@ function Workspace({
     queryKey: ["platform", "health"],
     queryFn: () => result(api.GET("/v3/health")),
   });
-  const summary = useQuery({
-    queryKey: ["platform", "notifications", "summary"],
-    enabled: canNotice,
-    queryFn: () => result(api.GET("/notifications/inbox/summary")),
-  });
-  const inbox = useQuery({
-    queryKey: ["platform", "notifications", "inbox"],
-    enabled: canNotice && notifications,
-    queryFn: () => result(api.GET("/notifications/inbox")),
-  });
   const ai = useQuery({
     queryKey: ["platform", "ai"],
-    enabled: canNotice && (queue || dock),
+    enabled: canNotice && queue,
     queryFn: () => result(api.GET("/v3/settings/ai")),
   });
   useEffect(() => {
@@ -323,10 +313,6 @@ function Workspace({
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setCommand((value) => !value);
-      }
-      if (event.key === "Escape") {
-        setMobile(false);
-        setDock(false);
       }
     };
     const beforeInstall = (event: Event) => {
@@ -545,7 +531,7 @@ function Workspace({
             >
               <PanelLeftOpen size={18} />
             </IconButton>
-            <button className="global-search" onClick={() => setCommand(true)}>
+            <button className="global-search" aria-label={s.search} onClick={() => setCommand(true)}>
               <Search size={16} />
               <span>{s.search}</span>
               <kbd>Ctrl K</kbd>
@@ -563,22 +549,14 @@ function Workspace({
                 ? health.data.ai.queued + health.data.ai.running
                 : s.noData}
             </Button>
-            {canNotice && (
-              <IconButton
-                label={`${s.notifications}${summary.data ? `: ${summary.data.unread_count}` : ""}`}
-                onClick={() => setNotifications(true)}
-              >
-                <Bell size={18} />
-                {summary.data && summary.data.unread_count > 0 && (
-                  <span>{summary.data.unread_count}</span>
-                )}
-              </IconButton>
-            )}
+            {canNotice && <Notifications subject={me.id} connection={connection}
+              open={notifications} setOpen={(value) => { setNotifications(value); if (value) setDock(false); }}
+              go={go} quiet={dock || !!selected || queue || command || mobile || create} />}
             <Button
               aria-expanded={dock}
               aria-label={s.assistant}
               className="ai-toggle"
-              onClick={() => setDock((value) => !value)}
+              onClick={() => { setDock((value) => !value); setNotifications(false); }}
             >
               <Sparkles size={16} />
               {s.assistant}
@@ -714,7 +692,7 @@ function Workspace({
                 <Products me={me} select={openObject} inspect={setSelected} />
               ) : section === "factory" ? (
                 <Suspense fallback={<Skeleton rows={5} />}>
-                  <Factory me={me} />
+                  <Factory key={address} me={me} />
                 </Suspense>
               ) : section === "finance" ? (
                 <Finance me={me} />
@@ -735,7 +713,7 @@ function Workspace({
               ) : section === "new-products" ? (
                 <Suspense fallback={<Skeleton rows={5} />}><NewProducts me={me} go={go} /></Suspense>
               ) : section === "settings" ? (
-                <Suspense fallback={<Skeleton rows={5} />}><SettingsScreen me={me} profile={pref} openAutopilot={() => go("/autopilot")} /></Suspense>
+                <Suspense fallback={<Skeleton rows={5} />}><SettingsScreen key={pathname} me={me} profile={pref} openAutopilot={() => go("/autopilot")} /></Suspense>
               ) : section === "autopilot" ? (
                 <Suspense fallback={<Skeleton rows={5} />}><Autopilot me={me} select={openObject} /></Suspense>
               ) : (
@@ -754,22 +732,7 @@ function Workspace({
                 </Button>
               )}
             </main>
-            {dock && (
-              <aside className="ai-dock" aria-label={s.assistant}>
-                <div className="row-between">
-                  <h2>{s.assistant}</h2>
-                  <IconButton label={s.close} onClick={() => setDock(false)}>
-                    <X size={18} />
-                  </IconButton>
-                </div>
-                <p className="muted">
-                  {s.context}: {title}
-                </p>
-                <p>{s.assistantHint}</p>
-                <p>{health.data?.ai.reason || s.assistantPending}</p>
-                <Button onClick={() => setQueue(true)}>{s.queue}</Button>
-              </aside>
-            )}
+
           </div>
         </div>
       </div>
@@ -813,66 +776,17 @@ function Workspace({
           </>
         )}
       </Inspector>
-      <Dialog
-        open={notifications}
-        onOpenChange={setNotifications}
-        title={s.notifications}
-        description={s.newNotification}
-      >
-        <QueryState
-          pending={inbox.isPending}
-          error={inbox.error}
-          retry={() => void inbox.refetch()}
-        />
-        {inbox.data?.items.length === 0 && <p>{s.noNotifications}</p>}
-        <ul className="live-list">
-          {inbox.data?.items.map((item) => (
-            <li key={item.id}>
-              <div>
-                <strong>{item.title}</strong>
-                <small>{date(item.last_event_at)}</small>
-              </div>
-              <Button
-                onClick={() => {
-                  void result(
-                    api.POST("/notifications/inbox/read", {
-                      body: {
-                        items: [
-                          { id: item.id, seen_event_count: item.event_count },
-                        ],
-                      },
-                    }),
-                  )
-                    .then(() =>
-                      client.invalidateQueries({
-                        queryKey: ["platform", "notifications"],
-                      }),
-                    )
-                    .catch(() => toast.error(s.failed));
-                }}
-              >
-                {s.read}
-              </Button>
-            </li>
-          ))}
-        </ul>
-        <Button
-          disabled={
-            noticePermission === "denied" ||
-            noticePermission === "unsupported" ||
-            noticePermission === "granted"
-          }
-          onClick={() => {
-            void Notification.requestPermission().then(setNoticePermission);
-          }}
-        >
-          {noticePermission === "denied"
-            ? s.deniedNotifications
-            : noticePermission === "unsupported"
-              ? s.unsupportedNotifications
-              : s.allowNotifications}
-        </Button>
-      </Dialog>
+      <Assistant me={me} open={dock} close={() => setDock(false)} pathname={pathname}
+        title={activeObject ? `${s.sections[section]} → ${title === s.sections[section] ? activeObject.id : title}` : title} />
+      <SidePanel open={mobile} close={() => setMobile(false)} title={m.menu} description={s.brand} className="mobile-navigation">
+        <nav aria-label={s.navigation}>{[...navigation.flat(), "settings" as const].filter((id) => sections.includes(id)).map((id) => {
+          const Icon = icons[id];
+          return <Button key={id} className={`nav-item ${section === id ? "active" : ""}`}
+            aria-current={section === id ? "page" : undefined}
+            onClick={() => { go(`/${id}`); setMobile(false); }}><Icon size={20} />{s.sections[id]}</Button>;
+        })}</nav>
+        {pref}
+      </SidePanel>
       <Dialog
         open={queue}
         onOpenChange={setQueue}

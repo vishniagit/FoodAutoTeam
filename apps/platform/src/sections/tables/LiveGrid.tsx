@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { api } from "../../api/client";
 import { canvasColor } from "../../ui/canvas-color";
 import PeriodPicker from "../../ui/PeriodPicker";
+import { usePhone } from "../../ui/SidePanel";
 import { t } from "./copy";
 import {
   blockEdits,
@@ -181,6 +182,7 @@ export default function LiveGrid({
   resize: (column: Column, width: number) => void;
   runs: Run[];
 }) {
+  const phone = usePhone();
   const [, refreshTheme] = useState(0);
   const region = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState<GridSelection>({
@@ -305,8 +307,11 @@ export default function LiveGrid({
           rows={rows.length + (more ? 1 : 0)}
           getCellContent={getCellContent}
           theme={theme}
-          rowHeight={parseFloat(styles.getPropertyValue("--row")) || 40}
-          headerHeight={40}
+          rowHeight={
+            phone ? 44 : parseFloat(styles.getPropertyValue("--row")) || 40
+          }
+          headerHeight={phone ? 44 : 40}
+          freezeColumns={phone ? 1 : 0}
           rowMarkers="both"
           gridSelection={{
             ...current,

@@ -70,6 +70,7 @@ export default function Chart({
     const chart = init(ref.current, undefined, { renderer: "svg" });
     instance.current = chart;
     const update = () => {
+      const compact = chart.getWidth() < 480;
       const css = getComputedStyle(document.documentElement);
       const color = (name: string) => css.getPropertyValue(name).trim();
       const fontSize = parseFloat(color("--density-caption")) || 12.5;
@@ -105,7 +106,7 @@ export default function Chart({
           top: 32,
           bottom: type === "waterfall" ? 48 : 40,
           left: 56,
-          right: type === "line" && visible.length > 1 ? 128 : 24,
+          right: !compact && type === "line" && visible.length > 1 ? 128 : 24,
         },
         tooltip: {
           trigger: type === "line" ? "axis" : "item",
@@ -148,7 +149,8 @@ export default function Chart({
           axisLine: { lineStyle: { color: color("--border") } },
           axisTick: { show: false },
           axisLabel: {
-            interval: type === "waterfall" ? 0 : undefined,
+            interval: !compact && type === "waterfall" ? 0 : "auto",
+            hideOverlap: true,
             color: color("--muted"),
             fontFamily: "Inter Variable",
             fontSize,
@@ -248,7 +250,7 @@ export default function Chart({
                   : {}),
               },
               endLabel:
-                type === "line" && visible.length > 1 && visible.length <= 4
+                !compact && type === "line" && visible.length > 1 && visible.length <= 4
                   ? {
                       show: true,
                       formatter: () => s.label,
@@ -269,7 +271,7 @@ export default function Chart({
                         dataIndex: number;
                       }) => {
                         if (
-                          valueLabels === "maximum" &&
+                          (valueLabels === "maximum" || compact) &&
                           (target?.series !== i || target.index !== dataIndex)
                         )
                           return "";

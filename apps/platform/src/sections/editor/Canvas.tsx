@@ -21,6 +21,7 @@ import {
   Line,
 } from "react-konva";
 import { e } from "./copy";
+import { fitText } from "./text-layout";
 import {
   colors,
   sizes,
@@ -166,7 +167,32 @@ export default forwardRef<
     }),
     [doc, w, h, fontsLoaded],
   );
+  useEffect(() => {
+    // Rasterize at source resolution even when the stage is displayed at 45%.
+    const ratio = Math.min(
+      4,
+      Math.max(window.devicePixelRatio || 1, 1 / scale),
+    );
+    for (const layer of stage.current?.getLayers() ?? [])
+      layer.getCanvas().setPixelRatio(ratio);
+    stage.current?.batchDraw();
+  }, [scale, fontsLoaded]);
   const node = (l: Layer) => {
+    const measurement = new Konva.Text({
+      fontFamily: "Inter Variable",
+      fontSize: l.font_size ?? 32,
+    });
+    const fitted = fitText(
+      l.text || "",
+      l.width,
+      l.height,
+      l.font_size ?? 32,
+      (text, size) => {
+        measurement.fontSize(size);
+        return measurement.measureSize(text).width;
+      },
+    );
+    measurement.destroy();
     const props = {
       id: l.id,
       x: l.x,
@@ -229,12 +255,13 @@ export default forwardRef<
         <Text
           key={l.id}
           {...props}
-          text={l.text}
-          fontSize={l.font_size}
+          text={fitted.text}
+          fontSize={fitted.size}
           fontFamily="Inter Variable"
           fontStyle="normal"
           letterSpacing={0}
-          wrap="word"
+          wrap="none"
+          perfectDrawEnabled={false}
           fill={l.fill}
           lineHeight={1.18}
         />
@@ -251,9 +278,9 @@ export default forwardRef<
           <Text
             width={l.width}
             height={l.height}
-            text={l.text}
+            text={fitted.text}
             fill={colors.paper}
-            fontSize={l.font_size}
+            fontSize={fitted.size}
             fontFamily="Inter Variable"
             letterSpacing={0}
             align="center"

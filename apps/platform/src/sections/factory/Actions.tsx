@@ -227,7 +227,9 @@ export default function Actions({
   select: (sku: string) => void;
   created?: Action[];
 }) {
-  const [id, setId] = useState<string | null>(null);
+  const [id, setId] = useState<string | null>(() =>
+    new URLSearchParams(location.search).get("action"),
+  );
   const query = useQuery({
     queryKey: ["platform", "factory", "queue"],
     queryFn: () => result(api.GET("/v3/factory/queue")),

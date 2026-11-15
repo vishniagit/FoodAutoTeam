@@ -61,6 +61,21 @@ export const objectSection = {
 } as const;
 export const objectPath = (item: Pick<ObjectTab, "kind" | "id">) =>
   `/${objectSection[item.kind]}/${encodeURIComponent(item.id)}`;
+export function actionReturn(path: unknown): string | null {
+  if (typeof path !== "string" || !path.startsWith("/factory?")) return null;
+  const url = new URL(path, "https://platform.invalid");
+  const action = url.searchParams.get("action");
+  if (
+    url.hash ||
+    url.searchParams.get("tab") !== "queue" ||
+    [...url.searchParams.keys()].some(
+      (key) => !["tab", "action"].includes(key),
+    ) ||
+    (action && !/^[\w:-]{1,128}$/.test(action))
+  )
+    return null;
+  return `/factory?${new URLSearchParams({ tab: "queue", ...(action ? { action } : {}) })}`;
+}
 export function factoryReturn(path: unknown): string | null {
   if (typeof path !== "string" || !path.startsWith("/factory?")) return null;
   const url = new URL(path, "https://platform.invalid");
@@ -77,6 +92,8 @@ export function factoryReturn(path: unknown): string | null {
   return `/factory?${new URLSearchParams({ sku, step: "3" })}`;
 }
 export function safeReturn(path: unknown) {
+  const action = actionReturn(path);
+  if (action) return action;
   const factory = factoryReturn(path);
   if (factory) return factory;
   if (typeof path === "string" && path.startsWith("/editor?")) {

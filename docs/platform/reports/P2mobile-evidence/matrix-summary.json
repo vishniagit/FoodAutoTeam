@@ -1,0 +1,67 @@
+[
+  {
+    "role": "designer",
+    "sections": [
+      "editor",
+      "factory",
+      "home",
+      "products",
+      "reports",
+      "settings",
+      "supply",
+      "tables",
+      "tasks",
+      "team"
+    ],
+    "layout_checks": 40,
+    "axe_checks": 60,
+    "overflows": 0,
+    "axe_violations": 0
+  },
+  {
+    "role": "manager",
+    "sections": [
+      "autopilot",
+      "editor",
+      "factory",
+      "feedback",
+      "home",
+      "products",
+      "reports",
+      "sales",
+      "settings",
+      "supply",
+      "tables",
+      "tasks",
+      "team"
+    ],
+    "layout_checks": 52,
+    "axe_checks": 78,
+    "overflows": 0,
+    "axe_violations": 0
+  },
+  {
+    "role": "head",
+    "sections": [
+      "autopilot",
+      "editor",
+      "factory",
+      "feedback",
+      "finance",
+      "home",
+      "new-products",
+      "products",
+      "reports",
+      "sales",
+      "settings",
+      "supply",
+      "tables",
+      "tasks",
+      "team"
+    ],
+    "layout_checks": 60,
+    "axe_checks": 90,
+    "overflows": 0,
+    "axe_violations": 0
+  }
+]

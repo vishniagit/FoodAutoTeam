@@ -1,3 +1,4 @@
+import { mobileCopy } from "../../i18n/mobile";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -188,8 +189,8 @@ export default function NewProducts({
                       onClick={() => setSelected(item)}
                     >
                       <strong>{item.title}</strong>
-                      <span className="muted">{item.owner ?? t.missing}</span>
-                      <span>{dateValue(item.due_on)}</span>
+                      <span className="muted">{item.owner || mobileCopy.noOwner}</span>
+                      {item.due_on && <span>{dateValue(item.due_on)}</span>}
                       <small>
                         {item.kind === "idea" ? t.concept : t.dossierLabel}
                       </small>
