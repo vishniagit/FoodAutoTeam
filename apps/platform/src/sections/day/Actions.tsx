@@ -91,7 +91,7 @@ export default function Actions({
     );
   }
   return (
-    <Card title={t.decisions}>
+    <Card title={t.decisions} className="p3-decisions">
       {canRead && (
         <>
           <h3>{t.pendingActions}</h3>

@@ -1,3 +1,4 @@
+import RevenueBasis from "../../ui/RevenueBasis";
 import { Fragment, lazy, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -89,7 +90,11 @@ export default function Pnl({
               <Kpi
                 label={net.label}
                 value={<Value value={totalValue(net)} />}
-                hint={totalHint(net)}
+                hint={
+                  <>
+                    <RevenueBasis basis="accrual" /> {totalHint(net)}
+                  </>
+                }
                 change={number(
                   data.deviations.find(
                     (d) => d.month === latest.month && d.code === net.key,

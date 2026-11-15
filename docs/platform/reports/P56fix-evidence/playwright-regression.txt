@@ -1,0 +1,113 @@
+
+Running 24 tests using 1 worker
+
+(node:15) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/finance.spec.ts:72:3 › manager: screen and API obey current finance and payroll rights (2.7s)
+  ✓   2 e2e/finance.spec.ts:72:3 › designer: screen and API obey current finance and payroll rights (2.5s)
+  ✓   3 e2e/finance.spec.ts:103:1 › head: live seven screens, exact October totals, sources and an unconfirmed 98-SKU checklist (17.2s)
+  ✓   4 e2e/finance.spec.ts:271:1 › head: manual cell requires comment, preserves exact amount and exposes history; restore original decision (30.6s)
+  ✓   5 e2e/finance.spec.ts:351:1 › axe: light/dark × three densities × seven tabs, responsive widths, P1 pairs and cached navigation (1.9m)
+  ✓   6 e2e/p3.spec.ts:106:3 › head: live day, task views, persisted filters and object inspector (7.1s)
+  ✓   7 e2e/p3.spec.ts:106:3 › manager: live day, task views, persisted filters and object inspector (8.7s)
+  ✓   8 e2e/p3.spec.ts:106:3 › designer: live day, task views, persisted filters and object inspector (6.8s)
+  ✓   9 e2e/p3.spec.ts:183:1 › task creation from section and Ctrl+K, checklist, comments, drag and rejected move (8.7s)
+  ✓  10 e2e/p3.spec.ts:307:1 › task SSE updates another user in under five seconds (7.8s)
+  ✓  11 e2e/p3.spec.ts:353:1 › axe light/dark × three densities, screenshots and cached navigation (33.6s)
+  ✓  12 e2e/p3.spec.ts:445:1 › action preview and confirmation reach dry_run_ok without external requests (5.0s)
+  ✓  13 e2e/products.spec.ts:73:3 › head: live registry, inspector and seven detail sections (9.9s)
+  ✓  14 e2e/products.spec.ts:73:3 › manager: live registry, inspector and seven detail sections (7.9s)
+  ✓  15 e2e/products.spec.ts:73:3 › designer: live registry, inspector and seven detail sections (7.5s)
+  ✘  16 e2e/products.spec.ts:181:1 › saved view, filters, selected XLSX export and bulk tasks (36.9s)
+(node:1648) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  17 e2e/products.spec.ts:284:1 › axe light/dark × three densities; responsive screens and cached transition (46.6s)
+(node:1923) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  18 e2e/products.spec.ts:445:1 › 1000 rows: bounded DOM and frame timings (synthetic performance dataset) (7.2s)
+(node:2065) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  19 e2e/sales.spec.ts:75:3 › head: live sales permission and all seven tabs (8.8s)
+  ✓  20 e2e/sales.spec.ts:75:3 › manager: live sales permission and all seven tabs (6.0s)
+  ✓  21 e2e/sales.spec.ts:75:3 › designer: live sales permission and all seven tabs (2.7s)
+  ✓  22 e2e/sales.spec.ts:149:1 › saved month, custom dates, provider, comparison and October reconciliation (6.2s)
+  ✓  23 e2e/sales.spec.ts:245:1 › price draft → preview → confirmation → actual dry_run_ok; unknown promo stays blocked (10.3s)
+  ✓  24 e2e/sales.spec.ts:371:1 › axe light/dark × three densities, P1 pairs, responsive and cached transition (1.7m)
+
+
+  1) e2e/products.spec.ts:181:1 › saved view, filters, selected XLSX export and bulk tasks ─────────
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('combobox', { name: 'Сохранённый вид', exact: true })
+    Expected substring: "P4 проверка"
+    Received string:    "Все товары"
+    Timeout: 30000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('combobox', { name: 'Сохранённый вид', exact: true }) with timeout 30000ms
+      - waiting for getByRole('combobox', { name: 'Сохранённый вид', exact: true })
+        63 × locator resolved to <button dir="ltr" type="button" class="select" role="combobox" title="Все товары" data-state="closed" aria-expanded="false" aria-autocomplete="none" aria-label="Сохранённый вид">…</button>
+           - unexpected value "Все товары"
+
+
+      235 |     await expect(
+      236 |       page.getByRole("combobox", { name: p.view, exact: true }),
+    > 237 |     ).toContainText("P4 проверка");
+          |       ^
+      238 |     await page.keyboard.press("Escape");
+      239 |     await expect(
+      240 |       page.getByRole("columnheader", { name: p.stock, exact: true }),
+        at /home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts:237:7
+
+    Error Context: ../../../../../../tmp/codex-P56fix-work/browser/products-saved-view-filter-e1884--XLSX-export-and-bulk-tasks/error-context.md
+
+  2) e2e/products.spec.ts:284:1 › axe light/dark × three densities; responsive screens and cached transition 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.p4-grid tbody tr[tabindex="0"]').first()
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.p4-grid tbody tr[tabindex="0"]').first() with timeout 30000ms
+      - waiting for locator('.p4-grid tbody tr[tabindex="0"]').first()
+
+
+      61 |   await expect(
+      62 |     page.locator('.p4-grid tbody tr[tabindex="0"]').first(),
+    > 63 |   ).toBeVisible();
+         |     ^
+      64 | }
+      65 | test.beforeEach(async ({ context }) => {
+      66 |   await context.route(/^https?:\/\//, (route) =>
+        at registry (/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts:63:5)
+        at /home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts:303:9
+
+    Error Context: ../../../../../../tmp/codex-P56fix-work/browser/products-axe-light-dark-×--f406c-reens-and-cached-transition/error-context.md
+
+  3) e2e/products.spec.ts:445:1 › 1000 rows: bounded DOM and frame timings (synthetic performance dataset) 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 50
+    Received:   103.90000009536743
+
+      499 |     expect(result.count).toBe(1000);
+      500 |     expect(result.max_dom_rows).toBeLessThan(50);
+    > 501 |     expect(result.p95_frame_ms).toBeLessThan(50);
+          |                                 ^
+      502 |   } finally {
+      503 |     await prefs(context, original);
+      504 |   }
+        at /home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts:501:33
+
+    Error Context: ../../../../../../tmp/codex-P56fix-work/browser/products-1000-rows-bounded-b8984-thetic-performance-dataset-/error-context.md
+
+  3 failed
+    e2e/products.spec.ts:181:1 › saved view, filters, selected XLSX export and bulk tasks ──────────
+    e2e/products.spec.ts:284:1 › axe light/dark × three densities; responsive screens and cached transition 
+    e2e/products.spec.ts:445:1 › 1000 rows: bounded DOM and frame timings (synthetic performance dataset) 
+  21 passed (8.3m)

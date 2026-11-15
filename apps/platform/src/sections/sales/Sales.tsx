@@ -6,10 +6,12 @@ import {
   Kpi,
   Select,
   Toolbar,
-  Input,
-  Button,
   Badge,
+  Sparkline,
 } from "../../ui/primitives";
+import PeriodPicker from "../../ui/PeriodPicker";
+import RevenueBasis from "../../ui/RevenueBasis";
+import { ProductThumb } from "../day/ProductThumb";
 import { Tabs } from "../../ui/overlays";
 import { date } from "../../lib/format";
 import { sales as t } from "./copy";
@@ -18,7 +20,6 @@ import {
   numeric,
   providerName,
   seriesFor,
-  validRange,
   type Filters,
 } from "./model";
 import { useOverview, useTrends } from "./queries";
@@ -39,92 +40,18 @@ export default function Sales({
 }) {
   const filters = readFilters(me.prefs.sales);
   const [tab, setTab] = useState("overview");
-  const [periodMode, setPeriodMode] = useState(
-    filters.period.includes(":")
-      ? "custom"
-      : /^\d{4}-\d{2}$/.test(filters.period)
-        ? "month"
-        : filters.period,
-  );
-  const [month, setMonth] = useState(
-    /^\d{4}-\d{2}$/.test(filters.period)
-      ? filters.period
-      : new Date(
-          Date.UTC(
-            new Date().getUTCFullYear(),
-            new Date().getUTCMonth() - 1,
-            1,
-          ),
-        )
-          .toISOString()
-          .slice(0, 7),
-  );
-  const [since, setSince] = useState(filters.period.split(":")[0]);
-  const [until, setUntil] = useState(filters.period.split(":")[1] ?? "");
-  const [invalid, setInvalid] = useState(false);
   const change = (patch: Partial<Filters>) =>
     update({ sales: { ...filters, ...patch } });
   return (
     <div className="p5-sales stack dashboard-gap">
       <Toolbar>
         <div className="p5-toolbar row">
-          <Select
+          <PeriodPicker
+            mode="period"
             label={t.period}
-            value={periodMode}
-            options={t.periods}
-            onChange={(value) => {
-              setPeriodMode(value);
-              setInvalid(false);
-              if (value !== "month" && value !== "custom")
-                change({ period: value });
-            }}
+            value={filters.period}
+            onChange={(period) => change({ period })}
           />
-          {(periodMode === "month" || periodMode === "custom") && (
-            <form
-              className="p5-period-input"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const period =
-                  periodMode === "month" ? month : `${since}:${until}`;
-                const ok =
-                  periodMode === "month"
-                    ? /^\d{4}-\d{2}$/.test(month)
-                    : validRange(since, until);
-                setInvalid(!ok);
-                if (ok) change({ period });
-              }}
-            >
-              {periodMode === "month" ? (
-                <Input
-                  label={t.month}
-                  type="month"
-                  required
-                  value={month}
-                  min="2000-01"
-                  max="2100-12"
-                  onChange={(e) => setMonth(e.target.value)}
-                />
-              ) : (
-                <>
-                  <Input
-                    label={t.since}
-                    type="date"
-                    required
-                    value={since}
-                    onChange={(e) => setSince(e.target.value)}
-                  />
-                  <Input
-                    label={t.until}
-                    type="date"
-                    required
-                    value={until}
-                    onChange={(e) => setUntil(e.target.value)}
-                  />
-                </>
-              )}
-              <Button type="submit">{t.apply}</Button>
-            </form>
-          )}
           <Select
             label={t.provider}
             value={filters.provider}
@@ -143,7 +70,6 @@ export default function Sales({
           />
         </div>
       </Toolbar>
-      {invalid && <p role="alert">{t.invalid}</p>}
       <div className="p5-tabs">
         <Tabs
           value={tab}
@@ -195,37 +121,52 @@ function Overview({
       />
       {data && (
         <>
-          <div className="kpi-grid">
-            {Object.entries(t.metrics).map(([key, label]) => (
-              <Kpi
-                key={key}
-                label={label}
-                value={
-                  <Value
-                    value={data.current[key]}
-                    currency={["revenue", "average_price"].includes(key)}
-                    percent={["drr", "buyout_rate"].includes(key)}
-                  />
-                }
-                change={numeric(data.delta_pct[key])}
-                hint={
-                  filters.compare === "none" ? (
-                    t.noComparison
-                  ) : (
+          {[
+            ["revenue", "units", "average_price", "returns"],
+            ["orders", "buyout_rate", "drr"],
+          ].map((keys, index) => (
+            <div
+              className={`kpi-grid ${index ? "p5-secondary-kpis" : "p5-primary-kpis"}`}
+              key={index}
+            >
+              {keys.map((key) => (
+                <Kpi
+                  key={key}
+                  label={t.metrics[key as keyof typeof t.metrics]}
+                  value={
+                    <Value
+                      value={data.current[key]}
+                      currency={["revenue", "average_price"].includes(key)}
+                      percent={["drr", "buyout_rate"].includes(key)}
+                    />
+                  }
+                  change={numeric(data.delta_pct[key])}
+                  hint={
                     <>
-                      <span title={data.delta_pct[key]?.reason ?? undefined}>
-                        {t.absolute}:{" "}
-                        <Value
-                          value={data.delta[key]}
-                          currency={["revenue", "average_price"].includes(key)}
-                        />
-                      </span>
+                      {key === "revenue" && <RevenueBasis basis="accrual" />}
+                      {filters.compare === "none" ? (
+                        t.noComparison
+                      ) : (
+                        <>
+                          <span
+                            title={data.delta_pct[key]?.reason ?? undefined}
+                          >
+                            {t.absolute}:{" "}
+                            <Value
+                              value={data.delta[key]}
+                              currency={["revenue", "average_price"].includes(
+                                key,
+                              )}
+                            />
+                          </span>
+                        </>
+                      )}
                     </>
-                  )
-                }
-              />
-            ))}
-          </div>
+                  }
+                />
+              ))}
+            </div>
+          ))}
           <Card
             title={t.daily}
             aside={
@@ -244,41 +185,62 @@ function Overview({
               />
             )}
           </Card>
-          <div className="market-cards">
-            {data.providers.map((p) => (
-              <Card
-                key={p.provider}
-                className={`market-card market-${p.provider}`}
-              >
-                <span className="market-card-name">
-                  <span
-                    className={`series-dot series-${["wb", "ozon", "ym"].indexOf(p.provider) + 1}`}
+          <section className="p5-channels" aria-label={t.shares}>
+            <div className="market-cards">
+              {data.providers.map((p) => (
+                <Card
+                  key={p.provider}
+                  className={`market-card market-${p.provider}`}
+                >
+                  <span className="market-card-name">
+                    <span
+                      className={`series-dot series-${["wb", "ozon", "ym"].indexOf(p.provider) + 1}`}
+                    />
+                    {providerName(p.provider)}
+                  </span>
+                  <Kpi
+                    label={t.revenue}
+                    value={<Value value={p.current.revenue} currency />}
+                    hint={
+                      <>
+                        <RevenueBasis basis="accrual" /> {t.share}:{" "}
+                        <Value value={p.share} percent /> ·{" "}
+                        <Value value={p.current.units} /> {t.units}
+                      </>
+                    }
                   />
-                  {providerName(p.provider)}
-                </span>
-                <Kpi
-                  label={t.revenue}
-                  value={<Value value={p.current.revenue} currency />}
-                  hint={
-                    <>
-                      {t.share}: <Value value={p.share} percent /> ·{" "}
-                      <Value value={p.current.units} /> {t.units}
-                    </>
+                </Card>
+              ))}
+            </div>
+            {data.providers.every((p) => numeric(p.share) !== null) ? (
+              <div
+                className="p5-share-bar"
+                role="img"
+                aria-label={data.providers
+                  .map(
+                    (p) => `${providerName(p.provider)}: ${numeric(p.share)}%`,
+                  )
+                  .join(", ")}
+              >
+                {data.providers.map((p) => (
+                  <span
+                    key={p.provider}
+                    className={`p5-share-${p.provider}`}
+                    style={{ flexGrow: numeric(p.share) ?? 0 }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="p5-note">
+                <Missing
+                  reason={
+                    data.providers.find((p) => numeric(p.share) === null)?.share
+                      .reason
                   }
                 />
-              </Card>
-            ))}
-          </div>
-          <Card title={t.shares}>
-            <Chart
-              label={t.shares}
-              type="bar"
-              labels={data.providers.map((p) => providerName(p.provider))}
-              categoryIds={data.providers.map((p) => p.provider)}
-              values={data.providers.map((p) => numeric(p.share))}
-              unit={t.percent}
-            />
-          </Card>
+              </p>
+            )}
+          </section>
           <Card title={t.signals}>
             <QueryState
               pending={trends.isPending}
@@ -287,9 +249,6 @@ function Overview({
             />
             {trends.data && <Movers data={trends.data} select={select} />}
           </Card>
-          <p className="p5-note">
-            {t.source}: {data.source}
-          </p>
         </>
       )}
     </div>
@@ -307,28 +266,45 @@ export function Movers({
       {(["growing", "falling"] as const).map((key) => (
         <div key={key}>
           <h3>{t[key]}</h3>
-          <ul className="live-list">
+          <ul className="p5-mover-list">
             {data[key].map((row) => (
-              <li key={row.id}>
+              <li key={row.id} className="mover">
                 <button
-                  className="p5-link"
+                  className="product-cell"
                   onClick={() =>
                     select({ kind: "product", id: row.id, title: row.name })
                   }
                 >
-                  {row.name}
-                  <small>{row.code}</small>
+                  <ProductThumb photo={row.photo_url} name={row.name} />
+                  <span>
+                    <strong title={row.name}>{row.name}</strong>
+                    <small className="muted">{row.code}</small>
+                  </span>
                 </button>
-                <div>
-                  <Value value={row.delta} currency />
+                <div className="p5-mover-change">
+                  <span
+                    className={`delta ${(numeric(row.delta) ?? 0) >= 0 ? "positive" : "negative"}`}
+                  >
+                    <Value value={row.delta} currency />
+                  </span>
                   <small className="muted">
                     {row.small_base ? (
-                      t.small
+                      <span title={t.small} aria-label={t.small}>
+                        {t.missing}
+                      </span>
                     ) : (
                       <Value value={row.delta_pct} percent />
                     )}
                   </small>
                 </div>
+                <Sparkline
+                  compact
+                  values={(row.sparkline ?? []).map((p) =>
+                    numeric(p.metrics.revenue),
+                  )}
+                  labels={(row.sparkline ?? []).map((p) => date(p.day))}
+                  unit={t.weeklyRubles}
+                />
               </li>
             ))}
           </ul>

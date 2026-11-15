@@ -1,3 +1,4 @@
+import PeriodPicker from "../ui/PeriodPicker";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
@@ -830,6 +831,7 @@ function CreateTask({
   me: Me;
   created: (item: SearchItem) => void;
 }) {
+  const [due, setDue] = useState("");
   const client = useQueryClient();
   const [pending, setPending] = useState(false),
     [error, setError] = useState("");
@@ -876,7 +878,14 @@ function CreateTask({
           minLength={3}
           maxLength={200}
         />
-        <Input name="due_on" label={s.due} type="date" required />
+        <PeriodPicker
+          mode="date"
+          name="due_on"
+          label={s.due}
+          required
+          value={due}
+          onChange={setDue}
+        />
         {error && <p role="alert">{error}</p>}
         <Button type="submit" variant="primary" disabled={pending}>
           {s.create}

@@ -53,6 +53,33 @@ def test_trends_all_slices_and_comparison(client, populated):
         assert sum(Decimal(r['metrics']['revenue']['value']) for r in rows) == Decimal('3100.31')
 
 
+def test_signal_photos_and_eight_weeks_are_local_accruals(client, populated, engine):
+    from apps.api.workspace_v2_models import WorkspaceProductDetail
+    from apps.api.services import platform_sales_ui, platform_core, platform_products
+    from datetime import timedelta
+    with Session(engine) as db:
+        from apps.api.report_models import FactSKUDay
+        db.scalar(select(FactSKUDay).where(FactSKUDay.sku_id == 'sku', FactSKUDay.provider == 'wb',
+                                          FactSKUDay.day == '2026-10-01')).revenue = Decimal('110.01')
+        db.add(WorkspaceProductDetail(tenant_id='pa1', sku_id='sku', photo_url='/signal-photo.webp'))
+        db.commit()
+        window = platform_core.period('2026-10-01:2026-10-07')
+        data = platform_sales_ui.trends(db, user(), window, 'wb')
+        row = next(r for r in data['growing'] + data['falling'] if r['id'] == 'sku')
+        assert row['photo_url'] == '/signal-photo.webp'
+        assert len(row['sparkline']) == 8
+        monday = window.until-timedelta(days=window.until.weekday())
+        from apps.api.report_schemas import ReportPeriod
+        weeks = ReportPeriod(since=monday-timedelta(days=49), until=window.until)
+        expected, _ = platform_products.fact_map(db, user(), weeks, ('sku', 'week'), 'wb', metrics=['revenue'])
+        for point in row['sparkline']:
+            assert point['day'].weekday() == 0
+            if ('sku', str(point['day'])) in expected:
+                assert point['metrics']['revenue'] == expected[('sku', str(point['day']))]['revenue']
+            else:
+                assert point['metrics']['revenue']['value'] is None
+
+
 def test_abc_profit_and_matrix(client, populated):
     data = client.get('/v3/sales/abc?period=2026-10&provider=wb').json()
     row = next(r for r in data['items'] if r['id'] == 'sku')

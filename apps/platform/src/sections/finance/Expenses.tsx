@@ -1,3 +1,4 @@
+import PeriodPicker from "../../ui/PeriodPicker";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -288,12 +289,12 @@ function ExpenseEditor({
         options={categories.map((c) => ({ value: c.code, label: c.name }))}
         onChange={setCategory}
       />
-      <Input
+      <PeriodPicker
+        mode="month"
         label={f.period}
-        type="month"
         required
         value={period}
-        onChange={(e) => setPeriod(e.target.value)}
+        onChange={setPeriod}
       />
       <Input
         label={f.comment}

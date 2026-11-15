@@ -251,7 +251,7 @@ test("saved view, filters, selected XLSX export and bulk tasks", async ({
     await page
       .getByLabel(p.taskTitle, { exact: true })
       .fill("P4: тестовая проверка товара");
-    await page.getByLabel(p.due, { exact: true }).fill("2026-12-01");
+    await page.getByLabel(p.due, { exact: true }).fill("01.12.2026");
     await page
       .getByRole("dialog")
       .getByRole("button", { name: p.task, exact: true })

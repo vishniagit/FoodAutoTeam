@@ -1,3 +1,4 @@
+import PeriodPicker from "../../ui/PeriodPicker";
 import { useEffect, useMemo, useState } from "react";
 import {
   useInfiniteQuery,
@@ -716,12 +717,12 @@ function TaskDialog({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
-        <Input
+        <PeriodPicker
+          mode="date"
           label={p.due}
-          type="date"
           required
           value={due}
-          onChange={(e) => setDue(e.target.value)}
+          onChange={setDue}
         />
         <Select
           label={p.role}
