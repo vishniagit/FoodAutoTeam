@@ -770,7 +770,8 @@ def supply_line(p,basis):
     # list only products with stock, so this is a product that stopped, not a gap.
     idle=bool(planning_channels) and p.get('unit_factor_confirmed',False) and all(c['sales_complete'] and c.get('units') is not None and c['stock'] is not None and not c['units'] and not c['stock'] for c in planning_channels.values())
     if idle:reason='Не продавался 30 дней, на складах площадок нет — закажите, если товар ещё нужен, или уберите в архив'
-    elif not usable:reason='Нет продаж за 30 дней или остатков ни по одной площадке'
+    elif not p['unit_factor_confirmed']:reason='Подтвердите единицы продажи и упаковки'
+    elif not usable:reason='Обновите источник продаж и остатков: данные отсутствуют, неполны или устарели'
     elif not p['unit_factor_confirmed']:reason='Подтвердите единицы продажи и упаковки'
     elif not units:reason='Нет продаж за 30 дней'
     needed=None
@@ -798,7 +799,8 @@ def supply_line(p,basis):
 def recommendations(user=Depends(require('procurement.read')),db=Depends(db_session)):
     start,end=read.period();catalog=read.products(db,user,start,end,limit=1000)
     basis=supply_basis(db,user)
-    items=[supply_line(p,basis) for p in catalog['items']]
+    from ..services.replenishment import explode_bundles
+    items=[supply_line(p,basis) for p in explode_bundles(db,user,catalog['items'],basis[5])]
     return {'items':items,'total':catalog['total'],'has_more':catalog['total']>len(items),'as_of':str(end),
         'suppliers':[{'id':s.id,'name':s.name,'version':s.version,'moq':s.moq,'pack_size':s.pack_size,'lead_days':s.lead_days} for s in basis[1].values()]}
 
@@ -843,12 +845,16 @@ def validate_orders(body,user,db):
         list(db.scalars(select(Supplier).where(Supplier.tenant_id==user['tenant_id'],Supplier.id.in_([line.supplier_id for line in body.items])).order_by(Supplier.id).with_for_update()))
         start,end=read.period();catalog=read.products(db,user,start,end,limit=1000)
         basis=supply_basis(db,user)
-        current={p['id']:supply_line(p,basis) for p in catalog['items']}
+        from ..services.replenishment import explode_bundles
+        current={p['id']:supply_line(p,basis) for p in explode_bundles(db,user,catalog['items'],basis[5])}
     for line in body.items:
         sku=db.scalar(select(SKU).where(SKU.id==line.sku_id,SKU.tenant_id==user['tenant_id'],SKU.status=='active').with_for_update())
         supplier=db.scalar(select(Supplier).where(Supplier.id==line.supplier_id,Supplier.tenant_id==user['tenant_id'],Supplier.status!='blocked').with_for_update())
         if not sku or not supplier:raise HTTPException(404,'Товар или поставщик недоступен')
         if sku.version!=line.sku_version or supplier.version!=line.supplier_version:raise HTTPException(409,'Товар или условия поставщика изменились. Обновите заказ')
+        from ..services.replenishment import is_kit
+        if is_kit(db,user['tenant_id'],sku.id):
+            raise HTTPException(422,'Наборы не закупаются: закажите составляющие')
         if line.recommendation_hash:
             recommendation=current.get(sku.id)
             if not recommendation or recommendation.get('recommendation_hash')!=line.recommendation_hash:
@@ -862,7 +868,7 @@ def validate_orders(body,user,db):
         if parameter and line.parameter_version!=parameter.version:raise HTTPException(409,'Параметры закупки изменились; обновите рекомендацию')
         purchasing.validate_quantity(condition_basis,line.quantity,require_complete=True)
         if line.recommendation_hash and parameter and parameter.shelf_life_days is not None:
-            pipeline=current[sku.id]['pipeline'];daily=Decimal(current[sku.id]['units_30'] or 0)/30
+            pipeline=current[sku.id]['pipeline'];daily=sum((Decimal(c['daily']) for c in pipeline['channels']),Decimal(0))
             if daily and Decimal(pipeline['available_for_horizon'])+pipeline['incoming']+line.quantity>daily*parameter.shelf_life_days:
                 raise HTTPException(422,'Количество превышает спрос до окончания срока годности')
         if line.expected_on<read.period()[1]:raise HTTPException(422,'Дата поставки не может быть в прошлом')

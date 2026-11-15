@@ -76,7 +76,7 @@ export function receiptProblem(draft: Draft, order: Row) {
     defective > received
   )
     return p20.copy173;
-  if (received > number(order.outstanding)) return p20.copy174;
+  if (received > number(order.outstanding) && draft.close_order !== "true") return p20.copy174;
   if (draft.close_order !== "true" && received === number(order.outstanding))
     return p20.copy175;
   return "";

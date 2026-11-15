@@ -6,6 +6,7 @@ from alembic.config import Config
 from sqlalchemy.orm import Session
 from apps.api.main import app
 from apps.api.models import SKU, now
+from apps.api.services.marketplace_reports import today
 from apps.api.security import actor
 from apps.api.workspace_models import Receipt, InventoryIssue
 from test_api import client, login
@@ -16,14 +17,29 @@ from apps.api.services.event_worker import operations_tick
 def shipped(client, sid, product):
     from procurement_fixtures import confirm
     confirm(client,product,sid)
-    order = client.post('/purchase-orders', json={'supplier_id': sid, 'sku_id': product['id'], 'quantity': 10, 'unit_cost': '100', 'expected_on': str(now().date())}).json()
+    order = client.post('/purchase-orders', json={'supplier_id': sid, 'sku_id': product['id'], 'quantity': 10, 'unit_cost': '100', 'expected_on': str(today())}).json()
     assert client.patch('/purchase-orders/'+order['id'], json={'version': 1, 'action': 'approve'}).status_code == 200
     assert client.patch('/purchase-orders/'+order['id'], json={'version': 2, 'action': 'ship'}).status_code == 200
     return order['id']
 
 
 def receive(client, order, quantity, version=3, days=30, close=True, defective=0):
-    return client.post('/purchase-orders/'+order+'/receipt', json={'version': version, 'received': quantity, 'defective': defective, 'lot': 'LOT-'+str(days), 'expires_on': str(now().date()+timedelta(days=days)), 'close_order': close})
+    return client.post('/purchase-orders/'+order+'/receipt', json={'version': version, 'received': quantity, 'defective': defective, 'lot': 'LOT-'+str(days), 'expires_on': str(today()+timedelta(days=days)), 'close_order': close})
+
+
+
+def account_receipts(client):
+    from apps.api.warehouse_stock_models import InventoryExpectedMovement
+    with Session(app.state.engine) as db:
+        pending = list(db.scalars(select(InventoryExpectedMovement).where(InventoryExpectedMovement.kind=='receipt', InventoryExpectedMovement.accounted_snapshot_id.is_(None))))
+        skus = list(db.scalars(select(SKU).where(SKU.tenant_id=='demo')))
+        rows = [{'code': s.code, 'quantity': s.stock+sum(m.quantity for m in pending if m.sku_id==s.id)} for s in skus]
+        identities = [m.id for m in pending]
+    loaded = client.post('/v2/supply/warehouse/rows', json={'as_of': str(today()), 'rows': rows})
+    assert loaded.status_code == 200, loaded.text
+    for identity in identities:
+        response=client.post('/v3/supply/warehouse/movements/'+identity+'/accounted', json={'snapshot_id': loaded.json()['snapshot_id'], 'reason': 'Тест: отражено в 1С'})
+        assert response.status_code == 200, response.text
 
 
 def test_partial_receipts_totals_rating_and_final_shortage(client):
@@ -34,7 +50,7 @@ def test_partial_receipts_totals_rating_and_final_shortage(client):
     assert first.status_code == 201, first.text
     assert first.json()['outstanding'] == 6 and first.json()['status'] == 'in_transit'
     assert receive(client, order, 4, close=False).status_code == 409
-    assert receive(client, order, 7, version=4).status_code == 422
+    assert receive(client, order, 7, version=4, close=False).status_code == 422
     assert not any(t['source'] == 'acceptance_mismatch' for t in client.get('/tasks').json())
     assert receive(client, order, 5, version=4).json()['status'] == 'received'
     row = next(o for o in client.get('/purchase-orders').json() if o['id'] == order)
@@ -48,9 +64,10 @@ def test_fefo_atomic_issue_and_idempotency(client):
     login(client)
     sid, product = supplier(client), sku(client)
     later = shipped(client, sid, product)
-    earlier = shipped(client, sid, product)
     assert receive(client, later, 10, days=90).status_code == 201
+    earlier = shipped(client, sid, product)
     assert receive(client, earlier, 10, days=20).status_code == 201
+    account_receipts(client)
     plan = client.get('/inventory/plan', params={'sku_id': product['id'], 'quantity': 12}).json()
     assert plan['available'] and [a['quantity'] for a in plan['allocations']] == [10, 2]
     assert plan['allocations'][0]['lot'] == 'LOT-20'
@@ -62,7 +79,7 @@ def test_fefo_atomic_issue_and_idempotency(client):
     assert client.post('/inventory/issues', json={**body, 'quantity': 1}).status_code == 409
     assert client.post('/inventory/issues', json={**body, 'reference': 'ISSUE-002', 'quantity': 9}).status_code == 422
     assert sum(l['remaining'] for l in client.get('/inventory/lots').json()) == 8
-    assert next(s for s in client.get('/catalog').json() if s['id'] == product['id'])['stock'] == product['stock'] + 8
+    assert next(s for s in client.get('/catalog').json() if s['id'] == product['id'])['stock'] == product['stock'] + 20
     assert len(client.get('/inventory/issues').json()) == 1
 
 
@@ -74,7 +91,7 @@ def test_expired_lot_and_untracked_stock_not_allocated(client):
     assert receive(client, order, 10).status_code == 201
     with Session(app.state.engine) as db:
         receipt = db.scalar(select(Receipt))
-        receipt.expires_on = now().date()
+        receipt.expires_on = today()
         db.commit()
     plan = client.get('/inventory/plan', params={'sku_id': product['id'], 'quantity': 1}).json()
     assert not plan['available'] and plan['shortage'] == 1
@@ -112,6 +129,7 @@ def test_lot_expiry_task_deduplicates_and_resolves_after_issue(client):
     sid, product = supplier(client), sku(client)
     order = shipped(client, sid, product)
     assert receive(client, order, 10, days=20).status_code == 201
+    account_receipts(client)
     operations_tick(app.state.engine)
     operations_tick(app.state.engine)
     tasks = [t for t in client.get('/tasks').json() if t['source'] == 'lot_expiring']

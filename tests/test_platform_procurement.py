@@ -147,7 +147,7 @@ def test_plan_order_approval_receipt_discrepancy_lot_stock_print_export_and_docu
     assert client.post(ROOT + '/orders/' + identity + '/receipt', json=body).status_code in (409, 422)
     receipt_id = received.json()['id']
     card = client.get(ROOT + '/orders/' + identity).json()
-    assert card['registered_stock'] == 13 and card['status'] == 'received'
+    assert card['registered_stock'] == 0 and card['status'] == 'received'
     lot = client.get(ROOT + '/receipts').json()['items'][0]
     assert lot['id'] == receipt_id and lot['remaining'] == 13 and lot['order_id'] == identity
     assert card['payment']['order_id'] == identity and not card['payment']['payment_authorization']
@@ -182,7 +182,7 @@ def test_plan_order_approval_receipt_discrepancy_lot_stock_print_export_and_docu
     assert ws['J2'].number_format == '# ##0,00 ₽' and ws['F2'].is_date
     assert wb['Условия выгрузки']['B5'].value == 'head'
     with Session(client.app.state.engine) as db:
-        assert db.get(SKU, 'p20-sku').stock == 13
+        assert db.get(SKU, 'p20-sku').stock == 0
         assert db.get(Receipt, receipt_id).remaining == 13
         assert db.scalar(select(ApprovalExecution)) is not None
         tasks = {row.source for row in db.scalars(select(Task))}

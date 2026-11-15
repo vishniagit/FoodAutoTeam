@@ -52,7 +52,7 @@ class WarehouseFile(warehouse_stock.FileInput):
 
 
 @router.post('/supply/warehouse/file', response_model=dict[str, Any])
-def warehouse_file(body: WarehouseFile, user=Depends(require('catalog.write')), db=Depends(db_session)):
+def warehouse_file(body: WarehouseFile, user=Depends(require('procurement.write')), db=Depends(db_session)):
     from ...models import SKU
     from ...services import onec_stock as stock
     from ...services.catalog_code_reservation import writer_lease
@@ -61,6 +61,7 @@ def warehouse_file(body: WarehouseFile, user=Depends(require('catalog.write')), 
         items, as_of, warnings = stock.parse(stock.file_rows(data, body.filename))
         if not body.dry_run:
             writer_lease(db)
+            stock.integration_lock(db, user['tenant_id'])
             # Lock catalog quantities before checking the preview and applying it.
             list(db.scalars(select(SKU).where(SKU.tenant_id == user['tenant_id']).order_by(SKU.id).with_for_update()))
         options = dict(source='file', filename=body.filename, warnings=warnings)

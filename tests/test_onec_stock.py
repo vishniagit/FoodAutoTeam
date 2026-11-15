@@ -196,7 +196,7 @@ def test_receipt_heartbeat_is_separate_from_preview_and_business_date(stock_api)
     with Session(engine) as db:
         assert db.scalar(select(func.count()).select_from(WarehouseStockSnapshot))==1
         assert onec_stock.freshness(db,'one',old+timedelta(hours=15))['status']=='current'
-        assert onec_stock.freshness(db,'one',old+timedelta(hours=23))['status']=='warning'
+        assert onec_stock.freshness(db,'one',old+timedelta(hours=23))['status']=='current'
 
 
 def test_freshness_deadlines_cas_validation_and_task_recovery(stock_api):

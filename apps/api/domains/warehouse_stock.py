@@ -66,7 +66,7 @@ def overview(user=Depends(require('catalog.read')), db=Depends(db_session)):
 
 
 @router.post('/v2/supply/warehouse/file')
-def upload(body: FileInput, user=Depends(require('catalog.write')), db=Depends(db_session)):
+def upload(body: FileInput, user=Depends(require('procurement.write')), db=Depends(db_session)):
     """A report saved from 1C (.xls, .xlsx or text). Check with dry_run first, then load."""
     try:
         data = base64.b64decode(body.content_base64, validate=True)
@@ -77,7 +77,7 @@ def upload(body: FileInput, user=Depends(require('catalog.write')), db=Depends(d
 
 
 @router.post('/v2/supply/warehouse/rows')
-def rows(body: RowsInput, user=Depends(require('catalog.write')), db=Depends(db_session)):
+def rows(body: RowsInput, user=Depends(require('procurement.write')), db=Depends(db_session)):
     try: items = stock.normalized([r.model_dump() for r in body.rows])
     except stock.StockError as error: raise HTTPException(422, str(error)) from None
     return run(db, user, items, body.as_of, source='api', dry_run=body.dry_run)

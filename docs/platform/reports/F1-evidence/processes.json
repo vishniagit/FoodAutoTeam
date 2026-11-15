@@ -1,0 +1,6 @@
+{
+  "api_13155": "stopped",
+  "preview_13154": "listener remains after wrapper SIGINT; PID not visible through sandbox ss/proc",
+  "owner_action": "stop the F1 preview listener on 13154 from the host PID namespace",
+  "private_schema": "rolled back; public schema unchanged"
+}

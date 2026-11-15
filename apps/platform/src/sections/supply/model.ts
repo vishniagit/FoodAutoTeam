@@ -88,3 +88,9 @@ export function toggleSelection(
     ? [...new Set([...selected, ...ids])].slice(0, 50)
     : selected.filter((id) => !ids.includes(id));
 }
+
+export function dailyDemand(row: Row): number | null {
+  const channels = rows(record(row.pipeline).channels);
+  if (!channels.length || channels.some(c => numeric(c.daily) === null)) return null;
+  return channels.reduce((total, channel) => total + numeric(channel.daily)!, 0);
+}

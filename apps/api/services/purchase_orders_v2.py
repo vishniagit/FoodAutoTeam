@@ -39,7 +39,7 @@ def actions(o, user):
     found = []
     if o.status == 'draft' and manager(user): found.append('approve')
     if o.status == 'approved': found.append('ship')
-    if o.status == 'in_transit': found.append('receive')
+    if o.status in {'approved', 'in_transit'}: found.append('receive')
     return found+['reschedule', 'cancel']
 
 

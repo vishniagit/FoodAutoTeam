@@ -10,6 +10,8 @@ from ..models import SKU, now
 from ..workspace_models import PurchaseOrder, Quote, Receipt, SalesDay, Supplier, ProductPolicy, InventoryIssue
 from ..security import db_session, permissions, require
 from ..services.audit import log
+from ..services.marketplace_reports import today
+from ..services import inventory
 from ..services.approval_gates import consume_gate
 from ..services.inventory import stock_summary
 from ..services import procurement_conditions as purchase_conditions
@@ -133,7 +135,14 @@ class OrderInput(BaseModel):
 def order_create(body: OrderInput, user=Depends(require('procurement.order.write')), db=Depends(db_session)):
     basis = purchase_conditions.locked(db, user['tenant_id'], body.sku_id, body.supplier_id)
     purchase_conditions.check_expected(basis, body.conditions_fingerprint)
-    purchase_conditions.validate_quantity(basis, body.quantity)
+    if body.expected_on < today(): raise HTTPException(422, 'Дата поступления не может быть в прошлом (МСК)')
+    sku = owned(db, SKU, body.sku_id, user['tenant_id'])
+    from ..services.replenishment import is_kit
+    if is_kit(db, user['tenant_id'], sku.id):
+        raise HTTPException(422, 'Наборы не закупаются: закажите составляющие')
+    existing = db.scalar(select(PurchaseOrder.id).where(PurchaseOrder.tenant_id == user['tenant_id'],
+        PurchaseOrder.sku_id == sku.id, PurchaseOrder.status.in_(['draft', 'approved', 'in_transit'])).limit(1))
+    purchase_conditions.validate_quantity(basis, body.quantity, require_complete=True)
     row = PurchaseOrder(tenant_id=user['tenant_id'], conditions_basis=basis, **body.model_dump(exclude={'conditions_fingerprint'}))
     db.add(row)
     db.flush()
@@ -141,7 +150,7 @@ def order_create(body: OrderInput, user=Depends(require('procurement.order.write
     emit(db, user['tenant_id'], 'purchase_order.created', {'order_id': row.id})
     log(db, user, 'purchase.created', {'id': row.id, **body.model_dump(mode='json')})
     db.commit()
-    return {'id': row.id, 'version': row.version, 'status': row.status, 'conditions': basis}
+    return {'id': row.id, 'version': row.version, 'status': row.status, 'conditions': basis, 'warnings': ['У товара уже есть открытый заказ '+existing] if existing else []}
 
 
 @router.get('/purchase-orders')
@@ -178,6 +187,7 @@ def order_action(order_id: str, body: OrderAction, user=Depends(require('procure
     targets = {'approve': ('draft', 'approved'), 'ship': ('approved', 'in_transit')}
     if body.action in targets and o.status != targets[body.action][0]: raise HTTPException(422, 'Недопустимый переход заказа')
     if o.status in {'received', 'cancelled'}: raise HTTPException(422, 'Заказ уже закрыт')
+    if body.action == 'reschedule' and body.expected_on and body.expected_on < today(): raise HTTPException(422, 'Дата поступления не может быть в прошлом (МСК)')
     if body.action == 'reschedule' and (not body.expected_on or not body.note.strip()): raise HTTPException(422, 'Укажите новую дату и причину')
     if body.action in {'approve', 'refresh_conditions'}:
         if o.status != 'draft': raise HTTPException(422, 'Основания обновляются только у черновика заказа')
@@ -230,6 +240,7 @@ class ReceiptInput(BaseModel):
     lot: str = Field(min_length=1, max_length=120)
     note: str = Field(default='', max_length=2000)
     close_order: bool = True
+    quarantined: bool = False
 
     @model_validator(mode='after')
     def quantities(self):
@@ -240,17 +251,20 @@ class ReceiptInput(BaseModel):
 @router.post('/purchase-orders/{order_id}/receipt', status_code=201)
 def receive(order_id: str, body: ReceiptInput, user=Depends(require('procurement.write')), db=Depends(db_session)):
     o = owned(db, PurchaseOrder, order_id, user['tenant_id'])
-    if o.status != 'in_transit': raise HTTPException(422, 'Приёмка доступна для заказа в пути')
-    if body.expires_on <= now().date(): raise HTTPException(422, 'Истёкший срок годности; приёмка в годный запас запрещена')
+    if o.status not in {'approved', 'in_transit'}: raise HTTPException(422, 'Приёмка доступна для согласованного заказа или заказа в пути')
+    if body.expires_on <= today() and not body.quarantined: raise HTTPException(422, 'Истёкший срок годности; приёмка в годный запас запрещена')
     accepted = sum(r.received for r in db.scalars(select(Receipt).where(Receipt.tenant_id == user['tenant_id'], Receipt.order_id == o.id)))
-    if accepted + body.received > o.quantity: raise HTTPException(422, 'Поступление превышает остаток заказа')
+    if accepted + body.received > o.quantity and not body.close_order: raise HTTPException(422, 'При излишке закройте заказ и зафиксируйте расхождение')
     if not body.close_order and accepted + body.received == o.quantity: raise HTTPException(422, 'Все единицы получены: закройте заказ')
     claim(db, o, body.version)
     sku = owned(db, SKU, o.sku_id, user['tenant_id'])
     receipt = Receipt(tenant_id=user['tenant_id'], order_id=o.id, remaining=body.received - body.defective, **body.model_dump(exclude={'version', 'close_order'}))
     db.add(receipt)
-    # SQL increment prevents a simultaneous replenishment from being lost.
-    db.execute(update(SKU).where(SKU.id == sku.id, SKU.tenant_id == user['tenant_id']).values(stock=SKU.stock + body.received - body.defective))
+    db.flush()
+    inventory.expect(db, user, sku.id, 'receipt', receipt.id, body.received - body.defective)
+    if body.quarantined:
+        receipt.quarantine_reason = body.note or 'Карантин при приёмке'
+        exception_task(db, user['tenant_id'], 'lot_quarantine', receipt.id, f'Проверьте карантин партии {body.lot}', 'logistician')
     o.status = 'received' if body.close_order else 'in_transit'
     if body.close_order: resolve_task(db, user['tenant_id'], 'supply_delayed', o.id)
     if body.close_order and accepted + body.received != o.quantity:
@@ -260,7 +274,7 @@ def receive(order_id: str, body: ReceiptInput, user=Depends(require('procurement
     emit(db, user['tenant_id'], 'receipt.created', {'order_id': o.id, 'received': body.received, 'defective': body.defective})
     log(db, user, 'purchase.received', {'order_id': o.id, **body.model_dump(mode='json')})
     db.commit()
-    return {'id': receipt.id, 'good_units': body.received - body.defective, 'status': o.status, 'version': o.version, 'outstanding': o.quantity - accepted - body.received}
+    return {'id': receipt.id, 'good_units': body.received - body.defective, 'status': o.status, 'version': o.version, 'outstanding': max(0, o.quantity - accepted - body.received), 'surplus': max(0, accepted + body.received - o.quantity), 'awaiting_onec': True}
 
 
 @router.get('/receipts')
@@ -272,7 +286,7 @@ def receipts(user=Depends(require('procurement.read')), db=Depends(db_session)):
 def recommendation(sku_id: str, supplier_id: str, user=Depends(require('procurement.read')), db=Depends(db_session)):
     sku = owned(db, SKU, sku_id, user['tenant_id'])
     supplier = owned(db, Supplier, supplier_id, user['tenant_id'])
-    days = db.scalars(select(SalesDay).where(SalesDay.tenant_id == user['tenant_id'], SalesDay.sku_id == sku_id, SalesDay.day <= now().date())).all()
+    days = db.scalars(select(SalesDay).where(SalesDay.tenant_id == user['tenant_id'], SalesDay.sku_id == sku_id, SalesDay.day <= today())).all()
     # Sum channels by day before forecasting; otherwise multi-channel history
     # would incorrectly average channel observations rather than total demand.
     daily = {}
@@ -306,7 +320,7 @@ def inventory_lots(user=Depends(require('procurement.read')), db=Depends(db_sess
     return [{'id': r.id, 'sku_id': orders[r.order_id].sku_id, 'order_id': r.order_id,
              'lot': r.lot, 'received': r.received, 'defective': r.defective,
              'remaining': r.remaining, 'expires_on': r.expires_on,
-             'expired': r.expires_on <= now().date(), 'version': r.version,
+             'expired': r.expires_on <= today(), 'version': r.version,
              'quarantined': r.quarantined, 'quarantine_reason': r.quarantine_reason}
             for r in db.scalars(select(Receipt).where(Receipt.tenant_id == user['tenant_id']).order_by(Receipt.expires_on, Receipt.created_at, Receipt.id))]
 
@@ -315,10 +329,12 @@ def lot_plan(db, tenant, sku_id, quantity):
     rows = db.scalars(select(Receipt).join(PurchaseOrder, PurchaseOrder.id == Receipt.order_id)
         .where(Receipt.tenant_id == tenant, PurchaseOrder.tenant_id == tenant,
                PurchaseOrder.sku_id == sku_id, Receipt.remaining > 0,
-               Receipt.expires_on > now().date(), Receipt.quarantined.is_(False))
+               Receipt.expires_on > today(), Receipt.quarantined.is_(False))
         .order_by(Receipt.expires_on, Receipt.created_at, Receipt.id).with_for_update(of=Receipt)).all()
     left, allocations = quantity, []
+    protected = {m.reference for m in inventory.pending(db, tenant, sku_id) if m.kind == 'receipt'}
     for row in rows:
+        if row.id in protected: continue
         take = min(left, row.remaining)
         if take:
             allocations.append({'receipt_id': row.id, 'lot': row.lot, 'expires_on': str(row.expires_on), 'quantity': take})
@@ -355,10 +371,9 @@ def inventory_issue(body: IssueInput, user=Depends(require('procurement.write'))
         return {'id': previous.id, 'allocations': previous.allocations, 'unchanged': True}
     allocations, shortage = lot_plan(db, user['tenant_id'], body.sku_id, body.quantity)
     if shortage or sku.stock < body.quantity: raise HTTPException(422, 'Недостаточно годного запаса по партиям')
-    result = db.execute(update(SKU).where(SKU.id == sku.id, SKU.tenant_id == user['tenant_id'], SKU.stock >= body.quantity).values(stock=SKU.stock - body.quantity))
-    if result.rowcount != 1: raise HTTPException(409, 'Запас изменился; повторите расчёт')
+    inventory.expect(db, user, sku.id, 'issue', body.reference, -body.quantity)
     for a in allocations:
-        result = db.execute(update(Receipt).where(Receipt.id == a['receipt_id'], Receipt.tenant_id == user['tenant_id'], Receipt.remaining >= a['quantity'], Receipt.quarantined.is_(False), Receipt.expires_on > now().date()).values(remaining=Receipt.remaining - a['quantity'], version=Receipt.version + 1))
+        result = db.execute(update(Receipt).where(Receipt.id == a['receipt_id'], Receipt.tenant_id == user['tenant_id'], Receipt.remaining >= a['quantity'], Receipt.quarantined.is_(False), Receipt.expires_on > today()).values(remaining=Receipt.remaining - a['quantity'], version=Receipt.version + 1))
         if result.rowcount != 1: raise HTTPException(409, 'Остаток партии изменился; повторите расчёт')
     row = InventoryIssue(tenant_id=user['tenant_id'], **body.model_dump(), allocations=allocations, actor=user['id'])
     db.add(row)

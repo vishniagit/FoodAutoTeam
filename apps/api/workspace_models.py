@@ -25,6 +25,7 @@ class ProductLink(Entity, Base):
     external_id: Mapped[str] = mapped_column(String)
     status: Mapped[str] = mapped_column(String, default='suggested')
     confirmed_by: Mapped[str | None] = mapped_column(String)
+    unit_factor: Mapped[Decimal] = mapped_column(Numeric(18, 6), default=1, server_default='1')
 
 
 class ProductPolicy(Entity, Base):

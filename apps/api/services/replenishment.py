@@ -18,7 +18,7 @@ from ..models import SKU
 from ..order_payment_models import OrderPaymentPlan
 from ..shipment_models import ShipmentPlan
 from ..warehouse_stock_models import WarehouseStockSnapshot
-from ..workspace_models import PurchaseOrder, Quote, Receipt
+from ..workspace_models import PurchaseOrder, Quote, Receipt, SalesDay, BundleComponent
 from . import inventory, order_payments
 from .marketplace_reports import today
 from .marketplace_work import instant
@@ -28,6 +28,77 @@ from .supplier_quote_page import quote_totals
 
 CENT = Decimal('.01')
 MAX_ROWS = 10000
+
+
+def is_kit(db, tenant, sku_id):
+    from ..workspace_v2_models import WorkspaceProductDetail
+    return bool(db.scalar(select(WorkspaceProductDetail.is_bundle).where(
+        WorkspaceProductDetail.tenant_id == tenant, WorkspaceProductDetail.sku_id == sku_id))
+        or db.scalar(select(BundleComponent.id).where(BundleComponent.tenant_id == tenant,
+            BundleComponent.bundle_id == sku_id).limit(1)))
+
+
+def explode_bundles(db, user, products, evidence_by_sku=None):
+    """Project ready kit stock and demand onto leaf components, once per kit."""
+    from copy import deepcopy
+    from ..workspace_v2_models import WorkspaceProductDetail
+    result = deepcopy(products)
+    by_id = {p['id']: p for p in result}
+    flagged = set(db.scalars(select(WorkspaceProductDetail.sku_id).where(
+        WorkspaceProductDetail.tenant_id == user['tenant_id'], WorkspaceProductDetail.is_bundle.is_(True))))
+    graph = defaultdict(list)
+    for row in db.scalars(select(BundleComponent).where(BundleComponent.tenant_id == user['tenant_id'])):
+        graph[row.bundle_id].append((row.component_id, row.quantity))
+    def leaves(identity, path):
+        if identity in path:
+            raise ValueError('Цикл в составе набора: проверьте комплектацию')
+        if identity not in graph:
+            if identity in flagged:
+                raise ValueError('Не заполнен состав набора')
+            return [(identity, 1)]
+        found = []
+        for child, count in graph[identity]:
+            if count <= 0:
+                raise ValueError('Некорректное количество в составе набора')
+            found.extend((sid, units*count) for sid, units in leaves(child, path | {identity}))
+        return found
+    for product in products:
+        if product['id'] not in flagged and product['id'] not in graph:
+            continue
+        kit = by_id[product['id']]
+        kit['is_bundle'] = True
+        try:
+            composition = leaves(kit['id'], set())
+        except ValueError as error:
+            kit['bundle_error'] = str(error)
+            continue
+        # Sum duplicate leaf components reached through different sub-kits.
+        quantities = defaultdict(int)
+        for sid, count in composition:
+            quantities[sid] += count
+        for sid, count in quantities.items():
+            if sid not in by_id:
+                kit['bundle_error'] = 'Составляющая набора недоступна в активном ассортименте'
+                continue
+            target = by_id[sid]
+            channels = target.setdefault('account_channels', deepcopy(target['channels']))
+            for key, source in (product.get('account_channels') or product['channels']).items():
+                channel = deepcopy(source)
+                channel['units'] = source['units']*count if source.get('units') is not None else None
+                channel['stock'] = source['stock']*count if source.get('stock') is not None else None
+                channel['provider'] = source.get('provider', key)
+                channel['bundle_id'] = kit['id']
+                kit_evidence = (evidence_by_sku or {}).get(kit['id'], {})
+                channel['bundle_available'] = kit_evidence.get('own', {}).get('free', 0)*count
+                if 'stock_days' in kit_evidence:
+                    provider = source.get('provider', key).lower()
+                    channel['in_stock_days'] = kit_evidence['stock_days'].get(provider+':'+source.get('account_id', key),
+                        kit_evidence['stock_days'].get(provider+':'+source.get('account', '')))
+                # Kit shipment reserves must not be credited to component stock.
+                channel['bundle_component'] = True
+                channels['bundle:'+kit['id']+':'+key] = channel
+            target['unit_factor_confirmed'] = (target.get('unit_factor_confirmed', True) if target.get('channels') else True) and product.get('unit_factor_confirmed', True)
+    return result
 
 
 def digest(value):
@@ -58,9 +129,19 @@ def context(db, user):
         ShipmentPlan.cancelled.is_(False), or_(ShipmentPlan.accepted_final.is_(False),ShipmentPlan.sent_units>0))) if ids else []
     received = dict(db.execute(select(Receipt.order_id, func.sum(Receipt.received)).where(Receipt.tenant_id == tenant,
         Receipt.order_id.in_(by_order)).group_by(Receipt.order_id)).all()) if by_order else {}
+    pending_rows = inventory.pending(db, tenant)
+    protected = {m.reference for m in pending_rows if m.kind == 'receipt'}
+    history = list(db.execute(select(SalesDay.sku_id, SalesDay.channel, SalesDay.account,
+        func.count(func.distinct(SalesDay.day))).where(SalesDay.tenant_id == tenant,
+        SalesDay.sku_id.in_(ids), SalesDay.day > day-timedelta(days=30), SalesDay.day <= day,
+        SalesDay.stock > 0).group_by(SalesDay.sku_id, SalesDay.channel, SalesDay.account))) if ids else []
+    stock_days = defaultdict(dict)
+    for sid, channel, account, days in history:
+        stock_days[sid][channel.lower()+':'+account] = days
     lots, by_sku, reserved, shipment_details = defaultdict(list), defaultdict(list), defaultdict(int), defaultdict(list)
     for receipt, sku_id in lot_rows:
-        lots[sku_id].append(receipt)
+        if receipt.id not in protected:
+            lots[sku_id].append(receipt)
     for order in orders:
         by_sku[order.sku_id].append(order)
     snapshot = db.scalar(select(WarehouseStockSnapshot).where(WarehouseStockSnapshot.tenant_id == tenant)
@@ -76,7 +157,9 @@ def context(db, user):
         sent_unknown=shipment.sent_units>0 and not reconciled
         held=0 if shipment.accepted_final else max(0,shipment.planned_units-shipment.sent_units)+(max(0,shipment.sent_units-shipment.accepted_units) if sent_unknown else 0)
         reserved[shipment.sku_id]+=held
-        shipment_details[shipment.sku_id].append({'id':shipment.id,'version':shipment.version,'reserved':held,'sent_unreconciled':sent_unknown})
+        shipment_details[shipment.sku_id].append({'id':shipment.id,'version':shipment.version,'reserved':held,'sent_unreconciled':sent_unknown,
+            'provider':shipment.channel.lower(),'account':shipment.account_label,'planned_on':str(shipment.planned_on),
+            'inbound':0 if shipment.accepted_final else max(0,shipment.planned_units-shipment.accepted_units)})
     result = {}
     for sku in skus:
         own = inventory.summarize_lots(sku, lots[sku.id], day)
@@ -87,6 +170,9 @@ def context(db, user):
         result[sku.id] = {'today': day, 'own': own, 'orders': [], 'quotes': [], 'money_visible': costs(user),
             'warehouse_as_of': str(snapshot.as_of) if snapshot else None,
             'warehouse_freshness': freshness,
+            'stock_days': stock_days[sku.id],
+            'pending_units': sum(m.quantity for m in pending_rows if m.sku_id == sku.id),
+            'pending_movements': sum(m.sku_id == sku.id for m in pending_rows),
             'lots': [{'id': r.id, 'version': r.version, 'lot': r.lot, 'remaining': r.remaining,
                 'expires_on': str(r.expires_on), 'quarantined': r.quarantined,
                 'usable': not r.quarantined and r.expires_on > day} for r in sorted(lots[sku.id], key=lambda r: (r.expires_on, r.id))],
@@ -134,20 +220,58 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
     own = evidence['own']
     # Lots which expire before a supplier delivery cannot cover demand for
     # that entire horizon. Keep them visible for a separate dispatch decision.
-    expiring = sum(r['remaining'] for r in evidence['lots'] if r['usable'] and r['expires_on'] <= str(arrival))
+    held = own['reserved_shipments']
+    expiring = 0
+    for lot in sorted(evidence['lots'], key=lambda r: (r['expires_on'], r['id'])):
+        if not lot['usable']: continue
+        allocated = min(held, lot['remaining'])
+        held -= allocated
+        if lot['expires_on'] <= str(arrival):
+            expiring += lot['remaining'] - allocated
     available = max(0, own['free']-expiring)
     shortages, daily, raw = [], Decimal(0), Decimal(0)
+    missing_history = False
     planning_channels=product.get('account_channels') or product['channels']
     for key, channel in planning_channels.items():
         if not product.get('unit_factor_confirmed',True) or not channel['sales_complete'] or channel['stock'] is None or channel.get('units') is None or not channel.get('stock_fresh',True):
             continue
-        rate = Decimal(channel['units'])/30
+        provider = channel.get('provider', key).lower()
+        history_days = evidence.get('stock_days', {}).get(provider+':'+channel.get('account_id', key))
+        if history_days is None:
+            history_days = evidence.get('stock_days', {}).get(provider+':'+channel.get('account', ''))
+        days = channel.get('in_stock_days', history_days)
+        if days is None and 'stock_days' in evidence or days == 0:
+            missing_history = True
+        rate = Decimal(channel['units'])/Decimal(days or 30)
+        inbound = sum(s.get('inbound', 0) for s in evidence['shipments']
+            if not channel.get('bundle_component') and s.get('provider') == provider
+            and (s.get('account') in {None, channel.get('account')} or sum(c.get('provider', k).lower() == provider and not c.get('bundle_component') for k, c in planning_channels.items()) == 1)
+            and s.get('planned_on', str(day)) <= str(end))
         daily += rate
-        deficit = max(Decimal(0), rate*horizon-channel['stock'])
+        deficit = max(Decimal(0), rate*horizon-channel['stock']-inbound)
         raw += deficit
-        shortages.append({'key':key,'provider':channel.get('provider',key),'account':channel.get('account'),'stock': channel['stock'], 'daily': str(rate.quantize(Decimal('.000001'))),
+        shortages.append({'key':key,'provider':channel.get('provider',key),'account':channel.get('account'),'stock': channel['stock'], 'inbound': inbound, 'in_stock_days': days,
+            'bundle_component': channel.get('bundle_component', False), 'bundle_id': channel.get('bundle_id'),
+            'bundle_available': channel.get('bundle_available', 0), 'daily': str(rate),
             'need': int(deficit.to_integral_value(rounding=ROUND_CEILING)),
             'stockout_on': str(day+timedelta(days=int(Decimal(channel['stock'])/rate))) if rate else None})
+    def demand_gap(offset):
+        total, kits, pools = Decimal(0), defaultdict(Decimal), {}
+        due = str(day+timedelta(days=offset))
+        for channel in shortages:
+            inbound = sum(s.get('inbound', 0) for s in evidence['shipments']
+                if not channel['bundle_component'] and s.get('provider') == channel['provider']
+                and (s.get('account') in {None, channel.get('account')} or sum(
+                    c.get('provider', k).lower() == channel['provider'] and not c.get('bundle_component')
+                    for k, c in planning_channels.items()) == 1) and s.get('planned_on', str(day)) <= due)
+            need = max(Decimal(0), Decimal(channel['daily'])*offset-channel['stock']-inbound)
+            if channel['bundle_id']:
+                kits[channel['bundle_id']] += need
+                pools[channel['bundle_id']] = channel['bundle_available']
+            else:
+                total += need
+        return total + sum((max(Decimal(0), need-pools[identity]) for identity, need in kits.items()), Decimal(0))
+    raw = demand_gap(horizon)
     net = max(Decimal(0), raw-available-incoming)
     moq, pack = line['moq'], line['pack_size']
     constraints_known = line['parameters_complete'] and moq is not None and pack is not None and lead is not None
@@ -155,6 +279,8 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
     reason = line['reason']
     valid = line['estimate_quantity'] is not None
     blockers = []
+    if missing_history:
+        blockers.append('Нет истории дней с положительным остатком: подтвердите спрос перед заказом')
     if not product.get('unit_factor_confirmed',True):
         blockers.append('Подтвердите единицы продажи и упаковки')
     if any(not c['sales_complete'] or c['stock'] is None or c.get('units') is None or not c.get('stock_fresh', True) for c in planning_channels.values()):
@@ -165,11 +291,25 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
         blockers.append('Планы отгрузок превышают доступный запас: сверьте резерв')
     if own.get('shipment_reconciliation_required'):
         blockers.append('Сверьте физический остаток после отправки открытых поставок')
+    for shipment in evidence['shipments']:
+        channels = [c for key, c in planning_channels.items() if not c.get('bundle_component')
+            and c.get('provider', key).lower() == shipment.get('provider')]
+        if shipment.get('inbound', 0) and (not channels or len(channels) > 1 and not any(c.get('account') == shipment.get('account') for c in channels)):
+            blockers.append('Сопоставьте кабинет плана поставки с каналом спроса')
+            break
     freshness = evidence.get('warehouse_freshness', {})
     if freshness.get('stock_fresh') is False:
         blockers.append(freshness['reason'])
     elif not freshness and evidence['warehouse_as_of'] and evidence['warehouse_as_of'] < str(day-timedelta(days=2)) and own['physical'] > 0:
         blockers.append('Обновите остатки своего склада: снимок старше двух дней')
+    if overdue:
+        blockers.append(f'Есть просроченный заказ {overdue} шт.')
+    if evidence.get('pending_movements'):
+        blockers.append('Есть движения в пути к учёту 1С: сверьте документы со снимком')
+    if product.get('is_bundle'):
+        blockers.append('Наборы не закупаются: спрос разложен на составляющие')
+    if product.get('bundle_error'):
+        blockers.append(product['bundle_error'])
     if drafts:
         blockers.append('Есть черновик заказа: проверьте его перед новой закупкой')
     if parameter and parameter.shelf_life_days and daily and Decimal(available)+incoming+quantity > daily*parameter.shelf_life_days:
@@ -179,14 +319,15 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
     for offset in range(1, horizon+1):
         due = str(day+timedelta(days=offset))
         delivered = sum(o['outstanding'] for o in orders if o['status'] != 'draft' and str(day) <= o['expected_on'] <= due)
-        shortage = sum((max(Decimal(0), Decimal(c['units'])*offset/30-c['stock']) for c in planning_channels.values()
-            if product.get('unit_factor_confirmed',True) and c['sales_complete'] and c['stock'] is not None and c.get('units') is not None and c.get('stock_fresh',True)), Decimal(0))
+        shortage = demand_gap(offset)
         gap=max(Decimal(0),shortage-available-delivered)
         if gap>0 and first_gap is None:first_gap=due
         horizon_gap=max(horizon_gap,gap)
         if offset<=(lead or 0):early=max(early,gap)
     if quantity==0 and horizon_gap>0:
         blockers.append('До существующей поставки возникает дефицит; ускорьте или перенесите заказ')
+    if blockers and not valid:
+        line['reason'] = blockers[0]
     if valid:
         reason = (line.get('conditions') or {}).get('reason') or 'Заполните параметры закупки' if not line['parameters_complete'] else blockers[0] if blockers else None
         line.update(estimate_quantity=quantity, quantity=quantity if line['parameters_complete'] and not blockers else None,
@@ -199,8 +340,11 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
         'early_gap': max(0, int(early.to_integral_value(rounding=ROUND_CEILING))),
         'horizon_gap':int(horizon_gap.to_integral_value(rounding=ROUND_CEILING)),'first_gap_on':first_gap,
         'expected_on': str(arrival), 'horizon_until': str(end),
-        'order_by': str(date.fromisoformat(deadline)-timedelta(days=lead or 0)) if deadline else None,
+        'order_by': str(date.fromisoformat(first_gap)-timedelta(days=lead or 0)) if first_gap else None,
         'warehouse_as_of': evidence['warehouse_as_of'], 'orders': orders,
+        'rounding': {'moq': moq, 'pack_size': pack, 'rounded_quantity': quantity},
+        'pending_units': evidence.get('pending_units', 0),
+        'warnings': ['Нет истории дней с положительным остатком: оценка по 30 календарным дням'] if any(c['in_stock_days'] is None for c in shortages) else [],
         'lots': evidence['lots'][:20], 'lots_total': len(evidence['lots']), 'channels': shortages, 'blockers': blockers,
         'basis': 'catalog_units_registered_warehouse_and_open_orders'}
     if money_visible:
