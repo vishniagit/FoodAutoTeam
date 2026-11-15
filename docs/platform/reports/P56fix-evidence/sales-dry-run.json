@@ -1,0 +1,20 @@
+{
+  "id": "72aecd86-bb0d-4dfb-9fb8-09bd9a45149f",
+  "status": "dry_run_ok",
+  "external_requests": 0,
+  "price_preview": {
+    "after": {
+      "price": "1500",
+      "discount": 50
+    },
+    "before": {
+      "price": "2940",
+      "discount": 50
+    },
+    "notice": "Снимок из локальных данных. Перед живой записью площадка читается повторно.",
+    "source": "local_snapshot",
+    "validation_errors": [],
+    "validation_warnings": []
+  },
+  "promo_confirmation_blocked": true
+}

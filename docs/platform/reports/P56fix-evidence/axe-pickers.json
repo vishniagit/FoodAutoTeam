@@ -1,0 +1,74 @@
+[
+  {
+    "name": "month-light-compact",
+    "violations": []
+  },
+  {
+    "name": "range-light-compact",
+    "violations": []
+  },
+  {
+    "name": "multiple-light-compact",
+    "violations": []
+  },
+  {
+    "name": "month-light-comfort",
+    "violations": []
+  },
+  {
+    "name": "range-light-comfort",
+    "violations": []
+  },
+  {
+    "name": "multiple-light-comfort",
+    "violations": []
+  },
+  {
+    "name": "month-light-spacious",
+    "violations": []
+  },
+  {
+    "name": "range-light-spacious",
+    "violations": []
+  },
+  {
+    "name": "multiple-light-spacious",
+    "violations": []
+  },
+  {
+    "name": "month-dark-compact",
+    "violations": []
+  },
+  {
+    "name": "range-dark-compact",
+    "violations": []
+  },
+  {
+    "name": "multiple-dark-compact",
+    "violations": []
+  },
+  {
+    "name": "month-dark-comfort",
+    "violations": []
+  },
+  {
+    "name": "range-dark-comfort",
+    "violations": []
+  },
+  {
+    "name": "multiple-dark-comfort",
+    "violations": []
+  },
+  {
+    "name": "month-dark-spacious",
+    "violations": []
+  },
+  {
+    "name": "range-dark-spacious",
+    "violations": []
+  },
+  {
+    "name": "multiple-dark-spacious",
+    "violations": []
+  }
+]

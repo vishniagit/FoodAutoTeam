@@ -1,4 +1,5 @@
 """Finance screens use the core's payroll boundary, CAS and transaction audit."""
+import json
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select
@@ -6,7 +7,7 @@ from sqlalchemy import select
 from ...security import db_session, require
 from ...pnl_schemas import PnlTransition
 from ...opex_models import CashImport
-from ...services import platform_finance as view, pnl, finance_sources, cash_rules, expense_structure, product_economics
+from ...services import platform_finance as view, pnl, finance_sources, cash_rules, product_economics
 from ...domains import cash_ledger as ledger_api
 from ...domains.pnl import persist
 from ...services.platform_ops_cache import cached
@@ -99,7 +100,10 @@ def source_history(identity: str, user=Depends(require('finance.read')), db=Depe
 
 @router.get('/finance/structure', response_model=s.Structure)
 def structure(period: str, user=Depends(require('finance.read')), db=Depends(db_session)):
-    return cached(db, user, 'expense-structure', lambda: jsonable_encoder(expense_structure.report(db, user, *pnl.month_dates(period))), period)
+    params = {'month': period}
+    snapshot = platform_snapshots.read(db, user, 'expense_structure', params,
+                                     lambda: platform_snapshots.compute(db, user, 'expense_structure', params))
+    return json.loads(snapshot['response_json'])
 
 
 @router.get('/finance/unit', response_model=s.UnitScreen)

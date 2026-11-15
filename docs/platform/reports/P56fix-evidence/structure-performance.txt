@@ -1,0 +1,1 @@
+Three months byte-identical; all warm HTTP reads <300 ms; external requests=0

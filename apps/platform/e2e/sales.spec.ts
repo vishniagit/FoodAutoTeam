@@ -4,13 +4,14 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { shell as s } from "../src/i18n/shell";
 import { sales as t } from "../src/sections/sales/copy";
+import { periodCopy as period } from "../src/ui/period-copy";
 import type { components } from "../src/api/schema";
 type Prefs = components["schemas"]["Prefs"];
-const origin = "http://127.0.0.1:13112";
-const evidence = new URL(
-  "../../../docs/platform/reports/P5-evidence/",
-  import.meta.url,
-).pathname;
+const origin = process.env.PLATFORM_BROWSER_ORIGIN ?? "http://127.0.0.1:13112";
+const evidence =
+  process.env.PLATFORM_EVIDENCE_DIR ??
+  new URL("../../../docs/platform/reports/P5-evidence/", import.meta.url)
+    .pathname;
 mkdirSync(evidence, { recursive: true });
 const accounts = Object.fromEntries(
   readFileSync("/home/vishnia/Foodautoteam-stand/accounts.env", "utf8")
@@ -160,10 +161,10 @@ test("saved month, custom dates, provider, comparison and October reconciliation
     });
     await page.reload();
     await sales(page);
-    await page.getByRole("combobox", { name: t.period, exact: true }).click();
-    await page.getByRole("option", { name: "Месяц", exact: true }).click();
-    await page.getByLabel(t.month, { exact: true }).fill("2026-10");
-    await page.getByRole("button", { name: t.apply, exact: true }).click();
+    await page.getByRole("button", { name: /^Период:/ }).click();
+    await page
+      .getByRole("button", { name: "Октябрь 2026", exact: true })
+      .click();
     await expect
       .poll(
         async () =>
@@ -225,13 +226,10 @@ test("saved month, custom dates, provider, comparison and October reconciliation
     await expect(
       page.getByRole("combobox", { name: t.provider, exact: true }),
     ).toContainText("Ozon");
-    await page.getByRole("combobox", { name: t.period, exact: true }).click();
-    await page
-      .getByRole("option", { name: "Свой диапазон", exact: true })
-      .click();
-    await page.getByLabel(t.since, { exact: true }).fill("2026-10-01");
-    await page.getByLabel(t.until, { exact: true }).fill("2026-10-07");
-    await page.getByRole("button", { name: t.apply, exact: true }).click();
+    await page.getByRole("button", { name: /^Период:/ }).click();
+    await page.getByRole("button", { name: period.range, exact: true }).click();
+    await page.getByLabel(period.since, { exact: true }).fill("01.10.2026");
+    await page.getByLabel(period.until, { exact: true }).fill("07.10.2026");
     await expect
       .poll(
         async () =>
@@ -239,9 +237,9 @@ test("saved month, custom dates, provider, comparison and October reconciliation
             .prefs.sales.period,
       )
       .toBe("2026-10-01:2026-10-07");
-    await page.getByLabel(t.since, { exact: true }).fill("2026-11-01");
-    await page.getByRole("button", { name: t.apply, exact: true }).click();
-    await expect(page.getByRole("alert")).toHaveText(t.invalid);
+    await page.getByLabel(period.since, { exact: true }).fill("01.11.2026");
+    await expect(page.getByRole("alert")).toHaveText(period.invalidRange);
+    await page.keyboard.press("Escape");
   } finally {
     await prefs(context, original);
   }
@@ -314,7 +312,7 @@ test("price draft → preview → confirmation → actual dry_run_ok; unknown pr
         env: {
           ...process.env,
           PYTHONDONTWRITEBYTECODE: "1",
-          TMPDIR: "/tmp/codex-P5-work",
+          TMPDIR: process.env.TMPDIR ?? "/tmp/codex-P5-work",
         },
       },
     );
@@ -411,8 +409,11 @@ test("axe light/dark × three densities, P1 pairs, responsive and cached transit
           });
           expect(axe.violations).toEqual([]);
         }
-        if (density === "comfort")
-          for (const width of [1440, 1920]) {
+        if (
+          (theme === "light" && density === "comfort") ||
+          (theme === "dark" && density === "spacious")
+        )
+          for (const width of [theme === "light" ? 1440 : 1920]) {
             await page.setViewportSize({ width, height: 1000 });
             await tab(page, t.tabs[0].label);
             await page.screenshot({

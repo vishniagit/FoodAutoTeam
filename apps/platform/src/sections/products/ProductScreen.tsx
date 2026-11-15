@@ -1,3 +1,4 @@
+import RevenueBasis from "../../ui/RevenueBasis";
 import { lazy, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -112,7 +113,12 @@ export default function ProductScreen({ id }: { id: string }) {
                 <Kpi
                   label={p.revenue}
                   value={<Value value={d.product.revenue} currency />}
-                  hint={d.product.revenue.reason || p.revenueHint}
+                  hint={
+                    <>
+                      <RevenueBasis basis="operational" />{" "}
+                      {d.product.revenue.reason || p.revenueHint}
+                    </>
+                  }
                 />
                 <Kpi
                   label={p.units}

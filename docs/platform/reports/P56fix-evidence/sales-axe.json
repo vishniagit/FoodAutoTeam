@@ -1,0 +1,254 @@
+[
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "overview",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "trends",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "abc",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "geo",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "funnel",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "prices",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "ads",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "overview",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "trends",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "abc",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "geo",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "funnel",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "prices",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "ads",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "overview",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "trends",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "abc",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "geo",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "funnel",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "prices",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "ads",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "overview",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "trends",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "abc",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "geo",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "funnel",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "prices",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "ads",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "overview",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "trends",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "abc",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "geo",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "funnel",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "prices",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "ads",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "overview",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "trends",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "abc",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "geo",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "funnel",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "prices",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "ads",
+    "violations": []
+  }
+]

@@ -1,14 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Badge,
-  Button,
-  Input,
-  Select,
-  Skeleton,
-  Toolbar,
-  EmptyState,
-} from "../../ui/primitives";
+import { Button, Skeleton, Toolbar, EmptyState } from "../../ui/primitives";
+import PeriodPicker from "../../ui/PeriodPicker";
 import { Context } from "../../lab/context";
 import { defaults } from "../../lib/preferences";
 import type { Me } from "../../shell/model";
@@ -57,17 +50,10 @@ export default function Finance({ me }: { me: Me }) {
       }}
     >
       <div className="stack dashboard-gap p6-finance" data-testid="finance">
-        <div className="pnl-intro">
-          <div>
-            <span className="eyebrow">{f.eyebrow}</span>
-            <h2>{f.headline}</h2>
-            <p>{f.intro}</p>
-          </div>
-          <Badge tone="info">{f.title}</Badge>
-        </div>
         <div className="p6-tabs" role="tablist" aria-label={f.title}>
           {Object.entries(f.tabs).map(([id, title]) => (
-            <Button
+            <button
+              type="button"
               key={id}
               role="tab"
               id={`finance-tab-${id}`}
@@ -94,60 +80,29 @@ export default function Finance({ me }: { me: Me }) {
                 setTab(next);
                 document.getElementById(`finance-tab-${next}`)?.focus();
               }}
-              variant={tab === id ? "primary" : "ghost"}
               onClick={() => setTab(id as Tab)}
             >
               {title}
-            </Button>
+            </button>
           ))}
         </div>
         <Toolbar>
-          {period && (
-            <>
-              <Input
+          {period &&
+            (comparison ? (
+              <PeriodPicker
+                mode="months"
                 label={f.month}
-                type="month"
-                min="2000-01"
-                max="2100-12"
-                value={month}
-                onChange={(e) =>
-                  setMonths(
-                    previousMonths(e.target.value || month, months.length),
-                  )
-                }
+                value={months}
+                onChange={setMonths}
               />
-              {comparison && (
-                <>
-                  <Select
-                    label={f.comparison}
-                    value={String(months.length)}
-                    options={f.months.map((label, i) => ({
-                      label,
-                      value: String(i + 1),
-                    }))}
-                    onChange={(v) =>
-                      setMonths(previousMonths(month, Number(v)))
-                    }
-                  />
-                  {months.slice(0, -1).map((value, i) => (
-                    <Input
-                      key={i}
-                      label={f.compareMonth(i + 1)}
-                      type="month"
-                      min="2000-01"
-                      max="2100-12"
-                      value={value}
-                      onChange={(e) =>
-                        setMonths(
-                          months.map((v, j) => (i === j ? e.target.value : v)),
-                        )
-                      }
-                    />
-                  ))}
-                </>
-              )}
-            </>
-          )}
+            ) : (
+              <PeriodPicker
+                mode="month"
+                label={f.month}
+                value={month}
+                onChange={(value) => setMonths([value])}
+              />
+            ))}
           <span className="grow" />
           <Button
             onClick={() => {

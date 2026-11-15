@@ -5,11 +5,11 @@ import { shell as s } from "../src/i18n/shell";
 import { f } from "../src/sections/finance/copy";
 import type { components } from "../src/api/schema";
 type Prefs = components["schemas"]["Prefs"];
-const origin = "http://127.0.0.1:13118";
-const evidence = new URL(
-  "../../../docs/platform/reports/P6-evidence/",
-  import.meta.url,
-).pathname;
+const origin = process.env.PLATFORM_BROWSER_ORIGIN ?? "http://127.0.0.1:13118";
+const evidence =
+  process.env.PLATFORM_EVIDENCE_DIR ??
+  new URL("../../../docs/platform/reports/P6-evidence/", import.meta.url)
+    .pathname;
 mkdirSync(evidence, { recursive: true });
 const accounts = Object.fromEntries(
   readFileSync("/home/vishnia/Foodautoteam-stand/accounts.env", "utf8")
@@ -133,18 +133,17 @@ test("head: live seven screens, exact October totals, sources and an unconfirmed
       path: `${evidence}/live-pnl-light-comfort-1440.png`,
       fullPage: false,
     });
+    await page.getByRole("button", { name: /^Месяц:/ }).click();
     await page
-      .getByRole("combobox", { name: f.comparison, exact: true })
+      .getByRole("button", { name: "Август 2026", exact: true })
       .click();
-    await page.getByRole("option", { name: f.months[2], exact: true }).click();
-    await expect(page.locator('input[type="month"]')).toHaveCount(3);
     await expect(
-      page.getByRole("heading", { name: f.report, exact: true }),
-    ).toBeVisible();
+      page.locator('.period-months button[aria-pressed="true"]'),
+    ).toHaveCount(3);
     await page
-      .getByRole("combobox", { name: f.comparison, exact: true })
+      .getByRole("button", { name: "Август 2026", exact: true })
       .click();
-    await page.getByRole("option", { name: f.months[1], exact: true }).click();
+    await page.keyboard.press("Escape");
     await tab(page, "close");
     await expect(page.locator(".p6-checklist > li")).toHaveCount(9);
     await expect(
@@ -223,7 +222,7 @@ test("head: live seven screens, exact October totals, sources and an unconfirmed
     await expect(
       page.getByRole("button", { name: f.previewCosts, exact: true }),
     ).toBeEnabled();
-    await page.getByLabel(f.effective, { exact: true }).fill("2026-10-01");
+    await page.getByLabel(f.effective, { exact: true }).fill("01.10.2026");
     await page
       .getByRole("button", { name: f.previewCosts, exact: true })
       .click();

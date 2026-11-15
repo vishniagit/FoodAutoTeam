@@ -1,0 +1,6 @@
+.revenue-basis {
+  display: inline-flex;
+  vertical-align: middle;
+  padding: var(--s1);
+  border-radius: var(--r1);
+}

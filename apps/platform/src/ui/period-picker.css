@@ -1,0 +1,44 @@
+.period-trigger {
+  gap: var(--s2);
+  max-width: 100%;
+}
+.period-trigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.period-picker {
+  width: 352px;
+  max-width: calc(100vw - var(--s6));
+  padding: var(--s4);
+  z-index: 100;
+}
+.period-shortcuts {
+  display: flex;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+}
+.period-year {
+  margin-bottom: var(--s3);
+}
+.period-months {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s1);
+  margin-bottom: var(--s3);
+}
+.period-picker .button {
+  min-width: 0;
+  padding-inline: var(--s2);
+}
+.period-picker .button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.period-date input {
+  min-width: 0;
+}
+.period-date [role="alert"] {
+  color: var(--danger);
+}

@@ -50,6 +50,7 @@ export const sales = {
     drr: "ДРР",
   },
   rubles: "₽",
+  weeklyRubles: "₽ / неделя",
   units: "шт",
   percent: "%",
   missing: "—",

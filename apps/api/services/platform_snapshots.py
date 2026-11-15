@@ -31,7 +31,8 @@ from . import platform_core as core
 MAX_AGE = timedelta(minutes=10)
 REFRESH_AFTER = timedelta(minutes=9)
 LEASE = timedelta(minutes=5)
-PERMISSIONS = {'pnl_month': 'finance.read', 'myday': 'tasks.read', 'product_economics': 'finance.read'}
+PERMISSIONS = {'pnl_month': 'finance.read', 'myday': 'tasks.read', 'product_economics': 'finance.read',
+               'expense_structure': 'finance.read'}
 
 
 def digest(value):
@@ -148,6 +149,13 @@ def compute(db, user, kind, params):
     if kind == 'myday':
         from .platform_myday import myday
         return myday(db, user, params['role'])
+    if kind == 'expense_structure':
+        from . import expense_structure, pnl
+        # Nested open dictionaries in this legacy response have meaningful wire
+        # order. JSONB reorders object keys; retain the original JSON bytes in
+        # the snapshot envelope so cold/warm response bodies remain identical.
+        response = expense_structure.report(db, user, *pnl.month_dates(params['month']))
+        return {'response_json': json.dumps(jsonable_encoder(response), ensure_ascii=False, separators=(',', ':'))}
     from .product_economics import sources
     return sources(db, user, params['month'])
 
@@ -228,7 +236,7 @@ def tick(engine, *, at=None, months=None):
                 desired = [('myday', {'role': role}) for role in user['roles']
                            if role in {'head', 'admin', 'marketplace_manager', 'designer'}]
                 if 'finance.read' in permissions(user):
-                    desired += [(kind, {'month': month}) for kind in ('pnl_month', 'product_economics') for month in default_months]
+                    desired += [(kind, {'month': month}) for kind in ('pnl_month', 'product_economics', 'expense_structure') for month in default_months]
             for kind, params in desired:
                 with Session(engine) as db:
                     pk, _ = identity(db, user, kind, params)

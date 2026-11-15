@@ -198,7 +198,9 @@ test("task creation from section and Ctrl+K, checklist, comments, drag and rejec
     await page
       .getByRole("dialog")
       .getByLabel(s.due, { exact: true })
-      .fill(new Date().toISOString().slice(0, 10));
+      .fill(
+        new Date().toISOString().slice(0, 10).split("-").reverse().join("."),
+      );
     await page
       .getByRole("dialog")
       .getByRole("button", { name: s.create, exact: true })
@@ -290,7 +292,9 @@ test("task creation from section and Ctrl+K, checklist, comments, drag and rejec
     await page
       .getByRole("dialog")
       .getByLabel(s.due, { exact: true })
-      .fill(new Date().toISOString().slice(0, 10));
+      .fill(
+        new Date().toISOString().slice(0, 10).split("-").reverse().join("."),
+      );
     await page
       .getByRole("dialog")
       .getByRole("button", { name: s.create, exact: true })

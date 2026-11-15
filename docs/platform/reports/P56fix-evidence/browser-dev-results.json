@@ -1,0 +1,1021 @@
+{
+  "config": {
+    "argv": [
+      "/home/vishnia/Foodautoteam/.tools/node/bin/node",
+      "/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "playwright.p56fix.config.ts"
+    ],
+    "configFile": "/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/playwright.p56fix.config.ts",
+    "rootDir": "/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/tmp/codex-P56fix-work/browser",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "sales.spec.ts",
+          "finance.spec.ts",
+          "p3.spec.ts",
+          "products.spec.ts",
+          "p56fix.spec.ts"
+        ],
+        "timeout": 240000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "/tmp/codex-P56fix-work/browser-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "finance.spec.ts",
+      "file": "finance.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "manager: screen and API obey current finance and payroll rights",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2660,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:16:39.365Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "1d1b0b311adfe43979fc-003b7783584c041af86c",
+          "file": "finance.spec.ts",
+          "line": 72,
+          "column": 3
+        },
+        {
+          "title": "designer: screen and API obey current finance and payroll rights",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2472,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:16:42.314Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "1d1b0b311adfe43979fc-d1582bb016b0998f1069",
+          "file": "finance.spec.ts",
+          "line": 72,
+          "column": 3
+        },
+        {
+          "title": "head: live seven screens, exact October totals, sources and an unconfirmed 98-SKU checklist",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 17158,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:16:44.801Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "1d1b0b311adfe43979fc-607d8f1abd939789b52c",
+          "file": "finance.spec.ts",
+          "line": 103,
+          "column": 1
+        },
+        {
+          "title": "head: manual cell requires comment, preserves exact amount and exposes history; restore original decision",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 30562,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:17:01.968Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "1d1b0b311adfe43979fc-ef1216e244b56573f893",
+          "file": "finance.spec.ts",
+          "line": 271,
+          "column": 1
+        },
+        {
+          "title": "axe: light/dark × three densities × seven tabs, responsive widths, P1 pairs and cached navigation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 114722,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:17:32.544Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "1d1b0b311adfe43979fc-b785bd8d578fa90e0d03",
+          "file": "finance.spec.ts",
+          "line": 351,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "p3.spec.ts",
+      "file": "p3.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "head: live day, task views, persisted filters and object inspector",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7100,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:19:27.298Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a563fe66788f2d712aa4-e071273118e0a9d4b08b",
+          "file": "p3.spec.ts",
+          "line": 106,
+          "column": 3
+        },
+        {
+          "title": "manager: live day, task views, persisted filters and object inspector",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8661,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:19:34.410Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a563fe66788f2d712aa4-d8fe6c1c1214630c6857",
+          "file": "p3.spec.ts",
+          "line": 106,
+          "column": 3
+        },
+        {
+          "title": "designer: live day, task views, persisted filters and object inspector",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6839,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:19:43.083Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a563fe66788f2d712aa4-ee8696418885eec13abb",
+          "file": "p3.spec.ts",
+          "line": 106,
+          "column": 3
+        },
+        {
+          "title": "task creation from section and Ctrl+K, checklist, comments, drag and rejected move",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8717,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:19:49.932Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a563fe66788f2d712aa4-6aa92675217d6642aefc",
+          "file": "p3.spec.ts",
+          "line": 183,
+          "column": 1
+        },
+        {
+          "title": "task SSE updates another user in under five seconds",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7768,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:19:58.659Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a563fe66788f2d712aa4-d140c810f6753c0e5679",
+          "file": "p3.spec.ts",
+          "line": 307,
+          "column": 1
+        },
+        {
+          "title": "axe light/dark × three densities, screenshots and cached navigation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 33569,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:20:06.434Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a563fe66788f2d712aa4-7b8173fd86f030812b04",
+          "file": "p3.spec.ts",
+          "line": 353,
+          "column": 1
+        },
+        {
+          "title": "action preview and confirmation reach dry_run_ok without external requests",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4958,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:20:40.013Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a563fe66788f2d712aa4-e3f8dd04002d48e659b7",
+          "file": "p3.spec.ts",
+          "line": 445,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "products.spec.ts",
+      "file": "products.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "head: live registry, inspector and seven detail sections",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9905,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:20:44.991Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "000c94276132c4f97581-ac4e59385162550b4cdd",
+          "file": "products.spec.ts",
+          "line": 73,
+          "column": 3
+        },
+        {
+          "title": "manager: live registry, inspector and seven detail sections",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7926,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:20:54.907Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "000c94276132c4f97581-2e12d6ccb607e86ec2bc",
+          "file": "products.spec.ts",
+          "line": 73,
+          "column": 3
+        },
+        {
+          "title": "designer: live registry, inspector and seven detail sections",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7492,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:21:02.848Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "000c94276132c4f97581-bcda97a84f8287ea1884",
+          "file": "products.spec.ts",
+          "line": 73,
+          "column": 3
+        },
+        {
+          "title": "saved view, filters, selected XLSX export and bulk tasks",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 36854,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('combobox', { name: 'Сохранённый вид', exact: true })\nExpected substring: \u001b[32m\"P4 проверка\"\u001b[39m\nReceived string:    \u001b[31m\"Все товары\"\u001b[39m\nTimeout: 30000ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" getByRole('combobox', { name: 'Сохранённый вид', exact: true }) with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('combobox', { name: 'Сохранённый вид', exact: true })\u001b[22m\n\u001b[2m    63 × locator resolved to <button dir=\"ltr\" type=\"button\" class=\"select\" role=\"combobox\" title=\"Все товары\" data-state=\"closed\" aria-expanded=\"false\" aria-autocomplete=\"none\" aria-label=\"Сохранённый вид\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"Все товары\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('combobox', { name: 'Сохранённый вид', exact: true })\nExpected substring: \u001b[32m\"P4 проверка\"\u001b[39m\nReceived string:    \u001b[31m\"Все товары\"\u001b[39m\nTimeout: 30000ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" getByRole('combobox', { name: 'Сохранённый вид', exact: true }) with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('combobox', { name: 'Сохранённый вид', exact: true })\u001b[22m\n\u001b[2m    63 × locator resolved to <button dir=\"ltr\" type=\"button\" class=\"select\" role=\"combobox\" title=\"Все товары\" data-state=\"closed\" aria-expanded=\"false\" aria-autocomplete=\"none\" aria-label=\"Сохранённый вид\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"Все товары\"\u001b[22m\n\n    at /home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts:237:7",
+                    "location": {
+                      "file": "/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts",
+                      "column": 7,
+                      "line": 237
+                    },
+                    "snippet": "  235 |     await expect(\n  236 |       page.getByRole(\"combobox\", { name: p.view, exact: true }),\n> 237 |     ).toContainText(\"P4 проверка\");\n      |       ^\n  238 |     await page.keyboard.press(\"Escape\");\n  239 |     await expect(\n  240 |       page.getByRole(\"columnheader\", { name: p.stock, exact: true }),"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts",
+                        "column": 7,
+                        "line": 237
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('combobox', { name: 'Сохранённый вид', exact: true })\nExpected substring: \u001b[32m\"P4 проверка\"\u001b[39m\nReceived string:    \u001b[31m\"Все товары\"\u001b[39m\nTimeout: 30000ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" getByRole('combobox', { name: 'Сохранённый вид', exact: true }) with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('combobox', { name: 'Сохранённый вид', exact: true })\u001b[22m\n\u001b[2m    63 × locator resolved to <button dir=\"ltr\" type=\"button\" class=\"select\" role=\"combobox\" title=\"Все товары\" data-state=\"closed\" aria-expanded=\"false\" aria-autocomplete=\"none\" aria-label=\"Сохранённый вид\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"Все товары\"\u001b[22m\n\n\n  235 |     await expect(\n  236 |       page.getByRole(\"combobox\", { name: p.view, exact: true }),\n> 237 |     ).toContainText(\"P4 проверка\");\n      |       ^\n  238 |     await page.keyboard.press(\"Escape\");\n  239 |     await expect(\n  240 |       page.getByRole(\"columnheader\", { name: p.stock, exact: true }),\n    at /home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts:237:7"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:21:10.355Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/tmp/codex-P56fix-work/browser/products-saved-view-filter-e1884--XLSX-export-and-bulk-tasks/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts",
+                    "column": 7,
+                    "line": 237
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "000c94276132c4f97581-66d7426eca258db8a53d",
+          "file": "products.spec.ts",
+          "line": 181,
+          "column": 1
+        },
+        {
+          "title": "axe light/dark × three densities; responsive screens and cached transition",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 46644,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.p4-grid tbody tr[tabindex=\"0\"]').first()\nExpected: visible\nTimeout: 30000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('.p4-grid tbody tr[tabindex=\"0\"]').first() with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for locator('.p4-grid tbody tr[tabindex=\"0\"]').first()\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.p4-grid tbody tr[tabindex=\"0\"]').first()\nExpected: visible\nTimeout: 30000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('.p4-grid tbody tr[tabindex=\"0\"]').first() with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for locator('.p4-grid tbody tr[tabindex=\"0\"]').first()\u001b[22m\n\n    at registry (/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts:63:5)\n    at /home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts:303:9",
+                    "location": {
+                      "file": "/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts",
+                      "column": 5,
+                      "line": 63
+                    },
+                    "snippet": "  61 |   await expect(\n  62 |     page.locator('.p4-grid tbody tr[tabindex=\"0\"]').first(),\n> 63 |   ).toBeVisible();\n     |     ^\n  64 | }\n  65 | test.beforeEach(async ({ context }) => {\n  66 |   await context.route(/^https?:\\/\\//, (route) =>"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts",
+                        "column": 5,
+                        "line": 63
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.p4-grid tbody tr[tabindex=\"0\"]').first()\nExpected: visible\nTimeout: 30000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('.p4-grid tbody tr[tabindex=\"0\"]').first() with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for locator('.p4-grid tbody tr[tabindex=\"0\"]').first()\u001b[22m\n\n\n  61 |   await expect(\n  62 |     page.locator('.p4-grid tbody tr[tabindex=\"0\"]').first(),\n> 63 |   ).toBeVisible();\n     |     ^\n  64 | }\n  65 | test.beforeEach(async ({ context }) => {\n  66 |   await context.route(/^https?:\\/\\//, (route) =>\n    at registry (/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts:63:5)\n    at /home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts:303:9"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:21:47.804Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/tmp/codex-P56fix-work/browser/products-axe-light-dark-×--f406c-reens-and-cached-transition/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts",
+                    "column": 5,
+                    "line": 63
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "000c94276132c4f97581-5c29f3a0dea5f2cd291e",
+          "file": "products.spec.ts",
+          "line": 284,
+          "column": 1
+        },
+        {
+          "title": "1000 rows: bounded DOM and frame timings (synthetic performance dataset)",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 7228,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m50\u001b[39m\nReceived:   \u001b[31m103.90000009536743\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m50\u001b[39m\nReceived:   \u001b[31m103.90000009536743\u001b[39m\n    at /home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts:501:33",
+                    "location": {
+                      "file": "/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts",
+                      "column": 33,
+                      "line": 501
+                    },
+                    "snippet": "  499 |     expect(result.count).toBe(1000);\n  500 |     expect(result.max_dom_rows).toBeLessThan(50);\n> 501 |     expect(result.p95_frame_ms).toBeLessThan(50);\n      |                                 ^\n  502 |   } finally {\n  503 |     await prefs(context, original);\n  504 |   }"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts",
+                        "column": 33,
+                        "line": 501
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeLessThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: < \u001b[32m50\u001b[39m\nReceived:   \u001b[31m103.90000009536743\u001b[39m\n\n  499 |     expect(result.count).toBe(1000);\n  500 |     expect(result.max_dom_rows).toBeLessThan(50);\n> 501 |     expect(result.p95_frame_ms).toBeLessThan(50);\n      |                                 ^\n  502 |   } finally {\n  503 |     await prefs(context, original);\n  504 |   }\n    at /home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts:501:33"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:22:35.199Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/tmp/codex-P56fix-work/browser/products-1000-rows-bounded-b8984-thetic-performance-dataset-/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/home/vishnia/Foodautoteam-wt/P56fix/apps/platform/e2e/products.spec.ts",
+                    "column": 33,
+                    "line": 501
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "000c94276132c4f97581-3fd5a1de6867d97bf1cb",
+          "file": "products.spec.ts",
+          "line": 445,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "sales.spec.ts",
+      "file": "sales.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "head: live sales permission and all seven tabs",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8835,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:22:43.195Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9732fc60f5589579a1d1-36765e04757c7f5d767f",
+          "file": "sales.spec.ts",
+          "line": 75,
+          "column": 3
+        },
+        {
+          "title": "manager: live sales permission and all seven tabs",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5987,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:22:52.212Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9732fc60f5589579a1d1-85c556c04861fb5f8bc9",
+          "file": "sales.spec.ts",
+          "line": 75,
+          "column": 3
+        },
+        {
+          "title": "designer: live sales permission and all seven tabs",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2703,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:22:58.211Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9732fc60f5589579a1d1-72db6070ea98a32d6e6f",
+          "file": "sales.spec.ts",
+          "line": 75,
+          "column": 3
+        },
+        {
+          "title": "saved month, custom dates, provider, comparison and October reconciliation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6176,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:23:00.923Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9732fc60f5589579a1d1-952a9b39d0f5dc4c3d4d",
+          "file": "sales.spec.ts",
+          "line": 149,
+          "column": 1
+        },
+        {
+          "title": "price draft → preview → confirmation → actual dry_run_ok; unknown promo stays blocked",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10275,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:23:07.107Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9732fc60f5589579a1d1-a26034966a7967019514",
+          "file": "sales.spec.ts",
+          "line": 245,
+          "column": 1
+        },
+        {
+          "title": "axe light/dark × three densities, P1 pairs, responsive and cached transition",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 99943,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T04:23:17.395Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9732fc60f5589579a1d1-b3932531056641b36cc9",
+          "file": "sales.spec.ts",
+          "line": 371,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-15T04:16:38.829Z",
+    "duration": 498706.90900000004,
+    "expected": 21,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  }
+}

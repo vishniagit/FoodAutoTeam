@@ -1,6 +1,11 @@
 .p3-day {
   min-width: 0;
 }
+.p3-decisions > h3 {
+  padding-inline: var(--density-card);
+  margin-inline: 0;
+  margin-block: var(--s4) var(--s2);
+}
 .p3-day .dashboard-main {
   align-items: start;
 }

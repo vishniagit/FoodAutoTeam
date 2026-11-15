@@ -1,9 +1,10 @@
 """Sales UI projections. Only local read services; no marketplace I/O."""
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from sqlalchemy import select
 from ..marketplace_work_models import MarketplaceFact as Fact
 from ..security import permissions
+from ..report_schemas import ReportPeriod
 from . import platform_core as core, platform_sales as base, platform_products as products, reports_v3
 
 METRICS = ['revenue', 'units', 'orders', 'returns', 'buyout_rate', 'average_price', 'drr']
@@ -35,7 +36,10 @@ def trends(db, user, window, provider='all', compare='previous_period'):
         current, totals = products.fact_map(db, user, window, provider=provider, metrics=['revenue', 'units'])
         old, old_totals = products.fact_map(db, user, old_window, provider=provider, metrics=['revenue', 'units'])
         skus = products.catalog(db, user)
-        _, channels = products.attributes(db, user, skus)
+        details, channels = products.attributes(db, user, skus)
+        monday = window.until - timedelta(days=window.until.weekday())
+        weeks = ReportPeriod(since=monday-timedelta(days=49), until=window.until)
+        weekly, _ = products.fact_map(db, user, weeks, ('sku', 'week'), provider, metrics=['revenue'])
         movers = []
         for sku in skus:
             if provider != 'all' and provider not in channels[sku.id]: continue
@@ -43,8 +47,11 @@ def trends(db, user, window, provider='all', compare='previous_period'):
             b = old.get((sku.id,), products.absent_metrics(old_totals, channels[sku.id]))['revenue']
             comparison = core.comparison({'revenue': a}, {'revenue': b})
             small = b['value'] is not None and abs(Decimal(b['value'])) < SMALL
-            movers.append(dict(id=sku.id, code=sku.code, name=sku.name, photo_url=None, current=a, previous=b,
-                delta=comparison['delta']['revenue'], delta_pct=core.measure(reason='нет данных: малая база') if small else comparison['delta_pct']['revenue'], small_base=small))
+            movers.append(dict(id=sku.id, code=sku.code, name=sku.name,
+                photo_url=details[sku.id].photo_url if sku.id in details else None, current=a, previous=b,
+                delta=comparison['delta']['revenue'], delta_pct=core.measure(reason='нет данных: малая база') if small else comparison['delta_pct']['revenue'], small_base=small,
+                sparkline=[dict(day=weeks.since+timedelta(days=i*7), provider='all',
+                    metrics=weekly.get((sku.id, str(weeks.since+timedelta(days=i*7))), {'revenue': core.measure()})) for i in range(8)]))
         growing = sorted((r for r in movers if r['delta']['value'] is not None and Decimal(r['delta']['value']) > 0), key=lambda r: -Decimal(r['delta']['value']))[:10]
         falling = sorted((r for r in movers if r['delta']['value'] is not None and Decimal(r['delta']['value']) < 0), key=lambda r: Decimal(r['delta']['value']))[:10]
     else:

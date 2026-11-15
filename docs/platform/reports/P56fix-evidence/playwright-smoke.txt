@@ -1,0 +1,9 @@
+
+Running 2 tests using 1 worker
+
+(node:17) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/finance.spec.ts:103:1 › head: live seven screens, exact October totals, sources and an unconfirmed 98-SKU checklist (30.4s)
+  ✓  2 e2e/sales.spec.ts:149:1 › saved month, custom dates, provider, comparison and October reconciliation (6.4s)
+
+  2 passed (37.9s)

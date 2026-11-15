@@ -1,3 +1,4 @@
+import PeriodPicker from "../../ui/PeriodPicker";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -286,14 +287,14 @@ function MappingEditor({ table, me }: { table: Detail; me: Me }) {
         >
           {f.bind}
         </Button>
-        <Input
+        <PeriodPicker
+          mode="date"
           label={f.effective}
-          type="date"
           required
           max={new Date().toISOString().slice(0, 10)}
           value={effective}
-          onChange={(e) => {
-            setEffective(e.target.value);
+          onChange={(value) => {
+            setEffective(value);
             reset();
           }}
         />

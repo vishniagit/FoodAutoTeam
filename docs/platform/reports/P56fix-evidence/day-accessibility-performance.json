@@ -1,0 +1,77 @@
+[
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "home",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "tasks",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "home",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "tasks",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "home",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "tasks",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "home",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "tasks",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "home",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "tasks",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "home",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "tasks",
+    "violations": 0
+  },
+  {
+    "cached_navigation_ms": 119
+  }
+]

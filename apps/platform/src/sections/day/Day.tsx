@@ -1,3 +1,4 @@
+import RevenueBasis from "../../ui/RevenueBasis";
 import { lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ArrowRight, TriangleAlert } from "lucide-react";
@@ -130,7 +131,12 @@ export default function Day({
                     change={number(day.sales.delta_pct.revenue?.value)}
                     values={daily("revenue")}
                     trendLabels={labels}
-                    hint={day.sales.current.revenue?.reason || period}
+                    hint={
+                      <>
+                        <RevenueBasis basis="operational" />{" "}
+                        {day.sales.current.revenue?.reason || period}
+                      </>
+                    }
                   />
                 )}
                 <Kpi
