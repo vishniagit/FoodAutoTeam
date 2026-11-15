@@ -1,0 +1,37 @@
+## Reviewer 3: tasks, S-rules, approvals, recurring tasks, P7 and autopilot (b2bbc25)
+
+I found 13 problems. The two most serious: manual P7 price drafts skip every price safeguard, and on the prod copy rule deadlines are counted in calendar days, so many land on weekends. Each finding was checked against the code, the read-only stand DB or a screenshot.
+
+What works and is not a finding:
+- P7 is dry-run only. `AUTOPILOT_LIVE_WRITES=false`; the stand has 38 `dry_run_ok` actions and 0 `done`.
+- Writes are never retried, the `submitting` fence holds, and preflight compares against `before`.
+- Autopilot rules only create drafts and dedupe them by proposal hash.
+- Generated tasks have a unique index (`uq_active_generated_task`), so no duplicates.
+- Kanban drop targets follow `allowed_transitions`.
+- Trial runs roll back their savepoint.
+
+| # | Sev | Where | What | Evidence | Fix |
+|---|---|---|---|---|---|
+| 1 | **High** | `services/mp_actions.py:147-225`, `connectors/mp_actions.py:160-167`, `sales/Prices.tsx:239-275` | Manual P7 price drafts skip the price corridor (floor, ceiling, `max_price_step_pct`) and the `price_change` approval. The creator can also confirm their own draft. Once `price` goes live, a typo in a price is sent as is. | Validation only checks that the price is positive, a whole number for WB, and the discount. `consume_gate` is called only for purchase_order and expense_request. The autopilot route checks `max_step_pct`; the manual route does not. | On create and confirm of `price`/`promo_join`: check the ProductPolicy corridor, require an approved PriceChange when the policy is on, and warn on large steps in the preview. |
+| 2 | **High** | `services/sla.py:64-66`, `business_calendar.calculate_deadline` | No business calendar is saved (`business_calendars` = 0 rows, P16 confirms this for prod). So "N working days" becomes created_at + N×24h, ignoring weekends. There is no Russian holiday preset. | 14 active rule tasks are due on a Saturday or Sunday at their creation hour (S16 created 11.11 03:47, due Sat 14.11 03:47). 45 of 52 active tasks are overdue. | Seed a default calendar (Mon–Fri 09–18 MSK) plus the Russian production calendar, then run `retune`. Warn in Rules and Settings when no calendar is saved. |
+| 3 | Med | `tasks/Tasks.tsx:415-418,515-523`, `TaskDetails.tsx:84-95`, `queries.ts:31` | On the kanban board and in task details, choosing done/cancelled has no confirmation and goes through PATCH, which gives no undo receipt. The list view does confirm (`TaskRow.tsx:42`). Finishing is irreversible everywhere: `interaction.py` excludes final statuses from undo, and `TRANSITIONS` (`platform_tasks.py:15`) has no reopen. | Code | Use the same `TaskStatusConfirm` on the board and in details. Add "Вернуть в работу" (done/cancelled → in_progress); the transition facts already support `observed_reopen`. |
+| 4 | Med | `ui/BulkBar.tsx:17-19`, `interactions.tsx:61-67`, `interaction.py:71-81` | Bulk undo fails on large batches. Rows are written one by one, each with its own 10 s receipt, and the toast deadline is the earliest one. If a batch takes over 10 s, `UndoToast` gets duration 0 and shows nothing. Undo itself also runs row by row and can stop half done. Undoing a date change fails if the old date is in the past (`reschedule` rejects it). | Code | Add a batch endpoint with one receipt and a window that starts when the batch ends; make undo all-or-nothing on the server. |
+| 5 | Med | `platform_tasks.py:15-16,166` (inherited from old `main.py:500`) | The rule "waiting → done needs `tasks.approve`" can be bypassed: any assignee can go waiting → in_progress → done. | Code | Once a task has been in waiting, closing it needs an approver; only the approver can send it back. |
+| 6 | Med | `domains/approvals.py:180-186`, `mp_actions.mutate` | No separation of duties: whoever submits an approval or creates a P7 draft can approve or confirm it. | On the stand, 3 expense_request approvals were approved by their own requester (route `["head"]`). 50 P7 actions have `confirmed_by == created_by`. | Per object type, a setting "the requester may not decide", or a required reason written to the audit log. |
+| 7 | Med | `recurring_v2.py:141,155-157,74` | Editing or resuming a schedule resets `next_on` to today. If today's task was already created and closed, a second one is created the same day. The guard only looks at active tasks. | Code | Compute the next date from the creation date of `last_task_id`. |
+| 8 | Med | `platform_task_tools.py:182-185` | The rule trial shows only tasks it would create. It hides closures, merges into one task, reassignments and priority raises, though `run()` computes them. In "observe" mode the trial always shows "no tasks". Saving does not require a trial. | Code | Return the full `result` plus the list of tasks to be closed or cancelled; explain the observe mode. |
+| 9 | Low | `recurring_v2.py:23-37`, `ScheduleInput.monthday le=28` | Day, week and month schedules ignore the calendar (only "workday" uses it), so tasks can be created on holidays. There is no "last day" or "last working day of the month". | Code | Add "move to the nearest working day" and month-end options. |
+| 10 | Low | `mp_action_worker.py:132-152` vs `mp_actions.py:212` | The worker takes a `confirmed` row without a lock or version check and sets its status through the ORM. A cancel that commits at the same moment can be overwritten, so the action runs anyway. | Code, no `version_id_col` | `FOR UPDATE SKIP LOCKED`, or a version-checked update confirmed→running. |
+| 11 | Low | `interactions.tsx:221` | The bulk "Срок" field defaults to `toISOString().slice(0,10)`, which is the UTC date. Between 00:00 and 03:00 MSK that is yesterday, so the server rejects every row. | Code | Use the Moscow date. |
+| 12 | Low | `approvals.py:154,211,216-217`; Notification has no `subject` field | Approval notifications go to whole roles. The result goes to everyone who holds any of the requester's roles, not to the requester. | Model | Send the result to the requester personally. |
+| 13 | Low | `autopilot/TaskRules.tsx:20-60` | The rules table hides counts the backend already returns (open, overdue, unassigned) and its warning hints (unstable, stuck, burst). There is no "Проверить сейчас" (old `Automation.tsx:21` called `/v2/automation/run`). The "дн." column implies working days, but they are calendar days (see #2). | Screenshot `/autopilot`, code | Show the counts and hints, and add a run-now button. |
+
+### Missing but needed (compared with the old site and the brief)
+- Reopening a task, and an undo for done/cancelled, including bulk.
+- A default business calendar with Russian holidays, shared by S-rule deadlines, templates and recurring tasks.
+- P7 price safeguards (corridor, approval gate, step warning), and four-eyes for price and promo actions.
+- A trial that shows everything the rule run would do (create, close, merge, reassign) before it is switched on.
+- Personal notifications: task assigned to me, my approval decided.
+- The P7 confirmation preview shows raw JSON (`day/Actions.tsx:197-211`); it should be a readable before/after.
+
+Files: screenshots are in `/tmp/claude-1000/-home-vishnia/ffba1ca8-aa76-4533-a71c-873e3681a296/scratchpad/review3/shots/1280/`. The read-only DB scripts I ran are `q1.py`–`q3.py` in `/tmp/claude-1000/-home-vishnia/ffba1ca8-aa76-4533-a71c-873e3681a296/scratchpad/review3/`. Nothing was modified, no service was restarted, and no marketplace API was called.
