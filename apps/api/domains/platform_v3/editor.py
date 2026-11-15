@@ -85,7 +85,7 @@ def export(project_id: str, body: s.ExportImage, user=Depends(require('design.wr
 
 
 @router.post('/projects/{project_id}/images', response_model=s.ImageJob, status_code=202)
-def request_image(project_id: str, body: s.ImageRequest, user=Depends(require('content.write')), db=Depends(db_session)):
+def request_image(project_id: str, body: s.ImageRequest, user=Depends(require('design.write')), db=Depends(db_session)):
     from ...services import card_images, ai_jobs
     row = service.project(db, user, project_id)
     if row.version != body.version:
@@ -102,7 +102,7 @@ def request_image(project_id: str, body: s.ImageRequest, user=Depends(require('c
 
 
 @router.get('/images/{job_id}', response_model=s.ImageJob)
-def image_status(job_id: str, user=Depends(require('content.write')), db=Depends(db_session)):
+def image_status(job_id: str, user=Depends(require('design.write')), db=Depends(db_session)):
     from ...services import card_images, ai_jobs
     job = ai_jobs.visible(db, user, job_id)
     if job.task_code != 'card_images':
