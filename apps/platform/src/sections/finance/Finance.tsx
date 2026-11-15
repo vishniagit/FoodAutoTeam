@@ -8,6 +8,8 @@ import type { Me } from "../../shell/model";
 import { f } from "./copy";
 import { lastMonth, previousMonths, validMonths } from "./model";
 import { financeKey } from "./shared";
+import { ExportButton } from "./InputShared";
+const Calendar = lazy(() => import("./Calendar"));
 import Pnl from "./Pnl";
 import "./finance.css";
 const Closing = lazy(() => import("./Closing"));
@@ -24,7 +26,12 @@ const Payouts = lazy(() =>
 const Costs = lazy(() => import("./Costs"));
 export type Tab = keyof typeof f.tabs;
 export default function Finance({ me }: { me: Me }) {
-  const [tab, setTab] = useState<Tab>(() => new URLSearchParams(location.search).get("tab") === "costs" ? "costs" : "pnl");
+  const [tab, setTab] = useState<Tab>(() => {
+    const requested = new URLSearchParams(location.search).get("tab");
+    return requested && Object.hasOwn(f.tabs, requested)
+      ? (requested as Tab)
+      : "pnl";
+  });
   const [fresh, setFresh] = useState(false);
   const [months, setMonths] = useState(() => previousMonths(lastMonth(), 2));
   const client = useQueryClient();
@@ -32,7 +39,7 @@ export default function Finance({ me }: { me: Me }) {
     return <EmptyState title={f.denied} reason={f.readonly} />;
   const month = months.at(-1)!;
   const period = tab !== "costs" && tab !== "payouts";
-  const comparison = tab === "pnl" || tab === "structure";
+  const comparison = tab === "pnl" || tab === "structure" || tab === "calendar";
   const valid = !period || validMonths(comparison ? months : [month]);
   return (
     <Context.Provider
@@ -103,6 +110,9 @@ export default function Finance({ me }: { me: Me }) {
                 onChange={(value) => setMonths([value])}
               />
             ))}
+          {tab === "pnl" && (
+            <ExportButton body={{ kind: "pnl", months: months.join(",") }} />
+          )}
           <span className="grow" />
           <Button
             onClick={() => {
@@ -137,6 +147,8 @@ export default function Finance({ me }: { me: Me }) {
                 <Closing month={month} me={me} go={setTab} />
               ) : tab === "expenses" ? (
                 <Expenses month={month} me={me} />
+              ) : tab === "calendar" ? (
+                <Calendar months={months} me={me} />
               ) : tab === "structure" ? (
                 <Structure months={months} />
               ) : tab === "unit" ? (

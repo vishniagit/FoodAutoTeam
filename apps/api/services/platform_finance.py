@@ -146,13 +146,19 @@ def closing(data):
         'steps': steps, 'can_close': bool(data['can_close'] and data['version'] and data['status'] == 'draft' and data['can_transition'])}
 
 
-def expenses(db, user, month, category, review, offset, limit):
+def expenses(db, user, month, category, review, offset, limit, q='', kind=''):
     start, end = pnl.month_dates(month)
-    query = cash_ledger.visible_query(db, user).where(OpexEntry.period >= start, OpexEntry.period <= end)
+    accrual = func.coalesce(OpexEntry.period, OpexEntry.day)
+    query = cash_ledger.visible_query(db, user).where(accrual >= start, accrual <= end)
     if category:
         query = query.where(OpexEntry.category_code == category)
     if review is not None:
         query = query.where(OpexEntry.review == review)
+    if kind:
+        query = query.where(OpexEntry.kind == kind)
+    if q:
+        from .search import contains_text
+        query = query.where(contains_text(db, [OpexEntry.note, OpexEntry.counterparty, OpexEntry.category], q))
     count = db.scalar(select(func.count()).select_from(query.subquery()))
     rows = list(db.scalars(query.order_by(OpexEntry.day.desc(), OpexEntry.id).offset(offset).limit(limit + 1)))
     return {'items': [cash_ledger.present(r) for r in rows[:limit]], 'count': count, 'offset': offset,
@@ -170,6 +176,8 @@ def edit_expense(db, user, identity, body):
         raise HTTPException(422, 'Пустое значение изменения недопустимо')
     values.update(changes, version=body.version)
     result = cash_ledger.write(db, user, Edit(**values), identity)
+    from .platform_finance_input import invalidate
+    invalidate(db, user)
     return cash_ledger.present(result)
 
 

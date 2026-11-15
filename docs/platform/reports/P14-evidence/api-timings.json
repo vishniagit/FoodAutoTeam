@@ -1,0 +1,17 @@
+[
+  {
+    "path": "/v3/expenses?period=2026-11",
+    "ms": 38.8,
+    "status": 200
+  },
+  {
+    "path": "/v3/finance/calendar?months=2026-09,2026-10",
+    "ms": 48.3,
+    "status": 200
+  },
+  {
+    "path": "/v3/costs",
+    "ms": 319.6,
+    "status": 200
+  }
+]

@@ -12,6 +12,7 @@ from .tasks import router as tasks_router
 from .products import router as products_router
 from .sales import router as sales_router
 from .finance import router as finance_router
+from .finance_input import router as finance_input_router
 from .feedback import router as feedback_router
 from .supply import router as supply_router
 from .settings import router as settings_router
@@ -51,6 +52,7 @@ router.include_router(products_router)
 router.include_router(sales_router)
 
 router.include_router(finance_router)
+router.include_router(finance_input_router)
 router.include_router(feedback_router)
 router.include_router(supply_router)
 router.include_router(settings_router)
