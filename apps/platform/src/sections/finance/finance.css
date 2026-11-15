@@ -1,0 +1,126 @@
+.p6-finance {
+  min-width: 0;
+}
+.p6-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.p6-finance .toolbar {
+  flex-wrap: wrap;
+  align-items: end;
+}
+.p6-finance .toolbar .field {
+  max-width: 224px;
+}
+.p6-finance .kpi-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.p6-finance .kpi > strong {
+  font-size: var(--text-lg);
+}
+.p6-table table {
+  min-width: 760px;
+}
+.p6-table td,
+.p6-table th {
+  vertical-align: top;
+}
+.p6-table th[scope="row"] {
+  max-width: 360px;
+  font-weight: 500;
+}
+.p6-table th .button {
+  text-align: left;
+  white-space: normal;
+  justify-content: start;
+}
+.p6-cell-status {
+  display: block;
+  color: var(--muted);
+  font-size: var(--density-caption);
+  font-weight: normal;
+  margin-top: var(--s1);
+  white-space: normal;
+}
+.p6-editor {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s4) 0;
+}
+.p6-rule-fields {
+  display: grid;
+  gap: var(--s4);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.p6-check {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+}
+.p6-error {
+  color: var(--danger);
+}
+.p6-checklist {
+  padding-left: var(--s6);
+}
+.p6-checklist > li {
+  padding: var(--s4) 0;
+  border-bottom: 1px solid var(--border);
+}
+.p6-checklist .row-between {
+  flex-wrap: wrap;
+}
+.p6-checklist ul {
+  margin-top: var(--s3);
+  color: var(--muted);
+}
+.p6-history {
+  padding: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  overflow-wrap: anywhere;
+}
+.p6-history p {
+  margin: var(--s2) 0;
+}
+.p6-mapping {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: var(--s4);
+}
+.p6-mapping legend {
+  padding: 0 var(--s2);
+}
+.p6-preview {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4);
+  background: var(--surface-hover);
+  border-radius: var(--r2);
+}
+@media (min-width: 1700px) {
+  .p6-finance .kpi-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .p6-finance .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .p6-mapping {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p6-finance .pnl-intro {
+    flex-wrap: wrap;
+  }
+  .p6-finance .toolbar .field {
+    max-width: 100%;
+  }
+}

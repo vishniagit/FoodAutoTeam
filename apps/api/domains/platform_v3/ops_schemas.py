@@ -71,6 +71,7 @@ class PnlMonth(SnapshotState):
     rows: list[PnlRow]
     totals: list[PnlTotal]
     waterfall: list[Waterfall]
+    waterfall_groups: list[Waterfall] = Field(default_factory=list)
     payroll_access: bool
     can_close: bool
     can_write: bool
@@ -96,6 +97,20 @@ class Deviation(BaseModel):
 class PnlScreen(SnapshotState):
     months: list[PnlMonth]
     deviations: list[Deviation]
+    row_deviations: list[Deviation] = Field(default_factory=list)
+
+
+class FinanceCategory(BaseModel):
+    code: str
+    name: str
+    kind: Literal['opex', 'salary', 'tax', 'cogs_payment', 'transfer', 'financing', 'financial_expense', 'marketplace_income', 'other_income', 'unclassified']
+    direction: str
+    pnl_code: str | None = None
+
+
+class FinanceDictionary(BaseModel):
+    categories: list[FinanceCategory]
+    payroll_access: bool
 
 
 class ManualInput(PnlLineInput):

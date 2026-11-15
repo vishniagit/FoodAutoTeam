@@ -1,0 +1,254 @@
+[
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "pnl",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "close",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "expenses",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "structure",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "unit",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "payouts",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "costs",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "pnl",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "close",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "expenses",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "structure",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "unit",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "payouts",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "costs",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "pnl",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "close",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "expenses",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "structure",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "unit",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "payouts",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "costs",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "pnl",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "close",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "expenses",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "structure",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "unit",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "payouts",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "costs",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "pnl",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "close",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "expenses",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "structure",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "unit",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "payouts",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "costs",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "pnl",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "close",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "expenses",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "structure",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "unit",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "payouts",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "costs",
+    "violations": []
+  }
+]

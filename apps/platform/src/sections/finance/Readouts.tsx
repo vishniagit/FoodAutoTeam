@@ -1,0 +1,333 @@
+import { lazy, Suspense, useState } from "react";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import {
+  Badge,
+  Card,
+  Input,
+  Kpi,
+  Select,
+  Skeleton,
+  Toolbar,
+} from "../../ui/primitives";
+import { date } from "../../lib/format";
+import { f } from "./copy";
+import { list, monthLabel, number, record, response, text } from "./model";
+import { financeKey, NoData, State, Table, Value } from "./shared";
+const Chart = lazy(() => import("../../ui/Chart"));
+export function Structure({ months }: { months: string[] }) {
+  const queries = useQueries({
+    queries: months.map((month) => ({
+      queryKey: [...financeKey, "structure", month],
+      queryFn: () =>
+        response(
+          api.GET("/v3/finance/structure", {
+            params: { query: { period: month } },
+          }),
+        ),
+      staleTime: 60_000,
+    })),
+  });
+  const latest = queries.at(-1)?.data;
+  return (
+    <>
+      {queries.map((q, i) => (
+        <State key={months[i]} query={q} />
+      ))}
+      {latest && (
+        <>
+          <Card
+            title={f.tabs.structure}
+            aside={
+              <Badge tone={latest.frozen ? "success" : "info"}>
+                {latest.frozen ? f.closed : monthLabel(months.at(-1)!)}
+              </Badge>
+            }
+          >
+            {latest.rows.length ? (
+              <>
+                <Suspense fallback={<Skeleton rows={4} />}>
+                  <Chart
+                    type="bar"
+                    label={f.tabs.structure}
+                    unit={f.rubles}
+                    values={latest.rows.map((r) => number(r.amount))}
+                    labels={latest.rows.map((r) => text(r.label))}
+                  />
+                </Suspense>
+                <Table
+                  caption={f.tabs.structure}
+                  headings={[
+                    f.article,
+                    ...months.map(monthLabel),
+                    f.share,
+                    f.source,
+                  ]}
+                >
+                  {latest.rows.map((row, i) => (
+                    <tr key={text(row.key, String(i))}>
+                      <th scope="row">{text(row.label)}</th>
+                      {queries.map((q, j) => {
+                        const r = q.data?.rows.find((r) => r.key === row.key);
+                        return (
+                          <td className="numeric" key={months[j]}>
+                            <Value value={r?.amount} reason={text(r?.source)} />
+                            {r && r.complete === false && (
+                              <small className="p6-cell-status">
+                                {f.preliminary}
+                              </small>
+                            )}
+                          </td>
+                        );
+                      })}
+                      <td>
+                        <Value value={row.share} percent />
+                      </td>
+                      <td className="pnl-issue" title={text(row.source)}>
+                        {text(row.source)}
+                      </td>
+                    </tr>
+                  ))}
+                </Table>
+              </>
+            ) : (
+              <NoData />
+            )}
+          </Card>
+          {latest.quality.length > 0 && (
+            <Card title={f.needsReview}>
+              <ul>
+                {latest.quality.map((q, i) => (
+                  <li key={i}>
+                    {text(q.title, text(q.label, text(q.reason)))}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+export function Unit({ month }: { month: string }) {
+  const query = useQuery({
+    queryKey: [...financeKey, "unit", month],
+    queryFn: () =>
+      response(api.GET("/v3/finance/unit", { params: { query: { month } } })),
+    staleTime: 60_000,
+  });
+  const [search, setSearch] = useState("");
+  const [provider, setProvider] = useState("all");
+  const rows = list(query.data?.sources.items).filter(
+    (r) =>
+      (provider === "all" || r.provider === provider) &&
+      `${text(r.name)} ${text(r.code)}`
+        .toLocaleLowerCase("ru")
+        .includes(search.toLocaleLowerCase("ru")),
+  );
+  return (
+    <>
+      <Toolbar>
+        <Input
+          label={f.search}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <Select
+          label={f.provider}
+          value={provider}
+          options={[
+            { value: "all", label: f.allProviders },
+            ...Object.entries(f.providers).map(([value, label]) => ({
+              value,
+              label,
+            })),
+          ]}
+          onChange={setProvider}
+        />
+      </Toolbar>
+      <State query={query} />
+      {query.data && (
+        <Card title={`${f.tabs.unit} · ${monthLabel(month)}`}>
+          {rows.length ? (
+            <Table
+              caption={f.tabs.unit}
+              headings={[
+                f.code,
+                f.name,
+                f.provider,
+                f.price,
+                f.unitCost,
+                f.unitExpenses,
+                f.profit,
+                f.margin,
+                f.actualRevenue,
+                f.actualProfit,
+              ]}
+            >
+              {rows.map((r, i) => {
+                const reason =
+                  list(r.actions)
+                    .map((a) => text(a.label))
+                    .join("; ") || f.missingReason;
+                return (
+                  <tr key={text(r.offer_id, String(i))}>
+                    <th scope="row">{text(r.code)}</th>
+                    <td>{text(r.name)}</td>
+                    <td>
+                      {f.providers[r.provider as keyof typeof f.providers] ||
+                        text(r.account)}
+                    </td>
+                    {["price", "unit_cost", "expenses", "profit"].map((key) => (
+                      <td className="numeric" key={key}>
+                        <Value value={r[key]} reason={reason} />
+                      </td>
+                    ))}
+                    <td>
+                      <Value value={r.margin} percent reason={reason} />
+                    </td>
+                    <td>
+                      <Value value={record(r.actual).revenue} reason={reason} />
+                    </td>
+                    <td>
+                      <Value value={record(r.actual).profit} reason={reason} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </Table>
+          ) : (
+            <NoData />
+          )}
+        </Card>
+      )}
+    </>
+  );
+}
+export function Payouts() {
+  const query = useQuery({
+    queryKey: [...financeKey, "payouts"],
+    queryFn: () => response(api.GET("/v3/finance/payouts")),
+  });
+  const [provider, setProvider] = useState("all");
+  const rows = query.data?.items.filter(
+    (r) => provider === "all" || r.provider === provider,
+  );
+  return (
+    <>
+      <Toolbar>
+        <Select
+          label={f.provider}
+          value={provider}
+          options={[
+            { value: "all", label: f.allProviders },
+            ...Object.entries(f.providers).map(([value, label]) => ({
+              value,
+              label,
+            })),
+          ]}
+          onChange={setProvider}
+        />
+      </Toolbar>
+      <State query={query} />
+      {query.data && (
+        <>
+          <div className="kpi-grid">
+            <Kpi
+              label={f.waiting}
+              value={
+                <Value
+                  value={
+                    query.data.items.length
+                      ? query.data.summary.expected_open
+                      : null
+                  }
+                  reason={query.data.reason || f.emptyReason}
+                />
+              }
+              hint={`${f.expected} · ${f.allProviders}`}
+            />
+            <Kpi
+              label={f.difference}
+              value={
+                query.data.items.length ? (
+                  text(query.data.summary.mismatch)
+                ) : (
+                  <span title={query.data.reason || f.emptyReason}>
+                    {f.unknown}
+                  </span>
+                )
+              }
+              hint={`${f.needsReview} · ${f.allProviders}`}
+            />
+          </div>
+          <Card title={f.tabs.payouts}>
+            {rows?.length ? (
+              <Table
+                caption={f.tabs.payouts}
+                headings={[
+                  f.provider,
+                  f.period,
+                  f.payoutBasis,
+                  f.expected,
+                  f.received,
+                  f.difference,
+                  f.status,
+                ]}
+              >
+                {rows.map((r, i) => (
+                  <tr key={text(r.key, String(i))}>
+                    <th scope="row">{text(r.channel)}</th>
+                    <td>
+                      {r.since ? date(text(r.since)) : f.unknown} —{" "}
+                      {r.until ? date(text(r.until)) : f.unknown}
+                    </td>
+                    <td>
+                      {r.basis === "bank_order"
+                        ? `${f.bankOrder} ${text(r.bank_order)}`
+                        : f.settlement}
+                    </td>
+                    <td>
+                      <Value
+                        value={r.amount}
+                        reason={text(r.reason, f.missingReason)}
+                      />
+                    </td>
+                    <td>
+                      <Value
+                        value={r.received}
+                        reason={text(r.reason, f.missingReason)}
+                      />
+                    </td>
+                    <td>
+                      <Value
+                        value={r.difference}
+                        reason={text(r.reason, f.missingReason)}
+                      />
+                    </td>
+                    <td>
+                      <Badge
+                        tone={
+                          r.state === "matched"
+                            ? "success"
+                            : r.state === "conflict"
+                              ? "danger"
+                              : "warning"
+                        }
+                      >
+                        {text(r.state_name)}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+              </Table>
+            ) : (
+              <NoData reason={query.data.reason || f.emptyReason} />
+            )}
+          </Card>
+        </>
+      )}
+    </>
+  );
+}

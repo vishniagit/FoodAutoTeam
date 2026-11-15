@@ -1,0 +1,354 @@
+{
+  "stand": ":5441/slimteam_stand",
+  "production_connected": false,
+  "workbook_sha256": "a037015fd2eaa9f92caac47c9c34efcb416d5ce5ccf877da495f34421a50a1b9",
+  "rows": 98,
+  "source_confirmed": 0,
+  "rounding": [
+    {
+      "row": 34,
+      "column": "delivery",
+      "source_rubles": "7.8125",
+      "kopecks": 781
+    },
+    {
+      "row": 34,
+      "column": "total",
+      "source_rubles": "374.8125",
+      "kopecks": 37481
+    },
+    {
+      "row": 41,
+      "column": "delivery",
+      "source_rubles": "7.8125",
+      "kopecks": 781
+    },
+    {
+      "row": 41,
+      "column": "total",
+      "source_rubles": "230.8825",
+      "kopecks": 23088
+    },
+    {
+      "row": 42,
+      "column": "delivery",
+      "source_rubles": "7.8125",
+      "kopecks": 781
+    },
+    {
+      "row": 42,
+      "column": "total",
+      "source_rubles": "354.8125",
+      "kopecks": 35481
+    },
+    {
+      "row": 43,
+      "column": "col_h",
+      "source_rubles": "280.0914379",
+      "kopecks": 28009
+    },
+    {
+      "row": 47,
+      "column": "col_h",
+      "source_rubles": "412.1214379",
+      "kopecks": 41212
+    },
+    {
+      "row": 55,
+      "column": "col_h",
+      "source_rubles": "437.1414379",
+      "kopecks": 43714
+    },
+    {
+      "row": 56,
+      "column": "col_h",
+      "source_rubles": "370.3814379",
+      "kopecks": 37038
+    },
+    {
+      "row": 57,
+      "column": "col_h",
+      "source_rubles": "406.0914379",
+      "kopecks": 40609
+    },
+    {
+      "row": 102,
+      "column": "delivery",
+      "source_rubles": "3.571428571",
+      "kopecks": 357
+    },
+    {
+      "row": 102,
+      "column": "total",
+      "source_rubles": "206.571428571",
+      "kopecks": 20657
+    }
+  ],
+  "baseline": {
+    "rows": {
+      "sales": "9521883.01",
+      "returns": "16028.00",
+      "other_income": null,
+      "cogs": "2791397.95",
+      "marketplace_costs": "4441640.14",
+      "compensation": "31870.94",
+      "advertising": "153551.33",
+      "company_opex": "560565.38",
+      "fulfillment": "256306.15",
+      "delivery": "141321.75",
+      "writeoffs": null,
+      "depreciation": null,
+      "interest": "49659.58",
+      "taxes": null,
+      "vat_adjustment": null
+    },
+    "totals": {
+      "net_revenue": {
+        "amount": null,
+        "draft_amount": "9505855.01",
+        "known_count": 2,
+        "complete": false
+      },
+      "gross_profit": {
+        "amount": null,
+        "draft_amount": "6714457.06",
+        "known_count": 3,
+        "complete": false
+      },
+      "contribution": {
+        "amount": null,
+        "draft_amount": "2151136.53",
+        "known_count": 6,
+        "complete": false
+      },
+      "ebitda": {
+        "amount": null,
+        "draft_amount": "1192943.25",
+        "known_count": 9,
+        "complete": false
+      },
+      "operating_profit": {
+        "amount": null,
+        "draft_amount": "1192943.25",
+        "known_count": 9,
+        "complete": false
+      },
+      "before_tax": {
+        "amount": null,
+        "draft_amount": "1143283.67",
+        "known_count": 10,
+        "complete": false
+      },
+      "net_profit": {
+        "amount": null,
+        "draft_amount": "1143283.67",
+        "known_count": 10,
+        "complete": false
+      }
+    }
+  },
+  "temporarily_confirmed": 70,
+  "skipped": 28,
+  "applied": 69,
+  "eligible_codes": [
+    "1205011105",
+    "1201010233",
+    "1212022101",
+    "1203010205",
+    "ОРЕШКИ2",
+    "1206010216",
+    "1201010228",
+    "1203005106",
+    "1201010215",
+    "1201010214",
+    "1201010210",
+    "1201020136",
+    "1205010201",
+    "1201010211",
+    "1201009122",
+    "1203005105",
+    "1201008119",
+    "1201021138",
+    "1206010218",
+    "1205011104",
+    "1201008120",
+    "1201010230",
+    "1205011103",
+    "1205011101",
+    "1203011107",
+    "1206010217",
+    "1206010230",
+    "1205011102",
+    "1201008117",
+    "1201008118",
+    "1201008121",
+    "1206010201",
+    "1206010208",
+    "1201003132",
+    "1206010207",
+    "1206010202",
+    "1206010212",
+    "1205010212",
+    "1201010204",
+    "1206010226",
+    "1201010209",
+    "1201010218",
+    "1206010214",
+    "1206010211",
+    "1206010203",
+    "1206010229",
+    "1201010216",
+    "1206010223",
+    "1201010217",
+    "1206010222",
+    "1206010227",
+    "1201010212",
+    "1206010228",
+    "1206010209",
+    "1206010225",
+    "1201010202",
+    "1201010203",
+    "1201010205",
+    "1201010213",
+    "1203010206",
+    "1206010204",
+    "1206010205",
+    "1206010206",
+    "1206010210",
+    "1206010213",
+    "1206010215",
+    "1206010220",
+    "1206010221",
+    "1206010224"
+  ],
+  "table_path": {
+    "rows": {
+      "sales": "9521883.01",
+      "returns": "16028.00",
+      "other_income": null,
+      "cogs": "2247269.47",
+      "marketplace_costs": "4441640.14",
+      "compensation": "31870.94",
+      "advertising": "153551.33",
+      "company_opex": "560565.38",
+      "fulfillment": "256306.15",
+      "delivery": "141321.75",
+      "writeoffs": null,
+      "depreciation": null,
+      "interest": "49659.58",
+      "taxes": null,
+      "vat_adjustment": null
+    },
+    "totals": {
+      "net_revenue": {
+        "amount": null,
+        "draft_amount": "9505855.01",
+        "known_count": 2,
+        "complete": false
+      },
+      "gross_profit": {
+        "amount": null,
+        "draft_amount": "7258585.54",
+        "known_count": 3,
+        "complete": false
+      },
+      "contribution": {
+        "amount": null,
+        "draft_amount": "2695265.01",
+        "known_count": 6,
+        "complete": false
+      },
+      "ebitda": {
+        "amount": null,
+        "draft_amount": "1737071.73",
+        "known_count": 9,
+        "complete": false
+      },
+      "operating_profit": {
+        "amount": null,
+        "draft_amount": "1737071.73",
+        "known_count": 9,
+        "complete": false
+      },
+      "before_tax": {
+        "amount": null,
+        "draft_amount": "1687412.15",
+        "known_count": 10,
+        "complete": false
+      },
+      "net_profit": {
+        "amount": null,
+        "draft_amount": "1687412.15",
+        "known_count": 10,
+        "complete": false
+      }
+    }
+  },
+  "legacy_adapter": "Код SKU + Итого → CSV → unit_cost_upload.detect",
+  "existing_upload_path": {
+    "rows": {
+      "sales": "9521883.01",
+      "returns": "16028.00",
+      "other_income": null,
+      "cogs": "2247269.47",
+      "marketplace_costs": "4441640.14",
+      "compensation": "31870.94",
+      "advertising": "153551.33",
+      "company_opex": "560565.38",
+      "fulfillment": "256306.15",
+      "delivery": "141321.75",
+      "writeoffs": null,
+      "depreciation": null,
+      "interest": "49659.58",
+      "taxes": null,
+      "vat_adjustment": null
+    },
+    "totals": {
+      "net_revenue": {
+        "amount": null,
+        "draft_amount": "9505855.01",
+        "known_count": 2,
+        "complete": false
+      },
+      "gross_profit": {
+        "amount": null,
+        "draft_amount": "7258585.54",
+        "known_count": 3,
+        "complete": false
+      },
+      "contribution": {
+        "amount": null,
+        "draft_amount": "2695265.01",
+        "known_count": 6,
+        "complete": false
+      },
+      "ebitda": {
+        "amount": null,
+        "draft_amount": "1737071.73",
+        "known_count": 9,
+        "complete": false
+      },
+      "operating_profit": {
+        "amount": null,
+        "draft_amount": "1737071.73",
+        "known_count": 9,
+        "complete": false
+      },
+      "before_tax": {
+        "amount": null,
+        "draft_amount": "1687412.15",
+        "known_count": 10,
+        "complete": false
+      },
+      "net_profit": {
+        "amount": null,
+        "draft_amount": "1687412.15",
+        "known_count": 10,
+        "complete": false
+      }
+    }
+  },
+  "identical_to_kopeck": true,
+  "both_savepoints_rolled_back": true,
+  "outer_transaction_rolled_back": true
+}

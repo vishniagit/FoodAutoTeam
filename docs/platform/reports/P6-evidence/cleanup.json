@@ -1,0 +1,16 @@
+{
+  "checked_at": "2026-11-15T03:55:42.054262+00:00",
+  "temporary_files_removed": true,
+  "remaining_temporary_paths": [],
+  "final_removed_paths": [
+    "/tmp/codex-P6-browser",
+    "/tmp/codex-P6-work"
+  ],
+  "completed_pytest_directories_removed_earlier": 6,
+  "vite_13118_stopped": true,
+  "supervised_api_127_0_0_2_13119_stopped": true,
+  "playwright_runner_exit_code": 0,
+  "ports_output": "State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess\nLISTEN 0      2048       127.0.0.1:13119      0.0.0.0:*          \n",
+  "all_package_ports_free": false,
+  "owner_action_required": "Stop the initial P6 Uvicorn on 127.0.0.1:13119 from the primary host session; its non-PTY tool session ended but the process remains outside subsequent PID namespaces. Do not restart systemd units."
+}

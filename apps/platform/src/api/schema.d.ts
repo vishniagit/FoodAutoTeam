@@ -1145,6 +1145,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/finance/dictionary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dictionary */
+        get: operations["dictionary_v3_finance_dictionary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/finance/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Imports */
+        get: operations["imports_v3_finance_imports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/pnl": {
         parameters: {
             query?: never;
@@ -4497,6 +4531,36 @@ export interface components {
             clicks: components["schemas"]["Measure"];
             drr: components["schemas"]["Measure"];
         };
+        /** FinanceDictionary */
+        FinanceDictionary: {
+            /** Categories */
+            categories: components["schemas"]["FinanceCategory"][];
+            /** Payroll Access */
+            payroll_access: boolean;
+        };
+        /** FinanceCategory */
+        FinanceCategory: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "opex" | "salary" | "tax" | "cogs_payment" | "transfer" | "financing" | "financial_expense" | "marketplace_income" | "other_income" | "unclassified";
+            /** Direction */
+            direction: string;
+            /** Pnl Code */
+            pnl_code?: string | null;
+        };
+        /** Items */
+        Items: {
+            /** Items */
+            items: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
+        };
         /** PnlScreen */
         PnlScreen: {
             /** Computed At */
@@ -4510,6 +4574,8 @@ export interface components {
             months: components["schemas"]["PnlMonth"][];
             /** Deviations */
             deviations: components["schemas"]["Deviation-Output"][];
+            /** Row Deviations */
+            row_deviations?: components["schemas"]["Deviation-Output"][];
         };
         /** PnlMonth */
         PnlMonth: {
@@ -4534,6 +4600,8 @@ export interface components {
             totals: components["schemas"]["PnlTotal"][];
             /** Waterfall */
             waterfall: components["schemas"]["Waterfall"][];
+            /** Waterfall Groups */
+            waterfall_groups?: components["schemas"]["Waterfall"][];
             /** Payroll Access */
             payroll_access: boolean;
             /** Can Close */
@@ -4838,13 +4906,6 @@ export interface components {
             links?: {
                 [key: string]: string;
             } | null;
-        };
-        /** Items */
-        Items: {
-            /** Items */
-            items: {
-                [key: string]: components["schemas"]["JsonValue"];
-            }[];
         };
         /** LabelRule */
         LabelRule: {
@@ -8134,10 +8195,51 @@ export interface operations {
             };
         };
     };
+    dictionary_v3_finance_dictionary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceDictionary"];
+                };
+            };
+        };
+    };
+    imports_v3_finance_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Items"];
+                };
+            };
+        };
+    };
     screen_v3_pnl_get: {
         parameters: {
             query: {
                 months: string;
+                fresh?: boolean;
             };
             header?: never;
             path?: never;

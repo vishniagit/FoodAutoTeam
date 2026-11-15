@@ -1,9 +1,11 @@
 """Finance screens use the core's payroll boundary, CAS and transaction audit."""
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
+from sqlalchemy import select
 
 from ...security import db_session, require
 from ...pnl_schemas import PnlTransition
+from ...opex_models import CashImport
 from ...services import platform_finance as view, pnl, finance_sources, cash_rules, expense_structure, product_economics
 from ...domains import cash_ledger as ledger_api
 from ...domains.pnl import persist
@@ -15,9 +17,25 @@ from .ops_common import private_response, whole_assortment
 router = APIRouter(tags=['platform-finance'], dependencies=[Depends(private_response), Depends(whole_assortment)])
 
 
+@router.get('/finance/dictionary', response_model=s.FinanceDictionary)
+def dictionary(user=Depends(require('finance.read')), db=Depends(db_session)):
+    return ledger_api.dictionary(user, db)
+
+
+@router.get('/finance/imports', response_model=s.Items)
+def imports(user=Depends(require('finance.read')), db=Depends(db_session)):
+    result = ledger_api.imports(user, db)
+    ids = [item['id'] for item in result['items']]
+    dates = dict(db.execute(select(CashImport.id, CashImport.created_at).where(
+        CashImport.tenant_id == user['tenant_id'], CashImport.id.in_(ids))).all())
+    for item in result['items']:
+        item['created_at'] = dates[item['id']]
+    return jsonable_encoder(result)
+
+
 @router.get('/pnl', response_model=s.PnlScreen)
-def screen(months: str = Query(min_length=7, max_length=95), user=Depends(require('finance.read')), db=Depends(db_session)):
-    return view.screen(db, user, months, snapshots=True)
+def screen(months: str = Query(min_length=7, max_length=95), fresh: bool = False, user=Depends(require('finance.read')), db=Depends(db_session)):
+    return view.screen(db, user, months, snapshots=not fresh)
 
 
 @router.put('/pnl/{month}/manual/{code}', response_model=s.PnlMonth)
@@ -32,6 +50,8 @@ def close_checklist(month: str, user=Depends(require('finance.read')), db=Depend
 
 @router.post('/pnl/{month}/close', response_model=s.CloseScreen)
 def close(month: str, body: PnlTransition, user=Depends(require('finance.write')), db=Depends(db_session)):
+    if 'head' not in user['roles']:
+        raise HTTPException(403, 'Закрытие месяца доступно только руководителю')
     return persist(db, lambda: view.closing(pnl.transition(db, user, month, body, 'close')))
 
 
