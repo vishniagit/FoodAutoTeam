@@ -1,3 +1,4 @@
+import { p22 } from "../i18n/p22";
 import PeriodPicker from "../ui/PeriodPicker";
 const Team = lazy(() => import("../sections/team/Team"));
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
@@ -79,6 +80,7 @@ const TaskDetails = lazy(() => import("../sections/tasks/TaskDetails"));
 const Tables = lazy(() => import("../sections/tables/Tables"));
 const Reports = lazy(() => import("../sections/reports/Reports"));
 const Factory = lazy(() => import("../sections/factory/Factory"));
+const Packaging = lazy(() => import("../sections/new-products/Packaging"));
 const NewProducts = lazy(() => import("../sections/new-products/NewProducts"));
 const Editor = lazy(() => import("../sections/editor/Editor"));
 const Autopilot = lazy(() => import("../sections/autopilot/Autopilot"));
@@ -684,9 +686,11 @@ function Workspace({
                 <Suspense fallback={<Skeleton rows={5} />}>
                   <Feedback me={me} update={update} />
                 </Suspense>
+              ) : section === "editor" && new URLSearchParams(location.search).get('tab') === 'packaging' && me.permissions.includes('design.read') ? (
+                <Suspense fallback={<Skeleton rows={5} />}><Button onClick={() => go('/editor')}>{p22.editor}</Button><Packaging me={me} /></Suspense>
               ) : section === "editor" ? (
                 <Suspense fallback={<Skeleton rows={5} />}>
-                  <Editor me={me} />
+                  <Button onClick={() => go("/editor?tab=packaging")}>{p22.packaging}</Button><Editor me={me} />
                 </Suspense>
               ) : section === "products" ? (
                 <Products me={me} select={openObject} inspect={setSelected} />

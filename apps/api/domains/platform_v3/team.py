@@ -132,11 +132,11 @@ def send(identity: str, body: SendMessage, user=Depends(require('tasks.write')),
 
 
 @router.get('/discussions/{kind}/{identity}', response_model=TeamData)
-def discussion(kind: Literal['task', 'product'], identity: str, before: str | None = Query(None, max_length=128), user=Depends(require('tasks.read')), db=Depends(db_session)):
+def discussion(kind: Literal['task', 'product', 'approval'], identity: str, before: str | None = Query(None, max_length=128), user=Depends(require('tasks.read')), db=Depends(db_session)):
     return {'data': discussions.messages(kind, identity, Response(), before, user, db)}
 
 
 @router.post('/discussions/{kind}/{identity}', response_model=TeamData, status_code=201)
-def discuss(kind: Literal['task', 'product'], identity: str, body: discussions.NewMessage, user=Depends(require('tasks.write')), db=Depends(db_session)):
+def discuss(kind: Literal['task', 'product', 'approval'], identity: str, body: discussions.NewMessage, user=Depends(require('tasks.write')), db=Depends(db_session)):
     service.validate_references(db, user, body.text)
     return {'data': discussions.send(kind, identity, body, user, db)}

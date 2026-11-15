@@ -1,3 +1,5 @@
+import ApprovalComments from "../../ui/ApprovalComments";
+import { p22 } from "../../i18n/p22";
 import { useState } from "react";
 import {
   useInfiniteQuery,
@@ -23,6 +25,7 @@ export default function Actions({
   const [id, setId] = useState<string | null>(() =>
     new URLSearchParams(location.hash.slice(1)).get("action"),
   );
+  const [approvalId, setApprovalId] = useState<string>();
   const [open, setOpen] = useState(!!id);
   const client = useQueryClient();
   const canRead = me.permissions.includes("mp_actions.read");
@@ -133,8 +136,12 @@ export default function Actions({
             <Badge>{t.approval}</Badge>
             <span>{row.title}</span>
             <small className="muted">{t.approvalHint}</small>
+            <Button onClick={() => setApprovalId(row.id)}>{p22.comments}</Button>
           </div>
         ))}
+      <Dialog open={!!approvalId} onOpenChange={value => { if (!value) setApprovalId(undefined); }} title={p22.comments} description={p22.comments}>
+        {approvalId && <ApprovalComments id={approvalId} canWrite={me.permissions.includes('approvals.create')} />}
+      </Dialog>
       <Dialog
         open={open}
         onOpenChange={(value) => {

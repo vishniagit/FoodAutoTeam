@@ -44,12 +44,22 @@ it("keeps a native checkbox checked during the request and restores it on reject
         reject = fail;
       }),
   );
-  const get = vi
-    .spyOn(api, "GET")
-    .mockResolvedValue({
-      data: task,
-      response: new Response("{}", { status: 200 }),
-    });
+  const get = vi.spyOn(api, "GET").mockImplementation(
+    async (path) =>
+      ({
+        data:
+          path === "/v3/files/{object_type}/{object_id}"
+            ? {
+                object_version: 1,
+                can_upload: false,
+                max_bytes: 5242880,
+                types: {},
+                attachments: [],
+              }
+            : task,
+        response: new Response("{}", { status: 200 }),
+      }) as never,
+  );
   render(
     <QueryClientProvider client={client}>
       <TaskDetails id="one" select={() => {}} />

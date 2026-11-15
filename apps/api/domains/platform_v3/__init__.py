@@ -61,3 +61,6 @@ router.include_router(team_router)
 router.include_router(autopilot_router)
 from .editor import router as editor_router
 router.include_router(editor_router)
+
+from .files_research import router as files_research_router
+router.include_router(files_research_router)

@@ -1,5 +1,12 @@
+import { p22 } from "../../i18n/p22";
+import Attachments, {
+  FileAttachments,
+  chatFileTypes,
+  encodedFile,
+  type AttachmentFile,
+} from "../../ui/Attachments";
 import { Choice } from "./Choice";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -105,6 +112,7 @@ export default function Chats({
             </Card>
             {chat ? (
               <GroupThread
+                me={me}
                 key={text(chat.id)}
                 id={text(chat.id)}
                 select={select}
@@ -227,9 +235,11 @@ function CreateChat({
 }
 
 function GroupThread({
+  me,
   id,
   select,
 }: {
+  me: Me;
   id: string;
   select: (item: SearchItem) => void;
 }) {
@@ -256,6 +266,23 @@ function GroupThread({
     getNextPageParam: (last) =>
       last.data.has_more ? Number(last.data.before_seq) : undefined,
   });
+  const client = useQueryClient();
+  const removeMessage = useMutation({
+    mutationFn: (message: Row) =>
+      result(
+        api.PATCH("/v3/team/chats/{chat_id}/messages/{message_id}", {
+          params: { path: { chat_id: id, message_id: text(message.id) } },
+          body: {
+            version: Number(message.version),
+            action: "delete",
+            text: "",
+          },
+        }),
+      ),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: teamKey });
+    },
+  });
   const [reply, setReply] = useState<Row>();
   const messages =
     history.data?.pages
@@ -267,6 +294,7 @@ function GroupThread({
       <h2>{text(group.data?.data.title, t.groups)}</h2>
       <State query={group} />
       <State query={history} />
+      <Failure error={removeMessage.error} />
       {history.hasNextPage && (
         <Button
           onClick={() => void history.fetchNextPage()}
@@ -295,6 +323,24 @@ function GroupThread({
               </blockquote>
             )}
             <MessageText value={text(message.text, "")} select={select} />
+            {!!rows(message.files).length && (
+              <ChatAttachments
+                chatId={id}
+                files={rows(message.files) as AttachmentFile[]}
+              />
+            )}
+            {!!group.data?.data.can_send &&
+              !message.deleted &&
+              (message.mine === true ||
+                me.roles.some((r) => ["head", "admin"].includes(r))) && (
+                <Button
+                  variant="ghost"
+                  disabled={removeMessage.isPending}
+                  onClick={() => removeMessage.mutate(message)}
+                >
+                  {p22.deleteMessage}
+                </Button>
+              )}
             {!!group.data?.data.can_send && !message.deleted && (
               <Button variant="ghost" onClick={() => setReply(message)}>
                 {t.reply}
@@ -387,6 +433,13 @@ function Discussion({
                 · <DateValue value={m.created_at} time />
               </small>
               <MessageText value={text(m.text)} select={select} />
+              <details>
+                <summary>{p22.files}</summary>
+                <Attachments
+                  objectType="discussion_message"
+                  objectId={text(m.id)}
+                />
+              </details>
             </div>
           ))}
       </div>
@@ -416,6 +469,7 @@ function Composer({
   cancelReply: () => void;
   people: Row[];
 }) {
+  const [files, setFiles] = useState<AttachmentFile[]>([]);
   const [value, setValue] = useState(""),
     [request, setRequest] = useState(() => ({
       key: crypto.randomUUID(),
@@ -441,11 +495,13 @@ function Composer({
                 text: body,
                 request_key: key,
                 reply_to_id: reply ? text(reply.id) : null,
+                file_ids: files.map((file) => file.id),
               },
             }),
           ),
     onSuccess: async () => {
       setValue("");
+      setFiles([]);
       setRequest({ key: crypto.randomUUID(), body: "" });
       cancelReply();
       await client.invalidateQueries({ queryKey: teamKey });
@@ -479,7 +535,7 @@ function Composer({
         <span>{t.message}</span>
         <textarea
           aria-label={t.message}
-          required
+          required={!chatId || !files.length}
           maxLength={4000}
           value={value}
           disabled={mutation.isPending}
@@ -509,7 +565,11 @@ function Composer({
         </Button>
         <Button
           variant="primary"
-          disabled={mutation.isPending || !value.trim() || value.length > 4000}
+          disabled={
+            mutation.isPending ||
+            (!value.trim() && !files.length) ||
+            value.length > 4000
+          }
         >
           {t.send}
         </Button>
@@ -522,6 +582,14 @@ function Composer({
             );
             setLinking(false);
           }}
+        />
+      )}
+      {chatId && (
+        <ChatAttachments
+          chatId={chatId}
+          files={files}
+          changed={setFiles}
+          disabled={mutation.isPending}
         />
       )}
       <Failure error={mutation.error} />
@@ -605,5 +673,74 @@ function MessageText({
       })}
       {value.slice(offset)}
     </p>
+  );
+}
+
+function ChatAttachments({
+  chatId,
+  files,
+  changed,
+  disabled = false,
+}: {
+  chatId: string;
+  files: AttachmentFile[];
+  changed?: (files: AttachmentFile[]) => void;
+  disabled?: boolean;
+}) {
+  const current = useRef(files);
+  current.current = files;
+  return (
+    <FileAttachments
+      files={files}
+      types={chatFileTypes}
+      upload={
+        changed && !disabled && files.length < 5
+          ? async (file) => {
+              if (current.current.length >= 5) throw new Error(p22.fileCount);
+              const uploaded = await result(
+                api.POST("/v3/team/chats/{chat_id}/files", {
+                  params: { path: { chat_id: chatId } },
+                  body: {
+                    file_name: file.name,
+                    mime_type: file.type,
+                    content_base64: await encodedFile(file),
+                    request_key: crypto.randomUUID(),
+                  },
+                }),
+              );
+              current.current = [
+                ...current.current,
+                {
+                  id: text(uploaded.id),
+                  file_name: file.name,
+                  mime_type: file.type,
+                  size: file.size,
+                  can_delete: true,
+                },
+              ];
+              changed(current.current);
+            }
+          : undefined
+      }
+      download={(file, inline) =>
+        result(
+          api.GET("/v3/team/chats/{chat_id}/files/{file_id}", {
+            params: {
+              path: { chat_id: chatId, file_id: file.id },
+              query: { inline },
+            },
+            parseAs: "blob",
+          }),
+        )
+      }
+      remove={
+        changed && !disabled
+          ? async (file) => {
+              current.current = current.current.filter((f) => f.id !== file.id);
+              changed(current.current);
+            }
+          : undefined
+      }
+    />
   );
 }

@@ -46,7 +46,7 @@ def list_attachments(object_type: str, object_id: str, response: Response, user=
     files = db.scalars(select(Attachment).options(defer(Attachment.data)).where(Attachment.tenant_id == user['tenant_id'],
         Attachment.object_type == object_type, Attachment.object_id == object_id).order_by(Attachment.created_at.desc())).all()
     response.headers['Cache-Control'] = 'no-store'
-    return {'object_version': row.version, 'storage': 'database_local', 'can_upload': can_upload(db, user, object_type, row), 'attachments': [presentation(a) for a in files]}
+    return {'object_version': row.version, 'storage': 'database_local', 'can_upload': can_upload(db, user, object_type, row, identity=object_id), 'attachments': [presentation(a) for a in files]}
 
 
 @router.post('/{object_type}/{object_id}', status_code=201)

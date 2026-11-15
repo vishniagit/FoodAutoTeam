@@ -20,7 +20,17 @@ EXTENSIONS = {'application/pdf': ('.pdf',), 'image/png': ('.png',),
               'image/jpeg': ('.jpg', '.jpeg'), 'text/plain': ('.txt',)}
 
 
-def can_upload(db, user, kind, row):
+def can_upload(db, user, kind, row, *, identity=None):
+    if kind == 'task':
+        return 'tasks.write' in permissions(user) and row.status not in {'done', 'cancelled'} and can_work(db, row, user)
+    if kind == 'discussion_message':
+        from ..discussion_models import DiscussionMessage
+        from ..domains.discussions import WRITE
+        message = db.scalar(select(DiscussionMessage).where(DiscussionMessage.id == identity, DiscussionMessage.tenant_id == user['tenant_id']))
+        return bool(message and message.actor == user['id'] and WRITE[message.object_type] in permissions(user))
+    if kind in {'product', 'approval'}:
+        from ..domains.discussions import WRITE
+        return WRITE[kind] in permissions(user)
     if kind == 'cash_operation': return 'finance.write' in permissions(user)
     if kind == 'pnl_month': return 'finance.write' in permissions(user) and row.status != 'closed'
     if kind == 'quality_document': return False
@@ -34,6 +44,26 @@ def can_upload(db, user, kind, row):
 
 
 def parent(db, user, kind, identity, write=False):
+    if kind in {'task', 'product', 'approval', 'discussion_message'}:
+        from ..domains.discussions import visible_object
+        if kind == 'discussion_message':
+            from ..discussion_models import DiscussionMessage
+            message = db.scalar(select(DiscussionMessage).where(DiscussionMessage.id == identity, DiscussionMessage.tenant_id == user['tenant_id']))
+            if not message: raise HTTPException(404, 'Комментарий не найден')
+            row = visible_object(db, user, message.object_type, message.object_id)
+            if write and message.actor != user['id']: raise HTTPException(403, 'Файл добавляет автор комментария')
+            if write:
+                from ..domains.discussions import WRITE
+                if WRITE[message.object_type] not in permissions(user): raise HTTPException(403)
+        else:
+            row = visible_object(db, user, kind, identity)
+            if write and not can_upload(db, user, kind, row): raise HTTPException(403, 'Нет прав на добавление вложения')
+        if write:
+            # Lock the same parent used by its ordinary writers and reload its CAS version.
+            db.refresh(row, with_for_update=True)
+            if kind == 'discussion_message': visible_object(db, user, message.object_type, message.object_id)
+            if kind != 'discussion_message' and not can_upload(db, user, kind, row): raise HTTPException(403, 'Нет прав на добавление вложения')
+        return row
     if kind == 'cash_operation':
         from .cash_ledger import owned
         if 'finance.' + ('write' if write else 'read') not in permissions(user): raise HTTPException(403)
