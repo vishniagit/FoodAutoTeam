@@ -26,13 +26,18 @@ def monthly(db, user, month):
     return jsonable_encoder(result)
 
 
-def screen(db, user, months):
+def screen(db, user, months, *, snapshots=False):
     values = months.split(',')
     if not 1 <= len(values) <= 12 or len(set(values)) != len(values):
         raise HTTPException(422, 'Выберите от 1 до 12 разных месяцев')
     for month in values:
         pnl.month_dates(month)
-    items = [monthly(db, user, month) for month in sorted(values)]
+    if snapshots:
+        from .platform_snapshots import read
+        items = [read(db, user, 'pnl_month', {'month': month}, lambda month=month: monthly(db, user, month))
+                 for month in sorted(values)]
+    else:
+        items = [monthly(db, user, month) for month in sorted(values)]
     deviations = []
     for previous, current in zip(items, items[1:]):
         old = {r['key']: r for r in previous['totals']}
@@ -46,7 +51,9 @@ def screen(db, user, months):
                 'amount': pnl.money(delta), 'percent': pnl.money(percent),
                 'complete': row['complete'] and before.get('complete', False),
                 'reason': 'Нет данных для сравнения' if delta is None else 'Нулевая база сравнения' if percent is None else None})
-    return {'months': items, 'deviations': deviations}
+    return {'months': items, 'deviations': deviations,
+            'computed_at': min((m['computed_at'] for m in items), default=None) if snapshots else None,
+            'refreshing': any(m.get('refreshing', False) for m in items)}
 
 
 def manual(db, user, month, code, body):

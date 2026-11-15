@@ -2,6 +2,7 @@
 from datetime import date, datetime
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from .snapshot_schemas import SnapshotState
 
 Provider = Literal['all', 'wb', 'ozon', 'ym']
 TaskStatus = Literal['open', 'in_progress', 'waiting', 'done', 'cancelled']
@@ -239,7 +240,7 @@ class OfferEconomics(BaseModel):
     margin: Measure
 
 
-class ProductDetail(BaseModel):
+class ProductDetail(SnapshotState):
     product: ProductItem
     content: list[ProductContent]
     content_reason: str | None
@@ -382,7 +383,7 @@ class Photo(ProductRef):
     photo_url: str
 
 
-class MyDay(BaseModel):
+class MyDay(SnapshotState):
     role: str
     generated_at: datetime
     sales: SalesOverview

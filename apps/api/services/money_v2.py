@@ -309,7 +309,7 @@ def wb_operations(raw):
     return row['payout'], parts, sales
 
 
-def finance(db, user, since, until, *, include_daily=False, provider='all', by_offer=False):
+def finance(db, user, since, until, *, include_daily=False, provider='all', by_offer=False, revenue_evidence=None):
     tenant = user['tenant_id']
     accounts = accounts_of(db, tenant)
     if provider != 'all': accounts = {k: a for k, a in accounts.items() if a.provider == provider}
@@ -413,8 +413,17 @@ def finance(db, user, since, until, *, include_daily=False, provider='all', by_o
         elif account.provider == 'ozon' or wb_report:
             kind, source = 'finance', 'начисления по операциям' if account.provider == 'ozon' else 'финансовый отчёт WB'
             operations = ozon_operations if account.provider == 'ozon' else wb_operations
-            for day, raw in db.execute(select(Fact.day, Fact.raw).where(Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'finance', Fact.day >= since, Fact.day <= until)):
+            # P&L reconciles gross sales/returns against this same interpretation.
+            # Carry only its evidence, avoiding a second fetch/decode/split of raw JSON.
+            columns = [Fact.day, Fact.raw]
+            if revenue_evidence is not None:
+                columns += [Fact.id, Fact.payload_hash, Fact.revision]
+                revenue_evidence[account.id] = []
+            for fact in db.execute(select(*columns).where(Fact.tenant_id == tenant, Fact.account_id == account.id, Fact.kind == 'finance', Fact.day >= since, Fact.day <= until)):
+                day, raw = fact[:2]
                 total, parts, sold = operations(raw)
+                if revenue_evidence is not None:
+                    revenue_evidence[account.id].append((*fact[2:], [value for _, group, value in parts if group == 'revenue']))
                 payout += total
                 for sku, _, units in sold:
                     record(day, account, sku, units=units)

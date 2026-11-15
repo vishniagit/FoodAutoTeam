@@ -143,6 +143,15 @@ def sources(db, user, month):
         finance_evidence[account.id] = {'hash': costs.digest([list(r) for r in refs]), 'jobs': sorted({r.job_id for r in refs})}
     actual = money_v2.finance(db, user, start, end, by_offer=True)
     actual_items = {r['offer_id']: r for r in actual['products'] if r.get('offer_id')}
+    history_items, history_providers = {}, {}
+    for key, report in history.items():
+        items_by_offer, providers_by_account = {}, {}
+        for row in report['products']:
+            items_by_offer.setdefault(row.get('offer_id'), row)
+        for row in report['providers']:
+            providers_by_account.setdefault(row['account_id'], row)
+        history_items[key], history_providers[key] = items_by_offer, providers_by_account
+    actual_providers = {row['account_id']: row for row in reversed(actual['providers'])}
     prices = {}
     for fact in db.scalars(select(Fact).where(Fact.tenant_id == tenant, Fact.kind == 'prices').order_by(Fact.day, Fact.updated_at, Fact.id)):
         prices[fact.account_id, fact.external_sku] = fact
@@ -153,8 +162,8 @@ def sources(db, user, month):
             continue
         since, until = windows[account_id]
         report = history[since, until, account.provider]
-        hist = next((r for r in report['products'] if r.get('offer_id') == offer.id), None)
-        provider = next((p for p in report['providers'] if p['account_id'] == account_id), None)
+        hist = history_items[since, until, account.provider].get(offer.id)
+        provider = history_providers[since, until, account.provider].get(account_id)
         factor = offer.unit_factor if offer.unit_factor and offer.unit_factor > 0 and offer.confirmed_by else None
         cost_rows = by_sku[sku.id]
         current_cost = costs.dated_cost(cost_rows, today)
@@ -180,7 +189,7 @@ def sources(db, user, month):
         if report['total']['ads_source'] == 'unresolved': actions.append({'label': 'Выбрать источник рекламы', 'href': '/finance'})
         if not fresh: actions.append({'label': 'Обновить цену', 'href': '/settings/integrations'})
         actual_row = actual_items.get(offer.id)
-        actual_provider = next((p for p in actual['providers'] if p['account_id'] == account_id), None)
+        actual_provider = actual_providers.get(account_id)
         actual_complete = bool(actual_row and actual_provider and actual_provider['complete'] and not actual_provider['estimate'] and not actual_provider['unknown'] and actual_row['fees_complete'] and actual_row['payout_known'] and factor)
         unit_count = Decimal(hist['units'])/factor if complete else None
         source = {'offer_version': offer.version, 'sku_version': sku.version, 'factor': factor,
@@ -385,7 +394,7 @@ def save(db, user, body):
     return {'id': row.id, 'snapshot': snapshot, 'unchanged': False}
 
 
-def listing(db, user, month):
+def listing(db, user, month, *, live_sources=None):
     access(user)
     pnl.month_dates(month)
     rows = db.scalars(select(Record).where(Record.tenant_id == user['tenant_id'], Record.kind == KIND,
@@ -396,7 +405,7 @@ def listing(db, user, month):
         key = row.snapshot['scenario_id']
         if key not in result or row.snapshot['revision'] > result[key]['snapshot']['revision']:
             result[key] = {'id': row.id, 'snapshot': row.snapshot}
-    live = sources(db, user, month)
+    live = live_sources if live_sources is not None else sources(db, user, month)
     live_by_offer = {r['offer_id']: r['source'] for r in live['items']}
     for item in result.values():
         saved = item['snapshot']

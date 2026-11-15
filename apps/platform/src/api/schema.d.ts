@@ -2954,6 +2954,13 @@ export interface components {
         };
         /** MyDay */
         MyDay: {
+            /** Computed At */
+            computed_at?: string | null;
+            /**
+             * Refreshing
+             * @default false
+             */
+            refreshing: boolean;
             /** Role */
             role: string;
             /**
@@ -3518,6 +3525,13 @@ export interface components {
         };
         /** ProductDetail */
         ProductDetail: {
+            /** Computed At */
+            computed_at?: string | null;
+            /**
+             * Refreshing
+             * @default false
+             */
+            refreshing: boolean;
             product: components["schemas"]["ProductItem"];
             /** Content */
             content: components["schemas"]["ProductContent"][];
@@ -3713,6 +3727,13 @@ export interface components {
         };
         /** PnlScreen */
         PnlScreen: {
+            /** Computed At */
+            computed_at?: string | null;
+            /**
+             * Refreshing
+             * @default false
+             */
+            refreshing: boolean;
             /** Months */
             months: components["schemas"]["PnlMonth"][];
             /** Deviations */
@@ -3720,6 +3741,13 @@ export interface components {
         };
         /** PnlMonth */
         PnlMonth: {
+            /** Computed At */
+            computed_at?: string | null;
+            /**
+             * Refreshing
+             * @default false
+             */
+            refreshing: boolean;
             /** Month */
             month: string;
             /** Version */
@@ -4146,6 +4174,13 @@ export interface components {
         };
         /** UnitScreen */
         UnitScreen: {
+            /** Computed At */
+            computed_at?: string | null;
+            /**
+             * Refreshing
+             * @default false
+             */
+            refreshing: boolean;
             /** Month */
             month: string;
             /** Sources */

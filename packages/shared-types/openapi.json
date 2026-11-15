@@ -128,7 +128,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProductPage"
+                  "$ref": "#/components/schemas/apps__api__workspace_v2_schemas__ProductPage"
                 }
               }
             }
@@ -37762,6 +37762,1470 @@
         }
       }
     },
+    "/v3/myday": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-myday"
+        ],
+        "summary": "Myday",
+        "operationId": "myday_v3_myday_get",
+        "parameters": [
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "head",
+                    "marketplace_manager",
+                    "designer",
+                    "admin"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDay"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Listing",
+        "operationId": "listing_v3_tasks_get",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "mine",
+                "team"
+              ],
+              "type": "string",
+              "default": "team",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "default": "",
+              "title": "Role"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "default": "",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "all",
+                "open",
+                "in_progress",
+                "waiting",
+                "done",
+                "cancelled"
+              ],
+              "type": "string",
+              "default": "active",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "due_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Due From"
+            }
+          },
+          {
+            "name": "due_until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Due Until"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "due",
+                "priority",
+                "newest"
+              ],
+              "type": "string",
+              "default": "due",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Create",
+        "operationId": "create_v3_tasks_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/board": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Board",
+        "operationId": "board_v3_tasks_board_get",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "mine",
+                "team"
+              ],
+              "type": "string",
+              "default": "team",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "default": "",
+              "title": "Role"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "default": "",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "all",
+                "open",
+                "in_progress",
+                "waiting",
+                "done",
+                "cancelled"
+              ],
+              "type": "string",
+              "default": "active",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "due_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Due From"
+            }
+          },
+          {
+            "name": "due_until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Due Until"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "due",
+                "priority",
+                "newest"
+              ],
+              "type": "string",
+              "default": "due",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskBoard"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/calendar": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Task Calendar",
+        "operationId": "task_calendar_v3_tasks_calendar_get",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$",
+              "title": "Month"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "mine",
+                "team"
+              ],
+              "type": "string",
+              "default": "team",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "default": "",
+              "title": "Role"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "default": "",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "all",
+                "open",
+                "in_progress",
+                "waiting",
+                "done",
+                "cancelled"
+              ],
+              "type": "string",
+              "default": "active",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "due_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Due From"
+            }
+          },
+          {
+            "name": "due_until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Due Until"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "due",
+                "priority",
+                "newest"
+              ],
+              "type": "string",
+              "default": "due",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskCalendar"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/{identity}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Detail",
+        "operationId": "detail_v3_tasks__identity__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Patch",
+        "operationId": "patch_v3_tasks__identity__patch",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/{identity}/comments": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-tasks"
+        ],
+        "summary": "Comment",
+        "operationId": "comment_v3_tasks__identity__comments_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-products"
+        ],
+        "summary": "Listing",
+        "operationId": "listing_v3_products_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "draft",
+                "archived",
+                ""
+              ],
+              "type": "string",
+              "default": "active",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          },
+          {
+            "name": "no_sales",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "No Sales"
+            }
+          },
+          {
+            "name": "has_cost",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Cost"
+            }
+          },
+          {
+            "name": "abc",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "",
+                "A",
+                "B",
+                "C"
+              ],
+              "type": "string",
+              "default": "",
+              "title": "Abc"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "name",
+                "revenue",
+                "stock",
+                "price"
+              ],
+              "type": "string",
+              "default": "name",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apps__api__domains__platform_v3__core_schemas__ProductPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/{sku}/timeline": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-products"
+        ],
+        "summary": "Timeline",
+        "operationId": "timeline_v3_products__sku__timeline_get",
+        "parameters": [
+          {
+            "name": "sku",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sku"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Timeline"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/{sku}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-products"
+        ],
+        "summary": "Detail",
+        "operationId": "detail_v3_products__sku__get",
+        "parameters": [
+          {
+            "name": "sku",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sku"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/overview": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales"
+        ],
+        "summary": "Overview",
+        "operationId": "overview_v3_sales_overview_get",
+        "parameters": [
+          {
+            "name": "compare",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "previous_period",
+                "previous_year",
+                "none"
+              ],
+              "type": "string",
+              "default": "previous_period",
+              "title": "Compare"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "30d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/abc": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales"
+        ],
+        "summary": "Abc",
+        "operationId": "abc_v3_sales_abc_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "30d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ABC"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/trends": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales"
+        ],
+        "summary": "Trends",
+        "operationId": "trends_v3_sales_trends_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "30d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trends"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/geo": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales"
+        ],
+        "summary": "Geo",
+        "operationId": "geo_v3_sales_geo_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 7,
+              "default": 30,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "sku",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sku"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Geo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/funnel": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales"
+        ],
+        "summary": "Funnel",
+        "operationId": "funnel_v3_sales_funnel_get",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "wb",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Funnel"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/prices": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales"
+        ],
+        "summary": "Prices",
+        "operationId": "prices_v3_sales_prices_get",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prices"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/sales/ads": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-sales"
+        ],
+        "summary": "Ads",
+        "operationId": "ads_v3_sales_ads_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "default": "30d",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ads"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/pnl": {
       "get": {
         "tags": [
@@ -45667,7 +47131,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Period"
+                "$ref": "#/components/schemas/Period-Input"
               }
             }
           }
@@ -50269,6 +51733,90 @@
   },
   "components": {
     "schemas": {
+      "ABC": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/Period-Output"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ABCItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "items",
+          "reason"
+        ],
+        "title": "ABC"
+      },
+      "ABCItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "units": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "share": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "abc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B",
+                  "C"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abc"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "revenue",
+          "units",
+          "share",
+          "abc"
+        ],
+        "title": "ABCItem"
+      },
       "AIDecision": {
         "properties": {
           "run_ids": {
@@ -50913,6 +52461,55 @@
         ],
         "title": "ActivityInput"
       },
+      "AdItem": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "spend": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "orders": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "views": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "clicks": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "drr": {
+            "$ref": "#/components/schemas/Measure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "spend",
+          "revenue",
+          "orders",
+          "views",
+          "clicks",
+          "drr"
+        ],
+        "title": "AdItem"
+      },
       "Adjustment": {
         "properties": {
           "code": {
@@ -50949,6 +52546,60 @@
           "note"
         ],
         "title": "Adjustment"
+      },
+      "Ads": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/Period-Output"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "campaigns": {
+            "items": {
+              "$ref": "#/components/schemas/AdItem"
+            },
+            "type": "array",
+            "title": "Campaigns"
+          },
+          "summary": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Summary"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "read_only": {
+            "type": "boolean",
+            "const": true,
+            "title": "Read Only",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "items",
+          "campaigns",
+          "summary",
+          "reason"
+        ],
+        "title": "Ads"
       },
       "AdsPolicy": {
         "properties": {
@@ -51714,6 +53365,29 @@
           "payload_hash"
         ],
         "title": "Association"
+      },
+      "Attention": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "count"
+        ],
+        "title": "Attention"
       },
       "AttestInput": {
         "properties": {
@@ -54083,6 +55757,33 @@
         ],
         "title": "ChecklistInput"
       },
+      "ChecklistItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Key",
+            "default": ""
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "title": "ChecklistItem"
+      },
       "CheckpointInput": {
         "properties": {
           "version": {
@@ -54458,6 +56159,92 @@
         ],
         "title": "ColumnsOut"
       },
+      "Comment": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "author",
+          "text"
+        ],
+        "title": "Comment"
+      },
+      "CommentCreate": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "maximum": 2147483646.0,
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "text"
+        ],
+        "title": "CommentCreate"
+      },
+      "CommentResult": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "author",
+          "text",
+          "version"
+        ],
+        "title": "CommentResult"
+      },
       "CompetitionImportApply": {
         "properties": {
           "file_name": {
@@ -54778,6 +56565,65 @@
           "observed_on"
         ],
         "title": "ConfirmationInput"
+      },
+      "ContentField": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "ContentField"
+      },
+      "ContentIssue": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "level",
+          "title"
+        ],
+        "title": "ContentIssue"
       },
       "ContentTask": {
         "properties": {
@@ -56061,6 +57907,39 @@
         ],
         "title": "DealInput"
       },
+      "Decision-Output": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "status",
+          "version"
+        ],
+        "title": "Decision"
+      },
       "Deleted": {
         "properties": {
           "deleted": {
@@ -56282,6 +58161,34 @@
           "reason"
         ],
         "title": "Deviation"
+      },
+      "Difference": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "values"
+        ],
+        "title": "Difference"
       },
       "DimensionEntry": {
         "properties": {
@@ -58263,6 +60170,102 @@
         ],
         "title": "ForecastRecordInput"
       },
+      "Funnel": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "current": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Current"
+          },
+          "previous": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Previous"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FunnelItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "reason",
+          "current",
+          "previous",
+          "items"
+        ],
+        "title": "Funnel"
+      },
+      "FunnelItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "current": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Current"
+          },
+          "previous": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Previous"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "current",
+          "previous",
+          "flags"
+        ],
+        "title": "FunnelItem"
+      },
       "GeneralExpense": {
         "properties": {
           "code": {
@@ -58456,6 +60459,85 @@
         ],
         "title": "GenerationInput"
       },
+      "Geo": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/Period-Output"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "default": "wb"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/GeoItem"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/GeoItem"
+            },
+            "type": "array",
+            "title": "Regions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "complete",
+          "reason",
+          "countries",
+          "regions"
+        ],
+        "title": "Geo"
+      },
+      "GeoItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "units": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "returns": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "share": {
+            "$ref": "#/components/schemas/Measure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "units",
+          "returns",
+          "revenue",
+          "share"
+        ],
+        "title": "GeoItem"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -58525,63 +60607,11 @@
         ],
         "title": "HistogramBucket"
       },
-      "HistoryItem": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "row_id": {
-            "type": "string",
-            "title": "Row Id"
-          },
-          "column_key": {
-            "type": "string",
-            "title": "Column Key"
-          },
-          "actor": {
-            "type": "string",
-            "title": "Actor"
-          },
-          "before": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Before"
-          },
-          "after": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "After"
-          },
-          "row_version": {
-            "type": "integer",
-            "title": "Row Version"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "row_id",
-          "column_key",
-          "actor",
-          "before",
-          "after",
-          "row_version",
-          "created_at"
-        ],
-        "title": "HistoryItem"
-      },
       "HistoryOut": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/HistoryItem"
+              "$ref": "#/components/schemas/apps__api__ai_table_schemas__HistoryItem"
             },
             "type": "array",
             "title": "Items"
@@ -60304,6 +62334,50 @@
         ],
         "title": "Me"
       },
+      "Measure": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "known_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Known Value"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete",
+            "default": false
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "title": "Measure"
+      },
       "Measurement": {
         "properties": {
           "task_id": {
@@ -60697,6 +62771,91 @@
         ],
         "title": "Milestone"
       },
+      "MiniPnl": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/MiniPnlTotal"
+            },
+            "type": "array",
+            "title": "Totals"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "totals",
+          "reason"
+        ],
+        "title": "MiniPnl"
+      },
+      "MiniPnlTotal": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "draft_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Amount"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "preliminary": {
+            "type": "boolean",
+            "title": "Preliminary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "amount",
+          "draft_amount",
+          "complete",
+          "preliminary"
+        ],
+        "title": "MiniPnlTotal"
+      },
       "ModerationInput": {
         "properties": {
           "version": {
@@ -60824,6 +62983,62 @@
         ],
         "title": "MonthlyProfile"
       },
+      "Mover": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "current": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "delta": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "delta_pct": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "small_base": {
+            "type": "boolean",
+            "title": "Small Base"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "photo_url",
+          "current",
+          "previous",
+          "delta",
+          "delta_pct",
+          "small_base"
+        ],
+        "title": "Mover"
+      },
       "MuteChat": {
         "properties": {
           "muted": {
@@ -60837,6 +63052,134 @@
           "muted"
         ],
         "title": "MuteChat"
+      },
+      "MyDay": {
+        "properties": {
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "refreshing": {
+            "type": "boolean",
+            "title": "Refreshing",
+            "default": false
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "sales": {
+            "$ref": "#/components/schemas/SalesOverview"
+          },
+          "revenue_60d": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "type": "array",
+            "title": "Revenue 60D"
+          },
+          "movers": {
+            "$ref": "#/components/schemas/Trends"
+          },
+          "pnl": {
+            "$ref": "#/components/schemas/MiniPnl"
+          },
+          "tasks": {
+            "$ref": "#/components/schemas/TaskPage"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/Decision-Output"
+            },
+            "type": "array",
+            "title": "Decisions"
+          },
+          "attention": {
+            "items": {
+              "$ref": "#/components/schemas/Attention"
+            },
+            "type": "array",
+            "title": "Attention"
+          },
+          "content_queue": {
+            "items": {
+              "$ref": "#/components/schemas/ProductContent"
+            },
+            "type": "array",
+            "title": "Content Queue"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/Photo"
+            },
+            "type": "array",
+            "title": "Photos"
+          },
+          "unanswered_reviews": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unanswered Reviews"
+          },
+          "reviews_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviews Reason"
+          },
+          "role_data_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Data Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "generated_at",
+          "sales",
+          "revenue_60d",
+          "movers",
+          "pnl",
+          "tasks",
+          "decisions",
+          "attention",
+          "content_queue",
+          "photos",
+          "unanswered_reviews",
+          "reviews_reason",
+          "role_data_reason"
+        ],
+        "title": "MyDay"
       },
       "NewApproval": {
         "properties": {
@@ -61408,6 +63751,44 @@
           "comparability_note"
         ],
         "title": "Observation"
+      },
+      "OfferEconomics": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "title": "Offer Id"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "unit_cost": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "expenses": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "profit": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "margin": {
+            "$ref": "#/components/schemas/Measure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id",
+          "provider",
+          "price",
+          "unit_cost",
+          "expenses",
+          "profit",
+          "margin"
+        ],
+        "title": "OfferEconomics"
       },
       "OfferPlan": {
         "properties": {
@@ -62427,7 +64808,7 @@
         ],
         "title": "Payouts"
       },
-      "Period": {
+      "Period-Input": {
         "properties": {
           "kind": {
             "type": "string",
@@ -62449,6 +64830,26 @@
           "kind",
           "start",
           "end"
+        ],
+        "title": "Period"
+      },
+      "Period-Output": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "until"
         ],
         "title": "Period"
       },
@@ -62518,6 +64919,34 @@
           "idempotency_key"
         ],
         "title": "Persist"
+      },
+      "Photo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "photo_url": {
+            "type": "string",
+            "title": "Photo Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "photo_url"
+        ],
+        "title": "Photo"
       },
       "PnlArticleCreate": {
         "properties": {
@@ -62885,6 +65314,23 @@
       },
       "PnlMonth": {
         "properties": {
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "refreshing": {
+            "type": "boolean",
+            "title": "Refreshing",
+            "default": false
+          },
           "month": {
             "type": "string",
             "title": "Month"
@@ -63213,6 +65659,23 @@
       },
       "PnlScreen": {
         "properties": {
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "refreshing": {
+            "type": "boolean",
+            "title": "Refreshing",
+            "default": false
+          },
           "months": {
             "items": {
               "$ref": "#/components/schemas/PnlMonth"
@@ -63654,6 +66117,67 @@
         ],
         "title": "PriceChangeTask"
       },
+      "PriceItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "offer_id": {
+            "type": "string",
+            "title": "Offer Id"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "buyer_price": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "index": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "discount": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "promotion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promotion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "provider",
+          "offer_id",
+          "price",
+          "buyer_price",
+          "index",
+          "discount",
+          "promotion"
+        ],
+        "title": "PriceItem"
+      },
       "PricePreview": {
         "properties": {
           "sku_id": {
@@ -63696,6 +66220,44 @@
           "idempotency_key"
         ],
         "title": "PricePreview"
+      },
+      "Prices": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PriceItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "action_endpoint": {
+            "type": "string",
+            "title": "Action Endpoint",
+            "default": "/v3/actions"
+          },
+          "promotion_reason": {
+            "type": "string",
+            "title": "Promotion Reason",
+            "default": "нет данных: календарь акций не загружен; участие оформляется через mp_actions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "reason"
+        ],
+        "title": "Prices"
       },
       "ProcessEdit": {
         "properties": {
@@ -63798,6 +66360,200 @@
           "steps"
         ],
         "title": "ProcessInput"
+      },
+      "ProductChannel": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "units": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "share": {
+            "$ref": "#/components/schemas/Measure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "revenue",
+          "units",
+          "share"
+        ],
+        "title": "ProductChannel"
+      },
+      "ProductContent": {
+        "properties": {
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "external_id": {
+            "type": "string",
+            "title": "External Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "photos": {
+            "type": "integer",
+            "title": "Photos"
+          },
+          "description_length": {
+            "type": "integer",
+            "title": "Description Length"
+          },
+          "rating": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ContentIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ContentField"
+            },
+            "type": "array",
+            "title": "Fields"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "external_id",
+          "name",
+          "photo_url",
+          "photos",
+          "description_length",
+          "rating",
+          "issues",
+          "fields"
+        ],
+        "title": "ProductContent"
+      },
+      "ProductDetail": {
+        "properties": {
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "refreshing": {
+            "type": "boolean",
+            "title": "Refreshing",
+            "default": false
+          },
+          "product": {
+            "$ref": "#/components/schemas/ProductItem"
+          },
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/ProductContent"
+            },
+            "type": "array",
+            "title": "Content"
+          },
+          "content_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Reason"
+          },
+          "differences": {
+            "items": {
+              "$ref": "#/components/schemas/Difference"
+            },
+            "type": "array",
+            "title": "Differences"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "type": "array",
+            "title": "Daily"
+          },
+          "economics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Economics"
+          },
+          "offer_economics": {
+            "items": {
+              "$ref": "#/components/schemas/OfferEconomics"
+            },
+            "type": "array",
+            "title": "Offer Economics"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskItem"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "timeline": {
+            "$ref": "#/components/schemas/Timeline"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product",
+          "content",
+          "content_reason",
+          "differences",
+          "daily",
+          "economics",
+          "offer_economics",
+          "tasks",
+          "timeline"
+        ],
+        "title": "ProductDetail"
       },
       "ProductEdit": {
         "properties": {
@@ -63945,46 +66701,196 @@
         ],
         "title": "ProductInput"
       },
-      "ProductPage": {
+      "ProductItem": {
         "properties": {
-          "items": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "brand": {
+            "type": "string",
+            "title": "Brand"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "marketplaces": {
             "items": {
-              "$ref": "#/components/schemas/ProductView"
+              "type": "string"
             },
             "type": "array",
-            "title": "Items"
+            "title": "Marketplaces"
           },
-          "total": {
-            "type": "integer",
-            "title": "Total"
+          "revenue": {
+            "$ref": "#/components/schemas/Measure"
           },
-          "offset": {
-            "type": "integer",
-            "title": "Offset"
+          "units": {
+            "$ref": "#/components/schemas/Measure"
           },
-          "limit": {
-            "type": "integer",
-            "title": "Limit"
+          "change": {
+            "$ref": "#/components/schemas/Measure"
           },
-          "since": {
+          "change_pct": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "sparkline": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "type": "array",
+            "title": "Sparkline"
+          },
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/ProductChannel"
+            },
+            "type": "array",
+            "title": "Channels"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "price_max": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "price_basis": {
             "type": "string",
-            "title": "Since"
+            "title": "Price Basis"
           },
-          "until": {
-            "type": "string",
-            "title": "Until"
+          "cost": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "has_cost": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Cost"
+          },
+          "content_rating": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "content_errors": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Errors"
+          },
+          "abc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B",
+                  "C"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abc"
+          },
+          "no_sales_30d": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Sales 30D"
           }
         },
         "type": "object",
         "required": [
-          "items",
-          "total",
-          "offset",
-          "limit",
-          "since",
-          "until"
+          "id",
+          "code",
+          "name",
+          "category",
+          "brand",
+          "status",
+          "photo_url",
+          "marketplaces",
+          "revenue",
+          "units",
+          "change",
+          "change_pct",
+          "sparkline",
+          "channels",
+          "stock",
+          "price",
+          "price_max",
+          "price_basis",
+          "cost",
+          "has_cost",
+          "content_rating",
+          "content_errors",
+          "abc",
+          "no_sales_30d"
         ],
-        "title": "ProductPage"
+        "title": "ProductItem"
+      },
+      "ProductRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "title": "ProductRef"
       },
       "ProductTaskInput": {
         "properties": {
@@ -64813,6 +67719,57 @@
           "data_class"
         ],
         "title": "ProtocolCheck"
+      },
+      "ProviderSummary": {
+        "properties": {
+          "current": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Current"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Measure"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
+          },
+          "delta": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Delta"
+          },
+          "delta_pct": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Delta Pct"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current",
+          "delta",
+          "delta_pct",
+          "provider"
+        ],
+        "title": "ProviderSummary"
       },
       "QuarantineInput": {
         "properties": {
@@ -67354,6 +70311,88 @@
         ],
         "title": "SalesInput"
       },
+      "SalesOverview": {
+        "properties": {
+          "current": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Current"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Measure"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
+          },
+          "delta": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Delta"
+          },
+          "delta_pct": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Delta Pct"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period-Output"
+          },
+          "previous_period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Period-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "type": "array",
+            "title": "Daily"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderSummary"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "fact_sku_day / reports_v3 / money_v2"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current",
+          "delta",
+          "delta_pct",
+          "period",
+          "previous_period",
+          "daily",
+          "providers"
+        ],
+        "title": "SalesOverview"
+      },
       "SampleInput": {
         "properties": {
           "supplier_id": {
@@ -68340,6 +71379,33 @@
           "request_key"
         ],
         "title": "SendMessage"
+      },
+      "SeriesPoint": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Metrics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "provider",
+          "metrics"
+        ],
+        "title": "SeriesPoint"
       },
       "SeriesSnapshot": {
         "properties": {
@@ -69902,6 +72968,571 @@
         ],
         "title": "TablesOut"
       },
+      "TaskBoard": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/TaskColumn"
+            },
+            "type": "array",
+            "title": "Columns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "columns"
+        ],
+        "title": "TaskBoard"
+      },
+      "TaskCalendar": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TaskItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "default": "Europe/Moscow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "next_cursor",
+          "month"
+        ],
+        "title": "TaskCalendar"
+      },
+      "TaskColumn": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TaskItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "in_progress",
+              "waiting",
+              "done",
+              "cancelled"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "next_cursor",
+          "status"
+        ],
+        "title": "TaskColumn"
+      },
+      "TaskCreate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Role"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "high"
+            ],
+            "title": "Priority",
+            "default": "normal"
+          },
+          "due_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Due On"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "role",
+          "due_on"
+        ],
+        "title": "TaskCreate"
+      },
+      "TaskDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "in_progress",
+              "waiting",
+              "done",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "priority": {
+            "type": "string",
+            "title": "Priority"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "can_update": {
+            "type": "boolean",
+            "title": "Can Update"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Href"
+          },
+          "bucket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bucket"
+          },
+          "checklist": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "type": "array",
+            "title": "Checklist"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/apps__api__domains__platform_v3__core_schemas__HistoryItem"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/Comment"
+            },
+            "type": "array",
+            "title": "Comments"
+          },
+          "object_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Object Ref"
+          },
+          "checklist_fixed": {
+            "type": "boolean",
+            "title": "Checklist Fixed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status",
+          "priority",
+          "role",
+          "source",
+          "due_at",
+          "created_at",
+          "assignee_id",
+          "assignee_name",
+          "version",
+          "can_update",
+          "product",
+          "href",
+          "bucket",
+          "checklist",
+          "history",
+          "comments",
+          "object_ref",
+          "checklist_fixed"
+        ],
+        "title": "TaskDetail"
+      },
+      "TaskItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "in_progress",
+              "waiting",
+              "done",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "priority": {
+            "type": "string",
+            "title": "Priority"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "can_update": {
+            "type": "boolean",
+            "title": "Can Update"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Href"
+          },
+          "bucket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bucket"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status",
+          "priority",
+          "role",
+          "source",
+          "due_at",
+          "created_at",
+          "assignee_id",
+          "assignee_name",
+          "version",
+          "can_update",
+          "product",
+          "href",
+          "bucket"
+        ],
+        "title": "TaskItem"
+      },
+      "TaskPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TaskItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "next_cursor"
+        ],
+        "title": "TaskPage"
+      },
+      "TaskPatch": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "maximum": 2147483646.0,
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "in_progress",
+                  "waiting",
+                  "done",
+                  "cancelled"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "checklist": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ChecklistItem"
+                },
+                "type": "array",
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checklist"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "TaskPatch"
+      },
       "TaskSettings": {
         "properties": {
           "enabled": {
@@ -70065,6 +73696,27 @@
         ],
         "title": "TermsInput"
       },
+      "Timeline": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/apps__api__domains__platform_v3__core_schemas__HistoryItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "more"
+        ],
+        "title": "Timeline"
+      },
       "ToolRequest": {
         "properties": {
           "tools": {
@@ -70151,6 +73803,50 @@
           "version"
         ],
         "title": "Transition"
+      },
+      "Trends": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/Period-Output"
+          },
+          "growing": {
+            "items": {
+              "$ref": "#/components/schemas/Mover"
+            },
+            "type": "array",
+            "title": "Growing"
+          },
+          "falling": {
+            "items": {
+              "$ref": "#/components/schemas/Mover"
+            },
+            "type": "array",
+            "title": "Falling"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "small_base_threshold": {
+            "type": "string",
+            "title": "Small Base Threshold",
+            "default": "1000"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "growing",
+          "falling"
+        ],
+        "title": "Trends"
       },
       "UnitCostApplyInput": {
         "properties": {
@@ -70478,6 +74174,23 @@
       },
       "UnitScreen": {
         "properties": {
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "refreshing": {
+            "type": "boolean",
+            "title": "Refreshing",
+            "default": false
+          },
           "month": {
             "type": "string",
             "title": "Month"
@@ -71129,6 +74842,58 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ACL"
+      },
+      "apps__api__ai_table_schemas__HistoryItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "row_id": {
+            "type": "string",
+            "title": "Row Id"
+          },
+          "column_key": {
+            "type": "string",
+            "title": "Column Key"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "before": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Before"
+          },
+          "after": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "After"
+          },
+          "row_version": {
+            "type": "integer",
+            "title": "Row Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "row_id",
+          "column_key",
+          "actor",
+          "before",
+          "after",
+          "row_version",
+          "created_at"
+        ],
+        "title": "HistoryItem"
       },
       "apps__api__ai_table_schemas__Ok": {
         "properties": {
@@ -75287,6 +79052,80 @@
         ],
         "title": "Version"
       },
+      "apps__api__domains__platform_v3__core_schemas__HistoryItem": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "text"
+        ],
+        "title": "HistoryItem"
+      },
+      "apps__api__domains__platform_v3__core_schemas__ProductPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period-Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "next_cursor",
+          "period"
+        ],
+        "title": "ProductPage"
+      },
       "apps__api__domains__platform_v3__ops_schemas__ManualInput": {
         "properties": {
           "code": {
@@ -79433,6 +83272,47 @@
           "idempotency_key"
         ],
         "title": "Input"
+      },
+      "apps__api__workspace_v2_schemas__ProductPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "since": {
+            "type": "string",
+            "title": "Since"
+          },
+          "until": {
+            "type": "string",
+            "title": "Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "offset",
+          "limit",
+          "since",
+          "until"
+        ],
+        "title": "ProductPage"
       }
     }
   }
