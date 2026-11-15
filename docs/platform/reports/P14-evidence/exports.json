@@ -1,0 +1,27 @@
+{
+  "pnl": {
+    "rows": 22,
+    "amounts_match": true,
+    "missing_values": 5
+  },
+  "structure": {
+    "rows": 16,
+    "amounts_match": true,
+    "missing_values": 0
+  },
+  "unit": {
+    "rows": 239,
+    "amounts_match": true,
+    "missing_values": 58
+  },
+  "expenses": {
+    "rows": 78,
+    "amounts_match": true,
+    "missing_values": 0
+  },
+  "calendar": {
+    "rows": 7,
+    "amounts_match": true,
+    "missing_values": 2
+  }
+}

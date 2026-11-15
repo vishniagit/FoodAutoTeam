@@ -1,0 +1,146 @@
+[
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "pnl",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "expenses",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "calendar",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "costs",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "pnl",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "expenses",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "calendar",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "costs",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "pnl",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "expenses",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "calendar",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "costs",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "pnl",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "expenses",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "calendar",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "costs",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "pnl",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "expenses",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "calendar",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "costs",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "pnl",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "expenses",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "calendar",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "costs",
+    "violations": []
+  }
+]

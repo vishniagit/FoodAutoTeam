@@ -1,0 +1,9 @@
+{
+  "temporary_directories_remaining": [],
+  "control_sessions_closed": true,
+  "ports": {
+    "13112": "still_listening_pid_not_visible",
+    "13113": "still_listening_pid_not_visible"
+  },
+  "owner_action": "Stop P14 Vite/uvicorn child processes from the host PID namespace after verifying their command lines."
+}

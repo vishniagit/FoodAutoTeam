@@ -14,6 +14,7 @@ import { date } from "../../lib/format";
 import { f } from "./copy";
 import { list, monthLabel, number, record, response, text } from "./model";
 import { financeKey, NoData, State, Table, Value } from "./shared";
+import { ExportButton } from "./InputShared";
 const Chart = lazy(() => import("../../ui/Chart"));
 export function Structure({ months }: { months: string[] }) {
   const queries = useQueries({
@@ -31,6 +32,9 @@ export function Structure({ months }: { months: string[] }) {
   const latest = queries.at(-1)?.data;
   return (
     <>
+      <Toolbar>
+        <ExportButton body={{ kind: "structure", months: months.join(",") }} />
+      </Toolbar>
       {queries.map((q, i) => (
         <State key={months[i]} query={q} />
       ))}
@@ -129,6 +133,14 @@ export function Unit({ month }: { month: string }) {
   return (
     <>
       <Toolbar>
+        <ExportButton
+          body={{
+            kind: "unit",
+            months: month,
+            q: search,
+            provider: provider as "all" | "wb" | "ozon" | "ym",
+          }}
+        />
         <Input
           label={f.search}
           value={search}

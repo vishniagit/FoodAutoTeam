@@ -11,11 +11,13 @@ import {
   Input,
   Select,
   Toolbar,
+  Checkbox,
 } from "../../ui/primitives";
-import { Inspector } from "../../ui/overlays";
+import { Dialog, Inspector } from "../../ui/overlays";
 import { date } from "../../lib/format";
 import { f } from "./copy";
 import {
+  exactAmount,
   list,
   monthLabel,
   record,
@@ -34,6 +36,10 @@ import {
   useWrite,
   Value,
 } from "./shared";
+import ExpenseCreate from "./ExpenseCreate";
+import Imports from "./Imports";
+import { ExportButton } from "./InputShared";
+import { inputCopy as t } from "./inputCopy";
 type Dictionary = components["schemas"]["FinanceDictionary"];
 type Rule = components["schemas"]["LabelRule"];
 export default function Expenses({ month, me }: { month: string; me: Me }) {
@@ -68,7 +74,10 @@ export default function Expenses({ month, me }: { month: string; me: Me }) {
         ) : tab === "rules" ? (
           <Rules me={me} dictionary={dictionary.data} />
         ) : (
-          <Sources />
+          <>
+            <Imports me={me} dictionary={dictionary.data} />
+            <Sources />
+          </>
         ))}
     </>
   );
@@ -83,17 +92,45 @@ function Journal({
   dictionary: Dictionary;
 }) {
   const [category, setCategory] = useState("all");
+  const [search, setSearch] = useState("");
+  const [checked, setChecked] = useState<Expense[]>([]);
+  const [bulkCategory, setBulkCategory] = useState("");
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const bulk = useWrite(
+    () =>
+      response(
+        api.POST("/v3/expenses/bulk-category", {
+          body: {
+            items: checked.map((r) => ({ id: r.id, version: r.version })),
+            category_code: bulkCategory,
+          },
+        }),
+      ),
+    () => {
+      setChecked([]);
+      setBulkOpen(false);
+    },
+  );
   const [review, setReview] = useState("all");
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<Expense | null>(null);
   const query = useQuery({
-    queryKey: [...financeKey, "expenses", month, category, review, offset],
+    queryKey: [
+      ...financeKey,
+      "expenses",
+      month,
+      category,
+      review,
+      offset,
+      search,
+    ],
     queryFn: () =>
       response(
         api.GET("/v3/expenses", {
           params: {
             query: {
               period: month,
+              q: search,
               category: category === "all" ? undefined : category,
               review: review === "all" ? undefined : review === "yes",
               offset,
@@ -116,6 +153,15 @@ function Journal({
   return (
     <>
       <Toolbar>
+        <Input
+          label={t.search}
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setOffset(0);
+            setChecked([]);
+          }}
+        />
         <Select
           label={f.category}
           value={category}
@@ -128,6 +174,7 @@ function Journal({
           ]}
           onChange={(v) => {
             setCategory(v);
+            setChecked([]);
             setOffset(0);
           }}
         />
@@ -141,7 +188,20 @@ function Journal({
           ]}
           onChange={(v) => {
             setReview(v);
+            setChecked([]);
             setOffset(0);
+          }}
+        />
+        {me.permissions.includes("finance.write") && (
+          <ExpenseCreate month={month} dictionary={dictionary} />
+        )}
+        <ExportButton
+          body={{
+            kind: "expenses",
+            months: month,
+            q: search,
+            category: category === "all" ? undefined : category,
+            review: review === "all" ? undefined : review === "yes",
           }}
         />
         <span className="grow" />
@@ -149,6 +209,35 @@ function Journal({
           <span className="small muted">{f.records(query.data.count)}</span>
         )}
       </Toolbar>
+      {me.permissions.includes("finance.write") && checked.length > 0 && (
+        <Toolbar>
+          <span>{t.selected(checked.length)}</span>
+          <Button onClick={() => setBulkOpen(true)}>{t.bulk}</Button>
+        </Toolbar>
+      )}
+      <Dialog
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
+        title={t.bulk}
+        description={t.selected(checked.length)}
+      >
+        <Select
+          label={f.category}
+          value={bulkCategory}
+          onChange={setBulkCategory}
+          options={dictionary.categories.map((c) => ({
+            value: c.code,
+            label: c.name,
+          }))}
+        />
+        <Failure error={bulk.error} />
+        <Button
+          disabled={bulk.isPending || !bulkCategory}
+          onClick={() => bulk.mutate(undefined)}
+        >
+          {f.save}
+        </Button>
+      </Dialog>
       <State query={query} />
       {query.data && (
         <Card title={`${f.expensesTabs.journal} · ${monthLabel(month)}`}>
@@ -156,6 +245,7 @@ function Journal({
             <Table
               caption={f.expensesTabs.journal}
               headings={[
+                t.select,
                 f.date,
                 f.period,
                 f.counterparty,
@@ -167,6 +257,21 @@ function Journal({
             >
               {query.data.items.map((row) => (
                 <tr key={row.id}>
+                  <td>
+                    {me.permissions.includes("finance.write") && (
+                      <Checkbox
+                        label={`${t.select}: ${row.counterparty || row.category}`}
+                        checked={checked.some((r) => r.id === row.id)}
+                        onChange={(v) =>
+                          setChecked(
+                            v
+                              ? [...checked, row]
+                              : checked.filter((r) => r.id !== row.id),
+                          )
+                        }
+                      />
+                    )}
+                  </td>
                   <td>{date(row.paid_on)}</td>
                   <td>{monthLabel(row.period.slice(0, 7))}</td>
                   <td>{row.counterparty || f.unknown}</td>
@@ -251,6 +356,22 @@ function ExpenseEditor({
   done: () => void;
 }) {
   const [category, setCategory] = useState(row.category_code);
+  const [amount, setAmount] = useState(row.amount);
+  const [day, setDay] = useState(row.paid_on);
+  const [counterparty, setCounterparty] = useState(row.counterparty);
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const remove = useWrite(
+    () =>
+      response(
+        api.DELETE("/v3/expenses/{identity}", {
+          params: {
+            path: { identity: row.id },
+            query: { version: row.version, confirm: true },
+          },
+        }),
+      ),
+    done,
+  );
   const [period, setPeriod] = useState(row.period.slice(0, 7));
   const [note, setNote] = useState(row.note);
   const categories = dictionary.categories.filter(
@@ -264,6 +385,9 @@ function ExpenseEditor({
           params: { path: { identity: row.id } },
           body: {
             version: row.version,
+            amount: exactAmount(amount)!,
+            paid_on: day,
+            counterparty,
             category_code: category,
             kind: chosen!.kind,
             period: period + "-01",
@@ -282,7 +406,26 @@ function ExpenseEditor({
       }}
     >
       <strong>{row.counterparty || row.category}</strong>
-      <Value value={row.amount} />
+      <Input
+        label={f.amount}
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
+        required
+        inputMode="decimal"
+      />
+      <PeriodPicker
+        mode="date"
+        label={f.date}
+        value={day}
+        onChange={setDay}
+        required
+      />
+      <Input
+        label={f.counterparty}
+        value={counterparty}
+        onChange={(e) => setCounterparty(e.target.value)}
+        maxLength={300}
+      />
       <Select
         label={f.category}
         value={category}
@@ -306,10 +449,40 @@ function ExpenseEditor({
       <Button
         variant="primary"
         type="submit"
-        disabled={mutation.isPending || !chosen || !period}
+        disabled={
+          mutation.isPending ||
+          !chosen ||
+          !period ||
+          !day ||
+          exactAmount(amount) === null ||
+          Number(exactAmount(amount)) <= 0
+        }
       >
         {f.save}
       </Button>
+      {!(
+        row.source.document ||
+        row.source.source_id ||
+        row.source.split_key
+      ) && (
+        <Button type="button" onClick={() => setRemoveOpen(true)}>
+          {t.remove}
+        </Button>
+      )}
+      <Dialog
+        open={removeOpen}
+        onOpenChange={setRemoveOpen}
+        title={t.removeTitle}
+        description={t.removeDescription}
+      >
+        <Failure error={remove.error} />
+        <Button
+          disabled={remove.isPending}
+          onClick={() => remove.mutate(undefined)}
+        >
+          {t.confirm}
+        </Button>
+      </Dialog>
     </form>
   );
 }

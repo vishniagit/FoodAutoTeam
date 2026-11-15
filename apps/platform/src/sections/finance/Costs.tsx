@@ -26,6 +26,7 @@ import {
   useWrite,
   Value,
 } from "./shared";
+import { CostEditor, CostImport } from "./CostInput";
 type Detail = components["schemas"]["TableDetail"];
 type Mapping = components["schemas"]["CostBinding"]["columns"];
 type Preview = components["schemas"]["CostPreviewOut"];
@@ -62,7 +63,14 @@ export default function Costs({ me }: { me: Me }) {
           {rows?.length ? (
             <Table
               caption={f.cost}
-              headings={[f.code, f.name, f.unitCost, f.effective, f.status]}
+              headings={[
+                f.code,
+                f.name,
+                f.unitCost,
+                f.effective,
+                f.status,
+                f.history,
+              ]}
             >
               {rows.map((r) => (
                 <tr key={r.id}>
@@ -90,6 +98,9 @@ export default function Costs({ me }: { me: Me }) {
                       {f.costStates[r.state]}
                     </Badge>
                   </td>
+                  <td>
+                    <CostEditor row={r} me={me} />
+                  </td>
                 </tr>
               ))}
             </Table>
@@ -98,6 +109,7 @@ export default function Costs({ me }: { me: Me }) {
           )}
         </Card>
       )}
+      <CostImport me={me} />
       <Binding me={me} />
     </>
   );

@@ -1,5 +1,6 @@
 """Screen contracts for P6/P11/P12. Money is an exact decimal string."""
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
@@ -109,7 +110,14 @@ class FinanceCategory(BaseModel):
     pnl_code: str | None = None
 
 
+class FinanceAccount(BaseModel):
+    code: str
+    name: str
+    version: int
+
+
 class FinanceDictionary(BaseModel):
+    accounts: list[FinanceAccount] = Field(default_factory=list)
     categories: list[FinanceCategory]
     payroll_access: bool
 
@@ -169,6 +177,10 @@ class Expenses(BaseModel):
 
 class ExpensePatch(Input):
     version: int = Field(ge=1, strict=True)
+    paid_on: date | None = None
+    amount: Decimal | None = Field(default=None, gt=0, max_digits=18, decimal_places=2)
+    account: str | None = Field(default=None, min_length=1, max_length=100)
+    counterparty: str | None = Field(default=None, max_length=300)
     category_code: str | None = Field(default=None, min_length=1, max_length=60)
     kind: Literal['opex', 'salary', 'tax', 'cogs_payment', 'transfer', 'financing', 'financial_expense', 'marketplace_income', 'other_income', 'unclassified'] | None = None
     period: date | None = None
