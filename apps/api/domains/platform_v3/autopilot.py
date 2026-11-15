@@ -1,0 +1,57 @@
+"""Autopilot rules, ephemeral trials and P7 decision queue."""
+from typing import Literal
+from fastapi import APIRouter, Depends, Query
+from ...security import db_session, require
+from ...services import platform_autopilot as service
+from . import autopilot_schemas as s
+from .ops_common import private_response
+
+router = APIRouter(prefix='/autopilot', tags=['platform-autopilot'], dependencies=[Depends(private_response)])
+
+
+@router.get('/rules', response_model=s.Rules)
+def rules(user=Depends(require('autopilot.read')), db=Depends(db_session)):
+    return service.rules(db, user)
+
+
+@router.put('/rules/policy', response_model=s.AutopilotRule)
+def save_policy(body: s.PolicySave, user=Depends(require('automation.write')), db=Depends(db_session)):
+    return service.save_policy(db, user, body)
+
+
+@router.put('/rules/stock', response_model=s.AutopilotRule)
+def save_stock(body: s.StockSave, user=Depends(require('automation.write')), db=Depends(db_session)):
+    return service.save_stock(db, user, body)
+
+
+@router.post('/rules/{identity}/trial', response_model=s.Trial)
+def trial(identity: str, body: s.TrialInput, user=Depends(require('autopilot.read')), db=Depends(db_session)):
+    row = service.get_rule(db, user, identity, body.version)
+    return service.trial(db, user, row, body.cursor)[0]
+
+
+@router.post('/rules/{identity}/drafts', response_model=s.Generated, status_code=201)
+def drafts(identity: str, body: s.TrialCreate, user=Depends(require('automation.write')), db=Depends(db_session)):
+    row = service.get_rule(db, user, identity, body.version, lock=True)
+    value = service.generate(db, user, row, body.cursor, body.preview_hash)
+    db.commit()
+    return value
+
+
+@router.get('/decisions', response_model=s.DecisionPage)
+def decisions(provider: Literal['wb', 'ozon', 'ym'] | None = None, kind: str | None = Query(None, max_length=40),
+              rule_id: str | None = Query(None, max_length=100), status: Literal['draft', 'confirmed', 'running', 'done', 'failed', 'verify_failed', 'cancelled', 'dry_run_ok'] | None = None,
+              cursor: str | None = Query(None, max_length=2048), limit: int = Query(50, ge=1, le=100),
+              user=Depends(require('autopilot.read')), db=Depends(db_session)):
+    return service.decisions(db, user, provider=provider, kind=kind, rule_id=rule_id, status=status, cursor=cursor, limit=limit)
+
+
+@router.get('/journal/{identity}', response_model=s.Journal)
+def journal(identity: str, user=Depends(require('autopilot.read')), db=Depends(db_session)):
+    return service.journal(db, user, identity)
+
+
+@router.get('/signals', response_model=s.SignalTasks)
+def signals(cursor: str | None = Query(None, max_length=2048), limit: int = Query(50, ge=1, le=100),
+            user=Depends(require('autopilot.read')), db=Depends(db_session)):
+    return service.signals(db, user, cursor, limit)

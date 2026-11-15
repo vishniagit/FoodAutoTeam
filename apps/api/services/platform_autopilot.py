@@ -1,0 +1,320 @@
+"""Local rule projections and P7 drafts. No executor, HTTP or live-write flags."""
+from copy import deepcopy
+from decimal import Decimal, InvalidOperation
+from types import SimpleNamespace
+
+from fastapi import HTTPException
+from sqlalchemy import func, select
+
+from ..autopilot_models import AutopilotPolicy as Policy
+from ..autopilot_schemas import PolicyInput
+from ..connectors.mp_actions import action_type
+from ..marketplace_work_models import MarketplaceAccount, MarketplaceFact as Fact
+from ..models import Audit, Rule, SKU, Task, now
+from ..mp_action_models import MPAction
+from ..security import permissions
+from . import autopilot, autopilot_planning, mp_actions, pagination, rule_config
+from .audit import log
+from .marketplace_work import digest
+
+KINDS = {'price': 'Цены и акции', 'reply': 'Ответы на отзывы', 'content': 'Контент'}
+SAFE_MODE = 'drafts'
+
+
+def access(user, write=False):
+    from .calculation_center import whole_workspace
+    whole_workspace(user)
+    grants = permissions(user)
+    if 'autopilot.read' not in grants:
+        raise HTTPException(403, 'Нет доступа к Автопилоту')
+    if write and ('automation.write' not in grants or not set(user['roles']) & {'head', 'admin'}):
+        raise HTTPException(403, 'Настраивать правила может руководитель')
+
+
+def scoped_actions(user):
+    return select(MPAction).where(mp_actions.visible(user))
+
+
+def rule_output(db, user, row):
+    if isinstance(row, Rule):
+        config = rule_config.describe(db, user, row.id)['configuration']
+        return dict(id=row.id, kind='stock_low', provider=None, name='Низкие остатки',
+                    enabled=config['enabled'], version=config['config_version'],
+                    condition=f"Доступный остаток меньше {config['threshold']} шт.",
+                    effect='Создать задачу на пополнение', settings={**config, 'schedule_minutes': row.schedule_minutes},
+                    last_run_at=row.last_run_at, draft_count=0,
+                    task_count=(row.last_result or {}).get('created'))
+    count = db.scalar(select(func.count()).select_from(MPAction).where(
+        MPAction.tenant_id == user['tenant_id'], MPAction.payload['autopilot']['rule_id'].as_string() == row.id))
+    settings = row.settings
+    condition = {'price': f"Цена не покрывает целевую маржу {settings.get('min_margin_pct', '—')}%; изменение не более {settings.get('max_step_pct', '—')}%",
+                 'reply': 'Есть отзыв с проверенным безопасным текстом ответа',
+                 'content': 'Контент утверждён и подтверждены данные товара'}.get(row.kind, 'Правило старого ядра')
+    return dict(id=row.id, kind=row.kind, provider=row.provider, name=KINDS.get(row.kind, autopilot.KINDS.get(row.kind, row.kind)),
+                enabled=row.mode != 'disabled', version=row.version, condition=condition,
+                effect='Создать задачу для Фабрики карточек' if row.kind == 'content' else 'Создать черновики для подтверждения' if row.kind in KINDS else 'Существующий процесс ядра; настройка здесь недоступна',
+                settings=settings, last_run_at=row.last_run_at, draft_count=count,
+                legacy_mode=row.mode if row.mode not in ('disabled', SAFE_MODE) else None)
+
+
+def rules(db, user):
+    access(user)
+    rows = list(db.scalars(select(Policy).where(Policy.tenant_id == user['tenant_id']).order_by(Policy.kind, Policy.provider)))
+    rows += list(db.scalars(select(Rule).where(Rule.tenant_id == user['tenant_id'], Rule.kind == 'stock_low')))
+    grants = permissions(user)
+    accounts = db.scalars(select(MarketplaceAccount).where(MarketplaceAccount.tenant_id == user['tenant_id']).order_by(MarketplaceAccount.label))
+    return {'items': [rule_output(db, user, row) for row in rows],
+            'can_configure': 'automation.write' in grants and bool(set(user['roles']) & {'head', 'admin'}),
+            'can_decide': 'mp_actions.write' in grants and bool(set(user['roles']) & {'head', 'admin', 'marketplace_manager'}),
+            'accounts': [{'id': row.id, 'provider': row.provider, 'label': row.label} for row in accounts]}
+
+
+def save_policy(db, user, body):
+    access(user, True)
+    # Core configure retains CAS, scope validation, superseding and audit.
+    row = autopilot.configure(db, user, body.kind, body.provider,
+        PolicyInput(version=body.version, mode=SAFE_MODE if body.enabled else 'disabled', settings=body.settings))
+    log(db, user, 'autopilot.draft_rule_saved', {'rule_id': row.id, 'version': row.version, 'enabled': body.enabled})
+    db.commit()
+    return rule_output(db, user, row)
+
+
+def save_stock(db, user, body):
+    access(user, True)
+    autopilot.lease(db)
+    row = db.scalar(select(Rule).where(Rule.tenant_id == user['tenant_id'], Rule.kind == 'stock_low').with_for_update())
+    if row is None:
+        if body.version != 0:
+            raise HTTPException(409, 'Правило изменилось; обновите список')
+        row = Rule(tenant_id=user['tenant_id'], kind='stock_low', enabled=False, threshold=body.threshold, schedule_minutes=0)
+        db.add(row)
+        db.flush()
+        log(db, user, 'automation.created', {'rule_id': row.id})
+        version = 1
+    else:
+        version = body.version
+    payload = {**body.model_dump(mode='json'), 'version': version}
+    rule_config.save(db, user, row.id, payload)
+    db.commit()
+    db.refresh(row)
+    return rule_output(db, user, row)
+
+
+def get_rule(db, user, identity, version, *, lock=False):
+    access(user)
+    if lock:
+        autopilot.lease(db)
+    for model in (Policy, Rule):
+        query = select(model).where(model.tenant_id == user['tenant_id'], model.id == identity)
+        row = db.scalar(query.with_for_update() if lock else query)
+        if row is not None:
+            current = row.version if model is Policy else row.config_version
+            if current != version:
+                raise HTTPException(409, 'Правило изменилось; повторите пробный прогон')
+            if model is Policy and row.kind not in KINDS:
+                raise HTTPException(422, 'Это направление обслуживается существующим процессом ядра')
+            return row
+    raise HTTPException(404, 'Правило не найдено')
+
+
+def payload_for(db, policy, item):
+    """Adapt existing deterministic proposals to the stricter P7 snapshots."""
+    payload = deepcopy(item['payload'])
+    if policy.kind == 'price':
+        before = {'price': str(payload.pop('before'))}
+        if policy.provider == 'wb':
+            payload['discount'] = int(payload['discount'])
+            before['discount'] = payload['discount']
+        payload['before'] = before
+    elif policy.kind == 'reply':
+        fact = db.scalar(select(Fact).where(Fact.tenant_id == policy.tenant_id,
+            Fact.account_id == item['snapshot'].get('account_id'), Fact.kind == 'reviews',
+            Fact.source_id == payload.get('source_id')))
+        if not fact:
+            return None, 'Нет исходного отзыва в локальном снимке'
+        raw = fact.raw or {}
+        answer = raw.get('answer')
+        if isinstance(answer, dict):
+            answer = answer.get('text')
+        # Ozon stores comments separately; unknown existing text cannot be guessed.
+        if answer is None and 'answer' not in raw:
+            return None, 'Нет данных о прежнем ответе покупателю'
+        payload['before'] = {'text': answer or ''}
+    else:
+        return {'before': item['snapshot'].get('card') or {},
+                'card_id': payload.get('card_id'), 'title': payload.get('title'),
+                'description': payload.get('description')}, None
+    return payload, None
+
+
+def trial(db, user, row, cursor=''):
+    access(user)
+    items, drafts = [], []
+    if isinstance(row, Rule):
+        from .inventory import stock_summary
+        query = select(SKU).where(SKU.tenant_id == user['tenant_id'], SKU.status == 'active', SKU.id > cursor)
+        skus = list(db.scalars(query.order_by(SKU.id).limit(100)))
+        for sku in skus:
+            stock = stock_summary(db, user['tenant_id'], sku, today=now().date())
+            exists = db.scalar(select(Task.id).where(Task.tenant_id == user['tenant_id'], Task.source == 'stock_low',
+                Task.object_ref == sku.id, Task.status.not_in(('done', 'cancelled'))).limit(1))
+            low = stock['available'] < row.threshold
+            items.append(dict(key=sku.id, subject=sku.id, title='Пополнить остаток: ' + sku.name, kind='task',
+                before={'stock': stock['available']}, after={'threshold': row.threshold}, eligible=low and not exists,
+                reason='Задача уже существует' if exists else None if low else 'Запаса достаточно'))
+        next_cursor = skus[-1].id if len(skus) == 100 else ''
+        version = row.config_version
+    else:
+        # A plain projection cannot dirty the ORM instance during a trial.
+        policy = SimpleNamespace(tenant_id=row.tenant_id, kind=row.kind, provider=row.provider,
+                                 settings=row.settings, cursor=cursor)
+        proposals, next_cursor = autopilot_planning.proposals(db, policy, limit=100)
+        for item in proposals:
+            reason = item['reason'] if item['blocked'] else None
+            if row.kind == 'price' and item['reason'] == 'price_step_exceeded':
+                reason = 'Изменение цены превышает порог товара или правила'
+            payload = None
+            if item['reason'] in ('price_unchanged', 'no_action_needed'):
+                reason = 'Изменение не требуется'
+            if not reason:
+                try:
+                    payload, reason = payload_for(db, row, item)
+                    if payload and row.kind == 'price':
+                        old, new = Decimal(payload['before']['price']), Decimal(payload['price'])
+                        if old <= 0 or abs(new-old)*100/old > Decimal(str(row.settings['max_step_pct'])):
+                            reason = 'Изменение цены превышает порог правила'
+                except (KeyError, ValueError, TypeError, InvalidOperation):
+                    reason = 'Некорректный исходный снимок действия'
+            kind = {'reply': 'review_reply', 'content': 'task'}.get(row.kind, row.kind)
+            key = digest({'rule': row.id, 'version': row.configuration_version, 'target': item['target_ref'],
+                          'snapshot': item['snapshot'], 'payload': payload, 'reason': reason})
+            before, after = (payload or {}).get('before'), None
+            if payload and not reason:
+                if kind == 'task':
+                    after = {'title': payload['title'], 'description': payload['description']}
+                else:
+                    adapter = action_type(row.provider, kind, payload)
+                    errors = adapter.validate()
+                    if errors:
+                        reason = '; '.join(errors)
+                    else:
+                        after = adapter.desired()
+            candidate = dict(key=key, title=item['title'], kind=kind, subject=item['target_ref'],
+                             before=before, after=after, eligible=reason is None, reason=reason)
+            items.append(candidate)
+            if candidate['eligible']:
+                payload['autopilot'] = {'rule_id': row.id, 'rule_version': row.configuration_version,
+                                        'proposal_hash': key, 'source': 'autopilot', 'target_ref': item['target_ref']}
+                drafts.append(SimpleNamespace(provider=row.provider, kind=kind, subject=item['title'], payload=payload))
+        version = row.version
+    value = dict(rule_id=row.id, version=version, items=items, next_cursor=next_cursor, external_requests=0)
+    value['preview_hash'] = digest({**value, 'cursor': cursor})
+    return value, drafts
+
+
+def generate(db, user, row, cursor='', preview_hash=None):
+    access(user, True)
+    if isinstance(row, Rule):
+        enabled = row.enabled
+    else:
+        enabled = row.mode == SAFE_MODE
+    if not enabled:
+        raise HTTPException(409, 'Включите правило перед созданием черновиков')
+    preview, drafts = trial(db, user, row, cursor)
+    if preview_hash is not None and preview_hash != preview['preview_hash']:
+        raise HTTPException(409, 'Источники изменились; повторите пробный прогон')
+    if isinstance(row, Rule):
+        from .automation import run_rule
+        # The stock core owns deduplication, deadlines, task events and closure.
+        result = run_rule(db, row, user, sku_ids=[item['subject'] for item in preview['items']], create_only=True)
+        return {'items': [], 'batch_id': None, 'tasks_created': result['created']}
+    tasks_created = 0
+    for body in [body for body in drafts if body.kind == 'task']:
+        from .sla import deadline_for_task
+        from .task_transitions import record_created
+        ref = row.id + ':' + body.payload['autopilot']['target_ref']
+        exists = db.scalar(select(Task.id).where(Task.tenant_id == user['tenant_id'], Task.source == 'autopilot.content',
+            Task.object_ref == ref, Task.status.not_in(('done', 'cancelled'))).limit(1))
+        if exists:
+            continue
+        due, snapshot = deadline_for_task(db, user['tenant_id'], now())
+        task = Task(tenant_id=user['tenant_id'], title=('Подготовить публикацию: ' + str(body.payload['title']))[:200],
+            role='designer', source='autopilot.content', object_ref=ref, due_at=due, sla_snapshot=snapshot)
+        db.add(task)
+        record_created(db, task, mode='rule', source_kind='autopilot.content', actor=user['id'])
+        log(db, user, 'autopilot.task_created', {'rule_id': row.id, 'task_id': task.id})
+        tasks_created += 1
+    drafts = [body for body in drafts if body.kind != 'task']
+    hashes = [body.payload['autopilot']['proposal_hash'] for body in drafts]
+    existing = set(db.scalars(select(MPAction.payload['autopilot']['proposal_hash'].as_string()).where(
+        MPAction.tenant_id == user['tenant_id'], MPAction.payload['autopilot']['rule_id'].as_string() == row.id,
+        MPAction.payload['autopilot']['proposal_hash'].as_string().in_(hashes)))) if hashes else set()
+    drafts = [body for body in drafts if body.payload['autopilot']['proposal_hash'] not in existing]
+    result = mp_actions.create(db, user, drafts, commit=False) if drafts else {'items': [], 'batch_id': None}
+    row.last_run_at = now()
+    row.last_result = {'scanned': len(preview['items']), 'created': len(result['items']), 'external_writes': 0}
+    row.cursor = preview['next_cursor']
+    log(db, user, 'autopilot.drafts_created', {'rule_id': row.id, 'ids': [item['id'] for item in result['items']]})
+    return {**result, 'tasks_created': tasks_created}
+
+
+def decisions(db, user, *, provider=None, kind=None, rule_id=None, status=None, cursor=None, limit=50):
+    access(user)
+    mp_actions.access(user)
+    filters = dict(provider=provider, kind=kind, rule_id=rule_id, status=status)
+    fingerprint = pagination.fingerprint('autopilot-decisions', user['tenant_id'], user['id'], user['roles'], sorted(permissions(user)), filters)
+    query = scoped_actions(user)
+    for field in ('provider', 'kind', 'status'):
+        if filters[field] is not None:
+            query = query.where(getattr(MPAction, field) == filters[field])
+    if rule_id:
+        query = query.where(MPAction.payload['autopilot']['rule_id'].as_string() == rule_id)
+    from sqlalchemy import and_, or_
+    at = now()
+    if cursor:
+        try:
+            bookmark = pagination.decode(cursor, fingerprint)
+        except pagination.CursorError:
+            raise HTTPException(422, 'Недействительный курсор') from None
+        at = bookmark.as_of
+        query = query.where(or_(MPAction.created_at < bookmark.created_at,
+            and_(MPAction.created_at == bookmark.created_at, MPAction.id < bookmark.identity)))
+    rows = list(db.scalars(query.where(MPAction.created_at <= at).order_by(MPAction.created_at.desc(), MPAction.id.desc()).limit(limit+1)))
+    more, rows = len(rows) > limit, rows[:limit]
+    token = pagination.encode(pagination.Cursor(rows[-1].created_at, rows[-1].id, at, fingerprint)) if more else None
+    return {'items': [mp_actions.output(row) for row in rows], 'next_cursor': token}
+
+
+def journal(db, user, identity):
+    access(user)
+    row = mp_actions.get(db, user, identity)
+    events = db.scalars(select(Audit).where(Audit.tenant_id == user['tenant_id'],
+        Audit.detail['id'].as_string() == row.id, Audit.action.like('mp_action.%')).order_by(Audit.created_at, Audit.id))
+    # No fresh marketplace read. A dry run has no verified readback.
+    readback = row.response.get('readback') or row.response.get('actual')
+    return {'item': mp_actions.output(row),
+            'events': [dict(id=e.id, action=e.action, actor=e.actor, created_at=e.created_at) for e in events],
+            'readback': readback if isinstance(readback, dict) else None,
+            'readback_reason': None if isinstance(readback, dict) else 'Сухой прогон: чтение площадки не выполнялось' if row.status == 'dry_run_ok' else 'Нет сохранённого результата чтения площадки'}
+
+
+def signals(db, user, cursor=None, limit=50):
+    access(user)
+    from .task_visibility import query_visible_tasks
+    from sqlalchemy import and_, or_
+    query = query_visible_tasks(user).where(or_(Task.source.startswith('sales_signal_', autoescape=True),
+        Task.source.in_(('sales.decision', 'autopilot.content', 'stock_low'))), Task.status.not_in(('done', 'cancelled')))
+    fingerprint = pagination.fingerprint('autopilot-signal-tasks', user['tenant_id'], user['id'], user['roles'], sorted(permissions(user)), {})
+    at = now()
+    if cursor:
+        try:
+            bookmark = pagination.decode(cursor, fingerprint)
+        except pagination.CursorError:
+            raise HTTPException(422, 'Недействительный курсор') from None
+        at = bookmark.as_of
+        query = query.where(or_(Task.created_at < bookmark.created_at,
+            and_(Task.created_at == bookmark.created_at, Task.id < bookmark.identity)))
+    rows = list(db.scalars(query.where(Task.created_at <= at).order_by(Task.created_at.desc(), Task.id.desc()).limit(limit+1)))
+    more, rows = len(rows) > limit, rows[:limit]
+    token = pagination.encode(pagination.Cursor(rows[-1].created_at, rows[-1].id, at, fingerprint)) if more else None
+    return {'items': [{key: getattr(row, key) for key in ('id', 'title', 'source', 'status', 'created_at')} for row in rows], 'next_cursor': token}

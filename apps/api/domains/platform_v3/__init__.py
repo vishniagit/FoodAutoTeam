@@ -19,6 +19,7 @@ from .search import router as search_router
 from .factory import router as factory_router
 from .new_products import router as new_products_router
 from .team import router as team_router
+from .autopilot import router as autopilot_router
 
 router = APIRouter(prefix='/v3', tags=['platform-v3'])
 
@@ -57,5 +58,6 @@ router.include_router(search_router)
 router.include_router(factory_router)
 router.include_router(new_products_router)
 router.include_router(team_router)
+router.include_router(autopilot_router)
 from .editor import router as editor_router
 router.include_router(editor_router)

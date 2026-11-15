@@ -214,6 +214,7 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
         elif current_phase == 'verify':
             db.commit()
             after = adapter.read_current()
+            row.response = {**row.response, 'readback': clean(after)}
             if adapter.needs_price_read() and after.get('exists') is True:
                 phase(db, row, 'verify_price', response={'read_snapshot': clean(after)})
             elif adapter.verify(after):
@@ -229,6 +230,7 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
         elif current_phase == 'verify_price':
             db.commit()
             after = {**row.response['read_snapshot'], **adapter.read_card_price()}
+            row.response = {**row.response, 'readback': clean(after)}
             if adapter.verify(after):
                 row.response = {**row.response, 'verified': True}
                 transition(db, row, 'done', 'system:mp-actions')

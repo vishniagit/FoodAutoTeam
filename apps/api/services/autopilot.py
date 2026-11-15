@@ -176,6 +176,10 @@ def run(db, policy, at=None):
         return {'blocked': 'authority_revoked', 'scanned': 0, 'created': 0}
     if policy.mode == 'disabled':
         return {'scanned': 0, 'created': 0}
+    if policy.mode == 'drafts':
+        from .platform_autopilot import generate
+        result = generate(db, user, policy, policy.cursor)
+        return {'scanned': (policy.last_result or {}).get('scanned', 0), 'created': len(result['items'])}
     if policy.kind == 'finance':
         from .autopilot_finance import run as finance_run
         return finance_run(db, policy, at)

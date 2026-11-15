@@ -91,6 +91,7 @@ def test_success_and_async_poll_never_resend(client, engine, monkeypatch, provid
     assert row.status == 'done', row.error
     assert len(writes) == 1
     assert row.response['verified'] is True
+    assert row.response['readback']
     with Session(engine) as db:
         events = list(db.scalars(select(Audit).where(Audit.detail['id'].as_string() == identity)))
         assert events[-1].action == 'mp_action.done'
