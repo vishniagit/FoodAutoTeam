@@ -1,0 +1,27 @@
+
+Running 1 test using 1 worker
+
+(node:32) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 e2e/p17.spec.ts:405:1 › signals: accept, task, reject and P7 draft without execution (2.0m)
+
+
+  1) e2e/p17.spec.ts:405:1 › signals: accept, task, reject and P7 draft without execution ──────────
+
+    Test timeout of 120000ms exceeded.
+
+    Error: apiRequestContext.get: Test timeout of 120000ms exceeded.
+
+      409 |   await login(context, "head");
+      410 |   const original = (
+    > 411 |     await (await context.request.get(`${origin}/api/v3/me`)).json()
+          |                                  ^
+      412 |   ).prefs as Prefs;
+      413 |   const headers = { Origin: origin };
+      414 |   const decisions: string[] = [],
+        at /home/vishnia/Foodautoteam-wt/P17/apps/platform/e2e/p17.spec.ts:411:34
+
+    Error Context: ../../../../../../tmp/codex-P17-work/browser/p17-signals-accept-task-re-5ae82--P7-draft-without-execution/error-context.md
+
+  1 failed
+    e2e/p17.spec.ts:405:1 › signals: accept, task, reject and P7 draft without execution ───────────

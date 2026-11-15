@@ -11,6 +11,7 @@ from .myday import router as myday_router
 from .tasks import router as tasks_router
 from .products import router as products_router
 from .sales import router as sales_router
+from .sales_reports import router as sales_reports_router
 from .finance import router as finance_router
 from .feedback import router as feedback_router
 from .supply import router as supply_router
@@ -49,6 +50,7 @@ router.include_router(myday_router)
 router.include_router(tasks_router)
 router.include_router(products_router)
 router.include_router(sales_router)
+router.include_router(sales_reports_router)
 
 router.include_router(finance_router)
 router.include_router(feedback_router)

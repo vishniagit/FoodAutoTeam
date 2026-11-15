@@ -1,0 +1,290 @@
+[
+  {
+    "period": "2026-09",
+    "breakdown": "sku",
+    "totals": [
+      {
+        "provider": "wb",
+        "totals": {
+          "sales_quantity": 5141,
+          "returns_quantity": 7,
+          "sales_amount": "5963910.78",
+          "returns_amount": "7980.00",
+          "net_quantity": 5134,
+          "net_amount": "5955930.78"
+        }
+      },
+      {
+        "provider": "ozon",
+        "totals": {
+          "sales_quantity": 5011,
+          "returns_quantity": 15,
+          "sales_amount": "6400766.00",
+          "returns_amount": "23137.00",
+          "net_quantity": 4996,
+          "net_amount": "6377629.00"
+        }
+      },
+      {
+        "provider": "ym",
+        "totals": {
+          "sales_quantity": 176,
+          "returns_quantity": 0,
+          "sales_amount": "198942.00",
+          "returns_amount": "0.00",
+          "net_quantity": 176,
+          "net_amount": "198942.00"
+        }
+      }
+    ],
+    "workbook": [
+      "WB",
+      "WB · итого",
+      "OZON",
+      "OZON · итого",
+      "YM",
+      "YM · итого",
+      "Условия выгрузки"
+    ]
+  },
+  {
+    "period": "2026-09",
+    "breakdown": "category",
+    "totals": [
+      {
+        "provider": "wb",
+        "totals": {
+          "sales_quantity": 5141,
+          "returns_quantity": 7,
+          "sales_amount": "5963910.78",
+          "returns_amount": "7980.00",
+          "net_quantity": 5134,
+          "net_amount": "5955930.78"
+        }
+      },
+      {
+        "provider": "ozon",
+        "totals": {
+          "sales_quantity": 5011,
+          "returns_quantity": 15,
+          "sales_amount": "6400766.00",
+          "returns_amount": "23137.00",
+          "net_quantity": 4996,
+          "net_amount": "6377629.00"
+        }
+      },
+      {
+        "provider": "ym",
+        "totals": {
+          "sales_quantity": 176,
+          "returns_quantity": 0,
+          "sales_amount": "198942.00",
+          "returns_amount": "0.00",
+          "net_quantity": 176,
+          "net_amount": "198942.00"
+        }
+      }
+    ],
+    "workbook": [
+      "WB",
+      "WB · итого",
+      "OZON",
+      "OZON · итого",
+      "YM",
+      "YM · итого",
+      "Условия выгрузки"
+    ]
+  },
+  {
+    "period": "2026-09",
+    "breakdown": "day",
+    "totals": [
+      {
+        "provider": "wb",
+        "totals": {
+          "sales_quantity": 5141,
+          "returns_quantity": 7,
+          "sales_amount": "5963910.78",
+          "returns_amount": "7980.00",
+          "net_quantity": 5134,
+          "net_amount": "5955930.78"
+        }
+      },
+      {
+        "provider": "ozon",
+        "totals": {
+          "sales_quantity": 5011,
+          "returns_quantity": 15,
+          "sales_amount": "6400766.00",
+          "returns_amount": "23137.00",
+          "net_quantity": 4996,
+          "net_amount": "6377629.00"
+        }
+      },
+      {
+        "provider": "ym",
+        "totals": {
+          "sales_quantity": 176,
+          "returns_quantity": 0,
+          "sales_amount": "198942.00",
+          "returns_amount": "0.00",
+          "net_quantity": 176,
+          "net_amount": "198942.00"
+        }
+      }
+    ],
+    "workbook": [
+      "WB",
+      "WB · итого",
+      "OZON",
+      "OZON · итого",
+      "YM",
+      "YM · итого",
+      "Условия выгрузки"
+    ]
+  },
+  {
+    "period": "2026-10",
+    "breakdown": "sku",
+    "totals": [
+      {
+        "provider": "wb",
+        "totals": {
+          "sales_quantity": 3795,
+          "returns_quantity": 10,
+          "sales_amount": "4598152.29",
+          "returns_amount": "12610.00",
+          "net_quantity": 3785,
+          "net_amount": "4585542.29"
+        }
+      },
+      {
+        "provider": "ozon",
+        "totals": {
+          "sales_quantity": 3465,
+          "returns_quantity": 3,
+          "sales_amount": "4565436.00",
+          "returns_amount": "3418.00",
+          "net_quantity": 3462,
+          "net_amount": "4562018.00"
+        }
+      },
+      {
+        "provider": "ym",
+        "totals": {
+          "sales_quantity": 293,
+          "returns_quantity": 0,
+          "sales_amount": "357443.01",
+          "returns_amount": "0.00",
+          "net_quantity": 293,
+          "net_amount": "357443.01"
+        }
+      }
+    ],
+    "workbook": [
+      "WB",
+      "WB · итого",
+      "OZON",
+      "OZON · итого",
+      "YM",
+      "YM · итого",
+      "Условия выгрузки"
+    ]
+  },
+  {
+    "period": "2026-10",
+    "breakdown": "category",
+    "totals": [
+      {
+        "provider": "wb",
+        "totals": {
+          "sales_quantity": 3795,
+          "returns_quantity": 10,
+          "sales_amount": "4598152.29",
+          "returns_amount": "12610.00",
+          "net_quantity": 3785,
+          "net_amount": "4585542.29"
+        }
+      },
+      {
+        "provider": "ozon",
+        "totals": {
+          "sales_quantity": 3465,
+          "returns_quantity": 3,
+          "sales_amount": "4565436.00",
+          "returns_amount": "3418.00",
+          "net_quantity": 3462,
+          "net_amount": "4562018.00"
+        }
+      },
+      {
+        "provider": "ym",
+        "totals": {
+          "sales_quantity": 293,
+          "returns_quantity": 0,
+          "sales_amount": "357443.01",
+          "returns_amount": "0.00",
+          "net_quantity": 293,
+          "net_amount": "357443.01"
+        }
+      }
+    ],
+    "workbook": [
+      "WB",
+      "WB · итого",
+      "OZON",
+      "OZON · итого",
+      "YM",
+      "YM · итого",
+      "Условия выгрузки"
+    ]
+  },
+  {
+    "period": "2026-10",
+    "breakdown": "day",
+    "totals": [
+      {
+        "provider": "wb",
+        "totals": {
+          "sales_quantity": 3795,
+          "returns_quantity": 10,
+          "sales_amount": "4598152.29",
+          "returns_amount": "12610.00",
+          "net_quantity": 3785,
+          "net_amount": "4585542.29"
+        }
+      },
+      {
+        "provider": "ozon",
+        "totals": {
+          "sales_quantity": 3465,
+          "returns_quantity": 3,
+          "sales_amount": "4565436.00",
+          "returns_amount": "3418.00",
+          "net_quantity": 3462,
+          "net_amount": "4562018.00"
+        }
+      },
+      {
+        "provider": "ym",
+        "totals": {
+          "sales_quantity": 293,
+          "returns_quantity": 0,
+          "sales_amount": "357443.01",
+          "returns_amount": "0.00",
+          "net_quantity": 293,
+          "net_amount": "357443.01"
+        }
+      }
+    ],
+    "workbook": [
+      "WB",
+      "WB · итого",
+      "OZON",
+      "OZON · итого",
+      "YM",
+      "YM · итого",
+      "Условия выгрузки"
+    ]
+  }
+]

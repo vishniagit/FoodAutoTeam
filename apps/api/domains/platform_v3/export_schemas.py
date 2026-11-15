@@ -1,0 +1,153 @@
+"""P17 report, export and commercial observation contracts."""
+from datetime import datetime
+from typing import Any, Literal
+from pydantic import BaseModel, ConfigDict, Field
+from .core_schemas import Input, Provider, Period
+
+MarketplaceSort = Literal['source', 'net_amount', 'sales_quantity', 'returns_quantity', 'returns_share', 'name']
+
+
+class SalesExport(Input):
+    tab: Literal['overview', 'trends', 'abc', 'geo', 'funnel', 'prices', 'ads', 'signals', 'marketplaces', 'competition']
+    period: str = Field('30d', max_length=32)
+    provider: Provider = 'all'
+    compare: Literal['previous_period', 'previous_year', 'none'] = 'previous_period'
+    breakdown: Literal['sku', 'category', 'day'] = 'sku'
+    q: str = Field('', max_length=120)
+    sort: MarketplaceSort = 'source'
+
+
+class Workbook(BaseModel):
+    filename: str
+    content_base64: str
+
+
+class MarketplaceRow(BaseModel):
+    key: str
+    name: str
+    article: str = ''
+    product_id: str | None = None
+    sales_quantity: int
+    returns_quantity: int
+    sales_amount: str
+    returns_amount: str
+    net_amount: str
+    returns_share: str | None = None
+
+
+class MarketplaceSource(BaseModel):
+    provider: str
+    complete: bool
+    updated_at: str | None = None
+    reason: str | None = None
+    notes: str = ''
+    next_retry_at: str | None = None
+    totals: dict[str, str | int] | None = None
+    returns_share: str | None = None
+    rows: list[MarketplaceRow]
+
+
+class MarketplaceReport(BaseModel):
+    period: Period
+    calculated_at: datetime
+    sources: list[MarketplaceSource]
+
+
+class Suggestion(BaseModel):
+    kind: Literal['price', 'ads', 'supply']
+    label: str
+    reason: str
+    priority: int
+
+
+class Observation(BaseModel):
+    model_config = ConfigDict(extra='allow')
+    offer_id: str
+    sku_id: str | None
+    name: str
+    code: str
+    provider: str
+    external_sku: str
+    observation: dict[str, Any]
+    source_hash: str
+    suggestions: list[Suggestion]
+    gaps: list[str]
+    can_create: bool
+
+
+class SalesDecision(BaseModel):
+    model_config = ConfigDict(extra='allow')
+    id: str
+    name: str
+    provider: str
+    status: str
+    revision: int
+    task_id: str
+    can_write: bool
+    note: str
+    history: list[dict[str, Any]]
+
+
+class SalesDecisions(BaseModel):
+    items: list[SalesDecision]
+    has_more: bool
+    offset: int = 0
+
+
+class Signals(BaseModel):
+    since: str
+    until: str
+    as_of: str
+    items: list[Observation]
+    weekly: dict[str, Any]
+
+
+class CompetitionItem(BaseModel):
+    model_config = ConfigDict(extra='allow')
+    offer_id: str
+    provider: str
+    name: str
+    external_sku: str
+    current_price: str | None
+    fresh: bool
+    benchmark: dict[str, Any]
+    watches: list[dict[str, Any]]
+    comparisons: list[dict[str, Any]]
+    signals: list[dict[str, Any]]
+
+
+class Competition(BaseModel):
+    items: list[CompetitionItem]
+    max_age_hours: int
+
+
+class SyncJob(BaseModel):
+    model_config = ConfigDict(extra='allow')
+    id: str
+    status: str
+    progress: str = ''
+
+
+class FocusMetric(BaseModel):
+    label: str
+    value: str | None
+    unit: str
+    reason: str | None
+
+
+class FocusProduct(BaseModel):
+    id: str | None
+    name: str
+
+
+class FocusCard(BaseModel):
+    key: str
+    title: str
+    href: str
+    period: str
+    metrics: list[FocusMetric]
+    products: list[FocusProduct]
+
+
+class SalesFocus(BaseModel):
+    items: list[FocusCard]

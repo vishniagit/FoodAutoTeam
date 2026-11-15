@@ -1,0 +1,10 @@
+{
+  "read_only": true,
+  "source": "direct service, cold call, real stand",
+  "timings_ms": {
+    "/v3/sales/overview": 27.323279064148664,
+    "/v3/sales/trends": 20.792901050299406,
+    "/v3/sales/marketplaces": 518.7835609540343,
+    "/v3/sales/signals": 2010.83586900495
+  }
+}

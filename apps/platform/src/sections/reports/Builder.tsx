@@ -28,6 +28,9 @@ import {
 } from "./model";
 import ReportResult from "./ReportResult";
 import Automation from "./Automation";
+import { ExportButton, PrintArea, PrintButton } from "./ExportPrint";
+import { periodLabel } from "../../ui/PeriodPicker";
+import { output } from "./export-copy";
 function Select({
   hint,
   ...props
@@ -510,6 +513,27 @@ function Editor({
           </div>
         </Card>
         <Card title={name}>
+          <div className="row no-print">
+            <ExportButton
+              disabled={!query.data}
+              run={() =>
+                response(api.POST("/v3/reports/export", { body: effective }))
+              }
+            />
+            {document && (
+              <ExportButton
+                label={output.savedOnly}
+                run={() =>
+                  response(
+                    api.POST("/v3/reports/{identity}/export", {
+                      params: { path: { identity: document.id } },
+                    }),
+                  )
+                }
+              />
+            )}
+            <PrintButton disabled={!query.data} />
+          </div>
           <div className="stack">
             <Tabs
               value={kind ?? "table"}
@@ -523,11 +547,19 @@ function Editor({
               <>
                 <State query={query} />
                 {query.data && (
-                  <ReportResult
-                    data={query.data}
-                    catalog={catalog.data}
-                    kind={kind ?? "table"}
-                  />
+                  <PrintArea
+                    title={name}
+                    period={periodLabel(
+                      `${effective.period.since}:${effective.period.until}`,
+                    )}
+                    calculatedAt={query.dataUpdatedAt}
+                  >
+                    <ReportResult
+                      data={query.data}
+                      catalog={catalog.data}
+                      kind={kind ?? "table"}
+                    />
+                  </PrintArea>
                 )}
               </>
             )}

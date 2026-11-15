@@ -1,4 +1,5 @@
 import RevenueBasis from "../../ui/RevenueBasis";
+import { PrintArea, PrintButton } from "../reports/ExportPrint";
 import { Fragment, lazy, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -71,7 +72,12 @@ export default function Pnl({
     <>
       <State query={query} />
       {latest && data && (
-        <>
+        <PrintArea
+          title={f.title}
+          period={months.map(monthLabel).join("; ")}
+          calculatedAt={data.computed_at ?? query.dataUpdatedAt}
+        >
+          <PrintButton />
           <div className="row-between">
             <Badge tone={latest.status === "closed" ? "success" : "warning"}>
               {latest.status === "closed" ? f.closed : f.onReview}
@@ -344,7 +350,7 @@ export default function Pnl({
           {!latest.payroll_access && (
             <p className="small muted">{f.payrollHint}</p>
           )}
-        </>
+        </PrintArea>
       )}
       <Inspector
         open={!!inspect}

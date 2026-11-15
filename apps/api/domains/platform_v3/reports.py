@@ -5,8 +5,27 @@ from ...report_models import SavedReport, Dashboard
 from ... import report_schemas as s
 from ...services import reports_v3 as reports, report_schedules, ai_jobs
 from ...services.audit import log
+from .export_schemas import Workbook
 
 router=APIRouter(tags=['platform-reports'])
+
+
+@router.post('/reports/export', response_model=Workbook)
+def export_query(body:s.Query,user=Depends(actor),db=Depends(db_session)):
+    from ...services.platform_exports import report_export
+    return report_export(db,user,query=body)
+
+
+@router.post('/reports/{identity}/export', response_model=Workbook)
+def export_report(identity:str,user=Depends(actor),db=Depends(db_session)):
+    from ...services.platform_exports import report_export
+    return report_export(db,user,identity=identity)
+
+
+@router.post('/dashboards/{identity}/export', response_model=Workbook)
+def export_dashboard(identity:str,user=Depends(actor),db=Depends(db_session)):
+    from ...services.platform_exports import report_export
+    return report_export(db,user,identity=identity,dashboard=True)
 
 
 @router.get('/reports/catalog',response_model=s.Catalog)
