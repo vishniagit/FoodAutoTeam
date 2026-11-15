@@ -43374,6 +43374,2030 @@
         }
       }
     },
+    "/v3/settings/ai/tasks": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "Ai Tasks",
+        "operationId": "ai_tasks_v3_settings_ai_tasks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Ai Tasks V3 Settings Ai Tasks Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/ai/tasks/{task_code}": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "Configure Task",
+        "operationId": "configure_task_v3_settings_ai_tasks__task_code__put",
+        "parameters": [
+          {
+            "name": "task_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AITaskSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Configure Task V3 Settings Ai Tasks  Task Code  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supply/warehouse/file": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "Warehouse File",
+        "operationId": "warehouse_file_v3_supply_warehouse_file_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarehouseFile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Warehouse File V3 Supply Warehouse File Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/streams/{identity}": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "Configure Stream",
+        "operationId": "configure_stream_v3_settings_streams__identity__put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketplaceStreamSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Configure Stream V3 Settings Streams  Identity  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/streams": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "Marketplace Streams",
+        "operationId": "marketplace_streams_v3_settings_streams_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Marketplace Streams V3 Settings Streams Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/local-stream-accounts": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "Local Stream Accounts",
+        "operationId": "local_stream_accounts_v3_settings_local_stream_accounts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Local Stream Accounts V3 Settings Local Stream Accounts Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/accounts/{identity}/capture": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "Capture",
+        "operationId": "capture_v3_settings_accounts__identity__capture_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptureRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Capture V3 Settings Accounts  Identity  Capture Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/local-streams/templates": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Streams Templates",
+        "operationId": "p18_streams_templates_v3_settings_local_streams_templates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response P18 Streams Templates V3 Settings Local Streams Templates Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/local-streams": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Streams Streams",
+        "operationId": "p18_streams_streams_v3_settings_local_streams_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response P18 Streams Streams V3 Settings Local Streams Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Streams Create",
+        "operationId": "p18_streams_create_v3_settings_local_streams_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__streams__StreamInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Streams Create V3 Settings Local Streams Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/local-streams/{identity}": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Streams Edit",
+        "operationId": "p18_streams_edit_v3_settings_local_streams__identity__put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response P18 Streams Edit V3 Settings Local Streams  Identity  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/local-streams/{identity}/batches": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Streams Batches",
+        "operationId": "p18_streams_batches_v3_settings_local_streams__identity__batches_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response P18 Streams Batches V3 Settings Local Streams  Identity  Batches Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/local-streams/{identity}/checkpoints": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Streams Checkpoints",
+        "operationId": "p18_streams_checkpoints_v3_settings_local_streams__identity__checkpoints_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response P18 Streams Checkpoints V3 Settings Local Streams  Identity  Checkpoints Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/local-streams/{identity}/checkpoint": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Streams Checkpoint",
+        "operationId": "p18_streams_checkpoint_v3_settings_local_streams__identity__checkpoint_put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckpointInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response P18 Streams Checkpoint V3 Settings Local Streams  Identity  Checkpoint Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/local-streams/{identity}/reprocess": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Streams Request Reprocess",
+        "operationId": "p18_streams_request_reprocess_v3_settings_local_streams__identity__reprocess_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReprocessInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response P18 Streams Request Reprocess V3 Settings Local Streams  Identity  Reprocess Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/reprocess-requests": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Streams Requests",
+        "operationId": "p18_streams_requests_v3_settings_reprocess_requests_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response P18 Streams Requests V3 Settings Reprocess Requests Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/reprocess-requests/{identity}": {
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Streams Request Action",
+        "operationId": "p18_streams_request_action_v3_settings_reprocess_requests__identity__patch",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response P18 Streams Request Action V3 Settings Reprocess Requests  Identity  Patch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/queues": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Queue Health Get Health",
+        "operationId": "p18_queue_health_get_health_v3_settings_queues_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Queue Health Get Health V3 Settings Queues Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Queue Health Save Settings",
+        "operationId": "p18_queue_health_save_settings_v3_settings_queues_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__queue_health__Settings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Queue Health Save Settings V3 Settings Queues Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/queues/{identity}/requeue": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Queue Health Requeue",
+        "operationId": "p18_queue_health_requeue_v3_settings_queues__identity__requeue_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Requeue"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response P18 Queue Health Requeue V3 Settings Queues  Identity  Requeue Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/request-metrics": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Request Metrics Get Metrics",
+        "operationId": "p18_request_metrics_get_metrics_v3_settings_request_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsSnapshot"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/telegram": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Telegram Reports Settings",
+        "operationId": "p18_telegram_reports_settings_v3_settings_telegram_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Telegram Reports Settings V3 Settings Telegram Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Telegram Reports Save",
+        "operationId": "p18_telegram_reports_save_v3_settings_telegram_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Telegram Reports Save V3 Settings Telegram Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/telegram/presets": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Telegram Reports Presets",
+        "operationId": "p18_telegram_reports_presets_v3_settings_telegram_presets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetCatalog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/telegram/preview": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Telegram Reports Preview",
+        "operationId": "p18_telegram_reports_preview_v3_settings_telegram_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__telegram_reports__PreviewInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Telegram Reports Preview V3 Settings Telegram Preview Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/telegram/history": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Telegram Reports History",
+        "operationId": "p18_telegram_reports_history_v3_settings_telegram_history_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Telegram Reports History V3 Settings Telegram History Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/telegram/bot": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Telegram Report Bot Status",
+        "operationId": "p18_telegram_report_bot_status_v3_settings_telegram_bot_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Telegram Report Bot Status V3 Settings Telegram Bot Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/telegram/bot/link": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Telegram Report Bot Link",
+        "operationId": "p18_telegram_report_bot_link_v3_settings_telegram_bot_link_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Telegram Report Bot Link V3 Settings Telegram Bot Link Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/telegram/bot/revoke": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Telegram Report Bot Revoke",
+        "operationId": "p18_telegram_report_bot_revoke_v3_settings_telegram_bot_revoke_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Telegram Report Bot Revoke V3 Settings Telegram Bot Revoke Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/team/knowledge/roles": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Knowledge Role Options",
+        "operationId": "p18_knowledge_role_options_v3_team_knowledge_roles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response P18 Knowledge Role Options V3 Team Knowledge Roles Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/team/knowledge/manage": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Knowledge Manage",
+        "operationId": "p18_knowledge_manage_v3_team_knowledge_manage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response P18 Knowledge Manage V3 Team Knowledge Manage Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/team/knowledge/manage/{document_id}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Knowledge Manage Detail",
+        "operationId": "p18_knowledge_manage_detail_v3_team_knowledge_manage__document_id__get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response P18 Knowledge Manage Detail V3 Team Knowledge Manage  Document Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/team/knowledge": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Knowledge Create",
+        "operationId": "p18_knowledge_create_v3_team_knowledge_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__knowledge__CreateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response P18 Knowledge Create V3 Team Knowledge Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-team"
+        ],
+        "summary": "Articles",
+        "operationId": "articles_v3_team_knowledge_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamData"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/team/knowledge/{document_id}/versions": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Knowledge Append",
+        "operationId": "p18_knowledge_append_v3_team_knowledge__document_id__versions_post",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppendInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response P18 Knowledge Append V3 Team Knowledge  Document Id  Versions Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Knowledge Versions",
+        "operationId": "p18_knowledge_versions_v3_team_knowledge__document_id__versions_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response P18 Knowledge Versions V3 Team Knowledge  Document Id  Versions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/team/knowledge/{document_id}/versions/{version_id}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Knowledge Detail",
+        "operationId": "p18_knowledge_detail_v3_team_knowledge__document_id__versions__version_id__get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response P18 Knowledge Detail V3 Team Knowledge  Document Id  Versions  Version Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/team/knowledge/{document_id}/archive": {
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Knowledge Archive",
+        "operationId": "p18_knowledge_archive_v3_team_knowledge__document_id__archive_patch",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__knowledge__ArchiveInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response P18 Knowledge Archive V3 Team Knowledge  Document Id  Archive Patch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/quick-create/product": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Catalog Create",
+        "operationId": "p18_catalog_create_v3_quick_create_product_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Catalog Create V3 Quick Create Product Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/quick-create/expense": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Cash Ledger Create",
+        "operationId": "p18_cash_ledger_create_v3_quick_create_expense_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Operation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Cash Ledger Create V3 Quick Create Expense Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/quick-create/expense-options": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Cash Ledger Dictionary",
+        "operationId": "p18_cash_ledger_dictionary_v3_quick_create_expense_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Cash Ledger Dictionary V3 Quick Create Expense Options Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/ai/admin": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Ai Overview",
+        "operationId": "p18_ai_overview_v3_settings_ai_admin_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Ai Overview V3 Settings Ai Admin Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/ai/budgets": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Ai Budget Save",
+        "operationId": "p18_ai_budget_save_v3_settings_ai_budgets_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__ai_gateway__BudgetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Ai Budget Save V3 Settings Ai Budgets Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/ai/prompts": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Ai Families",
+        "operationId": "p18_ai_families_v3_settings_ai_prompts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response P18 Ai Families V3 Settings Ai Prompts Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Ai Create",
+        "operationId": "p18_ai_create_v3_settings_ai_prompts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FamilyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response P18 Ai Create V3 Settings Ai Prompts Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/ai/prompts/tasks": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Ai Tasks",
+        "operationId": "p18_ai_tasks_v3_settings_ai_prompts_tasks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response P18 Ai Tasks V3 Settings Ai Prompts Tasks Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/ai/prompts/{family_id}/versions": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Ai Versions",
+        "operationId": "p18_ai_versions_v3_settings_ai_prompts__family_id__versions_get",
+        "parameters": [
+          {
+            "name": "family_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Family Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response P18 Ai Versions V3 Settings Ai Prompts  Family Id  Versions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Ai Append Version",
+        "operationId": "p18_ai_append_version_v3_settings_ai_prompts__family_id__versions_post",
+        "parameters": [
+          {
+            "name": "family_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Family Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVersion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response P18 Ai Append Version V3 Settings Ai Prompts  Family Id  Versions Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/ai/prompts/{family_id}/evals": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Ai Evals",
+        "operationId": "p18_ai_evals_v3_settings_ai_prompts__family_id__evals_get",
+        "parameters": [
+          {
+            "name": "family_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Family Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response P18 Ai Evals V3 Settings Ai Prompts  Family Id  Evals Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/ai/prompts/versions/{version_id}/evaluate": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Ai Run Eval",
+        "operationId": "p18_ai_run_eval_v3_settings_ai_prompts_versions__version_id__evaluate_post",
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvalInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response P18 Ai Run Eval V3 Settings Ai Prompts Versions  Version Id  Evaluate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/ai/prompts/{family_id}/activate": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-admin-knowledge"
+        ],
+        "summary": "P18 Ai Activate",
+        "operationId": "p18_ai_activate_v3_settings_ai_prompts__family_id__activate_post",
+        "parameters": [
+          {
+            "name": "family_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Family Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Activate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response P18 Ai Activate V3 Settings Ai Prompts  Family Id  Activate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/team/people": {
       "get": {
         "tags": [
@@ -43408,51 +45432,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TeamPeople"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v3/team/knowledge": {
-      "get": {
-        "tags": [
-          "platform-v3",
-          "platform-team"
-        ],
-        "summary": "Articles",
-        "operationId": "articles_v3_team_knowledge_get",
-        "parameters": [
-          {
-            "name": "q",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 120,
-              "default": "",
-              "title": "Q"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TeamData"
                 }
               }
             }
@@ -56393,6 +58372,26 @@
         ],
         "title": "AISettings"
       },
+      "AITaskSettings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled",
+          "version"
+        ],
+        "title": "AITaskSettings"
+      },
       "Account": {
         "properties": {
           "code": {
@@ -59729,6 +61728,46 @@
           "business_date"
         ],
         "title": "CaptureInput"
+      },
+      "CaptureRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "orders",
+              "sales",
+              "catalog",
+              "stocks",
+              "finance",
+              "reviews",
+              "prices",
+              "questions",
+              "ads",
+              "funnel",
+              "promos",
+              "payments"
+            ],
+            "title": "Kind"
+          },
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "since",
+          "until"
+        ],
+        "title": "CaptureRequest"
       },
       "CardApprove": {
         "properties": {
@@ -68928,6 +70967,33 @@
           "subject"
         ],
         "title": "ManualSource"
+      },
+      "MarketplaceStreamSettings": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "interval_minutes": {
+            "type": "integer",
+            "maximum": 10080.0,
+            "minimum": 30.0,
+            "title": "Interval Minutes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "enabled",
+          "interval_minutes"
+        ],
+        "title": "MarketplaceStreamSettings"
       },
       "Matching": {
         "properties": {
@@ -79656,7 +81722,9 @@
               "task",
               "table",
               "report",
-              "knowledge"
+              "knowledge",
+              "supplier",
+              "purchase_order"
             ],
             "title": "Kind"
           },
@@ -83889,6 +85957,57 @@
           "reason"
         ],
         "title": "Void"
+      },
+      "WarehouseFile": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Filename",
+            "default": ""
+          },
+          "content_base64": {
+            "type": "string",
+            "maxLength": 7340032,
+            "minLength": 1,
+            "title": "Content Base64"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": true
+          },
+          "preview_hash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "content_base64"
+        ],
+        "title": "WarehouseFile"
       },
       "Waterfall": {
         "properties": {

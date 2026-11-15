@@ -59,8 +59,10 @@ export const objectSection = {
   report: "reports",
   knowledge: "team",
 } as const;
-export const objectPath = (item: Pick<ObjectTab, "kind" | "id">) =>
-  `/${objectSection[item.kind]}/${encodeURIComponent(item.id)}`;
+export const objectPath = (item: Pick<SearchItem, "kind" | "id">) =>
+  item.kind === "supplier" || item.kind === "purchase_order"
+    ? `/supply?tab=${item.kind === "supplier" ? "suppliers" : "orders"}&selected=${encodeURIComponent(item.id)}`
+    : `/${objectSection[item.kind]}/${encodeURIComponent(item.id)}`;
 export function actionReturn(path: unknown): string | null {
   if (typeof path !== "string" || !path.startsWith("/factory?")) return null;
   const url = new URL(path, "https://platform.invalid");

@@ -34,6 +34,19 @@ def search(db, user, q):
     if 'tasks.read' in grants:
         append('task', db.scalars(query_visible_tasks(user).where(contains_text(db, (Task.title,), q))
                                  .order_by(Task.due_at, Task.id).limit(8)), title='title')
+    from ..workspace_models import Supplier, PurchaseOrder
+    if 'suppliers.read' in grants:
+        append('supplier', db.scalars(select(Supplier).where(Supplier.tenant_id == user['tenant_id'],
+            contains_text(db, (Supplier.name,), q)).order_by(Supplier.name, Supplier.id).limit(8)))
+    if 'procurement.read' in grants:
+        query = select(PurchaseOrder, Supplier.name, SKU.name).join(Supplier,
+            (Supplier.id == PurchaseOrder.supplier_id) & (Supplier.tenant_id == PurchaseOrder.tenant_id)).join(SKU,
+            (SKU.id == PurchaseOrder.sku_id) & (SKU.tenant_id == PurchaseOrder.tenant_id)).where(
+            PurchaseOrder.tenant_id == user['tenant_id'],
+            contains_text(db, (PurchaseOrder.id, PurchaseOrder.note, Supplier.name, SKU.name, SKU.code), q))
+        for order, supplier, product in db.execute(query.order_by(PurchaseOrder.created_at.desc(), PurchaseOrder.id).limit(8)):
+            items.append({'kind': 'purchase_order', 'id': order.id, 'title': f'Заказ {order.id[:8]} · {product}',
+                          'subtitle': supplier})
     for model, kind, permission, check in [(AITable, 'table', 'tables.read', ai_tables.can_access),
                                            (SavedReport, 'report', 'reports.read', reports_v3.can_access)]:
         if permission not in grants:

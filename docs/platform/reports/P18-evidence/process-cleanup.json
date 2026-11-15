@@ -1,0 +1,6 @@
+{
+  "api_exited": true,
+  "preview_exited": true,
+  "database_transaction_rolled_back": true,
+  "ports_13120_13121": "free"
+}

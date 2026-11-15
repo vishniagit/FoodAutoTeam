@@ -42,6 +42,7 @@ import {
 } from "./model";
 import { load, supplyKey } from "./queries";
 import "./supply.css";
+import WarehouseImport from "./WarehouseImport";
 const providers = [
   { value: "all", label: t.all },
   { value: "wb", label: t.wb },
@@ -56,7 +57,9 @@ export default function Supply({
   select: (item: SearchItem) => void;
 }) {
   const allowed = availableTabs(me);
-  const [tab, setTab] = useState<Tab>(allowed[0] ?? "stock");
+  const params = new URLSearchParams(location.search);
+  const [tab, setTab] = useState<Tab>(() => allowed.includes(params.get("tab") as Tab) ? params.get("tab") as Tab : allowed[0] ?? "stock");
+  const [focus, setFocus] = useState(params.get("selected") ?? "");
   const [search, setSearch] = useState(""),
     [provider, setProvider] = useState<"all" | "wb" | "ozon" | "ym">("all"),
     [days, setDays] = useState("28");
@@ -69,7 +72,7 @@ export default function Supply({
         <Input
           label={t.search}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); setFocus(""); }}
         />
         {tab === "stock" && (
           <Select
@@ -92,7 +95,7 @@ export default function Supply({
         <Tabs
           label={t.supply}
           value={tab}
-          onChange={(v) => setTab(v as Tab)}
+          onChange={(v) => { setTab(v as Tab); setFocus(""); }}
           items={allowed.map((value) => ({
             value,
             label: t.tabs[value],
@@ -105,6 +108,7 @@ export default function Supply({
                   search={search}
                   provider={provider}
                   days={Number(days)}
+                  focus={focus}
                   select={select}
                 />
               ) : undefined,
@@ -121,6 +125,7 @@ function SupplyView({
   provider,
   days,
   select,
+  focus,
 }: {
   tab: Tab;
   me: Me;
@@ -128,6 +133,7 @@ function SupplyView({
   provider: "all" | "wb" | "ozon" | "ym";
   days: number;
   select: (item: SearchItem) => void;
+  focus: string;
 }) {
   const query = useQuery({
     queryKey: [...supplyKey, tab, provider, days],
@@ -169,7 +175,7 @@ function SupplyView({
     sourceRows = rows(data.sources);
   const allRows = rows(data.items ?? data.products);
   const display = tab === "regions" ? regionRows(allRows) : allRows;
-  const filtered = filterRows(display, search);
+  const filtered = filterRows(focus ? display.filter((row) => row.id === focus) : display, search);
   const visible = tab === "replenishment" ? urgent(filtered, sort) : filtered;
   const canTask =
     tab === "replenishment" && me.permissions.includes("tasks.write");
@@ -585,7 +591,7 @@ function SupplyView({
               />
             )}
           </Card>
-          {tab === "stock" && <Warehouse search={search} select={select} />}
+          {tab === "stock" && <Warehouse search={search} select={select} me={me} />}
         </>
       )}
       <Dialog
@@ -648,8 +654,10 @@ function SupplyView({
 function Warehouse({
   search,
   select,
+  me,
 }: {
   search: string;
+  me: Me;
   select: (item: SearchItem) => void;
 }) {
   const query = useQuery({
@@ -707,6 +715,8 @@ function Warehouse({
     },
   ];
   return (
+    <>
+    <WarehouseImport me={me} data={data} />
     <Card
       title={t.warehouse}
       aside={
@@ -732,5 +742,6 @@ function Warehouse({
           />
         ))}
     </Card>
+    </>
   );
 }

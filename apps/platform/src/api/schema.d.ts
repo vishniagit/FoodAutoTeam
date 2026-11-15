@@ -2549,15 +2549,494 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v3/team/people": {
+    "/v3/settings/ai/tasks": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** People */
-        get: operations["people_v3_team_people_get"];
+        /** Ai Tasks */
+        get: operations["ai_tasks_v3_settings_ai_tasks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/ai/tasks/{task_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Configure Task */
+        put: operations["configure_task_v3_settings_ai_tasks__task_code__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/supply/warehouse/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Warehouse File */
+        post: operations["warehouse_file_v3_supply_warehouse_file_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/streams/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Configure Stream */
+        put: operations["configure_stream_v3_settings_streams__identity__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/streams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Marketplace Streams */
+        get: operations["marketplace_streams_v3_settings_streams_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/local-stream-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Local Stream Accounts */
+        get: operations["local_stream_accounts_v3_settings_local_stream_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/accounts/{identity}/capture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Capture */
+        post: operations["capture_v3_settings_accounts__identity__capture_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/local-streams/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Streams Templates */
+        get: operations["p18_streams_templates_v3_settings_local_streams_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/local-streams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Streams Streams */
+        get: operations["p18_streams_streams_v3_settings_local_streams_get"];
+        put?: never;
+        /** P18 Streams Create */
+        post: operations["p18_streams_create_v3_settings_local_streams_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/local-streams/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** P18 Streams Edit */
+        put: operations["p18_streams_edit_v3_settings_local_streams__identity__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/local-streams/{identity}/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Streams Batches */
+        get: operations["p18_streams_batches_v3_settings_local_streams__identity__batches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/local-streams/{identity}/checkpoints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Streams Checkpoints */
+        get: operations["p18_streams_checkpoints_v3_settings_local_streams__identity__checkpoints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/local-streams/{identity}/checkpoint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** P18 Streams Checkpoint */
+        put: operations["p18_streams_checkpoint_v3_settings_local_streams__identity__checkpoint_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/local-streams/{identity}/reprocess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** P18 Streams Request Reprocess */
+        post: operations["p18_streams_request_reprocess_v3_settings_local_streams__identity__reprocess_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/reprocess-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Streams Requests */
+        get: operations["p18_streams_requests_v3_settings_reprocess_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/reprocess-requests/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** P18 Streams Request Action */
+        patch: operations["p18_streams_request_action_v3_settings_reprocess_requests__identity__patch"];
+        trace?: never;
+    };
+    "/v3/settings/queues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Queue Health Get Health */
+        get: operations["p18_queue_health_get_health_v3_settings_queues_get"];
+        /** P18 Queue Health Save Settings */
+        put: operations["p18_queue_health_save_settings_v3_settings_queues_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/queues/{identity}/requeue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** P18 Queue Health Requeue */
+        post: operations["p18_queue_health_requeue_v3_settings_queues__identity__requeue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/request-metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Request Metrics Get Metrics */
+        get: operations["p18_request_metrics_get_metrics_v3_settings_request_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Telegram Reports Settings */
+        get: operations["p18_telegram_reports_settings_v3_settings_telegram_get"];
+        /** P18 Telegram Reports Save */
+        put: operations["p18_telegram_reports_save_v3_settings_telegram_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/telegram/presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Telegram Reports Presets */
+        get: operations["p18_telegram_reports_presets_v3_settings_telegram_presets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/telegram/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** P18 Telegram Reports Preview */
+        post: operations["p18_telegram_reports_preview_v3_settings_telegram_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/telegram/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Telegram Reports History */
+        get: operations["p18_telegram_reports_history_v3_settings_telegram_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/telegram/bot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Telegram Report Bot Status */
+        get: operations["p18_telegram_report_bot_status_v3_settings_telegram_bot_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/telegram/bot/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** P18 Telegram Report Bot Link */
+        post: operations["p18_telegram_report_bot_link_v3_settings_telegram_bot_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/telegram/bot/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** P18 Telegram Report Bot Revoke */
+        post: operations["p18_telegram_report_bot_revoke_v3_settings_telegram_bot_revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/knowledge/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Knowledge Role Options */
+        get: operations["p18_knowledge_role_options_v3_team_knowledge_roles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/knowledge/manage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Knowledge Manage */
+        get: operations["p18_knowledge_manage_v3_team_knowledge_manage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/knowledge/manage/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Knowledge Manage Detail */
+        get: operations["p18_knowledge_manage_detail_v3_team_knowledge_manage__document_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2575,6 +3054,265 @@ export interface paths {
         };
         /** Articles */
         get: operations["articles_v3_team_knowledge_get"];
+        put?: never;
+        /** P18 Knowledge Create */
+        post: operations["p18_knowledge_create_v3_team_knowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/knowledge/{document_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Knowledge Versions */
+        get: operations["p18_knowledge_versions_v3_team_knowledge__document_id__versions_get"];
+        put?: never;
+        /** P18 Knowledge Append */
+        post: operations["p18_knowledge_append_v3_team_knowledge__document_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/knowledge/{document_id}/versions/{version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Knowledge Detail */
+        get: operations["p18_knowledge_detail_v3_team_knowledge__document_id__versions__version_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/knowledge/{document_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** P18 Knowledge Archive */
+        patch: operations["p18_knowledge_archive_v3_team_knowledge__document_id__archive_patch"];
+        trace?: never;
+    };
+    "/v3/quick-create/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** P18 Catalog Create */
+        post: operations["p18_catalog_create_v3_quick_create_product_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/quick-create/expense": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** P18 Cash Ledger Create */
+        post: operations["p18_cash_ledger_create_v3_quick_create_expense_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/quick-create/expense-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Cash Ledger Dictionary */
+        get: operations["p18_cash_ledger_dictionary_v3_quick_create_expense_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/ai/admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Ai Overview */
+        get: operations["p18_ai_overview_v3_settings_ai_admin_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/ai/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** P18 Ai Budget Save */
+        put: operations["p18_ai_budget_save_v3_settings_ai_budgets_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/ai/prompts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Ai Families */
+        get: operations["p18_ai_families_v3_settings_ai_prompts_get"];
+        put?: never;
+        /** P18 Ai Create */
+        post: operations["p18_ai_create_v3_settings_ai_prompts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/ai/prompts/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Ai Tasks */
+        get: operations["p18_ai_tasks_v3_settings_ai_prompts_tasks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/ai/prompts/{family_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Ai Versions */
+        get: operations["p18_ai_versions_v3_settings_ai_prompts__family_id__versions_get"];
+        put?: never;
+        /** P18 Ai Append Version */
+        post: operations["p18_ai_append_version_v3_settings_ai_prompts__family_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/ai/prompts/{family_id}/evals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** P18 Ai Evals */
+        get: operations["p18_ai_evals_v3_settings_ai_prompts__family_id__evals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/ai/prompts/versions/{version_id}/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** P18 Ai Run Eval */
+        post: operations["p18_ai_run_eval_v3_settings_ai_prompts_versions__version_id__evaluate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/ai/prompts/{family_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** P18 Ai Activate */
+        post: operations["p18_ai_activate_v3_settings_ai_prompts__family_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/team/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** People */
+        get: operations["people_v3_team_people_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6951,7 +7689,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "product" | "task" | "table" | "report" | "knowledge";
+            kind: "product" | "task" | "table" | "report" | "knowledge" | "supplier" | "purchase_order";
             /** Id */
             id: string;
             /** Title */
@@ -7899,6 +8637,729 @@ export interface components {
             /** Href */
             href?: string | null;
         };
+        /** AITaskSettings */
+        AITaskSettings: {
+            /** Enabled */
+            enabled: boolean;
+            /** Version */
+            version: number;
+        };
+        /** WarehouseFile */
+        WarehouseFile: {
+            /**
+             * Filename
+             * @default
+             */
+            filename: string;
+            /** Content Base64 */
+            content_base64: string;
+            /** As Of */
+            as_of?: string | null;
+            /**
+             * Dry Run
+             * @default true
+             */
+            dry_run: boolean;
+            /** Preview Hash */
+            preview_hash?: string | null;
+        };
+        /** MarketplaceStreamSettings */
+        MarketplaceStreamSettings: {
+            /** Version */
+            version: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Interval Minutes */
+            interval_minutes: number;
+        };
+        /** CaptureRequest */
+        CaptureRequest: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "orders" | "sales" | "catalog" | "stocks" | "finance" | "reviews" | "prices" | "questions" | "ads" | "funnel" | "promos" | "payments";
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /** StreamInput */
+        apps__api__domains__streams__StreamInput: {
+            /** Template Key */
+            template_key: string;
+            /**
+             * Account Scope
+             * @default local
+             */
+            account_scope: string;
+            /** Name */
+            name: string;
+            /** Import Stream */
+            import_stream?: string | null;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /**
+             * Interval Minutes
+             * @default 1440
+             */
+            interval_minutes: number;
+        };
+        /** StreamUpdate */
+        StreamUpdate: {
+            /** Template Key */
+            template_key: string;
+            /**
+             * Account Scope
+             * @default local
+             */
+            account_scope: string;
+            /** Name */
+            name: string;
+            /** Import Stream */
+            import_stream?: string | null;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /**
+             * Interval Minutes
+             * @default 1440
+             */
+            interval_minutes: number;
+            /** Version */
+            version: number;
+        };
+        /** CheckpointInput */
+        CheckpointInput: {
+            /** Version */
+            version: number;
+            /**
+             * Cursor Kind
+             * @enum {string}
+             */
+            cursor_kind: "page" | "offset" | "date" | "batch";
+            /** Cursor Value */
+            cursor_value: string;
+            /**
+             * Declared As Of
+             * Format: date-time
+             */
+            declared_as_of: string;
+            /** Source Ref */
+            source_ref: string;
+            /**
+             * Reset
+             * @default false
+             */
+            reset: boolean;
+        };
+        /** ReprocessInput */
+        ReprocessInput: {
+            /** Version */
+            version: number;
+            /** Batch Id */
+            batch_id: string;
+            /** Start */
+            start?: string | null;
+            /** End */
+            end?: string | null;
+            /** Reason */
+            reason: string;
+            /** Idempotency Key */
+            idempotency_key: string;
+        };
+        /** RequestAction */
+        RequestAction: {
+            /** Version */
+            version: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "cancel" | "verify";
+            /** Evidence Batch Id */
+            evidence_batch_id?: string | null;
+        };
+        /** Settings */
+        apps__api__domains__queue_health__Settings: {
+            /** Version */
+            version: number;
+            /**
+             * Batch Size
+             * @default 100
+             */
+            batch_size: number;
+            /**
+             * Max Attempts
+             * @default 5
+             */
+            max_attempts: number;
+            /**
+             * Max Requeues
+             * @default 3
+             */
+            max_requeues: number;
+            /**
+             * Retry Seconds
+             * @default 30
+             */
+            retry_seconds: number;
+            /**
+             * Retry Cap Seconds
+             * @default 300
+             */
+            retry_cap_seconds: number;
+            /**
+             * Heartbeat Stale Seconds
+             * @default 90
+             */
+            heartbeat_stale_seconds: number;
+        };
+        /** Requeue */
+        Requeue: {
+            /** Version */
+            version: number;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Reason */
+            reason: string;
+        };
+        /** MetricsSnapshot */
+        MetricsSnapshot: {
+            /** Since */
+            since: string;
+            /** As Of */
+            as_of: string;
+            /** Backend */
+            backend: string;
+            /** Volatile */
+            volatile: boolean;
+            /** Process Series Limit */
+            process_series_limit: number;
+            /** No Data */
+            no_data: boolean;
+            /** Recorded Requests */
+            recorded_requests: number;
+            /** Errors */
+            errors: number;
+            /** Rate Limited */
+            rate_limited: number;
+            /** Latency Mean Ms */
+            latency_mean_ms: number | null;
+            /** Latency Clamped */
+            latency_clamped: number;
+            /** Latency Buckets */
+            latency_buckets: components["schemas"]["HistogramBucket"][];
+            /** Series */
+            series: components["schemas"]["SeriesSnapshot"][];
+            /** Dropped Requests */
+            dropped_requests: number | null;
+            /** Limitations */
+            limitations: string;
+        };
+        /** HistogramBucket */
+        HistogramBucket: {
+            /** Upper Bound Ms */
+            upper_bound_ms: number | null;
+            /** Count */
+            count: number;
+        };
+        /** SeriesSnapshot */
+        SeriesSnapshot: {
+            /** Method */
+            method: string;
+            /** Route Template */
+            route_template: string;
+            /** Status Class */
+            status_class: string;
+            /** Count */
+            count: number;
+            /** Errors */
+            errors: number;
+            /** Rate Limited */
+            rate_limited: number;
+            /** Latency Mean Ms */
+            latency_mean_ms: number;
+            /** Latency Clamped */
+            latency_clamped: number;
+            /** Latency Buckets */
+            latency_buckets: components["schemas"]["HistogramBucket"][];
+        };
+        /** SaveSettings */
+        SaveSettings: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /** Targets */
+            targets?: string[];
+            /** Providers */
+            providers?: ("wb" | "ozon" | "ym")[];
+            /** Sections */
+            sections?: ("total" | "channels" | "leaders" | "volume" | "returns")[];
+            /**
+             * Top Count
+             * @default 5
+             */
+            top_count: number;
+            /**
+             * Comparison
+             * @default true
+             */
+            comparison: boolean;
+            /**
+             * Show Codes
+             * @default false
+             */
+            show_codes: boolean;
+            /**
+             * Send Incomplete
+             * @default true
+             */
+            send_incomplete: boolean;
+            /**
+             * Title
+             * @default Продажи
+             */
+            title: string;
+            /**
+             * Period
+             * @default month_to_date
+             * @enum {string}
+             */
+            period: "month_to_date" | "last_7_days" | "previous_day" | "previous_week" | "previous_month";
+            /**
+             * Comparison Mode
+             * @default auto
+             * @enum {string}
+             */
+            comparison_mode: "auto" | "previous_period" | "previous_week" | "previous_month" | "previous_year";
+            /**
+             * Frequency
+             * @default weekly
+             * @enum {string}
+             */
+            frequency: "daily" | "weekly" | "monthly";
+            /**
+             * Weekday
+             * @default 0
+             */
+            weekday: number;
+            /**
+             * Monthday
+             * @default 1
+             */
+            monthday: number;
+            /**
+             * Run Time
+             * @default 07:00
+             */
+            run_time: string;
+            /**
+             * Timezone
+             * @default Europe/Moscow
+             */
+            timezone: string;
+            /** Version */
+            version: number;
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+        };
+        /** PresetCatalog */
+        PresetCatalog: {
+            /** Items */
+            items: components["schemas"]["ReportPreset"][];
+        };
+        /** ReportPreset */
+        ReportPreset: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /**
+             * Popular
+             * @default false
+             */
+            popular: boolean;
+            settings: components["schemas"]["PresetSettings"];
+        };
+        /**
+         * PresetSettings
+         * @description A draft patch cannot activate delivery or replace existing recipients.
+         */
+        PresetSettings: {
+            /** Title */
+            title: string;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "month_to_date" | "last_7_days" | "previous_day" | "previous_week" | "previous_month";
+            /**
+             * Comparison Mode
+             * @enum {string}
+             */
+            comparison_mode: "auto" | "previous_period" | "previous_week" | "previous_month" | "previous_year";
+            /**
+             * Frequency
+             * @enum {string}
+             */
+            frequency: "daily" | "weekly" | "monthly";
+            /**
+             * Weekday
+             * @default 0
+             */
+            weekday: number;
+            /**
+             * Monthday
+             * @default 1
+             */
+            monthday: number;
+            /**
+             * Comparison
+             * @default true
+             */
+            comparison: boolean;
+        };
+        /** PreviewInput */
+        apps__api__domains__telegram_reports__PreviewInput: {
+            settings: components["schemas"]["ReportOptions"];
+            /** Version */
+            version: number;
+            /** Until */
+            until?: string | null;
+        };
+        /** ReportOptions */
+        ReportOptions: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /** Targets */
+            targets?: string[];
+            /** Providers */
+            providers?: ("wb" | "ozon" | "ym")[];
+            /** Sections */
+            sections?: ("total" | "channels" | "leaders" | "volume" | "returns")[];
+            /**
+             * Top Count
+             * @default 5
+             */
+            top_count: number;
+            /**
+             * Comparison
+             * @default true
+             */
+            comparison: boolean;
+            /**
+             * Show Codes
+             * @default false
+             */
+            show_codes: boolean;
+            /**
+             * Send Incomplete
+             * @default true
+             */
+            send_incomplete: boolean;
+            /**
+             * Title
+             * @default Продажи
+             */
+            title: string;
+            /**
+             * Period
+             * @default month_to_date
+             * @enum {string}
+             */
+            period: "month_to_date" | "last_7_days" | "previous_day" | "previous_week" | "previous_month";
+            /**
+             * Comparison Mode
+             * @default auto
+             * @enum {string}
+             */
+            comparison_mode: "auto" | "previous_period" | "previous_week" | "previous_month" | "previous_year";
+            /**
+             * Frequency
+             * @default weekly
+             * @enum {string}
+             */
+            frequency: "daily" | "weekly" | "monthly";
+            /**
+             * Weekday
+             * @default 0
+             */
+            weekday: number;
+            /**
+             * Monthday
+             * @default 1
+             */
+            monthday: number;
+            /**
+             * Run Time
+             * @default 07:00
+             */
+            run_time: string;
+            /**
+             * Timezone
+             * @default Europe/Moscow
+             */
+            timezone: string;
+        };
+        /** CreateInput */
+        apps__api__domains__knowledge__CreateInput: {
+            /** Title */
+            title: string;
+            /** Owner */
+            owner: string;
+            /** Source Ref */
+            source_ref: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /**
+             * Review On
+             * Format: date
+             */
+            review_on: string;
+            /** Access Roles */
+            access_roles: string[];
+            /** Sections */
+            sections: components["schemas"]["Section"][];
+            /** Code */
+            code: string;
+        };
+        /** Section */
+        Section: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+        };
+        /** TeamData */
+        TeamData: {
+            /** Data */
+            data: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /** AppendInput */
+        AppendInput: {
+            /** Title */
+            title: string;
+            /** Owner */
+            owner: string;
+            /** Source Ref */
+            source_ref: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /**
+             * Review On
+             * Format: date
+             */
+            review_on: string;
+            /** Access Roles */
+            access_roles: string[];
+            /** Sections */
+            sections: components["schemas"]["Section"][];
+            /** Version */
+            version: number;
+        };
+        /** ArchiveInput */
+        apps__api__domains__knowledge__ArchiveInput: {
+            /** Version */
+            version: number;
+            /** Archived */
+            archived: boolean;
+        };
+        /** ProductInput */
+        ProductInput: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /**
+             * Brand
+             * @default
+             */
+            brand: string;
+            /** Ean */
+            ean?: string | null;
+            /** Price */
+            price: number | string;
+            /** Cost */
+            cost: number | string;
+            /** Channels */
+            channels?: ("WB" | "Ozon" | "Яндекс Маркет")[];
+            /**
+             * Stock
+             * @default 0
+             */
+            stock: number;
+        };
+        /** Operation */
+        Operation: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id?: string;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+            /**
+             * Period
+             * Format: date
+             */
+            period: string;
+            /** Amount */
+            amount: number | string;
+            /** Account */
+            account: string;
+            /**
+             * Direction
+             * @default out
+             * @enum {string}
+             */
+            direction: "in" | "out";
+            /**
+             * Kind
+             * @default opex
+             * @enum {string}
+             */
+            kind: "opex" | "salary" | "tax" | "cogs_payment" | "transfer" | "financing" | "financial_expense" | "marketplace_income" | "other_income" | "unclassified";
+            /**
+             * Category Code
+             * @default
+             */
+            category_code: string;
+            /**
+             * Counterparty
+             * @default
+             */
+            counterparty: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Vat */
+            vat?: number | string | null;
+            /**
+             * Planned
+             * @default false
+             */
+            planned: boolean;
+            /** Links */
+            links?: {
+                [key: string]: string;
+            };
+        };
+        /** BudgetInput */
+        apps__api__domains__ai_gateway__BudgetInput: {
+            /** Version */
+            version: number;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "tenant" | "task" | "user";
+            /** Scope Key */
+            scope_key: string;
+            /** Monthly Limit */
+            monthly_limit: number | string;
+        };
+        /** FamilyInput */
+        FamilyInput: {
+            /** Template */
+            template: string;
+            /** Output Schema */
+            output_schema: {
+                [key: string]: unknown;
+            };
+            /** Examples */
+            examples?: {
+                [key: string]: unknown;
+            }[];
+            /** Code */
+            code: string;
+            /** Task Code */
+            task_code: string;
+            /**
+             * Data Class
+             * @default internal
+             * @enum {string}
+             */
+            data_class: "public" | "internal" | "pd";
+            /** Title */
+            title: string;
+        };
+        /** NewVersion */
+        NewVersion: {
+            /** Template */
+            template: string;
+            /** Output Schema */
+            output_schema: {
+                [key: string]: unknown;
+            };
+            /** Examples */
+            examples?: {
+                [key: string]: unknown;
+            }[];
+            /** Version */
+            version: number;
+        };
+        /** EvalInput */
+        EvalInput: {
+            /**
+             * Synthetic
+             * @constant
+             */
+            synthetic: true;
+            /** Provided Outputs */
+            provided_outputs?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        /** Activate */
+        Activate: {
+            /** Version */
+            version: number;
+            /** Prompt Version Id */
+            prompt_version_id: string;
+            /** Eval Run Id */
+            eval_run_id: string;
+        };
         /** TeamPeople */
         TeamPeople: {
             /** Items */
@@ -7961,13 +9422,6 @@ export interface components {
             start: string;
             /** Tasks */
             tasks: number;
-        };
-        /** TeamData */
-        TeamData: {
-            /** Data */
-            data: {
-                [key: string]: components["schemas"]["JsonValue"];
-            };
         };
         /** ProcessInput */
         ProcessInput: {
@@ -14184,11 +15638,9 @@ export interface operations {
             };
         };
     };
-    people_v3_team_people_get: {
+    ai_tasks_v3_settings_ai_tasks_get: {
         parameters: {
-            query?: {
-                week?: string | null;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -14201,7 +15653,896 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TeamPeople"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    configure_task_v3_settings_ai_tasks__task_code__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AITaskSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    warehouse_file_v3_supply_warehouse_file_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarehouseFile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    configure_stream_v3_settings_streams__identity__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketplaceStreamSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    marketplace_streams_v3_settings_streams_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    local_stream_accounts_v3_settings_local_stream_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    capture_v3_settings_accounts__identity__capture_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaptureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_streams_templates_v3_settings_local_streams_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    p18_streams_streams_v3_settings_local_streams_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    p18_streams_create_v3_settings_local_streams_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__streams__StreamInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_streams_edit_v3_settings_local_streams__identity__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StreamUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_streams_batches_v3_settings_local_streams__identity__batches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_streams_checkpoints_v3_settings_local_streams__identity__checkpoints_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_streams_checkpoint_v3_settings_local_streams__identity__checkpoint_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckpointInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_streams_request_reprocess_v3_settings_local_streams__identity__reprocess_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReprocessInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_streams_requests_v3_settings_reprocess_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    p18_streams_request_action_v3_settings_reprocess_requests__identity__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_queue_health_get_health_v3_settings_queues_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    p18_queue_health_save_settings_v3_settings_queues_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__queue_health__Settings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_queue_health_requeue_v3_settings_queues__identity__requeue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Requeue"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_request_metrics_get_metrics_v3_settings_request_metrics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricsSnapshot"];
+                };
+            };
+        };
+    };
+    p18_telegram_reports_settings_v3_settings_telegram_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    p18_telegram_reports_save_v3_settings_telegram_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_telegram_reports_presets_v3_settings_telegram_presets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresetCatalog"];
+                };
+            };
+        };
+    };
+    p18_telegram_reports_preview_v3_settings_telegram_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__telegram_reports__PreviewInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_telegram_reports_history_v3_settings_telegram_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    p18_telegram_report_bot_status_v3_settings_telegram_bot_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    p18_telegram_report_bot_link_v3_settings_telegram_bot_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    p18_telegram_report_bot_revoke_v3_settings_telegram_bot_revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    p18_knowledge_role_options_v3_team_knowledge_roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    p18_knowledge_manage_v3_team_knowledge_manage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    p18_knowledge_manage_detail_v3_team_knowledge_manage__document_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -14233,6 +16574,618 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_knowledge_create_v3_team_knowledge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__knowledge__CreateInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_knowledge_versions_v3_team_knowledge__document_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_knowledge_append_v3_team_knowledge__document_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppendInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_knowledge_detail_v3_team_knowledge__document_id__versions__version_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_knowledge_archive_v3_team_knowledge__document_id__archive_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__knowledge__ArchiveInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_catalog_create_v3_quick_create_product_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_cash_ledger_create_v3_quick_create_expense_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Operation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_cash_ledger_dictionary_v3_quick_create_expense_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    p18_ai_overview_v3_settings_ai_admin_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    p18_ai_budget_save_v3_settings_ai_budgets_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__ai_gateway__BudgetInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_ai_families_v3_settings_ai_prompts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    p18_ai_create_v3_settings_ai_prompts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FamilyInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_ai_tasks_v3_settings_ai_prompts_tasks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    p18_ai_versions_v3_settings_ai_prompts__family_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_ai_append_version_v3_settings_ai_prompts__family_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_ai_evals_v3_settings_ai_prompts__family_id__evals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_ai_run_eval_v3_settings_ai_prompts_versions__version_id__evaluate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvalInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    p18_ai_activate_v3_settings_ai_prompts__family_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Activate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    people_v3_team_people_get: {
+        parameters: {
+            query?: {
+                week?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamPeople"];
                 };
             };
             /** @description Validation Error */

@@ -1,0 +1,218 @@
+[
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "integrations",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "notifications",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "system",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "ai",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "knowledge",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "tab": "warehouse",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "integrations",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "notifications",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "system",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "ai",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "knowledge",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "tab": "warehouse",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "integrations",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "notifications",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "system",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "ai",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "knowledge",
+    "violations": 0
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "tab": "warehouse",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "integrations",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "notifications",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "system",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "ai",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "knowledge",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "tab": "warehouse",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "integrations",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "notifications",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "system",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "ai",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "knowledge",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "tab": "warehouse",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "integrations",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "notifications",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "system",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "ai",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "knowledge",
+    "violations": 0
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "tab": "warehouse",
+    "violations": 0
+  }
+]

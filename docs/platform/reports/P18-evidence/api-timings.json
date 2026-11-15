@@ -1,0 +1,264 @@
+{
+  "source": "local_API_request_metrics",
+  "operations": [
+    {
+      "method": "POST",
+      "path": "/v3/quick-create/expense",
+      "requests": 1,
+      "min_ms": 25.72,
+      "max_ms": 25.72
+    },
+    {
+      "method": "GET",
+      "path": "/v3/quick-create/expense-options",
+      "requests": 2,
+      "min_ms": 24.102,
+      "max_ms": 36.814
+    },
+    {
+      "method": "POST",
+      "path": "/v3/quick-create/product",
+      "requests": 1,
+      "min_ms": 16.402,
+      "max_ms": 16.402
+    },
+    {
+      "method": "GET",
+      "path": "/v3/search",
+      "requests": 2,
+      "min_ms": 58.069,
+      "max_ms": 61.806
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/ai/admin",
+      "requests": 12,
+      "min_ms": 33.628,
+      "max_ms": 66.804
+    },
+    {
+      "method": "PUT",
+      "path": "/v3/settings/ai/budgets",
+      "requests": 1,
+      "min_ms": 15.379,
+      "max_ms": 15.379
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/ai/prompts",
+      "requests": 12,
+      "min_ms": 30.885,
+      "max_ms": 84.968
+    },
+    {
+      "method": "POST",
+      "path": "/v3/settings/ai/prompts",
+      "requests": 1,
+      "min_ms": 19.827,
+      "max_ms": 19.827
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/ai/prompts/tasks",
+      "requests": 5,
+      "min_ms": 18.724,
+      "max_ms": 105.035
+    },
+    {
+      "method": "POST",
+      "path": "/v3/settings/ai/prompts/versions/{version_id}/evaluate",
+      "requests": 1,
+      "min_ms": 16.623,
+      "max_ms": 16.623
+    },
+    {
+      "method": "POST",
+      "path": "/v3/settings/ai/prompts/{family_id}/activate",
+      "requests": 1,
+      "min_ms": 22.225,
+      "max_ms": 22.225
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/ai/prompts/{family_id}/evals",
+      "requests": 4,
+      "min_ms": 34.018,
+      "max_ms": 97.245
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/ai/prompts/{family_id}/versions",
+      "requests": 4,
+      "min_ms": 21.246,
+      "max_ms": 84.493
+    },
+    {
+      "method": "POST",
+      "path": "/v3/settings/ai/prompts/{family_id}/versions",
+      "requests": 1,
+      "min_ms": 61.87,
+      "max_ms": 61.87
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/ai/tasks",
+      "requests": 12,
+      "min_ms": 20.126,
+      "max_ms": 99.576
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/local-stream-accounts",
+      "requests": 3,
+      "min_ms": 18.462,
+      "max_ms": 43.536
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/local-streams",
+      "requests": 14,
+      "min_ms": 25.794,
+      "max_ms": 59.5
+    },
+    {
+      "method": "POST",
+      "path": "/v3/settings/local-streams",
+      "requests": 1,
+      "min_ms": 13.823,
+      "max_ms": 13.823
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/local-streams/templates",
+      "requests": 14,
+      "min_ms": 19.226,
+      "max_ms": 229.794
+    },
+    {
+      "method": "PUT",
+      "path": "/v3/settings/local-streams/{identity}",
+      "requests": 1,
+      "min_ms": 15.723,
+      "max_ms": 15.723
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/queues",
+      "requests": 7,
+      "min_ms": 51.151,
+      "max_ms": 109.93
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/reprocess-requests",
+      "requests": 14,
+      "min_ms": 25.877,
+      "max_ms": 108.434
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/request-metrics",
+      "requests": 7,
+      "min_ms": 18.014,
+      "max_ms": 125.601
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/streams",
+      "requests": 14,
+      "min_ms": 30.111,
+      "max_ms": 219.294
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/telegram",
+      "requests": 11,
+      "min_ms": 33.873,
+      "max_ms": 172.317
+    },
+    {
+      "method": "PUT",
+      "path": "/v3/settings/telegram",
+      "requests": 1,
+      "min_ms": 41.119,
+      "max_ms": 41.119
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/telegram/bot",
+      "requests": 10,
+      "min_ms": 36.259,
+      "max_ms": 112.998
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/telegram/history",
+      "requests": 10,
+      "min_ms": 50.63,
+      "max_ms": 112.063
+    },
+    {
+      "method": "GET",
+      "path": "/v3/settings/telegram/presets",
+      "requests": 10,
+      "min_ms": 9.322,
+      "max_ms": 26.423
+    },
+    {
+      "method": "POST",
+      "path": "/v3/settings/telegram/preview",
+      "requests": 1,
+      "min_ms": 1264.685,
+      "max_ms": 1264.685
+    },
+    {
+      "method": "GET",
+      "path": "/v3/supply/warehouse",
+      "requests": 12,
+      "min_ms": 14.627,
+      "max_ms": 31.164
+    },
+    {
+      "method": "POST",
+      "path": "/v3/supply/warehouse/file",
+      "requests": 2,
+      "min_ms": 14.192,
+      "max_ms": 31.487
+    },
+    {
+      "method": "GET",
+      "path": "/v3/team/knowledge",
+      "requests": 13,
+      "min_ms": 22.909,
+      "max_ms": 54.877
+    },
+    {
+      "method": "POST",
+      "path": "/v3/team/knowledge",
+      "requests": 1,
+      "min_ms": 28.221,
+      "max_ms": 28.221
+    },
+    {
+      "method": "GET",
+      "path": "/v3/team/knowledge/roles",
+      "requests": 3,
+      "min_ms": 10.61,
+      "max_ms": 72.816
+    },
+    {
+      "method": "GET",
+      "path": "/v3/team/knowledge/{document_id}/versions",
+      "requests": 2,
+      "min_ms": 55.765,
+      "max_ms": 62.98
+    },
+    {
+      "method": "POST",
+      "path": "/v3/team/knowledge/{document_id}/versions",
+      "requests": 1,
+      "min_ms": 17.059,
+      "max_ms": 17.059
+    }
+  ]
+}

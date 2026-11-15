@@ -1,0 +1,55 @@
+.p18-form {
+  display: grid;
+  gap: var(--s4);
+  max-width: 48rem;
+}
+.p18-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--s4);
+}
+.p18-actions {
+  display: flex;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  align-items: center;
+}
+.p18-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.p18-form textarea {
+  width: 100%;
+  min-height: 8rem;
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.p18-form fieldset {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+}
+.p18-code {
+  overflow-wrap: anywhere;
+  padding: var(--s3);
+  background: var(--surface-hover);
+  border-radius: var(--r2);
+}
+
+.p18-card > .p18-form,
+.p18-card > details,
+.p18-card > .p18-grid,
+.p18-card > section > h3,
+.p18-card > h3 {
+  margin: var(--density-card);
+}
+.p18-grid > .kpi {
+  min-width: 0;
+}

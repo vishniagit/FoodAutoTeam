@@ -288,6 +288,7 @@ function Workspace({
     s.sections[section] ||
     s.unavailable;
   function openObject(item: SearchItem) {
+    if (item.kind === "supplier" || item.kind === "purchase_order") { go(objectPath(item)); return; }
     update({
       open_tabs: addTab(me.prefs.open_tabs, {
         id: item.id,
@@ -502,16 +503,17 @@ function Workspace({
                     aria-label={
                       me.prefs.collapsed
                         ? s.profile
-                        : `${me.name || me.available_roles[me.roles[0]] || s.profile}: ${s.profile}`
+                        : undefined
                     }
                   >
-                    <Avatar name={me.name || s.profile} />
+                    <span aria-hidden="true"><Avatar name={me.name || s.profile} /></span>
                     {!me.prefs.collapsed && (
                       <span>
                         <strong>{me.name || s.profile}</strong>
                         <small>
                           {me.available_roles[me.roles[0]] || s.profile}
                         </small>
+                        <span className="sr-only">{s.profile}</span>
                       </span>
                     )}
                   </Button>
@@ -531,7 +533,7 @@ function Workspace({
             >
               <PanelLeftOpen size={18} />
             </IconButton>
-            <button className="global-search" aria-label={s.search} onClick={() => setCommand(true)}>
+            <button className="global-search" onClick={() => setCommand(true)}>
               <Search size={16} />
               <span>{s.search}</span>
               <kbd>Ctrl K</kbd>
@@ -708,7 +710,7 @@ function Workspace({
                 />
               ) : section === "supply" ? (
                 <Suspense fallback={<Skeleton rows={5} />}>
-                  <Supply me={me} select={openObject} />
+                  <Supply key={address} me={me} select={openObject} />
                 </Suspense>
               ) : section === "new-products" ? (
                 <Suspense fallback={<Skeleton rows={5} />}><NewProducts me={me} go={go} /></Suspense>

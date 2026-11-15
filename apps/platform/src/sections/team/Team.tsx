@@ -20,9 +20,6 @@ import {
   Failure,
   Missing,
   State,
-  record,
-  rows,
-  text,
 } from "../../ui/Operations";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { date } from "../../lib/format";
@@ -30,6 +27,7 @@ import { filterPeople, monday, teamKey, type Person, type Tab } from "./model";
 import { t } from "./copy";
 import Processes from "./Processes";
 import Chats from "./Chats";
+import Knowledge from "./Knowledge";
 import "./team.css";
 
 export default function Team({
@@ -67,7 +65,7 @@ export default function Team({
           select={select}
         />
       ) : active === "knowledge" ? (
-        <Knowledge key={id ?? "list"} id={id} />
+        <Knowledge key={id ?? "list"} id={id} me={me} />
       ) : active === "processes" ? (
         <Processes me={me} select={select} />
       ) : (
@@ -366,88 +364,5 @@ function TaskList({
         </Button>
       )}
     </section>
-  );
-}
-
-function Knowledge({ id }: { id?: string }) {
-  const [q, setQ] = useState(""),
-    [selected, setSelected] = useState<string>();
-  const identity = selected ?? id;
-  const list = useQuery({
-    queryKey: [...teamKey, "knowledge", q],
-    queryFn: ({ signal }) =>
-      result(
-        api.GET("/v3/team/knowledge", { params: { query: { q } }, signal }),
-      ),
-    staleTime: 60_000,
-  });
-  const detail = useQuery({
-    queryKey: [...teamKey, "knowledge-detail", identity],
-    queryFn: ({ signal }) =>
-      result(
-        api.GET("/v3/team/knowledge/{identity}", {
-          params: { path: { identity: identity! } },
-          signal,
-        }),
-      ),
-    enabled: !!identity,
-  });
-  const articles = rows(list.data?.data.items);
-  const content = record(detail.data?.data.content);
-  return (
-    <>
-      <Toolbar>
-        <Input
-          label={t.articleSearch}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-      </Toolbar>
-      <State query={list} />
-      <div className="p13b-knowledge">
-        <Card title={t.tabs.knowledge}>
-          {articles.length
-            ? articles.map((a) => {
-                const d = record(a.document);
-                return (
-                  <div key={text(d.id)} className="p13b-article">
-                    <Button
-                      variant="ghost"
-                      onClick={() => setSelected(text(d.id))}
-                    >
-                      {text(d.title)}
-                    </Button>
-                    <small className="muted">
-                      {text(d.owner)} · <DateValue value={d.review_on} />
-                    </small>
-                  </div>
-                );
-              })
-            : !list.isPending && (
-                <EmptyState title={t.noArticles} reason={t.noArticlesReason} />
-              )}
-        </Card>
-        {identity && (
-          <Card>
-            <State query={detail} />
-            {detail.data && (
-              <article className="stack">
-                <h2>{text(content.title)}</h2>
-                <p className="small muted">
-                  {t.revision} {text(content.revision)} · {text(content.owner)}{" "}
-                  · <DateValue value={content.review_on} />
-                </p>
-                {rows(content.sections).map((s) => (
-                  <section key={text(s.key)}>
-                    <h3>{text(s.title)}</h3>
-                    <p className="p13b-text">{text(s.text)}</p>
-                  </section>
-                ))}
-              </article>
-            )}
-          </Card>
-        )}
-      </div>
-    </>
   );
 }

@@ -1,0 +1,76 @@
+pytest regression
+........................................................................ [ 36%]
+........................................................................ [ 72%]
+.......................................................                  [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/vishnia/Foodautoteam-wt/P18/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+199 passed, 1 warning in 92.28s (0:01:32)
+
+pytest final
+...............................                                          [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/vishnia/Foodautoteam-wt/P18/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+31 passed, 1 warning in 17.06s
+
+vitest
+
+ Test Files  33 passed (33)
+      Tests  123 passed (123)
+   Start at  16:43:06
+   Duration  32.17s (environment 66%, import 22%, tests 9%, transform 4%, worker 1%)
+
+Environment  jsdom was created 33 times · 18.86s total, 66% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+typecheck
+$ tsc --noEmit
+
+lint
+$ eslint . --max-warnings 0 && node scripts/lint-tokens.mjs
+PASS: no hex outside tokens, no arbitrary Tailwind geometry, CSS spacing follows 4px grid
+
+ruff
+All checks passed!
+
+build
+../../../../../../tmp/codex-P18-work/dist/assets/Chart-DC0pOUOn.js                     531.14 kB │ gzip: 181.34 kB
+
+✓ built in 1.29s
+
+PWA v2.0.0
+mode      generateSW
+precache  165 entries (4723.45 KiB)
+files generated
+  ../../../../../../tmp/codex-P18-work/dist/sw.js
+  ../../../../../../tmp/codex-P18-work/dist/workbox-9c191d2f.js
+
+alembic
+No new upgrade operations detected.
+
+browser
+
+Running 9 tests using 1 worker
+
+(node:29) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/p18.spec.ts:99:3 › head: settings, knowledge, import and command rights on real stand (9.2s)
+  ✓  2 e2e/p18.spec.ts:99:3 › manager: settings, knowledge, import and command rights on real stand (6.0s)
+  ✓  3 e2e/p18.spec.ts:99:3 › designer: settings, knowledge, import and command rights on real stand (5.3s)
+  ✓  4 e2e/p18.spec.ts:155:1 › head: configure a local stream, create and revise an article, search a supplier (5.8s)
+  ✓  5 e2e/p18.spec.ts:235:1 › head: Telegram presets, local preview and disabled schedule save (3.0s)
+  ✓  6 e2e/p18.spec.ts:275:1 › head: quick create product, import 1C with preview, create expense and idea (6.0s)
+  ✓  7 e2e/p18.spec.ts:364:1 › admin: budget CAS, task switch, prompt versions and local contract (3.2s)
+  ✓  8 e2e/p18.spec.ts:420:1 › head: all P18 screens pass axe in both themes and all densities, mobile containment (1.7m)
+  ✓  9 e2e/p18.spec.ts:522:1 › admin: AI settings axe in light and dark at every density (15.9s)
+
+  9 passed (2.7m)
