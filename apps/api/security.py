@@ -30,7 +30,7 @@ DOMAIN_ROLES = {
     'suppliers': {'buyer', 'product_manager'},
     'samples': {'buyer', 'product_manager'},
     'procurement': {'buyer', 'logistician'},
-    'content': {'designer', 'product_manager', 'marketplace_manager'},
+    'content': {'designer', 'product_manager'},
     'crm': {'product_manager', 'marketplace_manager'},
     'design': {'designer', 'product_manager'},
     'ideas': {'product_manager', 'analyst'},
