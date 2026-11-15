@@ -1,0 +1,44 @@
+[
+  {
+    "role": "designer",
+    "theme": "light",
+    "density": "compact",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1920,
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "density": "compact",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1920,
+    "violations": []
+  }
+]

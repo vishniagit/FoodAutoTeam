@@ -188,6 +188,8 @@ def decision(kind:str,identity:str,body:Decision,user=Depends(require('sales.wri
     if not set(user['roles'])&{'head','admin'}:raise HTTPException(403,'Внутреннее решение принимает руководитель')
     row=owned(db,model,identity,user['tenant_id'])
     if row.status!='draft':raise HTTPException(422,'Предпросмотр уже рассмотрен')
+    from ..services.decision_duties import check as check_duties
+    check_duties(db,user,kind,row.actor,body.reason,row.id)
     if len(body.reason.strip())<3:raise HTTPException(422,'Укажите основание решения')
     if body.action=='approve':
         require_current(db,row)

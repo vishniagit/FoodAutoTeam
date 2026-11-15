@@ -1,10 +1,15 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 import { useScreenState } from "../../experience/Navigation";
 import { p23 } from "../../i18n/p23";
 ||||||| 241cff4
 =======
 import { ExportButton } from "../../ui/WorkbookExport";
 >>>>>>> platform/F5
+||||||| 241cff4
+=======
+import AssignOverdue from "./AssignOverdue";
+>>>>>>> platform/F3
 import TaskTools from "./TaskTools";
 import { tt as taskCopy } from "./tools-copy";
 import { useRef, useState } from "react";
@@ -50,6 +55,7 @@ import {
   type Task,
   type TaskStatus,
 } from "./model";
+import { TaskStatusConfirm } from "./TaskRow";
 import { readFilters, tasksKey, useTaskMutation } from "./queries";
 import { TaskRow } from "./TaskRow";
 import {
@@ -122,6 +128,7 @@ export default function Tasks({
           ]}
         />
         <span className="grow" />
+        <AssignOverdue />
         <Button onClick={() => setToolsView(true)}>{taskCopy.templates}</Button>
         <ExportButton run={exportTasks} label={taskCopy.export} />
         {me.permissions.includes("tasks.write") && (
@@ -411,11 +418,27 @@ function TaskBoard({
   });
   const mutation = useTaskMutation();
   const [dragged, setDragged] = useState<Task | null>(null);
+  const [confirmMove, setConfirmMove] = useState<{
+    task: Task;
+    status: TaskStatus;
+  }>();
   const [loading, setLoading] = useState(false);
   const [pageError, setPageError] = useState(false);
   function move(task: Task, status: TaskStatus) {
+<<<<<<< HEAD
     if (mutation.isPending) return;
     if (!task.allowed_transitions?.includes(status)) { toast.info(p23.unavailable); return; }
+||||||| 241cff4
+    if (mutation.isPending || !task.allowed_transitions?.includes(status))
+      return;
+=======
+    if (mutation.isPending || !task.allowed_transitions?.includes(status))
+      return;
+    if (["done", "cancelled"].includes(status)) {
+      setConfirmMove({ task, status });
+      return;
+    }
+>>>>>>> platform/F3
     mutation.mutate({ id: task.id, body: { version: task.version, status } });
   }
   async function load(status: TaskStatus, cursor: string) {
@@ -463,6 +486,22 @@ function TaskBoard({
           void data.refetch();
         }}
       />
+      <TaskStatusConfirm
+        value={confirmMove?.status}
+        close={() => setConfirmMove(undefined)}
+        save={async () => {
+          if (!confirmMove) return;
+          await mutation.mutateAsync({
+            id: confirmMove.task.id,
+            body: {
+              version: confirmMove.task.version,
+              status: confirmMove.status,
+            },
+          });
+          setConfirmMove(undefined);
+        }}
+      />
+      <h2 className="sr-only">{t.kanban}</h2>
       <div className="kanban p3-board" aria-busy={mutation.isPending}>
         {data.data?.columns.map((column) => (
           <section

@@ -13,10 +13,10 @@ KINDS = ('idea', 'design_project', 'content_card', 'contract', 'purchase_order',
 
 def policy_dict(policy, kind=None):
     if policy is None:
-        return {'object_type': kind, 'enabled': kind=='expense_request', 'roles': ['head'], 'mode': 'sequential',
+        return {'object_type': kind, 'forbid_self_decision': kind in ('price_change','expense_request','purchase_order'), 'enabled': kind=='expense_request', 'roles': ['head'], 'mode': 'sequential',
                 'amount_threshold': None, 'change_pct_threshold': None, 'threshold_roles': [], 'version': 0}
     return {key: (str(value) if isinstance(value, Decimal) else value)
-            for key in ('object_type', 'enabled', 'roles', 'mode', 'amount_threshold', 'change_pct_threshold', 'threshold_roles', 'version')
+            for key in ('object_type', 'enabled', 'forbid_self_decision', 'roles', 'mode', 'amount_threshold', 'change_pct_threshold', 'threshold_roles', 'version')
             for value in [getattr(policy, key)]}
 
 
@@ -67,7 +67,7 @@ def bind_approval(db, approval, required):
 
 def normalise(required):
     # Defaults added in v15 preserve older bindings when the new threshold is unset.
-    return {**required,'change_pct_threshold':required.get('change_pct_threshold'),'percentage':required.get('percentage')}
+    return {**required,'forbid_self_decision':required.get('forbid_self_decision',required.get('object_type') in ('price_change','expense_request','purchase_order')),'change_pct_threshold':required.get('change_pct_threshold'),'percentage':required.get('percentage')}
 
 
 def binding_current(db, approval, row=None):

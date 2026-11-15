@@ -1,0 +1,153 @@
+"""Local price controls and readable product context. Never calls a connector."""
+from decimal import Decimal, InvalidOperation
+from hashlib import sha256
+from uuid import uuid4
+from fastapi import HTTPException
+from sqlalchemy import select
+from ..models import SKU, Approval, ApprovalTemplate, Notification
+from ..workspace_models import ProductPolicy
+from ..workspace_models import Employee
+from ..workspace_v2_models import WorkspaceProductDetail
+from ..marketplace_work_models import MarketplaceOffer, MarketplaceAccount
+from ..change_models import PriceChange
+from . import approval_gates as gates, approval_objects, change_reviews
+from .audit import log
+
+
+def product(db, tenant, subject, payload, provider):
+    identity = payload.get('sku_id') or (payload.get('factory') or {}).get('sku_id') or subject
+    row = db.scalar(select(SKU).where(SKU.tenant_id == tenant, SKU.id == identity))
+    query = select(MarketplaceOffer).join(MarketplaceAccount, MarketplaceAccount.id == MarketplaceOffer.account_id).where(
+        MarketplaceOffer.tenant_id == tenant, MarketplaceAccount.tenant_id == tenant,
+        MarketplaceAccount.provider == provider, MarketplaceOffer.external_sku == str((payload.get('external_sku') if provider=='wb' else payload.get('offer_id')) or ''))
+    offers = list(db.scalars(query))
+    if row is None:
+        ids = {offer.sku_id for offer in offers if offer.sku_id}
+        if len(ids) == 1: row = db.scalar(select(SKU).where(SKU.tenant_id == tenant, SKU.id == next(iter(ids))))
+    if row and any(offer.sku_id and offer.sku_id != row.id for offer in offers):
+        raise HTTPException(422, 'Предложение площадки связано с другим товаром')
+    return row
+
+
+def price_values(provider, kind, payload):
+    try:
+        raw = payload.get('action_price') if kind == 'promo_join' else payload.get('price')
+        # WB joins at its existing discounted price; other providers send action_price.
+        if raw is None and provider == 'wb': raw = payload.get('price')
+        amount = Decimal(str(raw))
+        before = (payload.get('price_before') if kind=='promo_join' else payload.get('before')) or payload.get('before') or {}
+        baseline = Decimal(str(before.get('price', before.get('action_price', '0'))))
+        if provider == 'wb':
+            if kind == 'price': amount *= 1 - Decimal(str(payload.get('discount', 0))) / 100
+            baseline *= 1 - Decimal(str(before.get('discount', 0))) / 100
+        if not amount.is_finite() or amount <= 0 or not baseline.is_finite() or baseline < 0: raise ValueError()
+        return amount.quantize(Decimal('.01')), baseline.quantize(Decimal('.01'))
+    except (InvalidOperation, ValueError, TypeError):
+        raise HTTPException(422, 'Нужны новая цена и локальный снимок прежней цены') from None
+
+
+def validate_price(db, user, provider, kind, subject, payload):
+    if kind not in ('price', 'promo_join'): return None, [], []
+    sku = product(db, user['tenant_id'], subject, payload, provider)
+    if not sku or sku.status == 'archived': raise HTTPException(422, 'Укажите действующий товар для проверки ценовой политики')
+    db.scalar(select(SKU).where(SKU.id==sku.id,SKU.tenant_id==sku.tenant_id).with_for_update().execution_options(populate_existing=True))
+    policy = db.scalar(select(ProductPolicy).where(ProductPolicy.tenant_id == sku.tenant_id,
+        ProductPolicy.sku_id == sku.id).with_for_update().execution_options(populate_existing=True))
+    if not policy: raise HTTPException(422, 'Нет данных: заполните ценовой коридор товара')
+    amount, baseline = price_values(provider, kind, payload)
+    errors, warnings = [], []
+    if not policy.price_floor <= amount <= policy.price_ceiling:
+        errors.append('Цена вне коридора товара')
+    step = change_reviews.percentage(baseline, amount)
+    if step is None or step > policy.max_price_step_pct:
+        warnings.append(f'Большой шаг цены: {step if step is not None else "нет прежней цены"}%; допустимо {policy.max_price_step_pct}%')
+        errors.append('Шаг цены превышает допустимый предел товара')
+    return sku, errors, warnings
+
+
+def create_review(db, user, action, sku):
+    """Freeze a PriceChange and its required route in the draft transaction."""
+    amount, baseline = price_values(action.provider, action.kind, action.payload)
+    snapshot, limits = change_reviews.source(db, sku.tenant_id, sku.id, action.provider, lock=True)
+    binding = change_reviews.economics_binding(db, sku.tenant_id, sku.id, action.provider, amount,
+        action.payload.get('economics_evidence_id'), True)
+    if binding: snapshot = {**snapshot, 'economics_binding': binding}
+    review = PriceChange(tenant_id=sku.tenant_id, title=f'Изменить цену: {sku.name}'[:200], sku_id=sku.id,
+        system=action.provider, before={'price': str(baseline)}, after={'price': str(amount)},
+        source_snapshot=snapshot, limits_snapshot=limits, baseline_amount=baseline, amount=amount,
+        change_pct=change_reviews.percentage(baseline, amount), source_note='Ручной черновик P7', actor=user['id'],
+        idempotency_key='mp-action:' + action.id, request_hash=sha256(action.id.encode()).hexdigest(),
+        economics_evidence_id=action.payload.get('economics_evidence_id'))
+    required = gates.requirements(db, sku.tenant_id, 'price_change', review)
+    if not required['enabled']: return {}
+    db.add(review); db.flush()
+    template = db.scalar(select(ApprovalTemplate).where(ApprovalTemplate.tenant_id==sku.tenant_id,
+        ApprovalTemplate.name=='Цены и акции P7'))
+    if template is None:
+        template=ApprovalTemplate(tenant_id=sku.tenant_id,name='Цены и акции P7',roles=required['required_roles'],mode=required['mode'])
+        db.add(template);db.flush()
+        log(db,user,'approval.route_created',{'id':template.id,'name':template.name,'roles':template.roles,'source':'mp_actions'})
+    approval = Approval(id=str(uuid4()), tenant_id=sku.tenant_id, title=review.title, description='Проверка ручного изменения цены или акции',
+        template_id=template.id,
+        requester=user['id'], requester_roles=user['roles'], route=required['required_roles'], mode=required['mode'],
+        object_type='price_change', object_id=review.id, object_version=review.version,
+        snapshot=approval_objects.snapshot('price_change', review))
+    db.add(approval); db.flush()
+    gates.bind_approval(db, approval, required)
+    for step, role in enumerate(approval.route if approval.mode == 'parallel' else approval.route[:1]):
+        db.add(Notification(tenant_id=sku.tenant_id, kind='approval.waiting', object_ref=f'{approval.id}:{step}', role=role,
+            title=review.title))
+    log(db, user, 'change.preview_created', {'id': review.id, 'action_id': action.id, 'before': review.before, 'after': review.after})
+    log(db, user, 'approval.created', {'id': approval.id, 'object_type': 'price_change', 'object_id': review.id, 'route': approval.route})
+    return {'price_change_id': review.id, 'approval_id': approval.id}
+
+
+def confirm_price(db, user, action):
+    sku, errors, warnings = validate_price(db, user, action.provider, action.kind, action.subject, action.payload)
+    if sku is None: return
+    if errors: raise HTTPException(422, {'message': 'Ценовая политика не допускает изменение', 'errors': errors, 'warnings': warnings})
+    identity = action.preview.get('price_change_id')
+    review = db.scalar(select(PriceChange).where(PriceChange.tenant_id == sku.tenant_id,
+        PriceChange.id == identity).with_for_update()) if identity else None
+    if review:
+        if review.sku_id != sku.id or review.system != action.provider or review.amount != price_values(action.provider, action.kind, action.payload)[0]:
+            raise HTTPException(409, 'Согласование не соответствует черновику')
+        change_reviews.require_current(db, review)
+        gates.consume_gate(db, user, 'price_change', review, 'mp_action.confirm:' + action.id)
+    else:
+        from types import SimpleNamespace
+        amount, baseline = price_values(action.provider, action.kind, action.payload)
+        required = gates.requirements(db, sku.tenant_id, 'price_change', SimpleNamespace(amount=amount, baseline_amount=baseline))
+        if required['enabled']: raise HTTPException(409, 'Политика требует согласования цены. Создайте новый черновик')
+
+
+def display_product(db, tenant, subject, payload, provider):
+    cache=db.info.setdefault('f3_action_products',{})
+    key=(tenant,provider,subject,str(payload.get('sku_id') or ''),str(payload.get('external_sku') or payload.get('offer_id') or ''))
+    if key in cache: return cache[key]
+    sku = product(db, tenant, subject, payload, provider)
+    if not sku: return {'name': 'Нет данных: товар не связан с действием', 'photo_url': None}
+    detail = db.scalar(select(WorkspaceProductDetail).where(WorkspaceProductDetail.tenant_id == tenant, WorkspaceProductDetail.sku_id == sku.id))
+    photo=detail.photo_url if detail else None
+    if not photo:
+        from .platform_factory import photo_urls, snapshots
+        photos=photo_urls(provider,payload.get('card') or {})
+        if not photos:
+            local=db.info.setdefault('f3_photo_snapshots',{})
+            if (tenant,sku.id) not in local:
+                local[(tenant,sku.id)]=snapshots(db,{'tenant_id':tenant},sku)
+            photos=[url for account,_,raw in local[(tenant,sku.id)] if raw
+                    for url in photo_urls(account.provider,raw)]
+        photo=next(iter(photos),None)
+    cache[key]={'name':sku.name,'photo_url':photo}
+    return cache[key]
+
+
+def actor_name(db,tenant,identity):
+    if not identity:return None
+    if identity.startswith('system:'):return 'Автоматическое правило'
+    cache=db.info.setdefault('f3_action_actors',{})
+    key=(tenant,identity)
+    if key not in cache:
+        cache[key]=db.scalar(select(Employee.name).where(Employee.tenant_id==tenant,Employee.subject==identity).order_by(Employee.id).limit(1)) or 'Нет данных: имя участника'
+    return cache[key]

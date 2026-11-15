@@ -16,6 +16,7 @@ def confirmed(client, provider='wb', kind='price'):
     r = client.post('/v3/actions', json=body(provider, kind))
     assert r.status_code == 201, r.text
     row = r.json()['items'][0]
+    client.app.state.user['id'] = 'reviewer' if row['created_by'] != 'reviewer' else 'second-reviewer'
     r = client.post('/v3/actions/' + row['id'] + '/confirm', json={'version': row['version']})
     assert r.status_code == 200, r.text
     return row['id']

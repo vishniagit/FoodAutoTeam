@@ -21,26 +21,49 @@ def today():
 
 
 def on_or_after(s, day, config=None):
-    """The first date the schedule falls on, from this day."""
-    if s.every == 'workday':
-        from ..domains.business_calendar import CalendarSettings
-        config = config or CalendarSettings(version=0).model_dump(mode='json')
-        overrides = {row['date']: row['working'] for row in config['overrides']}
-        for offset in range(367):
-            candidate = day + timedelta(days=offset)
-            if overrides.get(candidate.isoformat(), candidate.weekday() in config['workweek']):return candidate
+    """First occurrence, including a shifted nominal date before `day`."""
+    import calendar
+    from ..domains.business_calendar import presentation
+    from .calendar_presets import working_day
+    config = config or presentation(None)
+    def move(candidate):
+        for _ in range(367):
+            if working_day(config, candidate): return candidate
+            candidate += timedelta(days=1)
         raise HTTPException(422, 'В календаре нет рабочего дня в течение года')
-    if s.every == 'day': return day
-    if s.every == 'week': return day+timedelta(days=(s.weekday-day.weekday()) % 7)
-    month = day.replace(day=s.monthday)
-    if month >= day: return month
-    return (day.replace(day=1)+timedelta(days=32)).replace(day=s.monthday)
+    if s.every == 'workday': return move(day)
+    if s.every == 'day': return move(day) if getattr(s, 'move_to_workday', False) else day
+    # A nominal weekend may have been shifted into the requested range.
+    start = day - timedelta(days=31) if getattr(s, 'move_to_workday', False) else day
+    for offset in range(400):
+        candidate = start + timedelta(days=offset)
+        if s.every == 'week':
+            if candidate.weekday() != s.weekday: continue
+        else:
+            last = calendar.monthrange(candidate.year, candidate.month)[1]
+            target = candidate.replace(day=last if s.monthday in (0, -1) else min(s.monthday, last))
+            if s.monthday == -1:
+                while not working_day(config, target): target -= timedelta(days=1)
+            if candidate != target: continue
+        shifted = move(candidate) if getattr(s, 'move_to_workday', False) else candidate
+        if shifted >= day: return shifted
+    raise HTTPException(422, 'Следующий повтор вне горизонта года')
+
+
+def next_from_last(db, s, day, config):
+    from .sla import utc
+    last = db.scalar(select(Task).where(Task.tenant_id == s.tenant_id, Task.id == s.last_task_id)) if s.last_task_id else None
+    if last:
+        day = max(day, utc(last.created_at).astimezone(ZONE).date() + timedelta(days=1))
+    return on_or_after(s, day, config)
 
 
 def described(s):
     if s.every == 'workday': return 'каждый рабочий день'
     if s.every == 'day': return 'каждый день'
     if s.every == 'week': return ('каждое ' if s.weekday == 6 else 'каждую ' if s.weekday in (2, 4, 5) else 'каждый ')+WEEKDAYS[s.weekday]
+    if s.monthday == 0: return 'последний день месяца'
+    if s.monthday == -1: return 'последний рабочий день месяца'
     return f'каждый месяц, {s.monthday}-го числа'
 
 
@@ -62,8 +85,9 @@ def tick(engine, instant=None):
         for s in list(db.scalars(select(Schedule).where(Schedule.active.is_(True), Schedule.next_on <= day))):
             from ..domains.business_calendar import calendar_for, calculate_deadline
             config = calendar_for(db, s.tenant_id)
-            if s.every == 'workday' and on_or_after(s, day, config) != day:
-                following = on_or_after(s, day, config)
+            occurrence = next_from_last(db, s, day, config)
+            if occurrence != day:
+                following = occurrence
                 claimed = db.execute(update(Schedule).where(Schedule.id==s.id, Schedule.version==s.version).values(version=s.version+1,next_on=following), execution_options={'synchronize_session':False}).rowcount
                 if claimed:log(db, {'id':'system:recurring','tenant_id':s.tenant_id}, 'task_schedule.calendar_shifted', {'id':s.id,'next_on':following.isoformat()})
                 db.commit();continue
@@ -77,13 +101,14 @@ def tick(engine, instant=None):
             else:
                 task = Task(tenant_id=s.tenant_id, title=s.title, role=s.role, priority=s.priority, source=SOURCE, object_ref=ref(s), due_at=deadline(day, s.due_days),
                             checklist=[{'key': f'step_{i+1}', 'label': label, 'done': False} for i, label in enumerate(s.checklist or [])])
-                if config['version'] > 0:
+                if config:
                     zone = ZONE if config['timezone']=='Europe/Moscow' else timezone.utc
                     started = (datetime.combine(day, time(), tzinfo=zone)+timedelta(minutes=config['start_minute'])).astimezone(timezone.utc)
                     # Zero means the launch day; one means the next working day.
                     minutes = (s.due_days+1) * (config['end_minute'] - config['start_minute'])
                     task.due_at = calculate_deadline(config, started, minutes)['due_at']
                     task.sla_snapshot = {'basis':'business_minutes','work_minutes':minutes,'calendar':config,'started_at':started.isoformat(),'due_at':task.due_at.isoformat()}
+                task.created_at = instant or now()
                 db.add(task)
                 record_created(db, task, mode='rule', source_kind='schedule.recurring')
                 db.execute(update(Schedule).where(Schedule.id == s.id).values(last_task_id=task.id), execution_options={'synchronize_session': False})
@@ -100,7 +125,7 @@ def manager(user):
 def view(s, tasks, skus):
     task = tasks.get(ref(s))
     return {'id': s.id, 'title': s.title, 'role': s.role, 'role_name': ROLES.get(s.role, s.role), 'priority': s.priority, 'every': s.every,
-            'weekday': s.weekday, 'monthday': s.monthday, 'due_days': s.due_days, 'active': s.active, 'next_on': s.next_on.isoformat() if s.active else None,
+            'weekday': s.weekday, 'monthday': s.monthday, 'move_to_workday': s.move_to_workday, 'due_days': s.due_days, 'active': s.active, 'next_on': s.next_on.isoformat() if s.active else None,
             'described': described(s), 'version': s.version, 'steps': list(s.checklist or []), 'product': {'id': s.sku_id, 'name': skus[s.sku_id]} if s.sku_id in skus else None,
             'open_task': {'id': task.id, 'status': task.status, 'due_at': task.due_at.isoformat()} if task else None}
 
@@ -130,7 +155,7 @@ def check(db, user, body):
 def fields(body):
     return {'title': body.title.strip(), 'role': body.role, 'priority': body.priority, 'every': body.every,
             'weekday': body.weekday if body.every == 'week' else None, 'monthday': body.monthday if body.every == 'month' else None,
-            'due_days': body.due_days, 'sku_id': body.sku_id or None, 'active': body.active,
+            'move_to_workday': body.move_to_workday, 'due_days': body.due_days, 'sku_id': body.sku_id or None, 'active': body.active,
             'checklist': [step.strip() for step in body.steps if step.strip()]}
 
 
@@ -138,7 +163,7 @@ def create(db, user, body):
     check(db, user, body)
     s = Schedule(tenant_id=user['tenant_id'], author=user['id'], **fields(body))
     from ..domains.business_calendar import calendar_for
-    s.next_on = on_or_after(s, today(), calendar_for(db,user['tenant_id']))
+    s.next_on = next_from_last(db, s, today(), calendar_for(db,user['tenant_id']))
     db.add(s); db.flush()
     log(db, user, 'task_schedule.created', {'id': s.id, 'title': s.title, 'every': described(s)})
     return s
@@ -154,6 +179,6 @@ def edit(db, user, schedule_id, body):
     s.version += 1
     if s.active:
         from ..domains.business_calendar import calendar_for
-        s.next_on = on_or_after(s, today(), calendar_for(db,user['tenant_id']))
+        s.next_on = next_from_last(db, s, today(), calendar_for(db,user['tenant_id']))
     log(db, user, 'task_schedule.updated', {'id': s.id, 'before': before, 'after': {'title': s.title, 'every': described(s), 'active': s.active}})
     return s

@@ -213,6 +213,7 @@ def test_queue_filters_cursor_tenant_and_cancel(client, engine, planned):
     assert client.get(ROOT+'/decisions', params={'rule_id': 'other'}).json()['items'] == []
     assert client.get(ROOT+'/decisions', params={'provider': 'ozon'}).json()['items'] == []
     versions = {item['id']: item['version'] for item in result['items']}
+    client.app.state.user['id']='independent-reviewer'
     assert client.post('/v3/actions/batches/'+result['batch_id']+'/confirm', json={'versions': versions}).status_code == 200
     identity = result['items'][0]['id']
     assert client.post('/v3/actions/'+identity+'/cancel', json={'version': 2}).status_code == 200

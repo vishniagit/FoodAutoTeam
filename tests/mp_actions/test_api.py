@@ -35,9 +35,10 @@ def test_single_lifecycle_tenant_isolation_cursor_and_audit(client, engine):
     assert client.get('/v3/actions', params={'provider': 'wb', 'kind': 'price', 'limit': 1, 'cursor': page['next_cursor']}).json()['items'][0]['id'] == first['id']
     assert client.get('/v3/actions', params={'provider': 'ym', 'cursor': page['next_cursor']}).status_code == 422
     assert client.get('/v3/actions?subject=absent').json()['items'] == []
+    client.app.state.user['id']='reviewer'
     confirmed = client.post('/v3/actions/' + first['id'] + '/confirm', json={'version': 1})
     assert confirmed.status_code == 200 and confirmed.json()['status'] == 'confirmed'
-    assert confirmed.json()['created_by'] == confirmed.json()['confirmed_by'] == 'manager'
+    assert confirmed.json()['created_by'] == 'manager' and confirmed.json()['confirmed_by'] == 'reviewer'
     assert client.post('/v3/actions/' + first['id'] + '/confirm', json={'version': 1}).status_code == 409
     assert client.post('/v3/actions/' + first['id'] + '/cancel', json={'version': 1}).status_code == 409
     assert client.post('/v3/actions/' + first['id'] + '/cancel', json={'version': 2}).json()['status'] == 'cancelled'
@@ -53,6 +54,7 @@ def test_batch_confirmation_is_atomic_and_versions_are_required(client, engine):
     response = client.post('/v3/actions', json={'items': [body(), body('ozon', 'price')]}).json()
     batch, rows = response['batch_id'], response['items']
     assert batch and all(r['batch_id'] == batch for r in rows)
+    client.app.state.user['id']='reviewer'
     versions = {r['id']: r['version'] for r in rows}
     bad = dict(versions)
     bad[rows[-1]['id']] = 50

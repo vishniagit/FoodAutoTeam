@@ -8,6 +8,7 @@ from ..security import ROLES, db_session, permissions, require
 from ..services.audit import log
 from ..services import approval_objects as objects
 from ..services import approval_gates as gates
+from ..services import decision_duties
 from ..approval_policy_models import ApprovalExecution
 
 router=APIRouter(tags=['approvals'])
@@ -98,7 +99,7 @@ def approval_dict(a,user,db):
     policy_current=a.object_type not in gates.KINDS or gates.binding_current(db,a)
     execution=db.scalar(select(ApprovalExecution).where(ApprovalExecution.tenant_id==a.tenant_id,ApprovalExecution.approval_id==a.id))
     effective='executed' if execution else 'invalidated' if (not valid or not policy_current) and a.status in {'pending','approved'} else a.status
-    return {**{k:getattr(a,k) for k in ('id','title','description','requester','route','mode','current_step','status','version','object_type','object_id','object_version','created_at')},'snapshot':snapshot,'object_current':valid,'policy_current':policy_current,'execution':{'action':execution.action,'actor':execution.actor,'created_at':execution.created_at} if execution else None,'effective_status':effective,'execution_policy':'sku_activation' if a.object_type=='sku' else 'separate_domain_action','current_role':waiting[0] if a.mode=='sequential' and waiting else None,'pending_roles':waiting,'can_decide':'approvals.decide' in permissions(user) and valid and policy_current and bool(set(waiting)&set(user['roles'])),'decisions':[{k:getattr(d,k) for k in ('step','role','actor','decision','comment','created_at')} for d in decisions]}
+    return {**{k:getattr(a,k) for k in ('id','title','description','requester','route','mode','current_step','status','version','object_type','object_id','object_version','created_at')},'snapshot':snapshot,'object_current':valid,'policy_current':policy_current,'execution':{'action':execution.action,'actor':execution.actor,'created_at':execution.created_at} if execution else None,'effective_status':effective,'execution_policy':'sku_activation' if a.object_type=='sku' else 'separate_domain_action','current_role':waiting[0] if a.mode=='sequential' and waiting else None,'pending_roles':waiting,'can_decide':not (a.requester==user['id'] and decision_duties.forbidden(db,a.tenant_id,a.object_type)) and 'approvals.decide' in permissions(user) and valid and policy_current and bool(set(waiting)&set(user['roles'])),'decisions':[{k:getattr(d,k) for k in ('step','role','actor','decision','comment','created_at')} for d in decisions]}
 
 @router.get('/approvals')
 def approvals(user=Depends(require('approvals.read')),db=Depends(db_session)):
@@ -184,6 +185,7 @@ def decide(approval_id:str,body:DecisionInput,user=Depends(require('approvals.de
     elif not eligible:raise HTTPException(403,'Сейчас решение ожидается от другой роли')
     elif len(eligible)>1:raise HTTPException(422,'Выберите роль, от которой принимается решение')
     else:role=eligible[0]
+    decision_duties.check(db,user,a.object_type,a.requester,body.comment,a.id)
     step=a.route.index(role)
     if body.decision in ('reject', 'return') and not body.comment.strip():raise HTTPException(422,'Укажите причину отклонения')
     claimed=db.execute(update(Approval).where(Approval.id==a.id,Approval.tenant_id==user['tenant_id'],Approval.version==body.version,Approval.status=='pending').values(version=Approval.version+1),execution_options={'synchronize_session':False})
@@ -213,8 +215,8 @@ def decide(approval_id:str,body:DecisionInput,user=Depends(require('approvals.de
         waiting_refs=[f'{a.id}:{i}' for i in range(len(a.route))]
         for unresolved in db.scalars(select(Notification).where(Notification.tenant_id==a.tenant_id,Notification.kind=='approval.waiting',Notification.object_ref.in_(waiting_refs),Notification.resolved_at.is_(None))):
             unresolved.resolved_at=now()
-        for recipient in a.requester_roles:
-            db.add(Notification(tenant_id=a.tenant_id,kind='approval.result',object_ref=a.id,role=recipient,title=f'{"Утверждено" if a.status=="approved" else "Возвращено на доработку" if a.status=="returned" else "Отклонено"}: {a.title}'))
+        for recipient in a.requester_roles[:1]:
+            db.add(Notification(tenant_id=a.tenant_id,kind='approval.result',object_ref=a.id,role=recipient,subject=a.requester,title=f'{"Утверждено" if a.status=="approved" else "Возвращено на доработку" if a.status=="returned" else "Отклонено"}: {a.title}'))
     log(db,user,'approval.decision',{'id':a.id,'role':role,'mode':a.mode,'decision':body.decision,'comment':body.comment.strip(),'status':a.status})
     db.commit()
     return approval_dict(a,user,db)

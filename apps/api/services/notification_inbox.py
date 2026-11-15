@@ -16,7 +16,7 @@ from sqlalchemy.orm import load_only
 
 from ..models import Approval, Notification as Notice, NotificationRead as Receipt, SKU, Task, now
 from ..security import ROLES, permissions
-from ..workspace_models import ImportBatch, OutboxEvent, PurchaseOrder, QualityDocument, Review
+from ..workspace_models import Employee, ImportBatch, OutboxEvent, PurchaseOrder, QualityDocument, Review
 from ..discovery_models import DiscoverySearch
 from ..digest_models import DigestDelivery
 from ..forecast_quality_models import ForecastQualityEvidence
@@ -31,7 +31,7 @@ from .task_visibility import task_predicates
 
 Category=Literal['all','tasks','approvals','events']
 State=Literal['unread','all']
-TASK_KINDS=('task.halfway','task.overdue','task.escalation','task.discussion')
+TASK_KINDS=('task.halfway','task.overdue','task.escalation','task.discussion','task.assigned')
 APPROVAL_KINDS=('approval.waiting','approval.result','approval.discussion')
 OTHER_KINDS=('discovery.completed','quality.expiry','digest.daily','digest.weekly','forecast.quality.weekly','ai.budget80','event')
 SUPPORTED_KINDS=TASK_KINDS+APPROVAL_KINDS+OTHER_KINDS
@@ -168,14 +168,21 @@ def visible_predicate(user):
         allowed.append(and_(Notice.kind=='event',exists(select(OutboxEvent.id).where(OutboxEvent.tenant_id==user['tenant_id'],
             func.substr(Notice.object_ref,66)==OutboxEvent.id,or_(*event_types)))))
     role=True if 'admin' in user['roles'] else Notice.role.in_(user['roles'])
+    role=or_(Notice.subject==user['id'],and_(Notice.subject.is_(None),role))
+    # Legacy result events also belong exclusively to the requester.
+    allowed_result=or_(Notice.kind!='approval.result',exists(select(Approval.id).where(Approval.tenant_id==user['tenant_id'],Approval.id==Notice.object_ref,Approval.requester==user['id'])))
+    role=and_(role,allowed_result,or_(Notice.kind!='task.assigned',Notice.subject==user['id']))
     return and_(Notice.tenant_id==user['tenant_id'],role,Notice.event_count>=1,or_(*allowed) if allowed else false())
 
 
 def unresolved_predicate(user):
-    obsolete_task=and_(Notice.kind.in_(TASK_KINDS[:3]),source_exists(Task,user,Notice.object_ref,Task.status.in_(['done','cancelled'])))
+    obsolete_task=and_(Notice.kind.in_(tuple(kind for kind in TASK_KINDS if kind!='task.discussion')),source_exists(Task,user,Notice.object_ref,Task.status.in_(['done','cancelled'])))
+    current_assignment=exists(select(Task.id).join(Employee,and_(Employee.tenant_id==Task.tenant_id,Employee.id==Task.assignee_id)).where(
+        Task.tenant_id==user['tenant_id'],Task.id==Notice.object_ref,Employee.subject==user['id'],Employee.active.is_(True)))
+    obsolete_assignment=and_(Notice.kind=='task.assigned',~current_assignment)
     obsolete_approval=and_(Notice.kind=='approval.waiting',exists(select(Approval.id).where(
         Approval.tenant_id==user['tenant_id'],approval_identity(),Approval.status!='pending')))
-    return and_(Notice.resolved_at.is_(None),~obsolete_task,~obsolete_approval)
+    return and_(Notice.resolved_at.is_(None),~obsolete_task,~obsolete_approval,~obsolete_assignment)
 
 
 def query(user):
@@ -216,7 +223,8 @@ def contexts(db,user,rows):
         tasks.update(batch(db,Task,user,{m.task_id for m in milestones.values() if m.task_id},conditions=task_predicates(user)))
     docs=batch(db,QualityDocument,user,{m.document_id for m in milestones.values()},('id','number','valid_until'))
     evidence=batch(db,ForecastQualityEvidence,user,{n.object_ref for n in notices if n.kind=='forecast.quality.weekly'},('id','sku_id','week_start'))
-    return {'tasks':tasks,'approvals':approvals,'searches':searches,'events':events,'milestones':milestones,'docs':docs,'evidence':evidence}
+    assignees=batch(db,Employee,user,{tasks[n.object_ref].assignee_id for n in notices if n.kind=='task.assigned' and n.object_ref in tasks and tasks[n.object_ref].assignee_id},('id','subject','active'))
+    return {'tasks':tasks,'assignees':assignees,'approvals':approvals,'searches':searches,'events':events,'milestones':milestones,'docs':docs,'evidence':evidence}
 
 
 def item(row,user,context):
@@ -233,6 +241,9 @@ def item(row,user,context):
         result.update(object_label=task.title,href='/tasks/'+target,action_label='Открыть задачу',due_at=utc(task.due_at),
             status_label={'open':'Открыта','in_progress':'В работе','waiting':'Ожидает','done':'Выполнена','cancelled':'Отменена'}.get(task.status,task.status))
         if n.kind!='task.discussion' and task.status in {'done','cancelled'}:result['unread']=False
+        if n.kind=='task.assigned':
+            person=context['assignees'].get(task.assignee_id)
+            if not person or not person.active or person.subject!=user['id']:result['unread']=False
         result['description']='Новые сообщения в обсуждении задачи.' if n.kind=='task.discussion' else 'Проверьте состояние задачи и следующий шаг.'
         result['priority']='critical' if n.kind=='task.escalation' else 'warning' if n.kind=='task.overdue' or task.priority=='high' else 'normal'
     elif n.kind in APPROVAL_KINDS:

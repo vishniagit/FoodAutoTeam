@@ -56,14 +56,19 @@ def halfway_reached(task, instant):
         return False
 
 
-def deadline_for_task(db, tenant, started, work_minutes=480):
-    """Saved team calendars opt automatic replenishment into business SLA."""
+def deadline_for_task(db, tenant, started, work_minutes=None):
+    """Use the saved calendar or the offline Russian production preset."""
     from ..domains.business_calendar import calendar_for
     started = utc(started)
     config = calendar_for(db, tenant)
-    if config['version'] == 0:
-        # No team calendar: a working day of 8 hours is a calendar day.
-        return started + timedelta(days=max(1, round(work_minutes/480))), {}
+    if work_minutes is None:
+        work_minutes = config['end_minute'] - config['start_minute']
     due = calculate_deadline(config, started, work_minutes)['due_at']
     return due, {'basis': 'business_minutes', 'work_minutes': work_minutes,
                  'calendar': config, 'started_at': started.isoformat(), 'due_at': due.isoformat()}
+
+
+def workday_minutes(db, tenant):
+    from ..domains.business_calendar import calendar_for
+    config = calendar_for(db, tenant)
+    return config['end_minute'] - config['start_minute']

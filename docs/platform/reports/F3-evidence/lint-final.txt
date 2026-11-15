@@ -1,0 +1,1 @@
+PASS: no hex outside tokens, no arbitrary Tailwind geometry, CSS spacing follows 4px grid

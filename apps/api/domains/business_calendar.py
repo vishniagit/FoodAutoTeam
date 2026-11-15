@@ -66,7 +66,8 @@ def calendar_for(db, tenant_id):
 
 def presentation(row):
     if row is None:
-        return CalendarSettings(version=0).model_dump(mode='json')
+        from ..services.calendar_presets import russian_overrides
+        return CalendarSettings(version=0, overrides=russian_overrides()).model_dump(mode='json')
     return {key: getattr(row, key) for key in CalendarSettings.model_fields}
 
 

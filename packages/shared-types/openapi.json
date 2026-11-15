@@ -59078,6 +59078,124 @@
         }
       }
     },
+    "/v3/tasks/tools/decision-policies": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Decision Policies",
+        "operationId": "decision_policies_v3_tasks_tools_decision_policies_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionPolicies"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/tools/decision-policies/{kind}": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Save Decision Policy",
+        "operationId": "save_decision_policy_v3_tasks_tools_decision_policies__kind__put",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__approval_policies__PolicyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionPolicy"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/autopilot/task-rules/{code}/run": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Run Rule",
+        "operationId": "run_rule_v3_autopilot_task_rules__code__run_post",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalTaskRules"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/autopilot/task-rules": {
       "get": {
         "tags": [
@@ -59677,6 +59795,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/calendar/preset": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Calendar Preset",
+        "operationId": "calendar_preset_v3_settings_calendar_preset_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarSettings"
                 }
               }
             }
@@ -62638,6 +62778,90 @@
         }
       }
     },
+    "/v3/interaction/assign-overdue": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-interaction"
+        ],
+        "summary": "Assign Overdue",
+        "operationId": "assign_overdue_v3_interaction_assign_overdue_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignOverdue"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InteractionBatchResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/interaction/task-batches": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-interaction"
+        ],
+        "summary": "Change Tasks",
+        "operationId": "change_tasks_v3_interaction_task_batches_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InteractionBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InteractionBatchResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/interaction/tasks/{identity}": {
       "post": {
         "tags": [
@@ -62674,6 +62898,53 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InteractionTaskResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/interaction/undo-batches/{receipt_id}": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-interaction"
+        ],
+        "summary": "Undo Tasks",
+        "operationId": "undo_tasks_v3_interaction_undo_batches__receipt_id__post",
+        "parameters": [
+          {
+            "name": "receipt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Receipt Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskDetail"
+                  },
+                  "title": "Response Undo Tasks V3 Interaction Undo Batches  Receipt Id  Post"
                 }
               }
             }
@@ -75284,6 +75555,21 @@
         ],
         "title": "AssetView"
       },
+      "AssignOverdue": {
+        "properties": {
+          "assignee_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Assignee Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assignee_id"
+        ],
+        "title": "AssignOverdue"
+      },
       "Association": {
         "properties": {
           "batch_id": {
@@ -76004,6 +76290,18 @@
             "maxProperties": 100,
             "minProperties": 1,
             "title": "Versions"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           }
         },
         "additionalProperties": false,
@@ -81521,6 +81819,119 @@
           "next_cursor"
         ],
         "title": "DecisionPage"
+      },
+      "DecisionPolicies": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionPolicy"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "can_configure": {
+            "type": "boolean",
+            "title": "Can Configure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "can_configure"
+        ],
+        "title": "DecisionPolicies"
+      },
+      "DecisionPolicy": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "forbid_self_decision": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forbid Self Decision"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Roles"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "sequential",
+              "parallel"
+            ],
+            "title": "Mode",
+            "default": "sequential"
+          },
+          "amount_threshold": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,19}0*$)\\d{0,16}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Threshold"
+          },
+          "change_pct_threshold": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,9}0*$)\\d{0,6}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct Threshold"
+          },
+          "threshold_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Threshold Roles"
+          },
+          "object_type": {
+            "type": "string",
+            "title": "Object Type"
+          },
+          "allowed_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Roles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "object_type"
+        ],
+        "title": "DecisionPolicy"
       },
       "Defect": {
         "properties": {
@@ -87152,6 +87563,145 @@
           "tokens"
         ],
         "title": "Integrations"
+      },
+      "InteractionBatch": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InteractionTaskPatch"
+            },
+            "type": "array",
+            "maxItems": 10000,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "InteractionBatch"
+      },
+      "InteractionBatchResult": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TaskDetail"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "undo_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undo Id"
+          },
+          "undo_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undo Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "undo_id",
+          "undo_until"
+        ],
+        "title": "InteractionBatchResult"
+      },
+      "InteractionTaskPatch": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "maximum": 2147483646.0,
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "in_progress",
+                  "waiting",
+                  "done",
+                  "cancelled"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "checklist": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ChecklistItem"
+                },
+                "type": "array",
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checklist"
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "id"
+        ],
+        "title": "InteractionTaskPatch"
       },
       "InteractionTaskResult": {
         "properties": {
@@ -96601,6 +97151,10 @@
             ],
             "title": "Monthday"
           },
+          "move_to_workday": {
+            "type": "boolean",
+            "title": "Move To Workday"
+          },
           "due_days": {
             "type": "integer",
             "title": "Due Days"
@@ -96670,6 +97224,7 @@
           "every",
           "weekday",
           "monthday",
+          "move_to_workday",
           "due_days",
           "active",
           "next_on",
@@ -99704,14 +100259,19 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 28.0,
-                "minimum": 1.0
+                "maximum": 31.0,
+                "minimum": -1.0
               },
               {
                 "type": "null"
               }
             ],
             "title": "Monthday"
+          },
+          "move_to_workday": {
+            "type": "boolean",
+            "title": "Move To Workday",
+            "default": false
           },
           "due_days": {
             "type": "integer",
@@ -99809,14 +100369,19 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 28.0,
-                "minimum": 1.0
+                "maximum": 31.0,
+                "minimum": -1.0
               },
               {
                 "type": "null"
               }
             ],
             "title": "Monthday"
+          },
+          "move_to_workday": {
+            "type": "boolean",
+            "title": "Move To Workday",
+            "default": false
           },
           "due_days": {
             "type": "integer",
@@ -100567,6 +101132,37 @@
           "open": {
             "type": "integer",
             "title": "Open"
+          },
+          "overdue": {
+            "type": "integer",
+            "title": "Overdue"
+          },
+          "unassigned": {
+            "type": "integer",
+            "title": "Unassigned"
+          },
+          "high": {
+            "type": "integer",
+            "title": "High"
+          },
+          "closed": {
+            "type": "integer",
+            "title": "Closed"
+          },
+          "mass": {
+            "type": "integer",
+            "title": "Mass"
+          },
+          "held": {
+            "type": "integer",
+            "title": "Held"
+          },
+          "hints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hints"
           }
         },
         "type": "object",
@@ -100582,7 +101178,14 @@
           "days",
           "created",
           "last_run_at",
-          "open"
+          "open",
+          "overdue",
+          "unassigned",
+          "high",
+          "closed",
+          "mass",
+          "held",
+          "hints"
         ],
         "title": "SignalTaskRule"
       },
@@ -100657,6 +101260,22 @@
             "type": "integer",
             "title": "External Requests",
             "default": 0
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/SignalTaskTrialChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "result": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Result"
+          },
+          "projected": {
+            "type": "boolean",
+            "title": "Projected"
           }
         },
         "type": "object",
@@ -100664,7 +101283,10 @@
           "items",
           "signals",
           "held",
-          "mode"
+          "mode",
+          "changes",
+          "result",
+          "projected"
         ],
         "title": "SignalTaskRuleTrial"
       },
@@ -100760,6 +101382,63 @@
           "can_configure"
         ],
         "title": "SignalTaskRules"
+      },
+      "SignalTaskTrialChange": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "close",
+              "merge",
+              "assign",
+              "raise",
+              "update"
+            ],
+            "title": "Action"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "title",
+          "task_id",
+          "before",
+          "after"
+        ],
+        "title": "SignalTaskTrialChange"
       },
       "SignalTaskTrialItem": {
         "properties": {
@@ -103844,6 +104523,11 @@
             "type": "integer",
             "title": "Business Minutes"
           },
+          "minutes_per_day": {
+            "type": "integer",
+            "title": "Minutes Per Day",
+            "default": 540
+          },
           "version": {
             "type": "integer",
             "title": "Version"
@@ -106342,6 +107026,17 @@
             "type": "boolean",
             "title": "Enabled",
             "default": false
+          },
+          "forbid_self_decision": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forbid Self Decision"
           },
           "roles": {
             "items": {
@@ -110076,6 +110771,18 @@
             "type": "integer",
             "minimum": 1.0,
             "title": "Version"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           }
         },
         "additionalProperties": false,

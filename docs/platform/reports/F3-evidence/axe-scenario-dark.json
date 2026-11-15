@@ -1,0 +1,37 @@
+[
+  {
+    "name": "rule-trial",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "templates",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "recurring",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "duties",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "calendar",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "day-action",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "name": "queue-action",
+    "theme": "dark",
+    "violations": []
+  }
+]

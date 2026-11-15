@@ -124,6 +124,9 @@ def assign(task_id: str, body: Assignment, user=Depends(require('tasks.write')),
     claim(db, task, body.version)
     previous = task.assignee_id
     task.assignee_id = body.employee_id
+    if previous != task.assignee_id:
+        from ..services.personal_notifications import assigned
+        assigned(db,task)
     log(db, user, 'task.assigned', {'id': task.id, 'before': previous, 'after': task.assignee_id})
     db.commit()
     return {'version': task.version, 'assignee_id': task.assignee_id}

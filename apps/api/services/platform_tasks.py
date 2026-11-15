@@ -13,13 +13,32 @@ from .task_visibility import query_visible_tasks
 from .sla import utc
 
 TRANSITIONS = {'open': ('in_progress', 'cancelled'), 'in_progress': ('waiting', 'done', 'cancelled'),
-               'waiting': ('done', 'in_progress', 'cancelled'), 'done': (), 'cancelled': ()}
+               'waiting': ('done', 'in_progress', 'cancelled'), 'done': ('in_progress',), 'cancelled': ('in_progress',)}
 
 
 def allowed_transitions(user, item):
     if not item['can_update'] or 'tasks.write' not in permissions(user): return []
     return [s for s in TRANSITIONS.get(item['status'], ())
-            if not (item['status'] == 'waiting' and s == 'done' and 'tasks.approve' not in permissions(user))]
+            if not ((item.get('approval_required') or item['status'] == 'waiting') and
+                    s in ('done', 'cancelled', 'in_progress') and 'tasks.approve' not in permissions(user))]
+
+
+def approval_required(db, task):
+    from ..task_transition_models import TaskTransitionFact
+    return task.status == 'waiting' or bool(db.scalar(select(TaskTransitionFact.id).where(
+        TaskTransitionFact.tenant_id == task.tenant_id, TaskTransitionFact.task_id == task.id,
+        TaskTransitionFact.to_status == 'waiting').limit(1))) or bool(db.scalar(select(Audit.id).where(
+        Audit.tenant_id==task.tenant_id,Audit.action=='task.status_changed',
+        Audit.detail['id'].as_string()==task.id,Audit.detail['to'].as_string()=='waiting').limit(1)))
+
+
+def check_transition(db, user, task, target):
+    if approval_required(db, task) and target in ('done', 'cancelled', 'in_progress') and 'tasks.approve' not in permissions(user):
+        raise HTTPException(403, 'После ожидания вернуть или закрыть задачу может только согласующий')
+    if task.status in tasks_v2.CLOSED and target=='in_progress' and task.source!='manual' and task.object_ref is not None:
+        if db.scalar(select(Task.id).where(Task.tenant_id==task.tenant_id,Task.source==task.source,
+            Task.object_ref==task.object_ref,Task.id!=task.id,Task.status.in_(tasks_v2.ACTIVE)).limit(1)):
+            raise HTTPException(409,'По этому случаю уже есть активная задача')
 
 
 def present(user, item):
@@ -69,7 +88,14 @@ def listing(db, user, *, scope='team', role='', source='', status='active', q=''
     rows = list(db.scalars(query.limit(limit+1)))
     more, rows = len(rows) > limit, rows[:limit]
     skus, refs, staff = tasks_v2.lookups(db, user['tenant_id'], rows)
-    items = [present(user, tasks_v2.item(db, user, t, utc(now()), skus, refs, staff)) for t in rows]
+    from ..task_transition_models import TaskTransitionFact
+    waiting_ids = set(db.scalars(select(TaskTransitionFact.task_id).where(TaskTransitionFact.tenant_id==user['tenant_id'],
+        TaskTransitionFact.task_id.in_([t.id for t in rows]),TaskTransitionFact.to_status=='waiting').distinct()))
+    waiting_ids.update(db.scalars(select(Audit.detail['id'].as_string()).where(Audit.tenant_id==user['tenant_id'],
+        Audit.action=='task.status_changed',Audit.detail['id'].as_string().in_([t.id for t in rows]),
+        Audit.detail['to'].as_string()=='waiting').distinct()))
+    items = [present(user, {**tasks_v2.item(db, user, t, utc(now()), skus, refs, staff),
+                           'approval_required': t.status=='waiting' or t.id in waiting_ids}) for t in rows]
     def row_key(t):
         v = getattr(t, 'created_at' if descending else 'priority' if sort == 'priority' else 'due_at')
         return [v if isinstance(v, str) else utc(v).isoformat(), t.id]
@@ -99,7 +125,7 @@ def detail(db, user, task):
     lines.extend(context.get('lines', []))
     data['description'] = '\n'.join(lines) or None
     data['description_reason'] = None if lines else 'нет данных: у задачи нет описания в источнике'
-    return present(user, data)
+    return present(user, {**data, 'approval_required': approval_required(db, task)})
 
 
 def filter_options(db, user):
@@ -134,6 +160,8 @@ def create(db, user, body):
     db.add(task)
     task_transitions.record_created(db, task, mode='manual', source_kind='task.manual_creation', actor=user['id'])
     log(db, user, 'task.created', {'id': task.id, 'title': task.title, 'role': task.role, 'assignee_id': task.assignee_id})
+    from .personal_notifications import assigned
+    assigned(db, task)
     return detail(db, user, task)
 
 
@@ -163,8 +191,7 @@ def patch(db, user, identity, body):
     if 'due_on' in fields: tasks_v2.reschedule(db, user, task, body.due_on, task.version)
     if 'status' in fields:
         if body.status not in TRANSITIONS[task.status]: raise HTTPException(422, 'Недопустимый переход')
-        if task.status == 'waiting' and body.status == 'done' and 'tasks.approve' not in permissions(user):
-            raise HTTPException(403, 'Согласование доступно руководителю')
+        check_transition(db, user, task, body.status)
         before = task.status
         task_transitions.change_status(db, task, task.version, body.status, mode='manual',
                                        source_kind='task.manual_transition', actor=user['id'])
@@ -174,6 +201,9 @@ def patch(db, user, identity, body):
         claim(db, task, task.version)
         task.assignee_id = body.assignee_id
         log(db, user, 'task.assigned', {'id': task.id, 'before': before, 'after': task.assignee_id})
+        if before != task.assignee_id:
+            from .personal_notifications import assigned
+            assigned(db, task)
     return detail(db, user, task)
 
 

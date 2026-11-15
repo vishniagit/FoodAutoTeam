@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { undoToast } from "../../ui/UndoToast";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ApiError, result } from "../../shell/model";
@@ -28,11 +29,23 @@ export function useTaskMutation() {
       body: components["schemas"]["TaskPatch"];
     }) =>
       result(
-        api.PATCH("/v3/tasks/{identity}", {
+        api.POST("/v3/interaction/tasks/{identity}", {
           params: { path: { identity: id } },
           body,
         }),
-      ),
+      ).then((receipt) => {
+        if (receipt.undo_id && receipt.undo_until)
+          undoToast(async () => {
+            await result(
+              api.POST("/v3/interaction/undo/{receipt_id}", {
+                params: { path: { receipt_id: receipt.undo_id! } },
+              }),
+            );
+            await client.invalidateQueries({ queryKey: tasksKey });
+            await client.invalidateQueries({ queryKey: ["platform", "myday"] });
+          }, Date.parse(receipt.undo_until));
+        return receipt.item;
+      }),
     onMutate: ({ id, body }) => {
       const cancelled = client.cancelQueries(
         { queryKey: tasksKey },
@@ -69,8 +82,8 @@ export function useTaskMutation() {
     onSuccess: (data) => {
       client.setQueryData(detailKey(data.id), data);
     },
-    onSettled: async () => {
-      await Promise.all([
+    onSettled: () => {
+      void Promise.all([
         client.invalidateQueries({ queryKey: tasksKey }),
         client.invalidateQueries({ queryKey: ["platform", "myday"] }),
         client.invalidateQueries({ queryKey: ["platform", "search"] }),

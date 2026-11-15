@@ -1,0 +1,35 @@
+.f3-decision {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+}
+.f3-product-photo {
+  width: var(--s7);
+  height: var(--s7);
+  object-fit: contain;
+  border-radius: var(--r1);
+  flex: 0 0 var(--s7);
+}
+.f3-product-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+}
+.f3-product-row strong {
+  overflow-wrap: anywhere;
+}
+.f3-decision table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+}
+.f3-decision th,
+.f3-decision td {
+  padding: var(--s2);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  border-bottom: 1px solid var(--border);
+}

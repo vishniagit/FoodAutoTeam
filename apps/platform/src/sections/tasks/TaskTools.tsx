@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Tabs } from "../../ui/overlays";
+import DecisionDuties from "./DecisionDuties";
+import { f3 } from "../autopilot/f3-copy";
 import Templates from "./Templates";
 import Recurring from "./Recurring";
 import Approvals from "./Approvals";
@@ -17,12 +19,15 @@ export default function TaskTools() {
           { value: "templates", label: t.templates },
           { value: "recurring", label: t.recurring },
           { value: "approvals", label: t.approvals },
+          { value: "duties", label: f3.duties },
         ]}
       />
       {tab === "templates" ? (
         <Templates />
       ) : tab === "recurring" ? (
         <Recurring />
+      ) : tab === "duties" ? (
+        <DecisionDuties />
       ) : (
         <Approvals />
       )}

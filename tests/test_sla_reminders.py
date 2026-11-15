@@ -148,18 +148,19 @@ def test_tenant_isolation_and_closed_task_no_notifications(db):
     assert {n.tenant_id for n in notices(db)}=={'two'}
 
 
-def test_deadline_legacy_then_saved_calendar_snapshot(db):
+def test_deadline_default_then_saved_calendar_snapshot(db):
     due,snapshot=deadline_for_task(db,'one',START)
-    assert due==START+timedelta(days=1) and snapshot=={}
+    assert due==datetime(2026,10,5,14,tzinfo=UTC)
+    assert snapshot['basis']=='business_minutes' and snapshot['calendar']['version']==0
     db.add(BusinessCalendar(tenant_id='one',version=1,**{k:v for k,v in CONFIG.items() if k!='version'}));db.flush()
     due,snapshot=deadline_for_task(db,'one',START)
-    assert due==datetime(2026,10,5,13,tzinfo=UTC)
-    assert snapshot['work_minutes']==480 and snapshot['calendar']['version']==1
+    assert due==datetime(2026,10,5,14,tzinfo=UTC)
+    assert snapshot['work_minutes']==540 and snapshot['calendar']['version']==1
 
 
 def test_impossible_saved_calendar_does_not_silently_fallback(db):
     db.add(BusinessCalendar(tenant_id='one',version=1,workweek=[0],start_minute=540,end_minute=541));db.flush()
-    with pytest.raises(ValueError,match='горизонт'): deadline_for_task(db,'one',START)
+    with pytest.raises(ValueError,match='горизонт'): deadline_for_task(db,'one',START,480)
 
 
 def test_stock_rule_excludes_quarantine_and_expiry_without_auto_closing_inconsistent(db):
@@ -175,7 +176,7 @@ def test_stock_rule_excludes_quarantine_and_expiry_without_auto_closing_inconsis
     assert run_rule(db,rule,user,START)['created']==1
     assert sku.stock==100
     row=db.scalar(select(Task).where(Task.source=='stock_low'))
-    assert row.sla_snapshot=={}
+    assert row.sla_snapshot['basis']=='business_minutes'
     lot.quarantined=False
     assert run_rule(db,rule,user,START)['closed']==1
     lot.expires_on=START.date()
@@ -192,7 +193,7 @@ def test_stock_rule_saved_calendar_creates_frozen_sla(db):
     assert run_rule(db,rule,dict(id='system:test',tenant_id='one'),START)['created']==1
     row=db.scalar(select(Task))
     assert row.sla_snapshot['calendar']['version']==1
-    assert row.due_at==datetime(2026,10,5,13)  # SQLite stored UTC.
+    assert row.due_at==datetime(2026,10,5,14)  # SQLite stored UTC.
 
 
 def test_notification_and_task_changes_rollback_together(db):

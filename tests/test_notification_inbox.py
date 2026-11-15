@@ -11,7 +11,7 @@ from test_api import client as client
 from apps.api.main import app
 from apps.api.models import Approval, Notification, NotificationRead, SKU, Task, now
 from apps.api.security import actor
-from apps.api.workspace_models import ImportBatch, OutboxEvent, PurchaseOrder, QualityDocument, Review
+from apps.api.workspace_models import Employee, ImportBatch, OutboxEvent, PurchaseOrder, QualityDocument, Review
 from apps.api.discovery_models import DiscoverySearch
 from apps.api.digest_models import DigestDelivery
 from apps.api.forecast_quality_models import ForecastQualityEvidence
@@ -37,6 +37,9 @@ def task_notice(db,index,*,role='head',task_role='head',kind='task.discussion',s
         status=status,source='manual',due_at=clock+timedelta(days=1),created_at=clock,updated_at=clock)
     notice=Notification(id='inbox-notice-'+str(index),tenant_id=tenant,role=role,kind=kind,object_ref=task.id,
         title='Notice '+str(index),created_at=clock,last_event_at=clock,updated_at=clock)
+    if kind=='task.assigned':
+        person=Employee(tenant_id=tenant,name='Alice',subject='alice',roles=[task_role],active=True)
+        db.add(person);db.flush();task.assignee_id=person.id;notice.subject='alice'
     db.add_all([task,notice]);db.flush()
     return notice
 
@@ -158,8 +161,8 @@ def test_every_active_notification_kind_has_verified_context_and_a_real_target(r
     assert response.status_code==200,response.text
     rows=response.json()['items']
     assert {row['kind'] for row in rows}==set(inbox.SUPPORTED_KINDS)
-    assert len(rows)==19 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
-    assert api.get(ROOT+'/summary').json()['unread_count']==19
+    assert len(rows)==20 and all(row['href'] and row['action_label'] and row['role_label'] for row in rows)
+    assert api.get(ROOT+'/summary').json()['unread_count']==20
     research=next(row for row in rows if row['kind']=='discovery.completed')
     assert research['href']=='/products/discovery?research='+ids['search'] and research['status_label']=='Нужно проверить источники'
     waiting=next(row for row in rows if row['kind']=='approval.waiting')

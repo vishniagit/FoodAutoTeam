@@ -1,0 +1,1 @@
+TypeScript strict: tsc --noEmit, exit code 0.

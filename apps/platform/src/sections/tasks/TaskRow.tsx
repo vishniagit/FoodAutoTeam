@@ -4,6 +4,7 @@ import { date } from "../../lib/format";
 import type { SearchItem } from "../../shell/model";
 import { moscowDate, taskRef, type Task } from "./model";
 import { useRef, useState } from "react";
+import { f3 } from "../autopilot/f3-copy";
 import {
   ContextMenu,
   ContextMenuButton,
@@ -125,7 +126,10 @@ export function TaskRow({
             disabled={!transitions.length}
             options={[task.status, ...transitions].map((value) => ({
               value,
-              label: t.statuses[value],
+              label:
+                closed && value === "in_progress"
+                  ? f3.reopen
+                  : t.statuses[value],
             }))}
             save={status}
             refresh={interaction.refresh}
@@ -176,7 +180,7 @@ export function TaskRow({
   );
 }
 import { Dialog } from "../../ui/overlays";
-function TaskStatusConfirm({
+export function TaskStatusConfirm({
   value,
   close,
   save,
@@ -194,7 +198,7 @@ function TaskStatusConfirm({
         if (!v && !busy) close();
       }}
       title={p24.confirmTitle}
-      description={p24.irreversible}
+      description={f3.undoHint}
     >
       {error && <p role="alert">{p24.failed}</p>}
       <Button

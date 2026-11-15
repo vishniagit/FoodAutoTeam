@@ -1,3 +1,7 @@
+import { decisionResult, DecisionError } from "../autopilot/decision-result";
+import DecisionPreview from "../autopilot/DecisionPreview";
+import { decisionName } from "../autopilot/decision-preview";
+import { f3 } from "../autopilot/f3-copy";
 import ApprovalComments from "../../ui/ApprovalComments";
 import { p22 } from "../../i18n/p22";
 import {
@@ -30,6 +34,7 @@ export default function Actions({
   const [id, setId] = useState<string | null>(() =>
     new URLSearchParams(location.hash.slice(1)).get("action"),
   );
+  const [reason, setReason] = useState("");
   const [approvalId, setApprovalId] = useState<string>();
   const [open, setOpen] = useState(!!id);
   const client = useQueryClient();
@@ -67,10 +72,10 @@ export default function Actions({
   });
   const confirm = useMutation({
     mutationFn: () =>
-      result(
+      decisionResult(
         api.POST("/v3/actions/{identity}/confirm", {
           params: { path: { identity: id! } },
-          body: { version: detail.data!.version },
+          body: { version: detail.data!.version, reason },
         }),
       ),
     onSuccess: (data) => {
@@ -78,9 +83,11 @@ export default function Actions({
     },
     onError: (error) =>
       toast.error(
-        error instanceof ApiError && error.status === 409
-          ? t.conflict
-          : t.failed,
+        error instanceof DecisionError
+          ? error.message
+          : error instanceof ApiError && error.status === 409
+            ? t.conflict
+            : t.failed,
       ),
     onSettled: () => {
       void client.invalidateQueries({ queryKey: ["platform", "actions"] });
@@ -114,7 +121,7 @@ export default function Actions({
               .map((row) => (
                 <ContextMenu
                   key={row.id}
-                  label={row.subject}
+                  label={decisionName(row.preview, row.subject)}
                   actions={objectActions({
                     open: () => show(row.id),
                     preview: () => show(row.id),
@@ -125,7 +132,7 @@ export default function Actions({
                   <li data-interaction-row>
                     <span>
                       {t.providersNames[row.provider]} · {t.kinds[row.kind]} ·{" "}
-                      {row.subject}
+                      {decisionName(row.preview, row.subject)}
                     </span>
                     <Button onClick={() => show(row.id)}>{t.openAction}</Button>
                     <ContextMenuButton />
@@ -192,26 +199,12 @@ export default function Actions({
           <div className="stack">
             <h3>
               {t.providersNames[action.provider]} · {t.kinds[action.kind]} ·{" "}
-              {action.subject}
+              {decisionName(action.preview, action.subject)}
             </h3>
-            <div className="p3-preview">
-              <section>
-                <h3>{t.before}</h3>
-                <pre>
-                  {action.preview.before == null
-                    ? t.noData
-                    : JSON.stringify(action.preview.before, null, 2)}
-                </pre>
-              </section>
-              <section>
-                <h3>{t.after}</h3>
-                <pre>
-                  {action.preview.after == null
-                    ? t.noData
-                    : JSON.stringify(action.preview.after, null, 2)}
-                </pre>
-              </section>
-            </div>
+            <DecisionPreview
+              preview={action.preview}
+              subject={action.subject}
+            />
             {Array.isArray(errors) && errors.length > 0 && (
               <p role="alert">
                 {t.validationErrors}: {errors.map(String).join(" · ")}
@@ -224,6 +217,18 @@ export default function Actions({
                   ? t.confirmed
                   : action.error || t.actionStatuses[action.status]}
             </p>
+            {action.status === "draft" &&
+              canConfirm &&
+              action.created_by === me.id && (
+                <label>
+                  {f3.reason}
+                  <textarea
+                    aria-label={f3.reason}
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                </label>
+              )}
             {action.status === "draft" && canConfirm && (
               <Button
                 variant="primary"

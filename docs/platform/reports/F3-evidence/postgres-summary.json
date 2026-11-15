@@ -1,0 +1,6 @@
+{
+  "owned_cluster": "/tmp/codex-F3-postgres/data",
+  "production_database_used": false,
+  "stopped": true,
+  "result": "passed"
+}

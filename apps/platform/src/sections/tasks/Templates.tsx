@@ -1,3 +1,4 @@
+import { f3 } from "../autopilot/f3-copy";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -25,7 +26,7 @@ export default function Templates() {
       {query.data && !!query.data.items.length && (
         <Table
           label={t.templates}
-          headings={[t.name, t.role, t.minutes, t.actions]}
+          headings={[t.name, t.role, f3.workdays, t.actions]}
         >
           {query.data.items.map((r) => (
             <tr key={r.code}>
@@ -34,7 +35,9 @@ export default function Templates() {
                 <small>{r.steps.join(" → ")}</small>
               </th>
               <td>{r.role_name}</td>
-              <td>{r.business_minutes}</td>
+              <td>
+                {Number((r.business_minutes / r.minutes_per_day).toFixed(3))}
+              </td>
               <td>
                 <div className="row p16-wrap">
                   {r.can_create && (
@@ -131,13 +134,21 @@ function Form({
         onChange={(e) => setTitle(e.target.value)}
       />
       <Input
-        label={t.minutes}
+        label={f3.workdays}
         type="number"
-        min={1}
-        max={100000}
+        min={1 / item.minutes_per_day}
+        max={100000 / item.minutes_per_day}
+        step="any"
         required
-        value={minutes}
-        onChange={(e) => setMinutes(Number(e.target.value))}
+        value={Number((minutes / item.minutes_per_day).toFixed(4))}
+        onChange={(e) =>
+          setMinutes(
+            Math.max(
+              1,
+              Math.round(Number(e.target.value) * item.minutes_per_day),
+            ),
+          )
+        }
       />
       {edit ? (
         <div>

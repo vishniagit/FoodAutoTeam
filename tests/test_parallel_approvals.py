@@ -21,7 +21,7 @@ def parallel(client, roles=None, sku=None):
     return route.json(), result.json()
 
 
-def decision(client, a, version, role=None, action='approve', comment=''):
+def decision(client, a, version, role=None, action='approve', comment='Проверено по условиям маршрута'):
     body = {'version': version, 'decision': action, 'comment': comment}
     if role is not None: body['role'] = role
     return client.post('/approvals/' + a['id'] + '/decision', json=body)
@@ -58,7 +58,7 @@ def test_parallel_reverse_order_cas_and_once_per_role(client):
 def test_parallel_rejection_resolves_every_role_and_requires_comment(client):
     login(client)
     _, a = parallel(client, ['buyer', 'finance', 'head'])
-    assert decision(client, a, 1, action='reject').status_code == 422
+    assert decision(client, a, 1, action='reject', comment='').status_code == 422
     result = decision(client, a, 1, action='reject', comment='Уточнить условия').json()
     assert result['status'] == 'rejected' and result['pending_roles'] == []
     assert all(n.resolved_at for n in waiting(a))

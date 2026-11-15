@@ -9,12 +9,15 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import TaskRules from "./TaskRules";
+import { f3 } from "./f3-copy";
 import { tt as t } from "../tasks/tools-copy";
 it("trial never submits the rule configuration form", async () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const get = (vi.spyOn(api, "GET") as unknown as import("vitest").Mock).mockResolvedValue({
+  const get = (
+    vi.spyOn(api, "GET") as unknown as import("vitest").Mock
+  ).mockResolvedValue({
     data: {
       items: [
         {
@@ -30,6 +33,13 @@ it("trial never submits the rule configuration form", async () => {
           created: 0,
           last_run_at: null,
           open: 0,
+          overdue: 0,
+          unassigned: 0,
+          high: 0,
+          closed: 0,
+          mass: 0,
+          held: 0,
+          hints: [],
         },
       ],
       people: [
@@ -42,6 +52,9 @@ it("trial never submits the rule configuration form", async () => {
   const post = vi.spyOn(api, "POST").mockResolvedValue({
     data: {
       items: [],
+      changes: [],
+      result: {},
+      projected: false,
       signals: 0,
       held: 0,
       mode: "active",
@@ -60,7 +73,7 @@ it("trial never submits the rule configuration form", async () => {
   fireEvent.click(screen.getByRole("button", { name: t.trial }));
   await waitFor(() => expect(post).toHaveBeenCalledOnce());
   expect(put).not.toHaveBeenCalled();
-  await screen.findByText(t.noTasks);
+  await screen.findByText(f3.noEffects);
   cleanup();
   get.mockRestore();
   post.mockRestore();

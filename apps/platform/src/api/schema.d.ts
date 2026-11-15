@@ -7255,6 +7255,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/tasks/tools/decision-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Decision Policies */
+        get: operations["decision_policies_v3_tasks_tools_decision_policies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tasks/tools/decision-policies/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Decision Policy */
+        put: operations["save_decision_policy_v3_tasks_tools_decision_policies__kind__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/task-rules/{code}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Rule */
+        post: operations["run_rule_v3_autopilot_task_rules__code__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/autopilot/task-rules": {
         parameters: {
             query?: never;
@@ -7439,6 +7490,23 @@ export interface paths {
         get: operations["calendar_v3_settings_calendar_get"];
         /** Save Calendar */
         put: operations["save_calendar_v3_settings_calendar_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/calendar/preset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calendar Preset */
+        get: operations["calendar_preset_v3_settings_calendar_preset_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -8325,6 +8393,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/interaction/assign-overdue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign Overdue */
+        post: operations["assign_overdue_v3_interaction_assign_overdue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/interaction/task-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Tasks */
+        post: operations["change_tasks_v3_interaction_task_batches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/interaction/tasks/{identity}": {
         parameters: {
             query?: never;
@@ -8336,6 +8438,23 @@ export interface paths {
         put?: never;
         /** Change Task */
         post: operations["change_task_v3_interaction_tasks__identity__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/interaction/undo-batches/{receipt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo Tasks */
+        post: operations["undo_tasks_v3_interaction_undo_batches__receipt_id__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9094,6 +9213,8 @@ export interface components {
         apps__api__domains__platform_v3__actions__Version: {
             /** Version */
             version: number;
+            /** Reason */
+            reason?: string | null;
         };
         /** BatchConfirm */
         BatchConfirm: {
@@ -9101,6 +9222,8 @@ export interface components {
             versions: {
                 [key: string]: number;
             };
+            /** Reason */
+            reason?: string | null;
         };
         /** TablesOut */
         TablesOut: {
@@ -17716,6 +17839,69 @@ export interface components {
              */
             include_cost: boolean;
         };
+        /** DecisionPolicies */
+        DecisionPolicies: {
+            /** Items */
+            items: components["schemas"]["DecisionPolicy"][];
+            /** Can Configure */
+            can_configure: boolean;
+        };
+        /** DecisionPolicy */
+        DecisionPolicy: {
+            /** Version */
+            version: number;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /** Forbid Self Decision */
+            forbid_self_decision?: boolean | null;
+            /** Roles */
+            roles?: string[];
+            /**
+             * Mode
+             * @default sequential
+             * @enum {string}
+             */
+            mode: "sequential" | "parallel";
+            /** Amount Threshold */
+            amount_threshold?: string | null;
+            /** Change Pct Threshold */
+            change_pct_threshold?: string | null;
+            /** Threshold Roles */
+            threshold_roles?: string[];
+            /** Object Type */
+            object_type: string;
+            /** Allowed Roles */
+            allowed_roles?: string[];
+        };
+        /** PolicyInput */
+        apps__api__domains__approval_policies__PolicyInput: {
+            /** Version */
+            version: number;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /** Forbid Self Decision */
+            forbid_self_decision?: boolean | null;
+            /** Roles */
+            roles?: string[];
+            /**
+             * Mode
+             * @default sequential
+             * @enum {string}
+             */
+            mode: "sequential" | "parallel";
+            /** Amount Threshold */
+            amount_threshold?: number | string | null;
+            /** Change Pct Threshold */
+            change_pct_threshold?: number | string | null;
+            /** Threshold Roles */
+            threshold_roles?: string[];
+        };
         /** SignalTaskRules */
         SignalTaskRules: {
             /** Items */
@@ -17756,6 +17942,20 @@ export interface components {
             last_run_at: string | null;
             /** Open */
             open: number;
+            /** Overdue */
+            overdue: number;
+            /** Unassigned */
+            unassigned: number;
+            /** High */
+            high: number;
+            /** Closed */
+            closed: number;
+            /** Mass */
+            mass: number;
+            /** Held */
+            held: number;
+            /** Hints */
+            hints: string[];
         };
         /** TaskRulePerson */
         TaskRulePerson: {
@@ -17802,6 +18002,14 @@ export interface components {
              * @default 0
              */
             external_requests: number;
+            /** Changes */
+            changes: components["schemas"]["SignalTaskTrialChange"][];
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            };
+            /** Projected */
+            projected: boolean;
         };
         /** SignalTaskTrialItem */
         SignalTaskTrialItem: {
@@ -17820,6 +18028,26 @@ export interface components {
              * Format: date-time
              */
             due_at: string;
+        };
+        /** SignalTaskTrialChange */
+        SignalTaskTrialChange: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "create" | "close" | "merge" | "assign" | "raise" | "update";
+            /** Title */
+            title: string;
+            /** Task Id */
+            task_id: string | null;
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /** After */
+            after: {
+                [key: string]: unknown;
+            };
         };
         /** SignalTaskRuleHistory */
         SignalTaskRuleHistory: {
@@ -17915,6 +18143,11 @@ export interface components {
             steps: string[];
             /** Business Minutes */
             business_minutes: number;
+            /**
+             * Minutes Per Day
+             * @default 540
+             */
+            minutes_per_day: number;
             /** Version */
             version: number;
             /** Can Create */
@@ -17984,6 +18217,8 @@ export interface components {
             weekday: number | null;
             /** Monthday */
             monthday: number | null;
+            /** Move To Workday */
+            move_to_workday: boolean;
             /** Due Days */
             due_days: number;
             /** Active */
@@ -18027,6 +18262,11 @@ export interface components {
             /** Monthday */
             monthday?: number | null;
             /**
+             * Move To Workday
+             * @default false
+             */
+            move_to_workday: boolean;
+            /**
              * Due Days
              * @default 0
              */
@@ -18062,6 +18302,11 @@ export interface components {
             weekday?: number | null;
             /** Monthday */
             monthday?: number | null;
+            /**
+             * Move To Workday
+             * @default false
+             */
+            move_to_workday: boolean;
             /**
              * Due Days
              * @default 0
@@ -18953,6 +19198,40 @@ export interface components {
         MatchTask: {
             /** Code */
             code: string;
+        };
+        /** AssignOverdue */
+        AssignOverdue: {
+            /** Assignee Id */
+            assignee_id: string;
+        };
+        /** InteractionBatchResult */
+        InteractionBatchResult: {
+            /** Items */
+            items: components["schemas"]["TaskDetail"][];
+            /** Undo Id */
+            undo_id: string | null;
+            /** Undo Until */
+            undo_until: string | null;
+        };
+        /** InteractionBatch */
+        InteractionBatch: {
+            /** Items */
+            items: components["schemas"]["InteractionTaskPatch"][];
+        };
+        /** InteractionTaskPatch */
+        InteractionTaskPatch: {
+            /** Version */
+            version: number;
+            /** Status */
+            status?: ("open" | "in_progress" | "waiting" | "done" | "cancelled") | null;
+            /** Assignee Id */
+            assignee_id?: string | null;
+            /** Due On */
+            due_on?: string | null;
+            /** Checklist */
+            checklist?: components["schemas"]["ChecklistItem"][] | null;
+            /** Id */
+            id: string;
         };
         /** InteractionTaskResult */
         InteractionTaskResult: {
@@ -34550,6 +34829,92 @@ export interface operations {
             };
         };
     };
+    decision_policies_v3_tasks_tools_decision_policies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionPolicies"];
+                };
+            };
+        };
+    };
+    save_decision_policy_v3_tasks_tools_decision_policies__kind__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__approval_policies__PolicyInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionPolicy"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_rule_v3_autopilot_task_rules__code__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalTaskRules"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rules_v3_autopilot_task_rules_get: {
         parameters: {
             query?: never;
@@ -34995,6 +35360,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calendar_preset_v3_settings_calendar_preset_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarSettings"];
                 };
             };
         };
@@ -36987,6 +37372,72 @@ export interface operations {
             };
         };
     };
+    assign_overdue_v3_interaction_assign_overdue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignOverdue"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InteractionBatchResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_tasks_v3_interaction_task_batches_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InteractionBatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InteractionBatchResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     change_task_v3_interaction_tasks__identity__post: {
         parameters: {
             query?: never;
@@ -37009,6 +37460,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InteractionTaskResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_tasks_v3_interaction_undo_batches__receipt_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                receipt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDetail"][];
                 };
             };
             /** @description Validation Error */

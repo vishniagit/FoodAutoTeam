@@ -38,7 +38,7 @@ it("keeps a native checkbox checked during the request and restores it on reject
   });
   client.setQueryData(detailKey("one"), task);
   let reject: ((reason: Error) => void) | undefined;
-  const patch = vi.spyOn(api, "PATCH").mockImplementation(
+  const patch = vi.spyOn(api, "POST").mockImplementation(
     () =>
       new Promise((_, fail) => {
         reject = fail;

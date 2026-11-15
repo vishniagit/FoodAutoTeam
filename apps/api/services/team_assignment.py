@@ -53,5 +53,7 @@ def assign_open(db, user, *, exclude=()):
             person = pick(people, loads, task.role)
             if person is None: continue
             task.assignee_id = person; task.version += 1; assigned += 1
+            from .personal_notifications import assigned as notify
+            notify(db,task)
             log(db, user, 'task.assigned', {'id': task.id, 'before': None, 'after': person, 'basis': 'team_roles'})
     return assigned

@@ -30,7 +30,7 @@ def setup(client,kind,roles=None,tenant=None):
  return identity,{'title':'Проверить объект','template_id':route['id'],'object_type':kind,'object_id':identity,'object_version':1}
 
 def approve(client,a):
- return client.post('/approvals/'+a['id']+'/decision',json={'version':a['version'],'decision':'approve'})
+ return client.post('/approvals/'+a['id']+'/decision',json={'version':a['version'],'decision':'approve','comment':'Проверено по условиям объекта'})
 
 @pytest.mark.parametrize('kind',FACTORIES)
 def test_object_approval_does_not_execute_domain(client,kind):
@@ -39,6 +39,8 @@ def test_object_approval_does_not_execute_domain(client,kind):
  assert a.status_code==201,a.text
  a=a.json();assert a['object_current'] and a['execution_policy']=='separate_domain_action'
  assert client.post('/approvals',json=body).status_code==409
+ if kind=='purchase_order':
+  app.dependency_overrides[actor]=lambda:{'id':'independent-head','tenant_id':'demo','roles':['head'],'demo':True}
  approved=approve(client,a);assert approved.status_code==200,approved.text
  assert approved.json()['effective_status']=='approved'
  with Session(app.state.engine) as db:
