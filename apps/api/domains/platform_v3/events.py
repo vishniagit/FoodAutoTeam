@@ -85,6 +85,8 @@ def snapshot(request, since):
                         Audit.created_at >= since).order_by(Audit.created_at, Audit.id)):
                     if can_access(table, user):
                         result.append(('table_changed', event.id, str(event.created_at), event.detail))
+        from ...services.platform_team import live_events
+        result.extend(live_events(db, user, since))
         return result
 
 

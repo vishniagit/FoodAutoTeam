@@ -87,7 +87,7 @@ export function Commands({
           {!search.isFetching &&
             !commands.length &&
             !search.data?.items.length && <p>{s.noResults}</p>}
-          {(["product", "task", "table", "report"] as const).map((kind) => (
+          {(["product", "task", "table", "report", "knowledge"] as const).map((kind) => (
             <Command.Group key={kind} heading={s.groups[kind]}>
               {search.data?.items
                 .filter((item) => item.kind === kind)

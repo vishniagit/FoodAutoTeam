@@ -1,0 +1,14 @@
+[
+  {
+    "role": "manager",
+    "screen": "discussion",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "screen": "discussion",
+    "theme": "dark",
+    "violations": []
+  }
+]

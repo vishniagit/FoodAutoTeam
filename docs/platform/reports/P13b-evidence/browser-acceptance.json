@@ -1,0 +1,50 @@
+{
+  "environment": "production preview, local stand API and database",
+  "checks": [
+    {
+      "title": "head: people, workload, processes, knowledge and chat permissions on stand",
+      "status": "passed",
+      "duration_ms": 3139
+    },
+    {
+      "title": "manager: people, workload, processes, knowledge and chat permissions on stand",
+      "status": "passed",
+      "duration_ms": 7784
+    },
+    {
+      "title": "designer: people, workload, processes, knowledge and chat permissions on stand",
+      "status": "passed",
+      "duration_ms": 7396
+    },
+    {
+      "title": "head: reassign a task from the employee inspector with P3 audit",
+      "status": "passed",
+      "duration_ms": 2436
+    },
+    {
+      "title": "head creates, edits and launches a process, then records its result",
+      "status": "passed",
+      "duration_ms": 4646
+    },
+    {
+      "title": "manager mentions a colleague, replies and links a task; head receives via shell SSE",
+      "status": "passed",
+      "duration_ms": 6689
+    },
+    {
+      "title": "knowledge opens from Ctrl+K and preserves the existing search result types",
+      "status": "passed",
+      "duration_ms": 1735
+    },
+    {
+      "title": "axe light/dark and all densities, responsive screenshots, cached navigation budget",
+      "status": "passed",
+      "duration_ms": 25153
+    },
+    {
+      "title": "object discussions: manager posts and head receives without reloading",
+      "status": "passed",
+      "duration_ms": 6946
+    }
+  ]
+}

@@ -68,6 +68,7 @@ export const shell = {
     task: "Задачи",
     table: "ИИ-таблицы",
     report: "Отчёты",
+    knowledge: "База знаний",
   },
   go: "Перейти в",
   createTask: "Создать задачу",

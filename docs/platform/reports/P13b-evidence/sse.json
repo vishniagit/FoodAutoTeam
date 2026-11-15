@@ -1,0 +1,8 @@
+{
+  "chat_id": "f7e28770-32c4-4f7a-b150-b124573ae72d",
+  "shell_event": true,
+  "two_user_delivery_without_reload": true,
+  "reply": true,
+  "mention": true,
+  "linked_task": true
+}

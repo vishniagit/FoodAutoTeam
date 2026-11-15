@@ -1,0 +1,26 @@
+{
+  "read_only": true,
+  "checks": [
+    {
+      "login": "stand-head",
+      "people": 12,
+      "active": 7,
+      "visible_open_tasks": 52,
+      "directory_equal": true
+    },
+    {
+      "login": "stand-manager",
+      "people": 12,
+      "active": 7,
+      "visible_open_tasks": 23,
+      "directory_equal": true
+    },
+    {
+      "login": "stand-designer",
+      "people": 12,
+      "active": 7,
+      "visible_open_tasks": 0,
+      "directory_equal": true
+    }
+  ]
+}

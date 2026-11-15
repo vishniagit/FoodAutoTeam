@@ -1,0 +1,114 @@
+{
+  "digest_schedules": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "discussion_messages": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "discussion_reads": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "effort_baselines": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "employees": {
+    "rows": 9,
+    "recent_60_days": 9
+  },
+  "group_chat_members": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "group_chat_messages": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "group_chat_reads": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "group_chats": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "knowledge_documents": {
+    "rows": 10,
+    "recent_60_days": 10
+  },
+  "knowledge_versions": {
+    "rows": 58,
+    "recent_60_days": 58
+  },
+  "onboarding_confirmations": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "process_maps": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "stream_reprocess_requests": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "task_efforts": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "task_time_norms": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "workspace_process_runs": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "workspace_processes": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "digest_deliveries": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "group_chat_events": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "group_chat_files": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "group_chat_message_files": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "group_chat_revisions": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "group_chat_task_origins": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "process_map_versions": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "process_raci_revisions": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "process_uat_evidence": {
+    "rows": 0,
+    "recent_60_days": 0
+  },
+  "process_uat_plans": {
+    "rows": 0,
+    "recent_60_days": 0
+  }
+}

@@ -1,0 +1,72 @@
+[
+  {
+    "role": "designer",
+    "theme": "light",
+    "density": "comfort",
+    "screen": "people",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "density": "comfort",
+    "screen": "workload",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "density": "comfort",
+    "screen": "processes",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "density": "comfort",
+    "screen": "knowledge",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "density": "comfort",
+    "screen": "chats",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "people",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "workload",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "processes",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "knowledge",
+    "violations": []
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "chats",
+    "violations": []
+  }
+]

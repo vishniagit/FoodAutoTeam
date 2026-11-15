@@ -1,0 +1,182 @@
+[
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "people",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "workload",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "processes",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "knowledge",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "chats",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "people",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "workload",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "processes",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "knowledge",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "chats",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "people",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "workload",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "processes",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "knowledge",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "chats",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "people",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "workload",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "processes",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "knowledge",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "chats",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "people",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "workload",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "processes",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "knowledge",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "chats",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "people",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "workload",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "processes",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "knowledge",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "chats",
+    "violations": []
+  }
+]
