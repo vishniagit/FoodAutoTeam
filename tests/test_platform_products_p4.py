@@ -135,6 +135,6 @@ def test_registry_prefs_roundtrip(client):
 
 def test_other_package_prefs_are_preserved(client):
     value = client.get('/v3/me').json()['prefs']
-    value['sales'] = {'view': 'table', 'period': '30d'}
+    value['future_section'] = {'view': 'table', 'period': '30d'}
     assert client.put('/v3/me/prefs', json=value).status_code == 200
     assert client.get('/v3/me').json()['prefs']['sales'] == value['sales']

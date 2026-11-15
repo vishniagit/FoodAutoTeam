@@ -39576,6 +39576,50 @@
         }
       }
     },
+    "/v3/finance/dictionary": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-finance"
+        ],
+        "summary": "Dictionary",
+        "operationId": "dictionary_v3_finance_dictionary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceDictionary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/finance/imports": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-finance"
+        ],
+        "summary": "Imports",
+        "operationId": "imports_v3_finance_imports_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/pnl": {
       "get": {
         "tags": [
@@ -39594,6 +39638,16 @@
               "minLength": 7,
               "maxLength": 95,
               "title": "Months"
+            }
+          },
+          {
+            "name": "fresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Fresh"
             }
           }
         ],
@@ -60678,6 +60732,78 @@
         ],
         "title": "Finalize"
       },
+      "FinanceCategory": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opex",
+              "salary",
+              "tax",
+              "cogs_payment",
+              "transfer",
+              "financing",
+              "financial_expense",
+              "marketplace_income",
+              "other_income",
+              "unclassified"
+            ],
+            "title": "Kind"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          },
+          "pnl_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pnl Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "kind",
+          "direction"
+        ],
+        "title": "FinanceCategory"
+      },
+      "FinanceDictionary": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/FinanceCategory"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "payroll_access": {
+            "type": "boolean",
+            "title": "Payroll Access"
+          }
+        },
+        "type": "object",
+        "required": [
+          "categories",
+          "payroll_access"
+        ],
+        "title": "FinanceDictionary"
+      },
       "FloorInput": {
         "properties": {
           "version": {
@@ -63527,6 +63653,13 @@
               }
             ],
             "title": "Reason"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "array",
+            "title": "Groups"
           }
         },
         "type": "object",
@@ -63787,6 +63920,13 @@
           "small_base": {
             "type": "boolean",
             "title": "Small Base"
+          },
+          "sparkline": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "type": "array",
+            "title": "Sparkline"
           }
         },
         "type": "object",
@@ -63854,6 +63994,13 @@
             },
             "type": "array",
             "title": "Revenue 60D"
+          },
+          "revenue_60d_total": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "type": "array",
+            "title": "Revenue 60D Total"
           },
           "movers": {
             "$ref": "#/components/schemas/apps__api__domains__platform_v3__core_schemas__Trends"
@@ -66341,6 +66488,13 @@
             "type": "array",
             "title": "Waterfall"
           },
+          "waterfall_groups": {
+            "items": {
+              "$ref": "#/components/schemas/Waterfall"
+            },
+            "type": "array",
+            "title": "Waterfall Groups"
+          },
           "payroll_access": {
             "type": "boolean",
             "title": "Payroll Access"
@@ -66662,6 +66816,13 @@
             },
             "type": "array",
             "title": "Deviations"
+          },
+          "row_deviations": {
+            "items": {
+              "$ref": "#/components/schemas/Deviation-Output"
+            },
+            "type": "array",
+            "title": "Row Deviations"
           }
         },
         "type": "object",
@@ -67995,6 +68156,23 @@
           },
           "stock": {
             "$ref": "#/components/schemas/Measure"
+          },
+          "stock_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock As Of"
+          },
+          "stock_stale": {
+            "type": "boolean",
+            "title": "Stock Stale",
+            "default": false
           },
           "price": {
             "$ref": "#/components/schemas/Measure"
