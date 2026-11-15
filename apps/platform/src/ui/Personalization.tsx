@@ -1,3 +1,4 @@
+import { safeAccents } from "./safe-accents";
 import { Rows2, Rows3, Rows4 } from "lucide-react";
 import { copy3 } from "../i18n/iteration3";
 import { useLab } from "../lab/context";
@@ -28,7 +29,7 @@ export function AccentPicker() {
     <fieldset className="accent-picker">
       <legend>{copy3.accent}</legend>
       <div className="accent-options">
-        {Object.entries(copy3.accents).map(([id, label]) => (
+        {Object.entries(copy3.accents).filter(([id]) => safeAccents.has(id)).map(([id, label]) => (
           <button
             type="button"
             className="accent-option"

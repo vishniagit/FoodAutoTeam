@@ -3,9 +3,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { Badge, Button, EmptyState, Skeleton } from "../../ui/primitives";
-import { date, money } from "../../lib/format";
+import { date, money, formatPct } from "../../lib/format";
 import { f } from "./copy";
 import { errorMessage, list, number, record, text, type Data } from "./model";
+import { TableCards } from "../../ui/TableCards";
+import { usePhoneLayout } from "../../ui/usePhoneLayout";
 
 export const financeKey = ["platform", "finance"] as const;
 export function useWrite<T, V>(
@@ -66,7 +68,7 @@ export function Value({
     >
       {n === null
         ? f.unknown
-        : <AnimatedNumber scope="kpi" value={n} format={v => percent ? `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(v)}%` : money(v)}/>}
+        : <AnimatedNumber scope="kpi" value={n} format={v => percent ? formatPct(v) : money(v)}/>}
     </span>
   );
 }
@@ -82,6 +84,8 @@ export function Table({
   headings: string[];
   children: ReactNode;
 }) {
+  const phone = usePhoneLayout();
+  if (phone) return <TableCards caption={caption} headings={headings}>{children}</TableCards>;
   return (
     <div className="table-scroll p6-table" tabIndex={0} aria-label={caption}>
       <table>

@@ -30,7 +30,6 @@ import {
   TriangleAlert,
   OctagonAlert,
   Info,
-  Dot,
 } from "lucide-react";
 import { money, delta } from "../lib/format";
 
@@ -262,7 +261,7 @@ export function Badge({
   tone?: Tone;
 }) {
   const StatusIcon = {
-    neutral: Dot,
+    neutral: null,
     success: CircleCheck,
     warning: TriangleAlert,
     serious: TriangleAlert,
@@ -271,7 +270,7 @@ export function Badge({
   }[tone];
   return (
     <span className={badgeVariants({ tone })}>
-      <StatusIcon size={12} aria-hidden="true" />
+      {StatusIcon && <StatusIcon size={12} aria-hidden="true" />}
       {children}
     </span>
   );
@@ -450,6 +449,7 @@ export function Sparkline({
   const graphic = (
     <svg
       className={`sparkline ${compact ? "sparkline-compact" : ""}`}
+      data-market={seriesId && ["wb", "ozon", "ym"].includes(seriesId) ? seriesId : undefined}
       viewBox="-8 -4 136 44"
       aria-hidden="true"
     >
@@ -553,9 +553,13 @@ export function Kpi({
   unit,
   aggregation,
   seriesId,
+  href,
+  navigate,
 }: {
   aggregation?: import("./chart-model").ChartDataset["aggregation"];
   seriesId?: string;
+  href?: string;
+  navigate?: (path: string) => void;
   label: string;
   value: ReactNode;
   change?: number | null;
@@ -566,17 +570,14 @@ export function Kpi({
 }) {
   return (
     <Card className="kpi">
+      {href && <a className="kpi-link" href={href} aria-label={label} onClick={event=>{if(navigate && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0){event.preventDefault();navigate(href);}}}/>}
       <span className="kpi-label">{label}</span>
       <strong><KpiNumberScope.Provider value>{typeof value === "number" ? <AnimatedNumber value={value} format={n => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(n)}/> : value}</KpiNumberScope.Provider></strong>
       <div className="kpi-bottom">
-        <div className="kpi-comparison">
+        {(change != null || values) && <div className="kpi-comparison">
           {change != null ? (
             <Delta value={change} />
-          ) : (
-            <span className="muted" title={c.noBaseline}>
-              —
-            </span>
-          )}
+          ) : null}
           {values && (
             <Sparkline
               aggregation={aggregation}
@@ -587,12 +588,12 @@ export function Kpi({
               label={label}
             />
           )}
-        </div>
+        </div>}
         <small
           className="kpi-service"
           title={typeof hint === "string" ? hint : undefined}
         >
-          {hint ?? c.previous}
+          {hint ?? (change != null ? c.previous : null)}
         </small>
       </div>
     </Card>
@@ -610,7 +611,7 @@ export function EmptyState({
   return (
     <div className="empty">
       <Package size={28} aria-hidden="true" />
-      <h3>{title}</h3>
+      <h2>{title}</h2>
       <p>{reason}</p>
       {action}
     </div>
@@ -735,7 +736,7 @@ export function PageHeader({
     <header className="page-header">
       <div>
         <Heading>{title}</Heading>
-        <p>{subtitle}</p>
+        {subtitle && <p>{subtitle}</p>}
       </div>
       {action}
     </header>

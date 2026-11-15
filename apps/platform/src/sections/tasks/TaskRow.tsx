@@ -1,3 +1,5 @@
+import { statusTone } from "../../ui/status";
+import { readable } from "../../i18n/readable";
 import { Badge, Button, Checkbox } from "../../ui/primitives";
 import { p3 as t } from "../../i18n/p3";
 import { date } from "../../lib/format";
@@ -98,7 +100,7 @@ export function TaskRow({
               {task.title}
             </button>
             <small className="muted">
-              {task.source_name} ·{" "}
+              {readable(task.source_name)} ·{" "}
               <InlineEdit
                 action="assign"
                 value={task.assignee_id ?? "none"}
@@ -130,7 +132,7 @@ export function TaskRow({
             save={status}
             refresh={interaction.refresh}
           >
-            <Badge tone={task.priority === "high" ? "warning" : "neutral"}>
+            <Badge tone={statusTone(task.status)}>
               {t.statuses[task.status]}
             </Badge>
           </InlineEdit>

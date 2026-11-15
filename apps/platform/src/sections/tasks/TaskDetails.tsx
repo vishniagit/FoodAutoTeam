@@ -1,3 +1,4 @@
+import { readable } from "../../i18n/readable";
 import Attachments from "../../ui/Attachments";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -78,7 +79,7 @@ export default function TaskDetails({
             </div>
             <div>
               <dt>{t.type}</dt>
-              <dd>{task.source_name}</dd>
+              <dd>{readable(task.source_name)}</dd>
             </div>
           </dl>
           {!!task.allowed_transitions?.length && !busy && (

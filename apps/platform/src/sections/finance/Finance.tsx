@@ -1,8 +1,14 @@
+import { OverflowActions } from "../../ui/OverflowActions";
+import { system } from "../../i18n/system";
+import { FilterBar as Toolbar } from "../../ui/FilterBar";
+import { SectionTabs } from "../../ui/SectionTabs";
 import { p23 } from "../../i18n/p23";
-import { useScreenState } from "../../experience/Navigation";
-import { lazy, Suspense, useState } from "react";
+import { useScreenParams } from "../../experience/Navigation";
+import { useScreenActive } from "../../experience/address";
+import { restoreFinanceNavigation } from "./navigation";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Skeleton, Toolbar, EmptyState } from "../../ui/primitives";
+import { Button, Skeleton, EmptyState } from "../../ui/primitives";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { Context } from "../../lab/context";
 import { defaults } from "../../lib/preferences";
@@ -10,9 +16,10 @@ import type { Me } from "../../shell/model";
 import { f } from "./copy";
 import { a } from "./advanced-copy";
 import "./advanced.css";
-import { lastMonth, previousMonths, validMonths } from "./model";
+import { validMonths } from "./model";
 import { financeKey } from "./shared";
 import { ExportButton } from "./InputShared";
+import { PrintButton } from "../reports/ExportPrint";
 const Calendar = lazy(() => import("./Calendar"));
 import Pnl from "./Pnl";
 import "./finance.css";
@@ -41,14 +48,18 @@ const SourceDrill = lazy(() => import("./SourceDrill"));
 const tabs = { ...f.tabs, ...a.tabs, source: p23.sourceDetails };
 export type Tab = keyof typeof tabs;
 export default function Finance({ me }: { me: Me }) {
-  const [tab, setTab] = useScreenState<Tab>("tab", (params) => {
-    const requested = params.get("tab");
-    return requested && Object.hasOwn(tabs, requested)
-      ? (requested as Tab)
-      : "pnl";
+  const params=useScreenParams(), active=useScreenActive();
+  const navigationKey=`slimteam:finance-navigation:${me.tenant_id}:${me.id}`;
+  const [navigation,setNavigation]=useState(()=>{
+    let saved=null;
+    try{saved=sessionStorage.getItem(navigationKey);}catch{/* Storage may be unavailable. */}
+    return restoreFinanceNavigation(saved,params,Object.keys(tabs));
   });
+  const tab=navigation.tab as Tab, months=navigation.months;
+  const setTab=(tab:Tab)=>setNavigation(current=>({...current,tab}));
+  const setMonths=(months:string[])=>setNavigation(current=>({...current,months}));
+  useEffect(()=>{if(active)try{sessionStorage.setItem(navigationKey,JSON.stringify(navigation));}catch{/* In-memory navigation still works. */}},[navigation,navigationKey,active]);
   const [fresh, setFresh] = useState(false);
-  const [months, setMonths] = useScreenState("months", (params) => { const month = params.get("month"); return month && validMonths([month]) ? [month] : previousMonths(lastMonth(), 2); });
   const client = useQueryClient();
   if (!me.permissions.includes("finance.read"))
     return <EmptyState title={f.denied} reason={f.readonly} />;
@@ -80,43 +91,26 @@ export default function Finance({ me }: { me: Me }) {
       }}
     >
       <div className="stack dashboard-gap p6-finance" data-testid="finance">
-        <div className="p6-tabs" role="tablist" aria-label={f.title}>
-          {Object.entries(tabs).map(([id, title]) => (
-            <button
-              type="button"
-              key={id}
-              role="tab"
-              id={`finance-tab-${id}`}
-              aria-controls="finance-panel"
-              aria-selected={tab === id}
-              tabIndex={tab === id ? 0 : -1}
-              onKeyDown={(e) => {
-                if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key))
-                  return;
-                e.preventDefault();
-                const keys = Object.keys(tabs) as Tab[];
-                const index = keys.indexOf(tab);
-                const next =
-                  e.key === "Home"
-                    ? keys[0]
-                    : e.key === "End"
-                      ? keys.at(-1)!
-                      : keys[
-                          (index +
-                            (e.key === "ArrowRight" ? 1 : -1) +
-                            keys.length) %
-                            keys.length
-                        ];
-                setTab(next);
-                document.getElementById(`finance-tab-${next}`)?.focus();
-              }}
-              onClick={() => setTab(id as Tab)}
-            >
-              {title}
-            </button>
-          ))}
-        </div>
-        <Toolbar>
+        <SectionTabs value={tab} onChange={(value) => setTab(value as Tab)} label={f.title}
+          items={Object.entries(tabs).map(([value, label]) => ({value, label}))}
+          groups={[
+            {label: system.financeGroups[0], values: ["pnl", "close", "expenses", "calendar"]},
+            {label: system.financeGroups[1], values: ["structure", "unit", "costs", "lots", "budget", "calculations", "source"]},
+            {label: system.financeGroups[2], values: ["payouts", "marketplace", "reconciliation", "requests", "supplier"]},
+          ]}/>
+        <Toolbar actions={<OverflowActions>          {tab === "pnl" && (
+            <><ExportButton body={{ kind: "pnl", months: months.join(",") }} /><PrintButton /></>
+          )}
+          <span className="grow" />
+          <Button
+            onClick={() => {
+              setFresh(true);
+              void client.invalidateQueries({ queryKey: financeKey });
+            }}
+          >
+            {f.refresh}
+          </Button>
+</OverflowActions>}>
           {period &&
             (comparison ? (
               <PeriodPicker
@@ -133,18 +127,6 @@ export default function Finance({ me }: { me: Me }) {
                 onChange={(value) => setMonths([value])}
               />
             ))}
-          {tab === "pnl" && (
-            <ExportButton body={{ kind: "pnl", months: months.join(",") }} />
-          )}
-          <span className="grow" />
-          <Button
-            onClick={() => {
-              setFresh(true);
-              void client.invalidateQueries({ queryKey: financeKey });
-            }}
-          >
-            {f.refresh}
-          </Button>
         </Toolbar>
         {!valid && (
           <p role="alert" className="p6-error">
@@ -154,9 +136,9 @@ export default function Finance({ me }: { me: Me }) {
         <section
           id="finance-panel"
           role="tabpanel"
-          aria-labelledby={`finance-tab-${tab}`}
+          aria-label={tabs[tab]}
           className="stack dashboard-gap"
-          tabIndex={0}
+          tabIndex={-1}
         >
           {valid && (
             <Suspense fallback={<Skeleton rows={6} />}>

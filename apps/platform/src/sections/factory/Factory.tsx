@@ -50,6 +50,9 @@ import {
 } from "./model";
 import "./factory.css";
 import { ProductDrop } from "../../ui/DragDrop";
+import { PageHeader } from "../../ui/primitives";
+import { SearchSelect } from "../../ui/SearchSelect";
+import { readable } from "../../i18n/readable";
 
 export default function Factory({ me }: { me: Me }) {
   const [tab, setTab] = useState(() =>
@@ -85,12 +88,15 @@ export default function Factory({ me }: { me: Me }) {
       ),
     staleTime: 60_000,
   });
-  function select(value: string) {
+  const [requestedStep, setRequestedStep] = useState(() => Number(new URLSearchParams(location.search).get("step") || 1) - 1);
+  function select(value: string, step = 0) {
     setSku(value);
     setTab("wizard");
+    setRequestedStep(step);
   }
   return (
     <div className="stack dashboard-gap p10-factory">
+      <PageHeader title={f.title} subtitle={f.subtitle}/>
       <ProductDrop accept={select} />
       <Tabs
         value={tab}
@@ -106,26 +112,19 @@ export default function Factory({ me }: { me: Me }) {
       ) : (
         <>
           <div className="p10-product-picker">
-            <Input
-              label={f.search}
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-            {products.data?.items.length ? (
-              <Select
+              <SearchSelect search={q} onSearch={setQ}
                 label={f.product}
                 value={sku || "none"}
                 onChange={(v) => {
                   if (v !== "none") select(v);
                 }}
                 options={[
-                  { value: "none", label: f.chooseProduct },
-                  ...products.data.items.map((p) => ({
+                                    ...(products.data?.items ?? []).map((p) => ({
                     value: p.id,
                     label: `${p.code} · ${p.name}`,
                   })),
-                  ...(detail.data &&
-                  !products.data.items.some((p) => p.id === sku)
+                  ...(!q && detail.data &&
+                  !products.data?.items.some((p) => p.id === sku)
                     ? [
                         {
                           value: sku,
@@ -135,7 +134,6 @@ export default function Factory({ me }: { me: Me }) {
                     : []),
                 ]}
               />
-            ) : null}
           </div>
           <QueryState
             pending={products.isPending || (!!sku && detail.isPending)}
@@ -158,7 +156,7 @@ export default function Factory({ me }: { me: Me }) {
                 {Object.entries(detail.data.source_facts ?? {}).map(
                   ([label, value]) => (
                     <div key={label}>
-                      <dt>{label}</dt>
+                      <dt>{readable(label, f.sourceFacts)}</dt>
                       <dd>{value}</dd>
                     </div>
                   ),
@@ -168,7 +166,8 @@ export default function Factory({ me }: { me: Me }) {
           )}
           {detail.data && (
             <Wizard
-              key={detail.data.id}
+              key={`${detail.data.id}:${requestedStep}`}
+              initialStep={requestedStep}
               product={detail.data}
               me={me}
               canConfirm={canConfirm}
@@ -186,11 +185,13 @@ function Wizard({
   me,
   canConfirm,
   select,
+  initialStep = 0,
 }: {
   product: Product;
   me: Me;
   canConfirm: boolean;
   select: (sku: string) => void;
+  initialStep?: number;
 }) {
   const client = useQueryClient();
   const storageKey = `p10a:${me.id}:${product.id}`;
@@ -208,9 +209,7 @@ function Wizard({
   const currentFormRef = useRef(currentFormState);
   currentFormRef.current = currentFormState;
   const [provider, setProvider] = useState<Provider>(saved.selected[0] ?? "wb");
-  const [step, setStep] = useState(() =>
-    new URLSearchParams(location.search).get("step") === "3" ? 2 : 0,
-  );
+  const [step, setStep] = useState(() => Math.max(0, Math.min(3, initialStep)));
   const [categorySearch, setCategorySearch] = useState("");
   const [checked, setChecked] = useState(false);
   const [validations, setValidations] = useState<
@@ -427,7 +426,7 @@ function Wizard({
       <section className="factory-heading">
         <div>
           <span className="eyebrow">{f.eyebrow}</span>
-          <h2>{f.title}</h2>
+          <h2>{product.name}</h2>
           <p>{f.subtitle}</p>
         </div>
         <Badge tone="info">

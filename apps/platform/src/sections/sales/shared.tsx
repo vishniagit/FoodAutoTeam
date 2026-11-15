@@ -1,7 +1,7 @@
 import { AnimatedNumber } from "../../ui/AnimatedNumber";
 import { Info } from "lucide-react";
 import { toast } from "sonner";
-import { money } from "../../lib/format";
+import { money, formatPct } from "../../lib/format";
 import { sales as t } from "./copy";
 import { numeric, type Measure } from "./model";
 const nf = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
@@ -37,6 +37,6 @@ export function Value({
   return n === null ? (
     <Missing reason={value?.reason} />
   ) : (
-    <AnimatedNumber scope="kpi" value={n} format={v => currency ? money(v) : `${nf.format(v)}${percent ? " %" : ""}`}/>
+    <AnimatedNumber scope="kpi" value={n} format={v => currency ? money(v) : percent ? formatPct(v) : nf.format(v).replace(/-/g, "−")}/>
   );
 }

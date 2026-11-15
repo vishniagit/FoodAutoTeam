@@ -1,3 +1,5 @@
+import { starterReports } from "./starters";
+import { Toolbar } from "../../ui/primitives";
 import { useScreenState } from "../../experience/Navigation";
 import { lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -9,7 +11,6 @@ import {
   Button,
   Card,
   Skeleton,
-  Toolbar,
   EmptyState,
 } from "../../ui/primitives";
 import { Tabs } from "../../ui/overlays";
@@ -98,7 +99,7 @@ export default function Reports({
             <>
               <State query={reports} />
               {reports.data?.items.length === 0 && (
-                <EmptyState reason={r.noReports} />
+                <EmptyState reason={r.noReports} action={<div className="row p24-wrap">{starterReports.map(starter=><Button key={starter.id} onClick={()=>go(`/reports?tab=builder&template=${starter.id}`)}>{starter.label}</Button>)}<Button variant="primary" onClick={()=>setTab("builder")}>{r.new}</Button></div>}/>
               )}
               <div className="p89-report-list">
                 {reports.data?.items.map((doc) => (

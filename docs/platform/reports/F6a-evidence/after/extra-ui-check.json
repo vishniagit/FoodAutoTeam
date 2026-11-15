@@ -1,0 +1,202 @@
+[
+  {
+    "role": "head",
+    "theme": "light",
+    "path": "factory-queue",
+    "width": 1440,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "path": "factory-queue",
+    "width": 390,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "path": "factory-queue",
+    "width": 1920,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "path": "feedback-actions",
+    "width": 1440,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "path": "feedback-actions",
+    "width": 390,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "head",
+    "theme": "light",
+    "path": "feedback-actions",
+    "width": 1920,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "path": "factory-queue",
+    "width": 1440,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "path": "factory-queue",
+    "width": 390,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "path": "factory-queue",
+    "width": 1920,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "path": "feedback-actions",
+    "width": 1440,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "path": "feedback-actions",
+    "width": 390,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "head",
+    "theme": "dark",
+    "path": "feedback-actions",
+    "width": 1920,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "path": "factory-queue",
+    "width": 1440,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "path": "factory-queue",
+    "width": 390,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "path": "factory-queue",
+    "width": 1440,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "path": "factory-queue",
+    "width": 390,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "path": "factory-queue",
+    "width": 1440,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "designer",
+    "theme": "light",
+    "path": "factory-queue",
+    "width": 390,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "path": "factory-queue",
+    "width": 1440,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  },
+  {
+    "role": "designer",
+    "theme": "dark",
+    "path": "factory-queue",
+    "width": 390,
+    "violations": [],
+    "buttons": [],
+    "overflow": false,
+    "readable": []
+  }
+]

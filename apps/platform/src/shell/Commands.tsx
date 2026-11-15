@@ -1,3 +1,4 @@
+import { safeAccents } from "../ui/safe-accents";
 import { helpCommands } from "../help/Help";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -54,7 +55,7 @@ export function Commands({
       label: `${s.theme}: ${label}`,
       action: () => update({ theme: theme as Prefs["theme"] }),
     })),
-    ...Object.entries(copy3.accents).map(([accent, label]) => ({
+    ...Object.entries(copy3.accents).filter(([id]) => safeAccents.has(id)).map(([accent, label]) => ({
       id: `accent-${accent}`,
       label: `${copy3.accent}: ${label}`,
       action: () => update({ accent: accent as Prefs["accent"] }),

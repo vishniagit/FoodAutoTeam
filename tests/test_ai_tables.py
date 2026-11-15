@@ -499,6 +499,7 @@ def test_sse_events_are_scoped_and_schema_is_clean(client):
     events = snapshot(request, now()-timedelta(minutes=5))
     table_events = [e for e in events if e[0] == 'table_changed']
     assert table_events and all(e[3]['table_id'] == identity for e in table_events)
+    assert all(e[3]['actor'] == client.get('/v3/me').json()['id'] for e in table_events)
     assert 'Содержимое' not in json.dumps(table_events, ensure_ascii=False)
     config = Config('alembic.ini')
     with app.state.engine.begin() as connection:

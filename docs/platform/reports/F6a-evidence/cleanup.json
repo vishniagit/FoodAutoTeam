@@ -1,0 +1,18 @@
+{
+  "completed_at": "2026-11-15T23:06:51.969678+00:00",
+  "own_api_and_preview_exited": true,
+  "browser_runs_exited": true,
+  "ports_13156_13157_free": true,
+  "removed_temporary_roots": [
+    "/tmp/codex-F6a-work",
+    "/tmp/codex-F6a-before",
+    "/tmp/codex-F6a-pytest"
+  ],
+  "remaining_package_temporary_roots": [],
+  "private_auth_state_removed": true,
+  "preexisting_environment_links_preserved": {
+    ".tools": true,
+    ".venv": true
+  },
+  "committed": false
+}

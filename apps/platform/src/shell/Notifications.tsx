@@ -199,7 +199,7 @@ export default function Notifications({
   ];
   return (
     <>
-      <IconButton
+      <IconButton className="notification-trigger"
         label={`${t.notifications}${count !== undefined ? `: ${unreadLabel(count)}` : ""}`}
         onClick={() => setOpen(!open)}
         aria-expanded={open}
@@ -255,7 +255,7 @@ export default function Notifications({
             label,
           }))}
         />
-        <div className="panel-scroll">
+        <div className="panel-scroll" tabIndex={0} role="region" aria-label={t.notifications}>
           {inbox.isPending && <Skeleton rows={4} />}
           {inbox.isError && (
             <div role="alert">

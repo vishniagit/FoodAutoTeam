@@ -147,11 +147,12 @@ def prices(db, user, window, provider='all'):
     data = base.prices(db, user, provider)
     source = prices_v2.overview(db, user, provider)
     finance = 'finance.read' in permissions(user)
+    pricing = finance or 'mp_actions.write' in permissions(user)
     by_offer = {r['offer_id']: r for r in source['items']}
     for row in data['items']:
         raw = by_offer[row['offer_id']]
         row['action_context'] = None
-        if finance:
+        if pricing:
             # WB price actions use the undiscounted list price and the current
             # seller discount, not the discounted price displayed in the grid.
             current = raw.get('list_price') if row['provider'] == 'wb' else raw.get('current_price')

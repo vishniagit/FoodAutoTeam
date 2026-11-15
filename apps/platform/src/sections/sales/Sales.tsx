@@ -1,7 +1,9 @@
+import { OverflowActions } from "../../ui/OverflowActions";
+import { FilterBar as Toolbar } from "../../ui/FilterBar";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { FieldHelp } from "../../help/Help";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { chartDestination } from "../../experience/chart-destination";
@@ -17,7 +19,6 @@ import {
   Card,
   Kpi,
   Select,
-  Toolbar,
   Badge,
   Sparkline,
 } from "../../ui/primitives";
@@ -60,6 +61,8 @@ export default function Sales({
   const [filters, setFilters] = useScreenState("filters", (params) => {
     return readFilters({
       ...me.prefs.sales,
+      ...(["previous_period", "previous_year", "none"].includes(params.get("compare") ?? "") ? {compare: params.get("compare") as Filters["compare"]} : {}),
+      ...(params.get("tab") === "signals" && !params.has("period") ? {period: "7d"} : {}),
       ...(params.get("period") ? { period: params.get("period")! } : {}),
       ...(["all", "wb", "ozon", "ym"].includes(params.get("provider") ?? "")
         ? { provider: params.get("provider") as Filters["provider"] }
@@ -70,14 +73,35 @@ export default function Sales({
     "tab",
     (params) => params.get("tab") || "overview",
   );
+  const [periodTouched, setPeriodTouched] = useState(() => new URLSearchParams(location.search).has("period"));
   const change = (patch: Partial<Filters>) => {
+    if (patch.period) setPeriodTouched(true);
     const next = { ...filters, ...patch };
     setFilters(next);
     update({ sales: next });
   };
   return (
     <div className="p5-sales stack dashboard-gap">
-      <Toolbar>
+      <div className="p5-tabs">
+        <Tabs
+          afterList={<>
+      <Toolbar actions={<OverflowActions>      {!["marketplaces", "signals"].includes(tab) && (
+        <ExportButton
+          run={() =>
+            response(
+              api.POST("/v3/sales/export", {
+                body: {
+                  ...filters,
+                  q: "",
+                  sort: "source",
+                  breakdown: "sku",
+                  tab: tab as components["schemas"]["SalesExport"]["tab"],
+                },
+              }),
+            )
+          }
+        />
+      )}</OverflowActions>}>
         <div className="p5-toolbar row">
           <PeriodPicker
             mode="period"
@@ -108,25 +132,8 @@ export default function Sales({
           />
         </div>
       </Toolbar>
-      {!["marketplaces", "signals"].includes(tab) && (
-        <ExportButton
-          run={() =>
-            response(
-              api.POST("/v3/sales/export", {
-                body: {
-                  ...filters,
-                  q: "",
-                  sort: "source",
-                  breakdown: "sku",
-                  tab: tab as components["schemas"]["SalesExport"]["tab"],
-                },
-              }),
-            )
-          }
-        />
-      )}
-      <div className="p5-tabs">
-        <Tabs
+
+          </>}
           value={tab}
           onChange={setTab}
           label={t.title}
@@ -149,7 +156,7 @@ export default function Sales({
                 ) : item.value === "marketplaces" ? (
                   <MarketplaceReport filters={filters} me={me} />
                 ) : item.value === "signals" ? (
-                  <Signals filters={filters} me={me} />
+                  <Signals filters={filters} me={me} onDefaultPeriod={periodTouched ? undefined : period => change({period})}/>
                 ) : (
                   <Ads filters={filters} select={select} />
                 )

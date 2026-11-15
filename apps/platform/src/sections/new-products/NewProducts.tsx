@@ -1,3 +1,4 @@
+import { FilterBar } from "../../ui/FilterBar";
 import { TransitionBoard } from "../../experience/TransitionBoard";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useScreenState } from "../../experience/Navigation";
@@ -149,16 +150,14 @@ export default function NewProducts({
   ];
   const records = (
     <ScreenLayout page="new-products">
-      <div className="row-between np-wrap">
-        <div className="row np-wrap">
-          <Input
+      <FilterBar count={Number(stage !== "all")} search={<Input
             label={t.search}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               setOffset(0);
             }}
-          />
+          />}>
           <Select
             label={t.stage}
             value={stage}
@@ -174,7 +173,7 @@ export default function NewProducts({
               })),
             ]}
           />
-        </div>
+
         <Select
           label={t.view}
           value={view}
@@ -184,7 +183,7 @@ export default function NewProducts({
             { value: "table", label: t.table },
           ]}
         />
-      </div>
+      </FilterBar>
       <QueryState
         pending={page.isPending}
         error={page.error}
@@ -290,7 +289,7 @@ export default function NewProducts({
               />
             </ScreenBlock>
           )}
-          <div className="row np-wrap">
+          {data.total > 0 && <div className="row np-wrap">
             <Button
               disabled={offset === 0}
               onClick={() => setOffset(Math.max(0, offset - 50))}
@@ -307,7 +306,7 @@ export default function NewProducts({
             >
               {t.next}
             </Button>
-          </div>
+          </div>}
         </>
       )}
     </ScreenLayout>

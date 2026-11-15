@@ -24,6 +24,7 @@ import "./ui/tokens.css";
 import "./ui/directions.tokens.css";
 import "./ui/personalization.tokens.css";
 import "./styles.css";
+import "./ui/system.css";
 import { shell } from "./i18n/shell";
 
 function RootView() {

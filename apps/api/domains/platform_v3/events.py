@@ -84,7 +84,7 @@ def snapshot(request, since):
                         Audit.tenant_id == user['tenant_id'], AITable.tenant_id == user['tenant_id'], Audit.action == 'table_changed',
                         Audit.created_at >= since).order_by(Audit.created_at, Audit.id)):
                     if can_access(table, user):
-                        result.append(('table_changed', event.id, str(event.created_at), event.detail))
+                        result.append(('table_changed', event.id, str(event.created_at), {**event.detail, 'actor': event.actor}))
         from ...services.platform_team import live_events
         result.extend(live_events(db, user, since))
         return result

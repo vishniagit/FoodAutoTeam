@@ -1,3 +1,7 @@
+import { ActionFields } from "../../ui/ActionFields";
+import { MarketplaceTag } from "../../ui/primitives";
+import { Photo } from "../products/shared";
+import { readable } from "../../i18n/readable";
 import ApprovalComments from "../../ui/ApprovalComments";
 import { p22 } from "../../i18n/p22";
 import {
@@ -88,6 +92,12 @@ export default function Actions({
     },
   });
   const action = detail.data;
+  const products = useQuery({queryKey:["platform","products","decision-names"],enabled:canRead,queryFn:()=>result(api.GET("/v3/products",{params:{query:{limit:200}}}))});
+  const subjectName = (subject: string) => products.data?.items.find(product=>product.id===subject)?.name || readable(subject, "Товар");
+  const factory = action?.payload.factory as {sku_id?: string; form?: {category_id?: string}} | undefined;
+  const product = products.data?.items.find(product => product.id === (factory?.sku_id || action?.subject));
+  const category = useQuery({queryKey:["platform","factory","category",action?.provider,factory?.form?.category_id], enabled:!!factory?.form?.category_id,
+    queryFn:()=>result(api.GET("/v3/factory/categories/{category_id}",{params:{path:{category_id:factory!.form!.category_id!},query:{provider:action!.provider}}})),staleTime:60000});
   const errors = action?.preview.validation_errors;
   function show(identity: string) {
     setId(identity);
@@ -114,7 +124,7 @@ export default function Actions({
               .map((row) => (
                 <ContextMenu
                   key={row.id}
-                  label={row.subject}
+                  label={subjectName(row.subject)}
                   actions={objectActions({
                     open: () => show(row.id),
                     preview: () => show(row.id),
@@ -125,7 +135,7 @@ export default function Actions({
                   <li data-interaction-row>
                     <span>
                       {t.providersNames[row.provider]} · {t.kinds[row.kind]} ·{" "}
-                      {row.subject}
+                      {subjectName(row.subject)}
                     </span>
                     <Button onClick={() => show(row.id)}>{t.openAction}</Button>
                     <ContextMenuButton />
@@ -190,26 +200,19 @@ export default function Actions({
         />
         {action && (
           <div className="stack">
+            {product && <Photo product={product}/>}
             <h3>
-              {t.providersNames[action.provider]} · {t.kinds[action.kind]} ·{" "}
-              {action.subject}
+              <MarketplaceTag market={action.provider}/> · {t.kinds[action.kind]} ·{" "}
+              {subjectName(action.subject)}
             </h3>
             <div className="p3-preview">
               <section>
                 <h3>{t.before}</h3>
-                <pre>
-                  {action.preview.before == null
-                    ? t.noData
-                    : JSON.stringify(action.preview.before, null, 2)}
-                </pre>
+                <ActionFields value={action.preview.before} attributes={category.data?.attributes}/>
               </section>
               <section>
                 <h3>{t.after}</h3>
-                <pre>
-                  {action.preview.after == null
-                    ? t.noData
-                    : JSON.stringify(action.preview.after, null, 2)}
-                </pre>
+                <ActionFields value={action.preview.after} attributes={category.data?.attributes}/>
               </section>
             </div>
             {Array.isArray(errors) && errors.length > 0 && (

@@ -39155,6 +39155,17 @@
             }
           },
           {
+            "name": "attention_reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "default": "",
+              "title": "Attention Reason"
+            }
+          },
+          {
             "name": "attention",
             "in": "query",
             "required": false,

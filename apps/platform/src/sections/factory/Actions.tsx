@@ -1,9 +1,11 @@
+import { attentionQueue } from "./queue-view";
+import { statusTone } from "../../ui/status";
+import { DataTable } from "../../ui/data";
+import { FilterBar } from "../../ui/FilterBar";
+import { Photo } from "../products/shared";
+import { MarketplaceTag, Input, Select } from "../../ui/primitives";
+import { system } from "../../i18n/system";
 import { useState } from "react";
-import {
-  ContextMenu,
-  ContextMenuButton,
-  objectActions,
-} from "../../ui/ContextMenu";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "./request";
@@ -158,7 +160,7 @@ export function ActionDetail({
       />
       {a && (
         <div className="stack">
-          <Badge>{statusName(a.status)}</Badge>
+          <Badge tone={statusTone(a.status)}>{statusName(a.status)}</Badge>
           {Array.isArray(a.preview.media_links) &&
             a.preview.media_links.length > 0 && (
               <section aria-label={f.publicLinks}>
@@ -253,7 +255,7 @@ export default function Actions({
   created = [],
 }: {
   canConfirm: boolean;
-  select: (sku: string) => void;
+  select: (sku: string, step?: number) => void;
   created?: Action[];
 }) {
   const [id, setId] = useState<string | null>(() =>
@@ -264,66 +266,41 @@ export default function Actions({
     queryFn: () => result(api.GET("/v3/factory/queue")),
     refetchInterval: 5000,
   });
+  const params = new URLSearchParams(location.search);
+  const fromAttention = params.get("source") === "attention";
+  const designOnly = params.get("design") === "true";
+  const day = useQuery({queryKey:["platform","factory","attention-queue"],enabled:fromAttention,
+    queryFn:()=>result(api.GET("/v3/myday")),staleTime:30000});
+  const queueItems = fromAttention ? attentionQueue(day.data?.content_queue ?? [], query.data?.items ?? [], designOnly) : query.data?.items ?? [];
+  const [stage, setStage] = useState("all"), [provider, setProvider] = useState("all"), [search, setSearch] = useState("");
+  const products = useQuery({queryKey: ["platform", "factory", "queue-products"], queryFn: () => result(api.GET("/v3/factory/products", {params: {query: {limit: 100}}}))});
+  const tasks = useQuery({queryKey: ["platform", "tasks", "factory-assignees"], queryFn: () => result(api.GET("/v3/tasks", {params: {query: {limit: 200}}}))});
+  const items = queueItems.filter(item => (stage === "all" || item.stage === stage) && (provider === "all" || item.provider === provider) && item.title.toLocaleLowerCase("ru").includes(search.toLocaleLowerCase("ru")));
+  const open = (item: (typeof items)[number]) => {
+    if (item.sku_id && ["content", "photos", "validation"].includes(item.stage)) select(item.sku_id, item.stage === "photos" ? 2 : item.stage === "validation" ? 3 : 1);
+    else if (item.action_id) setId(item.action_id);
+    else if (item.sku_id) select(item.sku_id);
+    else location.assign(item.task_id ? `/tasks/${encodeURIComponent(item.task_id)}` : "/products?tab=matching");
+  };
   return (
-    <Card title={f.queue}>
+    <Card title={f.queue} aside={<span>{queueItems.length}</span>}>
+      <FilterBar count={Number(stage !== "all") + Number(provider !== "all")} search={<Input label={f.search} value={search} onChange={e => setSearch(e.target.value)}/>}><Select label={f.stage} value={stage} onChange={setStage} options={[{value: "all", label: f.allStages}, ...Object.entries(f.stages).map(([value,label])=>({value,label}))]}/><Select label={f.market} value={provider} onChange={setProvider} options={[{value: "all",label: f.allMarkets}, ...f.markets]}/></FilterBar>
       <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
+        pending={query.isPending || (fromAttention && day.isPending)}
+        error={query.error || day.error}
+        retry={() => { void query.refetch(); if (fromAttention) void day.refetch(); }}
       />
-      {query.data && !query.data.items.length && (
+      {query.data && !queueItems.length && (
         <EmptyState title={f.empty} reason={query.data.reason ?? f.noData} />
       )}
-      <ul className="live-list">
-        {query.data?.items.map((item) => (
-          <ContextMenu
-            key={item.id}
-            label={item.title}
-            actions={objectActions({
-              open: item.action_id
-                ? () => setId(item.action_id!)
-                : item.sku_id
-                  ? () => select(item.sku_id!)
-                  : undefined,
-              preview: item.action_id
-                ? () => setId(item.action_id!)
-                : undefined,
-              code: item.id,
-              href: item.action_id
-                ? `/factory?tab=queue&action=${encodeURIComponent(item.action_id)}`
-                : undefined,
-            })}
-          >
-            <li data-interaction-row>
-              <ContextMenuButton />
-              <div>
-                <strong>{item.title}</strong>
-                <p className="small muted">
-                  {f.stages[item.stage]} ·{" "}
-                  {item.provider ? marketName(item.provider) : "—"} ·{" "}
-                  {statusName(item.status)}
-                </p>
-              </div>
-              {item.action_id ? (
-                <Button onClick={() => setId(item.action_id!)}>{f.open}</Button>
-              ) : (
-                item.sku_id && (
-                  <Button onClick={() => select(item.sku_id!)}>
-                    {f.wizard}
-                  </Button>
-                )
-              )}
-              {!item.sku_id && item.task_id && (
-                <Button asChild>
-                  <a href={`/tasks/${encodeURIComponent(item.task_id)}`}>
-                    {f.task}
-                  </a>
-                </Button>
-              )}
-            </li>
-          </ContextMenu>
-        ))}
-      </ul>
+      {query.data && <DataTable caption={f.queue} data={items} onOpen={open} columns={[
+        {id: "product", header: f.product, cell: ({row: {original: item}}) => <div className="factory-queue-product"><Photo product={{name: item.title, photo_url: products.data?.items.find(p=>p.id===item.sku_id)?.photo_url ?? null}}/><strong title={item.title}>{item.title}</strong></div>},
+        {accessorKey: "provider", header: f.queueMarket, cell: ({row}) => row.original.provider ? <MarketplaceTag market={row.original.provider}/> : "—"},
+        {accessorKey: "stage", header: f.stage, cell: ({row}) => f.stages[row.original.stage]},
+        {accessorKey: "status", header: f.status, cell: ({row}) => <Badge tone={statusTone(row.original.status)}>{statusName(row.original.status)}</Badge>},
+        {id: "assignee", header: f.assignee, cell: ({row}) => {const task=tasks.data?.items.find(task=>task.id===row.original.task_id);return task ? task.assignee_name || (task.assignee_id ? f.noData : f.unassigned) : row.original.task_id ? f.noData : f.unassigned;}},
+        {id: "open", header: system.actions, cell: ({row}) => <Button onClick={() => open(row.original)}>{!row.original.sku_id && !row.original.action_id ? row.original.task_id ? f.task : f.matchProduct : row.original.action_id && !["photos", "content", "validation"].includes(row.original.stage) ? f.open : system.openFactory}</Button>},
+      ]}/>}
       {created.map((a) => (
         <Button key={a.id} onClick={() => setId(a.id)}>
           {marketName(a.provider)} · {f.open}

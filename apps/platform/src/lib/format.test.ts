@@ -8,7 +8,7 @@ describe("financial presentation", () => {
   });
   it("preserves kopecks and negative expenses", () => {
     expect(money(1143283.67).replaceAll("\u00a0", " ")).toBe("1 143 283,67 ₽");
-    expect(money(-1250.5)).toContain("-1");
+    expect(money(-1250.5)).toContain("−1");
   });
   it("does not invent a total when any source is missing", () => {
     expect(total([100, null, -5])).toBeNull();
@@ -17,7 +17,13 @@ describe("financial presentation", () => {
   it("formats dates and signed deltas in Russian", () => {
     expect(date("2026-11-14")).toBe("14.11.2026");
     expect(date("invalid")).toBe("Нет данных");
-    expect(delta(12.4)).toBe("+12,4%");
+    expect(delta(12.4)).toBe("+12,40 %");
     expect(delta(null)).toBe("Нет данных");
   });
+});
+
+it("uses Moscow calendar boundaries and fixed percentage precision", () => {
+  expect(date("2026-11-14T22:00:00Z")).toBe("15.11.2026");
+  expect(delta(-27.8)).toBe("−27,80 %");
+  expect(delta(0)).toBe("0,00 %");
 });

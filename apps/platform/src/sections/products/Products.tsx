@@ -1,3 +1,5 @@
+import { OverflowActions } from "../../ui/OverflowActions";
+import { FilterBar as Toolbar } from "../../ui/FilterBar";
 import { DrillLink, useScreenState, useScreenParams } from "../../experience/Navigation";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -22,13 +24,13 @@ import { usePrefs } from "../../shell/preferences";
 import { QueryState } from "../../shell/Screens";
 import {
   Badge,
+  Delta,
   Button,
   Checkbox,
   EmptyState,
   FilterChip,
   Input,
   Select,
-  Toolbar,
   PageHeader,
 } from "../../ui/primitives";
 import { Dialog, Popover, Tabs } from "../../ui/overlays";
@@ -37,6 +39,7 @@ import { date } from "../../lib/format";
 import { p } from "./copy";
 import {
   columnNames,
+  defaultFilters,
   defaultView,
   filtersFor,
   productRef,
@@ -82,16 +85,17 @@ export default function Products({
   const prefs = registryPrefs(me.prefs.products);
   const finance = me.permissions.includes("finance.read");
   const [linkedAttention, setLinkedAttention] = useScreenState("attention",
-    (params) => params.get("attention") === "true",
+    (params) => params.get("attention") ?? "",
   );
-  const [linkedFilters, setLinkedFilters] = useScreenState<Partial<Filters>>("drill-filters", (params) => { return { ...(params.has("category") ? { category: params.get("category")! } : {}), ...(["all", "wb", "ozon", "ym"].includes(params.get("provider") ?? "") ? { provider: params.get("provider") as Filters["provider"] } : {}) }; });
+  const [linkedFilters, setLinkedFilters] = useScreenState<Partial<Filters>>("drill-filters", (params) => { return { ...(params.has("attention") ? defaultFilters : {}), ...(params.has("category") ? { category: params.get("category")! } : {}), ...(["all", "wb", "ozon", "ym"].includes(params.get("provider") ?? "") ? { provider: params.get("provider") as Filters["provider"] } : {}) }; });
+  const attentionReason = linkedAttention === "no_cost" ? "cost" : linkedAttention === "true" ? "" : linkedAttention;
   const drillPeriod = useScreenParams().get("period") ?? undefined;
   const filters = {
     ...filtersFor(prefs.current, finance),
     ...linkedFilters,
-    ...(linkedAttention ? { attention: true } : {}),
+    ...(linkedAttention === "true" ? { attention: true } : {}),
   };
-  const [mode, setMode] = useState("registry");
+  const [mode, setMode] = useState(() => new URLSearchParams(location.search).get("tab") === "matching" ? "matching" : "registry");
   const [query, setQuery] = useScreenState("search", filters.q);
   const [selected, setSelected] = useState<string[]>([]);
   const [includeCost, setIncludeCost] = useState(false);
@@ -102,12 +106,12 @@ export default function Products({
     anchor = useRef<string | undefined>(undefined),
     shift = useRef(false);
   const currentFilters = useRef("");
-  currentFilters.current = JSON.stringify(filters);
+  currentFilters.current = JSON.stringify({filters,attentionReason,drillPeriod});
   const keyboard = useListKeyboard(root);
   const [selecting, setSelecting] = useState(false);
   function change(patch: Partial<Filters>) {
     setLinkedFilters({ ...linkedFilters, ...patch });
-    if (patch.attention !== undefined) setLinkedAttention(false);
+    if (patch.attention !== undefined) setLinkedAttention("");
     setSelected([]);
     update({
       products: {
@@ -120,6 +124,7 @@ export default function Products({
     if (query === filters.q) return;
     const timer = setTimeout(() => {
       setSelected([]);
+      setLinkedFilters({...linkedFilters, q:query});
       update({
         products: {
           ...prefs,
@@ -130,12 +135,12 @@ export default function Products({
     return () => clearTimeout(timer);
   });
   const listing = useInfiniteQuery({
-    queryKey: ["platform", "products", "registry", me.id, drillPeriod, filters],
+    queryKey: ["platform", "products", "registry", me.id, drillPeriod, attentionReason, filters],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) =>
       result(
         api.GET("/v3/products", {
-          params: { query: { ...filters, period: drillPeriod, cursor: pageParam, limit: 200 } },
+          params: { query: { ...filters, attention_reason: attentionReason, period: drillPeriod, cursor: pageParam, limit: 200 } },
           signal,
         }),
       ),
@@ -240,11 +245,13 @@ export default function Products({
     },
     {
       id: "name",
+      meta: {label: p.title},
       header: () => sortHeader("name", p.title),
       cell: ({ row: { original: r } }) => (
         <div className="p4-product-cell">
           <button
             className="product-cell"
+            data-focus-key={`product-preview:${r.id}`}
             onClick={() => inspect(productRef(r))}
             title={`${p.inspect}: ${r.name}`}
           >
@@ -254,16 +261,7 @@ export default function Products({
               <small>{r.code}</small>
             </span>
           </button>
-          <DrillLink href={`/products/${encodeURIComponent(r.id)}${drillPeriod ? `?tab=sales&period=${encodeURIComponent(drillPeriod)}&provider=${filters.provider}` : ""}`} title={p.open} object={productRef(r)}/>
-          <Button
-            data-action="open"
-            size="compact"
-            variant="ghost"
-            onClick={() => select(productRef(r))}
-            aria-label={`${p.open}: ${r.name}`}
-          >
-            <ArrowUpRight size={16} />
-          </Button>
+          <DrillLink compact href={`/products/${encodeURIComponent(r.id)}${drillPeriod ? `?tab=sales&period=${encodeURIComponent(drillPeriod)}&provider=${filters.provider}` : ""}`} title={p.open} object={productRef(r)}><span data-action="open"><ArrowUpRight size={16}/></span></DrillLink>
         </div>
       ),
     },
@@ -271,6 +269,7 @@ export default function Products({
       .filter((c) => finance || !["revenue", "change", "channels"].includes(c))
       .map((id): ColumnDef<Product> => ({
         id,
+        meta: {numeric: ["revenue", "change", "stock"].includes(id), label: columnNames[id]},
         header: ["revenue", "stock"].includes(id)
           ? () => sortHeader(id as Filters["sort"], columnNames[id])
           : columnNames[id],
@@ -278,7 +277,7 @@ export default function Products({
           id === "revenue" ? (
             <Value value={r.revenue} currency />
           ) : id === "change" ? (
-            <Value value={r.change_pct} percent />
+            <Delta value={r.change_pct.value === null ? null : Number(r.change_pct.value)} />
           ) : id === "trend" ? (
             <Trend product={r} />
           ) : id === "channels" ? (
@@ -358,8 +357,13 @@ export default function Products({
         <CatalogImport me={me} />
       ) : (
         <>
-          <Toolbar>
-            {keyboard}
+          <Toolbar count={activeFilters} search={<Input
+              label={p.search}
+              maxLength={120}
+              placeholder={p.searchHint}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />} actions={<OverflowActions>            {keyboard}
             <Button
               disabled={selecting || !pages?.[0].total}
               onClick={() => {
@@ -371,7 +375,7 @@ export default function Products({
                   do {
                     const page = await result(
                       api.GET("/v3/products", {
-                        params: { query: { ...filters, cursor, limit: 200 } },
+                        params: { query: { ...filters, attention_reason: attentionReason, period: drillPeriod, cursor, limit: 200 } },
                       }),
                     );
                     ids.push(...page.items.map((r) => r.id));
@@ -403,13 +407,7 @@ export default function Products({
                 <span>{c.finance}</span>
               </label>
             )}
-            <Input
-              label={p.search}
-              maxLength={120}
-              placeholder={p.searchHint}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
+</OverflowActions>}>
             <Select
               label={p.market}
               value={filters.provider}
@@ -607,7 +605,7 @@ export default function Products({
             <Popover
               title={p.columns}
               trigger={
-                <Button size="compact" variant="ghost">
+                <Button className="desktop-only" size="compact" variant="ghost">
                   {p.columns}
                 </Button>
               }

@@ -1,3 +1,5 @@
+import { system } from "../../i18n/system";
+import { Toolbar } from "../../ui/primitives";
 import { lazy, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -10,7 +12,6 @@ import {
   Input,
   Select,
   Skeleton,
-  Toolbar,
   Badge,
 } from "../../ui/primitives";
 import { Dialog, Tabs } from "../../ui/overlays";
@@ -87,7 +88,7 @@ export default function Tables({
           <Card key={table.id}>
             <button className="p89-open" onClick={() => open(table)}>
               <strong>{table.name}</strong>
-              <span className="muted small">{table.description}</span>
+              <span className="muted small">{table.source_kind === "system" ? system.automaticSource : table.description}</span>
             </button>
             <Badge>
               {table.source_kind === "system"

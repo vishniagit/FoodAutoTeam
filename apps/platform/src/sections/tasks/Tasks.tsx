@@ -1,3 +1,6 @@
+import { Toolbar } from "../../ui/primitives";
+import { readable } from "../../i18n/readable";
+import { FilterBar } from "../../ui/FilterBar";
 import { useScreenState } from "../../experience/Navigation";
 import { p23 } from "../../i18n/p23";
 import TaskTools from "./TaskTools";
@@ -29,7 +32,6 @@ import {
   IconButton,
   Input,
   Select,
-  Toolbar,
 } from "../../ui/primitives";
 import { VirtualTaskList } from "../../ui/data";
 import { Tabs } from "../../ui/overlays";
@@ -76,7 +78,7 @@ export default function Tasks({
   const [month, setMonth] = useState(() =>
     moscowDate(new Date().toISOString()).slice(0, 7),
   );
-  const [filters, setFilters] = useScreenState<Filters>("filters", (params) => { return { ...defaultFilters, ...me.prefs.tasks, ...(params.has("overdue") ? { overdue: params.get("overdue") === "true", status: "active" as const, scope: "team" as const } : {}), ...(params.get("assignee_id") ? { assignee_id: params.get("assignee_id")!, scope: "team" as const } : {}) }; });
+  const [filters, setFilters] = useScreenState<Filters>("filters", (params) => { return { ...defaultFilters, ...me.prefs.tasks, ...(["mine", "team"].includes(params.get("scope") ?? "") ? {scope: params.get("scope") as Filters["scope"], status: "active" as const, assignee_id: "", source: "", overdue: false, view: "list" as const} : {}), ...(params.has("overdue") ? { overdue: params.get("overdue") === "true", status: "active" as const, scope: "team" as const, assignee_id: "", source: "", view: "list" as const } : {}), ...(params.get("assignee_id") ? { assignee_id: params.get("assignee_id")!, scope: "team" as const } : {}) }; });
   const set = (patch: Partial<Filters>) =>
     { const next = { ...filters, ...patch }; setFilters(next); update({ tasks: next }); };
   const options = useQuery({
@@ -131,7 +133,7 @@ export default function Tasks({
           </Button>
         )}
       </Toolbar>
-      <Toolbar>
+      <FilterBar>
         <FilterChip
           active={filters.scope === "mine"}
           onClick={() => set({ scope: "mine" })}
@@ -173,7 +175,7 @@ export default function Tasks({
           onChange={(value) => set({ source: value === "any" ? "" : value })}
           options={[
             { value: "any", label: t.allTypes },
-            ...(options.data?.sources || []),
+            ...(options.data?.sources || []).map(option => ({...option, label: readable(option.label)})),
             ...(filters.source &&
             !options.data?.sources.some((o) => o.value === filters.source)
               ? [{ value: filters.source, label: t.noData }]
@@ -196,7 +198,7 @@ export default function Tasks({
         <Button variant="ghost" onClick={() => set(defaultFilters)}>
           {t.reset}
         </Button>
-      </Toolbar>
+      </FilterBar>
       <QueryState
         pending={false}
         error={options.error}
@@ -501,7 +503,7 @@ function TaskBoard({
                   <Badge
                     tone={task.priority === "high" ? "warning" : "neutral"}
                   >
-                    {task.source_name}
+                    {readable(task.source_name)}
                   </Badge>
                   <h3>{task.title}</h3>
                   <div className="row-between">

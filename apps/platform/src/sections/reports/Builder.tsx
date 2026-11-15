@@ -1,3 +1,4 @@
+import { starterReports, starterQuery } from "./starters";
 import { useState, type ComponentProps } from "react";
 import { Info } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -88,9 +89,9 @@ function Editor({
     document ? null : readChartTransfer(`${me.tenant_id}:${me.id}`),
   );
   const [draft, setDraft] = useState<Query>(
-      document?.query ?? transfer?.query ?? defaultQuery,
+      document?.query ?? transfer?.query ?? starterQuery(new URLSearchParams(location.search).get("template")) ?? defaultQuery,
     ),
-    [name, setName] = useState(document?.name ?? transfer?.label ?? r.new),
+    [name, setName] = useState(document?.name ?? transfer?.label ?? starterReports.find(item=>item.id === new URLSearchParams(location.search).get("template"))?.label ?? r.new),
     [kind, setKind] = useState<Kind>(
       (document?.kind as Kind) ??
         (transfer

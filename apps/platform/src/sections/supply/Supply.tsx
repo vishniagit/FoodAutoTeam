@@ -1,3 +1,6 @@
+import { system } from "../../i18n/system";
+import { FilterBar as Toolbar } from "../../ui/FilterBar";
+import { SectionTabs } from "../../ui/SectionTabs";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useScreenState, useScreenParams } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
@@ -17,9 +20,8 @@ import {
   Input,
   Kpi,
   Select,
-  Toolbar,
 } from "../../ui/primitives";
-import { Dialog, Tabs } from "../../ui/overlays";
+import { Dialog } from "../../ui/overlays";
 import { DataTable } from "../../ui/data";
 import {
   DateValue,
@@ -89,7 +91,14 @@ export default function Supply({
       {!allowed.includes("replenishment") && (
         <p className="muted">{t.noSupply}</p>
       )}
-      <Toolbar>
+      <div className="p12-tabs">
+        <SectionTabs
+          groups={[
+            {label: system.supplyGroups[0], values: ["stock", "replenishment", "warehouse", "orders"]},
+            {label: system.supplyGroups[1], values: ["wb", "ozon", "regions", "conditions", "quotes", "operations"]},
+            {label: system.supplyGroups[2], values: allTabs.filter(value => !["stock", "replenishment", "warehouse", "orders", "wb", "ozon", "regions", "conditions", "quotes", "operations"].includes(value))},
+          ]}
+          filters={<Toolbar>
         <Input
           label={t.search}
           value={search}
@@ -114,9 +123,7 @@ export default function Supply({
             onChange={setDays}
           />
         )}
-      </Toolbar>
-      <div className="p12-tabs">
-        <Tabs
+      </Toolbar>}
           label={t.supply}
           value={tab}
           onChange={(v) => {
@@ -210,6 +217,7 @@ function SupplyView({
           ? numeric(r[key])
           : text(r[key], ""),
       header: label,
+      meta: {numeric: kind === "number" || kind === "money"},
       cell: ({ row: { original: r } }) =>
         kind === "date" ? (
           <DateValue value={r[key]} />
@@ -244,7 +252,7 @@ function SupplyView({
             })
           }
         >
-          <strong>{text(r.name ?? r.sku_name)}</strong>
+          <strong title={text(r.name ?? r.sku_name)}>{text(r.name ?? r.sku_name)}</strong>
           <small>{text(r.code ?? r.sku_code)}</small>
         </button>
       ),

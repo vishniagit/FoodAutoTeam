@@ -126,8 +126,8 @@ export function useListKeyboard(
   });
   return (
     <>
-      <Button size="compact" variant="ghost" onClick={() => setHelp(true)}>
-        {t.shortcuts}
+      <Button className="desktop-only" size="icon" variant="ghost" aria-label={t.shortcuts} onClick={() => setHelp(true)}>
+        ?
       </Button>
       <ShortcutHelp open={help} close={() => setHelp(false)} />
     </>

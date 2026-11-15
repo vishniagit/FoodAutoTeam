@@ -1,3 +1,10 @@
+import PeriodPicker from "../../ui/PeriodPicker";
+import { TableCards } from "../../ui/TableCards";
+import { usePhoneLayout } from "../../ui/usePhoneLayout";
+import { Toolbar, MarketplaceTag } from "../../ui/primitives";
+import { ContextTableRow } from "../../ui/ContextTableRow";
+import { system } from "../../i18n/system";
+import { FilterBar } from "../../ui/FilterBar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ContextMenu,
@@ -27,7 +34,6 @@ import {
   Input,
   PageHeader,
   Select,
-  Toolbar,
 } from "../../ui/primitives";
 import { Dialog, Inspector, Tabs } from "../../ui/overlays";
 import { date } from "../../lib/format";
@@ -58,7 +64,7 @@ export default function Feedback({
   update: (v: Partial<Prefs>) => void;
 }) {
   const client = useQueryClient();
-  const filters: Filters = { ...defaults, ...me.prefs.feedback };
+  const filters: Filters = { ...defaults, ...me.prefs.feedback, ...(new URLSearchParams(location.search).get("unanswered") === "true" ? {unanswered: true} : {}) };
   const [tab, setTab] = useState("feed");
   const [selected, setSelected] = useState<Item[]>([]);
   const [inspected, setInspected] = useState<Item | null>(null);
@@ -141,6 +147,11 @@ export default function Feedback({
         e instanceof ApiError && e.status === 409 ? f.conflict : f.failed,
       ),
   });
+  const nextUnanswered = () => {
+    const current = rows.findIndex(row => row.id === inspected?.id);
+    const remaining = [...rows.slice(current + 1), ...rows.slice(0, Math.max(0, current))];
+    setInspected(remaining.find(row => !row.answered) ?? null);
+  };
   const selectedReady = readyReplies(selected, replies);
   return (
     <div className="stack p11-feedback">
@@ -168,7 +179,24 @@ export default function Feedback({
         <Templates canWrite={canWrite} />
       ) : (
         <>
-          <Toolbar>
+          <FilterBar search={<Input
+              label={f.product}
+              maxLength={128}
+              value={filters.product}
+              onChange={(e) => change({ product: e.target.value })}
+            />} count={Object.entries(filters).filter(([key, value]) => value && value !== "all" && key !== "product").length}>
+<PeriodPicker
+              mode="date" label={f.since}
+              value={filters.since ?? ""}
+              max={filters.until ?? undefined}
+              onChange={(value) => change({ since: value || null })}
+            />
+<PeriodPicker
+              mode="date" label={f.until}
+              value={filters.until ?? ""}
+              min={filters.since ?? undefined}
+              onChange={(value) => change({ until: value || null })}
+            />
             <Select
               label={f.market}
               value={filters.provider}
@@ -219,29 +247,11 @@ export default function Feedback({
                 { value: "pending", label: f.pending },
               ]}
             />
-          </Toolbar>
-          <Toolbar>
-            <Input
-              label={f.product}
-              maxLength={128}
-              value={filters.product}
-              onChange={(e) => change({ product: e.target.value })}
-            />
-            <Input
-              label={f.since}
-              type="date"
-              value={filters.since ?? ""}
-              max={filters.until ?? undefined}
-              onChange={(e) => change({ since: e.target.value || null })}
-            />
-            <Input
-              label={f.until}
-              type="date"
-              value={filters.until ?? ""}
-              min={filters.since ?? undefined}
-              onChange={(e) => change({ until: e.target.value || null })}
-            />
-          </Toolbar>
+
+
+
+          </FilterBar>
+
           {!canWrite && <p className="section-note">{f.readonly}</p>}
           {canWrite && (
             <Toolbar>
@@ -353,6 +363,7 @@ export default function Feedback({
           )}
           {canConfirm && (
             <Actions
+              feedback={rows}
               preview={(created) => {
                 setPrepared(created);
                 setPreviewOpen(true);
@@ -372,6 +383,7 @@ export default function Feedback({
             : f.open
         }
       >
+        {inspected && <Button variant="ghost" onClick={nextUnanswered}>{system.nextUnanswered}</Button>}
         {inspected && (
           <ReplyEditor
             key={inspected.id}
@@ -459,7 +471,7 @@ function Feed({
                   : undefined,
               })}
             >
-              <article
+              <div
                 role="listitem"
                 className="p11-row"
                 data-interaction-row
@@ -477,7 +489,7 @@ function Feed({
                       onChange={(checked) => toggle(item, checked)}
                     />
                   )}
-                  <Badge>{marketName(item.provider)}</Badge>
+                  <MarketplaceTag market={item.provider}/>
                   <span className="small">
                     {item.kind === "review" ? f.review : f.question}
                   </span>
@@ -520,7 +532,7 @@ function Feed({
                       >
                         {f.open}
                       </Button>
-                      {!item.answered && (
+                      {!item.answered && item.deadline && (
                         <small
                           title={
                             item.deadline
@@ -534,7 +546,7 @@ function Feed({
                     </div>
                   </div>
                 </div>
-              </article>
+              </div>
             </ContextMenu>
           );
         })}
@@ -604,6 +616,7 @@ function ReplyEditor({
   return (
     <div className="stack p11-reply">
       <strong>{item.name}</strong>
+      {item.sku_id && <Button asChild variant="ghost"><a href={`/products/${encodeURIComponent(item.sku_id)}`}>{system.product}</a></Button>}
       <small className="muted">
         {date(item.created_at)} · {item.rating ?? f.unknown} ★
       </small>
@@ -801,7 +814,7 @@ function ActionPreview({
         aria-label={f.preview}
       >
         {created.items.map((a) => (
-          <Card key={a.id} title={`${marketName(a.provider)} · ${a.subject}`}>
+          <Card key={a.id} title={`${marketName(a.provider)} · ${a.kind === "question_answer" ? f.question : f.review}`}>
             <dl>
               <dt>{f.before}</dt>
               <dd>
@@ -841,7 +854,8 @@ function ActionPreview({
     </Dialog>
   );
 }
-function Actions({ preview }: { preview: (created: Created) => void }) {
+function Actions({ preview, feedback }: { preview: (created: Created) => void; feedback: Item[] }) {
+  const phone = usePhoneLayout();
   const resume = useMutation({
     mutationFn: async (action: Created["items"][number]) => {
       if (action.batch_id) {
@@ -905,47 +919,25 @@ function Actions({ preview }: { preview: (created: Created) => void }) {
         error={actions.error}
         retry={() => void actions.refetch()}
       />
-      {actions.data?.length ? (
-        <ul className="live-list">
-          {actions.data.map((a) => (
-            <ContextMenu
-              key={a.id}
-              label={a.subject}
-              actions={objectActions({
-                open: a.status === "draft" ? () => resume.mutate(a) : undefined,
-                preview:
-                  a.status === "draft" ? () => resume.mutate(a) : undefined,
-                code: a.id,
-                href: `/#action=${encodeURIComponent(a.id)}`,
-              })}
-            >
-              <li data-interaction-row>
-                <ContextMenuButton />
-                <span>
-                  {marketName(a.provider)} · {a.subject}
-                  <small>{date(a.created_at)}</small>
-                </span>
-                {a.status === "draft" && (
-                  <Button
-                    variant="ghost"
-                    disabled={resume.isPending}
-                    onClick={() => resume.mutate(a)}
-                  >
-                    {f.preview}
-                  </Button>
-                )}
-                <span role="status">
-                  {a.status === "dry_run_ok" ? f.dryRun : statusName(a.status)}
-                  {a.error && <small>{a.error}</small>}
-                  {["failed", "verify_failed"].includes(a.status) && (
-                    <small>{f.failedAction}</small>
-                  )}
-                </span>
-              </li>
-            </ContextMenu>
-          ))}
-        </ul>
-      ) : (
+      {actions.data?.length ? (() => {
+          const headings = [f.actionProduct,f.market,f.status,f.date,system.actions];
+          const rows = actions.data.map(a => {
+            const item = feedback.find(item => item.provider === a.provider && item.source_id === a.subject);
+            const name = item?.name || (a.kind === "question_answer" ? f.question : f.review);
+            return <ContextTableRow key={a.id} label={name} actions={objectActions({open: a.status === "draft" ? () => resume.mutate(a) : undefined})}>
+              <td>{item?.sku_id ? <a href={`/products/${encodeURIComponent(item.sku_id)}`}>{name}</a> : name}</td>
+              <td><MarketplaceTag market={a.provider}/></td>
+              <td><Badge tone={a.status === "failed" || a.status === "verify_failed" ? "danger" : a.status === "done" || a.status === "dry_run_ok" ? "success" : "neutral"}>{a.status === "dry_run_ok" ? f.dryRun : statusName(a.status)}</Badge>{a.error && <small>{a.error}</small>}</td>
+              <td>{date(a.created_at)}</td>
+            </ContextTableRow>;
+          });
+          return phone ? <div className="p11-actions"><TableCards caption={f.actionJournal} headings={headings}>{rows}</TableCards></div> :
+            <div className="table-scroll p11-actions" tabIndex={0} aria-label={f.actionJournal}><table>
+              <caption className="sr-only">{f.actionJournal}</caption>
+              <thead><tr>{headings.map(heading=><th scope="col" key={heading}>{heading}</th>)}</tr></thead>
+              <tbody>{rows}</tbody>
+            </table></div>;
+      })() : (
         !actions.isPending && <p className="muted">{f.noData}</p>
       )}
     </Card>

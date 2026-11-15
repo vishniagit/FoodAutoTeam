@@ -1,0 +1,553 @@
+{
+  "config": {
+    "argv": [
+      "/home/vishnia/Foodautoteam/.tools/node/bin/node",
+      "/home/vishnia/Foodautoteam-wt/F6a/apps/platform/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "/home/vishnia/Foodautoteam-wt/F6a/apps/platform/playwright.f6a.config.ts"
+    ],
+    "configFile": "/home/vishnia/Foodautoteam-wt/F6a/apps/platform/playwright.f6a.config.ts",
+    "rootDir": "/home/vishnia/Foodautoteam-wt/F6a/apps/platform/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/tmp/codex-F6a-work/browser",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "/home/vishnia/Foodautoteam-wt/F6a/apps/platform/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "f6a.spec.ts"
+        ],
+        "timeout": 600000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "/tmp/codex-F6a-work/playwright.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "f6a.spec.ts",
+      "file": "f6a.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "all sections: real stand, forced themes, three densities, phone and landscape",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 275401,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "UI comfort light home\n"
+                    },
+                    {
+                      "text": "UI comfort light tasks\n"
+                    },
+                    {
+                      "text": "UI comfort light products\n"
+                    },
+                    {
+                      "text": "UI comfort light sales\n"
+                    },
+                    {
+                      "text": "UI comfort light feedback\n"
+                    },
+                    {
+                      "text": "UI comfort light finance\n"
+                    },
+                    {
+                      "text": "UI comfort light supply\n"
+                    },
+                    {
+                      "text": "UI comfort light tables\n"
+                    },
+                    {
+                      "text": "UI comfort light reports\n"
+                    },
+                    {
+                      "text": "UI comfort light factory\n"
+                    },
+                    {
+                      "text": "UI comfort light editor\n"
+                    },
+                    {
+                      "text": "UI comfort light new-products\n"
+                    },
+                    {
+                      "text": "UI comfort light team\n"
+                    },
+                    {
+                      "text": "UI comfort light autopilot\n"
+                    },
+                    {
+                      "text": "UI comfort light settings\n"
+                    },
+                    {
+                      "text": "Closing comfort light\n"
+                    },
+                    {
+                      "text": "UI comfort dark home\n"
+                    },
+                    {
+                      "text": "UI comfort dark tasks\n"
+                    },
+                    {
+                      "text": "UI comfort dark products\n"
+                    },
+                    {
+                      "text": "UI comfort dark sales\n"
+                    },
+                    {
+                      "text": "UI comfort dark feedback\n"
+                    },
+                    {
+                      "text": "UI comfort dark finance\n"
+                    },
+                    {
+                      "text": "UI comfort dark supply\n"
+                    },
+                    {
+                      "text": "UI comfort dark tables\n"
+                    },
+                    {
+                      "text": "UI comfort dark reports\n"
+                    },
+                    {
+                      "text": "UI comfort dark factory\n"
+                    },
+                    {
+                      "text": "UI comfort dark editor\n"
+                    },
+                    {
+                      "text": "UI comfort dark new-products\n"
+                    },
+                    {
+                      "text": "UI comfort dark team\n"
+                    },
+                    {
+                      "text": "UI comfort dark autopilot\n"
+                    },
+                    {
+                      "text": "UI comfort dark settings\n"
+                    },
+                    {
+                      "text": "Closing comfort dark\n"
+                    },
+                    {
+                      "text": "UI compact light home\n"
+                    },
+                    {
+                      "text": "UI compact light tasks\n"
+                    },
+                    {
+                      "text": "UI compact light products\n"
+                    },
+                    {
+                      "text": "UI compact light sales\n"
+                    },
+                    {
+                      "text": "UI compact light feedback\n"
+                    },
+                    {
+                      "text": "UI compact light finance\n"
+                    },
+                    {
+                      "text": "UI compact light supply\n"
+                    },
+                    {
+                      "text": "UI compact light tables\n"
+                    },
+                    {
+                      "text": "UI compact light reports\n"
+                    },
+                    {
+                      "text": "UI compact light factory\n"
+                    },
+                    {
+                      "text": "UI compact light editor\n"
+                    },
+                    {
+                      "text": "UI compact light new-products\n"
+                    },
+                    {
+                      "text": "UI compact light team\n"
+                    },
+                    {
+                      "text": "UI compact light autopilot\n"
+                    },
+                    {
+                      "text": "UI compact light settings\n"
+                    },
+                    {
+                      "text": "Closing compact light\n"
+                    },
+                    {
+                      "text": "UI compact dark home\n"
+                    },
+                    {
+                      "text": "UI compact dark tasks\n"
+                    },
+                    {
+                      "text": "UI compact dark products\n"
+                    },
+                    {
+                      "text": "UI compact dark sales\n"
+                    },
+                    {
+                      "text": "UI compact dark feedback\n"
+                    },
+                    {
+                      "text": "UI compact dark finance\n"
+                    },
+                    {
+                      "text": "UI compact dark supply\n"
+                    },
+                    {
+                      "text": "UI compact dark tables\n"
+                    },
+                    {
+                      "text": "UI compact dark reports\n"
+                    },
+                    {
+                      "text": "UI compact dark factory\n"
+                    },
+                    {
+                      "text": "UI compact dark editor\n"
+                    },
+                    {
+                      "text": "UI compact dark new-products\n"
+                    },
+                    {
+                      "text": "UI compact dark team\n"
+                    },
+                    {
+                      "text": "UI compact dark autopilot\n"
+                    },
+                    {
+                      "text": "UI compact dark settings\n"
+                    },
+                    {
+                      "text": "Closing compact dark\n"
+                    },
+                    {
+                      "text": "UI spacious light home\n"
+                    },
+                    {
+                      "text": "UI spacious light tasks\n"
+                    },
+                    {
+                      "text": "UI spacious light products\n"
+                    },
+                    {
+                      "text": "UI spacious light sales\n"
+                    },
+                    {
+                      "text": "UI spacious light feedback\n"
+                    },
+                    {
+                      "text": "UI spacious light finance\n"
+                    },
+                    {
+                      "text": "UI spacious light supply\n"
+                    },
+                    {
+                      "text": "UI spacious light tables\n"
+                    },
+                    {
+                      "text": "UI spacious light reports\n"
+                    },
+                    {
+                      "text": "UI spacious light factory\n"
+                    },
+                    {
+                      "text": "UI spacious light editor\n"
+                    },
+                    {
+                      "text": "UI spacious light new-products\n"
+                    },
+                    {
+                      "text": "UI spacious light team\n"
+                    },
+                    {
+                      "text": "UI spacious light autopilot\n"
+                    },
+                    {
+                      "text": "UI spacious light settings\n"
+                    },
+                    {
+                      "text": "Closing spacious light\n"
+                    },
+                    {
+                      "text": "UI spacious dark home\n"
+                    },
+                    {
+                      "text": "UI spacious dark tasks\n"
+                    },
+                    {
+                      "text": "UI spacious dark products\n"
+                    },
+                    {
+                      "text": "UI spacious dark sales\n"
+                    },
+                    {
+                      "text": "UI spacious dark feedback\n"
+                    },
+                    {
+                      "text": "UI spacious dark finance\n"
+                    },
+                    {
+                      "text": "UI spacious dark supply\n"
+                    },
+                    {
+                      "text": "UI spacious dark tables\n"
+                    },
+                    {
+                      "text": "UI spacious dark reports\n"
+                    },
+                    {
+                      "text": "UI spacious dark factory\n"
+                    },
+                    {
+                      "text": "UI spacious dark editor\n"
+                    },
+                    {
+                      "text": "UI spacious dark new-products\n"
+                    },
+                    {
+                      "text": "UI spacious dark team\n"
+                    },
+                    {
+                      "text": "UI spacious dark autopilot\n"
+                    },
+                    {
+                      "text": "UI spacious dark settings\n"
+                    },
+                    {
+                      "text": "Closing spacious dark\n"
+                    },
+                    {
+                      "text": "Landscape home\n"
+                    },
+                    {
+                      "text": "Landscape tasks\n"
+                    },
+                    {
+                      "text": "Landscape products\n"
+                    },
+                    {
+                      "text": "Landscape sales\n"
+                    },
+                    {
+                      "text": "Landscape feedback\n"
+                    },
+                    {
+                      "text": "Landscape finance\n"
+                    },
+                    {
+                      "text": "Landscape supply\n"
+                    },
+                    {
+                      "text": "Landscape tables\n"
+                    },
+                    {
+                      "text": "Landscape reports\n"
+                    },
+                    {
+                      "text": "Landscape factory\n"
+                    },
+                    {
+                      "text": "Landscape editor\n"
+                    },
+                    {
+                      "text": "Landscape new-products\n"
+                    },
+                    {
+                      "text": "Landscape team\n"
+                    },
+                    {
+                      "text": "Landscape autopilot\n"
+                    },
+                    {
+                      "text": "Landscape settings\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T22:36:32.389Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a384f73b1ae9f504b314-4a84411037430994beb4",
+          "file": "f6a.spec.ts",
+          "line": 104,
+          "column": 1
+        },
+        {
+          "title": "role launchers, queues, exact attention, filter sheet and focus return",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 27882,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeFocused\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.product-cell').first()\nExpected: focused\nReceived: inactive\nTimeout:  20000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeFocused\" locator('.product-cell').first() with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for locator('.product-cell').first()\u001b[22m\n\u001b[2m    43 × locator resolved to <button class=\"product-cell\" title=\"Просмотреть: ПП Вареная Сгущенка без сахара низкокалорийная 2 шт\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"inactive\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeFocused\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.product-cell').first()\nExpected: focused\nReceived: inactive\nTimeout:  20000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeFocused\" locator('.product-cell').first() with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for locator('.product-cell').first()\u001b[22m\n\u001b[2m    43 × locator resolved to <button class=\"product-cell\" title=\"Просмотреть: ПП Вареная Сгущенка без сахара низкокалорийная 2 шт\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"inactive\"\u001b[22m\n\n    at /home/vishnia/Foodautoteam-wt/F6a/apps/platform/e2e/f6a.spec.ts:273:27",
+                    "location": {
+                      "file": "/home/vishnia/Foodautoteam-wt/F6a/apps/platform/e2e/f6a.spec.ts",
+                      "column": 27,
+                      "line": 273
+                    },
+                    "snippet": "  271 |     expect((await new AxeBuilder({page}).withTags([\"wcag2a\",\"wcag2aa\",\"wcag21aa\",\"wcag22aa\"]).analyze()).violations).toEqual([]);\n  272 |     await page.keyboard.press(\"Escape\");\n> 273 |     await expect(product).toBeFocused();\n      |                           ^\n  274 |     const search = page\n  275 |       .getByRole(\"button\", { name: \"Поиск и команды\", exact: true })\n  276 |       .first();"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/vishnia/Foodautoteam-wt/F6a/apps/platform/e2e/f6a.spec.ts",
+                        "column": 27,
+                        "line": 273
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeFocused\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.product-cell').first()\nExpected: focused\nReceived: inactive\nTimeout:  20000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeFocused\" locator('.product-cell').first() with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for locator('.product-cell').first()\u001b[22m\n\u001b[2m    43 × locator resolved to <button class=\"product-cell\" title=\"Просмотреть: ПП Вареная Сгущенка без сахара низкокалорийная 2 шт\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"inactive\"\u001b[22m\n\n\n  271 |     expect((await new AxeBuilder({page}).withTags([\"wcag2a\",\"wcag2aa\",\"wcag21aa\",\"wcag22aa\"]).analyze()).violations).toEqual([]);\n  272 |     await page.keyboard.press(\"Escape\");\n> 273 |     await expect(product).toBeFocused();\n      |                           ^\n  274 |     const search = page\n  275 |       .getByRole(\"button\", { name: \"Поиск и команды\", exact: true })\n  276 |       .first();\n    at /home/vishnia/Foodautoteam-wt/F6a/apps/platform/e2e/f6a.spec.ts:273:27"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T22:41:07.959Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/tmp/codex-F6a-work/browser/f6a-role-launchers-queues--cc3ae-lter-sheet-and-focus-return/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/home/vishnia/Foodautoteam-wt/F6a/apps/platform/e2e/f6a.spec.ts",
+                    "column": 27,
+                    "line": 273
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "a384f73b1ae9f504b314-d384655788c1a1a123e5",
+          "file": "f6a.spec.ts",
+          "line": 218,
+          "column": 1
+        },
+        {
+          "title": "cached section navigation stays below 200 ms",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4577,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T22:41:36.433Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a384f73b1ae9f504b314-46cd675eae86db97a7d2",
+          "file": "f6a.spec.ts",
+          "line": 301,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-15T22:36:31.885Z",
+    "duration": 309391.05199999997,
+    "expected": 2,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

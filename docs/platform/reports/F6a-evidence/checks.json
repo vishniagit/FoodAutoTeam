@@ -1,0 +1,130 @@
+{
+  "completed_at": "2026-11-15T23:05:18.196232+00:00",
+  "branch": "platform/F6a",
+  "baseline_head": "d70083fcfe02f602f680a9031ddd38afd01d563c",
+  "committed": false,
+  "typecheck": "PASS",
+  "eslint": "PASS: zero warnings",
+  "tokens": "PASS",
+  "vitest": {
+    "files": 65,
+    "passed": 245,
+    "additional_focused_runs": [
+      18,
+      20
+    ]
+  },
+  "pytest": {
+    "passed": 60,
+    "warnings": 1,
+    "basetemp": "/tmp/codex-F6a-pytest",
+    "cache_provider": false
+  },
+  "build": "PASS: production + PWA",
+  "alembic_check": "No new upgrade operations detected. READ ONLY stand connection",
+  "palette": {
+    "themes": 2,
+    "offered_accents": 3,
+    "passed": true
+  },
+  "playwright": {
+    "passed": 4,
+    "failed": 0,
+    "final_results": [
+      {
+        "title": "all sections: real stand, forced themes, three densities, phone and landscape",
+        "passed": true,
+        "run": "matrix/cache"
+      },
+      {
+        "title": "cached section navigation stays below 200 ms",
+        "passed": true,
+        "run": "matrix/cache"
+      },
+      {
+        "title": "role launchers, queues, exact attention, filter sheet and focus return",
+        "passed": true,
+        "run": "targeted regression rerun"
+      },
+      {
+        "title": "queue columns and reply journal stay usable in both themes",
+        "passed": true,
+        "run": "targeted regression rerun"
+      }
+    ],
+    "roles": [
+      "head",
+      "manager",
+      "designer"
+    ],
+    "matrix_states": 135,
+    "extra_states": 20,
+    "wcag_extra_audits": 20,
+    "wcag_matrix_audits": 120,
+    "additional_overlay_audits": 7,
+    "axe_violations": 0,
+    "page_overflows": 0,
+    "button_text_overflows": 0,
+    "raw_identifiers_in_matrix_main_text": 0,
+    "sidebar_overflows_at_1440x900": 0,
+    "desktop_width": 1440,
+    "phone_width": 390,
+    "landscape": {
+      "width": 844,
+      "height": 390,
+      "hasTouch": true
+    },
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "densities": [
+      "comfort",
+      "compact",
+      "spacious"
+    ]
+  },
+  "cached_navigation": {
+    "max_ms": 53.89999985694885,
+    "samples": [
+      {
+        "path": "products",
+        "ms": 23.700000047683716
+      },
+      {
+        "path": "home",
+        "ms": 53.89999985694885
+      },
+      {
+        "path": "products",
+        "ms": 19.200000047683716
+      },
+      {
+        "path": "home",
+        "ms": 52.69999980926514
+      }
+    ]
+  },
+  "screenshots": {
+    "before": 80,
+    "after": 136,
+    "prototypes": 20
+  },
+  "stand_auth_utility": "PASS: three role sessions created by tools/ui-check/f6a-auth.cjs; private state removed at cleanup",
+  "stand_api": "own temporary 127.0.0.1:13157; auth sessions from 13110 before read-only UI run",
+  "network": "Browser blocks external requests; own API socket guard allows localhost only. No marketplace/Telegram calls.",
+  "limitations": [
+    "Visual test uses browser-only theme/preferences override, no real preferences mutation.",
+    "Browser EventSource mocked; SSE projection and toast filtering separately covered by pytest/Vitest.",
+    "Real marketplace writes, physical Safari/PWA and named approval-recipient workflow not accepted by this run."
+  ],
+  "secret_scan": {
+    "text_files": 124,
+    "stand_credentials_or_cookies_found": false
+  },
+  "scope_check": {
+    "apps_web_changes": false,
+    "env_changes": false,
+    "git_diff_check": "PASS"
+  }
+}

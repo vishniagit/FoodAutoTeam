@@ -25,12 +25,12 @@ it("persists the target accent and all three density values, rejects unknown acc
   for (const density of ["compact", "comfort", "spacious"] as const) {
     savePreferences({
       ...defaults,
-      accent: "pink",
+      accent: "teal",
       density,
       chartPatterns: true,
     });
     expect(readPreferences()).toMatchObject({
-      accent: "pink",
+      accent: "teal",
       density,
       chartPatterns: true,
     });

@@ -1,0 +1,153 @@
+
+Running 3 tests using 1 worker
+
+(node:16) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+UI comfort light home
+UI comfort light tasks
+UI comfort light products
+UI comfort light sales
+UI comfort light feedback
+UI comfort light finance
+UI comfort light supply
+UI comfort light tables
+UI comfort light reports
+UI comfort light factory
+UI comfort light editor
+UI comfort light new-products
+UI comfort light team
+UI comfort light autopilot
+UI comfort light settings
+Closing comfort light
+UI comfort dark home
+UI comfort dark tasks
+UI comfort dark products
+UI comfort dark sales
+UI comfort dark feedback
+UI comfort dark finance
+UI comfort dark supply
+UI comfort dark tables
+UI comfort dark reports
+UI comfort dark factory
+UI comfort dark editor
+UI comfort dark new-products
+UI comfort dark team
+UI comfort dark autopilot
+UI comfort dark settings
+Closing comfort dark
+UI compact light home
+UI compact light tasks
+UI compact light products
+UI compact light sales
+UI compact light feedback
+UI compact light finance
+UI compact light supply
+UI compact light tables
+UI compact light reports
+UI compact light factory
+UI compact light editor
+UI compact light new-products
+UI compact light team
+UI compact light autopilot
+UI compact light settings
+Closing compact light
+UI compact dark home
+UI compact dark tasks
+UI compact dark products
+UI compact dark sales
+UI compact dark feedback
+UI compact dark finance
+UI compact dark supply
+UI compact dark tables
+UI compact dark reports
+UI compact dark factory
+UI compact dark editor
+UI compact dark new-products
+UI compact dark team
+UI compact dark autopilot
+UI compact dark settings
+Closing compact dark
+UI spacious light home
+UI spacious light tasks
+UI spacious light products
+UI spacious light sales
+UI spacious light feedback
+UI spacious light finance
+UI spacious light supply
+UI spacious light tables
+UI spacious light reports
+UI spacious light factory
+UI spacious light editor
+UI spacious light new-products
+UI spacious light team
+UI spacious light autopilot
+UI spacious light settings
+Closing spacious light
+UI spacious dark home
+UI spacious dark tasks
+UI spacious dark products
+UI spacious dark sales
+UI spacious dark feedback
+UI spacious dark finance
+UI spacious dark supply
+UI spacious dark tables
+UI spacious dark reports
+UI spacious dark factory
+UI spacious dark editor
+UI spacious dark new-products
+UI spacious dark team
+UI spacious dark autopilot
+UI spacious dark settings
+Closing spacious dark
+Landscape home
+Landscape tasks
+Landscape products
+Landscape sales
+Landscape feedback
+Landscape finance
+Landscape supply
+Landscape tables
+Landscape reports
+Landscape factory
+Landscape editor
+Landscape new-products
+Landscape team
+Landscape autopilot
+Landscape settings
+  ✓  1 apps/platform/e2e/f6a.spec.ts:104:1 › all sections: real stand, forced themes, three densities, phone and landscape (4.6m)
+  ✘  2 apps/platform/e2e/f6a.spec.ts:218:1 › role launchers, queues, exact attention, filter sheet and focus return (27.9s)
+(node:2223) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 apps/platform/e2e/f6a.spec.ts:301:1 › cached section navigation stays below 200 ms (4.6s)
+
+
+  1) apps/platform/e2e/f6a.spec.ts:218:1 › role launchers, queues, exact attention, filter sheet and focus return 
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  locator('.product-cell').first()
+    Expected: focused
+    Received: inactive
+    Timeout:  20000ms
+
+    Call log:
+      - Expect "toBeFocused" locator('.product-cell').first() with timeout 20000ms
+      - waiting for locator('.product-cell').first()
+        43 × locator resolved to <button class="product-cell" title="Просмотреть: ПП Вареная Сгущенка без сахара низкокалорийная 2 шт">…</button>
+           - unexpected value "inactive"
+
+
+      271 |     expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa","wcag22aa"]).analyze()).violations).toEqual([]);
+      272 |     await page.keyboard.press("Escape");
+    > 273 |     await expect(product).toBeFocused();
+          |                           ^
+      274 |     const search = page
+      275 |       .getByRole("button", { name: "Поиск и команды", exact: true })
+      276 |       .first();
+        at /home/vishnia/Foodautoteam-wt/F6a/apps/platform/e2e/f6a.spec.ts:273:27
+
+    Error Context: ../../../../tmp/codex-F6a-work/browser/f6a-role-launchers-queues--cc3ae-lter-sheet-and-focus-return/error-context.md
+
+  1 failed
+    apps/platform/e2e/f6a.spec.ts:218:1 › role launchers, queues, exact attention, filter sheet and focus return 
+  2 passed (5.2m)

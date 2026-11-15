@@ -53,12 +53,14 @@ export function DrillLink({
   object,
   children,
   className = "",
+  compact = false,
 }: {
   href: string;
   title: string;
   object?: SearchItem;
   children?: ReactNode;
   className?: string;
+  compact?: boolean;
 }) {
   const context = useExperience();
   const drill = useDrillDown();
@@ -88,7 +90,7 @@ export function DrillLink({
       >
         {children ?? title}
       </a>
-      {object && (
+      {object && !compact && (
         <IconButton
           label={`${t.quick}: ${object.title}`}
           onClick={() => context?.inspect(object)}
@@ -96,7 +98,7 @@ export function DrillLink({
           <PanelRightOpen size={13} />
         </IconButton>
       )}
-      {object && (
+      {object && !compact && (
         <IconButton
           label={`${t.newTab}: ${object.title}`}
           onClick={() => context?.open(object, path)}

@@ -1,10 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { shell as s } from "../i18n/shell";
 import { actionNotice, eventKeys, retryDelay } from "./model";
 
-export function useLiveEvents(subject: string) {
+export function tableNotice(payload: Record<string, unknown>, subject: string, pathname: string) {
+  const match = /^\/tables\/([^/]+)$/.exec(pathname);
+  return !!match && decodeURIComponent(match[1]) === payload.table_id && typeof payload.actor === "string" && payload.actor !== subject;
+}
+export function useLiveEvents(subject: string, pathname = location.pathname) {
+  const currentPath = useRef(pathname);
+  currentPath.current = pathname;
   const client = useQueryClient();
   const [connection, setConnection] = useState<
     "connected" | "connecting" | "offline"
@@ -16,6 +22,7 @@ export function useLiveEvents(subject: string) {
     let stopped = false,
       attempt = 0;
     const seen = new Set<string>();
+    let foreignTables = new Set<string>();
     function connect() {
       if (stopped) return;
       if (!navigator.onLine) {
@@ -52,6 +59,7 @@ export function useLiveEvents(subject: string) {
           if (kind === "table_changed") {
             // Imports and bulk edits emit several audit records in one SSE poll.
             // Coalesce them before refetching every cursor page of a large grid.
+            if (typeof payload.table_id === "string" && typeof payload.actor === "string" && payload.actor !== subject) foreignTables.add(payload.table_id);
             clearTimeout(tableTimer);
             tableTimer = setTimeout(() => {
               for (const query of eventKeys.table_changed)
@@ -59,7 +67,8 @@ export function useLiveEvents(subject: string) {
                   { queryKey: ["platform", query] },
                   { cancelRefetch: false },
                 );
-              toast(s.tableChanged);
+              if ([...foreignTables].some(table_id => tableNotice({table_id, actor: "another-user"}, subject, currentPath.current))) toast(s.tableChanged);
+              foreignTables = new Set();
             }, 100);
             return;
           }

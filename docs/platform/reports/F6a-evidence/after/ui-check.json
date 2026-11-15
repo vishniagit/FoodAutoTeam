@@ -1,0 +1,1547 @@
+[
+  {
+    "path": "home",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "home",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "tasks",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "tasks",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "products",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "products",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "sales",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "sales",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "feedback",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "feedback",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "finance",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "finance",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "supply",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "supply",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "tables",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "tables",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "reports",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "reports",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "factory",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "factory",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "editor",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "editor",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "new-products",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "new-products",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "team",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "team",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "autopilot",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "autopilot",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "settings",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "settings",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "home",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "home",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "tasks",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "tasks",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "products",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "products",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "sales",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "sales",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "feedback",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "feedback",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "finance",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "finance",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "supply",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "supply",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "tables",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "tables",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "reports",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "reports",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "factory",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "factory",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "editor",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "editor",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "new-products",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "new-products",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "team",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "team",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "autopilot",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "autopilot",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "settings",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "sidebar": {
+      "height": 615,
+      "content": 615
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "settings",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 390,
+    "buttons": [],
+    "violations": [],
+    "overflow": false
+  },
+  {
+    "path": "home",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "tasks",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "products",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "sales",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "feedback",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "finance",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "supply",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "tables",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "reports",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "factory",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "editor",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "new-products",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "team",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "autopilot",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "settings",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "home",
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "tasks",
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "products",
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "sales",
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "feedback",
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "finance",
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "supply",
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "tables",
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "reports",
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "factory",
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "editor",
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "new-products",
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "team",
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "autopilot",
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "settings",
+    "theme": "dark",
+    "density": "compact",
+    "width": 1440,
+    "sidebar": {
+      "height": 631,
+      "content": 631
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "home",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "tasks",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "products",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "sales",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "feedback",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "finance",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "supply",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "tables",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "reports",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "factory",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "editor",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "new-products",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "team",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "autopilot",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "settings",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "home",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "tasks",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "products",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "sales",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "feedback",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "finance",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "supply",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "tables",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "reports",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "factory",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "editor",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "new-products",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "team",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "autopilot",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "settings",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1440,
+    "sidebar": {
+      "height": 599,
+      "content": 599
+    },
+    "buttons": [],
+    "readable": [],
+    "violations": []
+  },
+  {
+    "path": "home",
+    "width": 844,
+    "height": 390,
+    "buttons": [],
+    "overflow": false
+  },
+  {
+    "path": "tasks",
+    "width": 844,
+    "height": 390,
+    "buttons": [],
+    "overflow": false
+  },
+  {
+    "path": "products",
+    "width": 844,
+    "height": 390,
+    "buttons": [],
+    "overflow": false
+  },
+  {
+    "path": "sales",
+    "width": 844,
+    "height": 390,
+    "buttons": [],
+    "overflow": false
+  },
+  {
+    "path": "feedback",
+    "width": 844,
+    "height": 390,
+    "buttons": [],
+    "overflow": false
+  },
+  {
+    "path": "finance",
+    "width": 844,
+    "height": 390,
+    "buttons": [],
+    "overflow": false
+  },
+  {
+    "path": "supply",
+    "width": 844,
+    "height": 390,
+    "buttons": [],
+    "overflow": false
+  },
+  {
+    "path": "tables",
+    "width": 844,
+    "height": 390,
+    "buttons": [],
+    "overflow": false
+  },
+  {
+    "path": "reports",
+    "width": 844,
+    "height": 390,
+    "buttons": [],
+    "overflow": false
+  },
+  {
+    "path": "factory",
+    "width": 844,
+    "height": 390,
+    "buttons": [],
+    "overflow": false
+  },
+  {
+    "path": "editor",
+    "width": 844,
+    "height": 390,
+    "buttons": [],
+    "overflow": false
+  },
+  {
+    "path": "new-products",
+    "width": 844,
+    "height": 390,
+    "buttons": [],
+    "overflow": false
+  },
+  {
+    "path": "team",
+    "width": 844,
+    "height": 390,
+    "buttons": [],
+    "overflow": false
+  },
+  {
+    "path": "autopilot",
+    "width": 844,
+    "height": 390,
+    "buttons": [],
+    "overflow": false
+  },
+  {
+    "path": "settings",
+    "width": 844,
+    "height": 390,
+    "buttons": [],
+    "overflow": false
+  }
+]

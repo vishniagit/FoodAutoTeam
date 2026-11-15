@@ -1,0 +1,26 @@
+{
+  "observed_at": "2026-11-15T22:24:02Z",
+  "database": "127.0.0.1:5441/slimteam_stand",
+  "read_only_inspection": true,
+  "blocker": {
+    "pid": 3672617,
+    "state": "idle in transaction",
+    "wait_event": "ClientRead",
+    "transaction_seconds": 162,
+    "query_first_word": "ROLLBACK"
+  },
+  "waiter": {
+    "pid": 2738082,
+    "wait_event_type": "Lock",
+    "wait_event": "advisory",
+    "blockers": [
+      3672617
+    ],
+    "transaction_seconds": 105
+  },
+  "notes": [
+    "Reproduced with browser EventSource mocked. Causality not established.",
+    "Only own temporary F6a API/browser processes were stopped; no backend sessions terminated.",
+    "Final visual run uses three stand sessions authenticated before API reads."
+  ]
+}

@@ -1,3 +1,4 @@
+import { safeAccents, displayAccent } from "../ui/safe-accents";
 import { ScreenCache } from "../experience/ScreenCache";
 import { ExperienceProvider } from "../experience/context";
 import { Breadcrumbs, ScrollMemory } from "../experience/Navigation";
@@ -255,7 +256,7 @@ function Workspace({
 }) {
   const { update, saving } = usePrefs(me);
   const address = useRouterState({ select: (state) => state.location.href });
-  const connection = useLiveEvents(me.id);
+  const connection = useLiveEvents(me.id, location.pathname);
   const [command, setCommand] = useState(false),
     [dock, setDock] = useState(false),
     [notifications, setNotifications] = useState(false);
@@ -291,7 +292,13 @@ function Workspace({
     objectId && objectKind
       ? { id: decodeURIComponent(objectId), kind: objectKind }
       : null;
-  const title =
+  const tableTitle = useQuery({
+    queryKey: ["platform", "tables", activeObject?.id, "detail"],
+    enabled: permitted && section === "tables" && !!activeObject,
+    queryFn: () => result(api.GET("/v3/tables/{identity}", {params: {path: {identity: activeObject!.id}}})),
+    staleTime: 30_000,
+  });
+  const title = tableTitle.data?.name ||
     me.prefs.open_tabs.find(
       (t) => t.id === activeObject?.id && t.kind === activeObject?.kind,
     )?.title ||
@@ -345,7 +352,7 @@ function Workspace({
   const pref = (
     <div className="profile-settings">
       <Switch label={p23.reduced} checked={me.prefs.reduced_motion ?? false} onChange={reduced_motion => update({ reduced_motion })}/><p className="small muted">{p23.reducedHint}</p>
-      <Select
+      <div className="field"><span>{s.theme}</span><Select
         label={s.theme}
         value={me.prefs.theme}
         options={Object.entries(s.themes).map(([value, label]) => ({
@@ -353,16 +360,16 @@ function Workspace({
           label,
         }))}
         onChange={(theme) => update({ theme: theme as Prefs["theme"] })}
-      />
+      /></div>
       <fieldset className="accent-picker">
         <legend>{copy3.accent}</legend>
         <div className="accent-options">
-          {Object.entries(copy3.accents).map(([id, label]) => (
+          {Object.entries(copy3.accents).filter(([id]) => safeAccents.has(id)).map(([id, label]) => (
             <button
               className="accent-option"
               key={id}
               type="button"
-              aria-pressed={me.prefs.accent === id}
+              aria-pressed={displayAccent(me.prefs.accent) === id}
               onClick={() => update({ accent: id as Prefs["accent"] })}
             >
               <span
@@ -374,7 +381,7 @@ function Workspace({
           ))}
         </div>
       </fieldset>
-      <Select
+      <div className="field"><span>{copy3.density}</span><Select
         label={copy3.density}
         value={me.prefs.density}
         options={Object.entries(copy3.densities).map(([value, label]) => ({
@@ -382,7 +389,7 @@ function Workspace({
           label,
         }))}
         onChange={(density) => update({ density: density as Prefs["density"] })}
-      />
+      /></div>
       <Select
         label={copy3.direction}
         value={me.prefs.direction}
@@ -543,11 +550,13 @@ function Workspace({
             <IconButton
               label={s.menu}
               className="mobile-menu"
+              aria-expanded={mobile}
+              aria-controls="mobile-navigation"
               onClick={() => setMobile((value) => !value)}
             >
               <PanelLeftOpen size={18} />
             </IconButton>
-            <button className="global-search" title={s.search} onClick={() => setCommand(true)}>
+            <button className="global-search" aria-label={s.search} title={s.search} onClick={() => setCommand(true)}>
               <Search size={16} />
               <span>{s.search}</span>
               <kbd>Ctrl K</kbd>
@@ -621,7 +630,7 @@ function Workspace({
               <Breadcrumbs/>
               {permitted && <SectionHelp section={section}/>}
               <ScreenCache screen={address} identity={`${me.id}:${me.permissions.join(",")}`}>
-              {(!["products", "feedback", "factory", "editor"].includes(
+              {(!["home", "products", "feedback", "factory", "editor"].includes(
                 section,
               ) ||
                 activeObject) && (
@@ -705,10 +714,10 @@ function Workspace({
                   <Feedback me={me} update={update} />
                 </Suspense>
               ) : section === "editor" && new URL(address, location.origin).searchParams.get('tab') === 'packaging' && me.permissions.includes('design.read') ? (
-                <Suspense fallback={<Skeleton rows={5} />}><Button onClick={() => go('/editor')}>{p22.editor}</Button><Packaging me={me} /></Suspense>
+                <Suspense fallback={<Skeleton rows={5} />}><PageHeader title={p22.packaging} subtitle="" action={<Button onClick={() => go('/editor')}>{p22.editor}</Button>}/><Packaging me={me} /></Suspense>
               ) : section === "editor" ? (
                 <Suspense fallback={<Skeleton rows={5} />}>
-                  <Button onClick={() => go("/editor?tab=packaging")}>{p22.packaging}</Button><Editor me={me} />
+                  <Editor me={me} action={<Button onClick={() => go("/editor?tab=packaging")}>{p22.packaging}</Button>} />
                 </Suspense>
               ) : section === "products" ? (
                 <Products me={me} select={openObject} inspect={setSelected} />
