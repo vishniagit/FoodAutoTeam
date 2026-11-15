@@ -1,0 +1,21 @@
+{
+  "ports_13148_13149_free": true,
+  "owned_postgresql_stopped": true,
+  "removed": [
+    "/tmp/codex-F3-browser",
+    "/tmp/codex-F3-build",
+    "/tmp/codex-F3-pytest-approvals-final",
+    "/tmp/codex-F3-pytest-final-core",
+    "/tmp/codex-F3-pytest-notices-final",
+    "/tmp/codex-F3-pytest-p7-api-final",
+    "/tmp/codex-F3-pytest-updated",
+    "/tmp/codex-F3-work"
+  ],
+  "remaining_f3_tmp": [],
+  "production_database_changed": false,
+  "shared_stand_changed": false,
+  "git_metadata_written": false,
+  "foreign_tmp_removed": false,
+  "worktree_python_cache_directories_removed": 8,
+  "vite_temp_directory_empty": true
+}

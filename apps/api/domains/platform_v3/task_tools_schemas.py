@@ -6,6 +6,17 @@ from ..workspace_v2 import RuleConfig, ScheduleInput, ScheduleEdit
 from ..business_calendar import CalendarSettings, Preview
 from ..approvals import DecisionInput, NewApproval
 from ..task_types import Create
+from ..approval_policies import PolicyInput
+
+
+class DecisionPolicy(PolicyInput):
+    object_type: str
+    allowed_roles: list[str] = Field(default_factory=list)
+
+
+class DecisionPolicies(BaseModel):
+    items: list[DecisionPolicy]
+    can_configure: bool
 
 
 class TaskToolsInput(BaseModel):
@@ -35,6 +46,13 @@ class SignalTaskRule(BaseModel):
     created: int
     last_run_at: str | None
     open: int
+    overdue: int
+    unassigned: int
+    high: int
+    closed: int
+    mass: int
+    held: int
+    hints: list[str]
 
 
 class SignalTaskRules(BaseModel):
@@ -49,6 +67,17 @@ class SignalTaskRuleTrial(BaseModel):
     held: int
     mode: str
     external_requests: int = 0
+    changes: list['SignalTaskTrialChange']
+    result: dict
+    projected: bool
+
+
+class SignalTaskTrialChange(BaseModel):
+    action: Literal['create', 'close', 'merge', 'assign', 'raise', 'update']
+    title: str
+    task_id: str | None
+    before: dict | None
+    after: dict
 
 
 class SignalTaskTrialItem(BaseModel):
@@ -98,6 +127,7 @@ class TaskToolsTemplate(BaseModel):
     role_name: str
     steps: list[str]
     business_minutes: int
+    minutes_per_day: int = 540
     version: int
     can_create: bool
 
@@ -148,6 +178,7 @@ class RecurringTaskSchedule(BaseModel):
     every: Literal['day','week','month','workday']
     weekday: int | None
     monthday: int | None
+    move_to_workday: bool
     due_days: int
     active: bool
     next_on: str | None

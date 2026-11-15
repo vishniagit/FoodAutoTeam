@@ -1,3 +1,7 @@
+import { decisionResult, DecisionError } from "./decision-result";
+import DecisionPreview from "./DecisionPreview";
+import { decisionName } from "./decision-preview";
+import { f3 } from "./f3-copy";
 import TaskRules from "./TaskRules";
 import { tt as taskCopy } from "../tasks/tools-copy";
 import { useState, type FormEvent } from "react";
@@ -762,6 +766,7 @@ function DecisionList({
   const client = useQueryClient(),
     [selected, setSelected] = useState<string[]>([]),
     [inspect, setInspect] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
   const query = useInfiniteQuery({
     queryKey: [...queryKey, "decisions", filters],
     initialPageParam: undefined as string | undefined,
@@ -790,16 +795,16 @@ function DecisionList({
       const results = await Promise.allSettled(
         chosen.map((item) =>
           action === "confirm"
-            ? result(
+            ? decisionResult(
                 api.POST("/v3/actions/{identity}/confirm", {
                   params: { path: { identity: item.id } },
-                  body: { version: item.version },
+                  body: { version: item.version, reason },
                 }),
               )
-            : result(
+            : decisionResult(
                 api.POST("/v3/actions/{identity}/cancel", {
                   params: { path: { identity: item.id } },
-                  body: { version: item.version },
+                  body: { version: item.version, reason },
                 }),
               ),
         ),
@@ -843,6 +848,11 @@ function DecisionList({
                 )
               }
             />
+            <Input
+              label={f3.reason}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
             <span>
               {t.selection}: {chosen.length}
             </span>
@@ -883,7 +893,7 @@ function DecisionList({
             {items.map((item) => (
               <ContextMenu
                 key={item.id}
-                label={item.subject}
+                label={decisionName(item.preview, item.subject)}
                 actions={objectActions({
                   open: () => setInspect(item.id),
                   preview: () => setInspect(item.id),
@@ -895,7 +905,7 @@ function DecisionList({
                   <td>
                     {!journal && canDecide && item.status === "draft" && (
                       <Checkbox
-                        label={`${t.select}: ${item.subject}`}
+                        label={`${t.select}: ${decisionName(item.preview, item.subject)}`}
                         checked={selected.includes(item.id)}
                         onChange={(checked) =>
                           setSelected((old) =>
@@ -907,7 +917,9 @@ function DecisionList({
                       />
                     )}
                   </td>
-                  <th scope="row">{item.subject}</th>
+                  <th scope="row">
+                    {decisionName(item.preview, item.subject)}
+                  </th>
                   <td>{t.providers[item.provider]}</td>
                   <td>{t.kinds[item.kind as Kind]}</td>
                   <td>
@@ -981,19 +993,20 @@ function ActionInspector({
         : false,
   });
   const item = query.data?.item;
+  const [reason, setReason] = useState("");
   const decide = useMutation({
     mutationFn: (action: "confirm" | "cancel") =>
       action === "confirm"
-        ? result(
+        ? decisionResult(
             api.POST("/v3/actions/{identity}/confirm", {
               params: { path: { identity: id } },
-              body: { version: item!.version },
+              body: { version: item!.version, reason },
             }),
           )
-        : result(
+        : decisionResult(
             api.POST("/v3/actions/{identity}/cancel", {
               params: { path: { identity: id } },
-              body: { version: item!.version },
+              body: { version: item!.version, reason },
             }),
           ),
     onSuccess: async () => {
@@ -1016,19 +1029,11 @@ function ActionInspector({
       {item && (
         <div className="stack dashboard-gap">
           <h3>
-            {t.providers[item.provider]} · {t.kinds[item.kind]} · {item.subject}
+            {t.providers[item.provider]} · {t.kinds[item.kind]} ·{" "}
+            {decisionName(item.preview, item.subject)}
           </h3>
           <Badge>{t.statuses[item.status]}</Badge>
-          <div className="autopilot-diff">
-            <div>
-              <h4>{t.before}</h4>
-              <Snapshot value={item.preview.before} />
-            </div>
-            <div>
-              <h4>{t.after}</h4>
-              <Snapshot value={item.preview.after} />
-            </div>
-          </div>
+          <DecisionPreview preview={item.preview} subject={item.subject} />
           {Array.isArray(item.preview.validation_errors) &&
             item.preview.validation_errors.length > 0 && (
               <p role="alert">
@@ -1037,7 +1042,12 @@ function ActionInspector({
             )}
           {item.status === "draft" && canDecide && (
             <>
-              <p className="muted">{t.confirmHint}</p>
+              <p className="muted">{f3.confirmHint}</p>
+              <Input
+                label={f3.reason}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
               <div className="autopilot-actions">
                 <Button
                   variant="primary"
@@ -1055,16 +1065,25 @@ function ActionInspector({
               </div>
             </>
           )}
-          <Failure error={decide.error} />
+          <Failure
+            error={decide.error instanceof DecisionError ? null : decide.error}
+          />
+          {decide.error instanceof DecisionError && (
+            <p role="alert">{decide.error.message}</p>
+          )}
           <dl className="live-facts">
             <div>
               <dt>{t.author}</dt>
-              <dd>{item.created_by}</dd>
+              <dd>{String(item.preview.created_by_name ?? f3.actorMissing)}</dd>
             </div>
             <div>
               <dt>{t.approver}</dt>
               <dd>
-                {item.confirmed_by || <Missing reason={t.statuses.draft} />}
+                {typeof item.preview.confirmed_by_name === "string" ? (
+                  item.preview.confirmed_by_name
+                ) : (
+                  <Missing reason={t.statuses.draft} />
+                )}
               </dd>
             </div>
           </dl>

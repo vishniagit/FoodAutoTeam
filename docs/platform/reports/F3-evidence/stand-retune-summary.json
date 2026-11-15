@@ -1,0 +1,18 @@
+{
+  "source_read_only": true,
+  "source_database": "slimteam_stand",
+  "tables_copied": [
+    "tasks",
+    "business_calendars"
+  ],
+  "tasks": 983,
+  "calendars": 0,
+  "tenants": [
+    {
+      "tenant_id": "demo",
+      "changed": 42,
+      "plan_sha256": "41523b3eaa4664e3cb5b7aee89a6d3964ec4de27bdaf11ae49143236c9bab683",
+      "nonworking_due_dates_after": 0
+    }
+  ]
+}

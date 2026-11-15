@@ -23,7 +23,7 @@ it("rolls an optimistic card move back when the server rejects its version", asy
   };
   client.setQueryData(key, initial);
   let reject: ((value: unknown) => void) | undefined;
-  const request = vi.spyOn(api, "PATCH").mockImplementation(
+  const request = vi.spyOn(api, "POST").mockImplementation(
     () =>
       new Promise((_, fail) => {
         reject = fail;
@@ -47,5 +47,39 @@ it("rolls an optimistic card move back when the server rejects its version", asy
   await waitFor(() => expect(hook.result.current.isError).toBe(true));
   expect(client.getQueryData(key)).toEqual(initial);
   request.mockRestore();
+  client.clear();
+});
+
+it("finishes a confirmed transition while background refresh is still pending", async () => {
+  const client = new QueryClient();
+  const refresh = vi
+    .spyOn(client, "invalidateQueries")
+    .mockReturnValue(new Promise(() => {}));
+  const post = vi.spyOn(api, "POST").mockResolvedValue({
+    data: {
+      item: { id: "one", status: "done", version: 2 },
+      undo_id: null,
+      undo_until: null,
+    },
+    response: new Response("{}"),
+  } as never);
+  const hook = renderHook(() => useTaskMutation(), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+  act(() =>
+    hook.result.current.mutate({
+      id: "one",
+      body: { version: 1, status: "done" },
+    }),
+  );
+  await waitFor(() => expect(hook.result.current.isSuccess).toBe(true));
+  expect(
+    client.getQueryData(["platform", "tasks", "detail", "one"]),
+  ).toMatchObject({ status: "done" });
+  hook.unmount();
+  post.mockRestore();
+  refresh.mockRestore();
   client.clear();
 });

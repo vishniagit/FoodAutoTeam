@@ -1,0 +1,44 @@
+[
+  {
+    "role": "manager",
+    "theme": "light",
+    "density": "compact",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "theme": "light",
+    "density": "spacious",
+    "width": 1920,
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "density": "compact",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "role": "manager",
+    "theme": "dark",
+    "density": "spacious",
+    "width": 1920,
+    "violations": []
+  }
+]

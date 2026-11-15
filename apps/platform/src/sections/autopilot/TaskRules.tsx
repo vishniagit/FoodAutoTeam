@@ -1,3 +1,4 @@
+import { f3 } from "./f3-copy";
 import { ToolSelect as Select } from "../tasks/ToolSelect";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,21 +16,61 @@ type Data = Awaited<ReturnType<typeof load>>;
 type Rule = Data["items"][number];
 export default function TaskRules() {
   const query = useQuery({ queryKey: key, queryFn: load, staleTime: 60_000 });
+  const calendar = useQuery({
+    queryKey: ["platform", "calendar"],
+    queryFn: () => result(api.GET("/v3/settings/calendar")),
+    staleTime: 60_000,
+  });
+  const client = useQueryClient();
+  const run = useMutation({
+    mutationFn: (code: string) =>
+      result(
+        api.POST("/v3/autopilot/task-rules/{code}/run", {
+          params: { path: { code } },
+        }),
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: key });
+      void client.invalidateQueries({ queryKey: ["platform", "tasks"] });
+    },
+  });
   const [editing, setEditing] = useState<Rule | null>(null);
   const [history, setHistory] = useState<string | null>(null);
   return (
     <Card title={t.rules} className="p16-table p16-rules">
       <State query={query} />
+      <Failure error={run.error} />
+      {calendar.data?.version === 0 && <p role="status">{f3.calendar}</p>}
       {query.data && (
         <Table
           label={t.rules}
-          headings={[t.name, t.role, t.due, t.created, t.checked, t.actions]}
+          headings={[
+            t.name,
+            t.role,
+            f3.workdays,
+            f3.open,
+            f3.overdue,
+            f3.unassigned,
+            t.created,
+            t.checked,
+            t.actions,
+          ]}
         >
           {query.data.items.map((r) => (
             <tr key={r.code}>
               <th scope="row">
                 {r.code} · {r.name}
                 <small>{t.modes[r.mode]}</small>
+                {r.hints.map((hint) => (
+                  <small key={hint}>
+                    {f3.hints[hint as keyof typeof f3.hints]}
+                  </small>
+                ))}
+                {r.mass > 0 && (
+                  <small>
+                    {f3.hints.burst}: {r.mass}
+                  </small>
+                )}
               </th>
               <td>
                 {query.data?.people.find(
@@ -38,6 +79,9 @@ export default function TaskRules() {
                 {r.assignee_id && <small>{r.role_name}</small>}
               </td>
               <td>{r.days}</td>
+              <td>{r.open}</td>
+              <td>{r.overdue}</td>
+              <td>{r.unassigned}</td>
               <td>{r.created}</td>
               <td>
                 <DateValue value={r.last_run_at} time />
@@ -45,6 +89,14 @@ export default function TaskRules() {
               <td>
                 {query.data.can_configure && (
                   <div className="row p16-wrap">
+                    <Button
+                      disabled={
+                        run.isPending || !r.version || r.mode === "disabled"
+                      }
+                      onClick={() => run.mutate(r.code)}
+                    >
+                      {f3.run}
+                    </Button>
                     <Button onClick={() => setEditing(r)}>{t.edit}</Button>
                     <Button onClick={() => setHistory(r.code)}>
                       {t.history}
@@ -108,6 +160,7 @@ function Editor({
     config,
     assignee_id: assignee || null,
   };
+  const [ack, setAck] = useState(false);
   const save = useMutation({
     mutationFn: () => result(api.PUT("/v3/autopilot/task-rules", { body })),
     onSuccess: () => {
@@ -116,14 +169,21 @@ function Editor({
     },
   });
   const trial = useMutation({
-    mutationFn: () =>
-      result(api.POST("/v3/autopilot/task-rules/trial", { body })),
+    mutationFn: async () => ({
+      ...(await result(api.POST("/v3/autopilot/task-rules/trial", { body }))),
+      input: JSON.stringify(body),
+    }),
   });
+  const matchingTrial = trial.data?.input === JSON.stringify(body);
   return (
     <form
       className="stack p16-form"
       onSubmit={(e) => {
         e.preventDefault();
+        if (!matchingTrial && !ack) {
+          setAck(true);
+          return;
+        }
         save.mutate();
       }}
     >
@@ -140,6 +200,7 @@ function Editor({
         onChange={(v) => {
           setMode(v as Rule["mode"]);
           trial.reset();
+          setAck(false);
         }}
       />
       {Object.entries(config).map(([name, value]) => (
@@ -152,6 +213,7 @@ function Editor({
           onChange={(e) => {
             setConfig({ ...config, [name]: Number(e.target.value) });
             trial.reset();
+            setAck(false);
           }}
         />
       ))}
@@ -161,6 +223,7 @@ function Editor({
         onChange={(v) => {
           setAssignee(v === "auto" ? "" : v);
           trial.reset();
+          setAck(false);
         }}
         options={[
           { value: "auto", label: t.auto },
@@ -170,6 +233,7 @@ function Editor({
         ]}
       />
       <p className="muted">{t.trialHint}</p>
+      {!matchingTrial && <p role="status">{f3.trialWarning}</p>}
       <Failure error={save.error || trial.error} />
       <div className="row p16-wrap">
         <Button
@@ -177,7 +241,7 @@ function Editor({
           variant="primary"
           disabled={save.isPending || trial.isPending}
         >
-          {t.save}
+          {ack && !matchingTrial ? f3.saveAnyway : t.save}
         </Button>
         <Button
           type="button"
@@ -187,22 +251,23 @@ function Editor({
           {t.trial}
         </Button>
       </div>
-      {trial.data && (
+      {trial.data && matchingTrial && (
         <section aria-label={t.preview} aria-live="polite">
           <h3>{t.preview}</h3>
           <p>
             {t.signals}: {trial.data.signals} · {t.held}: {trial.data.held}
           </p>
-          {trial.data.items.length ? (
+          {trial.data.projected && <p>{f3.observe}</p>}
+          {trial.data.changes.length ? (
             <ul>
-              {trial.data.items.map((r) => (
-                <li key={r.ref}>
-                  {r.title} · <DateValue value={r.due_at} />
+              {trial.data.changes.map((change, i) => (
+                <li key={i}>
+                  {f3.trialActions[change.action]}: {change.title}
                 </li>
               ))}
             </ul>
           ) : (
-            <p>{t.noTasks}</p>
+            <p>{f3.noEffects}</p>
           )}
         </section>
       )}

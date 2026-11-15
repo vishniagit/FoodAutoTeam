@@ -386,12 +386,18 @@ def run(db,rule,instant=None):
         materialized={t.object_ref:t for t in tasks}
         # Open tasks nobody has taken go to an employee with the role, once there is one.
         for task in tasks:
-            if task.assignee_id is None and people and (person:=choose(task.role)):task.assignee_id=person;task.version+=1;assigned+=1
+            if task.assignee_id is None and people and (person:=choose(task.role)):
+                task.assignee_id=person;task.version+=1;assigned+=1
+                from .personal_notifications import assigned as notify
+                notify(db,task)
         for ref,(title,priority) in active.items():
             if ref not in existing:
                 if ref in hold:held+=1;continue
                 task=exception_task(db,rule.tenant_id,source,ref,title,CATALOG[rule.code]['role'],priority,days);created+=1
-                if people and (person:=choose(task.role)):task.assignee_id=person;assigned+=1
+                if people and (person:=choose(task.role)):
+                    task.assignee_id=person;assigned+=1
+                    from .personal_notifications import assigned as notify
+                    notify(db,task)
                 if ref in groups:task.sla_snapshot={**(task.sla_snapshot or {}),'signal_group':groups[ref]}
                 materialized[ref]=task
                 continue
@@ -433,10 +439,10 @@ def run(db,rule,instant=None):
 def retune(db,tenant):
     """Deadlines of open rule tasks by each rule's working days, counted from
     when the task was set; the next run of each rule sets the priority."""
-    from .sla import deadline_for_task
+    from .sla import deadline_for_task, workday_minutes
     days={source_of(code):d.get('days',1) for code,d in CATALOG.items()};changed=0
     for task in db.scalars(select(Task).where(Task.tenant_id==tenant,Task.source.in_(days),Task.status.not_in(('done','cancelled')))):
-        due,snapshot=deadline_for_task(db,tenant,task.created_at,days[task.source]*480)
+        due,snapshot=deadline_for_task(db,tenant,task.created_at,days[task.source]*workday_minutes(db,tenant))
         if task.due_at is not None and utc(task.due_at)==utc(due):continue
         task.due_at=due;task.sla_snapshot={**snapshot,**{k:v for k,v in (task.sla_snapshot or {}).items() if k in ('signal_group','grouped_into')}};task.version+=1;changed+=1
     log(db,{'id':'system:workspace-signals','tenant_id':tenant},'workspace.tasks_retuned',{'changed':changed})

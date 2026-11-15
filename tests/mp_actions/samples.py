@@ -6,7 +6,7 @@ PAIRS = [(p, k) for p in ('wb', 'ozon', 'ym') for k in ('card_create', 'card_upd
 
 
 def payload(provider, kind):
-    p = {'offer_id': 'test-offer', 'external_sku': '123', 'product_id': 100, 'sku': 101, 'business_id': 20,
+    p = {'sku_id':'test-sku','offer_id': 'test-offer', 'external_sku': '123', 'product_id': 100, 'sku': 101, 'business_id': 20,
          'source_id': '42', 'promo_id': '50', 'price': '100', 'discount': 10, 'action_price': '90',
          'promo_type': 'promocode', 'text': 'Спасибо за вопрос!', 'media': ['https://images.example/item.jpg']}
     if provider == 'wb':
@@ -23,7 +23,7 @@ def payload(provider, kind):
     elif kind == 'card_update': before['card']['title' if provider == 'wb' else 'name'] = 'Прежнее название'
     elif kind == 'card_media': before['media'] = ['https://images.example/old.jpg']
     elif kind == 'price': before['price'] = '110'
-    elif kind.startswith('promo_'): before['joined'] = kind == 'promo_leave'
+    elif kind.startswith('promo_'): before['joined'] = kind == 'promo_leave'; p['price_before']={'price':'110','discount':10}
     else: before['text'] = ''
     p['before'] = before
     return p

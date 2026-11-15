@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from sqlalchemy import select
-from ..models import Notification, now
+from sqlalchemy import select, and_, or_, exists
+from ..models import Approval, Notification, now
 from ..security import db_session, require
 from ..services.audit import log
 from ..services import notification_inbox as inbox
@@ -9,7 +9,11 @@ router=APIRouter(prefix='/notifications',tags=['notifications'])
 
 def visible_query(user):
     query=select(Notification).where(Notification.tenant_id==user['tenant_id'])
-    if 'admin' not in user['roles']:query=query.where(Notification.role.in_(user['roles']))
+    role = True if 'admin' in user['roles'] else Notification.role.in_(user['roles'])
+    query=query.where(or_(Notification.subject==user['id'],and_(Notification.subject.is_(None),role)))
+    query=query.where(or_(Notification.kind!='task.assigned',Notification.subject==user['id']))
+    query=query.where(or_(Notification.kind!='approval.result',exists(select(Approval.id).where(
+        Approval.tenant_id==user['tenant_id'],Approval.id==Notification.object_ref,Approval.requester==user['id']))))
     return query
 
 

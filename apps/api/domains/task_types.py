@@ -106,6 +106,8 @@ def create_from_spec(code, body, user, db, *, template_steps=None):
         due_at=due, sla_snapshot=snapshot,
         checklist=[{**entry,'done':False} for entry in spec['checklist']] if template_steps is None else [{'key':f'item_{i+1}','label':label,'done':False} for i,label in enumerate(template_steps)])
     db.add(task);record_created(db,task,mode="manual",source_kind="task.template_created",actor=user.get("id") or None,at=started)
+    from ..services.personal_notifications import assigned
+    assigned(db,task)
     log(db,user,'task.created_from_template',{'id':task.id,'type_code':code,'role':task.role,'assignee_id':task.assignee_id})
     db.commit()
     from ..main import task_dict

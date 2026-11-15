@@ -16,6 +16,7 @@ router = APIRouter(prefix='/approval-policies', tags=['approval-policies'])
 class PolicyInput(BaseModel):
     version: int = Field(ge=0)
     enabled: bool = False
+    forbid_self_decision: bool | None = None
     roles: list[str] = Field(default_factory=lambda: ['head'], min_length=1, max_length=8)
     mode: Literal['sequential', 'parallel'] = 'sequential'
     amount_threshold: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)
@@ -71,6 +72,8 @@ def save_policy(kind: str, body: PolicyInput, response: Response,
         raise HTTPException(422, 'Роли без права чтения объекта: ' + ', '.join(incompatible))
     row = db.scalar(select(ApprovalPolicy).where(ApprovalPolicy.tenant_id == user['tenant_id'], ApprovalPolicy.object_type == kind))
     values = body.model_dump(exclude={'version'})
+    if values['forbid_self_decision'] is None:
+        values['forbid_self_decision'] = kind in ('price_change','expense_request','purchase_order')
     if row is None:
         if body.version != 0: raise HTTPException(409, 'Политика изменилась; обновите страницу')
         row = ApprovalPolicy(tenant_id=user['tenant_id'], object_type=kind, version=1, **values)

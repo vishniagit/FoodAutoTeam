@@ -1,3 +1,4 @@
+import { f3 } from "../autopilot/f3-copy";
 import { ToolSelect as Select } from "../tasks/ToolSelect";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,12 +18,17 @@ export default function BusinessCalendar() {
   return (
     <Card title={t.calendar}>
       <State query={query} />
+      {query.data?.version === 0 && <p role="status">{f3.calendar}</p>}
       {query.data && <Form key={query.data.version} initial={query.data} />}
     </Card>
   );
 }
 function Form({ initial }: { initial: Calendar }) {
   const client = useQueryClient();
+  const preset = useQuery({
+    queryKey: ["platform", "calendar-preset"],
+    queryFn: () => result(api.GET("/v3/settings/calendar/preset")),
+  });
   const { can_edit: canEdit, ...values } = initial;
   const [body, setBody] = useState(values),
     [day, setDay] = useState(""),
@@ -51,6 +57,16 @@ function Form({ initial }: { initial: Calendar }) {
   return (
     <div className="stack p16-form">
       <p className="muted">{t.calendarHint}</p>
+      {canEdit && preset.data && (
+        <Button
+          type="button"
+          onClick={() => {
+            if (preset.data) setBody({ ...preset.data, version: body.version });
+          }}
+        >
+          {f3.calendarPreset}
+        </Button>
+      )}
       <form
         className="stack"
         onSubmit={(e) => {
@@ -115,28 +131,32 @@ function Form({ initial }: { initial: Calendar }) {
               setBody({ ...body, end_minute: minute(e.target.value) })
             }
           />
-          <h3>{t.overrides}</h3>
-          <ul>
-            {body.overrides?.map((r, i) => (
-              <li key={r.date}>
-                <DateValue value={r.date} /> ·{" "}
-                {r.working ? t.working : t.disabled} · {r.reason}{" "}
-                <Button
-                  type="button"
-                  onClick={() =>
-                    setBody({
-                      ...body,
-                      overrides: body.overrides?.filter(
-                        (_, index) => index !== i,
-                      ),
-                    })
-                  }
-                >
-                  {t.remove}
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <details>
+            <summary>
+              {t.overrides} · {body.overrides?.length ?? 0}
+            </summary>
+            <ul>
+              {body.overrides?.map((r, i) => (
+                <li key={r.date}>
+                  <DateValue value={r.date} /> ·{" "}
+                  {r.working ? t.working : t.disabled} · {r.reason}{" "}
+                  <Button
+                    type="button"
+                    onClick={() =>
+                      setBody({
+                        ...body,
+                        overrides: body.overrides?.filter(
+                          (_, index) => index !== i,
+                        ),
+                      })
+                    }
+                  >
+                    {t.remove}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </details>
           <PeriodPicker
             mode="date"
             label={t.date}

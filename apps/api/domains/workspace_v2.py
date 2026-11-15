@@ -550,7 +550,8 @@ class ScheduleInput(BaseModel):
     priority:Literal['normal','high']='normal'
     every:Literal['day','week','month','workday']
     weekday:int|None=Field(None,ge=0,le=6)
-    monthday:int|None=Field(None,ge=1,le=28)
+    monthday:int|None=Field(None,ge=-1,le=31)
+    move_to_workday:bool=False
     due_days:int=Field(0,ge=0,le=30)
     sku_id:str|None=None
     active:bool=True

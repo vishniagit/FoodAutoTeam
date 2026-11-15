@@ -68,7 +68,8 @@ def test_assignment_and_deadline_undo_and_terminal_confirmation(client, populate
     assert reverted.json()['assignee_id'] == 'employee'
     version = reverted.json()['version']
     closed = client.post('/v3/interaction/tasks/task', json={'version': version, 'status': 'cancelled'}).json()
-    assert closed['undo_id'] is None and closed['undo_until'] is None
+    assert closed['undo_id'] and closed['undo_until']
+    assert client.post('/v3/interaction/undo/'+closed['undo_id']).json()['status']=='open'
 
 
 def test_manager_receipt_does_not_expand_assignment_permissions(client, populated):

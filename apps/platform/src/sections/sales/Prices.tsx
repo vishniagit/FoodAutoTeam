@@ -1,3 +1,5 @@
+import DecisionPreview from "../autopilot/DecisionPreview";
+import { decisionResult, DecisionError } from "../autopilot/decision-result";
 import { useState } from "react";
 import {
   useInfiniteQuery,
@@ -68,18 +70,18 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
             <>
               <p className="p5-note">{data.snapshot_reason}</p>
               <Card title={t.prices}>
-              <Chart
-                id="sales.prices"
-                label={t.prices}
-                type="bar"
-                labels={data.items.map(
-                  (r) => `${r.name} · ${providerName(r.provider)}`,
-                )}
-                values={data.items.map((r) => numeric(r.price))}
-                unit={t.rubles}
-                aggregation="none"
-                basis={data.snapshot_reason ?? undefined}
-              />
+                <Chart
+                  id="sales.prices"
+                  label={t.prices}
+                  type="bar"
+                  labels={data.items.map(
+                    (r) => `${r.name} · ${providerName(r.provider)}`,
+                  )}
+                  values={data.items.map((r) => numeric(r.price))}
+                  unit={t.rubles}
+                  aggregation="none"
+                  basis={data.snapshot_reason ?? undefined}
+                />
                 {data.items.length ? (
                   <DataTable
                     data={data.items}
@@ -263,24 +265,30 @@ export function Draft({
     actionPrice,
     business,
   );
+  const [created, setCreated] = useState<Action>();
   const mutation = useMutation({
     mutationFn: () =>
-      result(
+      decisionResult(
         api.POST("/v3/actions", {
           body: {
             provider: row.provider as "wb" | "ozon" | "ym",
             kind,
             subject: row.name,
-            payload,
+            payload: {
+              ...payload,
+              sku_id: row.id,
+              price_before: kind === "promo_join" ? before : undefined,
+              before: kind === "promo_join" ? { joined: false } : before,
+            },
           },
         }),
       ),
-    onSuccess: async () => {
+    onSuccess: async (data) => {
       await client.invalidateQueries({
         queryKey: ["platform", "sales", "actions"],
       });
       toast.success(t.created);
-      done();
+      setCreated(data.items[0]);
     },
   });
   return (
@@ -294,6 +302,7 @@ export function Draft({
     >
       <form
         className="stack"
+        onChangeCapture={() => setCreated(undefined)}
         onSubmit={(e) => {
           e.preventDefault();
           mutation.mutate();
@@ -359,8 +368,32 @@ export function Draft({
               : { joined: true, promo_id: promoId, action_price: actionPrice }
           }
         />
-        {mutation.isError && <p role="alert">{t.failed}</p>}
-        <Button type="submit" variant="primary" disabled={mutation.isPending}>
+        {created && (
+          <>
+            <DecisionPreview preview={created.preview} subject={row.name} />
+            {Array.isArray(created.preview.validation_errors) &&
+              created.preview.validation_errors.length > 0 && (
+                <p role="alert">
+                  {created.preview.validation_errors.map(String).join(" · ")}
+                </p>
+              )}
+            <Button type="button" onClick={done}>
+              {t.queue}
+            </Button>
+          </>
+        )}
+        {mutation.isError && (
+          <p role="alert">
+            {mutation.error instanceof DecisionError
+              ? mutation.error.message
+              : t.failed}
+          </p>
+        )}
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={mutation.isPending || !!created}
+        >
           {t.draft}
         </Button>
       </form>

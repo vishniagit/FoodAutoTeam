@@ -10,6 +10,7 @@ class ApprovalPolicy(Entity, Base):
     __table_args__ = (UniqueConstraint('tenant_id', 'object_type'),)
     object_type: Mapped[str] = mapped_column(String(40))
     enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    forbid_self_decision: Mapped[bool] = mapped_column(Boolean, default=lambda context: context.get_current_parameters().get('object_type') in ('price_change', 'expense_request', 'purchase_order'))
     roles: Mapped[list] = mapped_column(JSON, default=lambda: ['head'])
     mode: Mapped[str] = mapped_column(String(20), default='sequential')
     amount_threshold: Mapped[Decimal | None] = mapped_column(Numeric(18, 2), nullable=True)

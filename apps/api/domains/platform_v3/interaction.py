@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta, timezone
 import json
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from ...models import Audit, now
 from ...security import db_session, require, permissions
@@ -42,62 +42,76 @@ def expense_link(identity: str, user=Depends(require('finance.read')), db=Depend
     return cash_ledger.present(row)
 
 
+class InteractionTaskPatch(TaskPatch):
+    id: str = Field(min_length=1, max_length=100)
+
+
+class InteractionBatch(BaseModel):
+    items: list[InteractionTaskPatch] = Field(min_length=1, max_length=10000)
+
+    @model_validator(mode='after')
+    def unique(self):
+        if len({item.id for item in self.items}) != len(self.items):
+            raise ValueError('Задача повторяется в пакете')
+        return self
+
+
+class InteractionBatchResult(BaseModel):
+    items: list[TaskDetail]
+    undo_id: str | None
+    undo_until: datetime | None
+
+
+class AssignOverdue(BaseModel):
+    assignee_id: str = Field(min_length=1, max_length=100)
+
+
+@router.post('/assign-overdue', response_model=InteractionBatchResult)
+def assign_overdue(body: AssignOverdue, user=Depends(require('team.write')), db=Depends(db_session)):
+    from ...services import interaction
+    from ...workspace_models import Employee
+    from ...models import Task
+    tasks.core.authorize(user, 'tasks.write')
+    person = db.scalar(select(Employee).where(Employee.tenant_id==user['tenant_id'], Employee.id==body.assignee_id).with_for_update())
+    if not person or not person.active or not person.subject: raise HTTPException(422, 'Нужен активный сотрудник с личным входом')
+    rows = list(db.scalars(tasks.query_visible_tasks(user).where(Task.status.in_(tasks.tasks_v2.ACTIVE),
+        Task.assignee_id.is_(None), Task.due_at < now(), Task.role.in_(person.roles)).order_by(Task.id).limit(10001).with_for_update()))
+    if len(rows)>10000: raise HTTPException(422, 'Больше 10 000 задач: сузьте объём назначения')
+    with db.begin_nested():
+        value = interaction.change(db,user,[(row.id,TaskPatch(version=row.version,assignee_id=person.id)) for row in rows])
+    db.commit()
+    return value
+
+
+@router.post('/task-batches', response_model=InteractionBatchResult)
+def change_tasks(body: InteractionBatch, user=Depends(require('tasks.write')), db=Depends(db_session)):
+    from ...services import interaction
+    patches = [(item.id, TaskPatch(**item.model_dump(exclude={'id'}, exclude_unset=True))) for item in body.items]
+    with db.begin_nested():
+        value = interaction.change(db, user, patches)
+    db.commit()
+    return value
+
+
 @router.post('/tasks/{identity}', response_model=InteractionTaskResult)
 def change_task(identity: str, body: TaskPatch, user=Depends(require('tasks.write')), db=Depends(db_session)):
-    # Snapshot comes from the server, never from a client-supplied inverse patch.
-    task = tasks.get(db, user, identity)
-    before = {'status': task.status, 'assignee_id': task.assignee_id,
-              'checklist': tasks.detail(db, user, task)['checklist'],
-              'due_on': task.due_at.astimezone(tasks.tasks_v2.ZONE).date().isoformat()
-              if task.due_at.tzinfo else task.due_at.replace(tzinfo=timezone.utc).astimezone(tasks.tasks_v2.ZONE).date().isoformat()}
-    item = tasks.patch(db, user, identity, body)
-    fields = body.model_fields_set - {'version'}
-    reversible = fields <= {'status', 'assignee_id', 'due_on', 'checklist'} and item['status'] not in ('done', 'cancelled')
-    if 'checklist' in fields:
-        # Only order is reversible here; adding/removing/checking steps uses its original writer.
-        canonical = lambda items: sorted(json.dumps(i, sort_keys=True) for i in items)
-        reversible = reversible and canonical(before['checklist']) == canonical(item['checklist'])
-    # A self-claim cannot be unassigned using the existing manager ACL.
-    if 'assignee_id' in fields and 'team.write' not in permissions(user):
-        reversible = False
-    receipt = None
-    if reversible:
-        receipt = Audit(tenant_id=user['tenant_id'], actor=user['id'], action='interaction.task.changed',
-                        detail={'id': identity, 'version': item['version'],
-                                'before': {field: before[field] for field in fields}})
-        db.add(receipt)
-        db.flush()
+    from ...services import interaction
+    with db.begin_nested():
+        value = interaction.change(db, user, [(identity, body)])
     db.commit()
-    return {'item': item, 'undo_id': receipt.id if receipt else None,
-            'undo_until': receipt.created_at + timedelta(seconds=10) if receipt else None}
+    return {'item': value['items'][0], 'undo_id': value['undo_id'], 'undo_until': value['undo_until']}
+
+
+@router.post('/undo-batches/{receipt_id}', response_model=list[TaskDetail])
+def undo_tasks(receipt_id: str, user=Depends(require('tasks.write')), db=Depends(db_session)):
+    from ...services import interaction
+    with db.begin_nested():
+        items = interaction.undo(db, user, receipt_id)
+    db.commit()
+    return items
 
 
 @router.post('/undo/{receipt_id}', response_model=TaskDetail)
 def undo_task(receipt_id: str, user=Depends(require('tasks.write')), db=Depends(db_session)):
-    receipt = db.scalar(select(Audit).where(Audit.id == receipt_id, Audit.tenant_id == user['tenant_id'],
-        Audit.actor == user['id'], Audit.action == 'interaction.task.changed').with_for_update())
-    if receipt is None:
-        raise HTTPException(404, 'Действие не найдено')
-    at = receipt.created_at.replace(tzinfo=timezone.utc) if receipt.created_at.tzinfo is None else receipt.created_at
-    if now() > at + timedelta(seconds=10):
-        raise HTTPException(409, 'Время отмены истекло. Обновите данные')
-    detail = receipt.detail
-    # Lock employees through the existing writer before locking the task.
-    inverse = dict(detail['before'])
-    previous_status = inverse.pop('status', None)
-    if inverse:
-        tasks.patch(db, user, detail['id'], TaskPatch(version=detail['version'], **inverse))
-    task = tasks.get(db, user, detail['id'], True)
-    if not inverse and task.version != detail['version']:
-        raise HTTPException(409, 'Объект изменился после действия. Отмена не применена')
-    if previous_status and previous_status != task.status:
-        if not can_work(db, task, user):
-            raise HTTPException(403, 'Нет прав на изменение задачи')
-        if previous_status in ('done', 'cancelled') or task.status in ('done', 'cancelled'):
-            raise HTTPException(422, 'Завершение задачи нельзя отменить')
-        task_transitions.change_status(db, task, task.version, previous_status, mode='manual',
-                                      source_kind='task.interaction_undo', actor=user['id'])
-    log(db, user, 'interaction.task.undone', {'id': task.id, 'receipt_id': receipt.id})
-    item = tasks.detail(db, user, task)
-    db.commit()
-    return item
+    items = undo_tasks(receipt_id, user, db)
+    return items[0]

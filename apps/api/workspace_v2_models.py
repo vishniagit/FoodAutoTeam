@@ -62,6 +62,7 @@ class WorkspaceTaskSchedule(Entity, Base):
     every: Mapped[str] = mapped_column(String(10))
     weekday: Mapped[int | None] = mapped_column(Integer)
     monthday: Mapped[int | None] = mapped_column(Integer)
+    move_to_workday: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
     due_days: Mapped[int] = mapped_column(Integer,default=0)
     sku_id: Mapped[str | None] = mapped_column(String)
     active: Mapped[bool] = mapped_column(Boolean,default=True)

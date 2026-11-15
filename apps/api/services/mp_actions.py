@@ -9,6 +9,7 @@ from ..security import DOMAIN_ROLES, permissions
 from .audit import log
 from . import pagination
 from . import published_media
+from . import mp_action_safety as safety, decision_duties
 
 
 def access(user, *, kind=None, confirm=False):
@@ -30,9 +31,14 @@ def visible(user):
     return scope
 
 
-def output(row):
-    return {key: getattr(row, key) for key in ('id', 'tenant_id', 'provider', 'kind', 'subject', 'payload', 'preview', 'request',
+def output(row, db=None):
+    value = {key: getattr(row, key) for key in ('id', 'tenant_id', 'provider', 'kind', 'subject', 'payload', 'preview', 'request',
         'status', 'response', 'error', 'batch_id', 'created_by', 'confirmed_by', 'created_at', 'updated_at', 'confirmed_at', 'finished_at', 'version')}
+    if db is not None:
+        value['preview'] = {**row.preview, 'product': safety.display_product(db, row.tenant_id, row.subject, row.payload, row.provider),
+            'created_by_name':safety.actor_name(db,row.tenant_id,row.created_by),
+            'confirmed_by_name':safety.actor_name(db,row.tenant_id,row.confirmed_by)}
+    return value
 
 
 def get(db, user, identity):
@@ -56,14 +62,22 @@ def create(db, user, bodies, *, commit=True):
             raise HTTPException(422, 'Секреты запрещены в payload')
         adapter = action_type(body.provider, body.kind, body.payload)
         errors = adapter.validate()
+        sku, warnings = None, []
+        if not errors:
+            sku, price_errors, warnings = safety.validate_price(db, user, body.provider, body.kind, body.subject, body.payload)
+            errors.extend(price_errors)
         if 'factory' in body.payload:
             from .platform_factory import check_action
             errors.extend(check_action(db, user, body.provider, body.kind, body.subject, body.payload))
         payload = clean(body.payload)
         request = adapter.build_request().dump() if not errors else {}
         preview = {'before': payload.get('before'), 'after': clean(adapter.desired()) if not errors else None,
-                   'validation_errors': errors, 'validation_warnings': adapter.warnings(), 'source': 'local_snapshot',
+                   'validation_errors': errors, 'validation_warnings': adapter.warnings() + warnings, 'source': 'local_snapshot',
                    'notice': 'Снимок из локальных данных. Перед живой записью площадка читается повторно.'}
+        if body.kind == 'promo_join' and sku is not None:
+            amount, _ = safety.price_values(body.provider, body.kind, payload)
+            preview.update(display_before={**(payload.get('price_before') or {}),**(payload.get('before') or {})},
+                           display_after={**(preview['after'] or {}),'action_price':str(amount)})
         if has_editor_media(payload):
             plan = published_media.prepare_action(db, user, payload) if not errors else {}
             preview.update(media_plan=plan, media_links=list(dict.fromkeys(p['url'] for p in plan.values())),
@@ -75,11 +89,13 @@ def create(db, user, bodies, *, commit=True):
             created_by=user['id'], response={}, version=1, batch_id=batch)
         db.add(row)
         db.flush()
+        if sku and not errors:
+            row.preview = {**row.preview, **safety.create_review(db, user, row, sku)}
         log(db, user, 'mp_action.draft', {'id': row.id, 'provider': row.provider, 'kind': row.kind,
             'created_by': row.created_by, 'confirmed_by': None, 'version': 1})
         result.append(row)
     if commit: db.commit()
-    return {'items': [output(row) for row in result], 'batch_id': batch}
+    return {'items': [output(row, db) for row in result], 'batch_id': batch}
 
 
 
@@ -95,7 +111,7 @@ def transition(db, row, status, actor, *, error=None):
     db.flush()
 
 
-def mutate(db, user, row, version, target):
+def mutate(db, user, row, version, target, reason=''):
     access(user, confirm=target == 'confirmed')
     if target == 'confirmed' and 'factory' in row.payload:
         from .platform_factory import check_action
@@ -118,16 +134,19 @@ def mutate(db, user, row, version, target):
     row.version -= 1
     row.status = previous
     if target == 'confirmed':
+        safety.confirm_price(db, user, row)
+        decision_duties.check(db, user, 'price_change' if row.kind in ('price', 'promo_join', 'promo_leave') else row.kind,
+                              row.created_by, reason, row.id)
         published_media.publish_action(db, user, row)
         row.confirmed_by, row.confirmed_at = user['id'], now()
     transition(db, row, target, user['id'])
     return row
 
 
-def confirm(db, user, identity, version):
-    row = mutate(db, user, get(db, user, identity), version, 'confirmed')
+def confirm(db, user, identity, version, reason=''):
+    row = mutate(db, user, get(db, user, identity), version, 'confirmed', reason)
     db.commit()
-    return output(row)
+    return output(row, db)
 
 
 def cancel(db, user, identity, version):
@@ -136,7 +155,7 @@ def cancel(db, user, identity, version):
     return output(row)
 
 
-def confirm_batch(db, user, batch, versions):
+def confirm_batch(db, user, batch, versions, reason=''):
     access(user, confirm=True)
     rows = list(db.scalars(select(MPAction).where(visible(user), MPAction.batch_id == batch).order_by(MPAction.id)))
     if not rows:
@@ -145,12 +164,12 @@ def confirm_batch(db, user, batch, versions):
         raise HTTPException(409, 'Состав пакета изменился; передайте версии всех действий')
     try:
         for row in rows:
-            mutate(db, user, row, versions[row.id], 'confirmed')
+            mutate(db, user, row, versions[row.id], 'confirmed', reason)
         db.commit()
     except Exception:
         db.rollback()
         raise
-    return {'items': [output(row) for row in rows], 'batch_id': batch}
+    return {'items': [output(row, db) for row in rows], 'batch_id': batch}
 
 
 def listing(db, user, *, limit=50, cursor=None, **filters):
@@ -173,4 +192,4 @@ def listing(db, user, *, limit=50, cursor=None, **filters):
     more = len(rows) > limit
     rows = rows[:limit]
     next_cursor = pagination.encode(pagination.Cursor(rows[-1].created_at, rows[-1].id, at, digest)) if more else None
-    return {'items': [output(row) for row in rows], 'next_cursor': next_cursor}
+    return {'items': [output(row, db) for row in rows], 'next_cursor': next_cursor}

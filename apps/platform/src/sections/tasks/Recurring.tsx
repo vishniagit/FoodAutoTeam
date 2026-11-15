@@ -1,3 +1,5 @@
+import { f3 } from "../autopilot/f3-copy";
+import { Checkbox } from "../../ui/primitives";
 import { ToolSelect as Select } from "./ToolSelect";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,6 +23,7 @@ function bodyOf(s: Schedule): Body {
     weekday: s.weekday,
     monthday: s.monthday,
     due_days: s.due_days,
+    move_to_workday: s.move_to_workday,
     active: s.active,
     steps: s.steps,
     sku_id: s.product?.id as string | undefined,
@@ -122,6 +125,7 @@ function Form({
             title: "",
             role: Object.keys(roles)[0] ?? "",
             every: "workday",
+            move_to_workday: false,
             due_days: 1,
             steps: [],
             priority: "normal",
@@ -199,19 +203,43 @@ function Form({
         />
       )}
       {body.every === "month" && (
-        <Input
+        <Select
           label={t.monthday}
+          value={
+            body.monthday === 0 ? "0" : body.monthday === -1 ? "-1" : "day"
+          }
+          onChange={(v) =>
+            setBody({ ...body, monthday: v === "day" ? 1 : Number(v) })
+          }
+          options={[
+            { value: "0", label: f3.monthEnd },
+            { value: "-1", label: f3.workingMonthEnd },
+            { value: "day", label: f3.monthNumber },
+          ]}
+        />
+      )}
+      {body.every === "month" && (body.monthday ?? 1) > 0 && (
+        <Input
+          label={f3.monthNumber}
           type="number"
           min={1}
-          max={28}
+          max={31}
+          required
           value={body.monthday ?? 1}
           onChange={(e) =>
             setBody({ ...body, monthday: Number(e.target.value) })
           }
         />
       )}
+      {body.every !== "workday" && (
+        <Checkbox
+          label={f3.moveToWorkday}
+          checked={body.move_to_workday ?? false}
+          onChange={(v) => setBody({ ...body, move_to_workday: v })}
+        />
+      )}
       <Input
-        label={t.dueDays}
+        label={f3.dueDays}
         type="number"
         min={0}
         max={30}

@@ -28,11 +28,13 @@ class BatchDraft(BaseModel):
 class Version(BaseModel):
     model_config = ConfigDict(extra='forbid')
     version: int = Field(ge=1)
+    reason: str | None = Field(default=None, max_length=2000)
 
 
 class BatchConfirm(BaseModel):
     model_config = ConfigDict(extra='forbid')
     versions: dict[str, int] = Field(min_length=1, max_length=100)
+    reason: str | None = Field(default=None, max_length=2000)
 
 
 class Action(BaseModel):
@@ -83,12 +85,12 @@ def listing(status: Status | None = None, provider: Provider | None = None, kind
 
 @router.get('/{identity}', response_model=Action)
 def detail(identity: str, user=Depends(actor), db=Depends(db_session)):
-    return mp_actions.output(mp_actions.get(db, user, identity))
+    return mp_actions.output(mp_actions.get(db, user, identity), db)
 
 
 @router.post('/{identity}/confirm', response_model=Action)
 def confirm(identity: str, body: Version, user=Depends(actor), db=Depends(db_session)):
-    return mp_actions.confirm(db, user, identity, body.version)
+    return mp_actions.confirm(db, user, identity, body.version, body.reason or '')
 
 
 @router.post('/{identity}/cancel', response_model=Action)
@@ -98,4 +100,4 @@ def cancel(identity: str, body: Version, user=Depends(actor), db=Depends(db_sess
 
 @router.post('/batches/{batch_id}/confirm', response_model=Created)
 def batch_confirm(batch_id: str, body: BatchConfirm, user=Depends(actor), db=Depends(db_session)):
-    return mp_actions.confirm_batch(db, user, batch_id, body.versions)
+    return mp_actions.confirm_batch(db, user, batch_id, body.versions, body.reason or '')

@@ -282,7 +282,7 @@ def decisions(db, user, *, provider=None, kind=None, rule_id=None, status=None, 
     rows = list(db.scalars(query.where(MPAction.created_at <= at).order_by(MPAction.created_at.desc(), MPAction.id.desc()).limit(limit+1)))
     more, rows = len(rows) > limit, rows[:limit]
     token = pagination.encode(pagination.Cursor(rows[-1].created_at, rows[-1].id, at, fingerprint)) if more else None
-    return {'items': [mp_actions.output(row) for row in rows], 'next_cursor': token}
+    return {'items': [mp_actions.output(row, db) for row in rows], 'next_cursor': token}
 
 
 def journal(db, user, identity):
@@ -292,8 +292,8 @@ def journal(db, user, identity):
         Audit.detail['id'].as_string() == row.id, Audit.action.like('mp_action.%')).order_by(Audit.created_at, Audit.id))
     # No fresh marketplace read. A dry run has no verified readback.
     readback = row.response.get('readback') or row.response.get('actual')
-    return {'item': mp_actions.output(row),
-            'events': [dict(id=e.id, action=e.action, actor=e.actor, created_at=e.created_at) for e in events],
+    return {'item': mp_actions.output(row, db),
+            'events': [dict(id=e.id, action=e.action, actor=mp_actions.safety.actor_name(db,row.tenant_id,e.actor), created_at=e.created_at) for e in events],
             'readback': readback if isinstance(readback, dict) else None,
             'readback_reason': None if isinstance(readback, dict) else 'Сухой прогон: чтение площадки не выполнялось' if row.status == 'dry_run_ok' else 'Нет сохранённого результата чтения площадки'}
 

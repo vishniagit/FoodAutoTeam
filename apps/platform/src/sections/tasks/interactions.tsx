@@ -5,7 +5,10 @@ import type { components } from "../../api/schema";
 import { ApiError, result, sessionKey, type Me } from "../../shell/model";
 import { p24 as t } from "../../i18n/p24";
 import { p3 } from "../../i18n/p3";
-import { BulkBar, BulkConfirm, rangeSelection } from "../../ui/BulkBar";
+import { BulkBar, rangeSelection } from "../../ui/BulkBar";
+import { Dialog } from "../../ui/overlays";
+import { f3 } from "../autopilot/f3-copy";
+import { moscowDate } from "./model";
 import { Button, Select } from "../../ui/primitives";
 import { undoToast } from "../../ui/UndoToast";
 import { taskQuery, type Filters, type Task } from "./model";
@@ -13,7 +16,10 @@ import { tasksKey } from "./queries";
 import { failure } from "../../ui/Operations";
 
 type Patch = components["schemas"]["TaskPatch"];
-export type Receipt = components["schemas"]["InteractionTaskResult"];
+export type Receipt = Pick<
+  components["schemas"]["InteractionTaskResult"],
+  "undo_id" | "undo_until"
+>;
 export async function writeTask(id: string, body: Patch) {
   return result(
     api.POST("/v3/interaction/tasks/{identity}", {
@@ -45,7 +51,7 @@ export function useTaskInteractions() {
         if (!receipt.undo_id) continue;
         try {
           await result(
-            api.POST("/v3/interaction/undo/{receipt_id}", {
+            api.POST("/v3/interaction/undo-batches/{receipt_id}", {
               params: { path: { receipt_id: receipt.undo_id } },
             }),
           );
@@ -172,7 +178,8 @@ export function TaskBulkActions({
   const actions = useTaskInteractions();
   const [mode, setMode] = useState(""),
     [value, setValue] = useState("");
-  const receipts = useRef<Receipt[]>([]);
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState<unknown>(null);
   const teamWrite = actions.me?.permissions.includes("team.write");
   const statusOptions = [
     "open",
@@ -195,7 +202,6 @@ export function TaskBulkActions({
         {teamWrite && (
           <Button
             onClick={() => {
-              receipts.current = [];
               setValue("none");
               setMode("assign");
             }}
@@ -206,7 +212,6 @@ export function TaskBulkActions({
         {!!statusOptions.length && (
           <Button
             onClick={() => {
-              receipts.current = [];
               setValue(statusOptions[0]);
               setMode("status");
             }}
@@ -217,8 +222,7 @@ export function TaskBulkActions({
         {selected.every((r) => r.can_update) && (
           <Button
             onClick={() => {
-              receipts.current = [];
-              setValue(new Date().toISOString().slice(0, 10));
+              setValue(moscowDate(new Date().toISOString()));
               setMode("due");
             }}
           >
@@ -226,14 +230,20 @@ export function TaskBulkActions({
           </Button>
         )}
       </BulkBar>
-      <BulkConfirm
+      <Dialog
         key={mode}
         open={!!mode}
-        close={() => setMode("")}
-        items={selected}
-        label={mode === "assign" ? t.assign : mode === "due" ? t.due : t.status}
-        fields={
-          mode === "due" ? (
+        onOpenChange={(v) => {
+          if (!v && !busy) {
+            setMode("");
+            setError(null);
+          }
+        }}
+        title={mode === "assign" ? t.assign : mode === "due" ? t.due : t.status}
+        description={f3.undoHint}
+      >
+        <fieldset disabled={busy}>
+          {mode === "due" ? (
             <label>
               {t.due}
               <input
@@ -264,26 +274,48 @@ export function TaskBulkActions({
                     }))
               }
             />
-          )
-        }
-        run={async (task) => {
-          if (!value) throw new Error(t.choose);
-          receipts.current.push(
-            await writeTask(task.id, {
-              version: task.version,
-              ...(mode === "assign"
-                ? { assignee_id: value === "none" ? null : value }
-                : mode === "due"
-                  ? { due_on: value }
-                  : { status: value as Task["status"] }),
-            }),
-          );
-        }}
-        done={async () => {
-          actions.offerUndo(receipts.current);
-          await actions.refresh();
-        }}
-      />
+          )}
+        </fieldset>
+        {!!error && (
+          <p role="alert">
+            {error instanceof ApiError ? failure(error) : t.failed}
+          </p>
+        )}
+        <Button
+          disabled={busy || !value}
+          onClick={() => {
+            setBusy(true);
+            setError(null);
+            void result(
+              api.POST("/v3/interaction/task-batches", {
+                body: {
+                  items: selected.map((task) => ({
+                    id: task.id,
+                    version: task.version,
+                    ...(mode === "assign"
+                      ? { assignee_id: value === "none" ? null : value }
+                      : mode === "due"
+                        ? { due_on: value }
+                        : { status: value as Task["status"] }),
+                  })),
+                },
+              }),
+            )
+              .then((receipt) => {
+                actions.offerUndo([receipt]);
+                setMode("");
+                clear();
+              })
+              .catch(setError)
+              .finally(async () => {
+                setBusy(false);
+                await actions.refresh();
+              });
+          }}
+        >
+          {t.confirm}
+        </Button>
+      </Dialog>
     </>
   );
 }

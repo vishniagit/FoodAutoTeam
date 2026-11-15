@@ -42,7 +42,15 @@ def create(client,kind,values):
 
 
 def approve(client,kind,row,**extra):
-    return client.patch(f"/change-reviews/{kind}/{row['id']}",json={'version':row['version'],'action':'approve','reason':'Проверено командой',**extra})
+    previous=app.dependency_overrides.get(actor)
+    if kind=='price_change' and previous is None:
+        me=client.get('/v3/me').json()
+        app.dependency_overrides[actor]=lambda:{'id':'independent-price-reviewer','roles':me['roles'],'tenant_id':me['tenant_id'],'demo':True}
+    try:
+        return client.patch(f"/change-reviews/{kind}/{row['id']}",json={'version':row['version'],'action':'approve','reason':'Проверено командой',**extra})
+    finally:
+        if previous is None:app.dependency_overrides.pop(actor,None)
+        else:app.dependency_overrides[actor]=previous
 
 
 def test_price_precision_idempotency_and_no_application(client):
@@ -152,7 +160,9 @@ def test_price_percent_gate_and_consumption(client):
     first=client.post('/approvals/'+review['id']+'/decision',json={'version':review['version'],'decision':'approve'})
     assert first.status_code==200,first.text
     login(client)
+    app.dependency_overrides[actor]=lambda:{'id':'independent-price-reviewer','roles':['head'],'tenant_id':'demo','demo':True}
     second=client.post('/approvals/'+review['id']+'/decision',json={'version':first.json()['version'],'decision':'approve'})
+    app.dependency_overrides.pop(actor)
     assert second.status_code==200,second.text
     assert approve(client,'price_change',row,version=2).status_code==409
     with Session(app.state.engine) as db:
@@ -180,16 +190,18 @@ def test_sales_roles_and_tenant_isolation(client):
     assert client.post('/change-reviews/price_change',json=body(sku)).status_code==404
 
 
-def test_impossible_calendar_rolls_back_preview_and_task(client):
+def test_review_deadline_uses_configured_workday_length(client):
     sku=setup(client)
     calendar=client.get('/business-calendar').json()
     calendar.update(workweek=[0],start_minute=540,end_minute=541)
     assert client.put('/business-calendar',json=calendar).status_code==200
     response=client.post('/change-reviews/price_change',json=body(sku))
-    assert response.status_code==422 and 'календарь' in response.json()['detail']
+    assert response.status_code==201,response.text
     with Session(app.state.engine) as db:
-        assert db.scalars(select(PriceChange)).all()==[]
-        assert db.scalars(select(Task).where(Task.source=='price_change_approve')).all()==[]
+        assert len(db.scalars(select(PriceChange)).all())==1
+        task=db.scalar(select(Task).where(Task.source=='price_change_approve'))
+        assert task.sla_snapshot['work_minutes']==1
+        assert task.sla_snapshot['basis']=='business_minutes'
 
 
 @pytest.mark.parametrize('amount,triggered',[('110.00',False),('110.01',True),('90.00',False),('89.99',True)])

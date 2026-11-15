@@ -130,10 +130,19 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
         return row.status
     if row is None:
         row = db.scalar(select(MPAction).where(MPAction.provider == provider, MPAction.status == 'confirmed')
-                        .order_by(MPAction.confirmed_at, MPAction.created_at, MPAction.id).limit(1))
+                        .order_by(MPAction.confirmed_at, MPAction.created_at, MPAction.id).limit(1)
+                        .with_for_update(skip_locked=True).execution_options(populate_existing=True))
         if row is None:
             db.commit()
             return None
+        # CAS also fences SQLite and sessions that read before a concurrent cancel.
+        claimed = db.execute(update(MPAction).where(MPAction.id == row.id, MPAction.version == row.version,
+            MPAction.status == 'confirmed').values(status='running', version=MPAction.version+1),
+            execution_options={'synchronize_session': False}).rowcount
+        if not claimed:
+            db.rollback()
+            return 'changed'
+        db.refresh(row)
         adapter = action_type(row.provider, row.kind, row.payload)
         errors = adapter.validate()
         if errors:

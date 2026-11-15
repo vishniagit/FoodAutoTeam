@@ -1,0 +1,41 @@
+[
+  {
+    "role": "head",
+    "total": 55,
+    "query": "?scope=team&overdue=false&assignee_id=&source=&status=active",
+    "rows": 55,
+    "sheets": [
+      "Задачи",
+      "Условия выгрузки"
+    ],
+    "dates_are_excel_dates": true,
+    "moscow_metadata": true,
+    "opened_with_openpyxl": true
+  },
+  {
+    "role": "manager",
+    "total": 26,
+    "query": "?scope=team&overdue=false&assignee_id=&source=&status=active",
+    "rows": 26,
+    "sheets": [
+      "Задачи",
+      "Условия выгрузки"
+    ],
+    "dates_are_excel_dates": true,
+    "moscow_metadata": true,
+    "opened_with_openpyxl": true
+  },
+  {
+    "role": "designer",
+    "total": 0,
+    "query": "?scope=team&overdue=false&assignee_id=&source=&status=active",
+    "rows": 0,
+    "sheets": [
+      "Задачи",
+      "Условия выгрузки"
+    ],
+    "dates_are_excel_dates": true,
+    "moscow_metadata": true,
+    "opened_with_openpyxl": true
+  }
+]

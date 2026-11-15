@@ -40,15 +40,36 @@ def trial(db, user, body):
     rule = SimpleNamespace(tenant_id=user['tenant_id'], code=body.code, mode=body.mode,
         config=config, assignee_id=chosen,
         observations=deepcopy(saved.observations or {}) if saved and saved.mode==body.mode and saved.config==config and saved.assignee_id==chosen else {})
-    before = set(db.scalars(select(Task.id).where(Task.tenant_id == user['tenant_id'])))
+    def frozen(t):
+        return {'id':t.id,'ref':t.object_ref,'title':t.title,'status':t.status,'priority':t.priority,'role':t.role,'assignee_id':t.assignee_id,'due_at':t.due_at,'grouped_into':(t.sla_snapshot or {}).get('grouped_into')}
+    before = {t.id:frozen(t) for t in db.scalars(select(Task).where(Task.tenant_id == user['tenant_id'],Task.source==signals.source_of(body.code)))}
     savepoint = db.begin_nested()
     try:
+        if body.mode == 'observe': rule.mode = 'active'
         result = signals.run(db, rule)
         db.flush()
-        items = [{'ref': t.object_ref, 'title': t.title, 'priority': t.priority,
-            'role': t.role, 'assignee_id': t.assignee_id, 'due_at': t.due_at}
-            for t in db.scalars(select(Task).where(Task.tenant_id == user['tenant_id'], Task.source == signals.source_of(body.code))) if t.id not in before]
-        return {'items': items, 'signals': result['signals'], 'held': result['held'], 'mode': body.mode, 'external_requests': 0}
+        changes = []
+        items = []
+        for task in db.scalars(select(Task).where(Task.tenant_id==user['tenant_id'],Task.source==signals.source_of(body.code))):
+            after = frozen(task)
+            old = before.get(task.id)
+            if old is None:
+                items.append({k:after[k] for k in ('ref','title','priority','role','assignee_id','due_at')})
+                changes.append({'action':'create','title':task.title,'task_id':None,'before':None,'after':after})
+                continue
+            if old == after: continue
+            if old['status'] != after['status']:
+                action = 'merge' if after['grouped_into'] else 'close'
+                changes.append({'action':action,'title':task.title,'task_id':task.id,'before':old,'after':after})
+            if old['assignee_id'] != after['assignee_id']:
+                changes.append({'action':'assign','title':task.title,'task_id':task.id,'before':old,'after':after})
+            if old['priority'] != after['priority']:
+                changes.append({'action':'raise','title':task.title,'task_id':task.id,'before':old,'after':after})
+            if old['title'] != after['title']:
+                changes.append({'action':'update','title':task.title,'task_id':task.id,'before':old,'after':after})
+        return {'items':items,'changes':changes,'result':result,'signals':result['signals'],
+                'held':result['held'],'mode':body.mode,'projected':body.mode=='observe','external_requests':0}
+
     finally:
         savepoint.rollback()
 
@@ -56,14 +77,16 @@ def trial(db, user, body):
 def templates(db, user):
     saved = {t.code: t for t in db.scalars(select(Template).where(Template.tenant_id == user['tenant_id']))}
     manager = bool(set(user['roles']) & {'head', 'admin'})
-    return {'items': [template(s, saved.get(code), user, manager) for code,s in task_types.CATALOG.items() if task_types.visible(user,s)],
+    from .sla import workday_minutes
+    minutes = workday_minutes(db,user['tenant_id'])
+    return {'items': [template(s, saved.get(code), user, manager, minutes) for code,s in task_types.CATALOG.items() if task_types.visible(user,s)],
             'can_edit': 'team.write' in permissions(user)}
 
 
-def template(spec, saved, user, manager):
+def template(spec, saved, user, manager, minutes=540):
     return {'code':spec['code'], 'title':saved.title if saved else spec['title'], 'role':spec['role'],
         'role_name':ROLES.get(spec['role'],spec['role']), 'steps':saved.checklist if saved else [r['label'] for r in spec['checklist']],
-        'business_minutes':saved.business_minutes if saved else max(1, spec['calendar_sla_minutes']//1440)*480,
+        'business_minutes':saved.business_minutes if saved else max(1, spec['calendar_sla_minutes']//1440)*minutes, 'minutes_per_day':minutes,
         'version':saved.version if saved else 0, 'can_create':'tasks.write' in permissions(user) and (manager or spec['role'] in user['roles'])}
 
 
@@ -80,7 +103,8 @@ def save_template(db, user, code, body):
         db.rollback();raise HTTPException(409, 'Шаблон уже изменён')
     log(db, user, 'task_template.updated', {'code':code,'version':row.version,'title':row.title,'steps':row.checklist,'business_minutes':row.business_minutes})
     db.commit()
-    return template(task_types.CATALOG[code], row, user, True)
+    from .sla import workday_minutes
+    return template(task_types.CATALOG[code], row, user, True, workday_minutes(db,user['tenant_id']))
 
 
 def create_from_template(db, user, code, body):
@@ -89,7 +113,8 @@ def create_from_template(db, user, code, body):
     row = db.scalar(select(Template).where(Template.tenant_id == user['tenant_id'],Template.code == code).with_for_update())
     if (row.version if row else 0) != body.version: raise HTTPException(409, 'Шаблон изменился; обновите страницу')
     # Use the original writer to enforce role, assignee and manual task lifecycle.
-    minutes = body.business_minutes or (row.business_minutes if row else max(1,spec['calendar_sla_minutes']//1440)*480)
+    from .sla import workday_minutes
+    minutes = body.business_minutes or (row.business_minutes if row else max(1,spec['calendar_sla_minutes']//1440)*workday_minutes(db,user['tenant_id']))
     original = task_types.Create(title=body.title or (row.title if row else spec['title']), assignee_id=body.assignee_id,
         business_minutes=minutes if body.due_minutes is None else None, due_minutes=body.due_minutes)
     # The legacy writer commits; patch its frozen checklist in the same transaction

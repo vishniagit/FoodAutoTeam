@@ -1,3 +1,5 @@
+import { TaskStatusConfirm } from "./TaskRow";
+import { f3 } from "../autopilot/f3-copy";
 import Attachments from "../../ui/Attachments";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -46,6 +48,7 @@ export default function TaskDetails({
       ),
     onSettled: () => client.invalidateQueries({ queryKey: tasksKey }),
   });
+  const [confirmStatus, setConfirmStatus] = useState<TaskStatus>();
   const task = query.data;
   const interactions = useTaskInteractions();
   const files = useObjectFileDrop("task", id);
@@ -88,14 +91,45 @@ export default function TaskDetails({
               options={[task.status, ...task.allowed_transitions].map(
                 (value) => ({ value, label: t.statuses[value] }),
               )}
-              onChange={(status) =>
-                mutation.mutate({
-                  id,
-                  body: { version: task.version, status: status as TaskStatus },
-                })
-              }
+              onChange={(status) => {
+                if (["done", "cancelled"].includes(status))
+                  setConfirmStatus(status as TaskStatus);
+                else
+                  mutation.mutate({
+                    id,
+                    body: {
+                      version: task.version,
+                      status: status as TaskStatus,
+                    },
+                  });
+              }}
             />
           )}
+          <TaskStatusConfirm
+            value={confirmStatus}
+            close={() => setConfirmStatus(undefined)}
+            save={async () => {
+              await mutation.mutateAsync({
+                id,
+                body: { version: task.version, status: confirmStatus! },
+              });
+              setConfirmStatus(undefined);
+            }}
+          />
+          {["done", "cancelled"].includes(task.status) &&
+            task.allowed_transitions?.includes("in_progress") && (
+              <Button
+                disabled={busy}
+                onClick={() =>
+                  mutation.mutate({
+                    id,
+                    body: { version: task.version, status: "in_progress" },
+                  })
+                }
+              >
+                {f3.reopen}
+              </Button>
+            )}
           {!task.can_update && <p className="muted">{t.readonly}</p>}
           <section>
             <h3>{t.description}</h3>

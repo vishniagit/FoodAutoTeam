@@ -1,11 +1,11 @@
 """P16 task rules, approvals, templates, schedules and working calendar."""
 from io import BytesIO
-from datetime import timezone
 from typing import Literal
 from fastapi import APIRouter, Depends, Response, Query
 from openpyxl import Workbook
 from ...security import db_session, require, permissions, ROLES
 from ...models import Audit, now
+from ...services.sla import utc
 from sqlalchemy import select
 from ...services import platform_task_tools as tools, recurring_v2, platform_tasks
 from .. import workspace_v2 as legacy, approvals as approval_api, business_calendar as calendar_api
@@ -17,6 +17,34 @@ def private(response:Response):
 
 
 router = APIRouter(tags=['platform-task-tools'], dependencies=[Depends(private)])
+
+
+@router.get('/tasks/tools/decision-policies', response_model=s.DecisionPolicies)
+def decision_policies(response:Response, user=Depends(require('approvals.read')), db=Depends(db_session)):
+    from .. import approval_policies
+    return {'items':approval_policies.list_policies(response,user,db),
+            'can_configure':'approvals.configure' in permissions(user)}
+
+
+@router.put('/tasks/tools/decision-policies/{kind}', response_model=s.DecisionPolicy)
+def save_decision_policy(kind:str, body:s.PolicyInput, response:Response,
+                         user=Depends(require('approvals.configure')), db=Depends(db_session)):
+    from .. import approval_policies
+    return approval_policies.save_policy(kind,body,response,user,db)
+
+
+@router.post('/autopilot/task-rules/{code}/run', response_model=s.SignalTaskRules)
+def run_rule(code:str, user=Depends(require('automation.write')), db=Depends(db_session)):
+    from ...workspace_v2_models import WorkspaceSignalRule
+    from ...services import workspace_signals
+    from fastapi import HTTPException
+    rule = db.scalar(select(WorkspaceSignalRule).where(WorkspaceSignalRule.tenant_id==user['tenant_id'],
+        WorkspaceSignalRule.code==code).with_for_update().execution_options(populate_existing=True))
+    if not rule: raise HTTPException(404, 'Сначала сохраните правило')
+    if rule.mode=='disabled': raise HTTPException(422, 'Правило выключено')
+    workspace_signals.run(db,rule)
+    db.commit()
+    return tools.rules(db,user)
 
 
 @router.get('/autopilot/task-rules', response_model=s.SignalTaskRules)
@@ -97,6 +125,11 @@ def calendar(response:Response, user=Depends(require('tasks.read')), db=Depends(
     return {**calendar_api.get_calendar(response,user,db),'can_edit':'team.write' in permissions(user)}
 
 
+@router.get('/settings/calendar/preset', response_model=s.CalendarSettings)
+def calendar_preset(user=Depends(require('tasks.read'))):
+    return calendar_api.presentation(None)
+
+
 @router.put('/settings/calendar', response_model=s.WorkingCalendarResult)
 def save_calendar(body:s.CalendarSettings,response:Response,user=Depends(require('team.write')),db=Depends(db_session)):
     return {**calendar_api.save_calendar(body,response,user,db),'can_edit':True}
@@ -120,14 +153,14 @@ def export(options=Depends(filters),user=Depends(require('tasks.read')),db=Depen
         for row in page['items']:
             def dt(value):
                 from datetime import datetime
-                return (datetime.fromisoformat(value.replace('Z','+00:00')) if isinstance(value,str) else value).astimezone(timezone.utc).replace(tzinfo=None) if value else None
+                return utc(datetime.fromisoformat(value.replace('Z','+00:00')) if isinstance(value,str) else value).astimezone(platform_tasks.tasks_v2.ZONE).replace(tzinfo=None) if value else None
             sheet.append([safe(row['title']),ROLES.get(row['role'],row['role']),safe(row.get('assignee_name') or ''),row['status_name'],'Высокий' if row['priority']=='high' else 'Обычный',row['source_name'],dt(row.get('due_at')),dt(row.get('created_at'))])
             for col in (7,8):sheet.cell(sheet.max_row,col).number_format='DD.MM.YYYY HH:MM'
         if not page['next_cursor']:break
         options['cursor']=page['next_cursor']
     conditions=workbook.create_sheet('Условия выгрузки')
     conditions.append(['Параметр','Значение'])
-    for key,value in {**options,'cursor':None,'Автор':user['id'],'Время UTC':now().isoformat()}.items():
+    for key,value in {**options,'cursor':None,'Автор':user['id'],'Время МСК':now().astimezone(platform_tasks.tasks_v2.ZONE).strftime('%d.%m.%Y %H:%M:%S')}.items():
         if key not in ('cursor','limit'):conditions.append([key,safe(str(value)) if value is not None else 'Не задано'])
     sheet.freeze_panes='A2';sheet.auto_filter.ref=sheet.dimensions
     buffer=BytesIO();workbook.save(buffer)

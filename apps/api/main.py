@@ -480,6 +480,8 @@ def create_task(body: NewTask, user=Depends(require('tasks.write')), db=Depends(
     t = Task(tenant_id=user['tenant_id'], assignee_id=body.assignee_id, title=body.title, role=body.role, priority=body.priority, due_at=now() + timedelta(days=body.due_days))
     db.add(t)
     record_created(db,t,mode='manual',source_kind='task.manual_creation',actor=user.get('id') or None)
+    from .services.personal_notifications import assigned
+    assigned(db,t)
     log(db, user, 'task.created', {'id': t.id, 'title': t.title, 'role': t.role, 'assignee_id': t.assignee_id})
     db.commit()
     return task_dict(t, db, user)
@@ -498,11 +500,11 @@ def transition(task_id: str, body: Transition, user=Depends(require('tasks.write
         raise HTTPException(403, 'Задача назначена другому исполнителю')
     if t.version != body.version:
         raise HTTPException(409, 'Задача изменилась. Обновите страницу')
-    allowed = {'open': {'in_progress', 'cancelled'}, 'in_progress': {'waiting', 'done', 'cancelled'}, 'waiting': {'done', 'in_progress', 'cancelled'}, 'done': set(), 'cancelled': set()}
+    allowed = {'open': {'in_progress', 'cancelled'}, 'in_progress': {'waiting', 'done', 'cancelled'}, 'waiting': {'done', 'in_progress', 'cancelled'}, 'done': {'in_progress'}, 'cancelled': {'in_progress'}}
     if body.status not in allowed[t.status]:
         raise HTTPException(422, 'Недопустимый переход')
-    if t.status == 'waiting' and body.status == 'done' and 'tasks.approve' not in permissions(user):
-        raise HTTPException(403, 'Согласование доступно руководителю')
+    from .services.platform_tasks import check_transition
+    check_transition(db,user,t,body.status)
     previous = t.status
     change_status(db,t,body.version,body.status,mode='manual',source_kind='task.manual_transition',actor=user.get('id') or None)
     log(db, user, 'task.status_changed', {'id': t.id, 'from': previous, 'to': t.status})

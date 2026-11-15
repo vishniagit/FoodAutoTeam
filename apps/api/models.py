@@ -102,6 +102,7 @@ class Notification(Entity, Base):
     kind: Mapped[str] = mapped_column(String)
     object_ref: Mapped[str] = mapped_column(String)
     role: Mapped[str] = mapped_column(String)
+    subject: Mapped[str | None] = mapped_column(String(200), nullable=True)
     title: Mapped[str] = mapped_column(String(250))
     event_count: Mapped[int] = mapped_column(Integer, default=1, server_default='1')
     # Business-event time never changes when a role or an individual reads it.
