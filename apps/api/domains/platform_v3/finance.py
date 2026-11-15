@@ -8,6 +8,7 @@ from ...services import platform_finance as view, pnl, finance_sources, cash_rul
 from ...domains import cash_ledger as ledger_api
 from ...domains.pnl import persist
 from ...services.platform_ops_cache import cached
+from ...services import platform_snapshots
 from . import ops_schemas as s
 from .ops_common import private_response, whole_assortment
 
@@ -16,7 +17,7 @@ router = APIRouter(tags=['platform-finance'], dependencies=[Depends(private_resp
 
 @router.get('/pnl', response_model=s.PnlScreen)
 def screen(months: str = Query(min_length=7, max_length=95), user=Depends(require('finance.read')), db=Depends(db_session)):
-    return cached(db, user, 'pnl', lambda: view.screen(db, user, months), months)
+    return view.screen(db, user, months, snapshots=True)
 
 
 @router.put('/pnl/{month}/manual/{code}', response_model=s.PnlMonth)
@@ -83,8 +84,11 @@ def structure(period: str, user=Depends(require('finance.read')), db=Depends(db_
 
 @router.get('/finance/unit', response_model=s.UnitScreen)
 def unit(month: str, user=Depends(require('finance.read')), db=Depends(db_session)):
-    return cached(db, user, 'unit', lambda: jsonable_encoder({'month': month, 'sources': product_economics.sources(db, user, month),
-                             'scenarios': product_economics.listing(db, user, month)}), month)
+    sources = platform_snapshots.read(db, user, 'product_economics', {'month': month},
+                                     lambda: product_economics.sources(db, user, month))
+    return jsonable_encoder({'month': month, 'sources': sources,
+                            'scenarios': product_economics.listing(db, user, month, live_sources=sources),
+                            'computed_at': sources['computed_at'], 'refreshing': sources['refreshing']})
 
 
 @router.get('/finance/payouts', response_model=s.Payouts)

@@ -111,18 +111,19 @@ def prices(db, user, skus):
     if 'finance.read' not in permissions(user): return {}
     values = {}; today = core.now().astimezone(ZoneInfo('Europe/Moscow')).date()
     # Loaded price snapshots are replaced atomically by capture_prices.
-    rows = db.execute(select(Offer, MPFact.amount, MPFact.day, MPFact.raw, Account.provider)
+    rows = db.execute(select(Offer.sku_id, Offer.unit_factor, Offer.confirmed_by,
+                             MPFact.amount, MPFact.day, MPFact.raw['sizes'].label('sizes'), Account.provider)
         .join(Account, and_(Account.id == Offer.account_id, Account.tenant_id == Offer.tenant_id))
         .outerjoin(MPFact, and_(MPFact.tenant_id == Offer.tenant_id, MPFact.account_id == Offer.account_id,
                    MPFact.external_sku == Offer.external_sku, MPFact.kind == 'prices'))
         .where(Offer.tenant_id == user['tenant_id'], Offer.sku_id.in_([s.id for s in skus])))
-    for offer, amount, day, raw, provider in rows:
-        row = values.setdefault(offer.sku_id, {'known': [], 'complete': True})
-        factor = confirmed_factor(offer)
-        ambiguous = provider == 'wb' and len({str(v.get('discountedPrice', v.get('price'))) for v in (raw or {}).get('sizes', [])}) > 1
-        usable = amount is not None and factor is not None and not ambiguous
-        row['complete'] &= bool(usable and day and today-timedelta(days=2) <= day <= today)
-        if usable: row['known'].append(amount/factor)
+    for price in rows:
+        row = values.setdefault(price.sku_id, {'known': [], 'complete': True})
+        factor = confirmed_factor(price)
+        ambiguous = price.provider == 'wb' and len({str(v.get('discountedPrice', v.get('price'))) for v in price.sizes or []}) > 1
+        usable = price.amount is not None and factor is not None and not ambiguous
+        row['complete'] &= bool(usable and price.day and today-timedelta(days=2) <= price.day <= today)
+        if usable: row['known'].append(price.amount/factor)
     return values
 
 
@@ -236,12 +237,14 @@ def detail(db, user, identity):
         metrics=['revenue', 'units', 'cogs', 'commission', 'logistics', 'ads', 'profit_known', 'margin'])
     offer_economics = []
     if 'finance.read' in permissions(user):
-        from . import product_economics, platform_read_cache
-        data = platform_read_cache.cached(db, user, 'product-economics:'+str(window.until)[:7],
+        from . import product_economics, platform_snapshots
+        data = platform_snapshots.read(db, user, 'product_economics', {'month': str(window.until)[:7]},
             lambda: product_economics.sources(db, user, str(window.until)[:7]))
         offer_economics = [{**r, **{k: core.measure(r.get(k), r.get('price_fresh', False) and r.get('history', {}).get('complete', False))
             for k in ('price', 'unit_cost', 'expenses', 'profit', 'margin')}} for r in data['items'] if r['sku_id'] == identity]
     tasks = tasks_v2.for_product(db, user, identity)['open']
     return {'product': product, 'content': cards, 'content_reason': content['limitation'] if not cards else None,
         'differences': differences, 'daily': [{'day': r['dimensions']['day'], 'provider': r['dimensions']['provider'], 'metrics': r['metrics']} for r in days],
-        'economics': economics, 'offer_economics': offer_economics, 'tasks': tasks, 'timeline': timeline(db, user, identity)}
+        'economics': economics, 'offer_economics': offer_economics, 'tasks': tasks, 'timeline': timeline(db, user, identity),
+        'computed_at': data['computed_at'] if 'finance.read' in permissions(user) else None,
+        'refreshing': data['refreshing'] if 'finance.read' in permissions(user) else False}

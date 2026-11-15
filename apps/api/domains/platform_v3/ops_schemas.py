@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from ...pnl_schemas import PnlLineInput
+from .snapshot_schemas import SnapshotState
 
 Provider = Literal['wb', 'ozon', 'ym']
 Data = dict[str, JsonValue]
@@ -62,7 +63,7 @@ class Waterfall(BaseModel):
     complete: bool
 
 
-class PnlMonth(BaseModel):
+class PnlMonth(SnapshotState):
     month: str
     version: int
     source_hash: str
@@ -92,7 +93,7 @@ class Deviation(BaseModel):
     reason: str | None
 
 
-class PnlScreen(BaseModel):
+class PnlScreen(SnapshotState):
     months: list[PnlMonth]
     deviations: list[Deviation]
 
@@ -184,7 +185,7 @@ class Structure(BaseModel):
     closed_months: list[str] = Field(default_factory=list)
 
 
-class UnitScreen(BaseModel):
+class UnitScreen(SnapshotState):
     month: str
     sources: Data
     scenarios: Data

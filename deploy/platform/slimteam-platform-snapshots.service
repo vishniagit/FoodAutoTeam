@@ -1,0 +1,17 @@
+[Unit]
+Description=SlimTeam private read snapshot worker (local data only)
+After=network.target foodautoteam-postgresql.service
+Requires=foodautoteam-postgresql.service
+
+[Service]
+WorkingDirectory=/home/vishnia/Foodautoteam-platform
+EnvironmentFile=/home/vishnia/Foodautoteam-platform/.env.platform
+ExecStart=/home/vishnia/Foodautoteam-platform/.venv/bin/python -m apps.worker.platform_snapshots
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

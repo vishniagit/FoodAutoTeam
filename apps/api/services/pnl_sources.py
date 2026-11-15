@@ -17,7 +17,8 @@ def money(value):return format(Decimal(value).quantize(Decimal('.01')),'.2f') if
 def automatic(db,user,since,until,settings,*,as_of=None):
     from .marketplace_normalization import status as normalization_status
     normalization=normalization_status(db,user['tenant_id'],since,until)
-    finance=money_v2.finance(db,user,since,until)
+    revenue_evidence={}
+    finance=money_v2.finance(db,user,since,until,revenue_evidence=revenue_evidence)
     accounts=money_v2.accounts_of(db,user['tenant_id'])
     by_account=list(zip(accounts.values(),finance['providers']))
     from .marketplace_reports import today
@@ -51,15 +52,20 @@ def automatic(db,user,since,until,settings,*,as_of=None):
         # Columns only: raw JSON is decoded just where the operation breakdown needs it.
         raw_needed=not (account.provider=='ym' or kind=='sales')
         columns=[Fact.id,Fact.payload_hash,Fact.revision,Fact.category,Fact.amount]+([Fact.raw] if raw_needed else [])
-        for fact in db.execute(select(*columns).where(Fact.tenant_id==user['tenant_id'],Fact.account_id==account.id,Fact.kind==kind,Fact.day>=since,Fact.day<=until)):
-            fact_basis.append((fact.id,fact.payload_hash,fact.revision))
-            if account.provider=='ym' or kind=='sales':
-                if fact.category not in ('sale','return'):continue
-                value=abs(fact.amount or ZERO)*(-1 if fact.category=='return' else 1)
-                parts=[value]
-            else:
-                _,components,_=(money_v2.wb_operations if account.provider=='wb' else money_v2.ozon_operations)(fact.raw)
-                parts=[amount for _,group,amount in components if group=='revenue']
+        if account.id in revenue_evidence:
+            evidence=revenue_evidence[account.id]
+        else:
+            evidence=[]
+            for fact in db.execute(select(*columns).where(Fact.tenant_id==user['tenant_id'],Fact.account_id==account.id,Fact.kind==kind,Fact.day>=since,Fact.day<=until)):
+                parts=[]
+                if raw_needed:
+                    _,components,_=(money_v2.wb_operations if account.provider=='wb' else money_v2.ozon_operations)(fact.raw)
+                    parts=[amount for _,group,amount in components if group=='revenue']
+                elif fact.category in ('sale','return'):
+                    parts=[abs(fact.amount or ZERO)*(-1 if fact.category=='return' else 1)]
+                evidence.append((fact.id,fact.payload_hash,fact.revision,parts))
+        for identity,payload_hash,revision,parts in evidence:
+            fact_basis.append((identity,payload_hash,revision))
             for value in parts:
                 count+=1;account_count+=1
                 if value>=0:gross+=value;account_gross+=value

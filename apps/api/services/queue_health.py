@@ -30,7 +30,8 @@ STAGE_LABELS={
     'marketplace':'Обработка данных площадок','workspace_signals':'Контроль рабочих блоков',
     'recurring':'Регулярные задачи','discovery':'Исследования','lifecycle':'Сроки хранения',
     'autopilot':'Автоматические сценарии','telegram_reports':'Отчёты Telegram','telegram_menu':'Меню Telegram',
-    'onec_freshness':'Актуальность склада 1С','financial_validation':'Проверка P&L'}
+    'onec_freshness':'Актуальность склада 1С','financial_validation':'Проверка P&L',
+    'platform_snapshots':'Снимки экранов платформы'}
 
 
 def stage_observation(stage,result,started,finished,code=''):

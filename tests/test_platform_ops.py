@@ -135,7 +135,8 @@ def test_pnl_matches_core_to_the_cent_and_unknowns_remain_unknown(client):
         core = pnl.report(db, client.app.state.user, '2026-10')
         assert data['totals'] == core['totals']
         assert [r['amount'] for r in data['rows']] == [r['amount'] for r in core['rows']]
-        assert db.scalar(select(func.count()).select_from(Audit)) == 0
+        # A cold screen queues its private projection, without changing accounting.
+        assert list(db.scalars(select(Audit.action))) == ['platform.snapshot_requested']
     checklist = client.get('/v3/pnl/2026-10/close').json()
     assert len(checklist['steps']) == 9
     assert not checklist['can_close']

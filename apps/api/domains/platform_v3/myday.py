@@ -2,6 +2,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends
 from ...security import db_session, require
 from ...services.platform_myday import myday as compose
+from ...services import platform_snapshots
 from .core_schemas import MyDay
 
 router = APIRouter(tags=['platform-myday'])
@@ -10,4 +11,5 @@ router = APIRouter(tags=['platform-myday'])
 @router.get('/myday', response_model=MyDay)
 def myday(role: Literal['head', 'marketplace_manager', 'designer', 'admin'] | None = None,
           user=Depends(require('tasks.read')), db=Depends(db_session)):
-    return compose(db, user, role)
+    role = role or next((r for r in ('head', 'marketplace_manager', 'designer') if r in user['roles']), user['roles'][0])
+    return platform_snapshots.read(db, user, 'myday', {'role': role}, lambda: compose(db, user, role))

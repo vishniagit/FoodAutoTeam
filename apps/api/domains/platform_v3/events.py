@@ -24,6 +24,19 @@ def snapshot(request, since):
     with Session(request.app.state.engine) as db:
         user = actor(request, db)  # Recheck expiry, deactivation and current ACL on every poll.
         result = []
+        from ...platform_snapshot_models import PlatformReadSnapshot
+        from ...services.platform_snapshots import access_key, authorize
+        acl = access_key(db, user)
+        for row in db.execute(select(PlatformReadSnapshot.kind, PlatformReadSnapshot.key,
+                PlatformReadSnapshot.params, PlatformReadSnapshot.computed_at).where(
+                PlatformReadSnapshot.tenant_id == user['tenant_id'], PlatformReadSnapshot.subject == user['id'],
+                PlatformReadSnapshot.access_key == acl, PlatformReadSnapshot.computed_at >= since)):
+            try:
+                authorize(user, row.kind, row.params)
+            except HTTPException:
+                continue
+            result.append(('snapshot_updated', row.kind+':'+row.key, str(row.computed_at),
+                           {'kind': row.kind, 'key': row.key, 'params': row.params, 'computed_at': row.computed_at}))
         if 'mp_actions.read' in permissions(user):
             from ...services.mp_actions import visible
             for action in db.scalars(select(MPAction).where(visible(user), MPAction.updated_at >= since)
