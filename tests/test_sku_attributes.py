@@ -38,7 +38,7 @@ def test_independent_schema_and_finite_safe_missing(app):
     client,_,actor=app
     assert AttributeBase is Base and {'sku_attributes','sku_attribute_history'} <= Base.metadata.tables.keys()
     data=client.get('/sku-attributes/sku/attributes').json()
-    assert len(data['items'])==7 and set(data['sku'])=={'id','code','name','status','version'}
+    assert len(data['items'])==11 and set(data['sku'])=={'id','code','name','status','version'}
     assert all(row['source_kind'] is None and row['owner_role'] is None and row['configured'] is False for row in data['items'])
     assert sum(row['may_write'] for row in data['items'])==3
     actor['roles']=['viewer'];assert not any(row['may_write'] for row in client.get('/sku-attributes/keys').json()['items'])

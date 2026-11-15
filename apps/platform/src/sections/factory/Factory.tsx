@@ -150,6 +150,16 @@ export default function Factory({ me }: { me: Me }) {
             />
           )}
           {detail.data && (
+            <details>
+              <summary>{f.sourceFacts}</summary>
+              <dl className="live-facts">
+                {Object.entries(detail.data.source_facts ?? {}).map(([label, value]) => (
+                  <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+                ))}
+              </dl>
+            </details>
+          )}
+          {detail.data && (
             <Wizard
               key={detail.data.id}
               product={detail.data}

@@ -1,0 +1,38 @@
+[
+  {
+    "key": "quality",
+    "path": "/products/quality",
+    "status": 500,
+    "authenticated": false
+  },
+  {
+    "key": "data",
+    "path": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d/data",
+    "status": 500,
+    "authenticated": false
+  },
+  {
+    "key": "specs",
+    "path": "/products/specs",
+    "status": 500,
+    "authenticated": false
+  },
+  {
+    "key": "attributes",
+    "path": "/products/attributes",
+    "status": 500,
+    "authenticated": false
+  },
+  {
+    "key": "documents",
+    "path": "/products/documents",
+    "status": 500,
+    "authenticated": false
+  },
+  {
+    "key": "import",
+    "path": "/products/import",
+    "status": 500,
+    "authenticated": false
+  }
+]

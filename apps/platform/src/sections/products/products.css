@@ -2,6 +2,17 @@
 .p4-detail {
   min-width: 0;
 }
+.p4-products .tabs,
+.p4-detail .tabs {
+  display: flex;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}
+.p4-products .tab,
+.p4-detail .tab {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
 .p4-products .toolbar {
   flex-wrap: wrap;
 }

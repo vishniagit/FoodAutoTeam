@@ -1,0 +1,53 @@
+{
+  "database": "slimteam_stand",
+  "read_only": true,
+  "roles": {
+    "head": {
+      "choices": 92,
+      "choice_ms": 4.59,
+      "catalog_write": true,
+      "compliance_read": true,
+      "offers_ms": 8.48,
+      "data_ms": 46.42
+    },
+    "marketplace_manager": {
+      "choices": 92,
+      "choice_ms": 3.19,
+      "catalog_write": false,
+      "compliance_read": false,
+      "offers_ms": 3.86,
+      "data_ms": 20.32
+    },
+    "designer": {
+      "choices": 92,
+      "choice_ms": 2.02,
+      "catalog_write": false,
+      "compliance_read": false,
+      "offers_ms": 3.58,
+      "data_ms": 19.04
+    }
+  },
+  "counts": {
+    "assortment.offer_linked": 239,
+    "assortment.sku_created": 97,
+    "marketplace_mapping_tasks": 171,
+    "linked_offers": 239,
+    "food_specifications": 0,
+    "sku_attributes": 0,
+    "core_field_provenance": 485,
+    "quality_documents": 0,
+    "matrix_imports": 0
+  },
+  "alembic": "No new upgrade operations detected",
+  "replay": {
+    "local_only": true,
+    "mapped": 233,
+    "archived_not_editable": 5,
+    "unknown_units_need_manual_confirmation": 1,
+    "unknown_units_offer_ids": [
+      "325f7522-0def-42df-b719-9a2081dcea2c"
+    ],
+    "open_tasks_before": 2,
+    "open_tasks_after": 2
+  }
+}

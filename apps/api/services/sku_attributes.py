@@ -13,6 +13,10 @@ from ..security import permissions
 from ..sku_attribute_models import SKUAttribute as Attribute,SKUAttributeHistory as History
 
 KEYS={
+ 'package_length_mm':{'label':'Длина упаковки, мм','value_type':'integer','owner_role':'product_manager','min':1,'max':100000},
+ 'package_width_mm':{'label':'Ширина упаковки, мм','value_type':'integer','owner_role':'product_manager','min':1,'max':100000},
+ 'package_height_mm':{'label':'Высота упаковки, мм','value_type':'integer','owner_role':'product_manager','min':1,'max':100000},
+ 'package_weight_g':{'label':'Масса брутто, г','value_type':'integer','owner_role':'product_manager','min':1,'max':100000000},
  'dispatch_lead_days':{'label':'Заявленный срок подготовки к отправке, дни','value_type':'integer','owner_role':'buyer','min':0,'max':365},
  'sale_pack_units':{'label':'Заявленное количество в продаваемом комплекте','value_type':'integer','owner_role':'marketplace_manager','min':1,'max':10000},
  'pallet_capacity_units':{'label':'Заявленная вместимость паллеты, единицы','value_type':'integer','owner_role':'logistician','min':1,'max':100000},

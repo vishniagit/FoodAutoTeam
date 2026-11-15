@@ -20,6 +20,9 @@ import { p } from "./copy";
 import { number, providerName } from "./model";
 import { Photo, Trend, Value } from "./shared";
 import "./products.css";
+import { CatalogData } from "./CatalogData";
+import { CatalogDocuments } from "./CatalogDocuments";
+import { c } from "./catalog-copy";
 const Chart = lazy(() => import("../../ui/LiveChart"));
 type Detail = components["schemas"]["ProductDetail"];
 type Point = components["schemas"]["SeriesPoint"];
@@ -66,13 +69,20 @@ export default function ProductScreen({ id }: { id: string }) {
       />
       {d && (
         <>
-          {me.data?.permissions.includes("mp_actions.write") && <Button asChild><a href={`/factory?sku=${encodeURIComponent(id)}`}>{factoryCopy.wizard}</a></Button>}
+          {me.data?.permissions.includes("mp_actions.write") && (
+            <Button asChild>
+              <a href={`/factory?sku=${encodeURIComponent(id)}`}>
+                {factoryCopy.wizard}
+              </a>
+            </Button>
+          )}
           <Tabs
             label={p.title}
             value={tab}
             onChange={setTab}
             items={[
               ["overview", p.overview],
+              ["data", c.data],
               ["content", p.content],
               ["sales", p.sales],
               ["stocks", p.stocks],
@@ -81,6 +91,10 @@ export default function ProductScreen({ id }: { id: string }) {
               ["history", p.history],
             ].map(([value, label]) => ({ value, label }))}
           />
+          {tab === "data" && me.data && <CatalogData id={id} me={me.data} />}
+          {tab === "quality" && me.data && (
+            <CatalogDocuments me={me.data} sku={id} />
+          )}
           {tab === "overview" && (
             <>
               <section className="real-product-hero">
@@ -337,31 +351,33 @@ export default function ProductScreen({ id }: { id: string }) {
             (finance ? <Economics data={d} /> : <p>{p.financeDenied}</p>)}
           {tab === "quality" && (
             <>
-              <Card title={p.documents}>
-                {d.quality.reason && <p>{d.quality.reason}</p>}
-                <div className="table-scroll" tabIndex={0}>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>{p.documents}</th>
-                        <th>{p.number}</th>
-                        <th>{p.effective}</th>
-                        <th>{p.valid}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {d.quality.documents.map((doc) => (
-                        <tr key={doc.id}>
-                          <td>{doc.kind_name}</td>
-                          <td>{doc.number}</td>
-                          <td>{date(doc.valid_from)}</td>
-                          <td>{date(doc.valid_until)}</td>
+              {!me.data?.permissions.includes("compliance.read") && (
+                <Card title={p.documents}>
+                  {d.quality.reason && <p>{d.quality.reason}</p>}
+                  <div className="table-scroll" tabIndex={0}>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>{p.documents}</th>
+                          <th>{p.number}</th>
+                          <th>{p.effective}</th>
+                          <th>{p.valid}</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </Card>
+                      </thead>
+                      <tbody>
+                        {d.quality.documents.map((doc) => (
+                          <tr key={doc.id}>
+                            <td>{doc.kind_name}</td>
+                            <td>{doc.number}</td>
+                            <td>{date(doc.valid_from)}</td>
+                            <td>{date(doc.valid_until)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              )}
               <Card title={p.checks}>
                 {d.quality.checks.length ? (
                   <ul className="live-list">

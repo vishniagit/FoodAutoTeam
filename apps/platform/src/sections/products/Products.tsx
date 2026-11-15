@@ -49,6 +49,10 @@ import {
 } from "./model";
 import { Channels, Photo, Trend, Value } from "./shared";
 import { Matching } from "./Matching";
+import { CatalogDocuments } from "./CatalogDocuments";
+import { CatalogImport } from "./CatalogImport";
+import { c } from "./catalog-copy";
+import { catalogResult, download as downloadCatalog } from "./catalog-model";
 import "./products.css";
 
 export default function Products({
@@ -73,6 +77,7 @@ export default function Products({
   const [mode, setMode] = useState("registry");
   const [query, setQuery] = useState(filters.q);
   const [selected, setSelected] = useState<string[]>([]);
+  const [includeCost, setIncludeCost] = useState(false);
   const [save, setSave] = useState(false),
     [viewName, setViewName] = useState("");
   const [tasks, setTasks] = useState(false);
@@ -242,6 +247,17 @@ export default function Products({
     },
     onError: () => toast.error(p.failed),
   });
+  const extended = useMutation({
+    mutationFn: async () =>
+      downloadCatalog(
+        await catalogResult(
+          api.POST("/v3/products/catalog/export", {
+            body: { ids: selected, include_cost: finance && includeCost },
+          }),
+        ),
+      ),
+    onError: (error: Error) => toast.error(error.message),
+  });
   function applyView(value: View) {
     setQuery(value.filters?.q ?? "");
     setSelected([]);
@@ -264,13 +280,37 @@ export default function Products({
         items={[
           { value: "registry", label: p.registry },
           { value: "matching", label: p.matching },
+          ...(me.permissions.includes("compliance.read")
+            ? [{ value: "documents", label: c.documents }]
+            : []),
+          { value: "import", label: c.imports },
         ]}
       />
       {mode === "matching" ? (
         <Matching me={me} open={select} />
+      ) : mode === "documents" ? (
+        <CatalogDocuments me={me} />
+      ) : mode === "import" ? (
+        <CatalogImport me={me} />
       ) : (
         <>
           <Toolbar>
+            <Button
+              disabled={extended.isPending}
+              onClick={() => extended.mutate()}
+            >
+              {c.extended}
+            </Button>
+            {finance && (
+              <label className="inline">
+                <Checkbox
+                  label={c.finance}
+                  checked={includeCost}
+                  onChange={setIncludeCost}
+                />
+                <span>{c.finance}</span>
+              </label>
+            )}
             <Input
               label={p.search}
               maxLength={120}

@@ -1,0 +1,146 @@
+[
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "Качество сопоставления",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "Документы",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "Импорт матрицы",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "Данные товара",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "Качество сопоставления",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "Документы",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "Импорт матрицы",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "Данные товара",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "Качество сопоставления",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "Документы",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "Импорт матрицы",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "Данные товара",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "Качество сопоставления",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "Документы",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "Импорт матрицы",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "Данные товара",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "Качество сопоставления",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "Документы",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "Импорт матрицы",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "Данные товара",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "Качество сопоставления",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "Документы",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "Импорт матрицы",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "Данные товара",
+    "violations": []
+  }
+]

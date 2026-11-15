@@ -67,7 +67,7 @@ class BatchEntry(service.Input):
 
 
 class BatchInput(BaseModel):
-    items: list[BatchEntry] = Field(min_length=1, max_length=7)
+    items: list[BatchEntry] = Field(min_length=1, max_length=11)
 
 
 @router.put('/{sku_id}/attributes')

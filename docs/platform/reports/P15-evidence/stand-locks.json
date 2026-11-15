@@ -1,0 +1,28 @@
+{
+  "at": "2026-11-15T16:49:53.155904+00:00",
+  "read_only": true,
+  "sessions": [
+    {
+      "pid": 1780219,
+      "state": "idle in transaction",
+      "wait_event_type": "Client",
+      "wait_event": "ClientRead",
+      "transaction_seconds": 37,
+      "blockers": []
+    }
+  ],
+  "actions_taken": "No database sessions cancelled or terminated; P15 local servers stopped.",
+  "earlier_observation": {
+    "blocker_pid": 1762551,
+    "blocker_state": "idle in transaction",
+    "blocker_transaction_seconds": 579,
+    "waiting_pids": [
+      1758147,
+      1764474,
+      1753441
+    ],
+    "wait_event": "advisory",
+    "source": "Read-only pg_stat_activity and pg_blocking_pids inspection during the interrupted stand rerun"
+  },
+  "currently_waiting_on_locks": 0
+}

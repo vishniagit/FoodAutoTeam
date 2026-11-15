@@ -1,0 +1,48 @@
+.p15-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4);
+}
+.p15-catalog {
+  min-width: 0;
+}
+.p15-catalog .toolbar {
+  flex-wrap: wrap;
+}
+.p15-catalog table {
+  width: 100%;
+}
+.p15-catalog td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.p4-products .p15-catalog td {
+  white-space: normal;
+}
+.p15-catalog fieldset {
+  border: 0;
+  padding: 0;
+}
+.p15-catalog .table-scroll {
+  max-width: 100%;
+}
+.p15-catalog .table-scroll th:last-child,
+.p15-catalog .table-scroll td:last-child {
+  position: static;
+}
+.p15-catalog .inline {
+  flex-wrap: wrap;
+}
+.p15-catalog details {
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+}
+.p15-catalog .field {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .p15-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

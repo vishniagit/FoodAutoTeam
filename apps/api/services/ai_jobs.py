@@ -64,7 +64,8 @@ def content_source(db, user, sku_id):
                       'Энергетическая ценность, ккал/100 г': food.energy_kcal, 'Белки, г/100 г': food.protein_g,
                       'Жиры, г/100 г': food.fat_g, 'Углеводы, г/100 г': food.carbs_g, 'Масса нетто, г': food.net_weight_g,
                       'Срок годности, дней': food.shelf_life_days})
-    facts.update({f'Характеристика «{k}»': v for k, v in attributes.items()})
+    from .sku_attributes import KEYS as operational_fields
+    facts.update({f'Характеристика «{operational_fields.get(k, {}).get("label", k)}»': v for k, v in attributes.items()})
     if card:
         facts.update({'Текущее название карточки': card.title, 'Текущее описание': card.description})
     # Buyer-facing characteristics already published on WB and Ozon (composition, weight, shelf life, nutrition).

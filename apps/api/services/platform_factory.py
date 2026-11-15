@@ -148,8 +148,11 @@ def product(db, user, identity):
             'loaded': raw is not None, 'category_id': form.category_id or None, 'form': form,
             'reason': None if raw else 'нет данных: полный снимок карточки не загружен'})
         photos.extend(p.model_dump() for p in form.photos if p.url not in {v['url'] for v in photos})
+    from .ai_jobs import content_source
+    source_facts = {key: str(value) for key, value in content_source(db, user, sku.id).items()}
     return {'id': sku.id, 'code': sku.code, 'name': sku.name, 'brand': sku.brand or '',
-            'photo_url': photos[0]['url'] if photos else None, 'photos': photos, 'listings': listings}
+            'photo_url': photos[0]['url'] if photos else None, 'photos': photos, 'listings': listings,
+            'source_facts': source_facts}
 
 
 def native_attributes(form, category, existing):
