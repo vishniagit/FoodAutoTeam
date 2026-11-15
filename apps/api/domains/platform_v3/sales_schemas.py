@@ -1,0 +1,91 @@
+"""P5 additions to the existing PA sales contracts."""
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from . import core_schemas as c
+
+
+class SalesPrefs(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    period: str = Field('30d', max_length=32)
+    provider: c.Provider = 'all'
+    compare: Literal['previous_period', 'previous_year', 'none'] = 'previous_period'
+
+    @model_validator(mode='after')
+    def valid_period(self):
+        from ...services.platform_core import period
+        from fastapi import HTTPException
+        try:
+            period(self.period)
+        except HTTPException:
+            raise ValueError('Некорректный период продаж') from None
+        return self
+
+
+class Channel(c.ProviderSummary):
+    share: c.Measure
+
+
+class Overview(c.SalesOverview):
+    providers: list[Channel]
+    small_base: bool = False
+
+
+class Breakdown(BaseModel):
+    dimensions: dict[str, str | None]
+    metrics: dict[str, c.Measure]
+
+
+class Trends(c.Trends):
+    weekly: list[Breakdown] = Field(default_factory=list)
+    monthly: list[Breakdown] = Field(default_factory=list)
+    categories: list[Breakdown] = Field(default_factory=list)
+    seasonality_reason: str
+
+
+class ABCItem(c.ABCItem):
+    profit: c.Measure
+    profit_abc: Literal['A', 'B', 'C'] | None
+
+
+class Matrix(BaseModel):
+    provider: str
+    abc: Literal['A', 'B', 'C']
+    count: c.Measure
+
+
+class ABC(c.ABC):
+    items: list[ABCItem]
+    matrix: list[Matrix]
+    profit_reason: str | None
+
+
+class Geo(c.Geo):
+    warehouses: list[c.GeoItem] = Field(default_factory=list)
+    warehouse_reason: str
+
+
+class Funnel(c.Funnel):
+    period: c.Period | None = None
+    previous_period: c.Period | None = None
+    period_reason: str | None = None
+
+
+class Effect(c.ProductRef):
+    provider: str
+    day: str
+    before: c.Measure
+    after: c.Measure
+    units_change: c.Measure
+    revenue_change: c.Measure
+    conclusion: str
+
+
+class PriceItem(c.PriceItem):
+    action_context: dict | None = None
+
+
+class Prices(c.Prices):
+    items: list[PriceItem]
+    effects: list[Effect]
+    effect_reason: str | None
+    snapshot_reason: str

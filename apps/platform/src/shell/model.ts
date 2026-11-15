@@ -41,6 +41,11 @@ export const getMe = async (): Promise<Me> => {
         source: "",
         status: "active",
       },
+      sales: me.prefs.sales ?? {
+        period: "30d",
+        provider: "all",
+        compare: "previous_period",
+      },
       products: me.prefs.products ?? { layout: "table" },
     },
   };

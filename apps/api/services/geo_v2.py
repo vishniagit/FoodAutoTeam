@@ -22,10 +22,10 @@ SHORT = {'Центральный федеральный округ': 'Центр
 def blank(): return {'units': 0, 'revenue': Decimal(0), 'returns': 0, 'previous_units': 0}
 
 
-def report(db, user, days, sku_id=None):
+def report(db, user, days, sku_id=None, *, since=None, until=None):
     tenant = user['tenant_id']
-    until = moscow_today()-timedelta(days=1)
-    since = until-timedelta(days=days-1)
+    until = until or moscow_today()-timedelta(days=1)
+    since = since or until-timedelta(days=days-1)
     prev_since, prev_until = money_v2.previous(since, until)
     accounts = [a for a in db.scalars(select(Account).where(Account.tenant_id == tenant, Account.provider == 'wb'))]
     base = {'days': days, 'since': str(since), 'until': str(until), 'previous': {'since': str(prev_since), 'until': str(prev_until)}, 'product': None}
@@ -44,7 +44,7 @@ def report(db, user, days, sku_id=None):
     if sku is not None:
         externals = [o.external_sku for o in db.scalars(select(Offer).where(Offer.tenant_id == tenant, Offer.sku_id == sku.id, Offer.account_id.in_(ids)))]
         query = query.where(Fact.external_sku.in_(externals or ['']))
-    countries, okrugs, regions = defaultdict(blank), defaultdict(blank), defaultdict(blank)
+    countries, okrugs, regions, warehouses = defaultdict(blank), defaultdict(blank), defaultdict(blank), defaultdict(blank)
     region_okrug, ship = {}, {'seller': 0, 'wb': 0, 'other': 0}
     total = blank()
     for day, category, amount, quantity, raw in db.execute(query):
@@ -52,8 +52,9 @@ def report(db, user, days, sku_id=None):
         country = raw.get('countryName') or UNKNOWN
         okrug = raw.get('oblastOkrugName') or UNKNOWN
         region = raw.get('regionName') or UNKNOWN
+        warehouse = raw.get('warehouseName') or UNKNOWN
         units, value, is_return = abs(quantity or 0), abs(amount or Decimal(0)), category == 'return'
-        buckets = (total, countries[country], okrugs[okrug] if country == 'Россия' else None, regions[region])
+        buckets = (total, countries[country], okrugs[okrug] if country == 'Россия' else None, regions[region], warehouses[warehouse])
         if day < since:
             for b in buckets:
                 if b is not None and not is_return: b['previous_units'] += units
@@ -76,5 +77,6 @@ def report(db, user, days, sku_id=None):
             'units': total['units'], 'returns': total['returns'], 'revenue': str(total['revenue']), 'previous_units': total['previous_units'],
             'abroad': total['units']-russia, 'shipped': ship,
             'countries': rows(countries), 'okrugs': rows(okrugs, lambda n: {'short': SHORT.get(n, n)}),
+            'warehouses': [r for r in rows(warehouses) if r['name'] != UNKNOWN],
             'regions': rows(regions, lambda n: {'area': SHORT.get(region_okrug.get(n, ''), region_okrug.get(n, ''))})[:30],
             'region_count': sum(1 for b in regions.values() if b['units'])}

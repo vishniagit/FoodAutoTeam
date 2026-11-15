@@ -1,0 +1,465 @@
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import { result } from "../../shell/model";
+import { QueryState } from "../../shell/Screens";
+import { Card, Kpi, Badge, EmptyState } from "../../ui/primitives";
+import { DataTable } from "../../ui/data";
+import { date } from "../../lib/format";
+import { sales as t } from "./copy";
+import { numeric, providerName, breakdownSeries, type Filters } from "./model";
+import { Value, Missing } from "./shared";
+import Chart from "./Chart";
+import { useTrends } from "./queries";
+import { Movers, type SelectProduct } from "./Sales";
+export function Trends({
+  filters,
+  select,
+}: {
+  filters: Filters;
+  select: SelectProduct;
+}) {
+  const query = useTrends(filters),
+    data = query.data;
+  return (
+    <div className="stack dashboard-gap">
+      <QueryState
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+      {data && (
+        <>
+          {(["weekly", "monthly", "categories"] as const).map((key) => {
+            const dim =
+              key === "weekly"
+                ? "week"
+                : key === "monthly"
+                  ? "month"
+                  : "category";
+            const chart = breakdownSeries(data[key] ?? [], dim);
+            return (
+              <Card key={key} title={t[key]}>
+                <Chart
+                  label={t[key]}
+                  labels={chart.labels.map((l) =>
+                    dim === "category" ? l : date(l),
+                  )}
+                  values={chart.series[0]?.values ?? []}
+                  series={chart.series}
+                  type={key === "categories" ? "bar" : "line"}
+                  unit={t.rubles}
+                />
+              </Card>
+            );
+          })}
+          <Card title={t.seasonality}>
+            <p className="muted">{data.seasonality_reason}</p>
+          </Card>
+          <Card title={t.movers}>
+            <Movers data={data} select={select} />
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}
+export function ABC({
+  filters,
+  select,
+}: {
+  filters: Filters;
+  select: SelectProduct;
+}) {
+  const query = useQuery({
+    queryKey: ["platform", "sales", "abc", filters],
+    queryFn: ({ signal }) =>
+      result(api.GET("/v3/sales/abc", { params: { query: filters }, signal })),
+    staleTime: 60_000,
+  });
+  const data = query.data;
+  return (
+    <div className="stack dashboard-gap">
+      <QueryState
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+      {data && (
+        <>
+          <Card title={t.revenueClass}>
+            <DataTable
+              caption={t.revenueClass}
+              data={data.items}
+              columns={[
+                {
+                  accessorKey: "name",
+                  header: t.product,
+                  cell: ({ row }) => (
+                    <button
+                      className="p5-link"
+                      onClick={() =>
+                        select({
+                          kind: "product",
+                          id: row.original.id,
+                          title: row.original.name,
+                        })
+                      }
+                    >
+                      {row.original.name}
+                      <small>{row.original.code}</small>
+                    </button>
+                  ),
+                },
+                {
+                  id: "revenue",
+                  header: t.revenue,
+                  accessorFn: (r) => numeric(r.revenue),
+                  cell: ({ row }) => (
+                    <Value value={row.original.revenue} currency />
+                  ),
+                },
+                {
+                  id: "units",
+                  header: t.units,
+                  accessorFn: (r) => numeric(r.units),
+                  cell: ({ row }) => <Value value={row.original.units} />,
+                },
+                {
+                  accessorKey: "abc",
+                  header: t.revenueClass,
+                  cell: ({ row }) =>
+                    row.original.abc ? (
+                      <Badge tone="info">{row.original.abc}</Badge>
+                    ) : (
+                      <Missing reason={data.reason || t.noClass} />
+                    ),
+                },
+                {
+                  id: "profit",
+                  header: t.profit,
+                  accessorFn: (r) => numeric(r.profit),
+                  cell: ({ row }) => (
+                    <Value value={row.original.profit} currency />
+                  ),
+                },
+                {
+                  accessorKey: "profit_abc",
+                  header: t.profitClass,
+                  cell: ({ row }) =>
+                    row.original.profit_abc ? (
+                      <Badge tone="info">{row.original.profit_abc}</Badge>
+                    ) : (
+                      <Missing reason={data.profit_reason || t.noClass} />
+                    ),
+                },
+              ]}
+            />
+            <p className="p5-note">{data.profit_reason || t.positiveProfit}</p>
+          </Card>
+          <Card title={t.matrix}>
+            <DataTable
+              caption={t.matrix}
+              data={data.matrix}
+              columns={[
+                {
+                  accessorKey: "provider",
+                  header: t.provider,
+                  cell: ({ row }) => providerName(row.original.provider),
+                },
+                { accessorKey: "abc", header: t.revenueClass },
+                {
+                  accessorKey: "count",
+                  header: t.count,
+                  cell: ({ row }) => <Value value={row.original.count} />,
+                },
+              ]}
+            />
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}
+export function Geo({ filters }: { filters: Filters }) {
+  const query = useQuery({
+    queryKey: ["platform", "sales", "geo", filters],
+    queryFn: ({ signal }) =>
+      result(api.GET("/v3/sales/geo", { params: { query: filters }, signal })),
+    staleTime: 60_000,
+  });
+  const data = query.data;
+  return (
+    <div className="stack dashboard-gap">
+      <QueryState
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+      {data && (
+        <>
+          <p className="p5-note">
+            {data.reason} · {date(data.period.since)} —{" "}
+            {date(data.period.until)}
+          </p>
+          {(["regions", "countries", "warehouses"] as const).map((key) => (
+            <Card title={t[key]} key={key}>
+              {(data[key] ?? []).length ? (
+                <DataTable
+                  caption={t[key]}
+                  data={data[key] ?? []}
+                  columns={[
+                    {
+                      accessorKey: "name",
+                      header: key === "warehouses" ? t.warehouses : t.region,
+                    },
+                    {
+                      id: "units",
+                      header: t.units,
+                      accessorFn: (r) => numeric(r.units),
+                      cell: ({ row }) => <Value value={row.original.units} />,
+                    },
+                    {
+                      id: "returns",
+                      header: t.returns,
+                      accessorFn: (r) => numeric(r.returns),
+                      cell: ({ row }) => <Value value={row.original.returns} />,
+                    },
+                    {
+                      id: "share",
+                      header: t.share,
+                      accessorFn: (r) => numeric(r.share),
+                      cell: ({ row }) => (
+                        <Value value={row.original.share} percent />
+                      ),
+                    },
+                  ]}
+                />
+              ) : (
+                <EmptyState
+                  title={t.noData}
+                  reason={
+                    key === "warehouses" ? data.warehouse_reason : t.geoMissing
+                  }
+                />
+              )}
+            </Card>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+export function Funnel({ filters }: { filters: Filters }) {
+  const providers =
+    filters.provider === "all"
+      ? (["wb", "ozon", "ym"] as const)
+      : [filters.provider ?? "wb"];
+  const queries = useQueries({
+    queries: providers.map((provider) => ({
+      queryKey: ["platform", "sales", "funnel", filters, provider],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        result(
+          api.GET("/v3/sales/funnel", {
+            params: {
+              query: { ...filters, provider: provider as "wb" | "ozon" | "ym" },
+            },
+            signal,
+          }),
+        ),
+      staleTime: 60_000,
+    })),
+  });
+  return (
+    <div className="stack dashboard-gap">
+      {queries.map((query, i) => {
+        const data = query.data;
+        const stages = data
+          ? Object.entries(t.stages).map(([key, name]) => ({
+              key,
+              name,
+              current: data.current[key],
+              previous: data.previous[key],
+            }))
+          : [];
+        return (
+          <Card
+            key={providers[i]}
+            title={`${t.funnel} · ${providerName(providers[i])}`}
+          >
+            <QueryState
+              pending={query.isPending}
+              error={query.error}
+              retry={() => void query.refetch()}
+            />
+            {data && (
+              <>
+                {data.period && (
+                  <p className="p5-note">
+                    {t.actualFunnel}: {date(data.period.since)} —{" "}
+                    {date(data.period.until)}
+                  </p>
+                )}
+                {data.reason && <p className="p5-note">{data.reason}</p>}
+                {data.period_reason && (
+                  <p className="p5-note">{data.period_reason}</p>
+                )}
+                <Chart
+                  label={`${t.funnel} · ${providerName(providers[i])}`}
+                  type="bar"
+                  labels={stages.map((r) => r.name)}
+                  series={[
+                    {
+                      id: providers[i],
+                      label: providerName(providers[i]),
+                      values: stages.map((r) => numeric(r.current)),
+                    },
+                  ]}
+                  values={stages.map((r) => numeric(r.current))}
+                  unit={t.units}
+                />
+                <DataTable
+                  caption={t.funnel}
+                  data={stages}
+                  columns={[
+                    { accessorKey: "name", header: t.stage },
+                    {
+                      id: "current",
+                      header: t.current,
+                      cell: ({ row }) => <Value value={row.original.current} />,
+                    },
+                    {
+                      id: "previous",
+                      header: t.previous,
+                      cell: ({ row }) => (
+                        <Value value={row.original.previous} />
+                      ),
+                    },
+                  ]}
+                />
+              </>
+            )}
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+export function Ads({
+  filters,
+  select,
+}: {
+  filters: Filters;
+  select: SelectProduct;
+}) {
+  const query = useQuery({
+      queryKey: ["platform", "sales", "ads", filters],
+      queryFn: ({ signal }) =>
+        result(
+          api.GET("/v3/sales/ads", { params: { query: filters }, signal }),
+        ),
+      staleTime: 60_000,
+    }),
+    data = query.data;
+  return (
+    <div className="stack dashboard-gap">
+      <QueryState
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+      {data && (
+        <>
+          <Badge>{t.readOnly}</Badge>
+          <div className="kpi-grid">
+            {["spend", "drr", "orders"].map((key) => (
+              <Kpi
+                key={key}
+                label={
+                  key === "spend" ? t.spend : t.metrics[key as "orders" | "drr"]
+                }
+                value={
+                  <Value
+                    value={data.summary[key]}
+                    currency={key === "spend"}
+                    percent={key === "drr"}
+                  />
+                }
+                hint={t.readOnly}
+              />
+            ))}
+          </div>
+          {data.reason && <p className="p5-note">{data.reason}</p>}
+          <p className="p5-note">{t.otherProviders}</p>
+          {(["campaigns", "items"] as const).map((key) => (
+            <Card
+              title={key === "campaigns" ? t.campaigns : t.products}
+              key={key}
+            >
+              {(data[key] ?? []).length ? (
+                <DataTable
+                  caption={key === "campaigns" ? t.campaigns : t.products}
+                  data={data[key] ?? []}
+                  columns={[
+                    {
+                      accessorKey: "name",
+                      header: key === "campaigns" ? t.campaign : t.product,
+                      cell: ({ row }) =>
+                        key === "items" && row.original.id ? (
+                          <button
+                            className="p5-link"
+                            onClick={() =>
+                              select({
+                                kind: "product",
+                                id: row.original.id!,
+                                title: row.original.name,
+                              })
+                            }
+                          >
+                            {row.original.name}
+                          </button>
+                        ) : (
+                          row.original.name
+                        ),
+                    },
+                    {
+                      id: "spend",
+                      header: t.spend,
+                      accessorFn: (r) => numeric(r.spend),
+                      cell: ({ row }) => (
+                        <Value value={row.original.spend} currency />
+                      ),
+                    },
+                    {
+                      id: "revenue",
+                      header: t.revenue,
+                      accessorFn: (r) => numeric(r.revenue),
+                      cell: ({ row }) => (
+                        <Value value={row.original.revenue} currency />
+                      ),
+                    },
+                    {
+                      id: "drr",
+                      header: t.metrics.drr,
+                      accessorFn: (r) => numeric(r.drr),
+                      cell: ({ row }) => (
+                        <Value value={row.original.drr} percent />
+                      ),
+                    },
+                    {
+                      id: "orders",
+                      header: t.metrics.orders,
+                      accessorFn: (r) => numeric(r.orders),
+                      cell: ({ row }) => <Value value={row.original.orders} />,
+                    },
+                  ]}
+                />
+              ) : (
+                <EmptyState title={t.noData} reason={t.adsMissing} />
+              )}
+            </Card>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}

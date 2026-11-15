@@ -5,13 +5,13 @@ from ..security import permissions
 from . import platform_core as core, reports_v3
 
 
-def overview(db, user, window, provider='all', compare='previous_period', *, revenue_metric='revenue'):
+def overview(db, user, window, provider='all', compare='previous_period', *, revenue_metric='revenue', metrics=None):
     def aggregate(period, dimensions):
         rows, total = core.aggregate(db, user, period, dimensions, provider,
-                                     metrics=[revenue_metric if key == 'revenue' else key for key in core.METRICS])
+                                     metrics=[revenue_metric if key == 'revenue' else key for key in (metrics or core.METRICS)])
         if revenue_metric != 'revenue':
-            for metrics in [total, *(r['metrics'] for r in rows)]:
-                metrics['revenue'] = metrics.pop(revenue_metric)
+            for values in [total, *(r['metrics'] for r in rows)]:
+                values['revenue'] = values.pop(revenue_metric)
         return rows, total
     current_rows, current = aggregate(window, ['provider'])
     old_window = reports_v3.previous_period(window, compare)
@@ -20,7 +20,7 @@ def overview(db, user, window, provider='all', compare='previous_period', *, rev
     old_map = {r['dimensions']['provider']: r['metrics'] for r in old_rows}
     current_map = {r['dimensions']['provider']: r['metrics'] for r in current_rows}
     providers = [provider] if provider != 'all' else ['wb', 'ozon', 'ym']
-    empty = {m: core.redact(user, core.measure(), m != 'units' and m != 'returns') for m in core.METRICS}
+    empty = {m: core.redact(user, core.measure(), m not in {'units', 'returns', 'orders', 'buyout_rate'}) for m in (metrics or core.METRICS)}
     summaries = [{'provider': p, **core.comparison(current_map.get(p, empty), old_map.get(p) if old_window else None)} for p in providers]
     lookup = {(r['dimensions']['day'], r['dimensions']['provider']): r['metrics'] for r in days}
     daily = []

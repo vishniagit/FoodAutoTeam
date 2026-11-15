@@ -159,9 +159,9 @@ def verdict(c, versus):
     return 'better' if versus >= 5 else 'worse' if versus <= -5 else 'same'
 
 
-def report(db, user, sku_id=None):
+def report(db, user, sku_id=None, *, until=None):
     tenant = user['tenant_id']
-    until = moscow_today()-timedelta(days=1)
+    until = until or moscow_today()-timedelta(days=1)
     data, start = weekly(db, tenant, until, sku_id=sku_id, active_only=not sku_id)
     _, skus, photos = catalog(db, tenant)
     # The marketplace's revenue per week, from every sale on it (not only the product asked for).
