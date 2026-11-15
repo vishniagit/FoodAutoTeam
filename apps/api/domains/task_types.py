@@ -77,6 +77,10 @@ class Create(BaseModel):
 
 @router.post('/{code}/create', status_code=201)
 def create(code: str, body: Create, user=Depends(require('tasks.write')),db=Depends(db_session)):
+    return create_from_spec(code, body, user, db)
+
+
+def create_from_spec(code, body, user, db, *, template_steps=None):
     spec=CATALOG.get(code)
     if not spec: raise HTTPException(404,'Тип задачи не найден')
     manager=bool(set(user['roles']) & {'head','admin'})
@@ -100,7 +104,7 @@ def create(code: str, body: Create, user=Depends(require('tasks.write')),db=Depe
     task=Task(tenant_id=user['tenant_id'],title=body.title or spec['title'],role=spec['role'],
         source='manual',type_code=code,assignee_id=body.assignee_id,
         due_at=due, sla_snapshot=snapshot,
-        checklist=[{**entry,'done':False} for entry in spec['checklist']])
+        checklist=[{**entry,'done':False} for entry in spec['checklist']] if template_steps is None else [{'key':f'item_{i+1}','label':label,'done':False} for i,label in enumerate(template_steps)])
     db.add(task);record_created(db,task,mode="manual",source_kind="task.template_created",actor=user.get("id") or None,at=started)
     log(db,user,'task.created_from_template',{'id':task.id,'type_code':code,'role':task.role,'assignee_id':task.assignee_id})
     db.commit()

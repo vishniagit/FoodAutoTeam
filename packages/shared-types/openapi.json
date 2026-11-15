@@ -45498,6 +45498,847 @@
         }
       }
     },
+    "/v3/autopilot/task-rules": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Rules",
+        "operationId": "rules_v3_autopilot_task_rules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalTaskRules"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Save Rule",
+        "operationId": "save_rule_v3_autopilot_task_rules_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignalTaskRuleWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalTaskRules"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/autopilot/task-rules/trial": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Trial",
+        "operationId": "trial_v3_autopilot_task_rules_trial_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignalTaskRuleWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalTaskRuleTrial"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/autopilot/task-rules/{code}/history": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "History",
+        "operationId": "history_v3_autopilot_task_rules__code__history_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalTaskRuleHistory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/tools/approvals": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Approvals",
+        "operationId": "approvals_v3_tasks_tools_approvals_get",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "waiting",
+                "mine",
+                "all"
+              ],
+              "type": "string",
+              "default": "waiting",
+              "title": "Scope"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskApprovalList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Create Approval",
+        "operationId": "create_approval_v3_tasks_tools_approvals_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewApproval"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskApprovalItem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/tools/approvals/{identity}/decision": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Decide",
+        "operationId": "decide_v3_tasks_tools_approvals__identity__decision_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__approvals__DecisionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskApprovalItem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/tools/templates": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Templates",
+        "operationId": "templates_v3_tasks_tools_templates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskToolsTemplates"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/tools/templates/{code}": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Save Template",
+        "operationId": "save_template_v3_tasks_tools_templates__code__put",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskTemplateWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskToolsTemplate"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/tools/templates/{code}/create": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "From Template",
+        "operationId": "from_template_v3_tasks_tools_templates__code__create_post",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskTemplateCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskToolsIdentity"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/tools/schedules": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Schedules",
+        "operationId": "schedules_v3_tasks_tools_schedules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringTaskSchedules"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Create Schedule",
+        "operationId": "create_schedule_v3_tasks_tools_schedules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskToolsIdentity"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/tools/schedules/{identity}": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Save Schedule",
+        "operationId": "save_schedule_v3_tasks_tools_schedules__identity__put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskToolsIdentity"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/calendar": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Calendar",
+        "operationId": "calendar_v3_settings_calendar_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkingCalendarResult"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Save Calendar",
+        "operationId": "save_calendar_v3_settings_calendar_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkingCalendarResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/calendar/preview": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Calendar Preview",
+        "operationId": "calendar_preview_v3_settings_calendar_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__business_calendar__Preview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkingDeadlineResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/tasks/tools/export": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-task-tools"
+        ],
+        "summary": "Export",
+        "description": "All matching rows, across pages, with the same visibility and filters.",
+        "operationId": "export_v3_tasks_tools_export_post",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "mine",
+                "team"
+              ],
+              "type": "string",
+              "default": "team",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "default": "",
+              "title": "Role"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "default": "",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "assignee_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Assignee Id"
+            }
+          },
+          {
+            "name": "overdue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Overdue"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "all",
+                "open",
+                "in_progress",
+                "waiting",
+                "done",
+                "cancelled"
+              ],
+              "type": "string",
+              "default": "active",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "due_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Due From"
+            }
+          },
+          {
+            "name": "due_until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Due Until"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "due",
+                "priority",
+                "newest"
+              ],
+              "type": "string",
+              "default": "due",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/settings/modules": {
       "get": {
         "tags": [
@@ -76588,6 +77429,173 @@
         ],
         "title": "Recurring"
       },
+      "RecurringTaskSchedule": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "role_name": {
+            "type": "string",
+            "title": "Role Name"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "high"
+            ],
+            "title": "Priority"
+          },
+          "every": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "workday"
+            ],
+            "title": "Every"
+          },
+          "weekday": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekday"
+          },
+          "monthday": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthday"
+          },
+          "due_days": {
+            "type": "integer",
+            "title": "Due Days"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "next_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next On"
+          },
+          "described": {
+            "type": "string",
+            "title": "Described"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          },
+          "open_task": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Task"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "role",
+          "role_name",
+          "priority",
+          "every",
+          "weekday",
+          "monthday",
+          "due_days",
+          "active",
+          "next_on",
+          "described",
+          "version",
+          "steps",
+          "product",
+          "open_task"
+        ],
+        "title": "RecurringTaskSchedule"
+      },
+      "RecurringTaskSchedules": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecurringTaskSchedule"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "can_write": {
+            "type": "boolean",
+            "title": "Can Write"
+          },
+          "roles": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Roles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "can_write",
+          "roles"
+        ],
+        "title": "RecurringTaskSchedules"
+      },
       "RegistryView": {
         "properties": {
           "name": {
@@ -78193,6 +79201,18 @@
       },
       "RuleConfig": {
         "properties": {
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
           "code": {
             "type": "string",
             "enum": [
@@ -79366,7 +80386,8 @@
             "enum": [
               "day",
               "week",
-              "month"
+              "month",
+              "workday"
             ],
             "title": "Every"
           },
@@ -79470,7 +80491,8 @@
             "enum": [
               "day",
               "week",
-              "month"
+              "month",
+              "workday"
             ],
             "title": "Every"
           },
@@ -80059,6 +81081,317 @@
           "created_at"
         ],
         "title": "SignalTask"
+      },
+      "SignalTaskRule": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "role_name": {
+            "type": "string",
+            "title": "Role Name"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "disabled",
+              "observe",
+              "active"
+            ],
+            "title": "Mode"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "config": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Config"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "role",
+          "role_name",
+          "mode",
+          "version",
+          "config",
+          "assignee_id",
+          "days",
+          "created",
+          "last_run_at",
+          "open"
+        ],
+        "title": "SignalTaskRule"
+      },
+      "SignalTaskRuleChange": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "detail"
+        ],
+        "title": "SignalTaskRuleChange"
+      },
+      "SignalTaskRuleHistory": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SignalTaskRuleChange"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SignalTaskRuleHistory"
+      },
+      "SignalTaskRuleTrial": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SignalTaskTrialItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "signals": {
+            "type": "integer",
+            "title": "Signals"
+          },
+          "held": {
+            "type": "integer",
+            "title": "Held"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "external_requests": {
+            "type": "integer",
+            "title": "External Requests",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "signals",
+          "held",
+          "mode"
+        ],
+        "title": "SignalTaskRuleTrial"
+      },
+      "SignalTaskRuleWrite": {
+        "properties": {
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "S1",
+              "S2",
+              "S3",
+              "S5",
+              "S6",
+              "S7",
+              "S8",
+              "S9",
+              "S13",
+              "S15",
+              "S16",
+              "S17",
+              "S18"
+            ],
+            "title": "Code"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "active",
+              "observe",
+              "disabled"
+            ],
+            "title": "Mode"
+          },
+          "config": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Config"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "version",
+          "mode"
+        ],
+        "title": "SignalTaskRuleWrite"
+      },
+      "SignalTaskRules": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SignalTaskRule"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/TaskRulePerson"
+            },
+            "type": "array",
+            "title": "People"
+          },
+          "can_configure": {
+            "type": "boolean",
+            "title": "Can Configure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "people",
+          "can_configure"
+        ],
+        "title": "SignalTaskRules"
+      },
+      "SignalTaskTrialItem": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "priority": {
+            "type": "string",
+            "title": "Priority"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "title",
+          "priority",
+          "role",
+          "assignee_id",
+          "due_at"
+        ],
+        "title": "SignalTaskTrialItem"
       },
       "SignalTasks": {
         "properties": {
@@ -81619,6 +82952,142 @@
         ],
         "title": "TablesOut"
       },
+      "TaskApprovalItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "requester": {
+            "type": "string",
+            "title": "Requester"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "effective_status": {
+            "type": "string",
+            "title": "Effective Status"
+          },
+          "can_decide": {
+            "type": "boolean",
+            "title": "Can Decide"
+          },
+          "pending_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pending Roles"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "decisions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Decisions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "description",
+          "requester",
+          "version",
+          "status",
+          "effective_status",
+          "can_decide",
+          "pending_roles",
+          "created_at",
+          "decisions"
+        ],
+        "title": "TaskApprovalItem"
+      },
+      "TaskApprovalList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TaskApprovalItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "can_create": {
+            "type": "boolean",
+            "title": "Can Create"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/TaskApprovalRoute"
+            },
+            "type": "array",
+            "title": "Routes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "can_create",
+          "routes"
+        ],
+        "title": "TaskApprovalList"
+      },
+      "TaskApprovalRoute": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "roles",
+          "mode",
+          "version"
+        ],
+        "title": "TaskApprovalRoute"
+      },
       "TaskBoard": {
         "properties": {
           "columns": {
@@ -82355,6 +83824,32 @@
         "type": "object",
         "title": "TaskPreferences"
       },
+      "TaskRulePerson": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "label",
+          "roles"
+        ],
+        "title": "TaskRulePerson"
+      },
       "TaskSettings": {
         "properties": {
           "enabled": {
@@ -82374,6 +83869,194 @@
           "version"
         ],
         "title": "TaskSettings"
+      },
+      "TaskTemplateCreate": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "due_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 525600.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Minutes"
+          },
+          "business_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Minutes"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "TaskTemplateCreate"
+      },
+      "TaskTemplateWrite": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Steps"
+          },
+          "business_minutes": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Business Minutes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "title",
+          "steps",
+          "business_minutes"
+        ],
+        "title": "TaskTemplateWrite"
+      },
+      "TaskToolsIdentity": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "TaskToolsIdentity"
+      },
+      "TaskToolsTemplate": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "role_name": {
+            "type": "string",
+            "title": "Role Name"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "business_minutes": {
+            "type": "integer",
+            "title": "Business Minutes"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "can_create": {
+            "type": "boolean",
+            "title": "Can Create"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "role",
+          "role_name",
+          "steps",
+          "business_minutes",
+          "version",
+          "can_create"
+        ],
+        "title": "TaskToolsTemplate"
+      },
+      "TaskToolsTemplates": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TaskToolsTemplate"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "can_edit"
+        ],
+        "title": "TaskToolsTemplates"
       },
       "TaskTransition": {
         "properties": {
@@ -84008,6 +85691,107 @@
         ],
         "title": "Widget"
       },
+      "WorkingCalendarResult": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "timezone": {
+            "type": "string",
+            "enum": [
+              "UTC",
+              "Europe/Moscow"
+            ],
+            "title": "Timezone",
+            "default": "Europe/Moscow"
+          },
+          "workweek": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Workweek"
+          },
+          "start_minute": {
+            "type": "integer",
+            "maximum": 1439.0,
+            "minimum": 0.0,
+            "title": "Start Minute",
+            "default": 540
+          },
+          "end_minute": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "End Minute",
+            "default": 1080
+          },
+          "overrides": {
+            "items": {
+              "$ref": "#/components/schemas/DayOverride"
+            },
+            "type": "array",
+            "maxItems": 366,
+            "title": "Overrides"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "can_edit"
+        ],
+        "title": "WorkingCalendarResult"
+      },
+      "WorkingDeadlineResult": {
+        "properties": {
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          },
+          "work_minutes": {
+            "type": "integer",
+            "title": "Work Minutes"
+          },
+          "elapsed_minutes": {
+            "type": "number",
+            "title": "Elapsed Minutes"
+          },
+          "skipped_dates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped Dates"
+          },
+          "calendar_version": {
+            "type": "integer",
+            "title": "Calendar Version"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "due_at",
+          "work_minutes",
+          "elapsed_minutes",
+          "skipped_dates",
+          "calendar_version",
+          "timezone"
+        ],
+        "title": "WorkingDeadlineResult"
+      },
       "apps__api__ai_table_schemas__ACL": {
         "properties": {
           "read": {
@@ -84569,7 +86353,7 @@
         "properties": {
           "decision": {
             "type": "string",
-            "pattern": "^(approve|reject)$",
+            "pattern": "^(approve|reject|return)$",
             "title": "Decision"
           },
           "comment": {

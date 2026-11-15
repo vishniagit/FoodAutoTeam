@@ -1,3 +1,4 @@
+import BusinessCalendar from "./BusinessCalendar";
 import { useState, type ReactNode } from "react";
 import {
   useInfiniteQuery,
@@ -79,6 +80,8 @@ export default function Settings({
                 <div className="stack dashboard-gap" data-p12-settings={value}>
                   {value === "profile" ? (
                     <Card title={t.settingsTabs.profile}>{profile}</Card>
+                  ) : value === "calendar" ? (
+                    <BusinessCalendar/>
                   ) : value === "users" ? (
                     <Users me={me} />
                   ) : value === "integrations" ? (

@@ -1,3 +1,4 @@
+import Approvals from "../sections/tasks/Approvals";
 import { useEffect, useState } from "react";
 import {
   useInfiniteQuery,
@@ -215,6 +216,7 @@ export default function Notifications({
         description={t.emptyReason}
         className="notification-panel"
       >
+        {open && <Approvals/>}
         <div className="notice-toolbar">
           <Button
             onClick={() => {

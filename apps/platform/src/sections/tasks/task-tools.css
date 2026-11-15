@@ -1,0 +1,89 @@
+.p16-form {
+  max-width: 640px;
+}
+.p16-wrap {
+  flex-wrap: wrap;
+}
+.p16-form textarea {
+  width: 100%;
+  min-height: 96px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r1);
+  padding: var(--s3);
+}
+.p16-detail {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.p16-tools {
+  min-width: 0;
+}
+.p16-tools .tabs {
+  flex-wrap: wrap;
+}
+.p16-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.p16-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.p16-fieldset legend {
+  margin-bottom: var(--s3);
+}
+.p16-table table {
+  min-width: 800px;
+  table-layout: fixed;
+}
+.p16-table th,
+.p16-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.p16-table tbody th {
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.p16-table small {
+  display: block;
+  color: var(--muted);
+  margin-top: var(--s1);
+  font-weight: 400;
+}
+.p16-rules th:nth-child(1) {
+  width: 27%;
+}
+.p16-rules th:nth-child(2) {
+  width: 16%;
+}
+.p16-rules th:nth-child(3) {
+  width: 12%;
+}
+.p16-rules th:nth-child(4) {
+  width: 12%;
+}
+.p16-rules th:nth-child(5) {
+  width: 14%;
+}
+.p16-rules th:nth-child(6) {
+  width: 19%;
+}
+.p16-templates th:nth-child(1) {
+  width: 40%;
+}
+.p16-templates th:nth-child(2) {
+  width: 20%;
+}
+.p16-templates th:nth-child(3) {
+  width: 16%;
+}
+.p16-templates th:nth-child(4) {
+  width: 24%;
+}

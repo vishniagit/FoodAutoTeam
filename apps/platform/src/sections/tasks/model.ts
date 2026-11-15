@@ -22,6 +22,17 @@ export function taskQuery(filters: Filters) {
     status: filters.status,
   };
 }
+export function exportTaskQuery(filters: Filters, month: string) {
+  return {
+    ...taskQuery(filters),
+    ...(filters.view === "calendar"
+      ? {
+          due_from: `${month}-01`,
+          due_until: monthDays(month).at(-1),
+        }
+      : {}),
+  };
+}
 export const taskRef = (task: Pick<Task, "id" | "title">) => ({
   kind: "task" as const,
   id: task.id,

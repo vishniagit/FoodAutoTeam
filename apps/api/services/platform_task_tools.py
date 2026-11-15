@@ -1,0 +1,97 @@
+"""Task automation projections over the existing domain services."""
+from copy import deepcopy
+from types import SimpleNamespace
+from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from ..models import Audit, Task, now
+from ..security import permissions, ROLES
+from ..workspace_v2_models import WorkspaceSignalRule as Rule, WorkspaceTaskTemplate as Template
+from ..domains import task_types
+from . import task_rules_v2, workspace_signals as signals
+from .audit import log
+from .operations import claim
+
+
+def rules(db, user):
+    report = task_rules_v2.report(db, user)
+    saved = {r.code: r for r in db.scalars(select(Rule).where(Rule.tenant_id == user['tenant_id']))}
+    people, _ = signals.owners(db, user['tenant_id'])
+    return {'items': [{**item, 'version': saved[item['code']].version if item['code'] in saved else 0,
+        'config': {**signals.CATALOG[item['code']]['config'], **(saved[item['code']].config if item['code'] in saved else {})},
+        'assignee_id': saved[item['code']].assignee_id if item['code'] in saved else None} for item in report['items']],
+        'people': [{'value': p.id, 'label': p.name, 'roles': p.roles} for p in people],
+        'can_configure': 'automation.write' in permissions(user)}
+
+
+def trial(db, user, body):
+    """Simulate the real evaluator in a rolled-back savepoint, including debounce,
+    grouping, cooldowns, assignment and SLA. No commit, audit or task survives.
+    The detached rule also keeps saved observations and last_run_at untouched.
+    """
+    from ..services.task_access import assignee
+    definition = signals.CATALOG[body.code]
+    config = signals.validated_config(body.code, body.config)
+    saved = db.scalar(select(Rule).where(Rule.tenant_id == user['tenant_id'], Rule.code == body.code))
+    if (saved.version if saved else 0) != body.version: raise HTTPException(409, 'Правило изменилось; обновите страницу')
+    chosen = body.assignee_id if 'assignee_id' in body.model_fields_set else saved.assignee_id if saved else None
+    if chosen: assignee(db, chosen, definition['role'], user['tenant_id'])
+    # All evaluation side effects are confined to a savepoint and rolled back.
+    rule = SimpleNamespace(tenant_id=user['tenant_id'], code=body.code, mode=body.mode,
+        config=config, assignee_id=chosen,
+        observations=deepcopy(saved.observations or {}) if saved and saved.mode==body.mode and saved.config==config and saved.assignee_id==chosen else {})
+    before = set(db.scalars(select(Task.id).where(Task.tenant_id == user['tenant_id'])))
+    savepoint = db.begin_nested()
+    try:
+        result = signals.run(db, rule)
+        db.flush()
+        items = [{'ref': t.object_ref, 'title': t.title, 'priority': t.priority,
+            'role': t.role, 'assignee_id': t.assignee_id, 'due_at': t.due_at}
+            for t in db.scalars(select(Task).where(Task.tenant_id == user['tenant_id'], Task.source == signals.source_of(body.code))) if t.id not in before]
+        return {'items': items, 'signals': result['signals'], 'held': result['held'], 'mode': body.mode, 'external_requests': 0}
+    finally:
+        savepoint.rollback()
+
+
+def templates(db, user):
+    saved = {t.code: t for t in db.scalars(select(Template).where(Template.tenant_id == user['tenant_id']))}
+    manager = bool(set(user['roles']) & {'head', 'admin'})
+    return {'items': [template(s, saved.get(code), user, manager) for code,s in task_types.CATALOG.items() if task_types.visible(user,s)],
+            'can_edit': 'team.write' in permissions(user)}
+
+
+def template(spec, saved, user, manager):
+    return {'code':spec['code'], 'title':saved.title if saved else spec['title'], 'role':spec['role'],
+        'role_name':ROLES.get(spec['role'],spec['role']), 'steps':saved.checklist if saved else [r['label'] for r in spec['checklist']],
+        'business_minutes':saved.business_minutes if saved else max(1, spec['calendar_sla_minutes']//1440)*480,
+        'version':saved.version if saved else 0, 'can_create':'tasks.write' in permissions(user) and (manager or spec['role'] in user['roles'])}
+
+
+def save_template(db, user, code, body):
+    if code not in task_types.CATALOG: raise HTTPException(404, 'Шаблон не найден')
+    row = db.scalar(select(Template).where(Template.tenant_id == user['tenant_id'], Template.code == code).with_for_update())
+    if (row.version if row else 0) != body.version: raise HTTPException(409, 'Шаблон изменился; обновите страницу')
+    if row: claim(db, row, body.version)
+    else:
+        row = Template(tenant_id=user['tenant_id'], code=code);db.add(row)
+    row.title, row.checklist, row.business_minutes = body.title, body.steps, body.business_minutes
+    try: db.flush()
+    except IntegrityError:
+        db.rollback();raise HTTPException(409, 'Шаблон уже изменён')
+    log(db, user, 'task_template.updated', {'code':code,'version':row.version,'title':row.title,'steps':row.checklist,'business_minutes':row.business_minutes})
+    db.commit()
+    return template(task_types.CATALOG[code], row, user, True)
+
+
+def create_from_template(db, user, code, body):
+    spec = task_types.CATALOG.get(code)
+    if spec is None: raise HTTPException(404, 'Шаблон не найден')
+    row = db.scalar(select(Template).where(Template.tenant_id == user['tenant_id'],Template.code == code).with_for_update())
+    if (row.version if row else 0) != body.version: raise HTTPException(409, 'Шаблон изменился; обновите страницу')
+    # Use the original writer to enforce role, assignee and manual task lifecycle.
+    minutes = body.business_minutes or (row.business_minutes if row else max(1,spec['calendar_sla_minutes']//1440)*480)
+    original = task_types.Create(title=body.title or (row.title if row else spec['title']), assignee_id=body.assignee_id,
+        business_minutes=minutes if body.due_minutes is None else None, due_minutes=body.due_minutes)
+    # The legacy writer commits; patch its frozen checklist in the same transaction
+    # by using its supported snapshot override, never a second write after commit.
+    return task_types.create_from_spec(code, original, user, db, template_steps=row.checklist if row else None)

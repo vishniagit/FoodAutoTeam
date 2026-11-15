@@ -1,0 +1,23 @@
+{
+  "checked_at": "2026-11-15T16:36:32.187015+00:00",
+  "removed_temporary_directories": [
+    "codex-P16-work",
+    "codex-P16-build",
+    "codex-P16-pytest",
+    "codex-P16-tools-pytest",
+    "codex-P16-regression",
+    "codex-P16-final-pytest",
+    "codex-P16-acceptance-pytest"
+  ],
+  "remaining_temporary_directories": [],
+  "ports": [
+    {
+      "port": 13116,
+      "available": true
+    },
+    {
+      "port": 13117,
+      "available": true
+    }
+  ]
+}

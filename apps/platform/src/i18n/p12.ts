@@ -23,6 +23,7 @@ export const p12 = {
     sessions: "Сессии",
     ai: "ИИ",
     automation: "Автоматизация",
+    calendar: "Календарь",
   },
   missing: "нет данных",
   unknown: "—",

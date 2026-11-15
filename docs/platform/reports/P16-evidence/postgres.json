@@ -1,0 +1,6 @@
+{
+  "postgresql": 18,
+  "migration_roundtrip": "PASS",
+  "alembic_check_read_only": "PASS",
+  "target": "disposable private Unix socket"
+}

@@ -13744,6 +13744,234 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/autopilot/task-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rules */
+        get: operations["rules_v3_autopilot_task_rules_get"];
+        /** Save Rule */
+        put: operations["save_rule_v3_autopilot_task_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/task-rules/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trial */
+        post: operations["trial_v3_autopilot_task_rules_trial_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/autopilot/task-rules/{code}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["history_v3_autopilot_task_rules__code__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tasks/tools/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Approvals */
+        get: operations["approvals_v3_tasks_tools_approvals_get"];
+        put?: never;
+        /** Create Approval */
+        post: operations["create_approval_v3_tasks_tools_approvals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tasks/tools/approvals/{identity}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide */
+        post: operations["decide_v3_tasks_tools_approvals__identity__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tasks/tools/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Templates */
+        get: operations["templates_v3_tasks_tools_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tasks/tools/templates/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Template */
+        put: operations["save_template_v3_tasks_tools_templates__code__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tasks/tools/templates/{code}/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** From Template */
+        post: operations["from_template_v3_tasks_tools_templates__code__create_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tasks/tools/schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Schedules */
+        get: operations["schedules_v3_tasks_tools_schedules_get"];
+        put?: never;
+        /** Create Schedule */
+        post: operations["create_schedule_v3_tasks_tools_schedules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tasks/tools/schedules/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Schedule */
+        put: operations["save_schedule_v3_tasks_tools_schedules__identity__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calendar */
+        get: operations["calendar_v3_settings_calendar_get"];
+        /** Save Calendar */
+        put: operations["save_calendar_v3_settings_calendar_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/calendar/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Calendar Preview */
+        post: operations["calendar_preview_v3_settings_calendar_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/tasks/tools/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export
+         * @description All matching rows, across pages, with the same visibility and filters.
+         */
+        post: operations["export_v3_tasks_tools_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/settings/modules": {
         parameters: {
             query?: never;
@@ -24907,6 +25135,62 @@ export interface components {
              */
             note: string;
         };
+        /** RecurringTaskSchedule */
+        RecurringTaskSchedule: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Role */
+            role: string;
+            /** Role Name */
+            role_name: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "normal" | "high";
+            /**
+             * Every
+             * @enum {string}
+             */
+            every: "day" | "week" | "month" | "workday";
+            /** Weekday */
+            weekday: number | null;
+            /** Monthday */
+            monthday: number | null;
+            /** Due Days */
+            due_days: number;
+            /** Active */
+            active: boolean;
+            /** Next On */
+            next_on: string | null;
+            /** Described */
+            described: string;
+            /** Version */
+            version: number;
+            /** Steps */
+            steps: string[];
+            /** Product */
+            product: {
+                [key: string]: unknown;
+            } | null;
+            /** Open Task */
+            open_task: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** RecurringTaskSchedules */
+        RecurringTaskSchedules: {
+            /** Items */
+            items: components["schemas"]["RecurringTaskSchedule"][];
+            /** Can Write */
+            can_write: boolean;
+            /** Roles */
+            roles: {
+                [key: string]: string;
+            };
+        };
         /** RegistryView */
         RegistryView: {
             /** Name */
@@ -25563,6 +25847,8 @@ export interface components {
         };
         /** RuleConfig */
         RuleConfig: {
+            /** Assignee Id */
+            assignee_id?: string | null;
             /**
              * Code
              * @enum {string}
@@ -26004,7 +26290,7 @@ export interface components {
              * Every
              * @enum {string}
              */
-            every: "day" | "week" | "month";
+            every: "day" | "week" | "month" | "workday";
             /** Weekday */
             weekday?: number | null;
             /** Monthday */
@@ -26042,7 +26328,7 @@ export interface components {
              * Every
              * @enum {string}
              */
-            every: "day" | "week" | "month";
+            every: "day" | "week" | "month" | "workday";
             /** Weekday */
             weekday?: number | null;
             /** Monthday */
@@ -26248,6 +26534,123 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** SignalTaskRule */
+        SignalTaskRule: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string;
+            /** Role Name */
+            role_name: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "disabled" | "observe" | "active";
+            /** Version */
+            version: number;
+            /** Config */
+            config: {
+                [key: string]: number;
+            };
+            /** Assignee Id */
+            assignee_id: string | null;
+            /** Days */
+            days: number;
+            /** Created */
+            created: number;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Open */
+            open: number;
+        };
+        /** SignalTaskRuleChange */
+        SignalTaskRuleChange: {
+            /** Id */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Actor */
+            actor: string;
+            /** Detail */
+            detail: {
+                [key: string]: unknown;
+            };
+        };
+        /** SignalTaskRuleHistory */
+        SignalTaskRuleHistory: {
+            /** Items */
+            items: components["schemas"]["SignalTaskRuleChange"][];
+        };
+        /** SignalTaskRuleTrial */
+        SignalTaskRuleTrial: {
+            /** Items */
+            items: components["schemas"]["SignalTaskTrialItem"][];
+            /** Signals */
+            signals: number;
+            /** Held */
+            held: number;
+            /** Mode */
+            mode: string;
+            /**
+             * External Requests
+             * @default 0
+             */
+            external_requests: number;
+        };
+        /** SignalTaskRuleWrite */
+        SignalTaskRuleWrite: {
+            /** Assignee Id */
+            assignee_id?: string | null;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "S1" | "S2" | "S3" | "S5" | "S6" | "S7" | "S8" | "S9" | "S13" | "S15" | "S16" | "S17" | "S18";
+            /** Version */
+            version: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "active" | "observe" | "disabled";
+            /** Config */
+            config?: {
+                [key: string]: number;
+            };
+        };
+        /** SignalTaskRules */
+        SignalTaskRules: {
+            /** Items */
+            items: components["schemas"]["SignalTaskRule"][];
+            /** People */
+            people: components["schemas"]["TaskRulePerson"][];
+            /** Can Configure */
+            can_configure: boolean;
+        };
+        /** SignalTaskTrialItem */
+        SignalTaskTrialItem: {
+            /** Ref */
+            ref: string;
+            /** Title */
+            title: string;
+            /** Priority */
+            priority: string;
+            /** Role */
+            role: string;
+            /** Assignee Id */
+            assignee_id: string | null;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
         };
         /** SignalTasks */
         SignalTasks: {
@@ -26782,6 +27185,58 @@ export interface components {
             /** Items */
             items: components["schemas"]["TableOut"][];
         };
+        /** TaskApprovalItem */
+        TaskApprovalItem: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Requester */
+            requester: string;
+            /** Version */
+            version: number;
+            /** Status */
+            status: string;
+            /** Effective Status */
+            effective_status: string;
+            /** Can Decide */
+            can_decide: boolean;
+            /** Pending Roles */
+            pending_roles: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decisions */
+            decisions: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** TaskApprovalList */
+        TaskApprovalList: {
+            /** Items */
+            items: components["schemas"]["TaskApprovalItem"][];
+            /** Can Create */
+            can_create: boolean;
+            /** Routes */
+            routes: components["schemas"]["TaskApprovalRoute"][];
+        };
+        /** TaskApprovalRoute */
+        TaskApprovalRoute: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Roles */
+            roles: string[];
+            /** Mode */
+            mode: string;
+            /** Version */
+            version: number;
+        };
         /** TaskBoard */
         TaskBoard: {
             /** Columns */
@@ -27019,12 +27474,76 @@ export interface components {
              */
             status: "active" | "all" | "open" | "in_progress" | "waiting" | "done" | "cancelled";
         };
+        /** TaskRulePerson */
+        TaskRulePerson: {
+            /** Value */
+            value: string;
+            /** Label */
+            label: string;
+            /** Roles */
+            roles: string[];
+        };
         /** TaskSettings */
         TaskSettings: {
             /** Enabled */
             enabled: boolean;
             /** Version */
             version: number;
+        };
+        /** TaskTemplateCreate */
+        TaskTemplateCreate: {
+            /** Title */
+            title?: string | null;
+            /** Assignee Id */
+            assignee_id?: string | null;
+            /** Due Minutes */
+            due_minutes?: number | null;
+            /** Business Minutes */
+            business_minutes?: number | null;
+            /** Version */
+            version: number;
+        };
+        /** TaskTemplateWrite */
+        TaskTemplateWrite: {
+            /** Version */
+            version: number;
+            /** Title */
+            title: string;
+            /** Steps */
+            steps: string[];
+            /** Business Minutes */
+            business_minutes: number;
+        };
+        /** TaskToolsIdentity */
+        TaskToolsIdentity: {
+            /** Id */
+            id: string;
+        };
+        /** TaskToolsTemplate */
+        TaskToolsTemplate: {
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Role */
+            role: string;
+            /** Role Name */
+            role_name: string;
+            /** Steps */
+            steps: string[];
+            /** Business Minutes */
+            business_minutes: number;
+            /** Version */
+            version: number;
+            /** Can Create */
+            can_create: boolean;
+        };
+        /** TaskToolsTemplates */
+        TaskToolsTemplates: {
+            /** Items */
+            items: components["schemas"]["TaskToolsTemplate"][];
+            /** Can Edit */
+            can_edit: boolean;
         };
         /** TaskTransition */
         TaskTransition: {
@@ -27607,6 +28126,51 @@ export interface components {
              * @default 4
              */
             height: number;
+        };
+        /** WorkingCalendarResult */
+        WorkingCalendarResult: {
+            /** Version */
+            version: number;
+            /**
+             * Timezone
+             * @default Europe/Moscow
+             * @enum {string}
+             */
+            timezone: "UTC" | "Europe/Moscow";
+            /** Workweek */
+            workweek?: number[];
+            /**
+             * Start Minute
+             * @default 540
+             */
+            start_minute: number;
+            /**
+             * End Minute
+             * @default 1080
+             */
+            end_minute: number;
+            /** Overrides */
+            overrides?: components["schemas"]["DayOverride"][];
+            /** Can Edit */
+            can_edit: boolean;
+        };
+        /** WorkingDeadlineResult */
+        WorkingDeadlineResult: {
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Work Minutes */
+            work_minutes: number;
+            /** Elapsed Minutes */
+            elapsed_minutes: number;
+            /** Skipped Dates */
+            skipped_dates: string[];
+            /** Calendar Version */
+            calendar_version: number;
+            /** Timezone */
+            timezone: string;
         };
         /** ACL */
         apps__api__ai_table_schemas__ACL: {
@@ -58647,6 +59211,528 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ImageJob"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rules_v3_autopilot_task_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalTaskRules"];
+                };
+            };
+        };
+    };
+    save_rule_v3_autopilot_task_rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignalTaskRuleWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalTaskRules"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trial_v3_autopilot_task_rules_trial_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignalTaskRuleWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalTaskRuleTrial"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    history_v3_autopilot_task_rules__code__history_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalTaskRuleHistory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approvals_v3_tasks_tools_approvals_get: {
+        parameters: {
+            query?: {
+                scope?: "waiting" | "mine" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskApprovalList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_approval_v3_tasks_tools_approvals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewApproval"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskApprovalItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_v3_tasks_tools_approvals__identity__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__approvals__DecisionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskApprovalItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    templates_v3_tasks_tools_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskToolsTemplates"];
+                };
+            };
+        };
+    };
+    save_template_v3_tasks_tools_templates__code__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskTemplateWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskToolsTemplate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    from_template_v3_tasks_tools_templates__code__create_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskTemplateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskToolsIdentity"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schedules_v3_tasks_tools_schedules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringTaskSchedules"];
+                };
+            };
+        };
+    };
+    create_schedule_v3_tasks_tools_schedules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskToolsIdentity"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_schedule_v3_tasks_tools_schedules__identity__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskToolsIdentity"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calendar_v3_settings_calendar_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkingCalendarResult"];
+                };
+            };
+        };
+    };
+    save_calendar_v3_settings_calendar_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkingCalendarResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calendar_preview_v3_settings_calendar_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["apps__api__domains__business_calendar__Preview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkingDeadlineResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_v3_tasks_tools_export_post: {
+        parameters: {
+            query?: {
+                scope?: "mine" | "team";
+                role?: string;
+                source?: string;
+                assignee_id?: string;
+                overdue?: boolean;
+                status?: "active" | "all" | "open" | "in_progress" | "waiting" | "done" | "cancelled";
+                q?: string;
+                due_from?: string | null;
+                due_until?: string | null;
+                sort?: "due" | "priority" | "newest";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

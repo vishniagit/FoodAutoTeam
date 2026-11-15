@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   defaultFilters,
+  exportTaskQuery,
   monthDays,
   moscowDate,
   moveBoard,
@@ -45,6 +46,24 @@ it("passes all persisted filters to every task view", () => {
     overdue: true,
     assignee_id: "person",
     source: "v2.s9",
+    status: "active",
+  });
+});
+
+it("exports the visible calendar month, including leap day", () => {
+  expect(
+    exportTaskQuery({ ...defaultFilters, view: "calendar" }, "2028-02"),
+  ).toMatchObject({ due_from: "2028-02-01", due_until: "2028-02-29" });
+  expect(
+    exportTaskQuery(
+      { ...defaultFilters, view: "list", source: "manual", scope: "mine" },
+      "2028-02",
+    ),
+  ).toEqual({
+    scope: "mine",
+    overdue: false,
+    assignee_id: "",
+    source: "manual",
     status: "active",
   });
 });

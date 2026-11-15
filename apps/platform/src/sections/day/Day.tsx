@@ -1,3 +1,4 @@
+import Approvals from "../tasks/Approvals";
 import { t as newProductsCopy } from "../new-products/copy";
 import RevenueBasis from "../../ui/RevenueBasis";
 import { lazy, Suspense } from "react";
@@ -404,6 +405,7 @@ export default function Day({
               )}
             </Card>
           )}
+          <Approvals/>
           {allowed("decisions") && (
             <Actions me={me} decisions={day.decisions} />
           )}
