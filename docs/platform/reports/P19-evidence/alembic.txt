@@ -1,0 +1,2 @@
+STAND port 5441; transaction_read_only=on
+No new upgrade operations detected.

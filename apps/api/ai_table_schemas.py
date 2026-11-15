@@ -63,7 +63,7 @@ class Sort(Input):
 
 class ViewCreate(Input):
     name: str = Field(min_length=1, max_length=200)
-    kind: Literal['grid', 'kanban', 'gallery'] = 'grid'
+    kind: Literal['grid', 'kanban', 'gallery', 'chart'] = 'grid'
     filters: list[Filter] = Field(default_factory=list, max_length=20)
     sorts: list[Sort] = Field(default_factory=list, max_length=5)
     group_by: str | None = Field(default=None, max_length=64)

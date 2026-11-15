@@ -1,0 +1,177 @@
+$ tsc --noEmit && vite build
+vite v8.3.2 building client environment for production...
+transforming...
+✓ 3680 modules transformed.
+
+(!) outDir /tmp/codex-P19-work/dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../../../../../../tmp/codex-P19-work/dist/manifest.webmanifest                           0.50 kB
+../../../../../../tmp/codex-P19-work/dist/index.html                                     1.19 kB │ gzip:   0.61 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201019142-5yBgA6Yt.webp               20.99 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1206010203-Br6gCXUe.webp               21.89 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201010215-DoOdNTvj.webp               23.22 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1203011107-Db0PUpLr.webp               23.44 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1206010202-CqafMRfp.webp               24.15 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1204010211-HMJLXCBV.webp               24.23 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1206010208-BqV_sbJ1.webp               24.77 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1206010212-BH22EhVC.webp               24.88 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1206010207-ohVcRUPs.webp               25.89 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201008118-DE3q5t09.webp               25.91 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1203014106-CnRT0Mn7.webp               25.93 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1206010229-BZRPj0sd.webp               26.05 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1205011104-DmqhAwH6.webp               26.45 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1206010226-Vvui3ZG7.webp               26.85 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1206010222-Dq7elnlO.webp               26.98 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1205011105-tG3KuSsU.webp               27.26 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201020136-CSpiMbbK.webp               27.42 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1205011103-BnUySwFH.webp               27.43 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1205010212-8Z22NNpv.webp               27.55 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201010216-WPPHbHT7.webp               27.82 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1205010201-DG9mHTRH.webp               27.99 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201010217-GL5n9Y_g.webp               28.53 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1206010211-OQZeYTdW.webp               29.18 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1206010230-D0xdQa7e.webp               30.57 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201010210-Dc6Z4LA0.webp               31.67 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201010230-BZKvKqkz.webp               31.81 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1206010218-8epuALVG.webp               32.82 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1206010217-B2TO_dh3.webp               34.09 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201009122-BL-IU2V0.webp               34.58 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201010211-D1g7g6aM.webp               34.82 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1203005106-BZjG7-gM.webp               37.57 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1206010214-CQTgjkDR.webp               38.50 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1203005105-Dpr749lt.webp               38.94 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201010228-BdSUTh3F.webp               39.04 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201010214-B6MxH59d.webp               39.33 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1206010216-DAuQgmbQ.webp               39.38 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201010233-3J87J6nD.webp               39.44 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201021138-BraWakEV.webp               39.63 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201008117-DjOVWM0-.webp               39.68 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201008119-16Av8Hm7.webp               40.28 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201008120-B15e5X8t.webp               40.89 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201003132-C4kpfQfg.webp               41.16 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201008121-CnEK3IOi.webp               41.39 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1206010201-D071LbOp.webp               41.89 kB
+../../../../../../tmp/codex-P19-work/dist/.vite/manifest.json                           43.28 kB │ gzip:   5.02 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1205011102-DWncW6AY.webp               43.78 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1205011101-DV3Pi6Vr.webp               44.38 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201010209-C9i-1_z_.webp               44.99 kB
+../../../../../../tmp/codex-P19-work/dist/assets/1201010218-DU3x-BPT.webp               46.13 kB
+../../../../../../tmp/codex-P19-work/dist/assets/model-DUaWocQi.json                   149.13 kB │ gzip:  23.83 kB
+../../../../../../tmp/codex-P19-work/dist/assets/PeriodPicker-DEJy2me1.css               0.70 kB │ gzip:   0.36 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Autopilot-DoJ_Niyq.css                  1.18 kB │ gzip:   0.47 kB
+../../../../../../tmp/codex-P19-work/dist/assets/NewProducts-Cb-ZWLgC.css                1.59 kB │ gzip:   0.61 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Day-HDDXXlRr.css                        1.65 kB │ gzip:   0.63 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Tables-FobVsJMf.css                     1.73 kB │ gzip:   0.72 kB
+../../../../../../tmp/codex-P19-work/dist/assets/tasks-BS_RRYlq.css                      1.75 kB │ gzip:   0.63 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Reports-CIPrjmqA.css                    1.79 kB │ gzip:   0.67 kB
+../../../../../../tmp/codex-P19-work/dist/assets/supply-Bw__OeqI.css                     1.81 kB │ gzip:   0.66 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Feedback-DNXhV20N.css                   1.85 kB │ gzip:   0.74 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Factory-CrNKHooB.css                    2.02 kB │ gzip:   0.75 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Team-Cy4Qo3bb.css                       2.14 kB │ gzip:   0.71 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Sales-DZGVgdEq.css                      2.82 kB │ gzip:   0.89 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Chart-BnEYqd03.css                      3.47 kB │ gzip:   1.13 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Editor-DDkaXPE8.css                     4.22 kB │ gzip:   1.21 kB
+../../../../../../tmp/codex-P19-work/dist/assets/canvas-color-CW5sRTxu.css               8.07 kB │ gzip:   2.00 kB
+../../../../../../tmp/codex-P19-work/dist/assets/LiveApp-8fEm9HrV.css                   16.05 kB │ gzip:   3.99 kB
+../../../../../../tmp/codex-P19-work/dist/assets/index-DLdbW2hf.css                    102.17 kB │ gzip:  22.07 kB
+../../../../../../tmp/codex-P19-work/dist/assets/plus-Cr5s49Ze.js                        0.18 kB │ gzip:   0.17 kB
+../../../../../../tmp/codex-P19-work/dist/assets/arrow-right-CKNGBxSN.js                 0.19 kB │ gzip:   0.18 kB
+../../../../../../tmp/codex-P19-work/dist/assets/context-oI3L51LN.js                     0.20 kB │ gzip:   0.17 kB
+../../../../../../tmp/codex-P19-work/dist/assets/ellipsis-BpTXm9_D.js                    0.28 kB │ gzip:   0.20 kB
+../../../../../../tmp/codex-P19-work/dist/assets/image-CP5qs_5d.js                       0.30 kB │ gzip:   0.24 kB
+../../../../../../tmp/codex-P19-work/dist/assets/shield-check-WQQpxCFy.js                0.35 kB │ gzip:   0.27 kB
+../../../../../../tmp/codex-P19-work/dist/assets/image-plus-BMlxWcZd.js                  0.39 kB │ gzip:   0.27 kB
+../../../../../../tmp/codex-P19-work/dist/assets/settings-CHiF30Td.js                    0.52 kB │ gzip:   0.28 kB
+../../../../../../tmp/codex-P19-work/dist/assets/calendar-days-CWs9ZfZs.js               0.52 kB │ gzip:   0.28 kB
+../../../../../../tmp/codex-P19-work/dist/assets/sparkles-C-gZ_km1.js                    0.54 kB │ gzip:   0.32 kB
+../../../../../../tmp/codex-P19-work/dist/assets/ProductThumb-Y1X-dsIZ.js                0.56 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-P19-work/dist/assets/DataSamples-CHYQk2uQ.js                 0.59 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-P19-work/dist/assets/list-e16IWI55.js                        0.65 kB │ gzip:   0.30 kB
+../../../../../../tmp/codex-P19-work/dist/assets/LiveChart-BHrsRtz8.js                   0.69 kB │ gzip:   0.44 kB
+../../../../../../tmp/codex-P19-work/dist/assets/TaskRow-BZWYj-Kc.js                     0.82 kB │ gzip:   0.46 kB
+../../../../../../tmp/codex-P19-work/dist/assets/tasks-Cs2vDMda.js                       0.96 kB │ gzip:   0.52 kB
+../../../../../../tmp/codex-P19-work/dist/assets/TableChart-C6PqVAAT.js                  1.16 kB │ gzip:   0.67 kB
+../../../../../../tmp/codex-P19-work/dist/assets/queries-CpVYO9hI.js                     1.22 kB │ gzip:   0.63 kB
+../../../../../../tmp/codex-P19-work/dist/assets/shared-YVTrCmWZ.js                      1.99 kB │ gzip:   1.00 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Personalization-x-qQtFPa.js             2.00 kB │ gzip:   0.78 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Closing-6-PFer0m.js                     2.06 kB │ gzip:   1.00 kB
+../../../../../../tmp/codex-P19-work/dist/assets/iteration3-B4AXIwPz.js                  2.26 kB │ gzip:   1.16 kB
+../../../../../../tmp/codex-P19-work/dist/assets/ChartTransfer-BDzt_hzT.js               2.30 kB │ gzip:   1.13 kB
+../../../../../../tmp/codex-P19-work/dist/assets/useMutation-CbL1CA8l.js                 2.33 kB │ gzip:   0.96 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Tasks-DM7aZEJq.js                       2.34 kB │ gzip:   1.16 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Screens-DJFb6M0W.js                     2.50 kB │ gzip:   0.96 kB
+../../../../../../tmp/codex-P19-work/dist/assets/model-DMg76m4y.js                       2.57 kB │ gzip:   1.24 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Tables-CRuW0C4X.js                      2.81 kB │ gzip:   1.27 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Sales-C5RigVu9.js                       3.35 kB │ gzip:   1.29 kB
+../../../../../../tmp/codex-P19-work/dist/assets/useQueries-WDoVAaZ-.js                  3.48 kB │ gzip:   1.50 kB
+../../../../../../tmp/codex-P19-work/dist/assets/data-grid-overlay-editor-Blf3yW8u.js    3.71 kB │ gzip:   1.81 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Products-whDL1usG.js                    3.83 kB │ gzip:   1.47 kB
+../../../../../../tmp/codex-P19-work/dist/assets/ProductScreen-Blyb-2ul.js               3.84 kB │ gzip:   1.50 kB
+../../../../../../tmp/codex-P19-work/dist/assets/react-dom-B0iBkxEe.js                   3.85 kB │ gzip:   1.39 kB
+../../../../../../tmp/codex-P19-work/dist/assets/data-BV9ihs9Y.js                        4.25 kB │ gzip:   1.90 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Reports-D8nlnkLV.js                     4.26 kB │ gzip:   1.73 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Grid-Bs5x11wX.js                        4.36 kB │ gzip:   2.10 kB
+../../../../../../tmp/codex-P19-work/dist/assets/preferences-Cgfj6NMN.js                 4.44 kB │ gzip:   1.91 kB
+../../../../../../tmp/codex-P19-work/dist/assets/mobile-DGOqeNUR.js                      4.64 kB │ gzip:   1.79 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Pnl-Cln5MxZV.js                         4.67 kB │ gzip:   1.62 kB
+../../../../../../tmp/codex-P19-work/dist/assets/TaskDetails-B6Lb_OCq.js                 4.93 kB │ gzip:   1.76 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Editor-Ct_czcoy.js                      4.99 kB │ gzip:   1.98 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Dashboards-CNrxy3EH.js                  5.09 kB │ gzip:   2.01 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Day-CjcJdQei.js                         5.23 kB │ gzip:   1.79 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Tables-CY6UU4FW.js                      5.26 kB │ gzip:   2.22 kB
+../../../../../../tmp/codex-P19-work/dist/assets/workbox-window.prod.es5-Bd17z0YL.js     5.65 kB │ gzip:   2.20 kB
+../../../../../../tmp/codex-P19-work/dist/assets/insights-CcYILUi4.js                    5.66 kB │ gzip:   2.27 kB
+../../../../../../tmp/codex-P19-work/dist/assets/ReportResult-DEAKQh5H.js                5.79 kB │ gzip:   2.22 kB
+../../../../../../tmp/codex-P19-work/dist/assets/LiveGrid-C81lBOud.js                    5.95 kB │ gzip:   2.66 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Factory-BM0V79qJ.js                     6.12 kB │ gzip:   1.97 kB
+../../../../../../tmp/codex-P19-work/dist/assets/p3-B2FDOGd2.js                          6.16 kB │ gzip:   2.59 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Readouts-XW87YyoA.js                    6.29 kB │ gzip:   2.23 kB
+../../../../../../tmp/codex-P19-work/dist/assets/chart-model-DwwrHdAh.js                 6.53 kB │ gzip:   2.79 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Costs-BU27XejA.js                       6.54 kB │ gzip:   2.37 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Tasks-DAOc3nCu.js                       7.00 kB │ gzip:   2.56 kB
+../../../../../../tmp/codex-P19-work/dist/assets/shared-BjBHZjtY.js                      7.14 kB │ gzip:   3.22 kB
+../../../../../../tmp/codex-P19-work/dist/assets/copy-BcIsxhIO.js                        7.80 kB │ gzip:   3.05 kB
+../../../../../../tmp/codex-P19-work/dist/assets/copy-DOANv65N.js                        8.36 kB │ gzip:   3.00 kB
+../../../../../../tmp/codex-P19-work/dist/assets/react-BqBvWGiZ.js                       8.71 kB │ gzip:   3.36 kB
+../../../../../../tmp/codex-P19-work/dist/assets/iteration2-YTx3szwu.js                  8.85 kB │ gzip:   3.14 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Expenses-DmqVFk8M.js                    9.11 kB │ gzip:   2.88 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Reports-DihuHt7t.js                    10.82 kB │ gzip:   4.67 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Gallery-CfA-O1pj.js                    11.30 kB │ gzip:   4.04 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Builder-BepyUtH4.js                    12.76 kB │ gzip:   4.10 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Day-BFOcJ0p4.js                        13.31 kB │ gzip:   4.39 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Supply-uqCLOYc-.js                     13.59 kB │ gzip:   4.73 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Operations-DZH7k6DA.js                 13.82 kB │ gzip:   5.61 kB
+../../../../../../tmp/codex-P19-work/dist/assets/App-D6jyMvF1.js                        14.09 kB │ gzip:   5.12 kB
+../../../../../../tmp/codex-P19-work/dist/assets/number-overlay-editor-BVh1giK7.js      16.04 kB │ gzip:   6.08 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Settings-7BBdwf0b.js                   17.52 kB │ gzip:   5.15 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Autopilot-C9JooIE1.js                  18.48 kB │ gzip:   5.29 kB
+../../../../../../tmp/codex-P19-work/dist/assets/TableScreen-CHgAy3RP.js                20.51 kB │ gzip:   6.57 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Feedback-Dkq3MsGa.js                   21.22 kB │ gzip:   6.60 kB
+../../../../../../tmp/codex-P19-work/dist/assets/dist-itAW7-0F.js                       22.97 kB │ gzip:   7.81 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Factory-DRMfklv1.js                    25.40 kB │ gzip:   7.49 kB
+../../../../../../tmp/codex-P19-work/dist/assets/NewProducts-ClzQwQGG.js                30.22 kB │ gzip:   8.50 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Sales-DEmjed1O.js                      31.09 kB │ gzip:   9.26 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Team-gBqYIxzV.js                       33.79 kB │ gzip:   9.41 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Editor-BbAnps1I.js                     35.72 kB │ gzip:  12.64 kB
+../../../../../../tmp/codex-P19-work/dist/assets/PeriodPicker-CfDlwVch.js               36.62 kB │ gzip:  13.93 kB
+../../../../../../tmp/codex-P19-work/dist/assets/overlays-CrKdfJEl.js                   45.62 kB │ gzip:  14.58 kB
+../../../../../../tmp/codex-P19-work/dist/assets/react-YBWk_Oid.js                      69.37 kB │ gzip:  22.73 kB
+../../../../../../tmp/codex-P19-work/dist/assets/esm-Dg7H727-.js                        73.22 kB │ gzip:  19.56 kB
+../../../../../../tmp/codex-P19-work/dist/assets/LiveApp-ClTH74I_.js                   120.33 kB │ gzip:  35.68 kB
+../../../../../../tmp/codex-P19-work/dist/assets/primitives-nPTtOXH9.js                215.52 kB │ gzip:  73.97 kB
+../../../../../../tmp/codex-P19-work/dist/assets/canvas-color-DTHn6-GN.js              296.44 kB │ gzip:  94.97 kB
+../../../../../../tmp/codex-P19-work/dist/assets/ReactKonva-2G9BoBBd.js                330.44 kB │ gzip: 100.85 kB
+../../../../../../tmp/codex-P19-work/dist/assets/index-D5QruXzu.js                     354.04 kB │ gzip: 112.46 kB
+../../../../../../tmp/codex-P19-work/dist/assets/Chart-Bal29SnQ.js                     544.07 kB │ gzip: 185.85 kB
+
+✓ built in 1.36s
+
+PWA v2.0.0
+mode      generateSW
+precache  168 entries (4716.69 KiB)
+files generated
+  ../../../../../../tmp/codex-P19-work/dist/sw.js
+  ../../../../../../tmp/codex-P19-work/dist/workbox-9c191d2f.js

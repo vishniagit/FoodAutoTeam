@@ -1,5 +1,5 @@
 import { mobileCopy } from "../../i18n/mobile";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowRight, Plus, Sparkles } from "lucide-react";
@@ -34,6 +34,9 @@ import {
   safeLink,
 } from "./model";
 import "./new-products.css";
+import { charts as chartCopy } from "../../i18n/charts";
+import { Skeleton } from "../../ui/primitives";
+const Chart = lazy(() => import("../../ui/Chart"));
 
 export default function NewProducts({
   me,
@@ -189,7 +192,9 @@ export default function NewProducts({
                       onClick={() => setSelected(item)}
                     >
                       <strong>{item.title}</strong>
-                      <span className="muted">{item.owner || mobileCopy.noOwner}</span>
+                      <span className="muted">
+                        {item.owner || mobileCopy.noOwner}
+                      </span>
                       {item.due_on && <span>{dateValue(item.due_on)}</span>}
                       <small>
                         {item.kind === "idea" ? t.concept : t.dossierLabel}
@@ -751,6 +756,25 @@ function Research({ open }: { open: (item: Item) => void }) {
         <>
           <p className="muted">{d.source}</p>
           {d.reason && <EmptyState title={t.noData} reason={d.reason} />}
+          <Suspense fallback={<Skeleton rows={5} />}>
+            <Chart
+              id="research.scores"
+              type="bar"
+              label={chartCopy.research}
+              labels={d.radar.map((r) => str(r.title))}
+              values={d.radar.map((r) =>
+                r.score == null ||
+                r.score === "" ||
+                !Number.isFinite(Number(r.score))
+                  ? null
+                  : Number(r.score),
+              )}
+              unit={chartCopy.score}
+              basis={d.source}
+              reason={d.reason ?? undefined}
+              aggregation="none"
+            />
+          </Suspense>
           <Card title={t.radar}>
             {d.radar.map((r) => (
               <div className="np-record" key={str(r.id)}>

@@ -3167,6 +3167,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/charts/preferences/{chart_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preferences */
+        get: operations["preferences_v3_charts_preferences__chart_id__get"];
+        /** Save Preferences */
+        put: operations["save_preferences_v3_charts_preferences__chart_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/charts/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export */
+        post: operations["export_v3_charts_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notification-settings/digest": {
         parameters: {
             query?: never;
@@ -3991,7 +4026,7 @@ export interface components {
              * @default grid
              * @enum {string}
              */
-            kind: "grid" | "kanban" | "gallery";
+            kind: "grid" | "kanban" | "gallery" | "chart";
             /** Filters */
             filters?: components["schemas"]["Filter"][];
             /** Sorts */
@@ -4202,7 +4237,7 @@ export interface components {
              * @default grid
              * @enum {string}
              */
-            kind: "grid" | "kanban" | "gallery";
+            kind: "grid" | "kanban" | "gallery" | "chart";
             /** Filters */
             filters?: components["schemas"]["Filter"][];
             /** Sorts */
@@ -4230,7 +4265,7 @@ export interface components {
              * @default grid
              * @enum {string}
              */
-            kind: "grid" | "kanban" | "gallery";
+            kind: "grid" | "kanban" | "gallery" | "chart";
             /** Filters */
             filters?: components["schemas"]["Filter"][];
             /** Sorts */
@@ -8756,6 +8791,84 @@ export interface components {
             asset_id: string | null;
             /** Error */
             error: string | null;
+        };
+        /** ChartPreferences */
+        ChartPreferences: {
+            /**
+             * View
+             * @default line
+             * @enum {string}
+             */
+            view: "line" | "area" | "bar" | "stacked" | "percent" | "waterfall" | "table";
+            /**
+             * Metric
+             * @default
+             */
+            metric: string;
+            /**
+             * Period
+             * @default loaded
+             */
+            period: string;
+            /**
+             * Compare
+             * @default none
+             * @enum {string}
+             */
+            compare: "none" | "previous";
+            /**
+             * Grain
+             * @default day
+             * @enum {string}
+             */
+            grain: "day" | "week" | "month";
+            /** Hidden */
+            hidden?: string[];
+            /**
+             * Breakdown
+             * @default original
+             */
+            breakdown: string;
+            /**
+             * Mode
+             * @default absolute
+             * @enum {string}
+             */
+            mode: "absolute" | "share" | "change";
+            /**
+             * Zero
+             * @default true
+             */
+            zero: boolean;
+            /**
+             * Top
+             * @default 5
+             */
+            top: number;
+        };
+        /** ChartExport */
+        ChartExport: {
+            /** Title */
+            title: string;
+            /** Columns */
+            columns: components["schemas"]["ChartExportColumn"][];
+            /** Rows */
+            rows: (string | number | null)[][];
+            /** Conditions */
+            conditions?: {
+                [key: string]: string;
+            };
+        };
+        /** ChartExportColumn */
+        ChartExportColumn: {
+            /** Title */
+            title: string;
+            /**
+             * Kind
+             * @default text
+             * @enum {string}
+             */
+            kind: "text" | "date" | "number" | "money" | "percent";
         };
     };
     responses: never;
@@ -15531,6 +15644,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImageJob"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preferences_v3_charts_preferences__chart_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chart_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartPreferences"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_preferences_v3_charts_preferences__chart_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chart_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChartPreferences"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartPreferences"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_v3_charts_export_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChartExport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
                 };
             };
             /** @description Validation Error */

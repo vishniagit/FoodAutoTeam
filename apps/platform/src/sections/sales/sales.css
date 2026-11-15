@@ -122,13 +122,13 @@
   flex-basis: 0;
 }
 .p5-share-wb {
-  background: var(--wb);
+  background: var(--mp-wb);
 }
 .p5-share-ozon {
-  background: var(--ozon);
+  background: var(--mp-ozon);
 }
 .p5-share-ym {
-  background: var(--ym);
+  background: var(--mp-ym);
 }
 .p5-mover-list {
   list-style: none;

@@ -38,13 +38,13 @@
   overflow: hidden;
 }
 .p4-share-wb {
-  background: var(--wb);
+  background: var(--mp-wb);
 }
 .p4-share-ozon {
-  background: var(--ozon);
+  background: var(--mp-ozon);
 }
 .p4-share-ym {
-  background: var(--ym);
+  background: var(--mp-ym);
 }
 .p4-missing {
   display: inline-flex;
@@ -162,16 +162,16 @@
 }
 .p4-series path {
   fill: none;
-  stroke: var(--wb);
+  stroke: var(--mp-wb);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
 .p4-series.p4-ozon path {
-  stroke: var(--ozon);
+  stroke: var(--mp-ozon);
   stroke-dasharray: 8 3;
 }
 .p4-series.p4-ym path {
-  stroke: var(--ym);
+  stroke: var(--mp-ym);
   stroke-dasharray: 3 3;
 }
 .p4-timeline {

@@ -45498,6 +45498,156 @@
         }
       }
     },
+    "/v3/charts/preferences/{chart_id}": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-charts"
+        ],
+        "summary": "Preferences",
+        "operationId": "preferences_v3_charts_preferences__chart_id__get",
+        "parameters": [
+          {
+            "name": "chart_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[A-Za-z0-9_.:-]+$",
+              "title": "Chart Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ChartPreferences"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Preferences V3 Charts Preferences  Chart Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-charts"
+        ],
+        "summary": "Save Preferences",
+        "operationId": "save_preferences_v3_charts_preferences__chart_id__put",
+        "parameters": [
+          {
+            "name": "chart_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[A-Za-z0-9_.:-]+$",
+              "title": "Chart Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChartPreferences"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChartPreferences"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/charts/export": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-charts"
+        ],
+        "summary": "Export",
+        "operationId": "export_v3_charts_export_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChartExport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Export"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/settings/modules": {
       "get": {
         "tags": [
@@ -61010,6 +61160,178 @@
           "sales_complete"
         ],
         "title": "ChannelView"
+      },
+      "ChartExport": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ChartExportColumn"
+            },
+            "type": "array",
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Columns"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "maxItems": 10000,
+            "title": "Rows"
+          },
+          "conditions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Conditions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "columns",
+          "rows"
+        ],
+        "title": "ChartExport"
+      },
+      "ChartExportColumn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "date",
+              "number",
+              "money",
+              "percent"
+            ],
+            "title": "Kind",
+            "default": "text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "ChartExportColumn"
+      },
+      "ChartPreferences": {
+        "properties": {
+          "view": {
+            "type": "string",
+            "enum": [
+              "line",
+              "area",
+              "bar",
+              "stacked",
+              "percent",
+              "waterfall",
+              "table"
+            ],
+            "title": "View",
+            "default": "line"
+          },
+          "metric": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Metric",
+            "default": ""
+          },
+          "period": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Period",
+            "default": "loaded"
+          },
+          "compare": {
+            "type": "string",
+            "enum": [
+              "none",
+              "previous"
+            ],
+            "title": "Compare",
+            "default": "none"
+          },
+          "grain": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Grain",
+            "default": "day"
+          },
+          "hidden": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Hidden"
+          },
+          "breakdown": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Breakdown",
+            "default": "original"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "absolute",
+              "share",
+              "change"
+            ],
+            "title": "Mode",
+            "default": "absolute"
+          },
+          "zero": {
+            "type": "boolean",
+            "title": "Zero",
+            "default": true
+          },
+          "top": {
+            "type": "integer",
+            "maximum": 7.0,
+            "minimum": 1.0,
+            "title": "Top",
+            "default": 5
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ChartPreferences"
       },
       "Check": {
         "properties": {
@@ -83639,7 +83961,8 @@
             "enum": [
               "grid",
               "kanban",
-              "gallery"
+              "gallery",
+              "chart"
             ],
             "title": "Kind",
             "default": "grid"
@@ -83709,7 +84032,8 @@
             "enum": [
               "grid",
               "kanban",
-              "gallery"
+              "gallery",
+              "chart"
             ],
             "title": "Kind",
             "default": "grid"
@@ -83785,7 +84109,8 @@
             "enum": [
               "grid",
               "kanban",
-              "gallery"
+              "gallery",
+              "chart"
             ],
             "title": "Kind",
             "default": "grid"

@@ -42,13 +42,18 @@ export function seriesFor(
     })),
   };
 }
-export function breakdownSeries(rows: Breakdown[], dimension: string) {
+export function breakdownSeries(
+  rows: Breakdown[],
+  dimension: string,
+  metric = "revenue",
+) {
   return seriesFor(
     rows.map((r) => ({
       day: r.dimensions[dimension] ?? t.noData,
       provider: r.dimensions.provider ?? "all",
       metrics: r.metrics,
     })),
+    metric,
   );
 }
 export function validRange(since: string, until: string) {

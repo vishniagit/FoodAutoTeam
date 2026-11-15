@@ -367,6 +367,8 @@ function WidgetResult({ id }: { id: string }) {
               <State query={query} />
               {query.data && (
                 <ReportResult
+                  chartId={`dashboard.report.${id}`}
+                  reportQuery={doc.data.query ?? undefined}
                   data={query.data}
                   catalog={catalog.data}
                   kind={doc.data.kind ?? "table"}

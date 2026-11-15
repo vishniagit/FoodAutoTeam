@@ -17,6 +17,7 @@ import {
 import { Tabs } from "../../ui/overlays";
 import { date } from "../../lib/format";
 import { p } from "./copy";
+import { charts as chartCopy } from "../../i18n/charts";
 import { number, providerName } from "./model";
 import { Photo, Trend, Value } from "./shared";
 import "./products.css";
@@ -66,7 +67,13 @@ export default function ProductScreen({ id }: { id: string }) {
       />
       {d && (
         <>
-          {me.data?.permissions.includes("mp_actions.write") && <Button asChild><a href={`/factory?sku=${encodeURIComponent(id)}`}>{factoryCopy.wizard}</a></Button>}
+          {me.data?.permissions.includes("mp_actions.write") && (
+            <Button asChild>
+              <a href={`/factory?sku=${encodeURIComponent(id)}`}>
+                {factoryCopy.wizard}
+              </a>
+            </Button>
+          )}
           <Tabs
             label={p.title}
             value={tab}
@@ -302,6 +309,20 @@ export default function ProductScreen({ id }: { id: string }) {
           {tab === "stocks" && (
             <Card title={p.stocks}>
               {d.stock_reason && <p>{d.stock_reason}</p>}
+              <Suspense fallback={<Skeleton rows={4} />}>
+                <Chart
+                  id={`product.stock.${d.product.id}`}
+                  label={p.stocks}
+                  type="bar"
+                  labels={d.stocks.map(
+                    (s) => `${providerName(s.provider)} · ${s.warehouse}`,
+                  )}
+                  categoryIds={d.stocks.map((s) => s.provider)}
+                  values={d.stocks.map((s) => number(s.quantity))}
+                  unit={chartCopy.units}
+                  basis={d.stock_reason ?? p.stockSnapshot}
+                />
+              </Suspense>
               <div className="table-scroll" tabIndex={0}>
                 <table>
                   <thead>
@@ -520,44 +541,33 @@ function SalesChart({
   points: Point[];
   finance: boolean;
 }) {
-  const [metric, setMetric] = useState("units");
   const days = [...new Set(points.map((v) => v.day))].sort();
-  const series = (["wb", "ozon", "ym"] as const).map((provider) => {
-    const map = new Map(
-      points
-        .filter((v) => v.provider === provider)
-        .map((v) => [v.day, number(v.metrics[metric])]),
-    );
-    return {
-      id: provider,
-      label: providerName(provider),
-      values: days.map((day) => map.get(day) ?? null),
-    };
-  });
+  const metrics = ["units", ...(finance ? ["revenue"] : [])].map((metric) => ({
+    id: metric,
+    label: metric === "units" ? p.units : p.revenue,
+    data: {
+      labels: days.map(date),
+      unit: metric === "units" ? chartCopy.units : p.rubles,
+      series: (["wb", "ozon", "ym"] as const).map((provider) => ({
+        id: provider,
+        label: providerName(provider),
+        values: days.map((day) => {
+          const point = points.find(
+            (v) => v.day === day && v.provider === provider,
+          );
+          return point ? number(point.metrics[metric]) : null;
+        }),
+      })),
+    },
+  }));
   return (
-    <div className="stack">
-      <Tabs
-        value={metric}
-        onChange={setMetric}
+    <Suspense fallback={<Skeleton rows={5} />}>
+      <Chart
+        id="product.sales"
         label={p.sales90}
-        items={[
-          { value: "units", label: p.units },
-          ...(finance ? [{ value: "revenue", label: p.revenue }] : []),
-        ]}
+        values={metrics[0].data.series[0].values}
+        metrics={metrics}
       />
-      {series.some((s) => s.values.some((v) => v !== null)) ? (
-        <Suspense fallback={<Skeleton rows={5} />}>
-          <Chart
-            label={p.sales90}
-            labels={days.map(date)}
-            values={series[0].values}
-            series={series}
-            unit={metric === "units" ? p.units : p.rubles}
-          />
-        </Suspense>
-      ) : (
-        <p>{p.noSales}</p>
-      )}
-    </div>
+    </Suspense>
   );
 }

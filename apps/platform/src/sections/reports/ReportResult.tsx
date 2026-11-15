@@ -1,12 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import {
-  Card,
-  Select,
-  Kpi,
-  EmptyState,
-  Skeleton,
-  Badge,
-} from "../../ui/primitives";
+import { Card, Kpi, EmptyState, Skeleton, Badge } from "../../ui/primitives";
 import { Data } from "../tables/shared";
 import {
   chartData,
@@ -48,10 +41,16 @@ export default function ReportResult({
   data,
   catalog,
   kind,
+  chartId = "report.preview",
+  reportQuery,
+  initialSettings,
 }: {
   data: Result;
   catalog: Catalog;
   kind: string;
+  chartId?: string;
+  reportQuery?: import("./model").Query;
+  initialSettings?: import("../../ui/chart-model").ChartSettings;
 }) {
   const [metric, setMetric] = useState("");
   const metrics = Object.keys(data.totals.metrics),
@@ -120,12 +119,6 @@ export default function ReportResult({
       )}
       {graph && (
         <>
-          <Select
-            label={r.chartMetric}
-            value={key}
-            onChange={setMetric}
-            options={metrics.map((value) => ({ value, label: name(value) }))}
-          />
           {kind === "line" && !lineAllowed ? (
             <p>{r.lineHint}</p>
           ) : kind === "waterfall" && !waterfallAllowed ? (
@@ -133,6 +126,16 @@ export default function ReportResult({
           ) : (
             <Suspense fallback={<Skeleton rows={5} />}>
               <Chart
+                id={chartId}
+                grain={dims.includes("month") ? "month" : dims.includes("week") ? "week" : "day"}
+                reportQuery={reportQuery}
+                initialSettings={initialSettings}
+                metricId={key}
+                metricOptions={metrics.map((id) => ({ id, label: name(id) }))}
+                onMetricChange={setMetric}
+                previousValues={chart.previousValues?.map(scaled)}
+                partial={data.truncated || incomplete}
+                basis={data.notes.join(" · ") || r.total}
                 label={name(key)}
                 type={kind as "line" | "bar" | "waterfall"}
                 labels={
@@ -161,6 +164,7 @@ export default function ReportResult({
                     : chart.series?.map((s) => ({
                         ...s,
                         values: s.values.map(scaled),
+                        previousValues: s.previousValues?.map(scaled),
                       }))
                 }
                 categoryIds={

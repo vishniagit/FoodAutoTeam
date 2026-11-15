@@ -140,14 +140,18 @@ function modeTokens(mode) {
   );
   palettes[mode].series.forEach((v, i) => (colors[`series-${i + 1}`] = v));
   ["wb", "ozon", "ym"].forEach((key, i) => {
-    colors[key] = palettes[mode].series[i];
-    colors[`${key}-soft`] = mode === "light" ? "#edf3ef" : "#25332a";
+    colors[`mp-${key}`] = palettes[mode].series[i];
+    colors[`series-${i + 1}`] = `var(--mp-${key})`;
+    colors[`mp-${key}-soft`] = `color-mix(in srgb, var(--mp-${key}) ${mode === "light" ? 10 : 20}%, var(--surface))`;
+    colors[`mp-${key}-ink`] = "var(--text)";
+    colors[key] = `var(--mp-${key})`;
+    colors[`${key}-soft`] = `var(--mp-${key}-soft)`;
   });
   return colors;
 }
 function declarations(tokens, convert) {
   return Object.entries(tokens)
-    .map(([key, value]) => `  --${key}: ${convert ? oklch(value) : value};`)
+    .map(([key, value]) => `  --${key}: ${convert && value.startsWith("#") ? oklch(value) : value};`)
     .join("\n");
 }
 const shared = `

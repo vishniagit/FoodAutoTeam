@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Package } from "lucide-react";
 import { toast } from "sonner";
 import { date, money } from "../../lib/format";
 import { p } from "./copy";
 import { number, providerName, type Measure, type Product } from "./model";
+import * as ChartPopover from "@radix-ui/react-popover";
+import { Sparkline, Skeleton } from "../../ui/primitives";
+const Chart = lazy(() => import("../../ui/Chart"));
 const nf = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 
 function Missing({ reason }: { reason?: string | null }) {
@@ -92,38 +95,18 @@ export function Trend({ product }: { product: Product }) {
         reason={product.sparkline[0]?.metrics.revenue.reason ?? p.noSales}
       />
     );
-  const min = Math.min(0, ...known),
-    max = Math.max(1, ...known);
-  const paths: string[] = [];
-  let path = "";
-  values.forEach((value, i) => {
-    if (value === null) {
-      if (path) paths.push(path);
-      path = "";
-    } else
-      path += `${path ? "L" : "M"}${(i * 120) / Math.max(1, values.length - 1)},${32 - ((value - min) * 28) / (max - min)} `;
-  });
-  if (path) paths.push(path);
-  const details = product.sparkline
-    .map(
-      (s) =>
-        `${s.day}: ${s.metrics.revenue.value === null ? p.noData : money(number(s.metrics.revenue))}`,
-    )
-    .join("; ");
   return (
-    <svg
-      className="sparkline p4-trend"
-      viewBox="0 0 120 36"
-      role="img"
-      aria-label={`${p.trend}: ${details}`}
-    >
-      <title>{details}</title>
-      {paths.map((d, i) => (
-        <path key={i} d={d} fill="none" stroke="currentColor" strokeWidth="2" />
-      ))}
-    </svg>
+    <Sparkline
+      id={`product.sparkline.${product.id}`}
+      grain="week"
+      label={`${p.trend} · ${product.name}`}
+      values={values}
+      labels={product.sparkline.map((s) => date(s.day))}
+      unit={p.rubles}
+    />
   );
 }
+
 export function Channels({ product }: { product: Product }) {
   const details = product.channels
     .map(
@@ -133,22 +116,45 @@ export function Channels({ product }: { product: Product }) {
     .join("; ");
   const known = product.channels.filter((c) => number(c.share) !== null);
   return known.length ? (
-    <button
-      type="button"
-      title={details}
-      onClick={() => toast.info(details)}
-      className="channel-shares p4-shares"
-      tabIndex={0}
-      aria-label={details}
-    >
-      {known.map((c) => (
-        <span
-          key={c.provider}
-          className={`p4-share-${c.provider}`}
-          style={{ width: `${number(c.share)}%` }}
-        />
-      ))}
-    </button>
+    <ChartPopover.Root>
+      <ChartPopover.Trigger asChild>
+        <button
+          type="button"
+          title={details}
+          className="channel-shares p4-shares"
+          tabIndex={0}
+          aria-label={details}
+        >
+          {known.map((c) => (
+            <span
+              key={c.provider}
+              className={`p4-share-${c.provider}`}
+              style={{ width: `${number(c.share)}%` }}
+            />
+          ))}
+        </button>
+      </ChartPopover.Trigger>
+      <ChartPopover.Portal>
+        <ChartPopover.Content
+          className="popover sparkline-data"
+          sideOffset={8}
+          aria-label={p.channels}
+        >
+          <Suspense fallback={<Skeleton rows={4} />}>
+            <Chart
+              id="product.channels"
+              type="bar"
+              label={p.channels}
+              labels={product.channels.map((c) => providerName(c.provider))}
+              categoryIds={product.channels.map((c) => c.provider)}
+              values={product.channels.map((c) => number(c.share))}
+              unit="%"
+              aggregation="none"
+            />
+          </Suspense>
+        </ChartPopover.Content>
+      </ChartPopover.Portal>
+    </ChartPopover.Root>
   ) : (
     <Missing reason={details || p.noContent} />
   );

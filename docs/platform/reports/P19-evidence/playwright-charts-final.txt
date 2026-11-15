@@ -1,0 +1,26 @@
+
+Running 1 test using 1 worker
+
+(node:15) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+P19 screen: home
+P19 screen: sales
+P19 screen: trends
+P19 screen: abc
+P19 screen: geo
+P19 screen: funnel
+P19 screen: prices
+P19 screen: ads
+P19 screen: pnl
+P19 screen: structure
+P19 screen: unit
+P19 screen: supply
+P19 screen: research
+P19 screen: feedback
+P19 screen: report-builder
+P19 screen: product-sales
+P19 screen: product-stock
+P19 screen: table
+  ✓  1 apps/platform/e2e/p19.spec.ts:339:1 › screens: chart inventory, themes, densities, mobile settings and axe (2.2m)
+
+  1 passed (2.2m)

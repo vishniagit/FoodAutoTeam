@@ -4,6 +4,7 @@ import { lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ArrowRight, TriangleAlert } from "lucide-react";
 import { api } from "../../api/client";
+import { charts as chartCopy } from "../../i18n/charts";
 import { p3 as t } from "../../i18n/p3";
 import { result, type Me, type SearchItem } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
@@ -253,6 +254,7 @@ export default function Day({
                 <Card title={financial ? t.revenue60 : t.units}>
                   <Suspense fallback={<Skeleton rows={5} />}>
                     <Chart
+                      id="home.trend"
                       label={financial ? t.revenue60 : t.units}
                       labels={trend.map((p) => date(p.day))}
                       values={trend.map((p) => {
@@ -261,7 +263,7 @@ export default function Day({
                           ? null
                           : value / (financial ? 1000 : 1);
                       })}
-                      unit={financial ? t.thousand : t.units}
+                      unit={financial ? t.thousand : chartCopy.units}
                     />
                   </Suspense>
                 </Card>
@@ -302,6 +304,9 @@ export default function Day({
                               <small>{t.eightWeeks}</small>
                             </div>
                             <Sparkline
+                              id={`home.mover.${row.id}`}
+                              label={row.name}
+                              grain="week"
                               compact
                               values={
                                 row.sparkline?.map((p) =>
@@ -326,6 +331,7 @@ export default function Day({
                 <Card title={t.providers}>
                   <Suspense fallback={<Skeleton rows={5} />}>
                     <Chart
+                      id="home.providers"
                       label={t.providers}
                       values={providers.series[0].values}
                       labels={providers.days.map(date)}
@@ -335,7 +341,7 @@ export default function Day({
                           v === null ? null : v / (financial ? 1000 : 1),
                         ),
                       }))}
-                      unit={financial ? t.thousand : t.units}
+                      unit={financial ? t.thousand : chartCopy.units}
                     />
                   </Suspense>
                 </Card>
@@ -460,6 +466,9 @@ function MiniPnl({ data }: { data: DayData["pnl"] }) {
       {rows.some((row) => row.known_value !== null) ? (
         <Suspense fallback={<Skeleton rows={4} />}>
           <Chart
+            id="home.pnl"
+            partial={rows.some((row) => !row.complete)}
+            reason={data.reason ?? undefined}
             label={t.pnl}
             type="waterfall"
             labels={[...t.pnlGroups]}

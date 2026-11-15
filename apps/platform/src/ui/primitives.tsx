@@ -3,6 +3,8 @@ import { data, photoUrl } from "../lab/model";
 import { msg, fmt } from "../i18n/ru";
 import {
   forwardRef,
+  lazy,
+  Suspense,
   useId,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
@@ -402,12 +404,23 @@ export function Card({
     </section>
   );
 }
+const DetailedChart = lazy(() => import("./Chart"));
 export function Sparkline({
   values,
   labels,
   unit = msg("chart_unit_money"),
   compact = false,
+  id,
+  label,
+  grain,
+  aggregation,
+  seriesId,
 }: {
+  aggregation?: import("./chart-model").ChartDataset["aggregation"];
+  seriesId?: string;
+  grain?: "day" | "week" | "month";
+  id?: string;
+  label?: string;
   values: (number | null)[];
   labels?: string[];
   unit?: string;
@@ -426,10 +439,17 @@ export function Sparkline({
       segment += `${segment ? " L" : "M"} ${((i * 120) / Math.max(values.length - 1, 1)).toFixed(2)} ${(32 - ((v - min) / Math.max(max - min, 1)) * 28).toFixed(2)}`;
   });
   if (segment) paths.push(segment);
+  const lastIndex = values.reduce<number>(
+    (last, value, index) => (value === null ? last : index),
+    -1,
+  );
+  const lastX = (lastIndex * 120) / Math.max(values.length - 1, 1);
+  const lastY =
+    32 - (((values[lastIndex] ?? 0) - min) / Math.max(max - min, 1)) * 28;
   const graphic = (
     <svg
       className={`sparkline ${compact ? "sparkline-compact" : ""}`}
-      viewBox="0 0 120 36"
+      viewBox="-8 -4 136 44"
       aria-hidden="true"
     >
       {values.every((v) => v !== null) &&
@@ -448,10 +468,26 @@ export function Sparkline({
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
+          strokeDasharray={
+            seriesId === "ozon" ? "8 3" : seriesId === "ym" ? "3 3" : undefined
+          }
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       ))}
+      {seriesId && lastIndex >= 0 && (
+        <g fill="currentColor" stroke="var(--surface)" strokeWidth="2">
+          {seriesId === "ozon" ? (
+            <rect x={lastX - 6} y={lastY - 6} width={12} height={12} />
+          ) : seriesId === "ym" ? (
+            <polygon
+              points={`${lastX},${lastY - 7} ${lastX + 7},${lastY + 6} ${lastX - 7},${lastY + 6}`}
+            />
+          ) : (
+            <circle cx={lastX} cy={lastY} r={6} />
+          )}
+        </g>
+      )}
     </svg>
   );
   return (
@@ -459,6 +495,11 @@ export function Sparkline({
       <SparkPopover.Trigger asChild>
         <button
           className="sparkline-control"
+          style={
+            seriesId && ["wb", "ozon", "ym"].includes(seriesId)
+              ? { color: `var(--mp-${seriesId})` }
+              : undefined
+          }
           aria-label={
             unit.includes(c.weekKey)
               ? c.trendWeeks
@@ -469,32 +510,33 @@ export function Sparkline({
         </button>
       </SparkPopover.Trigger>
       <SparkPopover.Portal>
-        <SparkPopover.Content className="popover sparkline-data" sideOffset={8}>
-          <div className="table-scroll" tabIndex={0}>
-            <table>
-              <caption>{msg("chart_data")}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{msg("data")}</th>
-                  <th scope="col">{unit}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {values.map((value, i) => (
-                  <tr key={i}>
-                    <th scope="row">{labels?.[i] ?? String(i + 1)}</th>
-                    <td className="numeric">
-                      {value === null
-                        ? c.unknown
-                        : new Intl.NumberFormat("ru-RU", {
-                            maximumFractionDigits: 2,
-                          }).format(value)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <SparkPopover.Content
+          className="popover sparkline-data"
+          sideOffset={8}
+          aria-label={label ?? msg("chart_data")}
+        >
+          <Suspense fallback={<Skeleton rows={4} />}>
+            <DetailedChart
+              id={id}
+              label={label ?? msg("chart_data")}
+              aggregation={aggregation}
+              series={
+                seriesId
+                  ? [
+                      {
+                        id: seriesId,
+                        label: label ?? msg("chart_data"),
+                        values,
+                      },
+                    ]
+                  : undefined
+              }
+              values={values}
+              labels={labels}
+              unit={unit}
+              grain={grain ?? (/нед/.test(unit) ? "week" : undefined)}
+            />
+          </Suspense>
         </SparkPopover.Content>
       </SparkPopover.Portal>
     </SparkPopover.Root>
@@ -508,7 +550,11 @@ export function Kpi({
   trendLabels,
   hint,
   unit,
+  aggregation,
+  seriesId,
 }: {
+  aggregation?: import("./chart-model").ChartDataset["aggregation"];
+  seriesId?: string;
   label: string;
   value: ReactNode;
   change?: number | null;
@@ -531,7 +577,14 @@ export function Kpi({
             </span>
           )}
           {values && (
-            <Sparkline values={values} labels={trendLabels} unit={unit} />
+            <Sparkline
+              aggregation={aggregation}
+              seriesId={seriesId}
+              values={values}
+              labels={trendLabels}
+              unit={unit}
+              label={label}
+            />
           )}
         </div>
         <small

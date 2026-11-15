@@ -1,0 +1,191 @@
+import { describe, expect, it } from "vitest";
+import {
+  availableViews,
+  chartShares,
+  csv,
+  defaults,
+  exportRows,
+  isoDate,
+  marker,
+  prepareChart,
+  stableChartId,
+  type ChartDataset,
+} from "./chart-model";
+const data: ChartDataset = {
+  labels: ["01.10.2026", "02.10.2026", "03.10.2026", "04.10.2026"],
+  unit: "тыс. ₽",
+  series: [
+    { id: "wb", label: "WB", values: [1.12345, null, 3, 4] },
+    { id: "ozon", label: "Ozon", values: [2, 2, 2, 2] },
+  ],
+};
+describe("chart data contract", () => {
+  it("preserves gaps and real zeroes, scales exports to rubles, and rejects fake totals", () => {
+    const result = prepareChart(data, defaults);
+    expect(result.total).toBeNull();
+    expect(result.incomplete).toBe(true);
+    expect(exportRows(result)[0]).toEqual(["2026-10-01", 1123.45, 2000]);
+    expect(exportRows(result)[1][1]).toBeNull();
+    expect(csv(result)).toContain('"Нет данных"');
+    expect(
+      prepareChart(
+        { ...data, series: [{ id: "wb", label: "WB", values: [0, 0, 0, 0] }] },
+        defaults,
+      ).total,
+    ).toBe(0);
+  });
+  it("inserts a missing calendar day without inventing zero or connecting a gap", () => {
+    const result = prepareChart(
+      {
+        labels: ["01.10.2026", "03.10.2026"],
+        unit: "₽",
+        series: [{ id: "wb", label: "WB", values: [10, 30] }],
+      },
+      defaults,
+    );
+    expect(result.series[0].values).toEqual([10, null, 30]);
+    expect(result.labels).toEqual(["01.10.2026", "02.10.2026", "03.10.2026"]);
+    expect(result.total).toBeNull();
+  });
+  it("keeps missing daily facts missing when grouping a week", () => {
+    const result = prepareChart(data, { ...defaults, grain: "week" });
+    expect(result.series[0].values).toEqual([null]);
+    expect(result.series[1].values).toEqual([8]);
+  });
+  it("compares an equal preceding window and does not divide by zero", () => {
+    const source = {
+      ...data,
+      series: [{ id: "wb", label: "WB", values: [0, 2, 3, 4] }],
+    };
+    const result = prepareChart(source, {
+      ...defaults,
+      period: "2026-10-03:2026-10-04",
+      mode: "change",
+    });
+    expect(result.series[0].values).toEqual([null, 100]);
+    expect(result.unit).toBe("%");
+  });
+  it("aligns supplied previous facts, preserves hidden series and normalizes shares", () => {
+    const result = prepareChart(
+      {
+        ...data,
+        series: data.series.map((s) => ({
+          ...s,
+          previousValues: [1, 1, 1, 1],
+        })),
+      },
+      { ...defaults, compare: "previous", hidden: ["ozon"] },
+    );
+    expect(result.series.map((s) => s.id)).toEqual(["wb", "wb:previous"]);
+    const shares = prepareChart(data, { ...defaults, view: "percent" });
+    expect(shares.series[0].values[1]).toBeNull();
+    expect(shares.series[1].values[1]).toBeNull();
+    expect(shares.series[0].values[2]).toBe(60);
+  });
+  it("folds the tail into Other without turning an unknown fact into zero", () => {
+    const source = {
+      labels: ["A", "B", "C", "D"],
+      unit: "шт.",
+      series: [{ id: "total", label: "Количество", values: [10, 8, null, 2] }],
+    };
+    const result = prepareChart(source, {
+      ...defaults,
+      breakdown: "top",
+      top: 2,
+    });
+    expect(result.labels).toEqual(["A", "B", "Прочее"]);
+    expect(result.series[0].values).toEqual([10, 8, null]);
+  });
+  it("never sums funnel stages, ratios or waterfall totals twice", () => {
+    const funnel = prepareChart(
+      {
+        labels: ["Показ", "Заказ"],
+        unit: "шт.",
+        aggregation: "none",
+        series: [{ id: "ozon", label: "Ozon", values: [100, 10] }],
+      },
+      { ...defaults, view: "bar" },
+    );
+    expect(funnel.total).toBeNull();
+    expect(funnel.series[0].values).toEqual([100, 10]);
+    const waterfall = prepareChart(
+      {
+        labels: ["Выручка", "Расход", "Итог"],
+        unit: "₽",
+        series: [{ id: "total", label: "P&L", values: [100, -30, 70] }],
+      },
+      { ...defaults, view: "waterfall" },
+      true,
+    );
+    expect(waterfall.total).toBe(70);
+  });
+  it("uses the active period and enabled marketplaces for legend shares", () => {
+    const source = {
+      labels: ["01.10.2026", "02.10.2026"],
+      unit: "₽",
+      series: [
+        { id: "wb", label: "WB", values: [10, 30] },
+        { id: "ozon", label: "Ozon", values: [30, 10] },
+      ],
+    };
+    expect(
+      chartShares(source, { ...defaults, period: "2026-10-02:2026-10-02" }),
+    ).toEqual({ wb: 75, ozon: 25 });
+    expect(chartShares(source, { ...defaults, hidden: ["ozon"] })).toEqual({
+      wb: 100,
+    });
+    expect(chartShares({ ...source, partial: true }, defaults)).toEqual({});
+    expect(
+      chartShares(
+        {
+          labels: ["A", "B", "C"],
+          categoryIds: ["wb", "wb", "ozon"],
+          series: [{ id: "total", label: "Остатки", values: [10, 20, 70] }],
+          unit: "шт.",
+        },
+        defaults,
+      ),
+    ).toEqual({ wb: 30, ozon: 70 });
+  });
+  it("offers only meaningful forms and preserves marketplace identity", () => {
+    expect(availableViews(data)).toContain("area");
+    expect(
+      availableViews({
+        ...data,
+        labels: ["A"],
+        series: [{ id: "wb", label: "WB", values: [-1] }],
+      }),
+    ).toEqual(["bar", "table"]);
+    expect([marker("wb"), marker("ozon"), marker("ym")]).toEqual([
+      "●",
+      "■",
+      "▲",
+    ]);
+    expect(stableChartId("/sales", "Выручка")).not.toBe(
+      stableChartId("/home", "Выручка"),
+    );
+  });
+  it("handles empty data, real Russian dates, unsafe CSV labels and out-of-range slices", () => {
+    expect(
+      prepareChart({ labels: [], series: [], unit: "₽" }, defaults).total,
+    ).toBeNull();
+    expect(isoDate("30.02.2026")).toBeNull();
+    expect(isoDate("15.11.2026")).toBe("2026-11-15");
+    expect(
+      prepareChart(data, { ...defaults, period: "2026-09-01:2026-10-04" })
+        .outside,
+    ).toBe(true);
+    expect(
+      csv(
+        prepareChart(
+          {
+            labels: ["=HYPERLINK(1)"],
+            series: [{ id: "total", label: "T", values: [1] }],
+            unit: "",
+          },
+          defaults,
+        ),
+      ),
+    ).toContain("'=HYPERLINK");
+  });
+});

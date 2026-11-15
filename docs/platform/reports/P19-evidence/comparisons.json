@@ -1,0 +1,470 @@
+[
+  {
+    "screen": "home",
+    "index": 0,
+    "id": "home.trend",
+    "title": "Выручка за 60 дней · 15.09.2026 — 13.11.2026 · тыс. ₽",
+    "views": [
+      "Линия",
+      "Область",
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "chart",
+    "row": 1,
+    "light": "01-overview-light.png",
+    "dark": "01-overview-dark.png"
+  },
+  {
+    "screen": "home",
+    "index": 1,
+    "id": "home.providers",
+    "title": "Продажи по площадкам · 15.10.2026 — 13.11.2026 · тыс. ₽",
+    "views": [
+      "Линия",
+      "Область",
+      "Столбцы",
+      "С накоплением",
+      "100 %",
+      "Таблица"
+    ],
+    "before": "chart",
+    "row": 2,
+    "light": "01-overview-light.png",
+    "dark": "01-overview-dark.png"
+  },
+  {
+    "screen": "home",
+    "index": 2,
+    "id": "home.pnl",
+    "title": "От выручки к результату · млн ₽",
+    "views": [
+      "Водопад",
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "chart",
+    "row": 3,
+    "light": "01-overview-light.png",
+    "dark": "01-overview-dark.png"
+  },
+  {
+    "screen": "sales",
+    "index": 0,
+    "id": "sales.daily",
+    "title": "Выручка · 01.10.2026 — 31.10.2026 · ₽",
+    "views": [
+      "Линия",
+      "Область",
+      "Столбцы",
+      "С накоплением",
+      "100 %",
+      "Таблица"
+    ],
+    "before": "chart",
+    "row": 4,
+    "light": "01-overview-light.png",
+    "dark": "01-overview-dark.png"
+  },
+  {
+    "screen": "trends",
+    "index": 0,
+    "id": "sales.trends.weekly",
+    "title": "По неделям · 28.09.2026 — 26.10.2026 · ₽",
+    "views": [
+      "Линия",
+      "Область",
+      "Столбцы",
+      "С накоплением",
+      "100 %",
+      "Таблица"
+    ],
+    "before": "chart",
+    "row": 1,
+    "light": "02-sales-analysis-light.png",
+    "dark": "02-sales-analysis-dark.png"
+  },
+  {
+    "screen": "trends",
+    "index": 1,
+    "id": "sales.trends.monthly",
+    "title": "По месяцам · 01.10.2026 — 01.10.2026 · ₽",
+    "views": [
+      "Линия",
+      "Область",
+      "Столбцы",
+      "С накоплением",
+      "100 %",
+      "Таблица"
+    ],
+    "before": "chart",
+    "row": 2,
+    "light": "02-sales-analysis-light.png",
+    "dark": "02-sales-analysis-dark.png"
+  },
+  {
+    "screen": "trends",
+    "index": 2,
+    "id": "sales.trends.categories",
+    "title": "По категориям · ₽",
+    "views": [
+      "Столбцы",
+      "С накоплением",
+      "100 %",
+      "Таблица"
+    ],
+    "before": "chart",
+    "row": 3,
+    "light": "02-sales-analysis-light.png",
+    "dark": "02-sales-analysis-dark.png"
+  },
+  {
+    "screen": "abc",
+    "index": 0,
+    "id": "sales.abc",
+    "title": "ABC по выручке · ₽",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 4,
+    "light": "02-sales-analysis-light.png",
+    "dark": "02-sales-analysis-dark.png"
+  },
+  {
+    "screen": "geo",
+    "index": 0,
+    "id": "sales.geo.regions",
+    "title": "Регионы · шт",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 5,
+    "light": "02-sales-analysis-light.png",
+    "dark": "02-sales-analysis-dark.png"
+  },
+  {
+    "screen": "geo",
+    "index": 1,
+    "id": "sales.geo.countries",
+    "title": "Страны · шт",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 6,
+    "light": "02-sales-analysis-light.png",
+    "dark": "02-sales-analysis-dark.png"
+  },
+  {
+    "screen": "geo",
+    "index": 2,
+    "id": "sales.geo.warehouses",
+    "title": "Склады · шт",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 7,
+    "light": "02-sales-analysis-light.png",
+    "dark": "02-sales-analysis-dark.png"
+  },
+  {
+    "screen": "funnel",
+    "index": 0,
+    "id": "sales.funnel.wb",
+    "title": "Воронка продаж · WB · шт",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 1,
+    "light": "03-sales-tools-light.png",
+    "dark": "03-sales-tools-dark.png"
+  },
+  {
+    "screen": "funnel",
+    "index": 1,
+    "id": "sales.funnel.ozon",
+    "title": "Воронка продаж · Ozon · шт",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 2,
+    "light": "03-sales-tools-light.png",
+    "dark": "03-sales-tools-dark.png"
+  },
+  {
+    "screen": "funnel",
+    "index": 2,
+    "id": "sales.funnel.ym",
+    "title": "Воронка продаж · Яндекс Маркет · шт",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 3,
+    "light": "03-sales-tools-light.png",
+    "dark": "03-sales-tools-dark.png"
+  },
+  {
+    "screen": "prices",
+    "index": 0,
+    "id": "sales.prices",
+    "title": "Текущие цены · ₽",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 4,
+    "light": "03-sales-tools-light.png",
+    "dark": "03-sales-tools-dark.png"
+  },
+  {
+    "screen": "ads",
+    "index": 0,
+    "id": "sales.ads.campaigns",
+    "title": "Расход · ₽",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 5,
+    "light": "03-sales-tools-light.png",
+    "dark": "03-sales-tools-dark.png"
+  },
+  {
+    "screen": "ads",
+    "index": 1,
+    "id": "sales.ads.items",
+    "title": "Расход · ₽",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 6,
+    "light": "03-sales-tools-light.png",
+    "dark": "03-sales-tools-dark.png"
+  },
+  {
+    "screen": "pnl",
+    "index": 0,
+    "id": "finance.pnl",
+    "title": "От выручки к результату · млн ₽",
+    "views": [
+      "Водопад",
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "chart",
+    "row": 1,
+    "light": "04-operations-light.png",
+    "dark": "04-operations-dark.png"
+  },
+  {
+    "screen": "structure",
+    "index": 0,
+    "id": "finance.structure",
+    "title": "Структура расходов · ₽",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "chart",
+    "row": 2,
+    "light": "04-operations-light.png",
+    "dark": "04-operations-dark.png"
+  },
+  {
+    "screen": "unit",
+    "index": 0,
+    "id": "finance.unit",
+    "title": "Прибыль на единицу товара · ₽",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 3,
+    "light": "04-operations-light.png",
+    "dark": "04-operations-dark.png"
+  },
+  {
+    "screen": "supply",
+    "index": 0,
+    "id": "supply.stock",
+    "title": "Остатки по товарам и площадкам · шт.",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 4,
+    "light": "04-operations-light.png",
+    "dark": "04-operations-dark.png"
+  },
+  {
+    "screen": "research",
+    "index": 0,
+    "id": "research.scores",
+    "title": "Оценки исследуемых идей · балл",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 5,
+    "light": "04-operations-light.png",
+    "dark": "04-operations-dark.png"
+  },
+  {
+    "screen": "feedback",
+    "index": 0,
+    "id": "feedback.ratings",
+    "title": "Динамика рейтинга по площадкам · 18.08.2026 — 13.11.2026 · балл",
+    "views": [
+      "Линия",
+      "Область",
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "chart",
+    "row": 6,
+    "light": "04-operations-light.png",
+    "dark": "04-operations-dark.png"
+  },
+  {
+    "screen": "feedback",
+    "index": 1,
+    "id": "feedback.share",
+    "title": "Доля без ответа · %",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "chart",
+    "row": 7,
+    "light": "04-operations-light.png",
+    "dark": "04-operations-dark.png"
+  },
+  {
+    "screen": "product-sales",
+    "index": 0,
+    "id": "product.sales",
+    "title": "Продано, шт · 16.08.2026 — 13.11.2026 · шт.",
+    "views": [
+      "Линия",
+      "Область",
+      "Столбцы",
+      "С накоплением",
+      "100 %",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 1,
+    "light": "05-objects-light.png",
+    "dark": "05-objects-dark.png"
+  },
+  {
+    "screen": "product-stock",
+    "index": 0,
+    "id": "product.stock.bd6c709f-3110-4089-ab07-34e91ac5d06d",
+    "title": "Остатки · шт.",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 2,
+    "light": "05-objects-light.png",
+    "dark": "05-objects-dark.png"
+  },
+  {
+    "screen": "table",
+    "index": 0,
+    "id": "table.1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "title": "Себестоимость · ₽",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "previous-table-or-empty",
+    "row": 3,
+    "light": "05-objects-light.png",
+    "dark": "05-objects-dark.png"
+  },
+  {
+    "screen": "report-builder",
+    "index": 0,
+    "id": "report.preview",
+    "title": "Выручка · 01.09.2026 — 01.10.2026 · тыс. ₽",
+    "views": [
+      "Линия",
+      "Область",
+      "Столбцы",
+      "С накоплением",
+      "100 %",
+      "Таблица"
+    ],
+    "before": "chart",
+    "row": 4,
+    "light": "05-objects-light.png",
+    "dark": "05-objects-dark.png"
+  },
+  {
+    "screen": "saved-report",
+    "index": 0,
+    "id": "report.b499f91e-e567-47ed-af32-f4ed9cdaedc7",
+    "title": "Выручка · тыс. ₽",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "chart",
+    "row": 5,
+    "light": "05-objects-light.png",
+    "dark": "05-objects-dark.png"
+  },
+  {
+    "screen": "dashboard",
+    "index": 0,
+    "id": "dashboard.report.b499f91e-e567-47ed-af32-f4ed9cdaedc7",
+    "title": "Выручка · тыс. ₽",
+    "views": [
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "chart",
+    "row": 6,
+    "light": "05-objects-light.png",
+    "dark": "05-objects-dark.png"
+  },
+  {
+    "screen": "mini",
+    "index": 0,
+    "id": "feedback.rating.wb (mini)",
+    "title": "Мини-график рейтинга WB → общая панель",
+    "views": [
+      "Линия",
+      "Область",
+      "Столбцы",
+      "Таблица"
+    ],
+    "before": "chart",
+    "row": 7,
+    "light": "05-objects-light.png",
+    "dark": "05-objects-dark.png"
+  }
+]

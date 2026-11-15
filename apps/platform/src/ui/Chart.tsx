@@ -1,341 +1,230 @@
-import { c } from "../i18n/real";
-import { msg, fmt } from "../i18n/ru";
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import * as Modal from "@radix-ui/react-dialog";
 import { init, use as register, type EChartsType } from "echarts/core";
 import { LineChart, BarChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
-import { Button } from "./primitives";
-import { useLab } from "../lab/context";
-import palette from "./palette.tokens.json" with { type: "json" };
-import { valueLabelTarget } from "./chart-labels";
+import { Info, Maximize2, Settings2, X } from "lucide-react";
+import { charts as t } from "../i18n/charts";
+import type { components } from "../api/schema";
+import { Context } from "../lab/context";
+import { Button, EmptyState, Tooltip } from "./primitives";
+import PeriodPicker, { periodLabel } from "./PeriodPicker";
+import {
+  defaults,
+  datasetGrain,
+  chartShares,
+  availableViews,
+  stableChartId,
+  marker,
+  number,
+  prepareChart,
+  type ChartDataset,
+  type ChartSettings,
+  type ChartSeries,
+  type ChartView,
+} from "./chart-model";
+import { chartOptions } from "./chart-options";
+import { downloadCSV, downloadPNG, downloadXLSX } from "./chart-download";
+import { useChartSettings } from "./use-chart-settings";
+import "./charts.css";
 register([LineChart, BarChart, GridComponent, TooltipComponent, SVGRenderer]);
-const formatMetric = (value: number | null | undefined) =>
-  value == null
-    ? c.unknown
-    : new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(
-        value,
-      );
-export type ChartSeries = {
-  id: string;
-  label: string;
-  values: (number | null)[];
-};
-export default function Chart({
-  values,
-  label,
-  type = "line",
-  labels,
-  axisLabels,
-  unit = msg("chart_unit_money"),
-  series: provided,
-  categoryIds,
-  valueLabels = "all",
-}: {
+export type { ChartSeries } from "./chart-model";
+export type ChartProps = {
   values: (number | null)[];
   label: string;
   type?: "line" | "bar" | "waterfall";
-  categoryIds?: string[];
+  id?: string;
+  previousValues?: (number | null)[];
+  grain?: ChartSettings["grain"];
+  metricOptions?: { id: string; label: string }[];
+  metricId?: string;
+  onMetricChange?: (id: string) => void;
   labels?: string[];
+  dates?: string[];
   axisLabels?: string[];
   unit?: string;
   series?: ChartSeries[];
+  categoryIds?: string[];
   valueLabels?: "all" | "maximum";
+  basis?: string;
+  reason?: string;
+  partial?: boolean;
+  aggregation?: ChartDataset["aggregation"];
+  metrics?: {
+    id: string;
+    label: string;
+    data: ChartDataset;
+    breakdowns?: { id: string; label: string; data: ChartDataset }[];
+  }[];
+  breakdowns?: { id: string; label: string; data: ChartDataset }[];
+  initialSettings?: ChartSettings;
+  snapshot?: boolean;
+  reportSource?: string;
+  reportQuery?: components["schemas"]["Query"];
+};
+function Field({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: readonly { value: string; label: string }[];
+  onChange: (value: string) => void;
 }) {
-  const detailScale =
-    unit === c.moneyUnit ? 1000 : unit === c.millionUnit ? 1000000 : 1;
-  const detailUnit = detailScale === 1 ? unit : "₽";
-  const ref = useRef<HTMLDivElement>(null);
-  const instance = useRef<EChartsType | null>(null);
-  const [view, setView] = useState("chart");
-  const { chartPatterns: texture } = useLab();
-  const [active, setActive] = useState(0);
-  const [isolated, setIsolated] = useState<string | null>(null);
-  const series = useMemo(
-    () => provided ?? [{ id: "wb", label, values }],
-    [provided, label, values],
+  return (
+    <label className="chart-field">
+      <span>{label}</span>
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {options.map((v) => (
+          <option key={v.value} value={v.value}>
+            {v.label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
-  const names = useMemo(
-    () =>
-      labels ??
-      values.map((_, i) => `${String(i + 1).padStart(2, "0")}.10.2026`),
-    [labels, values],
+}
+const grains = ["day", "week", "month"] as const;
+const options = (values: Record<string, string>) =>
+  Object.entries(values).map(([value, label]) => ({ value, label }));
+export default function Chart(props: ChartProps) {
+  const { label, type = "line", unit = "₽" } = props;
+  const chartId = props.id ?? stableChartId(window.location.pathname, label);
+  const base = useMemo<ChartDataset>(
+    () => ({
+      labels: props.labels ?? props.values.map((_, i) => String(i + 1)),
+      series: props.series ?? [
+        {
+          id: "total",
+          label,
+          values: props.values,
+          previousValues: props.previousValues,
+        },
+      ],
+      unit,
+      dates: props.dates,
+      categoryIds: props.categoryIds,
+      partial: props.partial,
+      reason: props.reason,
+      aggregation: props.aggregation,
+      grain: props.grain,
+    }),
+    [
+      props.labels,
+      props.values,
+      props.previousValues,
+      props.series,
+      props.dates,
+      props.categoryIds,
+      props.partial,
+      props.reason,
+      props.aggregation,
+      props.grain,
+      label,
+      unit,
+    ],
   );
-  const visible = useMemo(
-    () => (isolated ? series.filter((s) => s.id === isolated) : series),
-    [series, isolated],
+  const initial = useMemo(
+    () => ({
+      ...defaults,
+      view: type,
+      grain: props.grain ?? "day",
+      ...props.initialSettings,
+    }),
+    [type, props.grain, props.initialSettings],
   );
+  const preferences = useChartSettings(chartId, initial, props.snapshot),
+    settings = preferences.settings;
+  const { metricOptions, onMetricChange } = props;
   useEffect(() => {
-    if (!ref.current || view !== "chart") return;
-    const chart = init(ref.current, undefined, { renderer: "svg" });
+    if (metricOptions?.some((m) => m.id === settings.metric))
+      onMetricChange?.(settings.metric);
+  }, [settings.metric, metricOptions, onMetricChange]);
+  const metric =
+    props.metrics?.find((m) => m.id === settings.metric) ?? props.metrics?.[0];
+  const breakdownChoices = metric?.breakdowns ?? props.breakdowns;
+  const dataset =
+    breakdownChoices?.find((b) => b.id === settings.breakdown)?.data ??
+    metric?.data ??
+    base;
+  const views = availableViews(dataset, type === "waterfall"),
+    view = views.includes(settings.view) ? settings.view : views[0];
+  const sourceGrain = props.grain ?? datasetGrain(dataset);
+  const effective = useMemo(
+    () => ({
+      ...settings,
+      view,
+      grain:
+        dataset.aggregation === "none"
+          ? sourceGrain
+          : grains[
+              Math.max(
+                grains.indexOf(sourceGrain),
+                grains.indexOf(settings.grain),
+              )
+            ],
+      mode: type === "waterfall" ? ("absolute" as const) : settings.mode,
+      compare: type === "waterfall" ? ("none" as const) : settings.compare,
+    }),
+    [settings, view, type, dataset.aggregation, sourceGrain],
+  );
+  const data = useMemo(
+    () => prepareChart(dataset, effective, type === "waterfall"),
+    [dataset, effective, type],
+  );
+  const context = useContext(Context),
+    figure = useRef<HTMLElement>(null),
+    plot = useRef<HTMLDivElement>(null),
+    instance = useRef<EChartsType | null>(null);
+  const titleId = useId(),
+    descriptionId = useId();
+  const [active, setActive] = useState(0),
+    [open, setOpen] = useState(false),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const title = `${metric?.label ?? label} · ${data.time && data.range ? `${data.range.map((v) => v.split("-").reverse().join(".")).join(" — ")} · ` : ""}${data.unit}`;
+  const basis = props.basis ?? t.defaultBasis,
+    empty = !data.series.some((s) => s.values.some((v) => v !== null));
+  const selected = Math.min(active, Math.max(0, data.labels.length - 1));
+  useEffect(() => {
+    if (!plot.current || view === "table" || empty) return;
+    const chart = init(plot.current, undefined, { renderer: "svg" });
     instance.current = chart;
-    const update = () => {
-      const compact = chart.getWidth() < 480;
-      const css = getComputedStyle(document.documentElement);
-      const color = (name: string) => css.getPropertyValue(name).trim();
-      const fontSize = parseFloat(color("--density-caption")) || 12.5;
-      const colors =
-        palette[
-          document.documentElement.dataset.theme === "dark" ? "dark" : "light"
-        ].series;
-      const nf = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
-      const target = valueLabelTarget(
-        visible,
-        chart.getWidth() - 80,
-        type === "waterfall",
+    const update = () =>
+      chart.setOption(
+        chartOptions(
+          data,
+          effective,
+          chart.getWidth(),
+          context?.chartPatterns ?? false,
+        ),
+        true,
       );
-      const labelNumber = new Intl.NumberFormat("ru-RU", {
-        maximumFractionDigits: detailScale > 1 ? 0 : 2,
-      });
-      const positions: number[] = [];
-      let running = 0;
-      values.forEach((v, i) => {
-        if (i === values.length - 1) {
-          positions.push(0);
-        } else {
-          const next = running + (v ?? 0);
-          positions.push(Math.min(running, next));
-          running = next;
-        }
-      });
-      chart.setOption({
-        animation: !matchMedia("(prefers-reduced-motion: reduce)").matches,
-        animationDuration: 180,
-        animationDurationUpdate: 180,
-        grid: {
-          top: 32,
-          bottom: type === "waterfall" ? 48 : 40,
-          left: 56,
-          right: !compact && type === "line" && visible.length > 1 ? 128 : 24,
-        },
-        tooltip: {
-          trigger: type === "line" ? "axis" : "item",
-          renderMode: "html",
-          confine: true,
-          axisPointer:
-            type === "line"
-              ? {
-                  type: "cross",
-                  lineStyle: { width: 1, color: color("--muted") },
-                  label: { show: false },
-                }
-              : undefined,
-          backgroundColor: color("--surface"),
-          borderColor: color("--border"),
-          textStyle: { color: color("--text"), fontFamily: "Inter Variable" },
-          formatter: (raw: unknown) => {
-            const rows = (Array.isArray(raw) ? raw : [raw]) as {
-              seriesName: string;
-              value: number;
-              name: string;
-              dataIndex: number;
-            }[];
-            const root = document.createElement("div");
-            for (const r of rows) {
-              const row = document.createElement("div");
-              const amount = document.createElement("strong");
-              amount.textContent = `${nf.format((type === "waterfall" ? (values[r.dataIndex] ?? 0) : r.value) * detailScale)} ${detailUnit}`;
-              const name = document.createElement("span");
-              name.textContent = ` · ${r.seriesName} · ${r.name}`;
-              row.append(amount, name);
-              root.append(row);
-            }
-            return root;
-          },
-        },
-        xAxis: {
-          type: "category",
-          data: names,
-          axisLine: { lineStyle: { color: color("--border") } },
-          axisTick: { show: false },
-          axisLabel: {
-            interval: !compact && type === "waterfall" ? 0 : "auto",
-            hideOverlap: true,
-            color: color("--muted"),
-            fontFamily: "Inter Variable",
-            fontSize,
-            lineHeight:
-              type === "waterfall" ? Math.ceil(fontSize / 4) * 4 : undefined,
-            formatter: (v: string, i: number) =>
-              axisLabels?.[i] ?? (v.includes(".2026") ? v.slice(0, 5) : v),
-          },
-        },
-        yAxis: {
-          type: "value",
-          name: unit,
-          nameTextStyle: { color: color("--muted"), fontSize },
-          splitNumber: 3,
-          min: 0,
-          axisLabel: {
-            color: color("--muted"),
-            fontSize,
-            formatter: (v: number) => nf.format(v),
-          },
-          splitLine: {
-            lineStyle: {
-              width: 1,
-              type: "solid",
-              color: color("--chart-grid"),
-            },
-          },
-        },
-        series: [
-          ...(type === "waterfall"
-            ? [
-                {
-                  name: "offset",
-                  type: "bar",
-                  stack: "flow",
-                  silent: true,
-                  itemStyle: { color: "transparent" },
-                  data: positions,
-                  emphasis: { disabled: true },
-                  tooltip: { show: false },
-                },
-              ]
-            : []),
-          ...visible.map((s, i) => {
-            const slot = Math.max(palette.order.indexOf(s.id), 0);
-            return {
-              id: s.id,
-              name: s.label,
-              type: type === "waterfall" ? "bar" : type,
-              stack: type === "waterfall" ? "flow" : undefined,
-              data:
-                type === "waterfall"
-                  ? s.values.map((v) => (v === null ? null : Math.abs(v)))
-                  : categoryIds
-                    ? s.values.map((value, index) => ({
-                        value,
-                        itemStyle: {
-                          color:
-                            colors[
-                              Math.max(
-                                palette.order.indexOf(categoryIds[index]),
-                                0,
-                              )
-                            ],
-                        },
-                      }))
-                    : s.values,
-              barWidth: type === "waterfall" ? "50%" : undefined,
-              barMaxWidth: type === "waterfall" ? undefined : 24,
-              barGap: "8%",
-              smooth: 0.18,
-              symbol: "circle",
-              symbolSize: 8,
-              showSymbol: false,
-              lineStyle: {
-                width: 2,
-                type:
-                  texture || matchMedia("(forced-colors: active)").matches
-                    ? ["solid", "dashed", "dotted"][slot % 3]
-                    : "solid",
-                color: colors[slot],
-                cap: "round",
-                join: "round",
-              },
-              itemStyle: {
-                color: colors[slot],
-                borderRadius: type !== "line" ? [4, 4, 0, 0] : 0,
-                ...(texture || matchMedia("(forced-colors: active)").matches
-                  ? {
-                      decal: {
-                        symbol: "rect",
-                        dashArrayX: [1, 0],
-                        dashArrayY: [2, 6],
-                        rotation: slot % 2 ? Math.PI * 0.75 : Math.PI * 0.25,
-                      },
-                    }
-                  : {}),
-              },
-              endLabel:
-                !compact && type === "line" && visible.length > 1 && visible.length <= 4
-                  ? {
-                      show: true,
-                      formatter: () => s.label,
-                      color: color("--text"),
-                      fontSize,
-                    }
-                  : undefined,
-              label:
-                type !== "line"
-                  ? {
-                      show: true,
-                      position: "top",
-                      formatter: ({
-                        value,
-                        dataIndex,
-                      }: {
-                        value: number;
-                        dataIndex: number;
-                      }) => {
-                        if (
-                          (valueLabels === "maximum" || compact) &&
-                          (target?.series !== i || target.index !== dataIndex)
-                        )
-                          return "";
-                        const amount =
-                          type === "waterfall" ? values[dataIndex] : value;
-                        return valueLabels === "maximum" && amount != null
-                          ? `${labelNumber.format(amount)} ${unit}`
-                          : formatMetric(amount);
-                      },
-                      color: color("--text"),
-                      fontSize,
-                    }
-                  : undefined,
-              emphasis: {
-                focus: "series",
-                itemStyle: {
-                  borderColor: color("--chart-selection"),
-                  borderWidth: 2,
-                },
-              },
-              areaStyle:
-                type === "line" &&
-                (visible.length === 1 ||
-                  document.documentElement.dataset.direction === "b")
-                  ? {
-                      color: {
-                        type: "linear",
-                        x: 0,
-                        y: 0,
-                        x2: 0,
-                        y2: 1,
-                        colorStops: [
-                          { offset: 0, color: colors[slot] },
-                          { offset: 1, color: `${colors[slot]}00` },
-                        ],
-                      },
-                      opacity:
-                        Number.parseFloat(color("--chart-fill-opacity")) || 0.1,
-                    }
-                  : undefined,
-              z: i + 1,
-            };
-          }),
-        ],
-      });
-    };
     update();
-    chart.on("updateAxisPointer", (event: unknown) => {
-      const e = event as { axesInfo?: { value: number }[] };
-      if (e.axesInfo?.[0]) setActive(Number(e.axesInfo[0].value));
+    chart.on("updateAxisPointer", (raw: unknown) => {
+      const event = raw as { axesInfo?: { value: number }[] };
+      if (event.axesInfo?.[0]) setActive(Number(event.axesInfo[0].value));
     });
     const resize = new ResizeObserver(() => {
       chart.resize();
       update();
     });
-    resize.observe(ref.current);
+    resize.observe(plot.current);
     const theme = new MutationObserver(update);
     theme.observe(document.documentElement, {
       attributes: true,
       attributeFilter: [
         "data-theme",
+        "data-density",
         "data-direction",
         "data-accent",
-        "data-density",
       ],
     });
     return () => {
@@ -344,125 +233,489 @@ export default function Chart({
       chart.dispose();
       instance.current = null;
     };
-  }, [
-    values,
-    label,
-    type,
-    names,
-    axisLabels,
-    unit,
-    visible,
-    texture,
-    view,
-    categoryIds,
-    detailScale,
-    detailUnit,
-    valueLabels,
-  ]);
-  const selected = Math.min(active, values.length - 1);
-  return (
-    <figure className="chart-figure">
-      <div
-        className="chart-controls"
-        role="group"
-        aria-label={msg("chart_view")}
-      >
-        <Button
-          variant="ghost"
-          aria-pressed={view === "chart"}
-          onClick={() => setView("chart")}
-        >
-          {msg("chart_plot")}
-        </Button>
-        <Button
-          variant="ghost"
-          aria-pressed={view === "table"}
-          onClick={() => setView("table")}
-        >
-          {msg("chart_table")}
-        </Button>
-      </div>
-      {categoryIds && categoryIds.length > 1 && (
-        <div className="chart-legend">
-          {categoryIds.map((id, i) => (
-            <span className="chart-category-legend" key={id}>
-              <span
-                className={`series-key series-${palette.order.indexOf(id) + 1}`}
-              />
-              {names[i]}
+  }, [data, effective, view, empty, context?.chartPatterns]);
+  async function action(task: () => void | Promise<void>) {
+    setError("");
+    setBusy(true);
+    try {
+      await task();
+    } catch {
+      setError(t.error);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const identities = dataset.categoryIds
+    ? [...new Set(dataset.categoryIds)].map((id) => ({
+        id,
+        label: dataset.labels[dataset.categoryIds!.indexOf(id)],
+      }))
+    : dataset.series;
+  function toggle(id: string) {
+    preferences.update({
+      hidden: settings.hidden.includes(id)
+        ? settings.hidden.filter((v) => v !== id)
+        : [...settings.hidden, id],
+    });
+  }
+  const readout = data.details
+    .map(
+      (s) =>
+        `${marker(data.categoryIds?.[selected] ?? s.id)} ${s.label}: ${number(s.values[selected])}\u00a0${data.detailUnit}`,
+    )
+    .join(" · ");
+  const shares = useMemo(
+    () => chartShares(dataset, effective, type === "waterfall"),
+    [dataset, effective, type],
+  );
+  const legend = (
+    <div className="chart-legend" role="group" aria-label={t.summary}>
+      {identities.map((s) => {
+        return (
+          <button
+            type="button"
+            key={s.id}
+            aria-pressed={!settings.hidden.includes(s.id)}
+            onClick={() => toggle(s.id)}
+          >
+            <span aria-hidden="true" className={`mp-marker mp-${s.id}`}>
+              {marker(s.id)}
             </span>
-          ))}
+            <span>{s.label}</span>
+            {shares[s.id] !== undefined && identities.length > 1 && (
+              <small>{number(shares[s.id])} %</small>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+  return (
+    <figure
+      ref={figure}
+      className="chart-figure chart-panel"
+      data-chart-id={chartId}
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
+    >
+      <div className="chart-heading">
+        <div>
+          <h2 id={titleId}>{title}</h2>
+          <p id={descriptionId} className="small muted">
+            {basis}
+          </p>
         </div>
-      )}
-      {series.length > 1 && (
-        <div className="chart-legend" aria-label={msg("chart_summary")}>
-          {series.map((s) => (
-            <button
-              key={s.id}
-              aria-pressed={isolated === s.id}
-              onClick={() => setIsolated((v) => (v === s.id ? null : s.id))}
-            >
-              <span
-                className={`series-key series-${palette.order.indexOf(s.id) + 1}`}
-              />
-              {s.label}
-            </button>
-          ))}
-        </div>
-      )}
-      {view === "chart" ? (
-        <div
-          key="plot"
-          className="chart"
-          ref={ref}
-          role="img"
-          tabIndex={0}
-          aria-label={fmt(
-            "chart_values",
-            label,
-            visible.map((s) => `${s.label}: ${s.values.join(", ")}`).join("; "),
-            unit,
-          )}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-              e.preventDefault();
-              const next =
-                (selected + (e.key === "ArrowRight" ? 1 : -1) + values.length) %
-                values.length;
-              setActive(next);
-              instance.current?.dispatchAction({
-                type: "showTip",
-                seriesIndex: type === "waterfall" ? 1 : 0,
-                dataIndex: next,
-              });
-            }
-          }}
+        <Tooltip text={t.helpText}>
+          <Button variant="ghost" size="icon" aria-label={t.help}>
+            <Info size={16} />
+          </Button>
+        </Tooltip>
+      </div>
+      <div className="chart-toolbar">
+        <Field
+          label={t.view}
+          value={view}
+          options={views.map((v) => ({ value: v, label: t.views[v] }))}
+          onChange={(v) =>
+            preferences.update({
+              view: v as ChartView,
+              ...(v === "percent" ? { mode: "share" as const } : {}),
+            })
+          }
         />
-      ) : (
-        <div key="table" className="chart-table table-scroll" tabIndex={0}>
+        <Modal.Root open={open} onOpenChange={setOpen}>
+          <Modal.Trigger asChild>
+            <Button variant="ghost" icon={<Settings2 size={16} />}>
+              {t.settings}
+            </Button>
+          </Modal.Trigger>
+          <Modal.Portal
+            container={
+              document.fullscreenElement === figure.current
+                ? figure.current
+                : undefined
+            }
+          >
+            <Modal.Overlay className="overlay" />
+            <Modal.Content className="chart-settings-sheet">
+              <div className="row-between">
+                <Modal.Title>{t.settings}</Modal.Title>
+                <Modal.Close asChild>
+                  <Button variant="ghost" size="icon" aria-label={t.close}>
+                    <X size={16} />
+                  </Button>
+                </Modal.Close>
+              </div>
+              <Modal.Description className="small muted">
+                {t.loadedHint}
+              </Modal.Description>
+              <div className="stack">
+                {(props.metrics || props.metricOptions) && (
+                  <Field
+                    label={t.metric}
+                    value={
+                      metric?.id ?? props.metricId ?? props.metricOptions![0].id
+                    }
+                    options={(props.metrics ?? props.metricOptions!).map(
+                      (m) => ({
+                        value: m.id,
+                        label: m.label,
+                      }),
+                    )}
+                    onChange={(metric) => {
+                      preferences.update({ metric });
+                      props.onMetricChange?.(metric);
+                    }}
+                  />
+                )}
+                {data.time && (
+                  <>
+                    <Field
+                      label={t.period}
+                      value={settings.period === "loaded" ? "loaded" : "custom"}
+                      options={[
+                        { value: "loaded", label: t.loaded },
+                        {
+                          value: "custom",
+                          label:
+                            settings.period === "loaded"
+                              ? t.period
+                              : periodLabel(settings.period),
+                        },
+                      ]}
+                      onChange={(value) =>
+                        preferences.update({
+                          period:
+                            value === "loaded" ? "loaded" : settings.period,
+                        })
+                      }
+                    />
+                    <PeriodPicker
+                      portalContainer={
+                        document.fullscreenElement === figure.current
+                          ? figure.current
+                          : undefined
+                      }
+                      mode="period"
+                      label={t.period}
+                      value={
+                        settings.period === "loaded"
+                          ? `${data.bounds![0]}:${data.bounds![1]}`
+                          : settings.period
+                      }
+                      onChange={(period) => preferences.update({ period })}
+                      min={data.bounds![0]}
+                      max={data.bounds![1]}
+                    />
+                    <Field
+                      label={t.grain}
+                      value={effective.grain}
+                      options={options(t.grains).filter(
+                        (v) =>
+                          (dataset.aggregation !== "none" ||
+                            v.value === sourceGrain) &&
+                          grains.indexOf(v.value as ChartSettings["grain"]) >=
+                            grains.indexOf(sourceGrain),
+                      )}
+                      onChange={(grain) =>
+                        preferences.update({
+                          grain: grain as ChartSettings["grain"],
+                        })
+                      }
+                    />
+                    <Field
+                      label={t.compare}
+                      value={settings.compare}
+                      options={options(t.comparisons)}
+                      onChange={(compare) =>
+                        preferences.update({
+                          compare: compare as ChartSettings["compare"],
+                        })
+                      }
+                    />
+                    <p className="small muted">{t.previousHint}</p>
+                  </>
+                )}
+                {type !== "waterfall" && (
+                  <>
+                    <Field
+                      label={t.breakdown}
+                      value={settings.breakdown}
+                      options={[
+                        {
+                          value: "original",
+                          label: dataset.series.some((s) =>
+                            ["wb", "ozon", "ym"].includes(s.id),
+                          )
+                            ? t.platforms
+                            : t.original,
+                        },
+                        ...(!data.time && !props.categoryIds
+                          ? [{ value: "top", label: t.top }]
+                          : []),
+                        ...(breakdownChoices?.map((b) => ({
+                          value: b.id,
+                          label: b.label,
+                        })) ?? []),
+                      ]}
+                      onChange={(breakdown) =>
+                        preferences.update({ breakdown })
+                      }
+                    />
+                    {(settings.breakdown === "top" ||
+                      settings.breakdown === "products" ||
+                      dataset.ranked) && (
+                      <Field
+                        label={t.topCount}
+                        value={String(settings.top)}
+                        options={[3, 5, 7].map((value) => ({
+                          value: String(value),
+                          label: String(value),
+                        }))}
+                        onChange={(top) =>
+                          preferences.update({ top: Number(top) })
+                        }
+                      />
+                    )}
+                    <Field
+                      label={t.mode}
+                      value={settings.mode}
+                      options={options(t.modes).filter(
+                        (v) =>
+                          (v.value !== "share" ||
+                            dataset.aggregation !== "none") &&
+                          (v.value !== "change" ||
+                            data.time ||
+                            dataset.series.some((s) => s.previousValues)),
+                      )}
+                      onChange={(mode) =>
+                        preferences.update({
+                          mode: mode as ChartSettings["mode"],
+                        })
+                      }
+                    />
+                  </>
+                )}
+                <label className="chart-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={settings.zero}
+                    onChange={(e) =>
+                      preferences.update({ zero: e.target.checked })
+                    }
+                  />
+                  {t.zero}
+                </label>
+                <fieldset className="chart-series">
+                  <legend>{t.platforms}</legend>
+                  {identities.map((s) => (
+                    <label className="chart-checkbox" key={s.id}>
+                      <input
+                        type="checkbox"
+                        checked={!settings.hidden.includes(s.id)}
+                        onChange={() => toggle(s.id)}
+                      />
+                      <span
+                        className={`mp-marker mp-${s.id}`}
+                        aria-hidden="true"
+                      >
+                        {marker(s.id)}
+                      </span>
+                      {s.label}
+                    </label>
+                  ))}
+                </fieldset>
+                <Button onClick={preferences.reset}>{t.reset}</Button>
+              </div>
+            </Modal.Content>
+          </Modal.Portal>
+        </Modal.Root>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t.fullscreen}
+          onClick={() =>
+            void action(async () => {
+              if (document.fullscreenElement) await document.exitFullscreen();
+              else await figure.current?.requestFullscreen();
+            })
+          }
+        >
+          <Maximize2 size={16} />
+        </Button>
+        <details className="chart-export">
+          <summary>{t.export}</summary>
+          <div>
+            <Button
+              variant="ghost"
+              disabled={busy || view === "table" || empty}
+              onClick={() =>
+                void action(() => downloadPNG(figure.current!, title, data))
+              }
+            >
+              {t.png}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => downloadCSV(data)}
+            >
+              {t.csv}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() =>
+                void action(() => downloadXLSX(data, effective, title, basis))
+              }
+            >
+              {t.xlsx}
+            </Button>
+          </div>
+        </details>
+        {!props.snapshot && preferences.canReport && (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              const token = crypto.randomUUID();
+              sessionStorage.setItem(
+                "slimteam.chart-transfer." + token,
+                JSON.stringify({
+                  label,
+                  data: dataset,
+                  settings: effective,
+                  basis,
+                  source: props.reportSource,
+                  owner: preferences.owner,
+                  query: props.reportQuery
+                    ? {
+                        ...props.reportQuery,
+                        metrics: effective.metric
+                          ? [effective.metric]
+                          : props.reportQuery.metrics,
+                        period: data.range
+                          ? { since: data.range[0], until: data.range[1] }
+                          : props.reportQuery.period,
+                        dimensions:
+                          effective.breakdown === "categories"
+                            ? ["category", "provider"]
+                            : effective.breakdown === "products"
+                              ? ["sku"]
+                              : props.reportQuery.dimensions?.map((d) =>
+                                  ["day", "week", "month"].includes(d)
+                                    ? effective.grain
+                                    : d,
+                                ),
+                        compare:
+                          effective.compare === "previous" ||
+                          effective.mode === "change"
+                            ? "previous_period"
+                            : null,
+                        filters: {
+                          ...props.reportQuery.filters,
+                          ...(dataset.series.some((s) =>
+                            ["wb", "ozon", "ym"].includes(s.id),
+                          )
+                            ? {
+                                provider: dataset.series
+                                  .filter(
+                                    (s) => !effective.hidden.includes(s.id),
+                                  )
+                                  .map((s) => s.id),
+                              }
+                            : {}),
+                        },
+                      }
+                    : undefined,
+                  at: Date.now(),
+                }),
+              );
+              window.location.assign("/reports?chart=" + token);
+            }}
+          >
+            {t.report}
+          </Button>
+        )}
+      </div>
+      <div className="chart-total">
+        <span>
+          {data.method === "last"
+            ? t.last
+            : data.method === "average"
+              ? t.average
+              : t.total}
+        </span>
+        <strong>
+          {number(data.total)}
+          {data.total !== null ? `\u00a0${data.detailUnit}` : ""}
+        </strong>
+        {data.total === null && (
+          <span className="small muted">
+            {data.incomplete ? t.incomplete : t.noTotal}
+          </span>
+        )}
+      </div>
+      {data.outside && <p className="chart-notice">{t.outOfRange}</p>}
+      {data.incomplete && (
+        <p className="chart-notice">
+          {dataset.reason ?? props.reason ?? t.incomplete}
+        </p>
+      )}
+      {data.missingPrevious && <p className="chart-notice">{t.noPrevious}</p>}
+      {view !== "table" &&
+        (empty ? (
+          <EmptyState
+            title={t.missing}
+            reason={
+              data.noSeries ? t.noSeries : (props.reason ?? t.unavailable)
+            }
+          />
+        ) : (
+          <div
+            ref={plot}
+            className="chart"
+            role="img"
+            tabIndex={0}
+            aria-label={`${label}. ${t.helpText}`}
+            onKeyDown={(event) => {
+              if (["ArrowLeft", "ArrowRight"].includes(event.key)) {
+                event.preventDefault();
+                const next =
+                  (selected +
+                    (event.key === "ArrowRight" ? 1 : -1) +
+                    data.labels.length) %
+                  data.labels.length;
+                setActive(next);
+                instance.current?.dispatchAction({
+                  type: "showTip",
+                  seriesIndex: view === "waterfall" ? 1 : 0,
+                  dataIndex: next,
+                });
+              }
+            }}
+          />
+        ))}
+      {view === "table" && (
+        <div className="chart-table table-scroll" tabIndex={0}>
           <table>
-            <caption className="sr-only">{msg("chart_data")}</caption>
+            <caption className="sr-only">{t.table}</caption>
             <thead>
               <tr>
-                <th scope="col">{msg("chart_category")}</th>
-                {visible.map((s) => (
-                  <th scope="col" key={s.id}>
-                    {s.label} · {detailUnit}
+                <th scope="col">{t.date}</th>
+                {data.details.map((s) => (
+                  <th key={s.id} scope="col">
+                    {marker(s.id)} {s.label} · {data.detailUnit}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {names.map((name, i) => (
-                <tr key={name}>
+              {data.labels.map((name, i) => (
+                <tr key={`${name}:${i}`}>
                   <th scope="row">{name}</th>
-                  {visible.map((s) => (
+                  {data.details.map((s) => (
                     <td key={s.id} className="numeric">
-                      {formatMetric(
-                        s.values[i] === null
-                          ? null
-                          : s.values[i]! * detailScale,
-                      )}
+                      {number(s.values[i])}
                     </td>
                   ))}
                 </tr>
@@ -471,17 +724,26 @@ export default function Chart({
           </table>
         </div>
       )}
+      {legend}
       <figcaption>
         <output className="chart-readout" aria-live="polite">
-          {names[selected]} ·{" "}
-          {visible
-            .map(
-              (s) =>
-                `${s.label}: ${formatMetric(s.values[selected] === null ? null : s.values[selected]! * detailScale)} ${detailUnit}`,
-            )
-            .join(" · ")}
+          {data.labels[selected]}
+          {data.labels.length ? " · " : ""}
+          {readout}
         </output>
-        <span className="muted small">{fmt("chart_caption", label, unit)}</span>
+        <div className="small muted" role="status">
+          {preferences.status === "saving"
+            ? t.saving
+            : preferences.status === "saved"
+              ? t.saved
+              : ""}
+          {preferences.status === "error" && (
+            <Button variant="ghost" onClick={preferences.retry}>
+              {t.saveError}
+            </Button>
+          )}
+          {error && <span role="alert">{error}</span>}
+        </div>
       </figcaption>
     </figure>
   );

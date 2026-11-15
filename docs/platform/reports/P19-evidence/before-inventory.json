@@ -1,0 +1,117 @@
+[
+  {
+    "id": "home",
+    "url": "/home",
+    "kind": "chart",
+    "count": 3
+  },
+  {
+    "id": "sales",
+    "url": "/sales",
+    "kind": "chart",
+    "count": 1
+  },
+  {
+    "id": "trends",
+    "url": "/sales",
+    "tab": "Тренды",
+    "kind": "chart",
+    "count": 3
+  },
+  {
+    "id": "abc",
+    "url": "/sales",
+    "tab": "ABC",
+    "kind": "previous-table-or-empty",
+    "count": 2
+  },
+  {
+    "id": "geo",
+    "url": "/sales",
+    "tab": "География",
+    "kind": "previous-table-or-empty",
+    "count": 3
+  },
+  {
+    "id": "funnel",
+    "url": "/sales",
+    "tab": "Воронка",
+    "kind": "previous-table-or-empty",
+    "count": 3
+  },
+  {
+    "id": "prices",
+    "url": "/sales",
+    "tab": "Цены и акции",
+    "kind": "previous-table-or-empty",
+    "count": 3
+  },
+  {
+    "id": "ads",
+    "url": "/sales",
+    "tab": "Реклама",
+    "kind": "previous-table-or-empty",
+    "count": 2
+  },
+  {
+    "id": "pnl",
+    "url": "/finance",
+    "kind": "chart",
+    "count": 1
+  },
+  {
+    "id": "structure",
+    "url": "/finance",
+    "tab": "Структура расходов",
+    "kind": "chart",
+    "count": 1
+  },
+  {
+    "id": "unit",
+    "url": "/finance",
+    "tab": "Юнит-экономика",
+    "kind": "previous-table-or-empty",
+    "count": 1
+  },
+  {
+    "id": "supply",
+    "url": "/supply",
+    "tab": "Остатки",
+    "kind": "previous-table-or-empty",
+    "count": 2
+  },
+  {
+    "id": "research",
+    "url": "/new-products",
+    "tab": "Исследование",
+    "kind": "previous-table-or-empty",
+    "count": 3
+  },
+  {
+    "id": "feedback",
+    "url": "/feedback",
+    "tab": "Аналитика",
+    "kind": "chart",
+    "count": 2
+  },
+  {
+    "id": "product-sales",
+    "url": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d",
+    "tab": "Продажи",
+    "kind": "previous-table-or-empty",
+    "count": 1
+  },
+  {
+    "id": "product-stock",
+    "url": "/products/bd6c709f-3110-4089-ab07-34e91ac5d06d",
+    "tab": "Остатки",
+    "kind": "previous-table-or-empty",
+    "count": 1
+  },
+  {
+    "id": "table",
+    "url": "/tables/1bee6665-5dba-47c3-a232-e01745d4bc03",
+    "kind": "previous-table-or-empty",
+    "count": 1
+  }
+]

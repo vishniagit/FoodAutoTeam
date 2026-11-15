@@ -15,6 +15,7 @@ import { Dialog } from "../../ui/overlays";
 import { DataTable } from "../../ui/data";
 import { date } from "../../lib/format";
 import { sales as t } from "./copy";
+import Chart from "./Chart";
 import { numeric, providerName, actionPayload, type Filters } from "./model";
 import { Value, Missing } from "./shared";
 type Price = components["schemas"]["PriceItem"];
@@ -50,6 +51,18 @@ export default function Prices({ filters, me }: { filters: Filters; me: Me }) {
         <>
           <p className="p5-note">{data.snapshot_reason}</p>
           <Card title={t.prices}>
+            <Chart
+              id="sales.prices"
+              label={t.prices}
+              type="bar"
+              labels={data.items.map(
+                (r) => `${r.name} · ${providerName(r.provider)}`,
+              )}
+              values={data.items.map((r) => numeric(r.price))}
+              unit={t.rubles}
+              aggregation="none"
+              basis={data.snapshot_reason ?? undefined}
+            />
             {data.items.length ? (
               <DataTable
                 data={data.items}

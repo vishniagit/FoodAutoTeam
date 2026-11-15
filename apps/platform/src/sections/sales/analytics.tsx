@@ -40,6 +40,14 @@ export function Trends({
             return (
               <Card key={key} title={t[key]}>
                 <Chart
+                  id={`sales.trends.${key}`}
+                  grain={
+                    key === "weekly"
+                      ? "week"
+                      : key === "monthly"
+                        ? "month"
+                        : "day"
+                  }
                   label={t[key]}
                   labels={chart.labels.map((l) =>
                     dim === "category" ? l : date(l),
@@ -87,6 +95,14 @@ export function ABC({
       {data && (
         <>
           <Card title={t.revenueClass}>
+            <Chart
+              id="sales.abc"
+              label={t.revenueClass}
+              type="bar"
+              labels={data.items.map((r) => r.name)}
+              values={data.items.map((r) => numeric(r.revenue))}
+              unit={t.rubles}
+            />
             <DataTable
               caption={t.revenueClass}
               data={data.items}
@@ -203,6 +219,15 @@ export function Geo({ filters }: { filters: Filters }) {
           </p>
           {(["regions", "countries", "warehouses"] as const).map((key) => (
             <Card title={t[key]} key={key}>
+              <Chart
+                id={`sales.geo.${key}`}
+                label={t[key]}
+                type="bar"
+                labels={(data[key] ?? []).map((r) => r.name)}
+                values={(data[key] ?? []).map((r) => numeric(r.units))}
+                unit={t.units}
+                reason={data.reason ?? undefined}
+              />
               {(data[key] ?? []).length ? (
                 <DataTable
                   caption={t[key]}
@@ -304,6 +329,8 @@ export function Funnel({ filters }: { filters: Filters }) {
                   <p className="p5-note">{data.period_reason}</p>
                 )}
                 <Chart
+                  id={`sales.funnel.${providers[i]}`}
+                  aggregation="none"
                   label={`${t.funnel} · ${providerName(providers[i])}`}
                   type="bar"
                   labels={stages.map((r) => r.name)}
@@ -312,6 +339,7 @@ export function Funnel({ filters }: { filters: Filters }) {
                       id: providers[i],
                       label: providerName(providers[i]),
                       values: stages.map((r) => numeric(r.current)),
+                      previousValues: stages.map((r) => numeric(r.previous)),
                     },
                   ]}
                   values={stages.map((r) => numeric(r.current))}
@@ -395,6 +423,32 @@ export function Ads({
               title={key === "campaigns" ? t.campaigns : t.products}
               key={key}
             >
+              <Chart
+                id={`sales.ads.${key}`}
+                label={key === "campaigns" ? t.campaigns : t.products}
+                type="bar"
+                labels={(data[key] ?? []).map((r) => r.name)}
+                values={(data[key] ?? []).map((r) => numeric(r.spend))}
+                unit={t.rubles}
+                reason={t.adsMissing}
+                metrics={["spend", "orders"].map((metric) => ({
+                  id: metric,
+                  label: metric === "spend" ? t.spend : t.metrics.orders,
+                  data: {
+                    labels: (data[key] ?? []).map((r) => r.name),
+                    series: [
+                      {
+                        id: "wb",
+                        label: t.providers[1].label,
+                        values: (data[key] ?? []).map((r) =>
+                          numeric(r[metric as "spend" | "orders"]),
+                        ),
+                      },
+                    ],
+                    unit: metric === "spend" ? t.rubles : t.units,
+                  },
+                }))}
+              />
               {(data[key] ?? []).length ? (
                 <DataTable
                   caption={key === "campaigns" ? t.campaigns : t.products}

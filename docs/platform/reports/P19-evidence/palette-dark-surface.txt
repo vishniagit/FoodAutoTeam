@@ -1,0 +1,11 @@
+
+Palette (dark, surface #1d2821, categorical): 3 slots
+  [PASS] Lightness band         all 3 inside L 0.48–0.67
+  [PASS] Chroma floor           all 3 >= 0.1
+  [WARN] CVD separation         worst adjacent #2F6BF0↔#AC35D0 ΔE 6.0 (deutan) · tritan 20.8
+  [PASS] Normal-vision floor    worst adjacent #2F6BF0↔#AC35D0 ΔE 20.2 (normal)
+  [PASS] Contrast vs surface    all 3 >= 3:1
+
+  → ALL CHECKS PASS  (CVD in the 6–8 floor band is legal ONLY with secondary encoding: direct labels, gaps, or texture)
+  scope: categorical palettes only. For a lone status/text color check text contrast with this script's apca() or contrast(); for a sequential ramp, lightness monotonicity.
+
