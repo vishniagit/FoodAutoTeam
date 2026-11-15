@@ -65,3 +65,6 @@ from .editor import router as editor_router
 router.include_router(editor_router)
 from .catalog import router as catalog_router
 router.include_router(catalog_router)
+
+from .task_tools import router as task_tools_router
+router.include_router(task_tools_router)

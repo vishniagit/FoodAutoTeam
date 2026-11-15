@@ -548,7 +548,7 @@ class ScheduleInput(BaseModel):
     title:str=Field(min_length=3,max_length=200)
     role:str=Field(max_length=40)
     priority:Literal['normal','high']='normal'
-    every:Literal['day','week','month']
+    every:Literal['day','week','month','workday']
     weekday:int|None=Field(None,ge=0,le=6)
     monthday:int|None=Field(None,ge=1,le=28)
     due_days:int=Field(0,ge=0,le=30)
@@ -669,6 +669,7 @@ def rules(user=Depends(require('automation.write')),db=Depends(db_session)):
     return {'items':[{'code':code,**definition,'mode':saved[code].mode if code in saved else 'disabled','version':saved[code].version if code in saved else 0,'config':{**definition['config'],**saved[code].config} if code in saved else definition['config'],'last_result':saved[code].last_result if code in saved else None} for code,definition in CATALOG.items()]}
 
 class RuleConfig(BaseModel):
+    assignee_id:str|None=Field(None,max_length=100)
     code:Literal['S1','S2','S3','S5','S6','S7','S8','S9','S13','S15','S16','S17','S18']
     version:int=Field(ge=0)
     mode:Literal['active','observe','disabled']
@@ -680,16 +681,19 @@ def configure(body:RuleConfig,user=Depends(require('automation.write')),db=Depen
     from ..services.workspace_signals import CATALOG
     from ..services.catalog_code_reservation import writer_lease
     writer_lease(db)
-    definition=CATALOG[body.code];config={**definition['config'],**body.config}
-    if set(config)!=set(definition['config']) or any(type(v)!=int for v in config.values()):raise HTTPException(422,'Неизвестные параметры правила')
-    bounds={'days':(1,365),'lead_days':(0,365),'drop_percent':(1,100),'min_units':(1,10000),'min_sold':(1,10000),'rating':(1,5),'min_reviews':(2,1000),'hours':(1,720),'drr':(1,100),'min_spend':(100,1000000)}
-    if any(not bounds[k][0]<=v<=bounds[k][1] for k,v in config.items()):raise HTTPException(422,'Порог вне допустимого диапазона')
+    definition=CATALOG[body.code]
+    if body.assignee_id:
+        from ..services.task_access import assignee
+        assignee(db,body.assignee_id,definition['role'],user['tenant_id'])
+    from ..services.workspace_signals import validated_config
+    config=validated_config(body.code,body.config)
     rule=db.scalar(select(WorkspaceSignalRule).where(WorkspaceSignalRule.tenant_id==user['tenant_id'],WorkspaceSignalRule.code==body.code).with_for_update())
     if (rule.version if rule else 0)!=body.version:raise HTTPException(409,'Правило изменено. Обновите настройки')
     if rule:claim(db,rule,body.version)
     else:rule=WorkspaceSignalRule(tenant_id=user['tenant_id'],code=body.code);db.add(rule)
     rule.mode=body.mode;rule.config=config;rule.last_run_at=None;rule.observations={}
-    log(db,user,'workspace.rule_configured',{'code':body.code,'mode':body.mode,'config':config})
+    if 'assignee_id' in body.model_fields_set:rule.assignee_id=body.assignee_id
+    log(db,user,'workspace.rule_configured',{'code':body.code,'mode':body.mode,'config':config,'assignee_id':rule.assignee_id,'version':rule.version})
     try:db.commit()
     except IntegrityError:db.rollback();raise HTTPException(409,'Правило уже создал другой пользователь')
     return {'version':rule.version}

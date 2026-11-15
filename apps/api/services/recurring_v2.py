@@ -20,8 +20,16 @@ def today():
     return now().astimezone(ZONE).date()
 
 
-def on_or_after(s, day):
+def on_or_after(s, day, config=None):
     """The first date the schedule falls on, from this day."""
+    if s.every == 'workday':
+        from ..domains.business_calendar import CalendarSettings
+        config = config or CalendarSettings(version=0).model_dump(mode='json')
+        overrides = {row['date']: row['working'] for row in config['overrides']}
+        for offset in range(367):
+            candidate = day + timedelta(days=offset)
+            if overrides.get(candidate.isoformat(), candidate.weekday() in config['workweek']):return candidate
+        raise HTTPException(422, 'В календаре нет рабочего дня в течение года')
     if s.every == 'day': return day
     if s.every == 'week': return day+timedelta(days=(s.weekday-day.weekday()) % 7)
     month = day.replace(day=s.monthday)
@@ -30,6 +38,7 @@ def on_or_after(s, day):
 
 
 def described(s):
+    if s.every == 'workday': return 'каждый рабочий день'
     if s.every == 'day': return 'каждый день'
     if s.every == 'week': return ('каждое ' if s.weekday == 6 else 'каждую ' if s.weekday in (2, 4, 5) else 'каждый ')+WEEKDAYS[s.weekday]
     return f'каждый месяц, {s.monthday}-го числа'
@@ -51,7 +60,14 @@ def tick(engine, instant=None):
     with Session(engine) as db:
         day = (instant or now()).astimezone(ZONE).date()
         for s in list(db.scalars(select(Schedule).where(Schedule.active.is_(True), Schedule.next_on <= day))):
-            following = on_or_after(s, day+timedelta(days=1))
+            from ..domains.business_calendar import calendar_for, calculate_deadline
+            config = calendar_for(db, s.tenant_id)
+            if s.every == 'workday' and on_or_after(s, day, config) != day:
+                following = on_or_after(s, day, config)
+                claimed = db.execute(update(Schedule).where(Schedule.id==s.id, Schedule.version==s.version).values(version=s.version+1,next_on=following), execution_options={'synchronize_session':False}).rowcount
+                if claimed:log(db, {'id':'system:recurring','tenant_id':s.tenant_id}, 'task_schedule.calendar_shifted', {'id':s.id,'next_on':following.isoformat()})
+                db.commit();continue
+            following = on_or_after(s, day+timedelta(days=1), config)
             claimed = db.execute(update(Schedule).where(Schedule.id == s.id, Schedule.version == s.version)
                                  .values(version=s.version+1, next_on=following), execution_options={'synchronize_session': False}).rowcount
             if not claimed: db.rollback(); continue
@@ -61,10 +77,18 @@ def tick(engine, instant=None):
             else:
                 task = Task(tenant_id=s.tenant_id, title=s.title, role=s.role, priority=s.priority, source=SOURCE, object_ref=ref(s), due_at=deadline(day, s.due_days),
                             checklist=[{'key': f'step_{i+1}', 'label': label, 'done': False} for i, label in enumerate(s.checklist or [])])
+                if config['version'] > 0:
+                    zone = ZONE if config['timezone']=='Europe/Moscow' else timezone.utc
+                    started = (datetime.combine(day, time(), tzinfo=zone)+timedelta(minutes=config['start_minute'])).astimezone(timezone.utc)
+                    # Zero means the launch day; one means the next working day.
+                    minutes = (s.due_days+1) * (config['end_minute'] - config['start_minute'])
+                    task.due_at = calculate_deadline(config, started, minutes)['due_at']
+                    task.sla_snapshot = {'basis':'business_minutes','work_minutes':minutes,'calendar':config,'started_at':started.isoformat(),'due_at':task.due_at.isoformat()}
                 db.add(task)
                 record_created(db, task, mode='rule', source_kind='schedule.recurring')
                 db.execute(update(Schedule).where(Schedule.id == s.id).values(last_task_id=task.id), execution_options={'synchronize_session': False})
                 created += 1
+            log(db, {'id':'system:recurring','tenant_id':s.tenant_id}, 'task_schedule.ticked', {'id':s.id,'next_on':following.isoformat(),'created_task':task.id if not open_task else None})
             db.commit()
     return {'created': created, 'skipped': skipped}
 
@@ -113,7 +137,8 @@ def fields(body):
 def create(db, user, body):
     check(db, user, body)
     s = Schedule(tenant_id=user['tenant_id'], author=user['id'], **fields(body))
-    s.next_on = on_or_after(s, today())
+    from ..domains.business_calendar import calendar_for
+    s.next_on = on_or_after(s, today(), calendar_for(db,user['tenant_id']))
     db.add(s); db.flush()
     log(db, user, 'task_schedule.created', {'id': s.id, 'title': s.title, 'every': described(s)})
     return s
@@ -127,6 +152,8 @@ def edit(db, user, schedule_id, body):
     before = {'title': s.title, 'every': described(s), 'active': s.active}
     for k, v in fields(body).items(): setattr(s, k, v)
     s.version += 1
-    if s.active: s.next_on = on_or_after(s, today())
+    if s.active:
+        from ..domains.business_calendar import calendar_for
+        s.next_on = on_or_after(s, today(), calendar_for(db,user['tenant_id']))
     log(db, user, 'task_schedule.updated', {'id': s.id, 'before': before, 'after': {'title': s.title, 'every': described(s), 'active': s.active}})
     return s

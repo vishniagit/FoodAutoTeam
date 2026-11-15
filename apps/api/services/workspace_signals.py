@@ -57,6 +57,19 @@ STUCK_MIN=5
 PRICE_WEEKS=6
 
 
+def validated_config(code, values):
+    """Shared bounds for saved configurations and unsaved trials."""
+    from fastapi import HTTPException
+    definition = CATALOG[code]
+    config = {**definition['config'], **values}
+    bounds = {'days':(1,365),'lead_days':(0,365),'drop_percent':(1,100),'min_units':(1,10000),'min_sold':(1,10000),'rating':(1,5),'min_reviews':(2,1000),'hours':(1,720),'drr':(1,100),'min_spend':(100,1000000)}
+    if set(config) != set(definition['config']) or any(type(v) is not int for v in config.values()):
+        raise HTTPException(422, 'Неизвестные параметры правила')
+    if any(not bounds[k][0] <= v <= bounds[k][1] for k,v in config.items()):
+        raise HTTPException(422, 'Порог вне допустимого диапазона')
+    return config
+
+
 def candidates(db,rule,instant):
     tenant=rule.tenant_id;code=rule.code;active={};known=set()
     if code in ('S1','S2','S3'):
@@ -367,15 +380,18 @@ def run(db,rule,instant=None):
                 if db.scalar(select(Task.id).join(Transition,and_(Transition.task_id==Task.id,Transition.tenant_id==Task.tenant_id)).where(Task.tenant_id==rule.tenant_id,Task.source==source,or_(Task.object_ref==ref,Task.sla_snapshot['signal_group']['week'].as_string()==ref.removeprefix('week:')),Transition.to_status.in_(('done','cancelled')),Transition.mode=='manual').limit(1)):
                     hold[ref]=instant
         people,load=owners(db,rule.tenant_id)
+        fixed = next((p.id for p in people if p.id == rule.assignee_id and CATALOG[rule.code]['role'] in (p.roles or [])), None)
+        def choose(role):
+            return fixed or pick(people,load,role)
         materialized={t.object_ref:t for t in tasks}
         # Open tasks nobody has taken go to an employee with the role, once there is one.
         for task in tasks:
-            if task.assignee_id is None and people and (person:=pick(people,load,task.role)):task.assignee_id=person;task.version+=1;assigned+=1
+            if task.assignee_id is None and people and (person:=choose(task.role)):task.assignee_id=person;task.version+=1;assigned+=1
         for ref,(title,priority) in active.items():
             if ref not in existing:
                 if ref in hold:held+=1;continue
                 task=exception_task(db,rule.tenant_id,source,ref,title,CATALOG[rule.code]['role'],priority,days);created+=1
-                if people and (person:=pick(people,load,task.role)):task.assignee_id=person;assigned+=1
+                if people and (person:=choose(task.role)):task.assignee_id=person;assigned+=1
                 if ref in groups:task.sla_snapshot={**(task.sla_snapshot or {}),'signal_group':groups[ref]}
                 materialized[ref]=task
                 continue

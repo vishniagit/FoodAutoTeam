@@ -1,3 +1,7 @@
+import TaskTools from "./TaskTools";
+import { tt as taskCopy } from "./tools-copy";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useState } from "react";
 import {
   useInfiniteQuery,
@@ -33,6 +37,7 @@ import {
   moscowDate,
   shiftMonth,
   taskQuery,
+  exportTaskQuery,
   taskRef,
   type Board,
   type Filters,
@@ -57,6 +62,10 @@ export default function Tasks({
   update: (patch: Partial<Prefs>) => void;
   create: () => void;
 }) {
+  const [toolsView, setToolsView] = useState(false);
+  const [month, setMonth] = useState(() =>
+    moscowDate(new Date().toISOString()).slice(0, 7),
+  );
   const filters: Filters = { ...defaultFilters, ...me.prefs.tasks };
   const set = (patch: Partial<Filters>) =>
     update({ tasks: { ...filters, ...patch } });
@@ -64,6 +73,31 @@ export default function Tasks({
     queryKey: [...tasksKey, "filters"],
     queryFn: readFilters,
   });
+  const download = useMutation({
+    mutationFn: async () => {
+      const response = await api.POST("/v3/tasks/tools/export", {
+        params: { query: exportTaskQuery(filters, month) },
+        parseAs: "blob",
+      });
+      if (!response.response.ok) throw new Error(taskCopy.exportFailed);
+      const blob = response.data;
+      if (!blob) throw new Error(taskCopy.exportFailed);
+      const url = URL.createObjectURL(blob),
+        a = document.createElement("a");
+      a.href = url;
+      a.download = "tasks.xlsx";
+      a.click();
+      URL.revokeObjectURL(url);
+    },
+    onError: () => toast.error(taskCopy.exportFailed),
+  });
+  if (toolsView)
+    return (
+      <div className="stack p3-tasks">
+        <Button onClick={() => setToolsView(false)}>{t.list}</Button>
+        <TaskTools />
+      </div>
+    );
   return (
     <div className="stack p3-tasks">
       <Toolbar>
@@ -77,6 +111,10 @@ export default function Tasks({
           ]}
         />
         <span className="grow" />
+        <Button onClick={() => setToolsView(true)}>{taskCopy.templates}</Button>
+        <Button disabled={download.isPending} onClick={() => download.mutate()}>
+          {taskCopy.export}
+        </Button>
         {me.permissions.includes("tasks.write") && (
           <Button variant="primary" icon={<Plus size={16} />} onClick={create}>
             {t.newTask}
@@ -157,7 +195,13 @@ export default function Tasks({
       {filters.view === "kanban" ? (
         <TaskBoard filters={filters} select={select} inspect={inspect} />
       ) : (
-        <TaskList filters={filters} select={select} inspect={inspect} />
+        <TaskList
+          filters={filters}
+          select={select}
+          inspect={inspect}
+          month={month}
+          setMonth={setMonth}
+        />
       )}
     </div>
   );
@@ -166,10 +210,13 @@ function TaskList({
   filters,
   select,
   inspect,
-}: Navigation & { filters: Filters }) {
-  const [month, setMonth] = useState(() =>
-    moscowDate(new Date().toISOString()).slice(0, 7),
-  );
+  month,
+  setMonth,
+}: Navigation & {
+  filters: Filters;
+  month: string;
+  setMonth: (value: string) => void;
+}) {
   const calendar = filters.view === "calendar";
   const query = taskQuery(filters);
   const data = useInfiniteQuery({

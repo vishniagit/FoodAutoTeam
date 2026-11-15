@@ -1,0 +1,28 @@
+[
+  {
+    "path": "/team/rules",
+    "status": 500
+  },
+  {
+    "path": "/settings/automation",
+    "status": 200,
+    "rendered": false
+  },
+  {
+    "path": "/tasks/approvals",
+    "status": 500
+  },
+  {
+    "path": "/tasks/templates",
+    "status": 500
+  },
+  {
+    "path": "/tasks/recurring",
+    "status": 500
+  },
+  {
+    "path": "/settings/calendar",
+    "status": 200,
+    "rendered": false
+  }
+]

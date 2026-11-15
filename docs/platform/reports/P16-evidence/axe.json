@@ -1,0 +1,182 @@
+[
+  {
+    "screen": "rules",
+    "theme": "light",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "templates",
+    "theme": "light",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "recurring",
+    "theme": "light",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "approvals",
+    "theme": "light",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "calendar",
+    "theme": "light",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "rules",
+    "theme": "light",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "templates",
+    "theme": "light",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "recurring",
+    "theme": "light",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "approvals",
+    "theme": "light",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "calendar",
+    "theme": "light",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "rules",
+    "theme": "light",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "templates",
+    "theme": "light",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "recurring",
+    "theme": "light",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "approvals",
+    "theme": "light",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "calendar",
+    "theme": "light",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "rules",
+    "theme": "dark",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "templates",
+    "theme": "dark",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "recurring",
+    "theme": "dark",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "approvals",
+    "theme": "dark",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "calendar",
+    "theme": "dark",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "screen": "rules",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "templates",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "recurring",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "approvals",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "calendar",
+    "theme": "dark",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "screen": "rules",
+    "theme": "dark",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "templates",
+    "theme": "dark",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "recurring",
+    "theme": "dark",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "approvals",
+    "theme": "dark",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "screen": "calendar",
+    "theme": "dark",
+    "density": "spacious",
+    "violations": []
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "read_only": "on",
+  "revision": "d6b2a8f4c0e1",
+  "workspace_signal_rules": {
+    "total": 13,
+    "last_60_days": 13
+  },
+  "approvals": {
+    "total": 0,
+    "last_60_days": 0
+  },
+  "workspace_task_schedules": {
+    "total": 0,
+    "last_60_days": 0
+  },
+  "business_calendars": {
+    "total": 0,
+    "last_60_days": 0
+  },
+  "template_table_exists": false,
+  "alembic_check": "Target database is not up to date."
+}

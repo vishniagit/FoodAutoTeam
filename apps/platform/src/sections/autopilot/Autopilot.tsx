@@ -1,3 +1,5 @@
+import TaskRules from "./TaskRules";
+import { tt as taskCopy } from "../tasks/tools-copy";
 import { useState, type FormEvent } from "react";
 import {
   useInfiniteQuery,
@@ -56,7 +58,7 @@ export default function Autopilot({
   me: Me;
   select: (item: SearchItem) => void;
 }) {
-  const [tab, setTab] = useState<Tab>("rules"),
+  const [tab, setTab] = useState<Tab | "task-rules">("rules"),
     [editing, setEditing] = useState<Rule | "new" | null>(null),
     [trial, setTrial] = useState<Rule | null>(null);
   const rules = useQuery({
@@ -69,13 +71,13 @@ export default function Autopilot({
       <Tabs
         label={t.title}
         value={tab}
-        onChange={(value) => setTab(value as Tab)}
-        items={(["rules", "queue", "journal"] as const).map((value) => ({
+        onChange={(value) => setTab(value as Tab | "task-rules")}
+        items={[...(["rules", "queue", "journal"] as const).map((value) => ({
           value,
           label: t[value],
-        }))}
+        })), {value:"task-rules",label:taskCopy.rules}]}
       />
-      {tab === "rules" ? (
+      {tab === "task-rules" ? <TaskRules/> : tab === "rules" ? (
         <>
           <Toolbar>
             <p className="muted">{t.hint}</p>
