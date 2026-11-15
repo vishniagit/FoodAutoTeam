@@ -1,0 +1,8 @@
+{
+  "rolled_back": true,
+  "schema_absent": true,
+  "public_revision_unchanged": true,
+  "temporary_files_removed": true,
+  "temporary_top_level_entries_removed": 58,
+  "preview_listener_requires_host_cleanup": true
+}

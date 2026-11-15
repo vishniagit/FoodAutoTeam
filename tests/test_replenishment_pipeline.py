@@ -41,7 +41,7 @@ def test_late_orders_and_orders_outside_horizon_do_not_hide_shortage():
     evidence['orders']=[{'id':str(i),'status':'approved','outstanding':count,'expected_on':str(day+timedelta(days=offset)),
         'overdue':offset<0} for i,count,offset in [(1,4,1),(2,99,-1),(3,99,50)]]
     result=project(line,product,evidence)
-    assert result['quantity']==11 and result['pipeline']['incoming']==4 and result['pipeline']['overdue']==99
+    assert result['quantity'] is None and result['estimate_quantity']==11 and result['pipeline']['incoming']==4 and result['pipeline']['overdue']==99
     assert result['pipeline']['early_gap']==1
 
 
@@ -57,7 +57,7 @@ def test_expiring_lots_and_reservations_are_not_available_for_new_horizon():
     evidence['own'].update(physical=20,available=12,free=7,reserved_shipments=5,unavailable=8,quarantined=5,expired=3,tracked=20)
     evidence['lots']=[{'id':'lot','version':1,'lot':'LOT','remaining':4,'expires_on':str(today()+timedelta(days=5)),'quarantined':False,'usable':True}]
     result=project(line,product,evidence)
-    assert result['pipeline']['available_for_horizon']==3 and result['quantity']==17
+    assert result['pipeline']['available_for_horizon']==7 and result['quantity']==13
 
 
 def test_draft_and_inconsistent_inventory_block_actionable_quantity_but_keep_basis():

@@ -17,6 +17,7 @@ import PeriodPicker from "../../ui/PeriodPicker";
 import { t } from "../settings/p18-copy";
 import { fileBase64 } from "../settings/p18-model";
 import "../settings/p18.css";
+import { moscowToday } from "./f1-copy";
 import { p27 } from "../../i18n/p27";
 
 export default function WarehouseImport({ me, data }: { me: Me; data: Row }) {
@@ -62,7 +63,7 @@ export default function WarehouseImport({ me, data }: { me: Me; data: Row }) {
   const unmatched = rows(data.products).filter((v) => !record(v.sku).id);
   return (
     <Card className="p18-card" title={t.warehouse}>
-      {me.permissions.includes("catalog.write") && (
+      {me.permissions.includes("procurement.write") && (
         <form
           className="p18-form"
           onSubmit={(e) => {
@@ -86,6 +87,7 @@ export default function WarehouseImport({ me, data }: { me: Me; data: Row }) {
           <PeriodPicker
             mode="date"
             label={t.asOf}
+            max={moscowToday()}
             value={asOf}
             onChange={(v) => {
               invalidate();

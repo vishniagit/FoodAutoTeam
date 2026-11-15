@@ -4,7 +4,7 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select
 
 from ...models import Approval, SKU
-from ...workspace_models import Supplier, Receipt
+from ...workspace_models import Supplier, Receipt, PurchaseOrder
 from ...security import actor, db_session, permissions, require
 from ...services import platform_procurement as service, purchase_orders_v2, procurement_conditions, supplier_directory
 from ...services.operations import owned
@@ -90,7 +90,9 @@ def supplier_rfq(identity: str, sku_id: str = Query(min_length=1, max_length=100
 @router.get('/order-conditions', response_model=s.Data)
 def conditions(sku_id: str = Query(min_length=1, max_length=100), supplier_id: str = Query(min_length=1, max_length=100),
                user=Depends(require('procurement.read')), db=Depends(db_session)):
-    return encoded(procurement_conditions.Context(db, user['tenant_id']).resolve(sku_id, supplier_id))
+    value = procurement_conditions.Context(db, user['tenant_id']).resolve(sku_id, supplier_id)
+    open_orders = [{'id': o.id, 'quantity': o.quantity, 'status': o.status, 'expected_on': str(o.expected_on)} for o in db.scalars(select(PurchaseOrder).where(PurchaseOrder.tenant_id == user['tenant_id'], PurchaseOrder.sku_id == sku_id, PurchaseOrder.status.in_(['draft', 'approved', 'in_transit'])))]
+    return encoded({**value, 'open_orders': open_orders})
 
 
 @router.post('/orders', response_model=s.Data, status_code=201)

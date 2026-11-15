@@ -531,6 +531,9 @@ class Stock(BaseModel):
 
 @app.patch('/catalog/{sku_id}/stock')
 def stock(sku_id: str, body: Stock, user=Depends(require('catalog.write')), db=Depends(db_session)):
+    from .services.onec_stock import latest
+    if latest(db, user['tenant_id']):
+        raise HTTPException(409, 'Остатки ведёт 1С: загрузите новый снимок или оформите ожидаемое движение склада')
     s = db.scalar(select(SKU).where(SKU.id == sku_id, SKU.tenant_id == user['tenant_id']))
     if not s:
         raise HTTPException(404)

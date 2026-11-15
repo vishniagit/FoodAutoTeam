@@ -1,3 +1,7 @@
+import { f1 } from "./f1-copy";
+import { dailyDemand } from "./model";
+import OnecMatching from "./OnecMatching";
+import PlanBreakdown from "./PlanBreakdown";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useScreenState, useScreenParams } from "../../experience/Navigation";
 import { p23 as motionCopy } from "../../i18n/p23";
@@ -76,7 +80,8 @@ export default function Supply({
         me.permissions.includes("catalog.read")
       ? ["conditions" as const]
       : [];
-  const allTabs = [...allowed, ...extra];
+  const allTabs = [...new Set([...allowed, ...extra])];
+  const groupOf = (value: string) => ["orders", "suppliers", "quotes", "shipments", "risks"].includes(value) ? "buying" : ["conditions", "parameters", "allocations", "quarantine", "issues", "disposals", "lots"].includes(value) ? "setup" : "daily";
   const [tab, setTab] = useState<Tab | ProcurementTab>(() => {
     const requested = params.get("tab") as Tab | ProcurementTab;
     return allTabs.includes(requested) ? requested : (allowed[0] ?? "stock");
@@ -115,6 +120,7 @@ export default function Supply({
           />
         )}
       </Toolbar>
+      <Select label={t.supply} value={groupOf(tab)} options={Object.entries(f1.groups).filter(([key]) => allTabs.some(value => groupOf(value) === key)).map(([value,label]) => ({value,label}))} onChange={group => { const next = allTabs.find(value => groupOf(value) === group); if (next) { setTab(next); setFocus(""); } }} />
       <div className="p12-tabs">
         <Tabs
           label={t.supply}
@@ -123,7 +129,7 @@ export default function Supply({
             setTab(v as Tab | ProcurementTab);
             setFocus("");
           }}
-          items={allTabs.map((value) => ({
+          items={allTabs.filter(value => groupOf(value) === groupOf(tab)).map((value) => ({
             value,
             label:
               value in procurementTabs
@@ -304,7 +310,7 @@ function SupplyView({
         product,
         ...["wb", "ozon", "ym"].map((p) => ({
           id: p,
-          header: t[p as "wb" | "ozon" | "ym"],
+          header: `${t[p as "wb" | "ozon" | "ym"]} ⓘ`,
           cell: ({ row: { original: r } }: { row: { original: Row } }) => {
             const channel = rows(r.channels).find((c) => c.provider === p);
             return (
@@ -319,16 +325,15 @@ function SupplyView({
                         : t.notLoaded
                   }
                 />
-                {channel?.stale === true && (
-                  <Badge tone="warning">{t.stale}</Badge>
-                )}
               </span>
             );
           },
         })),
         {
           id: "own",
-          header: t.own,
+          header: `${t.own} ⓘ`,
+          size: 210,
+          minSize: 190,
           cell: ({ row: { original: r } }) => (
             <span>
               <Value
@@ -342,25 +347,23 @@ function SupplyView({
               {Boolean(record(r.pipeline).warehouse_as_of) && (
                 <small>
                   <DateValue value={record(r.pipeline).warehouse_as_of} />
-                  <FreshnessBadge
-                    value={record(r.pipeline).warehouse_freshness}
-                  />
                   <span>
                     {p27.used}: <Value value={record(r.pipeline).own_used} />
                   </span>
                 </small>
               )}
+              <PlanBreakdown value={r.pipeline} />
             </span>
           ),
         },
         {
           id: "daily",
           header: t.daily,
-          accessorFn: (r) => numeric(r.units_30),
+          accessorFn: (r) => dailyDemand(r),
           cell: ({ row: { original: r } }) => (
             <Value
               value={
-                numeric(r.units_30) === null ? null : numeric(r.units_30)! / 30
+                dailyDemand(r)
               }
               reason={r.reason}
             />
@@ -581,6 +584,7 @@ function SupplyView({
                   </a>
                 </p>
               )}
+              {record(data.warehouse_freshness).status === "warning" && <p role="status">{text(record(data.warehouse_freshness).reason)}</p>}
               <StockReceipt value={data.warehouse_freshness} />
               <Toolbar>
                 <Select
@@ -762,6 +766,7 @@ function Warehouse({
           {p27.openSettings}
         </a>
       )}
+      {me.permissions.includes("procurement.read") && <OnecMatching me={me} warehouse={data} />}
       <WarehouseImport me={me} data={data} />
       <Card
         title={t.warehouse}

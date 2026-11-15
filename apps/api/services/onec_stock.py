@@ -6,8 +6,8 @@ from 1C (.xls, .xlsx or copied text) or as rows sent by 1C itself.
 
 A load is a full snapshot of all warehouses on one date. Its articles are
 matched to catalog SKUs by code (and by a confirmed 1C product link), and a
-matched SKU's stock becomes its total over all warehouses. A SKU that was in
-the previous snapshot but is missing from the new one has no stock left.
+matched SKU's stock becomes its converted total over included warehouses.
+Unrepresented catalog SKUs have zero stock, including on the first full load.
 Articles unknown to the catalog are kept in the snapshot and match as soon
 as a SKU with that code appears.
 """
@@ -24,6 +24,9 @@ from sqlalchemy import select
 from ..models import SKU, now
 from ..warehouse_stock_models import WarehouseStockSnapshot as Snapshot, WarehouseStockRow as Row, IntegrationKey, OnecStockSettings
 from ..workspace_models import ImportBatch, ProductLink
+from zoneinfo import ZoneInfo
+
+MSK = ZoneInfo('Europe/Moscow')
 from .audit import log
 
 STREAM = 'onec:stock'
@@ -245,39 +248,104 @@ def units(value):
 
 
 def latest(db, tenant):
-    return db.scalar(select(Snapshot).where(Snapshot.tenant_id == tenant).order_by(Snapshot.as_of.desc(), Snapshot.created_at.desc()).limit(1))
+    return db.scalar(select(Snapshot).where(Snapshot.tenant_id == tenant).order_by(Snapshot.as_of.desc(), Snapshot.created_at.desc(), Snapshot.id.desc()).limit(1))
+
+
+def article_links(db, tenant):
+    links = {}
+    for link in db.scalars(select(ProductLink).where(ProductLink.tenant_id == tenant,
+            ProductLink.system == 'onec', ProductLink.status == 'confirmed').order_by(ProductLink.id)):
+        if link.external_id in links:
+            raise StockError('Несколько подтверждённых связей 1С для артикула ' + link.external_id)
+        if link.unit_factor <= 0:
+            raise StockError('Подтвердите коэффициент 1С для артикула ' + link.external_id)
+        links[link.external_id] = link
+    return links
 
 
 def catalog(db, tenant):
-    """SKU by code, then by a confirmed 1C link."""
     skus = {s.code: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant))}
     by_id = {s.id: s for s in skus.values()}
-    for link in db.scalars(select(ProductLink).where(ProductLink.tenant_id == tenant, ProductLink.system == 'onec', ProductLink.status == 'confirmed')):
-        if link.sku_id in by_id: skus.setdefault(link.external_id, by_id[link.sku_id])
+    for code, link in article_links(db, tenant).items():
+        if link.sku_id in by_id:
+            skus[code] = by_id[link.sku_id]
     return skus
+
+
+def validate_date(as_of):
+    if as_of is None:
+        raise StockError('Не найдена дата отчёта: укажите её')
+    if as_of > now().astimezone(MSK).date():
+        raise StockError('Дата снимка 1С не может быть в будущем (МСК)')
+
+
+def snapshot_items(db, tenant, snapshot):
+    return [{'warehouse': r.warehouse, 'code': r.code, 'name': r.name, 'quantity': r.quantity}
+        for r in db.scalars(select(Row).where(Row.tenant_id == tenant, Row.snapshot_id == snapshot.id))]
+
+
+def totals_by_sku(db, tenant, items):
+    skus, links = catalog(db, tenant), article_links(db, tenant)
+    settings = monitor_settings(db, tenant)
+    excluded = set(settings.excluded_warehouses if settings else [])
+    totals, matched, quantities, names = {}, {}, {}, {}
+    for item in items:
+        code = item['code']
+        names.setdefault(code, item['name'])
+        quantities.setdefault(code, Decimal(0))
+        if item['warehouse'] not in excluded:
+            quantities[code] += item['quantity']
+    for code, qty in quantities.items():
+        sku = skus.get(code)
+        if sku:
+            matched[code] = sku
+            factor = links[code].unit_factor if code in links else Decimal(1)
+            totals[sku.id] = totals.get(sku.id, Decimal(0)) + qty * factor
+    return skus, matched, totals, quantities, names
+
+
+def reapply(db, user, snapshot, previous_skus=()):
+    """Recalculate raw evidence without pretending a new 1C receipt arrived."""
+    from .inventory import reconcile_lots
+    _, matched, totals, _, _ = totals_by_sku(db, user['tenant_id'], snapshot_items(db, user['tenant_id'], snapshot))
+    identities = set(db.scalars(select(SKU.id).where(SKU.tenant_id == user['tenant_id']))) | set(previous_skus)
+    changes, lot_changes = [], []
+    for sku in db.scalars(select(SKU).where(SKU.tenant_id == user['tenant_id'], SKU.id.in_(identities)).order_by(SKU.id).with_for_update()):
+        after = units(totals.get(sku.id, 0))
+        if sku.stock != after:
+            changes.append({'sku_id': sku.id, 'before': sku.stock, 'after': after})
+            sku.stock = after
+        lot_changes.extend(reconcile_lots(db, user, sku))
+    if lot_changes:
+        snapshot.summary = {**snapshot.summary, 'lot_reconciliation': [*snapshot.summary.get('lot_reconciliation', []), *lot_changes]}
+    log(db, user, 'warehouse.snapshot_recalculated', {'snapshot_id': snapshot.id, 'changes': changes})
+    return {'snapshot_id': snapshot.id, 'matched': len(matched), 'changes': changes}
 
 
 def load(db, user, items, as_of, *, source, filename='', warnings=(), dry_run=True):
     tenant = user['tenant_id']
     if not items: raise StockError('В отчёте не найдено ни одного артикула с остатком')
-    if as_of is None: raise StockError('Не найдена дата отчёта: укажите её')
+    validate_date(as_of)
+    if not dry_run:
+        integration_lock(db, tenant)
+        list(db.scalars(select(SKU).where(SKU.tenant_id == tenant).order_by(SKU.id).with_for_update()))
     if len(items) > MAX_ROWS: raise StockError(f'Максимум {MAX_ROWS} строк')
     items = sorted(items, key=lambda i: (i['warehouse'], i['code']))
     digest = hashlib.sha256(json.dumps({'as_of': as_of.isoformat(), 'items': [[i['warehouse'], i['code'], fmt(i['quantity'])] for i in items]},
                                        ensure_ascii=False).encode()).hexdigest()
     previous = latest(db, tenant)
-    skus = catalog(db, tenant)
-    totals, names = {}, {}
-    for i in items:
-        totals[i['code']] = totals.get(i['code'], Decimal(0))+i['quantity']
-        names.setdefault(i['code'], i['name'])
-    matched = {code: skus[code] for code in totals if code in skus}
-    before = {}
+    skus, matched, sku_totals, totals, names = totals_by_sku(db, tenant, items)
+    # Full 1C snapshots are authoritative for the whole own warehouse, even
+    # on the first load: old manually entered balances must not survive.
+    affected = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant))}
     if previous:
-        for code in db.scalars(select(Row.code).where(Row.tenant_id == tenant, Row.snapshot_id == previous.id).distinct()):
-            if code in skus and code not in totals: before[code] = skus[code]
-    changes = [{'code': s.code, 'name': s.name, 'before': s.stock, 'after': units(totals[code])} for code, s in matched.items() if s.stock != units(totals[code])]
-    changes += [{'code': s.code, 'name': s.name, 'before': s.stock, 'after': 0} for s in before.values() if s.stock]
+        for item in snapshot_items(db, tenant, previous):
+            if item['code'] in skus:
+                sku = skus[item['code']]
+                affected[sku.id] = sku
+    before = {sid for sid in affected if sid not in sku_totals}
+    changes = [{'code': s.code, 'name': s.name, 'before': s.stock, 'after': units(sku_totals.get(sid, 0))}
+        for sid, s in sorted(affected.items()) if s.stock != units(sku_totals.get(sid, 0))]
     warnings = list(warnings)+[f'{code}: отрицательный остаток {fmt(q)}, в товар записан 0' for code, q in totals.items() if q < 0]
     warehouses = {}
     for i in items:
@@ -286,12 +354,20 @@ def load(db, user, items, as_of, *, source, filename='', warnings=(), dry_run=Tr
     report = {'as_of': as_of.isoformat(), 'rows': len(items), 'articles': len(totals), 'total': fmt(sum(totals.values(), Decimal(0))),
               'warehouses': [{**w, 'total': fmt(w['total'])} for w in warehouses.values()],
               'matched': len(matched),
-              'unmatched': [{'code': c, 'name': names[c], 'quantity': fmt(q)} for c, q in sorted(totals.items()) if c not in matched],
-              'changes': changes, 'zeroed': len([c for c in changes if c['after'] == 0 and c['code'] in before]),
+              'unmatched': [{'code': c, 'name': names[c], 'quantity': fmt(q)} for c, q in sorted(totals.items(), key=lambda item: (-item[1], item[0])) if c not in matched],
+              'changes': changes, 'zeroed': sum(1 for sid in before if affected[sid].stock),
               'warnings': warnings, 'dry_run': dry_run, 'unchanged': False}
     if previous and previous.as_of > as_of:
         raise Stale(f'Уже загружены остатки на {previous.as_of:%d.%m.%Y}; отчёт на {as_of:%d.%m.%Y} старше')
     if previous and previous.payload_hash == digest and not changes:
+        if not dry_run:
+            from .inventory import reconcile_lots
+            lot_changes = []
+            for sku in affected.values():
+                lot_changes.extend(reconcile_lots(db, user, sku))
+            if lot_changes:
+                previous.summary = {**previous.summary, 'lot_reconciliation': [
+                    *previous.summary.get('lot_reconciliation', []), *lot_changes]}
         return {**report, 'unchanged': True, 'snapshot_id': previous.id}
     if dry_run: return report
     snapshot = Snapshot(tenant_id=tenant, as_of=as_of, source=source, filename=filename[:255], payload_hash=digest, row_count=len(items),
@@ -299,8 +375,12 @@ def load(db, user, items, as_of, *, source, filename='', warnings=(), dry_run=Tr
                         summary={'warehouses': report['warehouses'], 'matched': len(matched), 'unmatched': len(report['unmatched']), 'warnings': warnings[:50]})
     db.add(snapshot); db.flush()
     db.add_all(Row(tenant_id=tenant, snapshot_id=snapshot.id, warehouse=i['warehouse'], code=i['code'], name=i['name'], quantity=i['quantity']) for i in items)
-    for code, s in matched.items(): s.stock = units(totals[code])
-    for s in before.values(): s.stock = 0
+    from .inventory import reconcile_lots
+    lot_changes = []
+    for sid, sku in affected.items():
+        sku.stock = units(sku_totals.get(sid, 0))
+        lot_changes.extend(reconcile_lots(db, user, sku))
+    snapshot.summary = {**snapshot.summary, 'lot_reconciliation': lot_changes}
     batch = db.scalar(select(ImportBatch).where(ImportBatch.tenant_id == tenant, ImportBatch.stream == STREAM, ImportBatch.source_key == digest))
     if batch: batch.revision += 1; batch.updated_at = now()
     else: db.add(ImportBatch(tenant_id=tenant, stream=STREAM, source_key=digest, payload_hash=digest, payload={'snapshot_id': snapshot.id, 'as_of': as_of.isoformat(), 'source': source, 'filename': filename[:255]}, row_count=len(items)))
@@ -315,20 +395,26 @@ def overview(db, tenant):
                for s in db.scalars(select(Snapshot).where(Snapshot.tenant_id == tenant).order_by(Snapshot.created_at.desc()).limit(10))]
     if not snapshot: return {'snapshot': None, 'warehouses': [], 'products': [], 'history': history}
     skus = catalog(db, tenant)
+    links = article_links(db, tenant)
+    config = monitor_settings(db, tenant)
+    excluded = set(config.excluded_warehouses if config else [])
     products, warehouses = {}, {}
     for r in db.scalars(select(Row).where(Row.tenant_id == tenant, Row.snapshot_id == snapshot.id).order_by(Row.code)):
         sku = skus.get(r.code)
         p = products.setdefault(r.code, {'code': r.code, 'name_1c': r.name, 'sku': {'id': sku.id, 'name': sku.name, 'status': sku.status, 'stock': sku.stock} if sku else None,
+                                         'factor': fmt(links[r.code].unit_factor) if r.code in links else '1',
+                                         'link_id': links[r.code].id if r.code in links else None,
                                          'total': Decimal(0), 'warehouses': {}})
         p['name_1c'] = p['name_1c'] or r.name
         p['total'] += r.quantity
         p['warehouses'][r.warehouse] = fmt(p['warehouses'].get(r.warehouse, 0)+r.quantity)
-        w = warehouses.setdefault(r.warehouse, {'name': r.warehouse, 'total': Decimal(0), 'articles': 0})
+        w = warehouses.setdefault(r.warehouse, {'name': r.warehouse, 'included': r.warehouse not in excluded, 'total': Decimal(0), 'articles': 0})
         w['total'] += r.quantity; w['articles'] += 1
     return {'snapshot': {'id': snapshot.id, 'as_of': snapshot.as_of, 'source': snapshot.source, 'filename': snapshot.filename, 'author': snapshot.author,
                          'loaded_at': snapshot.created_at, 'total': fmt(snapshot.total), 'warnings': (snapshot.summary or {}).get('warnings', [])},
             'warehouses': [{**w, 'total': fmt(w['total'])} for w in warehouses.values()],
-            'products': [{**p, 'total': fmt(p['total'])} for p in products.values()], 'history': history}
+            'products': [{**p, 'total': fmt(p['total'])} for p in sorted(products.values(), key=lambda p: (-p['total'], p['code']))], 'history': history,
+            'stock_mode': 'onec_master', 'settings_version': config.version if config else 0}
 
 
 # Receipt health -------------------------------------------------------------
@@ -375,12 +461,15 @@ def warehouse_freshness(db, tenant, instant=None):
                 'reason': 'Нет снимка 1С; дата ручного остатка неизвестна'}
     at = utc(instant or now())
     age = max((at-utc(snapshot.created_at)).total_seconds(),
-              (at-datetime.combine(snapshot.as_of, time.min, tzinfo=timezone.utc)).total_seconds(), 0)
+              (at-datetime.combine(snapshot.as_of + timedelta(days=1), time.min, tzinfo=MSK)).total_seconds(), 0)
     status = 'overdue' if age >= config['task_hours']*3600 else 'warning' if age >= config['warning_hours']*3600 else 'current'
-    return {'status': status, 'stock_fresh': status == 'current', 'as_of': snapshot.as_of.isoformat(),
+    future = snapshot.as_of > at.astimezone(MSK).date()
+    if future:
+        status = 'overdue'
+    return {'status': status, 'stock_fresh': status != 'overdue', 'as_of': snapshot.as_of.isoformat(),
             'loaded_at': utc(snapshot.created_at).isoformat(), 'source': snapshot.source,
             'warning_hours': config['warning_hours'],
-            'reason': None if status == 'current' else 'Обновите остатки своего склада: превышен срок свежести'}
+            'reason': 'Дата снимка 1С в будущем: администратор должен откатить снимок' if future else None if status == 'current' else 'Обновите остатки своего склада: превышен срок свежести'}
 
 
 def received(db, tenant):
@@ -400,9 +489,11 @@ def freshness(db, tenant, instant=None):
     receipt = row.last_received_at if row and row.last_received_at else snapshot.created_at if snapshot else None
     baseline = receipt or (key.created_at if key else None)
     receipt_age = max(0, int((instant-utc(baseline)).total_seconds())) if baseline else None
-    data_age = max(0, int((instant-datetime.combine(snapshot.as_of, time.min, tzinfo=timezone.utc)).total_seconds())) if snapshot else None
+    data_age = max(0, int((instant-datetime.combine(snapshot.as_of + timedelta(days=1), time.min, tzinfo=MSK)).total_seconds())) if snapshot else None
     age = max([value for value in (receipt_age, data_age) if value is not None], default=None)
     status = 'unconfigured' if not key else 'overdue' if age is not None and age >= config['task_hours']*3600 else 'warning' if age is not None and age >= config['warning_hours']*3600 else 'waiting' if not receipt else 'current'
+    if key and snapshot and snapshot.as_of > instant.astimezone(MSK).date():
+        status = 'overdue'
     return {'status': status, 'settings': config, 'last_request_at': key.last_used_at if key else None,
         'last_received_at': receipt, 'receipt_recorded': bool(row and row.last_received_at),
         'snapshot_as_of': snapshot.as_of if snapshot else None,

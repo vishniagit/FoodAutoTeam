@@ -1,0 +1,3 @@
+Strict production src: exit 0
+Strict F1 e2e/config: exit 0
+Configurations: tsconfig-src.json, tsconfig-e2e.json

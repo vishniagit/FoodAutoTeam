@@ -227,7 +227,9 @@ def test_quarantine_disposal_and_inventory_issue_are_atomic_and_idempotent(clien
     assert issued.status_code == 201, issued.text
     assert client.post(ROOT + '/inventory/issues', json=issue).json()['unchanged']
     with Session(client.app.state.engine) as db:
-        assert db.get(SKU, 'sku').stock == 22
+        assert db.get(SKU, 'sku').stock == 30
+        from apps.api.warehouse_stock_models import InventoryExpectedMovement
+        assert sum(db.scalars(select(InventoryExpectedMovement.quantity))) == -8
         assert db.get(Receipt, 'receipt').remaining == 22
         assert len(list(db.scalars(select(Audit).where(Audit.action == 'inventory.issued')))) == 1
 

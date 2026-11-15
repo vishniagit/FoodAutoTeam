@@ -49,3 +49,21 @@ class OnecStockSettings(Entity, Base):
     notification_role: Mapped[str] = mapped_column(String(40), default='buyer', server_default='buyer')
     version: Mapped[int] = mapped_column(Integer, default=1)
     last_received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    excluded_warehouses: Mapped[list] = mapped_column(JSON, default=list, server_default='[]')
+
+
+class InventoryExpectedMovement(Entity, Base):
+    """Local documents awaiting explicit reconciliation with a full 1C snapshot.
+
+    A snapshot has no document identifiers, so time alone cannot acknowledge it.
+    These rows never change SKU.stock or disappear on a repeated snapshot.
+    """
+    __tablename__ = 'inventory_expected_movements'
+    __table_args__ = (UniqueConstraint('tenant_id', 'kind', 'reference'),)
+    sku_id: Mapped[str] = mapped_column(String, index=True)
+    kind: Mapped[str] = mapped_column(String(40))
+    reference: Mapped[str] = mapped_column(String(200))
+    quantity: Mapped[int] = mapped_column(Integer)
+    snapshot_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    accounted_snapshot_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    accounted_by: Mapped[str | None] = mapped_column(String(200), nullable=True)

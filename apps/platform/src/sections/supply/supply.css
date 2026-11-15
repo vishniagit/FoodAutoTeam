@@ -210,3 +210,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.f1-matching .field { min-width: 0; max-width: 100%; }
+.f1-matching td { min-width: 140px; }
+.f1-matching small { display: block; white-space: normal; }
+.f1-breakdown { min-width: 190px; white-space: normal; }
+.f1-breakdown summary { cursor: pointer; color: var(--accent); }
+.f1-breakdown[open] { min-width: 300px; max-width: 440px; }
+.f1-breakdown dl > div { display: flex; justify-content: space-between; gap: var(--s3); }
+.f1-breakdown dd { margin: 0; }
+
+.f1-matching fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+
+.f1-choice { gap: var(--s2); }
+.f1-matching td:first-child { min-width: 40px; }

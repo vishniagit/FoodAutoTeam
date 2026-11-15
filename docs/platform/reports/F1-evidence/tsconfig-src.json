@@ -1,0 +1,16 @@
+{
+  "extends": "../../../../apps/platform/tsconfig.json",
+  "compilerOptions": {
+    "typeRoots": [
+      "../../../../apps/platform/node_modules/@types",
+      "../../../../apps/platform/node_modules"
+    ]
+  },
+  "include": [
+    "../../../../apps/platform/src"
+  ],
+  "exclude": [
+    "../../../../apps/platform/src/**/*.test.ts",
+    "../../../../apps/platform/src/**/*.test.tsx"
+  ]
+}

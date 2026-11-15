@@ -67,12 +67,13 @@ describe("Заказ поставщику и приёмка", () => {
     expect(quantityProblem("15", { moq: 10, pack_size: 5 })).toBe("");
     expect(quantityProblem("3", { moq: null, pack_size: null })).toBe("");
   });
-  it("ограничивает приёмку остатком, проверяет брак и явное закрытие последней партии", () => {
+  it("разрешает излишек при закрытии, проверяет брак и явное закрытие последней партии", () => {
     const draft = { received: "8", defective: "2", close_order: "true" };
     expect(receiptProblem(draft, { outstanding: 10 })).toBe("");
     expect(
       receiptProblem({ ...draft, received: "11" }, { outstanding: 10 }),
-    ).toBeTruthy();
+    ).toBe("");
+    expect(receiptProblem({ ...draft, received: "11", close_order: "false" }, { outstanding: 10 })).toBeTruthy();
     expect(
       receiptProblem({ ...draft, defective: "9" }, { outstanding: 10 }),
     ).toBeTruthy();

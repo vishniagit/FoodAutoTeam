@@ -1,3 +1,4 @@
+import { f1 } from "./f1-copy";
 import { TransitionBoard } from "../../experience/TransitionBoard";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { DrillLink, useScreenState, useScreenParams } from "../../experience/Navigation";
@@ -328,6 +329,7 @@ function CreateOne({
       {query.data && (
         <>
           <Conditions data={conditions} />
+          {rows(conditions.open_orders).length > 0 && <p role="alert">{f1.openOrders} {rows(conditions.open_orders).map(o => `${text(o.id)}: ${text(o.quantity)}`).join("; ")}</p>}
           <ProcurementForm
             key={`${draft.sku_id}:${draft.supplier_id}`}
             initial={draft}
@@ -658,12 +660,13 @@ function OrderAction({
           label: p20.copy055,
           type: "number",
           min: 1,
-          max: number(order.outstanding),
+          hint: f1.surplus,
         },
         { key: "defective", label: p20.copy056, type: "number", min: 0 },
         { key: "lot", label: p20.copy057 },
         { key: "expires_on", label: p20.copy058, type: "date" },
         { key: "close_order", label: p20.copy059, type: "checkbox" },
+        { key: "quarantined", label: f1.quarantine, type: "checkbox" },
       ]
     : action === "reschedule"
       ? [{ key: "expected_on", label: p20.copy060, type: "date" }]
@@ -691,6 +694,7 @@ function OrderAction({
           lot: "",
           expires_on: "",
           close_order: "true",
+          quarantined: "false",
           expected_on: text(order.expected_on),
           note: "",
           quantity: text(order.quantity),
@@ -718,6 +722,7 @@ function OrderAction({
                     lot: v.lot,
                     note: v.note,
                     close_order: v.close_order === "true",
+                    quarantined: v.quarantined === "true",
                   },
                 }),
               )

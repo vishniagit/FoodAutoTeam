@@ -1,0 +1,14 @@
+{
+  "extends": "../../../../apps/platform/tsconfig.json",
+  "compilerOptions": {
+    "typeRoots": [
+      "../../../../apps/platform/node_modules/@types",
+      "../../../../apps/platform/node_modules"
+    ]
+  },
+  "include": [
+    "../../../../apps/platform/e2e/f1.spec.ts",
+    "../../../../apps/platform/playwright.f1.config.ts"
+  ],
+  "exclude": []
+}

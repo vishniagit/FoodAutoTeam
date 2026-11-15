@@ -8,6 +8,7 @@ from ..workspace_models import Receipt, PurchaseOrder
 from ..disposal_models import InventoryDisposal
 from ..security import db_session, require
 from ..services.audit import log
+from ..services.marketplace_reports import today
 from ..services.operations import owned, claim, exception_task, resolve_task
 
 router = APIRouter(tags=['inventory-disposal'])
@@ -47,7 +48,7 @@ def lock_lot(db, receipt_id, tenant):
 def eligible(lot, quantity, version):
     if lot.version != version:
         raise HTTPException(409, 'Партия изменилась; создайте новую заявку с актуальным остатком')
-    if not lot.quarantined and lot.expires_on > now().date():
+    if not lot.quarantined and lot.expires_on > today():
         raise HTTPException(422, 'Списание доступно только для карантина или истёкшей партии')
     if lot.remaining < quantity:
         raise HTTPException(422, 'Количество превышает остаток партии')
@@ -110,14 +111,11 @@ def disposal_action(disposal_id: str, body: DisposalAction,
         raise HTTPException(422, 'Укажите номер подтверждающего документа')
     claim(db, row, body.version)
     if body.action == 'execute':
-        changed = db.execute(update(SKU).where(SKU.id == sku.id, SKU.tenant_id == user['tenant_id'],
-            SKU.stock >= row.quantity).values(stock=SKU.stock-row.quantity),
-            execution_options={'synchronize_session': False})
-        if not changed.rowcount:
-            raise HTTPException(409, 'Физический остаток товара меньше списания')
+        from ..services.inventory import expect
+        expect(db, user, sku.id, 'disposal', row.id, -row.quantity)
         changed = db.execute(update(Receipt).where(Receipt.id == lot.id, Receipt.tenant_id == user['tenant_id'],
             Receipt.version == row.receipt_version, Receipt.remaining >= row.quantity,
-            (Receipt.quarantined.is_(True) | (Receipt.expires_on <= now().date())))
+            (Receipt.quarantined.is_(True) | (Receipt.expires_on <= today())))
             .values(remaining=Receipt.remaining-row.quantity, version=Receipt.version+1),
             execution_options={'synchronize_session': False})
         if not changed.rowcount:

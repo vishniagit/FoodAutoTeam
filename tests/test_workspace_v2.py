@@ -65,6 +65,9 @@ def facts(client):
             job=Job(tenant_id='demo',account_id=account,stream_id='synthetic',kind='sales',since=start,until=end,status='done',next_attempt_at=now());db.add(job);db.flush()
             db.add(Fact(tenant_id='demo',account_id=account,kind='sales',source_id='sale'+account,external_sku=external,day=end,category='sale',amount=Decimal('100.25'),quantity=quantity,raw={},payload_hash='0'*64,job_id=job.id))
             db.add(Fact(tenant_id='demo',account_id=account,kind='stocks',source_id='stock'+account,external_sku=external,day=end,category='quantity' if account==a else 'available_stock_count',amount=None,quantity=stock,warehouse='Warehouse',raw={},payload_hash='0'*64,job_id=job.id))
+            from apps.api.workspace_models import SalesDay
+            for offset in range(30):
+                db.add(SalesDay(tenant_id='demo', sku_id=sku, channel='wb' if account==a else 'ozon', account=account, day=start+timedelta(days=offset), units=quantity//30, stock=stock, revenue=Decimal('0')))
             # Overlapping provider status must not double count stock.
             db.add(Fact(tenant_id='demo',account_id=account,kind='stocks',source_id='otherstock'+account,external_sku=external,day=end,category='valid_stock_count',amount=None,quantity=stock,raw={},payload_hash='0'*64,job_id=job.id))
         db.commit();return sku,a,b

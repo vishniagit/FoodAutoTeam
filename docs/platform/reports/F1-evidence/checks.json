@@ -1,0 +1,32 @@
+{
+  "pytest": {
+    "passed": 151,
+    "skipped": 2
+  },
+  "vitest": {
+    "files": 62,
+    "passed": 222
+  },
+  "playwright": {
+    "passed": 4
+  },
+  "axe": {
+    "roles": 3,
+    "themes": 2,
+    "densities": 3,
+    "violations": 0
+  },
+  "strict_src": "passed",
+  "strict_f1_e2e": "passed",
+  "lint": "passed",
+  "vite_pwa_build": "passed",
+  "combined_typecheck_retries": "SIGKILL 137 under shared memory pressure",
+  "additional_bundle_regressions": {
+    "passed": 35
+  },
+  "cached_transition": {
+    "measured_ms": 391,
+    "budget_ms": 200,
+    "passed": false
+  }
+}
