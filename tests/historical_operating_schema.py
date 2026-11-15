@@ -67,7 +67,7 @@ POST_V60_TABLES = POST_V60_TABLES | _created_after_v60()
 PLATFORM_TABLES = {'platform_user_prefs', 'platform_login_attempts', 'mp_actions', 'mp_action_lanes', 'mp_categories',
                    'mp_attributes', 'mp_attribute_values', 'ai_tables', 'ai_table_columns', 'ai_table_rows', 'ai_table_views',
                    'ai_cell_runs', 'ai_table_cell_history', 'fact_sku_day', 'saved_reports_v3', 'dashboards_v3',
-                   'report_schedules_v3', 'report_deliveries_v3'}
+                   'report_schedules_v3', 'report_deliveries_v3', 'platform_read_snapshots'}
 
 
 def not_platform_object(obj, name, kind, reflected, compare_to):
