@@ -82,3 +82,5 @@ from .files_research import router as files_research_router
 router.include_router(files_research_router)
 from .charts import router as charts_router
 router.include_router(charts_router)
+from .onec import router as onec_router
+router.include_router(onec_router)

@@ -1,0 +1,13 @@
+$ vitest run src/sections/settings/OnecStock.test.tsx src/sections/settings/TelegramReport.test.tsx
+
+ RUN  v5.0.3 /home/vishnia/Foodautoteam-wt/P27/apps/platform
+
+
+ Test Files  2 passed (2)
+      Tests  6 passed (6)
+   Start at  18:38:05
+   Duration  18.34s (worker 45%, environment 18%, import 16%, transform 11%, tests 11%)
+
+    Isolate  2 workers spawned · ~1.81s startup each (spawn + environment, per file)
+             at least ~1.81s faster with isolate: false — reuses workers across files instead of one per file
+

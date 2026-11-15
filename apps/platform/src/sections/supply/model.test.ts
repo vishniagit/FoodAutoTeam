@@ -26,6 +26,7 @@ describe("Закупки: доступы, срочность и неизвест
   it("показывает менеджеру доступные складские чтения", () => {
     expect(availableTabs({ permissions: ["catalog.read"] })).toEqual([
       "stock",
+      "warehouse",
       "wb",
       "stuck",
       "turnover",

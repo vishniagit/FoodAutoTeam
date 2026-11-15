@@ -1,0 +1,149 @@
+{
+  "audits": [
+    {
+      "theme": "light",
+      "density": "comfort",
+      "route": "/settings/onec",
+      "violations": 0
+    },
+    {
+      "theme": "light",
+      "density": "comfort",
+      "route": "/supply?tab=warehouse",
+      "violations": 0
+    },
+    {
+      "theme": "light",
+      "density": "comfort",
+      "route": "/supply?tab=replenishment",
+      "violations": 0
+    },
+    {
+      "theme": "light",
+      "density": "comfort",
+      "route": "/settings/notifications",
+      "violations": 0
+    },
+    {
+      "theme": "light",
+      "density": "compact",
+      "route": "/settings/onec",
+      "violations": 0
+    },
+    {
+      "theme": "light",
+      "density": "compact",
+      "route": "/supply?tab=warehouse",
+      "violations": 0
+    },
+    {
+      "theme": "light",
+      "density": "compact",
+      "route": "/supply?tab=replenishment",
+      "violations": 0
+    },
+    {
+      "theme": "light",
+      "density": "compact",
+      "route": "/settings/notifications",
+      "violations": 0
+    },
+    {
+      "theme": "light",
+      "density": "spacious",
+      "route": "/settings/onec",
+      "violations": 0
+    },
+    {
+      "theme": "light",
+      "density": "spacious",
+      "route": "/supply?tab=warehouse",
+      "violations": 0
+    },
+    {
+      "theme": "light",
+      "density": "spacious",
+      "route": "/supply?tab=replenishment",
+      "violations": 0
+    },
+    {
+      "theme": "light",
+      "density": "spacious",
+      "route": "/settings/notifications",
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "density": "comfort",
+      "route": "/settings/onec",
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "density": "comfort",
+      "route": "/supply?tab=warehouse",
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "density": "comfort",
+      "route": "/supply?tab=replenishment",
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "density": "comfort",
+      "route": "/settings/notifications",
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "density": "compact",
+      "route": "/settings/onec",
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "density": "compact",
+      "route": "/supply?tab=warehouse",
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "density": "compact",
+      "route": "/supply?tab=replenishment",
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "density": "compact",
+      "route": "/settings/notifications",
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "density": "spacious",
+      "route": "/settings/onec",
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "density": "spacious",
+      "route": "/supply?tab=warehouse",
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "density": "spacious",
+      "route": "/supply?tab=replenishment",
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "density": "spacious",
+      "route": "/settings/notifications",
+      "violations": 0
+    }
+  ],
+  "cached_transition_ms": 16.799999952316284
+}

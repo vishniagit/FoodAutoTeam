@@ -65,6 +65,8 @@ def context(db, user):
         by_sku[order.sku_id].append(order)
     snapshot = db.scalar(select(WarehouseStockSnapshot).where(WarehouseStockSnapshot.tenant_id == tenant)
         .order_by(WarehouseStockSnapshot.as_of.desc(), WarehouseStockSnapshot.created_at.desc(), WarehouseStockSnapshot.id.desc()).limit(1))
+    from .onec_stock import warehouse_freshness
+    freshness = warehouse_freshness(db, tenant)
     # A later physical snapshot already excludes dispatched goods. Without
     # dated reconciliation we cannot distinguish that case from an untouched
     # manual stock value, so keep an explicit blocker instead of buying twice.
@@ -84,6 +86,7 @@ def context(db, user):
         own['shipment_reconciliation_required']=any(s['sent_unreconciled'] for s in shipment_details[sku.id])
         result[sku.id] = {'today': day, 'own': own, 'orders': [], 'quotes': [], 'money_visible': costs(user),
             'warehouse_as_of': str(snapshot.as_of) if snapshot else None,
+            'warehouse_freshness': freshness,
             'lots': [{'id': r.id, 'version': r.version, 'lot': r.lot, 'remaining': r.remaining,
                 'expires_on': str(r.expires_on), 'quarantined': r.quarantined,
                 'usable': not r.quarantined and r.expires_on > day} for r in sorted(lots[sku.id], key=lambda r: (r.expires_on, r.id))],
@@ -162,7 +165,10 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
         blockers.append('Планы отгрузок превышают доступный запас: сверьте резерв')
     if own.get('shipment_reconciliation_required'):
         blockers.append('Сверьте физический остаток после отправки открытых поставок')
-    if evidence['warehouse_as_of'] and evidence['warehouse_as_of'] < str(day-timedelta(days=2)) and own['physical'] > 0:
+    freshness = evidence.get('warehouse_freshness', {})
+    if freshness.get('stock_fresh') is False:
+        blockers.append(freshness['reason'])
+    elif not freshness and evidence['warehouse_as_of'] and evidence['warehouse_as_of'] < str(day-timedelta(days=2)) and own['physical'] > 0:
         blockers.append('Обновите остатки своего склада: снимок старше двух дней')
     if drafts:
         blockers.append('Есть черновик заказа: проверьте его перед новой закупкой')
@@ -186,7 +192,9 @@ def project(line, product, evidence, parameter=None, *, money_visible=False):
         line.update(estimate_quantity=quantity, quantity=quantity if line['parameters_complete'] and not blockers else None,
             enough=quantity == 0 and line['parameters_complete'] and not blockers,
             reason=reason or ('Заполните параметры закупки' if not line['parameters_complete'] else None))
-    line['pipeline'] = {'own': own, 'available_for_horizon': available, 'expiring_before_arrival': expiring,
+    line['stock_fresh'] = freshness.get('stock_fresh')
+    line['pipeline'] = {'own': own, 'available_for_horizon': available, 'own_used': min(available, int(raw.to_integral_value(rounding=ROUND_CEILING))),
+        'warehouse_freshness': freshness, 'expiring_before_arrival': expiring,
         'incoming': incoming, 'overdue': overdue, 'gross_need': int(raw.to_integral_value(rounding=ROUND_CEILING)), 'net_need': str(net),
         'early_gap': max(0, int(early.to_integral_value(rounding=ROUND_CEILING))),
         'horizon_gap':int(horizon_gap.to_integral_value(rounding=ROUND_CEILING)),'first_gap_on':first_gap,

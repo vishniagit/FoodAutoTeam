@@ -12,6 +12,7 @@ export async function load(
   const path = {
     replenishment: "/v3/supply/replenishment",
     stock: "/v3/supply/stock",
+    warehouse: "/v3/supply/warehouse",
     wb: "/v3/supply/wb",
     stuck: "/v3/supply/stuck",
     turnover: "/v3/supply/turnover",
