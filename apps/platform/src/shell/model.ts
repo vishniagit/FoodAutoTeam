@@ -75,8 +75,8 @@ export function addTab(tabs: ObjectTab[], item: ObjectTab): ObjectTab[] {
   ].slice(-20);
 }
 export const eventKeys = {
-  ai_job: ["health", "ai", "myday", "feedback"],
-  mp_action: ["health", "actions", "myday", "notifications", "feedback"],
+  ai_job: ["health", "ai", "myday", "feedback", "factory"],
+  mp_action: ["health", "actions", "myday", "notifications", "feedback", "factory"],
   notification: ["notifications", "myday"],
   sync_completed: [
     "health",

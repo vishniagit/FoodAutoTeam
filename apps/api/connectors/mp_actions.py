@@ -380,7 +380,12 @@ class ActionType:
         rows = data.get('result', {}).get('offers' if k == 'price' else 'offerMappings')
         if not isinstance(rows, list):
             raise ExecutionError('source_contract_mismatch')
-        row = next((r.get('offer', r) for r in rows if r.get('offer', r).get('offerId') == p['offer_id']), None)
+        matched = next((r for r in rows if r.get('offer', r).get('offerId') == p['offer_id']), None)
+        row = dict(matched.get('offer', matched)) if matched is not None else None
+        if row is not None and k in ('card_create', 'card_update'):
+            if matched.get('mapping', {}).get('marketCategoryId'):
+                row['marketCategoryId'] = matched['mapping']['marketCategoryId']
+            row.setdefault('parameterValues', [])
         if row is None:
             if k == 'card_create':
                 return {'exists': False}

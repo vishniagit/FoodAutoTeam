@@ -120,6 +120,10 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
         db.add(lane)
         db.flush()
     row = db.scalar(select(MPAction).where(MPAction.provider == provider, MPAction.status == 'running'))
+    if row is not None and row.payload.get('factory', {}).get('source') == 'fixture':
+        transition(db, row, 'failed', 'system:mp-actions', error='Фикстуры разрешены только в сухом прогоне')
+        db.commit()
+        return row.status
     if row is None:
         row = db.scalar(select(MPAction).where(MPAction.provider == provider, MPAction.status == 'confirmed')
                         .order_by(MPAction.confirmed_at, MPAction.created_at, MPAction.id).limit(1))
@@ -133,8 +137,9 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
             db.commit()
             return row.status
         row.request = adapter.build_request().dump()
-        if not enabled(provider, row.kind, row.tenant_id):
-            row.response = {'external_requests': 0, 'reason': 'Живая запись этого вида выключена'}
+        fixture = row.payload.get('factory', {}).get('source') == 'fixture'
+        if fixture or not enabled(provider, row.kind, row.tenant_id):
+            row.response = {'external_requests': 0, 'reason': 'Фикстура: только сухой прогон' if fixture else 'Живая запись этого вида выключена'}
             transition(db, row, 'dry_run_ok', 'system:mp-actions')
             db.commit()
             return row.status
@@ -209,6 +214,9 @@ def step(db, provider, *, executor_factory=MarketplaceExecutor, at=None):
             elif adapter.verify(after):
                 row.response = {**row.response, 'verified': True}
                 transition(db, row, 'done', 'system:mp-actions')
+                if row.provider == 'wb' and row.kind == 'card_create' and row.payload.get('factory'):
+                    from .platform_factory import media_followup
+                    media_followup(db, row, after)
             elif at >= utc(datetime.fromisoformat(row.response['deadline'])):
                 raise ExecutionError('verification_timeout', uncertain=True)
             else:

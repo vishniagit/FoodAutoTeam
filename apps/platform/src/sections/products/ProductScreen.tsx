@@ -1,4 +1,5 @@
 import RevenueBasis from "../../ui/RevenueBasis";
+import { f as factoryCopy } from "../factory/copy";
 import { lazy, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -7,6 +8,7 @@ import { getMe, result, sessionKey } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
 import {
   Badge,
+  Button,
   Card,
   Kpi,
   MarketplaceTag,
@@ -64,6 +66,7 @@ export default function ProductScreen({ id }: { id: string }) {
       />
       {d && (
         <>
+          {me.data?.permissions.includes("mp_actions.write") && <Button asChild><a href={`/factory?sku=${encodeURIComponent(id)}`}>{factoryCopy.wizard}</a></Button>}
           <Tabs
             label={p.title}
             value={tab}

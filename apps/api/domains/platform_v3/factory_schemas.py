@@ -1,0 +1,143 @@
+"""P10a: editable cards use a provider-neutral form; P7 receives native payloads."""
+from typing import Literal
+from decimal import Decimal
+from pydantic import BaseModel, ConfigDict, Field
+from .actions import Draft
+
+Provider = Literal['wb', 'ozon', 'ym']
+
+
+class Photo(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    url: str = Field(min_length=1, max_length=2000)
+    width: int | None = Field(None, gt=0)
+    height: int | None = Field(None, gt=0)
+    bytes: int | None = Field(None, gt=0)
+
+
+class CardForm(BaseModel):
+    model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
+    provider: Provider
+    mode: Literal['create', 'update'] = 'create'
+    external_id: str | None = Field(None, max_length=120)
+    category_id: str = Field('', max_length=100)
+    title: str = Field('', max_length=1000)
+    description: str = Field('', max_length=10000)
+    brand: str = Field('', max_length=120)
+    attributes: dict[str, str] = Field(default_factory=dict, max_length=200)
+    photos: list[Photo] = Field(default_factory=list, max_length=30)
+    price: Decimal | None = Field(None, gt=0, le=1000000000, decimal_places=2)
+    length_cm: Decimal | None = Field(None, gt=0, le=100000)
+    width_cm: Decimal | None = Field(None, gt=0, le=100000)
+    height_cm: Decimal | None = Field(None, gt=0, le=100000)
+    weight_g: Decimal | None = Field(None, gt=0, le=100000000)
+
+
+class CategoryRef(BaseModel):
+    id: str
+    name: str
+    source: str
+
+
+class CategoryPage(BaseModel):
+    items: list[CategoryRef]
+    reason: str | None = None
+
+
+class DictionaryValue(BaseModel):
+    id: str
+    value: str
+
+
+class Attribute(BaseModel):
+    id: str
+    name: str
+    required: bool
+    type: str
+    dictionary: bool
+    values_loaded: bool
+    values: list[DictionaryValue]
+
+
+class CategoryDetail(CategoryRef):
+    complete: bool
+    reason: str | None
+    attributes: list[Attribute]
+
+
+class ProductRef(BaseModel):
+    id: str
+    code: str
+    name: str
+    photo_url: str | None
+
+
+class FactoryProducts(BaseModel):
+    items: list[ProductRef]
+    reason: str | None
+
+
+class Listing(BaseModel):
+    provider: Provider
+    external_id: str
+    article: str
+    loaded: bool
+    category_id: str | None
+    form: CardForm
+    reason: str | None
+
+
+class FactoryProduct(ProductRef):
+    brand: str
+    listings: list[Listing]
+    photos: list[Photo]
+
+
+class FieldError(BaseModel):
+    field: str
+    message: str
+
+
+class Validation(BaseModel):
+    valid: bool
+    complete: bool
+    source: str
+    errors: list[FieldError]
+    warnings: list[str]
+    before: dict | None
+    after: dict
+    draft: Draft | None
+    media_draft: Draft | None = None
+
+
+class AIRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    provider: Provider
+    category_id: str = Field('', max_length=100)
+    request_key: str = Field(min_length=8, max_length=120)
+
+
+class FactoryJob(BaseModel):
+    id: str
+    task_code: str
+    subject_id: str
+    status: str
+    result: dict | None = None
+    error: str | None = None
+
+
+class QueueItem(BaseModel):
+    id: str
+    sku_id: str | None
+    title: str
+    provider: str | None
+    stage: Literal['content', 'photos', 'validation', 'confirmation', 'status']
+    status: str
+    action_id: str | None = None
+    task_id: str | None = None
+    version: int | None = None
+
+
+class FactoryQueue(BaseModel):
+    items: list[QueueItem]
+    reason: str | None

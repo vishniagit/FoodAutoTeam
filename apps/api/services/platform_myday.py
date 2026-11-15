@@ -86,7 +86,7 @@ def myday(db, user, role=None):
     if role in ('designer', 'marketplace_manager'):
         data = content_v2.audit(db, user)
         role_reason = 'нет данных: каталог карточек не загружен' if not data['cards'] else None
-        queue = [platform_products.content_card(c) for c in data['items'] if c['errors'] or c['warnings']]
+        queue = platform_products.content_queue(db, user, data)
         skus = platform_products.catalog(db, user)
         known_content = {c['sku_id'] for c in data['items']}
         counts['kinds'].append({'key': 'missing_content', 'label': 'Товары без загруженного контента',

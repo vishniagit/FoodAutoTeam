@@ -42,7 +42,7 @@ def get(db, user, identity):
     return row
 
 
-def create(db, user, bodies):
+def create(db, user, bodies, *, commit=True):
     # Check all ACLs before writing any part of a batch.
     for body in bodies:
         access(user, kind=body.kind)
@@ -55,6 +55,9 @@ def create(db, user, bodies):
             raise HTTPException(422, 'Секреты запрещены в payload')
         adapter = action_type(body.provider, body.kind, body.payload)
         errors = adapter.validate()
+        if 'factory' in body.payload:
+            from .platform_factory import check_action
+            errors.extend(check_action(db, user, body.provider, body.kind, body.subject, body.payload))
         payload = clean(body.payload)
         request = adapter.build_request().dump() if not errors else {}
         preview = {'before': payload.get('before'), 'after': clean(adapter.desired()) if not errors else None,
@@ -68,7 +71,7 @@ def create(db, user, bodies):
         log(db, user, 'mp_action.draft', {'id': row.id, 'provider': row.provider, 'kind': row.kind,
             'created_by': row.created_by, 'confirmed_by': None, 'version': 1})
         result.append(row)
-    db.commit()
+    if commit: db.commit()
     return {'items': [output(row) for row in result], 'batch_id': batch}
 
 
@@ -87,6 +90,10 @@ def transition(db, row, status, actor, *, error=None):
 
 def mutate(db, user, row, version, target):
     access(user, confirm=target == 'confirmed')
+    if target == 'confirmed' and 'factory' in row.payload:
+        from .platform_factory import check_action
+        errors = check_action(db, user, row.provider, row.kind, row.subject, row.payload)
+        if errors: raise HTTPException(422, {'message': 'Повторите проверку карточки', 'errors': errors})
     if target == 'cancelled' and not set(user['roles']) & {'head', 'admin', 'marketplace_manager'} and row.created_by != user['id']:
         raise HTTPException(403, 'Можно отменять только свои черновики')
     if target == 'confirmed' and row.preview.get('validation_errors'):

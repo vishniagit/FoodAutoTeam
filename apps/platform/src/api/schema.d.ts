@@ -1865,6 +1865,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/factory/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Products */
+        get: operations["products_v3_factory_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/factory/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Categories */
+        get: operations["categories_v3_factory_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/factory/categories/{category_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Category */
+        get: operations["category_v3_factory_categories__category_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/factory/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Queue */
+        get: operations["queue_v3_factory_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/factory/products/{sku}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Product */
+        get: operations["product_v3_factory_products__sku__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/factory/products/{sku}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate */
+        post: operations["validate_v3_factory_products__sku__validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/factory/products/{sku}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Content */
+        post: operations["content_v3_factory_products__sku__content_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/factory/products/{sku}/category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest Category */
+        post: operations["suggest_category_v3_factory_products__sku__category_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/factory/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Job */
+        get: operations["job_v3_factory_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/logout": {
         parameters: {
             query?: never;
@@ -3493,7 +3646,7 @@ export interface components {
             /** Content Queue */
             content_queue: components["schemas"]["ProductContent"][];
             /** Photos */
-            photos: components["schemas"]["Photo"][];
+            photos: components["schemas"]["apps__api__domains__platform_v3__core_schemas__Photo"][];
             /** Unanswered Reviews */
             unanswered_reviews: number | null;
             /** Reviews Reason */
@@ -3703,7 +3856,7 @@ export interface components {
             version: number;
             /** Can Update */
             can_update: boolean;
-            product: components["schemas"]["ProductRef"] | null;
+            product: components["schemas"]["apps__api__domains__platform_v3__core_schemas__ProductRef"] | null;
             /** Href */
             href: string | null;
             /** Bucket */
@@ -3716,7 +3869,7 @@ export interface components {
             allowed_transitions?: ("open" | "in_progress" | "waiting" | "done" | "cancelled")[];
         };
         /** ProductRef */
-        ProductRef: {
+        apps__api__domains__platform_v3__core_schemas__ProductRef: {
             /** Id */
             id: string;
             /** Code */
@@ -3787,7 +3940,7 @@ export interface components {
             value: string | null;
         };
         /** Photo */
-        Photo: {
+        apps__api__domains__platform_v3__core_schemas__Photo: {
             /** Id */
             id: string;
             /** Code */
@@ -3854,7 +4007,7 @@ export interface components {
             version: number;
             /** Can Update */
             can_update: boolean;
-            product: components["schemas"]["ProductRef"] | null;
+            product: components["schemas"]["apps__api__domains__platform_v3__core_schemas__ProductRef"] | null;
             /** Href */
             href: string | null;
             /** Bucket */
@@ -5594,6 +5747,353 @@ export interface components {
             title: string;
             /** Subtitle */
             subtitle?: string | null;
+        };
+        /** FactoryProducts */
+        FactoryProducts: {
+            /** Items */
+            items: components["schemas"]["apps__api__domains__platform_v3__factory_schemas__ProductRef"][];
+            /** Reason */
+            reason: string | null;
+        };
+        /** ProductRef */
+        apps__api__domains__platform_v3__factory_schemas__ProductRef: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Photo Url */
+            photo_url: string | null;
+        };
+        /** CategoryPage */
+        CategoryPage: {
+            /** Items */
+            items: components["schemas"]["CategoryRef"][];
+            /** Reason */
+            reason?: string | null;
+        };
+        /** CategoryRef */
+        CategoryRef: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+        };
+        /** CategoryDetail */
+        CategoryDetail: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+            /** Complete */
+            complete: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Attributes */
+            attributes: components["schemas"]["Attribute"][];
+        };
+        /** Attribute */
+        Attribute: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+            /** Type */
+            type: string;
+            /** Dictionary */
+            dictionary: boolean;
+            /** Values Loaded */
+            values_loaded: boolean;
+            /** Values */
+            values: components["schemas"]["DictionaryValue"][];
+        };
+        /** DictionaryValue */
+        DictionaryValue: {
+            /** Id */
+            id: string;
+            /** Value */
+            value: string;
+        };
+        /** FactoryQueue */
+        FactoryQueue: {
+            /** Items */
+            items: components["schemas"]["QueueItem"][];
+            /** Reason */
+            reason: string | null;
+        };
+        /** QueueItem */
+        QueueItem: {
+            /** Id */
+            id: string;
+            /** Sku Id */
+            sku_id: string | null;
+            /** Title */
+            title: string;
+            /** Provider */
+            provider: string | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "content" | "photos" | "validation" | "confirmation" | "status";
+            /** Status */
+            status: string;
+            /** Action Id */
+            action_id?: string | null;
+            /** Task Id */
+            task_id?: string | null;
+            /** Version */
+            version?: number | null;
+        };
+        /** FactoryProduct */
+        FactoryProduct: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Photo Url */
+            photo_url: string | null;
+            /** Brand */
+            brand: string;
+            /** Listings */
+            listings: components["schemas"]["Listing"][];
+            /** Photos */
+            photos: components["schemas"]["apps__api__domains__platform_v3__factory_schemas__Photo"][];
+        };
+        /** Listing */
+        Listing: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /** External Id */
+            external_id: string;
+            /** Article */
+            article: string;
+            /** Loaded */
+            loaded: boolean;
+            /** Category Id */
+            category_id: string | null;
+            form: components["schemas"]["CardForm-Output"];
+            /** Reason */
+            reason: string | null;
+        };
+        /** CardForm */
+        "CardForm-Output": {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /**
+             * Mode
+             * @default create
+             * @enum {string}
+             */
+            mode: "create" | "update";
+            /** External Id */
+            external_id?: string | null;
+            /**
+             * Category Id
+             * @default
+             */
+            category_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Brand
+             * @default
+             */
+            brand: string;
+            /** Attributes */
+            attributes?: {
+                [key: string]: string;
+            };
+            /** Photos */
+            photos?: components["schemas"]["apps__api__domains__platform_v3__factory_schemas__Photo"][];
+            /** Price */
+            price?: string | null;
+            /** Length Cm */
+            length_cm?: string | null;
+            /** Width Cm */
+            width_cm?: string | null;
+            /** Height Cm */
+            height_cm?: string | null;
+            /** Weight G */
+            weight_g?: string | null;
+        };
+        /** Photo */
+        apps__api__domains__platform_v3__factory_schemas__Photo: {
+            /** Url */
+            url: string;
+            /** Width */
+            width?: number | null;
+            /** Height */
+            height?: number | null;
+            /** Bytes */
+            bytes?: number | null;
+        };
+        /** CardForm */
+        "CardForm-Input": {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /**
+             * Mode
+             * @default create
+             * @enum {string}
+             */
+            mode: "create" | "update";
+            /** External Id */
+            external_id?: string | null;
+            /**
+             * Category Id
+             * @default
+             */
+            category_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Brand
+             * @default
+             */
+            brand: string;
+            /** Attributes */
+            attributes?: {
+                [key: string]: string;
+            };
+            /** Photos */
+            photos?: components["schemas"]["Photo-Input"][];
+            /** Price */
+            price?: number | string | null;
+            /** Length Cm */
+            length_cm?: number | string | null;
+            /** Width Cm */
+            width_cm?: number | string | null;
+            /** Height Cm */
+            height_cm?: number | string | null;
+            /** Weight G */
+            weight_g?: number | string | null;
+        };
+        /** Photo */
+        "Photo-Input": {
+            /** Url */
+            url: string;
+            /** Width */
+            width?: number | null;
+            /** Height */
+            height?: number | null;
+            /** Bytes */
+            bytes?: number | null;
+        };
+        /** Validation */
+        Validation: {
+            /** Valid */
+            valid: boolean;
+            /** Complete */
+            complete: boolean;
+            /** Source */
+            source: string;
+            /** Errors */
+            errors: components["schemas"]["FieldError"][];
+            /** Warnings */
+            warnings: string[];
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /** After */
+            after: {
+                [key: string]: unknown;
+            };
+            draft: components["schemas"]["Draft-Output"] | null;
+            media_draft?: components["schemas"]["Draft-Output"] | null;
+        };
+        /** FieldError */
+        FieldError: {
+            /** Field */
+            field: string;
+            /** Message */
+            message: string;
+        };
+        /** Draft */
+        "Draft-Output": {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "card_create" | "card_update" | "card_media" | "price" | "promo_join" | "promo_leave" | "review_reply" | "question_answer";
+            /** Subject */
+            subject: string;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+        };
+        /** AIRequest */
+        AIRequest: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "wb" | "ozon" | "ym";
+            /**
+             * Category Id
+             * @default
+             */
+            category_id: string;
+            /** Request Key */
+            request_key: string;
+        };
+        /** FactoryJob */
+        FactoryJob: {
+            /** Id */
+            id: string;
+            /** Task Code */
+            task_code: string;
+            /** Subject Id */
+            subject_id: string;
+            /** Status */
+            status: string;
+            /** Result */
+            result?: {
+                [key: string]: unknown;
+            } | null;
+            /** Error */
+            error?: string | null;
         };
     };
     responses: never;
@@ -9696,6 +10196,290 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    products_v3_factory_products_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactoryProducts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    categories_v3_factory_categories_get: {
+        parameters: {
+            query: {
+                provider: "wb" | "ozon" | "ym";
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    category_v3_factory_categories__category_id__get: {
+        parameters: {
+            query: {
+                provider: "wb" | "ozon" | "ym";
+            };
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    queue_v3_factory_queue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactoryQueue"];
+                };
+            };
+        };
+    };
+    product_v3_factory_products__sku__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sku: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactoryProduct"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validate_v3_factory_products__sku__validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sku: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardForm-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Validation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    content_v3_factory_products__sku__content_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sku: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactoryJob"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_category_v3_factory_products__sku__category_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sku: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactoryJob"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    job_v3_factory_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactoryJob"];
                 };
             };
             /** @description Validation Error */

@@ -1,0 +1,118 @@
+.p10-factory {
+  min-width: 0;
+}
+.p10-product-picker > *,
+.p10-factory .select {
+  min-width: 0;
+  max-width: 100%;
+}
+.p10-factory .select > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.p10-factory .factory-guide > .product-thumb.large {
+  width: calc(100% - 48px);
+  height: 200px;
+  margin: 16px 24px;
+}
+.p10-product-picker {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) minmax(200px, 2fr);
+  gap: 16px;
+  align-items: end;
+}
+.p10-factory .market-preview > p {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.p10-factory .market-preview dl > div {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+}
+.p10-factory .market-preview dd {
+  margin: 0;
+}
+.p10-diff,
+.p10-diff-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.p10-diff p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.p10-diff section {
+  min-width: 0;
+}
+.p10-diff pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+.p10-diff-row {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.p10-error {
+  color: var(--danger);
+}
+.p10-warning {
+  color: var(--text);
+  background: var(--surface-hover);
+  border-left: 2px solid var(--warning);
+  padding: 12px;
+}
+.p10-photos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.p10-photos li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--r1);
+  padding: 8px;
+}
+.p10-photos li[draggable] {
+  cursor: grab;
+}
+.p10-factory .validation-list a {
+  text-decoration: underline;
+}
+.p10-factory .live-list li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .p10-product-picker,
+  .p10-factory .attribute-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p10-factory .factory-selected {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p10-factory .factory-photo-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p10-factory .factory-steps {
+    overflow-x: auto;
+  }
+  .p10-factory .factory-steps li {
+    min-width: 120px;
+  }
+  .p10-factory .live-list li {
+    flex-wrap: wrap;
+  }
+}
