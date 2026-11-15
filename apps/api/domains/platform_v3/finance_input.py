@@ -145,6 +145,12 @@ def source_create(body: sources_api.Create, user=Depends(require('finance.write'
     return persist(db, lambda: jsonable_encoder(finance_sources.configure(db, user, body)))
 
 
+@router.patch('/finance/sources/{identity}', response_model=s.Data)
+def source_update(identity: str, body: sources_api.Patch, user=Depends(require('finance.write')), db=Depends(db_session)):
+    # Sheets, schedule, account mapping, enable/disable; changing interpretation needs a new reviewed preview.
+    return persist(db, lambda: jsonable_encoder(finance_sources.configure(db, user, body, identity)))
+
+
 @router.post('/finance/sources/{identity}/sync', response_model=s.Data, status_code=202)
 def source_sync(identity: str, body: sources_api.Sync, user=Depends(require('finance.write')), db=Depends(db_session)):
     return persist(db, lambda: jsonable_encoder(finance_sources.request_sync(db, user, identity, body)))
