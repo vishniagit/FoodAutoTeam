@@ -72,7 +72,10 @@ def watermark(db, tenant):
 
 def identity(db, user, kind, params):
     acl = access_key(db, user)
-    return (user['tenant_id'], kind, digest([acl, params])), acl
+    # My day now uses operational sales (the P1 basis), not accrual revenue.
+    # Never serve a previously cached financial value under the sales label.
+    key = digest([acl, params, 'operational-v2']) if kind == 'myday' else digest([acl, params])
+    return (user['tenant_id'], kind, key), acl
 
 
 def enqueue(engine, user, kind, params, *, at=None):

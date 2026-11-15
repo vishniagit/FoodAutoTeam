@@ -156,3 +156,17 @@
     z-index: 30;
   }
 }
+
+.live-nav-row > .button {
+  opacity: 0;
+}
+.live-nav-row:hover > .button,
+.live-nav-row:focus-within > .button,
+.live-nav-row.p3-pinned > .button {
+  opacity: 1;
+}
+@media (hover: none) {
+  .live-nav-row > .button {
+    opacity: 1;
+  }
+}

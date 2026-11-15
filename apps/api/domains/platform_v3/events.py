@@ -27,6 +27,15 @@ def snapshot(request, since):
         from ...platform_snapshot_models import PlatformReadSnapshot
         from ...services.platform_snapshots import access_key, authorize
         acl = access_key(db, user)
+        if 'tasks.read' in permissions(user):
+            from ...models import Task
+            from ...services.task_visibility import query_visible_tasks
+            # Entity timestamps cover every writer, including legacy UI and
+            # rule generators. Visibility is rechecked before sending identifiers.
+            for task in db.scalars(query_visible_tasks(user).where(Task.updated_at >= since)
+                                   .order_by(Task.updated_at, Task.id)):
+                result.append(('task_changed', task.id, str(task.updated_at)+':'+str(task.version),
+                               {'id': task.id, 'version': task.version}))
         for row in db.execute(select(PlatformReadSnapshot.kind, PlatformReadSnapshot.key,
                 PlatformReadSnapshot.params, PlatformReadSnapshot.computed_at).where(
                 PlatformReadSnapshot.tenant_id == user['tenant_id'], PlatformReadSnapshot.subject == user['id'],

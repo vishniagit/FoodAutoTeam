@@ -855,6 +855,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/tasks/filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Filter Options */
+        get: operations["filter_options_v3_tasks_filters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/tasks/calendar": {
         parameters: {
             query?: never;
@@ -888,6 +905,23 @@ export interface paths {
         head?: never;
         /** Patch */
         patch: operations["patch_v3_tasks__identity__patch"];
+        trace?: never;
+    };
+    "/v3/tasks/{identity}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transition */
+        post: operations["transition_v3_tasks__identity__transition_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v3/tasks/{identity}/comments": {
@@ -1978,6 +2012,9 @@ export interface components {
             open_tabs?: components["schemas"]["ObjectTab"][];
             /** Pinned Sections */
             pinned_sections?: ("home" | "tasks" | "products" | "sales" | "supply" | "finance" | "settings" | "new-products" | "team" | "autopilot")[];
+            tasks?: components["schemas"]["TaskPreferences"];
+        } & {
+            [key: string]: components["schemas"]["JsonValue"];
         };
         /** ObjectTab */
         ObjectTab: {
@@ -1991,6 +2028,43 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** TaskPreferences */
+        TaskPreferences: {
+            /**
+             * View
+             * @default list
+             * @enum {string}
+             */
+            view: "list" | "kanban" | "calendar";
+            /**
+             * Scope
+             * @default team
+             * @enum {string}
+             */
+            scope: "mine" | "team";
+            /**
+             * Overdue
+             * @default false
+             */
+            overdue: boolean;
+            /**
+             * Assignee Id
+             * @default
+             */
+            assignee_id: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "all" | "open" | "in_progress" | "waiting" | "done" | "cancelled";
+        };
+        JsonValue: unknown;
         /** Health */
         Health: {
             /**
@@ -3182,6 +3256,12 @@ export interface components {
             reviews_reason: string | null;
             /** Role Data Reason */
             role_data_reason: string | null;
+            /** Visible Blocks */
+            visible_blocks: ("sales" | "finance" | "content" | "tasks" | "decisions" | "attention" | "reviews")[];
+            /** Task Counts */
+            task_counts: {
+                [key: string]: number;
+            };
         };
         /** SalesOverview */
         SalesOverview: {
@@ -3380,6 +3460,12 @@ export interface components {
             href: string | null;
             /** Bucket */
             bucket: string | null;
+            /** Source Name */
+            source_name: string;
+            /** Role Name */
+            role_name: string;
+            /** Allowed Transitions */
+            allowed_transitions?: ("open" | "in_progress" | "waiting" | "done" | "cancelled")[];
         };
         /** ProductRef */
         ProductRef: {
@@ -3525,6 +3611,12 @@ export interface components {
             href: string | null;
             /** Bucket */
             bucket: string | null;
+            /** Source Name */
+            source_name: string;
+            /** Role Name */
+            role_name: string;
+            /** Allowed Transitions */
+            allowed_transitions?: ("open" | "in_progress" | "waiting" | "done" | "cancelled")[];
             /** Checklist */
             checklist: components["schemas"]["ChecklistItem"][];
             /** History */
@@ -3535,6 +3627,10 @@ export interface components {
             object_ref: string | null;
             /** Checklist Fixed */
             checklist_fixed: boolean;
+            /** Description */
+            description: string | null;
+            /** Description Reason */
+            description_reason: string | null;
         };
         /** ChecklistItem */
         ChecklistItem: {
@@ -3598,6 +3694,20 @@ export interface components {
              */
             status: "open" | "in_progress" | "waiting" | "done" | "cancelled";
         };
+        /** TaskFilters */
+        TaskFilters: {
+            /** Assignees */
+            assignees: components["schemas"]["TaskOption"][];
+            /** Sources */
+            sources: components["schemas"]["TaskOption"][];
+        };
+        /** TaskOption */
+        TaskOption: {
+            /** Value */
+            value: string;
+            /** Label */
+            label: string;
+        };
         /** TaskCalendar */
         TaskCalendar: {
             /** Items */
@@ -3626,6 +3736,16 @@ export interface components {
             due_on?: string | null;
             /** Checklist */
             checklist?: components["schemas"]["ChecklistItem"][] | null;
+        };
+        /** TaskTransition */
+        TaskTransition: {
+            /** Version */
+            version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "in_progress" | "waiting" | "done" | "cancelled";
         };
         /** CommentCreate */
         CommentCreate: {
@@ -4049,7 +4169,6 @@ export interface components {
             /** Href */
             href?: string | null;
         };
-        JsonValue: unknown;
         /** PnlTotal */
         PnlTotal: {
             /** Key */
@@ -6860,6 +6979,8 @@ export interface operations {
                 scope?: "mine" | "team";
                 role?: string;
                 source?: string;
+                assignee_id?: string;
+                overdue?: boolean;
                 status?: "active" | "all" | "open" | "in_progress" | "waiting" | "done" | "cancelled";
                 q?: string;
                 due_from?: string | null;
@@ -6933,6 +7054,8 @@ export interface operations {
                 scope?: "mine" | "team";
                 role?: string;
                 source?: string;
+                assignee_id?: string;
+                overdue?: boolean;
                 status?: "active" | "all" | "open" | "in_progress" | "waiting" | "done" | "cancelled";
                 q?: string;
                 due_from?: string | null;
@@ -6967,6 +7090,26 @@ export interface operations {
             };
         };
     };
+    filter_options_v3_tasks_filters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskFilters"];
+                };
+            };
+        };
+    };
     task_calendar_v3_tasks_calendar_get: {
         parameters: {
             query: {
@@ -6974,6 +7117,8 @@ export interface operations {
                 scope?: "mine" | "team";
                 role?: string;
                 source?: string;
+                assignee_id?: string;
+                overdue?: boolean;
                 status?: "active" | "all" | "open" | "in_progress" | "waiting" | "done" | "cancelled";
                 q?: string;
                 due_from?: string | null;
@@ -7051,6 +7196,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TaskPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transition_v3_tasks__identity__transition_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskTransition"];
             };
         };
         responses: {

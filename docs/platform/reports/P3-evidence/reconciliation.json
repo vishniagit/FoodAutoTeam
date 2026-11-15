@@ -1,0 +1,82 @@
+{
+  "roles": [
+    {
+      "role": "head",
+      "v3": {
+        "total": 52,
+        "overdue": 45
+      },
+      "old_queue_total": 52,
+      "old_queue_overdue": 45,
+      "mine": 0,
+      "old_home_limited_items": 52
+    },
+    {
+      "role": "manager",
+      "v3": {
+        "total": 23,
+        "overdue": 20
+      },
+      "old_queue_total": 23,
+      "old_queue_overdue": 20,
+      "mine": 0,
+      "old_home_limited_items": 23
+    },
+    {
+      "role": "designer",
+      "v3": {
+        "total": 0,
+        "overdue": 0
+      },
+      "old_queue_total": 0,
+      "old_queue_overdue": 0,
+      "mine": 0,
+      "old_home_limited_items": 0
+    }
+  ],
+  "prototype": {
+    "period": {
+      "since": "2026-10-15",
+      "until": "2026-11-13"
+    },
+    "expected": {
+      "revenue": "8795397.49",
+      "returns_amount": "20218.00",
+      "net": "8775179.49",
+      "units": 6641,
+      "returns": 15,
+      "average": "1324.41"
+    },
+    "actual": {
+      "revenue": {
+        "value": "8734334.490000",
+        "known_value": "8734334.490000",
+        "complete": true,
+        "reason": null
+      },
+      "units": {
+        "value": "6609.000000",
+        "known_value": "6609.000000",
+        "complete": true,
+        "reason": null
+      },
+      "average_price": {
+        "value": "1324.64",
+        "known_value": "1324.64",
+        "complete": true,
+        "reason": null
+      }
+    },
+    "before_tax_expected": "1143283.67",
+    "before_tax_actual": "1143283.67",
+    "before_tax_complete": false,
+    "current_stand_money_v2": {
+      "revenue": "8754552.49",
+      "returns_amount": "20218.00",
+      "net": "8734334.49",
+      "units": 6609,
+      "returns": 15,
+      "average": "1324.64"
+    }
+  }
+}

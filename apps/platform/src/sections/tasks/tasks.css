@@ -1,0 +1,124 @@
+.p3-tasks .toolbar {
+  flex-wrap: wrap;
+}
+.p3-task-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3);
+  min-height: 80px;
+  border-bottom: 1px solid var(--border);
+}
+.p3-task-main {
+  display: grid;
+  gap: var(--s1);
+  flex: 1;
+  min-width: 0;
+}
+.p3-task-main .text-link {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.p3-overdue {
+  color: var(--danger);
+}
+.p3-pagination {
+  padding: var(--s3);
+}
+.p3-board {
+  overflow-x: auto;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.p3-board .task-card {
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.p3-drop-allowed {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+.p3-card-actions {
+  display: flex;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  align-items: center;
+}
+.p3-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+.p3-calendar-day {
+  min-height: 120px;
+  padding: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+}
+.p3-calendar-day h3 {
+  display: flex;
+  gap: var(--s1);
+  font-size: var(--density-caption);
+}
+.p3-calendar-day .task-card {
+  width: 100%;
+  padding: var(--s2);
+  margin-top: var(--s2);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.p3-calendar-day small {
+  display: block;
+}
+.p3-task-detail {
+  min-width: 0;
+}
+.p3-task-detail h2 {
+  overflow-wrap: anywhere;
+}
+.p3-task-detail section {
+  display: grid;
+  gap: var(--s2);
+}
+.p3-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.p3-inline-form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.p3-timeline {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--s3);
+}
+.p3-task-detail textarea {
+  min-height: 96px;
+  width: 100%;
+  resize: vertical;
+}
+@media (max-width: 900px) {
+  .p3-calendar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .p3-calendar {
+    grid-template-columns: 1fr;
+  }
+  .p3-task-row {
+    flex-wrap: wrap;
+  }
+  .p3-task-main {
+    flex-basis: 100%;
+  }
+  .p3-board {
+    grid-template-columns: 1fr;
+  }
+}

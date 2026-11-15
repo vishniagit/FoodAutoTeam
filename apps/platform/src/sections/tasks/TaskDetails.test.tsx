@@ -1,0 +1,69 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { expect, it, vi } from "vitest";
+import { api } from "../../api/client";
+import TaskDetails from "./TaskDetails";
+import { detailKey } from "./queries";
+import type { TaskDetail } from "./model";
+it("keeps a native checkbox checked during the request and restores it on rejection", async () => {
+  const task: TaskDetail = {
+    id: "one",
+    title: "Проверить карточку",
+    status: "open",
+    priority: "normal",
+    role: "head",
+    source: "manual",
+    source_name: "Вручную",
+    role_name: "Руководитель",
+    due_at: "2026-11-16T15:00:00Z",
+    created_at: "2026-11-15T12:00:00Z",
+    assignee_id: null,
+    assignee_name: null,
+    version: 1,
+    can_update: true,
+    product: null,
+    href: null,
+    bucket: "today",
+    allowed_transitions: [],
+    checklist: [{ key: "step", label: "Проверить фото", done: false }],
+    checklist_fixed: false,
+    history: [],
+    comments: [],
+    object_ref: null,
+    description: null,
+    description_reason: "Описание не задано",
+  };
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  client.setQueryData(detailKey("one"), task);
+  let reject: ((reason: Error) => void) | undefined;
+  const patch = vi.spyOn(api, "PATCH").mockImplementation(
+    () =>
+      new Promise((_, fail) => {
+        reject = fail;
+      }),
+  );
+  const get = vi
+    .spyOn(api, "GET")
+    .mockResolvedValue({
+      data: task,
+      response: new Response("{}", { status: 200 }),
+    });
+  render(
+    <QueryClientProvider client={client}>
+      <TaskDetails id="one" select={() => {}} />
+    </QueryClientProvider>,
+  );
+  const input = screen.getByRole("checkbox", {
+    name: "Проверить фото",
+  }) as HTMLInputElement;
+  fireEvent.click(input);
+  expect(input.checked).toBe(true);
+  await waitFor(() => expect(patch).toHaveBeenCalledOnce());
+  reject?.(new Error("Rejected version"));
+  await waitFor(() => expect(input.checked).toBe(false));
+  patch.mockRestore();
+  get.mockRestore();
+  client.clear();
+});
