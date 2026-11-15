@@ -1,0 +1,118 @@
+{
+  "wb": {
+    "amount": "1963074.88",
+    "pnl_channel_amount": "1963074.88",
+    "difference": "0.00",
+    "complete": true,
+    "seconds": 5.765,
+    "rows": 230
+  },
+  "ozon": {
+    "amount": "2425276.43",
+    "pnl_channel_amount": "2425276.43",
+    "difference": "0.00",
+    "complete": true,
+    "seconds": 3.478,
+    "rows": 221
+  },
+  "plan_fact": {
+    "month": "2026-10",
+    "budget": {
+      "version": 0,
+      "lines": {}
+    },
+    "rows": [
+      {
+        "code": "sales",
+        "amount": "9521883.01",
+        "plan": null,
+        "delta": null
+      },
+      {
+        "code": "returns",
+        "amount": "16028.00",
+        "plan": null,
+        "delta": null
+      },
+      {
+        "code": "other_income",
+        "amount": null,
+        "plan": null,
+        "delta": null
+      },
+      {
+        "code": "cogs",
+        "amount": "2791397.95",
+        "plan": null,
+        "delta": null
+      },
+      {
+        "code": "marketplace_costs",
+        "amount": "4441640.14",
+        "plan": null,
+        "delta": null
+      },
+      {
+        "code": "compensation",
+        "amount": "31870.94",
+        "plan": null,
+        "delta": null
+      },
+      {
+        "code": "advertising",
+        "amount": "153551.33",
+        "plan": null,
+        "delta": null
+      },
+      {
+        "code": "company_opex",
+        "amount": "560565.38",
+        "plan": null,
+        "delta": null
+      },
+      {
+        "code": "fulfillment",
+        "amount": "256306.15",
+        "plan": null,
+        "delta": null
+      },
+      {
+        "code": "delivery",
+        "amount": "141321.75",
+        "plan": null,
+        "delta": null
+      },
+      {
+        "code": "writeoffs",
+        "amount": null,
+        "plan": null,
+        "delta": null
+      },
+      {
+        "code": "depreciation",
+        "amount": null,
+        "plan": null,
+        "delta": null
+      },
+      {
+        "code": "interest",
+        "amount": "49659.58",
+        "plan": null,
+        "delta": null
+      },
+      {
+        "code": "taxes",
+        "amount": null,
+        "plan": null,
+        "delta": null
+      },
+      {
+        "code": "vat_adjustment",
+        "amount": null,
+        "plan": null,
+        "delta": null
+      }
+    ]
+  },
+  "alembic_check": "PASS"
+}

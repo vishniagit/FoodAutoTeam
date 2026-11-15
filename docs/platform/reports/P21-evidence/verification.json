@@ -1,0 +1,123 @@
+{
+  "pytest": "213 passed, 1 warning in 85.66s (0:01:25)",
+  "vitest": "33 files passed; 130 tests passed",
+  "playwright": "  6 passed (1.2m)",
+  "typecheck": "PASS",
+  "lint": "PASS",
+  "build": "PASS",
+  "openapi": "all 3 tests PASS",
+  "alembic_check": "No new upgrade operations detected; stand; read-only transaction; rollback",
+  "xlsx": "openpyxl: 230 rows, 1975567.19 RUB, same as screen",
+  "axe_finance": [
+    {
+      "theme": "light",
+      "density": "compact",
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "density": "comfort",
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "density": "spacious",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "density": "compact",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "density": "comfort",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "density": "spacious",
+      "violations": []
+    }
+  ],
+  "shell_axe": [
+    {
+      "theme": "light",
+      "density": "compact",
+      "shellViolations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "tags": [
+            "cat.semantics",
+            "wcag21a",
+            "wcag253",
+            "EN-301-549",
+            "EN-9.2.5.3",
+            "RGAAv4",
+            "RGAA-6.1.5"
+          ],
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=playwright",
+          "nodes": [
+            {
+              "any": [
+                {
+                  "id": "label-content-name-mismatch",
+                  "data": null,
+                  "relatedNodes": [],
+                  "impact": "serious",
+                  "message": "Text inside the element is not included in the accessible name"
+                }
+              ],
+              "all": [],
+              "none": [],
+              "impact": "serious",
+              "html": "<button class=\"button secondary size-default sidebar-profile\" aria-label=\"Стенд · Руководитель: Профиль и настройки\" type=\"button\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
+              "target": [
+                ".sidebar-profile"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "any": [
+                {
+                  "id": "label-content-name-mismatch",
+                  "data": null,
+                  "relatedNodes": [],
+                  "impact": "serious",
+                  "message": "Text inside the element is not included in the accessible name"
+                }
+              ],
+              "all": [],
+              "none": [],
+              "impact": "serious",
+              "html": "<button class=\"global-search\" aria-label=\"Поиск и команды\">",
+              "target": [
+                ".global-search"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "performance": {
+    "first_ms": 3767,
+    "warm_ms": 19,
+    "cached_transition_ms": 90,
+    "api_budget_met": true,
+    "transition_budget_met": true
+  },
+  "first_response_budget_met": false,
+  "screenshots": 19,
+  "no_commits": true,
+  "no_marketplace_calls": true,
+  "no_production_writes": true,
+  "processes_stopped": true,
+  "temporary_files_removed": true,
+  "ports_13128_13129_free": true,
+  "remaining_p21_tmp": []
+}

@@ -10,6 +10,7 @@ alembic==1.20.0
 reportlab==5.0.1
 Pillow==12.3.0
 xlrd==2.0.1
+openpyxl==3.1.5
 
 # Shared sales package from this repository (install from repository root).
 -e ./marketplace-sales
