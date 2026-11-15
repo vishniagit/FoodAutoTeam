@@ -91,6 +91,7 @@ class FactoryProduct(ProductRef):
     brand: str
     listings: list[Listing]
     photos: list[Photo]
+    source_facts: dict[str, str] = Field(default_factory=dict)
 
 
 class FieldError(BaseModel):

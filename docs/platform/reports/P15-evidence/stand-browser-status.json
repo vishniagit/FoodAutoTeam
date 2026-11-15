@@ -1,0 +1,15 @@
+{
+  "mode": "stand",
+  "earlier_successful_run": {"passed": 5, "skipped": 2},
+  "final_attempt": {
+    "passed": 0,
+    "failed": 5,
+    "skipped": 2,
+    "failure_stage": "POST /auth/local/login before catalog scenarios",
+    "http_status": 500,
+    "lock_timeout_ms": 5000,
+    "reason": "Stand team advisory lock blocks local login",
+    "database_sessions_cancelled_or_terminated": false
+  },
+  "positive_business_writes": "Validated separately with the fixture-mode browser runner"
+}

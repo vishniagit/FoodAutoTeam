@@ -1,4 +1,5 @@
 """Read-only consistent, permission-scoped catalog export projections."""
+from contextlib import contextmanager
 from datetime import timezone
 from decimal import Decimal
 import hashlib
@@ -33,7 +34,24 @@ def primitive(value):
     return value
 
 
-def read_sources(engine, user, body):
+@contextmanager
+def frozen_session(engine, source_db=None):
+    if source_db is not None:
+        yield source_db
+        return
+    with engine.connect() as connection:
+        if connection.dialect.name == 'postgresql':
+            connection = connection.execution_options(isolation_level='REPEATABLE READ')
+        with connection.begin():
+            if connection.dialect.name == 'sqlite':
+                connection.exec_driver_sql('BEGIN')
+            elif connection.dialect.name == 'postgresql':
+                connection.execute(text('SET TRANSACTION READ ONLY'))
+            with Session(bind=connection) as db:
+                yield db
+
+
+def read_sources(engine, user, body, *, source_db=None):
     rights = permissions(user)
     if 'catalog.read' not in rights or body.include_cost and 'finance.read' not in rights:
         raise HTTPException(403, 'Недостаточно прав для выбранных полей')
@@ -63,54 +81,43 @@ def read_sources(engine, user, body):
             result.close()
         return rows
 
-    # Authentication's Session has already read session/employee records. Use
-    # a fresh connection so isolation is set before any source SELECT.
-    with engine.connect() as connection:
-        if connection.dialect.name == 'postgresql':
-            connection = connection.execution_options(isolation_level='REPEATABLE READ')
-        with connection.begin():
-            if connection.dialect.name == 'sqlite':
-                # sqlite3 legacy transaction mode does not BEGIN for SELECT.
-                connection.exec_driver_sql('BEGIN')
-            elif connection.dialect.name == 'postgresql':
-                connection.execute(text('SET TRANSACTION READ ONLY'))
-            with Session(bind=connection) as db:
-                product_fields = [key for key, _ in FIELDS] + (['cost'] if body.include_cost else [])
-                products = collect(db, select(*(getattr(SKU, key) for key in product_fields)).where(
-                    SKU.tenant_id == tenant, SKU.id.in_(selected)).order_by(SKU.id), product_fields)
-                if len(products) != len(selected):
-                    raise HTTPException(404, 'Выбранные товары недоступны в вашей организации')
-                if any(row['version'] != selected[row['id']] for row in products):
-                    raise HTTPException(409, 'Каталог изменился; обновите выбранные товары')
-                link_fields = ['id', *[key for key, _ in LINK_FIELDS]]
-                links = collect(db, select(*(getattr(ProductLink, key) for key in link_fields)).where(
-                    ProductLink.tenant_id == tenant, ProductLink.sku_id.in_(selected)).order_by(ProductLink.id), link_fields)
-                component_fields = ['bundle_id', 'component_id', 'quantity']
-                components = collect(db, select(*(getattr(BundleComponent, key) for key in component_fields)).where(
-                    BundleComponent.tenant_id == tenant, BundleComponent.bundle_id.in_(selected)).order_by(
-                        BundleComponent.bundle_id, BundleComponent.component_id), component_fields)
-                # Do not silently hide broken/foreign child references through
-                # an inner join. Resolve every direct child within this tenant.
-                component_ids = {row['component_id'] for row in components}
-                facts = db.execute(select(SKU.id, SKU.code, SKU.name, SKU.version).where(
-                    SKU.tenant_id == tenant, SKU.id.in_(component_ids)).order_by(SKU.id)).all() if component_ids else []
-                if len(facts) != len(component_ids):
-                    raise HTTPException(409, 'Источник комплектности недоступен; проверьте связи компонентов')
-                children = {row.id: row for row in facts}
-                for row in components:
-                    child = children[row['component_id']]
-                    row.update(component_code=child.code, component_name=child.name, component_version=child.version)
-                    for value in (child.code, child.name):
-                        try:
-                            budget[0] += len(escape(_text(value)).encode('utf-8')) + 256
-                        except ValueError as exc:
-                            raise HTTPException(422, str(exc)) from None
-                    if budget[0] > MAX_BYTES:
-                        raise HTTPException(422, 'Источники превышают безопасный размер выгрузки')
-                food_fields = [key for key, _ in FOOD_FIELDS]
-                food = collect(db, select(*(getattr(FoodSpecification, key) for key in food_fields)).where(
-                    FoodSpecification.tenant_id == tenant, FoodSpecification.sku_id.in_(selected)).order_by(
-                        FoodSpecification.sku_id), food_fields)
+    with frozen_session(engine, source_db) as db:
+        product_fields = [key for key, _ in FIELDS] + (['cost'] if body.include_cost else [])
+        products = collect(db, select(*(getattr(SKU, key) for key in product_fields)).where(
+            SKU.tenant_id == tenant, SKU.id.in_(selected)).order_by(SKU.id), product_fields)
+        if len(products) != len(selected):
+            raise HTTPException(404, 'Выбранные товары недоступны в вашей организации')
+        if any(row['version'] != selected[row['id']] for row in products):
+            raise HTTPException(409, 'Каталог изменился; обновите выбранные товары')
+        link_fields = ['id', *[key for key, _ in LINK_FIELDS]]
+        links = collect(db, select(*(getattr(ProductLink, key) for key in link_fields)).where(
+            ProductLink.tenant_id == tenant, ProductLink.sku_id.in_(selected)).order_by(ProductLink.id), link_fields)
+        component_fields = ['bundle_id', 'component_id', 'quantity']
+        components = collect(db, select(*(getattr(BundleComponent, key) for key in component_fields)).where(
+            BundleComponent.tenant_id == tenant, BundleComponent.bundle_id.in_(selected)).order_by(
+                BundleComponent.bundle_id, BundleComponent.component_id), component_fields)
+        # Do not silently hide broken/foreign child references through
+        # an inner join. Resolve every direct child within this tenant.
+        component_ids = {row['component_id'] for row in components}
+        facts = db.execute(select(SKU.id, SKU.code, SKU.name, SKU.version).where(
+            SKU.tenant_id == tenant, SKU.id.in_(component_ids)).order_by(SKU.id)).all() if component_ids else []
+        if len(facts) != len(component_ids):
+            raise HTTPException(409, 'Источник комплектности недоступен; проверьте связи компонентов')
+        children = {row.id: row for row in facts}
+        for row in components:
+            child = children[row['component_id']]
+            row.update(component_code=child.code, component_name=child.name, component_version=child.version)
+            for value in (child.code, child.name):
+                try:
+                    budget[0] += len(escape(_text(value)).encode('utf-8')) + 256
+                except ValueError as exc:
+                    raise HTTPException(422, str(exc)) from None
+            if budget[0] > MAX_BYTES:
+                raise HTTPException(422, 'Источники превышают безопасный размер выгрузки')
+        food_fields = [key for key, _ in FOOD_FIELDS]
+        food = collect(db, select(*(getattr(FoodSpecification, key) for key in food_fields)).where(
+            FoodSpecification.tenant_id == tenant, FoodSpecification.sku_id.in_(selected)).order_by(
+                FoodSpecification.sku_id), food_fields)
     frozen = {'format_version': FORMAT, 'include_cost': body.include_cost, 'products': products,
               'links': links, 'components': components, 'food': food}
     source_hash = digest(frozen)

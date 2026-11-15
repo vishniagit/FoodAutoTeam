@@ -1,4 +1,5 @@
 export const f = {
+  sourceFacts: "Исходные данные товара",
   title: "Фабрика карточек",
   subtitle: "Один товар → карточки для Wildberries, Ozon и Яндекс Маркета",
   eyebrow: "КОНТЕНТ · SLIMTEAM",

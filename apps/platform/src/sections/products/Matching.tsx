@@ -5,6 +5,7 @@ import { QueryState } from "../../shell/Screens";
 import { Button, Card } from "../../ui/primitives";
 import { p } from "./copy";
 import { productRef, providerName } from "./model";
+import { OfferManager } from "./OfferManager";
 export function Matching({
   me,
   open,
@@ -18,7 +19,8 @@ export function Matching({
     staleTime: 60_000,
   });
   return (
-    <div className="stack p4-matching">
+    <div className="stack p4-matching p15-catalog">
+      <OfferManager me={me} />
       <QueryState
         pending={query.isPending}
         error={query.error}

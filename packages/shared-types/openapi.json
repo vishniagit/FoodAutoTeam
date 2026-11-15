@@ -37237,7 +37237,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Documents"
+                  "$ref": "#/components/schemas/apps__api__report_schemas__Documents"
                 }
               }
             }
@@ -37643,7 +37643,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Documents"
+                  "$ref": "#/components/schemas/apps__api__report_schemas__Documents"
                 }
               }
             }
@@ -46360,6 +46360,1482 @@
         }
       }
     },
+    "/v3/products/catalog/choices": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Choices",
+        "operationId": "choices_v3_products_catalog_choices_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Choices"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/offers": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Offers",
+        "operationId": "offers_v3_products_catalog_offers_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Offers"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/offers/mapping": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Mapping",
+        "operationId": "mapping_v3_products_catalog_offers_mapping_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchMapping"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/offers/{identity}/unlink": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Unlink",
+        "operationId": "unlink_v3_products_catalog_offers__identity__unlink_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unlink"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/offers/unlink": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Unlink Batch",
+        "operationId": "unlink_batch_v3_products_catalog_offers_unlink_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchUnlink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/offers/{identity}/create": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Create Offer",
+        "operationId": "create_offer_v3_products_catalog_offers__identity__create_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOffer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Choice"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/offers/{identity}/history": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Offer History",
+        "operationId": "offer_history_v3_products_catalog_offers__identity__history_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/items/{identity}/data": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Data",
+        "operationId": "data_v3_products_catalog_items__identity__data_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogData"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Edit",
+        "operationId": "edit_v3_products_catalog_items__identity__data_patch",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/items/{identity}/status": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Status",
+        "operationId": "status_v3_products_catalog_items__identity__status_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Unlink"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/items/{identity}/spec": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Spec",
+        "operationId": "spec_v3_products_catalog_items__identity__spec_put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpecInput-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecInput-Output"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/items/{identity}/attributes/{key}": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Attribute",
+        "operationId": "attribute_v3_products_catalog_items__identity__attributes__key__put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__services__sku_attributes__Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/items/{identity}/attributes/{key}/history": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Attribute History",
+        "operationId": "attribute_history_v3_products_catalog_items__identity__attributes__key__history_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/items/{identity}/provenance/{key}": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Provenance",
+        "operationId": "provenance_v3_products_catalog_items__identity__provenance__key__put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__services__core_field_provenance__Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/documents": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Documents",
+        "operationId": "documents_v3_products_catalog_documents_get",
+        "parameters": [
+          {
+            "name": "sku",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sku"
+            }
+          },
+          {
+            "name": "expiring",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Expiring"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/apps__api__domains__platform_v3__catalog_schemas__Documents"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Create Document",
+        "operationId": "create_document_v3_products_catalog_documents_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__product_documents__DocumentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/documents/{identity}": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Edit Document",
+        "operationId": "edit_document_v3_products_catalog_documents__identity__put",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__product_documents__DocumentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/documents/{identity}/history": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Document History",
+        "operationId": "document_history_v3_products_catalog_documents__identity__history_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentHistory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/expiry": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Expiry",
+        "operationId": "expiry_v3_products_catalog_expiry_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Expiry"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/expiry/policy": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Expiry Policy",
+        "operationId": "expiry_policy_v3_products_catalog_expiry_policy_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__quality_expiry__PolicyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/expiry/scan": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Expiry Scan",
+        "operationId": "expiry_scan_v3_products_catalog_expiry_scan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__quality_expiry__RunInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/import/template": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Template",
+        "operationId": "template_v3_products_catalog_import_template_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Export"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/import/columns": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Columns",
+        "operationId": "columns_v3_products_catalog_import_columns_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogTemplate"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/import/accounts": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Accounts",
+        "operationId": "accounts_v3_products_catalog_import_accounts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogAccount"
+                  },
+                  "type": "array",
+                  "title": "Response Accounts V3 Products Catalog Import Accounts Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/import/inspect": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Inspect",
+        "operationId": "inspect_v3_products_catalog_import_inspect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Inspect"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportInspect"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/import/preview": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Preview",
+        "operationId": "preview_v3_products_catalog_import_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__sku_matrix__Preview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/import/apply": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Apply",
+        "operationId": "apply_v3_products_catalog_import_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__sku_matrix__Apply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogImportResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/import/history": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Import History",
+        "operationId": "import_history_v3_products_catalog_import_history_get",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportHistory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/import/defects": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Defects",
+        "operationId": "defects_v3_products_catalog_import_defects_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Defects"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Record Defects",
+        "operationId": "record_defects_v3_products_catalog_import_defects_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPreview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/import/defects/{identity}": {
+      "patch": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Decide Defect",
+        "operationId": "decide_defect_v3_products_catalog_import_defects__identity__patch",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__import_defects__Decision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/products/catalog/export": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-catalog"
+        ],
+        "summary": "Export",
+        "operationId": "export_v3_products_catalog_export_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtendedExport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Export"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/settings/modules": {
       "get": {
         "tags": [
@@ -50473,7 +51949,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SpecInput"
+                "$ref": "#/components/schemas/SpecInput-Input"
               }
             }
           }
@@ -59603,6 +61079,42 @@
         ],
         "title": "BatchEntry"
       },
+      "BatchMapping": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MapItem"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "BatchMapping"
+      },
+      "BatchUnlink": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UnlinkItem"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "BatchUnlink"
+      },
       "Breakdown": {
         "properties": {
           "dimensions": {
@@ -61204,6 +62716,66 @@
         ],
         "title": "Catalog"
       },
+      "CatalogAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "system": {
+            "type": "string",
+            "enum": [
+              "onec",
+              "wb",
+              "ozon"
+            ],
+            "title": "System"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "system",
+          "name"
+        ],
+        "title": "CatalogAccount"
+      },
+      "CatalogData": {
+        "properties": {
+          "core": {
+            "$ref": "#/components/schemas/Core"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/SpecInput-Output"
+          },
+          "provenance": {
+            "items": {
+              "$ref": "#/components/schemas/Provenance"
+            },
+            "type": "array",
+            "title": "Provenance"
+          },
+          "attributes": {
+            "items": {
+              "$ref": "#/components/schemas/OperationalAttribute"
+            },
+            "type": "array",
+            "title": "Attributes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "core",
+          "spec",
+          "provenance",
+          "attributes"
+        ],
+        "title": "CatalogData"
+      },
       "CatalogEntry": {
         "properties": {
           "key": {
@@ -61310,6 +62882,180 @@
           "mapping"
         ],
         "title": "CatalogImport"
+      },
+      "CatalogImportResult": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "existing": {
+            "type": "integer",
+            "title": "Existing"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated",
+            "default": 0
+          },
+          "suggested": {
+            "type": "integer",
+            "title": "Suggested"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ImportApplyRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "unchanged": {
+            "type": "boolean",
+            "title": "Unchanged"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created",
+          "existing",
+          "suggested",
+          "skipped",
+          "rows",
+          "unchanged"
+        ],
+        "title": "CatalogImportResult"
+      },
+      "CatalogOffer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "external_sku": {
+            "type": "string",
+            "title": "External Sku"
+          },
+          "article": {
+            "type": "string",
+            "title": "Article"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "account": {
+            "type": "string",
+            "title": "Account"
+          },
+          "barcodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Barcodes"
+          },
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          },
+          "sku_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Name"
+          },
+          "unit_factor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Factor"
+          },
+          "packaging": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "external_sku",
+          "article",
+          "name",
+          "provider",
+          "account",
+          "barcodes",
+          "sku_id",
+          "sku_name",
+          "unit_factor",
+          "packaging",
+          "version",
+          "suggestions"
+        ],
+        "title": "CatalogOffer"
+      },
+      "CatalogTemplate": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateColumn"
+            },
+            "type": "array",
+            "title": "Columns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "columns"
+        ],
+        "title": "CatalogTemplate"
       },
       "Category": {
         "properties": {
@@ -62050,6 +63796,55 @@
           "source_ref"
         ],
         "title": "CheckpointInput"
+      },
+      "Choice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "version"
+        ],
+        "title": "Choice"
+      },
+      "Choices": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "Choices"
       },
       "CloseScreen": {
         "properties": {
@@ -63096,6 +64891,66 @@
         ],
         "title": "ContractInput"
       },
+      "Core": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "brand": {
+            "type": "string",
+            "title": "Brand"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "ean": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ean"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "is_bundle": {
+            "type": "boolean",
+            "title": "Is Bundle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "version",
+          "brand",
+          "category",
+          "ean",
+          "status",
+          "is_bundle"
+        ],
+        "title": "Core"
+      },
       "CostApply": {
         "properties": {
           "effective_on": {
@@ -63654,6 +65509,42 @@
           "request_key"
         ],
         "title": "CreateChat"
+      },
+      "CreateOffer": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "product": {
+            "$ref": "#/components/schemas/ProductInput"
+          },
+          "packaging": {
+            "type": "string",
+            "enum": [
+              "product",
+              "pack",
+              "multipack",
+              "bundle"
+            ],
+            "title": "Packaging",
+            "default": "product"
+          },
+          "unit_factor": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Unit Factor",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "product"
+        ],
+        "title": "CreateOffer"
       },
       "CreateUser": {
         "properties": {
@@ -64285,6 +66176,103 @@
         ],
         "title": "DecisionPage"
       },
+      "Defect": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "row_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Number"
+          },
+          "field_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "kind_title": {
+            "type": "string",
+            "title": "Kind Title",
+            "default": ""
+          },
+          "can_decide": {
+            "type": "boolean",
+            "title": "Can Decide",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "kind",
+          "status"
+        ],
+        "title": "Defect"
+      },
+      "Defects": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Defect"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "Defects"
+      },
       "Deleted": {
         "properties": {
           "deleted": {
@@ -64672,22 +66660,58 @@
         ],
         "title": "DisposalInput"
       },
-      "Documents": {
+      "DocumentChange": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "before",
+          "after"
+        ],
+        "title": "DocumentChange"
+      },
+      "DocumentHistory": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/apps__api__report_schemas__Document"
+              "$ref": "#/components/schemas/DocumentChange"
             },
             "type": "array",
             "title": "Items"
           }
         },
-        "additionalProperties": false,
         "type": "object",
         "required": [
           "items"
         ],
-        "title": "Documents"
+        "title": "DocumentHistory"
       },
       "DownloadInput": {
         "properties": {
@@ -66370,6 +68394,60 @@
         ],
         "title": "Expenses"
       },
+      "Expiry": {
+        "properties": {
+          "policy": {
+            "$ref": "#/components/schemas/ExpiryPolicy"
+          },
+          "documents": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy",
+          "documents",
+          "has_more"
+        ],
+        "title": "Expiry"
+      },
+      "ExpiryPolicy": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "routes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Routes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "version",
+          "routes"
+        ],
+        "title": "ExpiryPolicy"
+      },
       "Export": {
         "properties": {
           "filename": {
@@ -66441,6 +68519,26 @@
           "image"
         ],
         "title": "ExportImage"
+      },
+      "ExtendedExport": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Ids"
+          },
+          "include_cost": {
+            "type": "boolean",
+            "title": "Include Cost",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ExtendedExport"
       },
       "FactInput": {
         "properties": {
@@ -66655,6 +68753,13 @@
             },
             "type": "array",
             "title": "Photos"
+          },
+          "source_facts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Source Facts"
           }
         },
         "type": "object",
@@ -68160,6 +70265,27 @@
         ],
         "title": "HistogramBucket"
       },
+      "History": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/apps__api__domains__platform_v3__catalog_schemas__HistoryItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "History"
+      },
       "HistoryOut": {
         "properties": {
           "items": {
@@ -68699,6 +70825,109 @@
         ],
         "title": "ImportApply"
       },
+      "ImportApplyRow": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row"
+        ],
+        "title": "ImportApplyRow"
+      },
+      "ImportCandidate": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "title": "Sku Id"
+          },
+          "sku_version": {
+            "type": "integer",
+            "title": "Sku Version"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "changes": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sku_id",
+          "sku_version",
+          "code",
+          "name",
+          "reasons"
+        ],
+        "title": "ImportCandidate"
+      },
       "ImportData": {
         "properties": {
           "filename": {
@@ -68791,6 +71020,132 @@
         ],
         "title": "ImportData"
       },
+      "ImportEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "result": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Result"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "rows",
+          "result"
+        ],
+        "title": "ImportEntry"
+      },
+      "ImportHistory": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ImportEntry"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "title": "ImportHistory"
+      },
+      "ImportInspect": {
+        "properties": {
+          "sheets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sheets"
+          },
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Headers"
+          },
+          "source_sha256": {
+            "type": "string",
+            "title": "Source Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sheets",
+          "headers",
+          "source_sha256"
+        ],
+        "title": "ImportInspect"
+      },
+      "ImportPreview": {
+        "properties": {
+          "source_sha256": {
+            "type": "string",
+            "title": "Source Sha256"
+          },
+          "catalog_hash": {
+            "type": "string",
+            "title": "Catalog Hash"
+          },
+          "sheet_name": {
+            "type": "string",
+            "title": "Sheet Name"
+          },
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Headers"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ImportRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_sha256",
+          "catalog_hash",
+          "sheet_name",
+          "headers",
+          "rows",
+          "dry_run"
+        ],
+        "title": "ImportPreview"
+      },
       "ImportPreviewOut": {
         "properties": {
           "preview": {
@@ -68813,6 +71168,68 @@
           "row_count"
         ],
         "title": "ImportPreviewOut"
+      },
+      "ImportRow": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "facts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Facts"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/ImportCandidate"
+            },
+            "type": "array",
+            "title": "Candidates"
+          },
+          "defects": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Defects"
+          },
+          "new_product_errors": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "New Product Errors"
+          },
+          "links": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Links"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "facts",
+          "candidates",
+          "defects",
+          "new_product_errors",
+          "links"
+        ],
+        "title": "ImportRow"
       },
       "InboxItem": {
         "properties": {
@@ -70044,6 +72461,54 @@
           "subject"
         ],
         "title": "ManualSource"
+      },
+      "MapItem": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "sku_id": {
+            "type": "string",
+            "title": "Sku Id"
+          },
+          "sku_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Sku Version"
+          },
+          "packaging": {
+            "type": "string",
+            "enum": [
+              "product",
+              "pack",
+              "multipack",
+              "bundle"
+            ],
+            "title": "Packaging"
+          },
+          "unit_factor": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Unit Factor"
+          },
+          "offer_id": {
+            "type": "string",
+            "title": "Offer Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "sku_id",
+          "sku_version",
+          "packaging",
+          "unit_factor",
+          "offer_id"
+        ],
+        "title": "MapItem"
       },
       "Matching": {
         "properties": {
@@ -72397,6 +74862,27 @@
         ],
         "title": "OfferPlan"
       },
+      "Offers": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogOffer"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "title": "Offers"
+      },
       "Operation": {
         "properties": {
           "id": {
@@ -72516,6 +75002,111 @@
           "account"
         ],
         "title": "Operation"
+      },
+      "OperationalAttribute": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value_type": {
+            "type": "string",
+            "title": "Value Type"
+          },
+          "owner_role": {
+            "type": "string",
+            "title": "Owner Role"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "may_write": {
+            "type": "boolean",
+            "title": "May Write"
+          },
+          "source_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Kind"
+          },
+          "source_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Ref"
+          },
+          "effective_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective On"
+          },
+          "source_current": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "value_type",
+          "owner_role",
+          "version",
+          "value",
+          "may_write",
+          "source_kind",
+          "source_ref",
+          "effective_on",
+          "source_current"
+        ],
+        "title": "OperationalAttribute"
       },
       "OrderAction": {
         "properties": {
@@ -76817,6 +79408,60 @@
           "data_class"
         ],
         "title": "ProtocolCheck"
+      },
+      "Provenance": {
+        "properties": {
+          "field_key": {
+            "type": "string",
+            "title": "Field Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field_key",
+          "label",
+          "source",
+          "reference",
+          "current"
+        ],
+        "title": "Provenance"
       },
       "ProviderSummary": {
         "properties": {
@@ -81385,7 +84030,7 @@
         ],
         "title": "SourceReviewInput"
       },
-      "SpecInput": {
+      "SpecInput-Input": {
         "properties": {
           "version": {
             "type": "integer",
@@ -81494,6 +84139,174 @@
                 "maximum": 10000000.0,
                 "exclusiveMinimum": 0.0
               },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Weight G"
+          },
+          "shelf_life_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3650.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Life Days"
+          },
+          "storage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storage"
+          },
+          "manufacturer_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer Name"
+          },
+          "manufacturer_address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer Address"
+          },
+          "source_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Note"
+          },
+          "facts_confirmed": {
+            "type": "boolean",
+            "title": "Facts Confirmed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "SpecInput"
+      },
+      "SpecInput-Output": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "ingredients": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredients"
+          },
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
+          "energy_kcal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,8}|(?=[\\d.]{1,11}0*$)\\d{0,8}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Kcal"
+          },
+          "protein_g": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,9}0*$)\\d{0,6}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protein G"
+          },
+          "fat_g": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,9}0*$)\\d{0,6}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fat G"
+          },
+          "carbs_g": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,9}0*$)\\d{0,6}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbs G"
+          },
+          "net_weight_g": {
+            "anyOf": [
               {
                 "type": "string",
                 "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)"
@@ -83751,6 +86564,24 @@
         ],
         "title": "Template"
       },
+      "TemplateColumn": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "TemplateColumn"
+      },
       "Templates": {
         "properties": {
           "items": {
@@ -84423,6 +87254,39 @@
           "scenarios"
         ],
         "title": "UnitScreen"
+      },
+      "Unlink": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "Unlink"
+      },
+      "UnlinkItem": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "offer_id": {
+            "type": "string",
+            "title": "Offer Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "offer_id"
+        ],
+        "title": "UnlinkItem"
       },
       "UpdateUser": {
         "properties": {
@@ -89379,6 +92243,130 @@
         ],
         "title": "Version"
       },
+      "apps__api__domains__platform_v3__catalog_schemas__Document": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "sku_id": {
+            "type": "string",
+            "title": "Sku Id"
+          },
+          "sku_name": {
+            "type": "string",
+            "title": "Sku Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid From"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid Until"
+          },
+          "file_ref": {
+            "type": "string",
+            "title": "File Ref"
+          },
+          "revision": {
+            "type": "string",
+            "title": "Revision"
+          },
+          "days_remaining": {
+            "type": "integer",
+            "title": "Days Remaining"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sku_id",
+          "sku_name",
+          "kind",
+          "number",
+          "valid_from",
+          "valid_until",
+          "file_ref",
+          "revision",
+          "days_remaining"
+        ],
+        "title": "Document"
+      },
+      "apps__api__domains__platform_v3__catalog_schemas__Documents": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/apps__api__domains__platform_v3__catalog_schemas__Document"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "title": "Documents"
+      },
+      "apps__api__domains__platform_v3__catalog_schemas__HistoryItem": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "detail": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Detail"
+          },
+          "sku_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "actor",
+          "action",
+          "detail"
+        ],
+        "title": "HistoryItem"
+      },
       "apps__api__domains__platform_v3__core_schemas__HistoryItem": {
         "properties": {
           "at": {
@@ -91144,7 +94132,7 @@
               "$ref": "#/components/schemas/BatchEntry"
             },
             "type": "array",
-            "maxItems": 7,
+            "maxItems": 11,
             "minItems": 1,
             "title": "Items"
           }
@@ -92162,6 +95150,23 @@
           "version"
         ],
         "title": "Document"
+      },
+      "apps__api__report_schemas__Documents": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/apps__api__report_schemas__Document"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "Documents"
       },
       "apps__api__report_schemas__Schedule": {
         "properties": {

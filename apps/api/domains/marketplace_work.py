@@ -160,6 +160,10 @@ def capture(identity: str, body: Capture, user=Depends(require('marketplace_repo
 def offers(q: str = Query('', max_length=120), account_id: str | None = None, offset: int = Query(0, ge=0, le=100000),
            user=Depends(require('catalog.read')), db=Depends(db_session)):
     account_tenant(user)
+    return read_offers(db, user, q, account_id, offset)
+
+
+def read_offers(db, user, q='', account_id=None, offset=0):
     query = select(Offer, Account).join(Account, (Account.id == Offer.account_id)&(Account.tenant_id == Offer.tenant_id)).where(Offer.tenant_id == user['tenant_id'])
     if account_id: query = query.where(Offer.account_id == account_id)
     if q:
@@ -185,6 +189,10 @@ class Mapping(BaseModel):
 @router.put('/offers/{identity}/mapping')
 def mapping(identity: str, body: Mapping, user=Depends(require('catalog.write')), db=Depends(db_session)):
     account_tenant(user)
+    return save_mapping(identity, body, user, db)
+
+
+def save_mapping(identity, body, user, db, *, commit=True):
     offer = owned(db, Offer, identity, user['tenant_id']); sku = owned(db, SKU, body.sku_id, user['tenant_id'])
     if sku.version != body.sku_version or sku.status == 'archived': raise HTTPException(409, 'Карточка товара изменилась; выберите текущую версию.')
     if body.packaging == 'bundle' and body.unit_factor != 1: raise HTTPException(422, 'Состав смешанного набора задаётся в карточке комплекта; коэффициент предложения должен быть 1.')
@@ -192,7 +200,7 @@ def mapping(identity: str, body: Mapping, user=Depends(require('catalog.write'))
     offer.sku_id, offer.packaging, offer.unit_factor, offer.confirmed_by = sku.id, body.packaging, body.unit_factor, user['id']
     resolve_task(db, user['tenant_id'], 'marketplace_mapping', offer.id)
     log(db, user, 'marketplace.offer_linked', {'offer_id': identity, **body.model_dump()})
-    db.commit()
+    if commit: db.commit()
     return {'ok': True, 'version': offer.version}
 
 
