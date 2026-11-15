@@ -5,7 +5,7 @@ import { Button, Checkbox, Input, Select } from "../../ui/primitives";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { Dialog } from "../../ui/overlays";
 import { Failure, useWrite } from "./shared";
-import { exactAmount, response } from "./model";
+import { exactAmount, response, moscowDate } from "./model";
 import { f } from "./copy";
 import { inputCopy as t } from "./inputCopy";
 type Dictionary = components["schemas"]["FinanceDictionary"];
@@ -49,9 +49,10 @@ function Form({
   done: () => void;
 }) {
   const [id] = useState(() => crypto.randomUUID());
-  const [day, setDay] = useState(new Date().toISOString().slice(0, 10));
+  const [day, setDay] = useState(moscowDate());
   const [period, setPeriod] = useState(month);
   const [amount, setAmount] = useState("");
+  const [direction, setDirection] = useState<"in" | "out">("out");
   const [category, setCategory] = useState("");
   const [account, setAccount] = useState(dictionary.accounts?.[0]?.code || "");
   const [counterparty, setCounterparty] = useState("");
@@ -70,7 +71,7 @@ function Form({
             category_code: category,
             account,
             kind: chosen!.kind,
-            direction: "out",
+            direction,
             planned,
             counterparty,
             note,
@@ -109,11 +110,35 @@ function Form({
         inputMode="decimal"
       />
       <Select
+        label={f.direction}
+        value={direction}
+        onChange={(v) => {
+          setDirection(v as typeof direction);
+          setCategory("");
+        }}
+        options={Object.entries(f.directions).map(([value, label]) => ({
+          value,
+          label,
+        }))}
+      />
+      <Select
         label={f.category}
         value={category}
         onChange={setCategory}
         options={dictionary.categories
-          .filter((c) => c.direction !== "in")
+          .filter(
+            (c) =>
+              c.direction === "both" ||
+              c.direction === direction ||
+              (direction === "in" &&
+                [
+                  "opex",
+                  "salary",
+                  "financial_expense",
+                  "tax",
+                  "cogs_payment",
+                ].includes(c.kind)),
+          )
           .map((c) => ({ value: c.code, label: c.name }))}
       />
       <Select

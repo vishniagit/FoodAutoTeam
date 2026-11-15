@@ -74,6 +74,7 @@ def plans(db, user, months):
     for start, end in windows:
         kinds = {r.kind for r in plan_rows if r.period == start} | {r.kind for r in entries if start <= r.day <= end and r.direction == 'out'}
         for kind in sorted(kinds):
+            if kind=='transfer':continue
             pp = [r for r in plan_rows if r.period == start and r.kind == kind]
             actual = [r for r in entries if start <= r.day <= end and r.kind == kind and not r.planned and not r.review and r.direction == 'out']
             matrix.append({'month': str(start)[:7], 'kind': kind,
@@ -88,13 +89,16 @@ def plans(db, user, months):
                        'category_code': r.category_code, 'category': r.category if payroll or r.kind != 'unclassified' else 'Без статьи',
                        'kind': r.kind} for r in plan_rows], 'matrix': matrix,
             'weeks': [{'since': week, 'items': items} for week, items in sorted(weeks.items())],
-            'payroll_access': payroll, 'basis': 'payment_day'}
+            'payroll_access': payroll, 'basis': 'payment_day',
+            'cashflow': cash_ledger.cashflow(db,user,windows[0][0],windows[-1][1])}
 
 
 def save_plan(db, user, identity, body):
     from .cash_categories import spec
     cash_ledger.ledger_lock(db, user['tenant_id'])
     start, _ = pnl.month_dates(body.month)
+    from .pnl_period_lock import assert_month_open
+    assert_month_open(db, user['tenant_id'], start)
     category = spec(db, user['tenant_id'], body.category_code)
     if not category or not category['active'] or category['direction'] not in ('out', 'both'):
         raise HTTPException(422, 'Выберите действующую статью расхода')
@@ -102,6 +106,7 @@ def save_plan(db, user, identity, body):
         cash_ledger.payroll_required(db, user)
     row = db.scalar(select(CashMonthlyPlan).where(CashMonthlyPlan.tenant_id == user['tenant_id'], CashMonthlyPlan.id == str(identity)).with_for_update())
     if row:
+        assert_month_open(db, user['tenant_id'], row.period)
         if row.kind == 'salary' or row.category_code == 'salary':
             cash_ledger.payroll_required(db, user)
             # Plans have no private revision table like cash entries. Keep a

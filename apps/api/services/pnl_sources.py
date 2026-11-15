@@ -149,6 +149,11 @@ def automatic(db,user,since,until,settings,*,as_of=None):
     for code in ('other_income','writeoffs','depreciation'):
         if code in business['ledger_by_pnl']:
             put(code,business['ledger_by_pnl'][code],ledger_complete,'Подтверждённая классификация журнала по месяцу начисления','/finance/expenses')
+    for code in ('sales','cogs'):
+        if code in business['ledger_by_pnl']:
+            rows[code]['amount']=money(Decimal(rows[code]['amount'] or ZERO)+business['ledger_by_pnl'][code])
+            rows[code]['complete']=bool(rows[code]['complete'] and ledger_complete)
+            rows[code]['source']+='; явное назначение статьи журнала'
     if settings.vat_status=='not_payer':put('vat_adjustment',ZERO,True,'В настройках явно указано: не плательщик НДС','/finance/pnl/manual')
     for item in recognized:
         target=rows[item.pnl_code]
@@ -176,11 +181,11 @@ def automatic(db,user,since,until,settings,*,as_of=None):
         if code in ('marketplace_costs','compensation') or code=='advertising' and ads_source!='bank':basis['facts']=marketplace_basis
         if code=='advertising':basis['ads_source']=ads_source
         if code=='cogs':basis.update(facts=sorted(fact_basis),products=finance['products'])
-        if code in ('company_opex','fulfillment','delivery','interest','other_income','writeoffs','depreciation') or code=='advertising' and ads_source in ('bank','both'):
+        if code in ('sales','cogs','company_opex','fulfillment','delivery','interest','other_income','writeoffs','depreciation') or code=='advertising' and ads_source in ('bank','both'):
             def relevant(r):
                 if r.review or r.kind=='unclassified':return True
                 return category_pnl(r,business['catalog'])==code
-            basis['ledger']=sorted((r.id,r.version,str(r.amount),r.kind,r.category_code,str(r.period),r.review) for r in all_ledger if relevant(r))
+            basis['ledger']=sorted((r.id,r.version,str(r.amount),r.kind,r.category_code,str(r.period),r.review,r.direction) for r in all_ledger if relevant(r))
         if code in ('company_opex','advertising','fulfillment','delivery','interest'):
             basis['expense_requests']=sorted((a.id,a.fingerprint) for a in recognized if a.pnl_code==code)
             def mapped_code(r):
@@ -204,7 +209,8 @@ def automatic(db,user,since,until,settings,*,as_of=None):
     if normalization['stale_rows'] or normalization['errors']:
         quality.append({'key':'normalization','label':'Актуальность разбора исходников','complete':False,
             'description':f"Устаревших строк: {normalization['stale_rows']}. Пересчёт исходников требует проверки.",'href':'/finance/pnl/readiness?month='+since.strftime('%Y-%m')+'#pnl-normalization'})
-    return {'rows':rows,'quality':quality,'channels':{'accounts':channel_accounts,'values':channel_values},'providers':finance['providers'],'payroll_access':payroll,'bank_tax_payments':accrual['tax_payments'] if any(r.kind=='tax' for r in all_ledger) else None,
+    exclusions=draft_exclusions(db,user,since,until,business)
+    return {**exclusions,'rows':rows,'quality':quality,'channels':{'accounts':channel_accounts,'values':channel_values},'providers':finance['providers'],'payroll_access':payroll,'bank_tax_payments':accrual['tax_payments'] if any(r.kind=='tax' for r in all_ledger) else None,
             'revenue_reconciled':reconciled,'source_coverage':source_coverage,'normalization':normalization,
             'account_count':len(accounts),'cost_missing_count':finance['total']['cost_missing_count']}
 
@@ -296,3 +302,23 @@ def describe(db,user,since,until,settings,finance,accounts,rows,revenue_parts,ac
     if accrual['ads_source']=='both':
         rows['advertising']['details'].append({'label':'Журнал расходов: реклама бизнеса','amount':accrual['bank_ads'],'note':'Блогеры, соцсети и другая реклама вне удержаний площадок'})
     if not rows['company_opex'].get('details'):rows['company_opex']['details_note']='Доступен общий итог команды и офиса. Персональная детализация ФОТ требует отдельного допуска.'
+
+
+def draft_exclusions(db,user,since,until,business=None):
+    from .business_accrual import projection, category_pnl
+    business=business or projection(db,user['tenant_id'],since,until)
+    accrual=business['summary'];ads_source=accrual['ads_source'];all_ledger=business['ledger']
+    excluded=[]
+    unmapped=[row for row in all_ledger if row.kind=='other_income' and not row.review and category_pnl(row,business['catalog']) is None]
+    if unmapped:
+        excluded.append({'code':'unmapped_income','label':'Прочие поступления без назначения P&L',
+                         'amount':money(sum((row.amount*(1 if row.direction=='in' else -1) for row in unmapped),ZERO)),'count':len(unmapped)})
+    if ads_source not in ('bank','both') and Decimal(accrual['bank_ads']):
+        excluded.append({'code':'advertising','label':'Реклама из журнала: источник не выбран' if ads_source=='unresolved' else 'Реклама из журнала: выбран источник площадок',
+                         'amount':accrual['bank_ads'],'count':None})
+    for code,label,key in [('unresolved','Неразнесённые платежи','unresolved_out'),('pending_import','Строки импорта, ожидающие обработки','pending_import')]:
+        item=accrual[key]
+        if item['count']:excluded.append({'code':code,'label':label,'amount':item['amount'],'count':item['count']})
+    visible_ids={r.id for r in db.scalars(cash_ledger.visible_query(db,user))}
+    hidden=sum((r.review or r.kind=='unclassified') and getattr(r,'parent_id',r.id) not in visible_ids for r in all_ledger)
+    return {'excluded':excluded,'hidden_unresolved_count':hidden}

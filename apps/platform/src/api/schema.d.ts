@@ -1835,6 +1835,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/pnl/{month}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen */
+        post: operations["reopen_v3_pnl__month__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/finance/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Category */
+        post: operations["category_v3_finance_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/expenses/bulk-category": {
         parameters: {
             query?: never;
@@ -3175,6 +3209,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/finance/advanced/supplier-aging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Supplier Aging */
+        get: operations["supplier_aging_v3_finance_advanced_supplier_aging_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/finance/advanced/lot-costs/{identity}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Lot Cost */
+        post: operations["apply_lot_cost_v3_finance_advanced_lot_costs__identity__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/finance/advanced/wb/import/template": {
         parameters: {
             query?: never;
@@ -3237,6 +3305,23 @@ export interface paths {
         put?: never;
         /** Export */
         post: operations["export_v3_finance_advanced_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/finance/advanced/payouts/{provider}/{since}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Match Payout */
+        post: operations["match_payout_v3_finance_advanced_payouts__provider___since__match_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11662,6 +11747,15 @@ export interface components {
              * @default false
              */
             refreshing: boolean;
+            /** Excluded */
+            excluded?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
+            /**
+             * Hidden Unresolved Count
+             * @default 0
+             */
+            hidden_unresolved_count: number;
             /** Month */
             month: string;
             /** Version */
@@ -11898,6 +11992,11 @@ export interface components {
         };
         /** Expenses */
         Expenses: {
+            /**
+             * Hidden Count
+             * @default 0
+             */
+            hidden_count: number;
             /** Items */
             items: components["schemas"]["Expense"][];
             /** Count */
@@ -12277,6 +12376,25 @@ export interface components {
             /** Reason */
             reason: string | null;
         };
+        /** Category */
+        Category: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "opex" | "salary" | "tax" | "cogs_payment" | "transfer" | "financing" | "financial_expense" | "marketplace_income" | "other_income" | "unclassified";
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out" | "both";
+            /** Pnl Code */
+            pnl_code?: ("company_opex" | "advertising" | "fulfillment" | "delivery" | "interest" | "sales" | "other_income" | "cogs") | null;
+        };
         /** BulkCategory */
         BulkCategory: {
             /** Items */
@@ -12438,6 +12556,12 @@ export interface components {
              * @default
              */
             entry_kind: string;
+            /**
+             * Direction
+             * @default out
+             * @enum {string}
+             */
+            direction: "in" | "out" | "";
             /**
              * Provider
              * @default all
@@ -13046,7 +13170,15 @@ export interface components {
              * @default
              */
             note: string;
-            /** Decision */
+            /**
+             * Approval Reason
+             * @default
+             */
+            approval_reason: string;
+            /**
+             * Decision
+             * @default mismatch
+             */
             decision: string;
             /** Idempotency Key */
             idempotency_key: string;
@@ -13119,6 +13251,18 @@ export interface components {
              */
             paid_on: string;
         };
+        /** ApplyLotCost */
+        ApplyLotCost: {
+            /** Version */
+            version: number;
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Request Key
+             * Format: uuid
+             */
+            request_key: string;
+        };
         /** AdvancedFinanceExport */
         AdvancedFinanceExport: {
             /** Month */
@@ -13149,6 +13293,15 @@ export interface components {
             report?: string | null;
             /** Account Id */
             account_id?: string | null;
+        };
+        /** Match */
+        Match: {
+            /** Operation Id */
+            operation_id: string;
+            /** Operation Version */
+            operation_version: number;
+            /** Request Key */
+            request_key: string;
         };
         /** FeedbackPage */
         FeedbackPage: {
@@ -22555,6 +22708,7 @@ export interface operations {
                 limit?: number;
                 q?: string;
                 kind?: string;
+                direction?: "in" | "out" | "";
             };
             header?: never;
             path?: never;
@@ -22991,6 +23145,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Costs"];
+                };
+            };
+        };
+    };
+    reopen_v3_pnl__month__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PnlTransition"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseScreen"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    category_v3_finance_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Category"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["JsonValue"];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -25777,7 +26001,9 @@ export interface operations {
     };
     plan_fact_v3_finance_advanced_plan_fact__month__get: {
         parameters: {
-            query?: never;
+            query?: {
+                mode?: "month" | "quarter" | "ytd";
+            };
             header?: never;
             path: {
                 month: string;
@@ -25785,6 +26011,61 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceObject"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supplier_aging_v3_finance_advanced_supplier_aging_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceObject"];
+                };
+            };
+        };
+    };
+    apply_lot_cost_v3_finance_advanced_lot_costs__identity__apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyLotCost"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -25911,6 +26192,42 @@ export interface operations {
                 };
                 content: {
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    match_payout_v3_finance_advanced_payouts__provider___since__match_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+                since: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Match"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceObject"];
                 };
             };
             /** @description Validation Error */

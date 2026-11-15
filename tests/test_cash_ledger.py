@@ -264,7 +264,7 @@ def test_unknown_opening_keeps_known_monthly_movements_without_inventing_balance
     report = client.get(URL+'/analytics?since=2026-02-01&until=2026-02-28').json()
     manual = next(a for a in report['cashflow'] if a['code']=='manual')
     assert manual['opening'] is None and manual['closing'] is None and manual['forecast'] is None
-    assert manual['months'] == [{'period': '2026-02-01', 'income': '0.00', 'payments': '12.34', 'opening': None, 'closing': None}]
+    assert manual['months'] == [{'period': '2026-02-01', 'income': '0.00', 'payments': '12.34', 'transfers': '0.00', 'opening': None, 'closing': None}]
 
 
 def test_changed_source_coordinate_is_a_conflict_not_a_second_payment(client):

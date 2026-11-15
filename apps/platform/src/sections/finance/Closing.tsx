@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import type { Me } from "../../shell/model";
 import { Badge, Button, Card, Input } from "../../ui/primitives";
 import { Dialog } from "../../ui/overlays";
+import { f2 } from "./f2Copy";
 import { f } from "./copy";
 import { canClose, monthLabel, response } from "./model";
 import { Failure, financeKey, State, useWrite } from "./shared";
@@ -40,14 +41,19 @@ export default function Closing({
   const mutation = useWrite(
     () =>
       response(
-        api.POST("/v3/pnl/{month}/close", {
-          params: { path: { month } },
-          body: {
-            version: query.data!.version,
-            source_hash: query.data!.source_hash,
-            reason: reason.trim(),
+        api.POST(
+          query.data!.status === "closed"
+            ? "/v3/pnl/{month}/reopen"
+            : "/v3/pnl/{month}/close",
+          {
+            params: { path: { month } },
+            body: {
+              version: query.data!.version,
+              source_hash: query.data!.source_hash,
+              reason: reason.trim(),
+            },
           },
-        }),
+        ),
       ),
     () => setConfirm(false),
   );
@@ -92,18 +98,26 @@ export default function Closing({
           </ol>
           <Button
             variant="primary"
-            disabled={!canClose(me, query.data)}
+            disabled={
+              query.data.status === "closed"
+                ? !me.roles.includes("head")
+                : !canClose(me, query.data)
+            }
             onClick={() => setConfirm(true)}
           >
-            {f.close}
+            {query.data.status === "closed" ? f2.reopen : f.close}
           </Button>
         </Card>
       )}
       <Dialog
         open={confirm}
         onOpenChange={setConfirm}
-        title={f.closeConfirm}
-        description={f.closeDescription}
+        title={query.data?.status === "closed" ? f2.reopen : f.closeConfirm}
+        description={
+          query.data?.status === "closed"
+            ? f2.reopenDescription
+            : f.closeDescription
+        }
       >
         <Input
           label={f.comment}
@@ -118,11 +132,13 @@ export default function Closing({
             mutation.isPending ||
             reason.trim().length < 3 ||
             !query.data ||
-            !canClose(me, query.data)
+            (query.data.status === "closed"
+              ? !me.roles.includes("head")
+              : !canClose(me, query.data))
           }
           onClick={() => mutation.mutate(undefined)}
         >
-          {f.closeConfirm}
+          {query.data?.status === "closed" ? f2.reopen : f.closeConfirm}
         </Button>
       </Dialog>
     </>

@@ -7,6 +7,7 @@ import PeriodPicker from "../../ui/PeriodPicker";
 import type { Me } from "../../shell/model";
 import { response, list, record, text, number, type Data } from "./model";
 import { State, NoData, Value, Failure, useWrite } from "./shared";
+import { f2 } from "./f2Copy";
 import { a } from "./advanced-copy";
 import {
   key,
@@ -30,12 +31,31 @@ export default function SupplierPaymentsAdvanced({ me }: { me: Me }) {
         }),
       ),
   });
+  const aging = useQuery({
+    queryKey: key("supplier-aging"),
+    queryFn: () => response(api.GET("/v3/finance/advanced/supplier-aging")),
+  });
   const rows = list(record(query.data).items);
   return (
     <>
       <h2>{a.tabs.supplier}</h2>
       <p className="muted">{a.internal}</p>
       <State query={query} />
+      <State query={aging} />
+      {aging.data && (
+        <section>
+          <h3>{f2.aging}</h3>
+          {aging.data.reason ? (
+            <NoData reason={text(aging.data.reason)} />
+          ) : (
+            Object.entries(f2.buckets).map(([code, label]) => (
+              <p key={code}>
+                {label}: <Value value={record(aging.data.buckets)[code]} />
+              </p>
+            ))
+          )}
+        </section>
+      )}
       {query.data && !rows.length && <NoData />}
       {rows.map((r) => (
         <article className="p21-card" key={text(r.order_id)}>

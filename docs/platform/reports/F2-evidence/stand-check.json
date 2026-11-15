@@ -1,0 +1,102 @@
+{
+  "october": {
+    "net_revenue": "9505855.01",
+    "before_tax": "1143283.67",
+    "matches_control": true,
+    "excluded": [
+      {
+        "code": "advertising",
+        "label": "Реклама из журнала: источник не выбран",
+        "amount": "134532.43",
+        "count": null
+      },
+      {
+        "code": "unresolved",
+        "label": "Неразнесённые платежи",
+        "amount": "2817901.00",
+        "count": 14
+      },
+      {
+        "code": "pending_import",
+        "label": "Строки импорта, ожидающие обработки",
+        "amount": "2423031.00",
+        "count": 9
+      }
+    ]
+  },
+  "alembic": "No new upgrade operations detected (read only)",
+  "performance": {
+    "/v3/finance/payouts": {
+      "status": 200,
+      "cold_ms": 3601.58,
+      "warm_p50_ms": 150.43,
+      "all_ms": [
+        3601.58,
+        490.32,
+        150.43,
+        92.36
+      ],
+      "bytes": 12053
+    },
+    "/v3/finance/advanced/payouts": {
+      "status": 200,
+      "cold_ms": 94.5,
+      "warm_p50_ms": 85.48,
+      "all_ms": [
+        94.5,
+        85.48,
+        84.93,
+        89.73
+      ],
+      "bytes": 12072
+    },
+    "/v3/finance/advanced/wb?since=2026-10-01&until=2026-10-31": {
+      "status": 200,
+      "cold_ms": 2019.83,
+      "warm_p50_ms": 123.34,
+      "all_ms": [
+        2019.83,
+        444.83,
+        123.34,
+        97.03
+      ],
+      "bytes": 111314
+    },
+    "/v3/finance/advanced/wb/operations?since=2026-10-01&until=2026-10-31&limit=25": {
+      "status": 200,
+      "cold_ms": 604.65,
+      "warm_p50_ms": 178.42,
+      "all_ms": [
+        604.65,
+        157.92,
+        178.42,
+        287.08
+      ],
+      "bytes": 19364
+    },
+    "/v3/finance/advanced/plan-fact/2026-10": {
+      "status": 200,
+      "cold_ms": 13295.6,
+      "warm_p50_ms": 600.35,
+      "all_ms": [
+        13295.6,
+        625.3,
+        600.35,
+        533.78
+      ],
+      "bytes": 69416
+    },
+    "/v3/finance/advanced/supplier-aging": {
+      "status": 200,
+      "cold_ms": 32.47,
+      "warm_p50_ms": 15.12,
+      "all_ms": [
+        32.47,
+        17.72,
+        12.63,
+        15.12
+      ],
+      "bytes": 284
+    }
+  }
+}

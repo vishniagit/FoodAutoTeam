@@ -272,6 +272,8 @@ def save_bulk_costs(db, user, body):
         else:
             if row.version != item.source_version or row.status not in ('review', 'linked'):
                 raise HTTPException(409, 'Строка источника изменилась. Обновите группу перед подтверждением')
+            from .pnl_period_lock import assert_month_open
+            assert_month_open(db, user['tenant_id'], body.effective_on, through_future=True)
             latest = db.scalar(select(func.max(Cost.version)).where(Cost.tenant_id == user['tenant_id'], Cost.sku_id == item.sku_id)) or 0
             if latest != item.expected_version: raise HTTPException(409, 'Стоимость изменилась. Обновите группу перед подтверждением')
         prepared.append((item, row, payload, previous))
@@ -306,6 +308,8 @@ def save_cost(db, user, sku_id, body, *, bulk_evidence=None):
     if previous:
         if previous.request_hash != request_hash: raise HTTPException(409, 'Ключ запроса уже использован с другими параметрами')
         return {**cost_dict(previous), 'unchanged': True}
+    from .pnl_period_lock import assert_month_open
+    assert_month_open(db, user['tenant_id'], body.effective_on, through_future=body.state == 'confirmed')
     latest = db.scalar(select(func.max(Cost.version)).where(Cost.tenant_id == user['tenant_id'], Cost.sku_id == sku_id)) or 0
     if latest != body.expected_version: raise HTTPException(409, 'Стоимость изменилась; обновите историю и сверьте новую версию')
     if body.impact_hash:

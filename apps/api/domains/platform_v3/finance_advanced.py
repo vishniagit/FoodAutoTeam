@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field, RootModel
 from typing import Any, Literal
+from uuid import UUID
 
 from ...security import actor, db_session, require
 from ...domains import workspace_finance, expense_requests, order_payments, lot_costs, lot_allocations, calculation_center, pnl, payout_reconciliation, approvals
@@ -105,6 +106,8 @@ def request_approval(identity: str, user=Depends(require('approvals.read')), db=
 @router.post('/requests/{identity}/decision', response_model=FinanceObject)
 def decision(identity: str, body: approvals.DecisionInput, user=Depends(require('approvals.decide')), db=Depends(db_session)):
     row = expense_requests.service.owned(db, user, identity)
+    from ...services.pnl_period_lock import assert_request_open
+    assert_request_open(db,user['tenant_id'],row.allocations)
     if not row.approval_id:
         raise HTTPException(409, 'Сначала отправьте заявку на согласование')
     return approvals.decide(row.approval_id, body, user, db)
@@ -169,8 +172,43 @@ def order_payment(order_id: str, body: order_payments.service.PaymentInput, user
 
 
 @router.get('/plan-fact/{month}', response_model=FinanceObject)
-def plan_fact(month: str, user=Depends(require('finance.read')), db=Depends(db_session)):
-    return view.plan_fact(db, user, month)
+def plan_fact(month: str, mode: Literal['month', 'quarter', 'ytd'] = 'month', user=Depends(require('finance.read')), db=Depends(db_session)):
+    from ...services.platform_finance_cache import finance_cached
+    return finance_cached(db,user,'f2-plan-fact',lambda: view.plan_fact(db,user,month) if mode=='month' else view.plan_fact_period(db,user,month,mode),month,mode)
+
+
+@router.get('/supplier-aging', response_model=FinanceObject)
+def supplier_aging(user=Depends(require('finance.read')), db=Depends(db_session)):
+    return view.supplier_aging(db,user)
+
+
+class ApplyLotCost(BaseModel):
+    version: int = Field(ge=1,strict=True)
+    expected_version: int = Field(ge=0,strict=True)
+    request_key: UUID
+
+
+@router.post('/lot-costs/{identity}/apply', response_model=FinanceObject)
+def apply_lot_cost(identity: str, body: ApplyLotCost, user=Depends(require('finance.write')), db=Depends(db_session)):
+    from ...cost_models import LotCost
+    from ...calculation_schemas import CalculationCostInput
+    from ...services.operations import owned
+    from ...services.lot_costs import basis_current, calculate
+    from ...services.calculation_center import save_cost
+    def operation():
+        row=owned(db,LotCost,identity,user['tenant_id'])
+        if row.version!=body.version or row.status!='finalized' or not basis_current(db,user['tenant_id'],row):
+            raise HTTPException(409,'Зафиксируйте актуальный расчёт партии перед применением')
+        calculation=calculate(row.basis,row.charges)
+        if calculation!=row.calculation:
+            raise HTTPException(409,'Пересоздайте расчёт партии по годным единицам')
+        return save_cost(db,user,row.basis['sku_id'],CalculationCostInput(
+            expected_version=body.expected_version,effective_on=row.effective_on,state='confirmed',unit='ед.',
+            source_ref='Партия '+row.basis['lot'],request_key=body.request_key,
+            lines=[{'kind':'product','label':'Полная стоимость годной единицы партии','quantity':'1',
+                    'unit_price':calculation['unit_cost'],'unit':'ед.','source_ref':'lot-cost:'+row.id}]),
+            bulk_evidence={'lot_cost_id':row.id,'lot_cost_version':row.version,'lot_basis':row.basis})
+    return expense_requests.commit(db,operation)
 
 
 @router.get('/wb/import/template', response_class=Response, responses={200: {'content': {
@@ -208,4 +246,21 @@ class AdvancedFinanceExport(BaseModel):
 @router.post('/export', response_class=Response, responses={200: {'content': {
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {'schema': {'type': 'string', 'format': 'binary'}}}}})
 def export(body: AdvancedFinanceExport, user=Depends(require('finance.read')), db=Depends(db_session)):
+<<<<<<< HEAD
     return view.workbook(db, user, body).response()
+||||||| 241cff4
+    return Response(view.workbook(db, user, body), media_type=view.MIME,
+                    headers={'Content-Disposition': 'attachment; filename="finance.xlsx"'})
+=======
+    return Response(view.workbook(db, user, body), media_type=view.MIME,
+                    headers={'Content-Disposition': 'attachment; filename="finance.xlsx"'})
+
+
+from ...services.payout_register_v2 import Match
+
+
+@router.post('/payouts/{provider}/{since}/match', response_model=FinanceObject)
+def match_payout(provider: str, since: str, body: Match, user=Depends(require('finance.write')), db=Depends(db_session)):
+    from ...services.payout_register_v2 import match
+    return expense_requests.commit(db,lambda: match(db,user,provider,since,body))
+>>>>>>> platform/F2

@@ -1,19 +1,21 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import { Button, Input, Badge } from "../../ui/primitives";
+import { Button, Input, Badge, Select } from "../../ui/primitives";
 import type { Me } from "../../shell/model";
 import { response, list, record, text, number, type Data } from "./model";
 import { State, Value, Failure, useWrite, Table } from "./shared";
+import { f2 } from "./f2Copy";
 import { a } from "./advanced-copy";
 import { key, Note, writeAllowed } from "./advanced-shared";
 export default function BudgetPlan({ month, me }: { month: string; me: Me }) {
+  const [mode, setMode] = useState<"month" | "quarter" | "ytd">("month");
   const query = useQuery({
-    queryKey: key("plan-fact", month),
+    queryKey: key("plan-fact", month, mode),
     queryFn: () =>
       response(
         api.GET("/v3/finance/advanced/plan-fact/{month}", {
-          params: { path: { month } },
+          params: { path: { month }, query: { mode } },
         }),
       ),
   });
@@ -21,8 +23,14 @@ export default function BudgetPlan({ month, me }: { month: string; me: Me }) {
     <>
       <h2>{a.tabs.budget}</h2>
       <p className="muted">{a.planHint}</p>
+      <Select
+        label={a.plan}
+        value={mode}
+        onChange={(v) => setMode(v as typeof mode)}
+        options={[...f2.modes]}
+      />
       <State query={query} />
-      {query.data && (
+      {query.data && mode === "month" && (
         <Editor
           key={month + ":" + text(record(record(query.data).budget).version)}
           month={month}
@@ -30,7 +38,44 @@ export default function BudgetPlan({ month, me }: { month: string; me: Me }) {
           data={record(query.data)}
         />
       )}
+      {query.data && mode !== "month" && (
+        <PeriodTotals data={record(query.data)} />
+      )}
     </>
+  );
+}
+function PeriodTotals({ data }: { data: Data }) {
+  const totals = record(record(data.total).totals);
+  return (
+    <Table caption={a.tabs.budget} headings={[a.article, a.plan, a.fact]}>
+      {list(data.stages)
+        .filter((r) =>
+          ["net_revenue", "ebitda", "net_profit"].includes(text(r.key)),
+        )
+        .map((r) => (
+          <tr key={text(r.key)}>
+            <th>
+              {text(r.label)}{" "}
+              {!record(totals[text(r.key)]).complete && (
+                <Badge tone="warning">{a.preliminary}</Badge>
+              )}
+            </th>
+            <td>
+              <Value value={record(totals[text(r.key)]).plan} />
+            </td>
+            <td>
+              <Value
+                value={
+                  record(totals[text(r.key)]).amount ??
+                  (record(totals[text(r.key)]).known_count
+                    ? record(totals[text(r.key)]).draft_amount
+                    : null)
+                }
+              />
+            </td>
+          </tr>
+        ))}
+    </Table>
   );
 }
 function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
@@ -114,7 +159,15 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
               <td>
                 <Value value={r.amount} />
               </td>
-              <td>
+              <td
+                data-tone={
+                  r.favorable == null
+                    ? undefined
+                    : r.favorable
+                      ? "success"
+                      : "danger"
+                }
+              >
                 <Value value={r.plan_difference} />
               </td>
               <td>
@@ -130,6 +183,53 @@ function Editor({ month, me, data }: { month: string; me: Me; data: Data }) {
             </tr>
           ))}
         </Table>
+        <Table
+          caption={a.tabs.budget}
+          headings={[a.article, a.plan, a.fact, a.variance]}
+        >
+          {list(data.totals)
+            .filter((r) =>
+              ["net_revenue", "ebitda", "net_profit"].includes(text(r.key)),
+            )
+            .map((r) => (
+              <tr key={text(r.key)}>
+                <th>
+                  {text(r.label)}{" "}
+                  {!r.complete && <Badge tone="warning">{a.preliminary}</Badge>}
+                </th>
+                <td>
+                  <Value value={r.plan} />
+                </td>
+                <td>
+                  <Value value={r.display_amount} />
+                </td>
+                <td
+                  data-tone={
+                    r.favorable == null
+                      ? undefined
+                      : r.favorable
+                        ? "success"
+                        : "danger"
+                  }
+                >
+                  <Value value={r.plan_difference} />
+                </td>
+              </tr>
+            ))}
+        </Table>
+        <section>
+          <h3>{f2.tax}</h3>
+          <p>
+            {f2.vat}: <Value value={record(data.tax_suggestion).vat_amount} />
+          </p>
+          <Value
+            value={record(data.tax_suggestion).amount}
+            reason={text(record(data.tax_suggestion).reason)}
+          />
+          <p className="muted">
+            {text(record(data.tax_suggestion).source_note)}
+          </p>
+        </section>
         {writeAllowed(me) && (
           <Button type="submit" disabled={save.isPending}>
             {a.save}

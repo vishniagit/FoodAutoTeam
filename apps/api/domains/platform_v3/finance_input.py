@@ -77,6 +77,12 @@ def create(body: ledger.Operation, user=Depends(require('finance.write')), db=De
     return write(db, user, lambda: cash_ledger.present(cash_ledger.write(db, user, body)))
 
 
+@router.post('/finance/categories', response_model=s.Data, status_code=201)
+def category(body: ledger.Category, user=Depends(require('finance.write')), db=Depends(db_session)):
+    from ...services import cash_categories
+    return write(db,user,lambda: cash_categories.save(db,user,body.model_dump()))
+
+
 @router.delete('/expenses/{identity}', response_model=s.Data)
 def delete(identity: str, version: int = Query(ge=1), confirm: bool = False,
            user=Depends(require('finance.write')), db=Depends(db_session)):
@@ -85,6 +91,8 @@ def delete(identity: str, version: int = Query(ge=1), confirm: bool = False,
     def operation():
         cash_ledger.ledger_lock(db, user['tenant_id'])
         row = cash_ledger.owned(db, user, identity)
+        from ...services.pnl_period_lock import assert_entry_open
+        assert_entry_open(db, user['tenant_id'], row)
         if row.source_key or row.source.get('document') or row.source.get('source_id'):
             raise HTTPException(422, 'Удаление доступно только для ручной записи')
         from ...services.expense_requests import assert_cash_editable
@@ -189,6 +197,7 @@ class FinanceExport(Input):
     review: bool | None = None
     q: str = Field(default='', max_length=200)
     entry_kind: str = Field(default='', max_length=30)
+    direction: Literal['in','out',''] = 'out'
     provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all'
 
 
@@ -224,9 +233,17 @@ def export(body: FinanceExport, user=Depends(require('finance.read')), db=Depend
         for month in months:
             offset = 0
             while True:
+<<<<<<< HEAD
                 result = platform_finance.expenses(db, user, month, body.category, body.review, offset, 100, body.q, body.entry_kind)
                 rows += [[date.fromisoformat(r['paid_on']), date.fromisoformat(r['period']), r['counterparty'], r['category'], Decimal(r['amount']) * (1 if r.get('direction') == 'in' else -1), r['note'], r['planned'], 'Приход' if r.get('direction') == 'in' else 'Расход', xl.human(r.get('kind'))] for r in result['items']]
                 xl.check_rows(len(rows))
+||||||| 241cff4
+                result = platform_finance.expenses(db, user, month, body.category, body.review, offset, 100, body.q, body.entry_kind)
+                rows += [[date.fromisoformat(r['paid_on']), date.fromisoformat(r['period']), r['counterparty'], r['category'], r['amount'], r['note'], r['planned']] for r in result['items']]
+=======
+                result = platform_finance.expenses(db, user, month, body.category, body.review, offset, 100, body.q, body.entry_kind, body.direction)
+                rows += [[date.fromisoformat(r['paid_on']), date.fromisoformat(r['period']), r['counterparty'], r['category'], r['amount'], r['note'], r['planned']] for r in result['items']]
+>>>>>>> platform/F2
                 if not result['has_more']:
                     break
                 offset += 100

@@ -7,6 +7,7 @@ import PeriodPicker from "../../ui/PeriodPicker";
 import type { Me } from "../../shell/model";
 import { response, list, record, text, number, type Data } from "./model";
 import { State, NoData, Failure, useWrite, Value } from "./shared";
+import { f2 } from "./f2Copy";
 import { a } from "./advanced-copy";
 import {
   key,
@@ -44,8 +45,12 @@ export default function LotFinance({ me }: { me: Me }) {
     <>
       <h2>{a.tabs.lots}</h2>
       <p className="muted">
-        {a.lotHint} <a href="/finance?tab=costs">{a.costsLink}</a>
+        {a.lotHint}{" "}
+        <a className="f2-cost-link" href="/finance?tab=costs">
+          {a.costsLink}
+        </a>
       </p>
+      <p className="muted">{f2.goodUnits}</p>
       <State query={options} />
       <State query={costs} />
       {options.data && !bases.length && <NoData />}
@@ -72,6 +77,9 @@ export default function LotFinance({ me }: { me: Me }) {
             </p>
             {cost?.basis_current === false && (
               <Badge tone="warning">{a.changed}</Badge>
+            )}
+            {cost?.status === "finalized" && writeAllowed(me) && (
+              <ApplyCost cost={cost} basis={b} />
             )}
             {selected === b.receipt_id && (
               <LotEditor
@@ -509,5 +517,49 @@ function AllocationHistory({ row }: { row: Data }) {
         <AllocationResult result={record(record(query.data).result)} />
       )}
     </details>
+  );
+}
+
+function ApplyCost({ cost, basis }: { cost: Data; basis: Data }) {
+  const history = useQuery({
+    queryKey: key("cost-history", basis.sku_id),
+    queryFn: () =>
+      response(
+        api.GET("/v3/costs/{identity}/history", {
+          params: { path: { identity: text(basis.sku_id) } },
+        }),
+      ),
+  });
+  const [requestKey] = useState(() => crypto.randomUUID());
+  const save = useWrite(() =>
+    response(
+      api.POST("/v3/finance/advanced/lot-costs/{identity}/apply", {
+        params: { path: { identity: text(cost.id) } },
+        body: {
+          version: Number(cost.version),
+          expected_version: Math.max(
+            0,
+            ...list(history.data?.items).map((r) => Number(r.version)),
+          ),
+          request_key: requestKey,
+        },
+      }),
+    ),
+  );
+  return (
+    <div>
+      <Button
+        disabled={
+          !history.data ||
+          !cost.basis_current ||
+          save.isPending ||
+          save.isSuccess
+        }
+        onClick={() => save.mutate()}
+      >
+        {f2.applyCost}
+      </Button>
+      <Failure error={save.error || history.error} />
+    </div>
   );
 }

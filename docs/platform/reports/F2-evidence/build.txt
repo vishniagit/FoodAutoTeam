@@ -1,0 +1,196 @@
+vite v8.3.2 building client environment for production...
+transforming...
+✓ 3775 modules transformed.
+
+(!) outDir /tmp/codex-F2-build-review is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../../../../../../tmp/codex-F2-build-review/manifest.webmanifest                           0.50 kB
+../../../../../../tmp/codex-F2-build-review/index.html                                     1.19 kB │ gzip:   0.61 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201019142-5yBgA6Yt.webp               20.99 kB
+../../../../../../tmp/codex-F2-build-review/assets/1206010203-Br6gCXUe.webp               21.89 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201010215-DoOdNTvj.webp               23.22 kB
+../../../../../../tmp/codex-F2-build-review/assets/1203011107-Db0PUpLr.webp               23.44 kB
+../../../../../../tmp/codex-F2-build-review/assets/1206010202-CqafMRfp.webp               24.15 kB
+../../../../../../tmp/codex-F2-build-review/assets/1204010211-HMJLXCBV.webp               24.23 kB
+../../../../../../tmp/codex-F2-build-review/assets/1206010208-BqV_sbJ1.webp               24.77 kB
+../../../../../../tmp/codex-F2-build-review/assets/1206010212-BH22EhVC.webp               24.88 kB
+../../../../../../tmp/codex-F2-build-review/assets/1206010207-ohVcRUPs.webp               25.89 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201008118-DE3q5t09.webp               25.91 kB
+../../../../../../tmp/codex-F2-build-review/assets/1203014106-CnRT0Mn7.webp               25.93 kB
+../../../../../../tmp/codex-F2-build-review/assets/1206010229-BZRPj0sd.webp               26.05 kB
+../../../../../../tmp/codex-F2-build-review/assets/1205011104-DmqhAwH6.webp               26.45 kB
+../../../../../../tmp/codex-F2-build-review/assets/1206010226-Vvui3ZG7.webp               26.85 kB
+../../../../../../tmp/codex-F2-build-review/assets/1206010222-Dq7elnlO.webp               26.98 kB
+../../../../../../tmp/codex-F2-build-review/assets/1205011105-tG3KuSsU.webp               27.26 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201020136-CSpiMbbK.webp               27.42 kB
+../../../../../../tmp/codex-F2-build-review/assets/1205011103-BnUySwFH.webp               27.43 kB
+../../../../../../tmp/codex-F2-build-review/assets/1205010212-8Z22NNpv.webp               27.55 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201010216-WPPHbHT7.webp               27.82 kB
+../../../../../../tmp/codex-F2-build-review/assets/1205010201-DG9mHTRH.webp               27.99 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201010217-GL5n9Y_g.webp               28.53 kB
+../../../../../../tmp/codex-F2-build-review/assets/1206010211-OQZeYTdW.webp               29.18 kB
+../../../../../../tmp/codex-F2-build-review/assets/1206010230-D0xdQa7e.webp               30.57 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201010210-Dc6Z4LA0.webp               31.67 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201010230-BZKvKqkz.webp               31.81 kB
+../../../../../../tmp/codex-F2-build-review/assets/1206010218-8epuALVG.webp               32.82 kB
+../../../../../../tmp/codex-F2-build-review/assets/1206010217-B2TO_dh3.webp               34.09 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201009122-BL-IU2V0.webp               34.58 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201010211-D1g7g6aM.webp               34.82 kB
+../../../../../../tmp/codex-F2-build-review/assets/1203005106-BZjG7-gM.webp               37.57 kB
+../../../../../../tmp/codex-F2-build-review/assets/1206010214-CQTgjkDR.webp               38.50 kB
+../../../../../../tmp/codex-F2-build-review/assets/1203005105-Dpr749lt.webp               38.94 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201010228-BdSUTh3F.webp               39.04 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201010214-B6MxH59d.webp               39.33 kB
+../../../../../../tmp/codex-F2-build-review/assets/1206010216-DAuQgmbQ.webp               39.38 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201010233-3J87J6nD.webp               39.44 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201021138-BraWakEV.webp               39.63 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201008117-DjOVWM0-.webp               39.68 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201008119-16Av8Hm7.webp               40.28 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201008120-B15e5X8t.webp               40.89 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201003132-C4kpfQfg.webp               41.16 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201008121-CnEK3IOi.webp               41.39 kB
+../../../../../../tmp/codex-F2-build-review/assets/1206010201-D071LbOp.webp               41.89 kB
+../../../../../../tmp/codex-F2-build-review/assets/1205011102-DWncW6AY.webp               43.78 kB
+../../../../../../tmp/codex-F2-build-review/assets/1205011101-DV3Pi6Vr.webp               44.38 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201010209-C9i-1_z_.webp               44.99 kB
+../../../../../../tmp/codex-F2-build-review/assets/1201010218-DU3x-BPT.webp               46.13 kB
+../../../../../../tmp/codex-F2-build-review/.vite/manifest.json                           52.85 kB │ gzip:   5.92 kB
+../../../../../../tmp/codex-F2-build-review/assets/model-DUaWocQi.json                   149.13 kB │ gzip:  23.83 kB
+../../../../../../tmp/codex-F2-build-review/assets/PeriodPicker-DEJy2me1.css               0.70 kB │ gzip:   0.36 kB
+../../../../../../tmp/codex-F2-build-review/assets/Attachments-R7B0nvyF.css                0.83 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-F2-build-review/assets/task-tools-DgfKPv8S.css                 1.14 kB │ gzip:   0.47 kB
+../../../../../../tmp/codex-F2-build-review/assets/Autopilot-DoJ_Niyq.css                  1.18 kB │ gzip:   0.47 kB
+../../../../../../tmp/codex-F2-build-review/assets/Day-HDDXXlRr.css                        1.65 kB │ gzip:   0.63 kB
+../../../../../../tmp/codex-F2-build-review/assets/tasks-BS_RRYlq.css                      1.75 kB │ gzip:   0.63 kB
+../../../../../../tmp/codex-F2-build-review/assets/Reports-CIPrjmqA.css                    1.79 kB │ gzip:   0.67 kB
+../../../../../../tmp/codex-F2-build-review/assets/Feedback-DNXhV20N.css                   1.85 kB │ gzip:   0.74 kB
+../../../../../../tmp/codex-F2-build-review/assets/Factory-CrNKHooB.css                    2.02 kB │ gzip:   0.75 kB
+../../../../../../tmp/codex-F2-build-review/assets/ContextMenu-BJzwVoTV.css                2.08 kB │ gzip:   0.81 kB
+../../../../../../tmp/codex-F2-build-review/assets/Team-Cy4Qo3bb.css                       2.14 kB │ gzip:   0.71 kB
+../../../../../../tmp/codex-F2-build-review/assets/Packaging-D3X1Yl2c.css                  2.31 kB │ gzip:   0.78 kB
+../../../../../../tmp/codex-F2-build-review/assets/supply-CEt76C4R.css                     3.40 kB │ gzip:   1.04 kB
+../../../../../../tmp/codex-F2-build-review/assets/Chart-BnEYqd03.css                      3.47 kB │ gzip:   1.13 kB
+../../../../../../tmp/codex-F2-build-review/assets/Sales-7De0dfvy.css                      4.22 kB │ gzip:   1.23 kB
+../../../../../../tmp/codex-F2-build-review/assets/Editor-Cg9ge_NZ.css                     4.29 kB │ gzip:   1.23 kB
+../../../../../../tmp/codex-F2-build-review/assets/Tables-BPu6HcYL.css                     4.98 kB │ gzip:   1.51 kB
+../../../../../../tmp/codex-F2-build-review/assets/canvas-color-CW5sRTxu.css               8.07 kB │ gzip:   2.00 kB
+../../../../../../tmp/codex-F2-build-review/assets/LiveApp-BF-X0muv.css                   20.27 kB │ gzip:   4.84 kB
+../../../../../../tmp/codex-F2-build-review/assets/index-B7iF51I5.css                    102.42 kB │ gzip:  22.09 kB
+../../../../../../tmp/codex-F2-build-review/assets/plus-R5D02W7Z.js                        0.18 kB │ gzip:   0.17 kB
+../../../../../../tmp/codex-F2-build-review/assets/arrow-right-DSCN1SoP.js                 0.19 kB │ gzip:   0.18 kB
+../../../../../../tmp/codex-F2-build-review/assets/context-oI3L51LN.js                     0.20 kB │ gzip:   0.17 kB
+../../../../../../tmp/codex-F2-build-review/assets/ellipsis-_J8vQGlX.js                    0.28 kB │ gzip:   0.20 kB
+../../../../../../tmp/codex-F2-build-review/assets/image-2LGs19MA.js                       0.30 kB │ gzip:   0.24 kB
+../../../../../../tmp/codex-F2-build-review/assets/ContextTableRow-CCOYq5uM.js             0.31 kB │ gzip:   0.22 kB
+../../../../../../tmp/codex-F2-build-review/assets/UndoToast-B7ft3on3.js                   0.34 kB │ gzip:   0.25 kB
+../../../../../../tmp/codex-F2-build-review/assets/shield-check-DtBXK-tc.js                0.35 kB │ gzip:   0.27 kB
+../../../../../../tmp/codex-F2-build-review/assets/image-plus-wKOapciJ.js                  0.39 kB │ gzip:   0.27 kB
+../../../../../../tmp/codex-F2-build-review/assets/p18-model-BiouRYnV.js                   0.48 kB │ gzip:   0.33 kB
+../../../../../../tmp/codex-F2-build-review/assets/settings-CzKV0hr9.js                    0.52 kB │ gzip:   0.28 kB
+../../../../../../tmp/codex-F2-build-review/assets/calendar-days-BFlfpjTK.js               0.52 kB │ gzip:   0.28 kB
+../../../../../../tmp/codex-F2-build-review/assets/sparkles-BzcHFNKS.js                    0.54 kB │ gzip:   0.32 kB
+../../../../../../tmp/codex-F2-build-review/assets/ProductThumb-DdbKPVG5.js                0.56 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-F2-build-review/assets/DataSamples-DRyBkoQF.js                 0.59 kB │ gzip:   0.38 kB
+../../../../../../tmp/codex-F2-build-review/assets/list-D2BmIf6p.js                        0.65 kB │ gzip:   0.30 kB
+../../../../../../tmp/codex-F2-build-review/assets/LiveChart-YE1J6ykf.js                   0.69 kB │ gzip:   0.44 kB
+../../../../../../tmp/codex-F2-build-review/assets/TableChart-B5mAY2lP.js                  1.16 kB │ gzip:   0.67 kB
+../../../../../../tmp/codex-F2-build-review/assets/shared-CvgfZVMf.js                      1.99 kB │ gzip:   1.00 kB
+../../../../../../tmp/codex-F2-build-review/assets/Personalization-DWP0MuwA.js             2.00 kB │ gzip:   0.78 kB
+../../../../../../tmp/codex-F2-build-review/assets/iteration3-B4AXIwPz.js                  2.26 kB │ gzip:   1.16 kB
+../../../../../../tmp/codex-F2-build-review/assets/ChartTransfer-y8caYqsk.js               2.30 kB │ gzip:   1.14 kB
+../../../../../../tmp/codex-F2-build-review/assets/useMutation-CwBwyO2-.js                 2.33 kB │ gzip:   0.96 kB
+../../../../../../tmp/codex-F2-build-review/assets/Tasks-D3hmC7pX.js                       2.34 kB │ gzip:   1.16 kB
+../../../../../../tmp/codex-F2-build-review/assets/model-fbeQDu2r.js                       2.37 kB │ gzip:   1.12 kB
+../../../../../../tmp/codex-F2-build-review/assets/Closing-ChaqednE.js                     2.45 kB │ gzip:   1.08 kB
+../../../../../../tmp/codex-F2-build-review/assets/Screens-Bno_DPaC.js                     2.62 kB │ gzip:   1.00 kB
+../../../../../../tmp/codex-F2-build-review/assets/Tables-jSD9c6Nr.js                      2.81 kB │ gzip:   1.27 kB
+../../../../../../tmp/codex-F2-build-review/assets/shared-DkJfXYcD.js                      2.87 kB │ gzip:   1.27 kB
+../../../../../../tmp/codex-F2-build-review/assets/TaskRow-CvG8N7of.js                     3.32 kB │ gzip:   1.48 kB
+../../../../../../tmp/codex-F2-build-review/assets/Sales-BUPZGKXu.js                       3.35 kB │ gzip:   1.29 kB
+../../../../../../tmp/codex-F2-build-review/assets/useQueries-BhYn232Z.js                  3.48 kB │ gzip:   1.50 kB
+../../../../../../tmp/codex-F2-build-review/assets/advanced-shared-ZDuawNdG.js             3.60 kB │ gzip:   1.63 kB
+../../../../../../tmp/codex-F2-build-review/assets/data-grid-overlay-editor-D8qIlwRe.js    3.71 kB │ gzip:   1.81 kB
+../../../../../../tmp/codex-F2-build-review/assets/Products-DzcdBvJ2.js                    3.83 kB │ gzip:   1.47 kB
+../../../../../../tmp/codex-F2-build-review/assets/ProductScreen-CAIuZoYN.js               3.84 kB │ gzip:   1.50 kB
+../../../../../../tmp/codex-F2-build-review/assets/react-dom-B0iBkxEe.js                   3.85 kB │ gzip:   1.39 kB
+../../../../../../tmp/codex-F2-build-review/assets/Reports-BS9nQpUJ.js                     4.26 kB │ gzip:   1.73 kB
+../../../../../../tmp/codex-F2-build-review/assets/Grid-C00nhaBf.js                        4.36 kB │ gzip:   2.10 kB
+../../../../../../tmp/codex-F2-build-review/assets/task-tools-rrB-BsMi.js                  4.44 kB │ gzip:   1.99 kB
+../../../../../../tmp/codex-F2-build-review/assets/preferences-CHahhEXx.js                 4.44 kB │ gzip:   1.91 kB
+../../../../../../tmp/codex-F2-build-review/assets/Calendar-Drrek7av.js                    4.46 kB │ gzip:   1.68 kB
+../../../../../../tmp/codex-F2-build-review/assets/DragDrop-BcnH6yyb.js                    4.59 kB │ gzip:   1.84 kB
+../../../../../../tmp/codex-F2-build-review/assets/data-DiN69X-u.js                        4.60 kB │ gzip:   2.02 kB
+../../../../../../tmp/codex-F2-build-review/assets/BudgetPlan-CLh84lcp.js                  4.63 kB │ gzip:   1.62 kB
+../../../../../../tmp/codex-F2-build-review/assets/Pnl-CfsnHImL.js                         4.67 kB │ gzip:   1.61 kB
+../../../../../../tmp/codex-F2-build-review/assets/Editor-YSEF_F_0.js                      4.99 kB │ gzip:   1.98 kB
+../../../../../../tmp/codex-F2-build-review/assets/Day-tKMbAA2c.js                         5.23 kB │ gzip:   1.79 kB
+../../../../../../tmp/codex-F2-build-review/assets/TaskDetails-RwvqBLpA.js                 5.36 kB │ gzip:   1.93 kB
+../../../../../../tmp/codex-F2-build-review/assets/PayoutReconciliation-2N2e0Osw.js        5.41 kB │ gzip:   2.05 kB
+../../../../../../tmp/codex-F2-build-review/assets/Tables-CmfKghj6.js                      5.56 kB │ gzip:   2.35 kB
+../../../../../../tmp/codex-F2-build-review/assets/workbox-window.prod.es5-Bd17z0YL.js     5.65 kB │ gzip:   2.20 kB
+../../../../../../tmp/codex-F2-build-review/assets/insights-vD5rbrtE.js                    5.66 kB │ gzip:   2.27 kB
+../../../../../../tmp/codex-F2-build-review/assets/Dashboards-STLSgZDw.js                  5.84 kB │ gzip:   2.29 kB
+../../../../../../tmp/codex-F2-build-review/assets/ReportResult-BwIRu7rk.js                6.05 kB │ gzip:   2.33 kB
+../../../../../../tmp/codex-F2-build-review/assets/Factory-SVSTjX9l.js                     6.12 kB │ gzip:   1.97 kB
+../../../../../../tmp/codex-F2-build-review/assets/p3-B2FDOGd2.js                          6.16 kB │ gzip:   2.59 kB
+../../../../../../tmp/codex-F2-build-review/assets/chart-model-Dgz4Xcj1.js                 6.53 kB │ gzip:   2.79 kB
+../../../../../../tmp/codex-F2-build-review/assets/Readouts-Dc_yOzxD.js                    6.66 kB │ gzip:   2.36 kB
+../../../../../../tmp/codex-F2-build-review/assets/interactions-BqijETHs.js                6.73 kB │ gzip:   2.83 kB
+../../../../../../tmp/codex-F2-build-review/assets/SupplierPaymentsAdvanced-CsxTPdrc.js    7.01 kB │ gzip:   2.35 kB
+../../../../../../tmp/codex-F2-build-review/assets/MarketplaceFinance-DJu45_4q.js          7.34 kB │ gzip:   2.69 kB
+../../../../../../tmp/codex-F2-build-review/assets/copy-BcIsxhIO.js                        7.80 kB │ gzip:   3.05 kB
+../../../../../../tmp/codex-F2-build-review/assets/copy-DOANv65N.js                        8.36 kB │ gzip:   3.00 kB
+../../../../../../tmp/codex-F2-build-review/assets/supply-D10j6Z0D.js                      8.48 kB │ gzip:   3.54 kB
+../../../../../../tmp/codex-F2-build-review/assets/react-BqBvWGiZ.js                       8.71 kB │ gzip:   3.36 kB
+../../../../../../tmp/codex-F2-build-review/assets/iteration2-YTx3szwu.js                  8.85 kB │ gzip:   3.14 kB
+../../../../../../tmp/codex-F2-build-review/assets/shared-ftMWdt9d.js                      9.07 kB │ gzip:   3.91 kB
+../../../../../../tmp/codex-F2-build-review/assets/LotFinance-DngM5XfC.js                  9.17 kB │ gzip:   2.93 kB
+../../../../../../tmp/codex-F2-build-review/assets/LiveGrid-B-PDv56_.js                    9.68 kB │ gzip:   4.14 kB
+../../../../../../tmp/codex-F2-build-review/assets/Costs-cO_qh6pU.js                      10.85 kB │ gzip:   3.37 kB
+../../../../../../tmp/codex-F2-build-review/assets/model-Dgoj_gZ9.js                      10.90 kB │ gzip:   4.59 kB
+../../../../../../tmp/codex-F2-build-review/assets/RequestWorkflow-CRlovfPo.js            11.03 kB │ gzip:   3.32 kB
+../../../../../../tmp/codex-F2-build-review/assets/Attachments-irVQVWgy.js                11.40 kB │ gzip:   4.88 kB
+../../../../../../tmp/codex-F2-build-review/assets/Gallery-B-xMd1Jo.js                    11.49 kB │ gzip:   4.11 kB
+../../../../../../tmp/codex-F2-build-review/assets/Reports-BFuOQ8wn.js                    11.92 kB │ gzip:   5.14 kB
+../../../../../../tmp/codex-F2-build-review/assets/Builder-Bwmkfd1B.js                    13.24 kB │ gzip:   4.24 kB
+../../../../../../tmp/codex-F2-build-review/assets/CalculationHub-DY6sVxLf.js             13.58 kB │ gzip:   4.01 kB
+../../../../../../tmp/codex-F2-build-review/assets/Operations-lXMJaFT4.js                 13.92 kB │ gzip:   5.65 kB
+../../../../../../tmp/codex-F2-build-review/assets/App-D5b2gFfD.js                        14.09 kB │ gzip:   5.12 kB
+../../../../../../tmp/codex-F2-build-review/assets/Tasks-H9fPy3V_.js                      15.02 kB │ gzip:   4.81 kB
+../../../../../../tmp/codex-F2-build-review/assets/Day-B84JUo2N.js                        15.50 kB │ gzip:   5.10 kB
+../../../../../../tmp/codex-F2-build-review/assets/number-overlay-editor-DnGNrbDv.js      16.04 kB │ gzip:   6.08 kB
+../../../../../../tmp/codex-F2-build-review/assets/Packaging-tJDtz6mv.js                  22.24 kB │ gzip:   6.73 kB
+../../../../../../tmp/codex-F2-build-review/assets/Feedback-CwuByCwO.js                   22.24 kB │ gzip:   6.90 kB
+../../../../../../tmp/codex-F2-build-review/assets/Autopilot-COgb9Ff3.js                  22.89 kB │ gzip:   6.43 kB
+../../../../../../tmp/codex-F2-build-review/assets/dist-w3Lvls2R.js                       22.97 kB │ gzip:   7.81 kB
+../../../../../../tmp/codex-F2-build-review/assets/Expenses-B2sGFuHN.js                   24.06 kB │ gzip:   6.52 kB
+../../../../../../tmp/codex-F2-build-review/assets/Factory-BQDiWamC.js                    26.65 kB │ gzip:   7.81 kB
+../../../../../../tmp/codex-F2-build-review/assets/NewProducts-Bwpp5WFE.js                33.49 kB │ gzip:   8.53 kB
+../../../../../../tmp/codex-F2-build-review/assets/PeriodPicker-l1CqJiXx.js               36.76 kB │ gzip:  13.98 kB
+../../../../../../tmp/codex-F2-build-review/assets/TableScreen-BOf5tPdn.js                36.96 kB │ gzip:  11.66 kB
+../../../../../../tmp/codex-F2-build-review/assets/Editor-CY7aWSB9.js                     38.15 kB │ gzip:  13.37 kB
+../../../../../../tmp/codex-F2-build-review/assets/Team-B79mPH8-.js                       41.73 kB │ gzip:  11.63 kB
+../../../../../../tmp/codex-F2-build-review/assets/overlays-CzvcIxEB.js                   45.65 kB │ gzip:  14.60 kB
+../../../../../../tmp/codex-F2-build-review/assets/Sales-tEgX6oqw.js                      52.96 kB │ gzip:  14.85 kB
+../../../../../../tmp/codex-F2-build-review/assets/Settings-B_a652Lp.js                   57.33 kB │ gzip:  13.45 kB
+../../../../../../tmp/codex-F2-build-review/assets/react-D6W4ZdoM.js                      69.37 kB │ gzip:  22.73 kB
+../../../../../../tmp/codex-F2-build-review/assets/ContextMenu-GH57wpJT.js                80.98 kB │ gzip:  22.88 kB
+../../../../../../tmp/codex-F2-build-review/assets/Supply-DivoiWBK.js                    102.44 kB │ gzip:  26.52 kB
+../../../../../../tmp/codex-F2-build-review/assets/LiveApp-CG4WK6k-.js                   203.32 kB │ gzip:  59.79 kB
+../../../../../../tmp/codex-F2-build-review/assets/primitives-DAC4HaJy.js                215.52 kB │ gzip:  73.97 kB
+../../../../../../tmp/codex-F2-build-review/assets/canvas-color-DEQD-NOT.js              296.44 kB │ gzip:  94.97 kB
+../../../../../../tmp/codex-F2-build-review/assets/ReactKonva-BJn7g8eA.js                330.44 kB │ gzip: 100.85 kB
+../../../../../../tmp/codex-F2-build-review/assets/index-CuhwuQDc.js                     354.33 kB │ gzip: 112.60 kB
+../../../../../../tmp/codex-F2-build-review/assets/Chart-DyESyNo4.js                     544.07 kB │ gzip: 185.86 kB
+
+✓ built in 1.71s
+
+PWA v2.0.0
+mode      generateSW
+precache  188 entries (5174.33 KiB)
+files generated
+  ../../../../../../tmp/codex-F2-build-review/sw.js
+  ../../../../../../tmp/codex-F2-build-review/workbox-9c191d2f.js

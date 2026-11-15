@@ -14,6 +14,7 @@ from ..opex_models import OpexEntry,CashPayrollGrant
 from ..pnl_models import PnlMonth
 from ..security import permissions
 from . import cash_ledger
+from .pnl_period_lock import assert_request_open, assert_entry_open
 from .audit import log
 from .catalog_code_reservation import writer_lease
 from .marketplace_reports import today
@@ -139,6 +140,7 @@ def create(db,user,body):
     authorize(user,True);writer_lease(db)
     request_hash,old=replay(db,user,body,'created')
     if old:return old
+    assert_request_open(db,user['tenant_id'],body.allocations)
     values=body.model_dump(mode='json',exclude={'request_key'});check_correction(db,user,values);values['amount']=Decimal(values['amount'])
     row=Request(tenant_id=user['tenant_id'],created_by=user['id'],**values);db.add(row);db.flush()
     return append(db,user,row,body,'created',request_hash)
@@ -148,6 +150,8 @@ def edit(db,user,identity,body):
     authorize(user,True);writer_lease(db);row=owned(db,user,identity,True)
     request_hash,old=replay(db,user,body,'revised',identity)
     if old:return old
+    assert_request_open(db,user['tenant_id'],row.allocations)
+    if hasattr(body,'allocations'):assert_request_open(db,user['tenant_id'],body.allocations)
     if row.version!=body.version:raise HTTPException(409,'Заявка изменилась; обновите данные')
     if row.status in {'confirmed','cancelled'}:raise HTTPException(409,'Проведённый расход изменяется отдельной корректировкой')
     if active_payments(db,row.tenant_id,row.id):raise HTTPException(409,'Сначала отмените распределения оплат, затем измените заявку')
@@ -169,6 +173,8 @@ def action(db,user,identity,body,operation):
     authorize(user,True);writer_lease(db);row=owned(db,user,identity,True)
     request_hash,old=replay(db,user,body,operation,identity)
     if old:return old
+    assert_request_open(db,user['tenant_id'],row.allocations)
+    if hasattr(body,'allocations'):assert_request_open(db,user['tenant_id'],body.allocations)
     if row.version!=body.version:raise HTTPException(409,'Заявка изменилась; обновите данные')
     status=state(db,row)
     if operation=='submitted':
@@ -241,10 +247,13 @@ def allocate(db,user,identity,body):
     authorize(user,True);writer_lease(db);row=owned(db,user,identity,True)
     request_hash,old=replay(db,user,body,'payment_allocated',identity)
     if old:return old
+    assert_request_open(db,user['tenant_id'],row.allocations)
+    if hasattr(body,'allocations'):assert_request_open(db,user['tenant_id'],body.allocations)
     if row.version!=body.version:raise HTTPException(409,'Заявка изменилась; обновите данные')
     if row.correction_of or state(db,row) not in {'approved','confirmed'}:raise HTTPException(422,'Оплата относится к согласованной исходной заявке')
     source=db.scalar(cash_ledger.visible_query(db,user).where(OpexEntry.id==body.cash_entry_id).with_for_update().execution_options(populate_existing=True))
     if source is None:raise HTTPException(404,'Банковская операция недоступна')
+    assert_entry_open(db,user['tenant_id'],source)
     if source.source.get('split_key'):raise HTTPException(422,'Разделённый платёж уже разнесён по частям; выберите другую операцию')
     if source.version!=body.cash_version:raise HTTPException(409,'Банковская операция изменилась; перечитайте источник')
     if source.direction!='out' or source.planned or source.review or source.kind not in {'opex','salary','financial_expense'}:
@@ -268,10 +277,13 @@ def unallocate(db,user,identity,allocation_id,body):
     authorize(user,True);writer_lease(db);row=owned(db,user,identity,True)
     request_hash,old=replay(db,user,body,'payment_void:'+allocation_id,identity)
     if old:return old
+    assert_request_open(db,user['tenant_id'],row.allocations)
+    if hasattr(body,'allocations'):assert_request_open(db,user['tenant_id'],body.allocations)
     if row.version!=body.version:raise HTTPException(409,'Заявка изменилась; обновите данные')
     allocation=db.scalar(select(Payment).where(Payment.tenant_id==row.tenant_id,Payment.request_id==row.id,Payment.id==allocation_id))
     if allocation is None:raise HTTPException(404,'Распределение не найдено')
-    db.scalar(select(OpexEntry).where(OpexEntry.tenant_id==row.tenant_id,OpexEntry.id==allocation.cash_entry_id).with_for_update())
+    source=db.scalar(select(OpexEntry).where(OpexEntry.tenant_id==row.tenant_id,OpexEntry.id==allocation.cash_entry_id).with_for_update())
+    if source:assert_entry_open(db,user['tenant_id'],source)
     if db.scalar(select(Void.id).where(Void.tenant_id==row.tenant_id,Void.allocation_id==allocation.id)):raise HTTPException(409,'Распределение уже отменено')
     db.add(Void(tenant_id=row.tenant_id,request_id=row.id,allocation_id=allocation.id,reason=body.reason,created_by=user['id']))
     claim(db,row,body.version)

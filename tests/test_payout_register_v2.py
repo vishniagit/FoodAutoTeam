@@ -21,7 +21,7 @@ def test_received_matched_accepted_and_mismatch(client):
     wb_since,wb_until=period_of('wb',wb_day);oz_since,oz_until=period_of('ozon',oz_day)
     wb=next(i for i in d['items'] if i['key']==f'wb:{wb_since}');oz=next(i for i in d['items'] if i['key']==f'ozon:{oz_since}')
     assert wb['state']=='waiting' and Decimal(wb['amount'])==1050 and oz['state']=='waiting' and d['can']['write']
-    body=lambda amount,on,decision:{'amount':amount,'received_on':on.isoformat(),'bank_account':'Расчётный счёт','document':'п/п '+uuid4().hex[:6],'note':'','decision':decision,'idempotency_key':str(uuid4())}
+    body=lambda amount,on,decision:{'amount':amount,'received_on':on.isoformat(),'bank_account':'Расчётный счёт','document':'п/п '+uuid4().hex[:6],'note':'','approval_reason':'Руководитель подтвердил отклонение' if decision=='accept' else '', 'decision':decision,'idempotency_key':str(uuid4())}
     r=client.post(f'/v2/finance/payouts/wb/{wb_since}/received',json=body('1000.00',wb_until+timedelta(days=60),'accept'));assert r.status_code==422
     r=client.post(f'/v2/finance/payouts/wb/{wb_since}/received',json=body('1000.00',wb_until+timedelta(days=3),'accept'));assert r.status_code==200,r.text
     assert r.json()['state']=='shortfall_within_tolerance'

@@ -7,8 +7,14 @@ from .operations import claim
 from .audit import log
 
 DESTINATIONS = {'opex': {'company_opex', 'advertising', 'fulfillment', 'delivery'},
-                'salary': {'company_opex'}, 'financial_expense': {'interest'}}
+                'salary': {'company_opex'}, 'financial_expense': {'interest'},
+                'other_income': {None, 'sales', 'other_income'}, 'cogs_payment': {None, 'cogs'}}
 DEFAULT_PNL = {'ads': 'advertising', 'fulfillment': 'fulfillment', 'delivery': 'delivery', 'interest': 'interest'}
+
+
+def allows_direction(category, direction):
+    return category['direction'] in {'both', direction} or (
+        direction == 'in' and category['kind'] in {'opex', 'salary', 'tax', 'financial_expense', 'cogs_payment'})
 
 
 def default_direction(kind):

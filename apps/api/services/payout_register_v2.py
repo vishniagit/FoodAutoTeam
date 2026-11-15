@@ -5,11 +5,14 @@ Records go through the payout reconciliation service with its unchangeable
 history; nothing is read from or sent to the bank."""
 from datetime import date, timedelta
 from decimal import Decimal
-from uuid import NAMESPACE_URL, uuid5
+from uuid import NAMESPACE_URL, uuid5, UUID
 from fastapi import HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from ..models import Task
+from ..opex_models import OpexEntry
+from . import cash_ledger
+from .platform_finance_cache import finance_cached
 from ..payout_reconciliation_models import ExpectedPayout as Expected, BankReceipt as Receipt
 from ..security import permissions
 from . import payout_reconciliation as service
@@ -29,8 +32,15 @@ class Received(BaseModel):
     bank_account: str = Field(min_length=1, max_length=100)
     document: str = Field(min_length=1, max_length=100)
     note: str = Field(default='', max_length=2000)
-    decision: str = Field(pattern='^(accept|mismatch)$')
+    approval_reason: str = Field(default='', max_length=1000)
+    decision: str = Field(default='mismatch', pattern='^(accept|mismatch)$')
     idempotency_key: str = Field(min_length=36, max_length=36)
+
+    @field_validator('amount',mode='before')
+    @classmethod
+    def exact_amount(cls,value):
+        if isinstance(value,(float,bool)):raise ValueError('Передайте сумму точной десятичной строкой')
+        return value
 
 
 def key(provider, since):
@@ -38,6 +48,10 @@ def key(provider, since):
 
 
 def listing(db, user):
+    return finance_cached(db,user,'f2-payout-register',lambda: _listing(db,user))
+
+
+def _listing(db, user):
     if 'finance.read' not in permissions(user): raise HTTPException(403, 'Нет доступа к финансам')
     tenant = user['tenant_id']
     periods = [p for p in payouts_v2.overview(db, user)['items'] if p['closed']]
@@ -46,6 +60,9 @@ def listing(db, user):
     for r in db.scalars(select(Receipt).where(Receipt.tenant_id == tenant, Receipt.account == ACCOUNT).order_by(Receipt.received_on)):
         receipts.setdefault(r.reference, []).append(r)
     tasks = {t.object_ref for t in db.scalars(select(Task).where(Task.tenant_id == tenant, Task.status.in_(ACTIVE), Task.source.like('payout%')))}
+    bank_rows=list(db.scalars(cash_ledger.visible_query(db,user).where(OpexEntry.kind=='marketplace_income', OpexEntry.direction=='in',
+        OpexEntry.planned.is_(False),OpexEntry.review.is_(False))))
+    from ..domains.cash_ledger import payout_channel
     items = []
     for p in periods:
         k = key(p['provider'], p['since'])
@@ -56,26 +73,35 @@ def listing(db, user):
         if e:
             s = service.state(e)
             state = {'matched': 'matched', 'shortfall_within_tolerance': 'accepted', 'mismatch': 'mismatch'}.get(s, 'partial' if got else 'waiting')
-        items.append({'key': k, 'provider': p['provider'], 'channel': CHANNELS[p['provider']], 'since': p['since'], 'until': p['until'],
+        suggestions=[{'id':r.id,'version':r.version,'amount':service.money(int(r.amount*100)), 'received_on':str(r.day),'account':r.account,
+            'counterparty':r.counterparty,'note':r.note,'difference':service.money(int((received+r.amount-(Decimal(service.money(e.amount_minor)) if e else amount))*100))}
+            for r in bank_rows if not r.links.get('receipt_id') and payout_channel(r)==CHANNELS[p['provider']]
+            and 0 <= (r.day-date.fromisoformat(p['until'])).days <= WINDOW
+            and (not r.links.get('marketplace_account_id') or r.links['marketplace_account_id']==p['account_id'])]
+        suggestions.sort(key=lambda item:(Decimal(item['difference'])!=0,abs(Decimal(item['difference'])),item['received_on'],item['id']))
+        items.append({'suggestions':suggestions,'key': k, 'provider': p['provider'], 'channel': CHANNELS[p['provider']], 'since': p['since'], 'until': p['until'],
                       'amount': str(amount if not e else Decimal(service.money(e.amount_minor))), 'report_amount': p['amount'], 'complete': p['complete'],
                       'without': p['without'], 'received': str(received), 'difference': str(received-(Decimal(service.money(e.amount_minor)) if e else amount)),
                       'state': state, 'state_name': STATE[state], 'task': bool(e and any(t.startswith('payout') for t in tasks)),
-                      'receipts': [{'on': r.received_on.isoformat(), 'amount': service.money(r.amount_minor), 'bank_account': r.bank_account_label, 'document': r.source_ref} for r in got]})
+                      'receipts': [{'on': r.received_on.isoformat(), 'amount': service.money(r.amount_minor), 'bank_account': r.bank_account_label, 'document': 'Запись журнала' if r.source_ref.startswith('cash-ledger:') else r.source_ref} for r in got]})
     open_ = [i for i in items if i['state'] in ('waiting', 'partial', 'mismatch')]
     return {'items': items, 'summary': {'waiting': sum(i['state'] == 'waiting' for i in items), 'mismatch': sum(i['state'] == 'mismatch' for i in items),
-            'expected_open': str(sum((Decimal(i['amount'])-Decimal(i['received']) for i in open_ if i['state'] != 'mismatch'), Decimal(0)))},
+            'expected_open': str(sum((max(Decimal(0),Decimal(i['amount'])-Decimal(i['received'])) for i in open_), Decimal(0)))},
             'banks': sorted({r.bank_account_label for rs in receipts.values() for r in rs}), 'today': moscow_today().isoformat(),
-            'can': {'write': 'finance.write' in permissions(user)}}
+            'acceptance_threshold': '1000.00', 'can': {'write': 'finance.write' in permissions(user)}}
 
 
 def receive(db, user, provider, since, body):
     """Registers the expected payout (once per period) and the receipt, then
     allocates it; a difference is accepted or recorded as a mismatch with a task."""
     if 'finance.write' not in permissions(user): raise HTTPException(403, 'Сверку записывает финансист')
+    cash_ledger.ledger_lock(db,user['tenant_id'])
     if provider not in CHANNELS: raise HTTPException(404, 'Площадка не найдена')
     period = next((p for p in payouts_v2.overview(db, user)['items'] if p['provider'] == provider and p['since'] == since and p['closed']), None)
     if not period: raise HTTPException(404, 'Закрытый период выплаты не найден')
     k, channel, until = key(provider, since), CHANNELS[provider], date.fromisoformat(period['until'])
+    note = 'Решение: '+body.decision+'; '+((body.approval_reason.strip()+'; '+body.note.strip()).strip('; ') or 'Сверка банковского поступления')
+    if len(note)>2000:raise HTTPException(422,'Причина и комментарий вместе должны быть короче 1 960 символов')
     if body.received_on > moscow_today(): raise HTTPException(422, 'Дата поступления в будущем')
     if not 0 <= (body.received_on-until).days <= WINDOW: raise HTTPException(422, f'Деньги за период приходят после его конца и не позже чем через {WINDOW} дней')
     e = db.scalar(select(Expected).where(Expected.tenant_id == user['tenant_id'], Expected.source_transaction_id == k, Expected.channel == channel, Expected.account == ACCOUNT))
@@ -84,8 +110,19 @@ def receive(db, user, provider, since, body):
             'source_transaction_id': k, 'source_note': 'Сумма к выплате по отчёту площадки' + (f' без: {", ".join(period["without"])}' if period['without'] else ''),
             'idempotency_key': str(uuid5(NAMESPACE_URL, f'{user["tenant_id"]}/payout/{k}')), 'channel': channel, 'account': ACCOUNT,
             'expected_on': (until+timedelta(days=1)).isoformat(), 'import_association': None})
+    previous=db.scalar(select(Receipt).where(Receipt.tenant_id==user['tenant_id'],Receipt.idempotency_key==body.idempotency_key))
+    if previous:
+        if (previous.reference, previous.amount_minor, previous.received_on, previous.bank_account_label, previous.source_ref, previous.source_note) != (k,int(body.amount*100),body.received_on,body.bank_account.strip(),body.document.strip(),note):
+            raise HTTPException(409,'Ключ поступления использован с другими параметрами')
+        return {'state':service.state(e),'action':previous.last_action,'allocated':service.money(previous.allocated_minor),'task_created':previous.last_action=='exception','external_writes':0,'unchanged':True}
     if service.state(e) in ('matched', 'shortfall_within_tolerance'): raise HTTPException(422, 'Период уже сверен')
-    note = body.note.strip() or ('Разница принята' if body.decision == 'accept' else 'Расхождение, нужно разобраться')
+    from .pnl_period_lock import assert_month_open
+    assert_month_open(db,user['tenant_id'],body.received_on)
+    difference=abs(Decimal(service.money(e.amount_minor-e.allocated_minor))-body.amount)
+    threshold=min(Decimal('1000.00'),Decimal(service.money(e.amount_minor))*Decimal('.01'))
+    if body.decision=='accept' and difference > threshold:
+        if 'head' not in user['roles'] or len(body.approval_reason.strip())<3:
+            raise HTTPException(409,'Расхождение выше порога: нужно подтверждение руководителя с причиной')
     r, _ = service.create(db, user, 'receipt', {'amount': f'{body.amount:.2f}', 'currency': 'RUB', 'reference': k, 'source_ref': body.document.strip(),
         'source_transaction_id': body.document.strip(), 'source_note': note if len(note) >= 3 else note+'...', 'idempotency_key': body.idempotency_key,
         'channel': channel, 'account': ACCOUNT, 'bank_account_label': body.bank_account.strip(), 'received_on': body.received_on.isoformat()})
@@ -95,10 +132,56 @@ def receive(db, user, provider, since, body):
     short = left-take
     accept = body.decision == 'accept' and short > 0
     preview = service.preview(db, user, {**pair, 'tolerance': service.money(short if accept else 0)})
-    if body.decision == 'mismatch' or not preview['can_allocate']:
+    if not preview['can_allocate']:
         action, take, accept = 'exception', 0, False
     else:
         action = 'allocate'
     event, _ = service.record(db, user, {**pair, 'tolerance': service.money(short if accept else 0), 'preview_hash': preview['preview_hash'], 'action': action,
         'allocation': service.money(take), 'accept_shortfall': accept, 'source_note': note if len(note) >= 3 else note+'...', 'idempotency_key': str(uuid5(NAMESPACE_URL, body.idempotency_key+'/record'))})
+    if action=='allocate' and body.decision=='mismatch' and (short or r.amount_minor>take):
+        pair.update(expected_version=e.reconciliation_version,receipt_version=r.reconciliation_version,tolerance='0.00')
+        preview=service.preview(db,user,pair)
+        event,_=service.record(db,user,{**pair,'preview_hash':preview['preview_hash'],'action':'exception','allocation':'0.00',
+            'accept_shortfall':False,'source_note':note,'idempotency_key':str(uuid5(NAMESPACE_URL,body.idempotency_key+'/exception'))})
+    from .audit import log
+    log(db,user,'payout.received',{'provider':provider,'since':since,'receipt_id':r.id,'event_id':event.id,
+                                 'state':service.state(e),'amount':f'{body.amount:.2f}'})
     return {'state': service.state(e), 'action': action, 'allocated': service.money(take), 'task_created': bool(event.snapshot.get('task_created')), 'external_writes': 0}
+
+
+class Match(BaseModel):
+    operation_id: str = Field(min_length=1,max_length=100)
+    operation_version: int = Field(ge=1,strict=True)
+    request_key: str = Field(min_length=36,max_length=36)
+
+    @field_validator('request_key')
+    @classmethod
+    def uuid_key(cls,value):
+        return str(UUID(value))
+
+
+def match(db,user,provider,since,body):
+    if 'finance.write' not in permissions(user):raise HTTPException(403,'Нет права сверки выплат')
+    cash_ledger.ledger_lock(db,user['tenant_id'])
+    entry=cash_ledger.owned(db,user,body.operation_id)
+    k=key(provider,since)
+    if entry.links.get('payout_period')==k and entry.links.get('payout_request')==body.request_key:
+        return {'id':entry.id,'unchanged':True}
+    if entry.links.get('receipt_id'):raise HTTPException(409,'Поступление уже сопоставлено')
+    if entry.version!=body.operation_version:raise HTTPException(409,'Поступление изменилось; обновите предложения')
+    from ..domains.cash_ledger import payout_channel
+    if provider not in CHANNELS or payout_channel(entry)!=CHANNELS[provider] or entry.kind!='marketplace_income' or entry.direction!='in' or entry.planned or entry.review:
+        raise HTTPException(422,'Выберите фактическое поступление нужной площадки')
+    from .pnl_period_lock import assert_entry_open
+    assert_entry_open(db,user['tenant_id'],entry)
+    result=receive(db,user,provider,since,Received(amount=entry.amount,received_on=entry.day,bank_account=entry.account,
+        document='cash-ledger:'+entry.id,decision='mismatch',idempotency_key=body.request_key))
+    receipt=db.scalar(select(Receipt).where(Receipt.tenant_id==user['tenant_id'],Receipt.idempotency_key==body.request_key))
+    from .cash_audit import save_revision
+    from .operations import claim
+    from .audit import log
+    save_revision(db,user,entry);claim(db,entry,body.operation_version)
+    entry.links={**entry.links,'receipt_id':receipt.id,'payout_period':k,'payout_request':body.request_key}
+    save_revision(db,user,entry)
+    log(db,user,'cash.payout_matched',{'id':entry.id,'period':k,'receipt_id':receipt.id})
+    return {**result,'id':entry.id,'unchanged':False}

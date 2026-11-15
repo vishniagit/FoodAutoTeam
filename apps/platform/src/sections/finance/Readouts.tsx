@@ -12,6 +12,7 @@ import {
   Toolbar,
 } from "../../ui/primitives";
 import { date } from "../../lib/format";
+import { f2 } from "./f2Copy";
 import { f } from "./copy";
 import { charts as chartCopy } from "../../i18n/charts";
 import { list, monthLabel, number, record, response, text } from "./model";
@@ -147,8 +148,18 @@ export function Unit({ month }: { month: string }) {
         .toLocaleLowerCase("ru")
         .includes(search.toLocaleLowerCase("ru")),
   );
+  const unlinked = record(query.data?.sources.unlinked);
+  const unlinkedScope =
+    provider === "all"
+      ? unlinked
+      : record(record(unlinked.by_provider)[provider]);
   return (
     <>
+      {!!unlinkedScope.count && (
+        <Card title={f2.unlinked}>
+          <Value value={unlinkedScope.revenue} />
+        </Card>
+      )}
       <Toolbar>
         <ExportButton
           body={{

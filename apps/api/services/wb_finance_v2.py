@@ -5,7 +5,8 @@ from datetime import date, timedelta
 from decimal import Decimal
 from io import StringIO
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import String, case, column, func, literal, select, true, and_
+from .platform_finance_cache import finance_cached
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceStream as Stream, MarketplaceJob as Job, MarketplacePage as Page, MarketplaceFact as Fact
 from ..connectors.http import ResponseError
 from . import money_v2
@@ -78,10 +79,14 @@ def context(db, user, since=None, until=None, report=None, currency='RUB', accou
         raise HTTPException(422, 'Укажите период до 366 дней без будущих дат.')
     # Reuse the exact JSON expressions: distinct bind parameters in SELECT and
     # GROUP BY are not equivalent to PostgreSQL, even with identical values.
-    columns = (Fact.account_id, *(Fact.raw[key].as_string() for key in ('reportId', 'dateFrom', 'dateTo', 'currency', 'reportType')))
+    raw = None
+    if db.get_bind().dialect.name == 'postgresql':
+        raw=func.json_to_record(Fact.raw).table_valued(*(column(key,String) for key in ('reportId','dateFrom','dateTo','currency','reportType'))).render_derived(with_types=True).lateral()
+    columns = (Fact.account_id, *(raw.c[key] if raw is not None else Fact.raw[key].as_string() for key in ('reportId', 'dateFrom', 'dateTo', 'currency', 'reportType')))
     query = select(*columns, func.count()).where(
                        Fact.tenant_id == tenant, Fact.kind == 'finance', Fact.account_id.in_(accounts or ['']),
                        Fact.job_id.in_([job.id for job in done] or ['']))
+    if raw is not None:query=query.select_from(Fact).join(raw,true())
     if not report: query = query.where(Fact.day >= start, Fact.day <= end)
     query = query.group_by(*columns)
     headers, invalid_headers = {}, 0
@@ -199,16 +204,64 @@ def report_data(db, user, since=None, until=None, report=None, currency='RUB', a
 
 
 def overview(db, user, **kwargs):
-    return report_data(db, user, **kwargs)[0]
+    return finance_cached(db,user,'f2-wb-overview',lambda: report_data(db,user,**kwargs)[0],tuple(sorted(kwargs.items())))
 
 
 def journal(db, user, *, q='', category='', offset=0, limit=50, **kwargs):
-    data, rows = report_data(db, user, operations=True, **kwargs)
-    query = q.strip().casefold()
-    filtered = [r for r in rows if (not query or query in ' '.join(str(r.get(k) or '') for k in ('id','report_id','name','code','operation','external_sku')).casefold())
-                and (not category or Decimal(r['components'].get(category, '0')) != 0)]
-    return {'ready': data['ready'], 'currency': data['currency'], 'total': len(filtered), 'offset': offset,
-            'limit': limit, 'items': filtered[offset:offset+limit], 'has_more': offset+limit < len(filtered)}
+    return finance_cached(db,user,'f2-wb-journal',lambda: _journal(db,user,q=q,category=category,offset=offset,limit=limit,**kwargs),
+                          q,category,offset,limit,tuple(sorted(kwargs.items())))
+
+
+def _journal(db,user,*,q='',category='',offset=0,limit=50,**kwargs):
+    from ..models import SKU
+    from ..marketplace_work_models import MarketplaceOffer as Offer
+    from .search import contains_text
+    data = overview(db,user,**kwargs)
+    empty={'ready':data['ready'],'currency':data['currency'],'total':0,'offset':offset,'limit':limit,'items':[],'has_more':False}
+    if not data['ready']:return empty
+    if category and category not in GROUPS:raise HTTPException(422,'Неизвестный вид операции WB')
+    account_ids=[a['id'] for a in data['accounts']]
+    raw=None
+    from .wb_finance_math import MONEY_FIELDS
+    fields=('reportId','currency','sellerOperName','docTypeName','bonusTypeName','nmId','quantity',*MONEY_FIELDS)
+    if db.get_bind().dialect.name=='postgresql':
+        raw=func.json_to_record(Fact.raw).table_valued(*(column(k,String) for k in fields)).render_derived(with_types=True).lateral()
+    def field(k):return raw.c[k] if raw is not None else Fact.raw[k].as_string()
+    base=select(Fact).where(Fact.tenant_id==user['tenant_id'],Fact.kind=='finance',Fact.account_id.in_(account_ids),
+        Fact.day>=date.fromisoformat(data['since']),Fact.day<=date.fromisoformat(data['until']),func.upper(field('currency'))==data['currency'])
+    if raw is not None:base=base.select_from(Fact).join(raw,true())
+    base=base.outerjoin(Offer,and_(Offer.tenant_id==Fact.tenant_id,Offer.account_id==Fact.account_id,Offer.external_sku==Fact.external_sku)).outerjoin(SKU,and_(SKU.tenant_id==Fact.tenant_id,SKU.id==Offer.sku_id))
+    if data['selected_report']:base=base.where(field('reportId')==data['selected_report'].split(':')[-1])
+    jobs=select(Job.id).where(Job.tenant_id==user['tenant_id'],(Job.status=='done') | ((Job.status=='imported') & (Job.result['coverage_scope'].as_string()=='report_only')))
+    base=base.where(Fact.job_id.in_(jobs))
+    if q.strip():
+        external=case((field('nmId').in_(('0','')),literal('')),else_=func.coalesce(field('nmId'),''))
+        code=case((external=='',literal('')),else_=func.coalesce(SKU.code,func.nullif(Offer.article,''),external))
+        name=case((external=='',literal('Общая операция кабинета')),else_=func.coalesce(
+            SKU.name,func.nullif(Offer.name,''),func.nullif(Offer.article,''),literal('Товар ')+external))
+        fields=(Fact.source_id,field('reportId'),name,code,field('sellerOperName'),external)
+        combined=func.coalesce(fields[0],'')
+        for part in fields[1:]:combined=combined+literal(' ')+func.coalesce(part,'')
+        base=base.where(contains_text(db,[combined],q.strip()))
+    from .wb_finance_math import sql_split
+    components=sql_split(field,lambda value,term:contains_text(db,[value],term))['components']
+    if category:base=base.where(components[category]!=0)
+    count=db.scalar(select(func.count()).select_from(base.subquery()))
+    facts=list(db.scalars(base.order_by(Fact.day.desc(),Fact.source_id,Fact.id).offset(offset).limit(limit)))
+    accounts={a.id:a for a in db.scalars(select(Account).where(Account.tenant_id==user['tenant_id'],Account.id.in_(account_ids)))}
+    offers,skus,photos=money_v2.catalog(db,user['tenant_id'])
+    rows=[]
+    for fact in facts:
+        raw=fact.raw or {};row=split(raw);external=row['external_sku']
+        product_key=money_v2.row_key(offers,skus,accounts[fact.account_id],external) if external else 'shared:'+fact.account_id
+        head=money_v2.row_head(product_key,offers,skus,photos,accounts[fact.account_id],external) if external else {}
+        rows.append({'key':fact.account_id+':'+fact.source_id,'id':fact.source_id,'day':str(fact.day),
+            'report_key':fact.account_id+':'+str(raw['reportId']),'report_id':str(raw['reportId']),'account':accounts[fact.account_id].label,
+            'sku_id':head.get('id'),'code':head.get('code',''),'name':head.get('name','Общая операция кабинета'),
+            'external_sku':external,'operation':str(raw.get('sellerOperName') or 'Не указано'),'document':str(raw.get('docTypeName') or ''),
+            'quantity':row['sales']-row['returns'],'revenue':money(row['revenue']),'payout':money(row['payout']),
+            'components':{k:money(v) for k,v in row['components'].items()},'transport_reference':money(row['transport_reference'])})
+    return {**empty,'total':count,'items':rows,'has_more':offset+limit<count}
 
 
 def csv_export(db, user, *, kind='products', q='', category='', **kwargs):

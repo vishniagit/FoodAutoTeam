@@ -65,7 +65,7 @@ def validate_target(db, user, label, direction, category_code, kind, source_id=N
         if not db.scalar(select(FinancialLinkedSource.id).where(FinancialLinkedSource.tenant_id==user['tenant_id'],FinancialLinkedSource.id==source_id)):
             raise HTTPException(404,'Источник не найден')
     spec = cash_categories.spec(db,user['tenant_id'],category_code)
-    if not spec or not spec['active'] or spec['kind'] != kind or spec['direction'] not in {'both',direction}:
+    if not spec or not spec['active'] or spec['kind'] != kind or not cash_categories.allows_direction(spec,direction):
         raise HTTPException(422,'Статья не соответствует назначению или направлению платежа')
     return spec
 
@@ -88,6 +88,7 @@ def _records(db, tenant, label, direction, source_id, applies_to):
             precedence=precedence_keys(label,direction,scope,purpose)
             higher_priority=proposed_key in precedence and bool(existing_rules.intersection(precedence[:precedence.index(proposed_key)]))
             protected=bool(source.get('manual_override') or source.get('resolved_import_issue') or source.get('split_key') or period in closed
+                or purpose=='actual' and row.day.replace(day=1) in closed
                 or higher_priority or purpose=='actual' and (row.source_key is None or allocated.get(row.id)))
             result.append((row,purpose,protected))
     return result

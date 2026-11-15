@@ -29,17 +29,17 @@ def lot_basis(db, tenant, receipt_id, lock=False):
         'order_id': order.id, 'order_version': order.version, 'sku_id': sku.id, 'sku_code': sku.code,
         'sku_name': sku.name, 'supplier_id': supplier.id, 'supplier_name': supplier.name,
         'received': receipt.received, 'defective': receipt.defective, 'unit_purchase_cost': str(order.unit_cost),
-        'currency': 'RUB', 'allocation_basis': 'received_units_including_defective'}
+        'currency': 'RUB', 'allocation_basis': 'good_units'}
 
 
 def calculate(basis, charges):
-    quantity = basis['received']
+    quantity = basis['received'] - basis.get('defective', 0)
     if quantity <= 0: raise HTTPException(422, 'Нельзя распределить стоимость на нулевое количество')
     unit_purchase = Decimal(basis['unit_purchase_cost'])
     amounts = [Decimal(c['amount']) for c in charges]
     if not unit_purchase.is_finite() or unit_purchase < 0 or any(not a.is_finite() or a < 0 for a in amounts):
         raise HTTPException(422, 'Суммы должны быть конечными и неотрицательными')
-    purchase_cost = unit_purchase * quantity
+    purchase_cost = unit_purchase * basis['received']
     extra = sum(amounts, Decimal(0))
     total = (purchase_cost + extra).quantize(CENT, rounding=ROUND_HALF_UP)
     if total < 0 or total > MAX_MONEY: raise HTTPException(422, 'Итоговая стоимость вне допустимого денежного диапазона')
@@ -47,11 +47,11 @@ def calculate(basis, charges):
     floor_unit = (total / quantity).quantize(CENT, rounding=ROUND_DOWN)
     units_plus_cent = int((total - floor_unit * quantity) / CENT)
     return {'purchase_cost': str(purchase_cost.quantize(CENT)), 'additional_cost': str(extra.quantize(CENT)),
-        'total_cost': str(total), 'unit_cost_rounded': str(rounded_unit),
+        'total_cost': str(total), 'unit_cost': str((total/quantity).quantize(Decimal('.000001'),rounding=ROUND_HALF_UP)), 'unit_cost_rounded': str(rounded_unit),
         'rounding_residual': str(total - rounded_unit * quantity),
         'allocation': {'unit_cost_floor': str(floor_unit), 'units_at_floor': quantity - units_plus_cent,
             'unit_cost_plus_cent': str(floor_unit + CENT), 'units_at_plus_cent': units_plus_cent},
-        'quantity': quantity, 'basis': 'received_units_including_defective', 'currency': 'RUB'}
+        'quantity': quantity, 'basis': 'good_units', 'currency': 'RUB'}
 
 
 def assert_versions(basis, receipt_version, order_version):

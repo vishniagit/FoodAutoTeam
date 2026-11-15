@@ -18,7 +18,8 @@ import {
   Skeleton,
 } from "../../ui/primitives";
 import { Inspector } from "../../ui/overlays";
-import { date } from "../../lib/format";
+import { date, money as formatMoney } from "../../lib/format";
+import { f2 } from "./f2Copy";
 import { f } from "./copy";
 import {
   canEditMonth,
@@ -82,6 +83,7 @@ export default function Pnl({
           period={months.map(monthLabel).join("; ")}
           calculatedAt={data.computed_at ?? query.dataUpdatedAt}
         >
+<<<<<<< HEAD
           <ScreenLayout page="finance">
             <PrintButton />
             <div className="row-between">
@@ -100,6 +102,114 @@ export default function Pnl({
             <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}>
               <div className="kpi-grid">
                 {net && (
+||||||| 241cff4
+          <PrintButton />
+          <div className="row-between">
+            <Badge tone={latest.status === "closed" ? "success" : "warning"}>
+              {latest.status === "closed" ? f.closed : f.onReview}
+            </Badge>
+            <span className="small muted">
+              {data.refreshing
+                ? f.refreshing
+                : data.computed_at
+                  ? `${f.computed}: ${date(data.computed_at)}`
+                  : ""}
+            </span>
+            <Button onClick={close}>{f.close}</Button>
+          </div>
+          <div className="kpi-grid">
+            {net && (
+              <Kpi
+                label={net.label}
+                value={<Value value={totalValue(net)} />}
+                hint={
+                  <>
+                    <RevenueBasis basis="accrual" /> {totalHint(net)}
+                  </>
+                }
+                change={number(
+                  data.deviations.find(
+                    (d) => d.month === latest.month && d.code === net.key,
+                  )?.percent,
+                )}
+              />
+            )}
+            {cogs && (
+              <Kpi
+                label={f.cost}
+                value={
+                  <Value value={cogs.amount} reason={cogs.issues[0]?.title} />
+                }
+                hint={rowState(cogs).label}
+              />
+            )}
+            {["gross_profit", "contribution", "before_tax"].map((key) => {
+              const t = latest.totals.find((t) => t.key === key);
+              return (
+                t && (
+=======
+          <PrintButton />
+          {latest.status === "draft" && (latest.excluded?.length ?? 0) > 0 && (
+            <details className="p6-excluded">
+              <summary>
+                {f2.excluded} · {latest.excluded?.length}
+              </summary>
+              <p className="muted">{f2.excludedHint}</p>
+              {latest.excluded?.map((item) => (
+                <p key={text(item.code)}>
+                  {text(item.label)}: <Value value={item.amount} />
+                </p>
+              ))}
+            </details>
+          )}
+          {!!latest.hidden_unresolved_count && (
+            <p role="status">{f2.hidden(latest.hidden_unresolved_count)}</p>
+          )}
+
+          <div className="row-between">
+            <Badge tone={latest.status === "closed" ? "success" : "warning"}>
+              {latest.status === "closed" ? f.closed : f.onReview}
+            </Badge>
+            <span className="small muted">
+              {data.refreshing
+                ? f.refreshing
+                : data.computed_at
+                  ? `${f.computed}: ${date(data.computed_at)}`
+                  : ""}
+            </span>
+            <Button onClick={close}>{f.close}</Button>
+          </div>
+          <div className="kpi-grid">
+            {net && (
+              <Kpi
+                label={net.label}
+                value={<Value value={totalValue(net)} />}
+                hint={
+                  <>
+                    <RevenueBasis basis="accrual" /> {totalHint(net)}
+                  </>
+                }
+                change={number(
+                  data.deviations.find(
+                    (d) => d.month === latest.month && d.code === net.key,
+                  )?.percent,
+                )}
+              />
+            )}
+            {cogs && (
+              <Kpi
+                label={f.cost}
+                value={
+                  <Value value={cogs.amount} reason={cogs.issues[0]?.title} />
+                }
+                hint={rowState(cogs).label}
+              />
+            )}
+            {["gross_profit", "contribution", "before_tax"].map((key) => {
+              const t = latest.totals.find((t) => t.key === key);
+              return (
+                t && (
+>>>>>>> platform/F2
                   <Kpi
                     label={net.label}
                     value={<Value value={totalValue(net)} />}
@@ -170,6 +280,7 @@ export default function Pnl({
                   </Badge>
                 }
               >
+<<<<<<< HEAD
                 {waterfall.some((w) => w.amount !== null) ? (
                   <Suspense fallback={<Skeleton rows={4} />}>
                     <Chart
@@ -250,6 +361,195 @@ export default function Pnl({
                                   />
                                 </Button>
                               ) : (
+||||||| 241cff4
+                {latest.totals.find((t) => t.key === "before_tax")?.complete
+                  ? f.confirmed
+                  : f.preliminary}
+              </Badge>
+            }
+          >
+            {waterfall.some((w) => w.amount !== null) ? (
+              <Suspense fallback={<Skeleton rows={4} />}>
+                <Chart
+                  id="finance.pnl"
+                  label={f.flow}
+                  type="waterfall"
+                  values={waterfall.map((w) =>
+                    number(w.amount) === null
+                      ? null
+                      : number(w.amount)! / 1_000_000,
+                  )}
+                  labels={waterfall.map((w) => w.label)}
+                  unit={f.million}
+                />
+              </Suspense>
+            ) : (
+              <NoData />
+            )}
+            <p className="small muted waterfall-note">{f.flowNote}</p>
+          </Card>
+          <Card
+            title={f.report}
+            aside={
+              <span className="small muted">
+                {f.rowCount(latest.rows.length)}
+              </span>
+            }
+          >
+            <Table
+              caption={f.report}
+              headings={[
+                f.article,
+                ...data.months.flatMap((m, i) => [
+                  monthLabel(m.month),
+                  ...(i ? [f.deviation] : []),
+                ]),
+                f.status,
+                f.source,
+              ]}
+            >
+              {latest.rows.map((row) => (
+                <Fragment key={row.code}>
+                  <tr>
+                    <th scope="row">
+                      <Button
+                        variant="ghost"
+                        onClick={() => setInspect({ month: latest, row })}
+                      >
+                        {row.label}
+                      </Button>
+                    </th>
+                    {data.months.flatMap((month, i) => {
+                      const r = month.rows.find((r) => r.code === row.code);
+                      const d = data.row_deviations?.find(
+                        (d) => d.month === month.month && d.code === row.code,
+                      );
+                      return [
+                        <td key={month.month} className="numeric">
+                          {r && canEditMonth(month) && !r.parent_code ? (
+                            <Button
+                              variant="ghost"
+                              aria-label={`${f.edit}: ${r.label} · ${monthLabel(month.month)}`}
+                              onClick={() => setEditing({ month, row: r })}
+                            >
+                              <Value
+                                value={r.amount}
+                                reason={r.issues[0]?.title}
+                              />
+                            </Button>
+                          ) : (
+                            <Value
+                              value={r?.amount}
+                              reason={r?.issues[0]?.title}
+                            />
+                          )}
+                          {r && (
+                            <small className="p6-cell-status">
+                              {rowState(r).label}
+                            </small>
+                          )}
+                        </td>,
+                        ...(i
+                          ? [
+                              <td
+                                key={`${month.month}-delta`}
+                                className="numeric"
+                              >
+=======
+                {latest.totals.find((t) => t.key === "before_tax")?.complete
+                  ? f.confirmed
+                  : f.preliminary}
+              </Badge>
+            }
+          >
+            {waterfall.some((w) => w.amount !== null) ? (
+              <Suspense fallback={<Skeleton rows={4} />}>
+                <Chart
+                  id="finance.pnl"
+                  label={f.flow}
+                  type="waterfall"
+                  values={waterfall.map((w) =>
+                    number(w.amount) === null
+                      ? null
+                      : number(w.amount)! / 1_000_000,
+                  )}
+                  labels={waterfall.map((w) => w.label)}
+                  unit={f.million}
+                />
+              </Suspense>
+            ) : (
+              <NoData />
+            )}
+            <p className="small muted waterfall-note">{f.flowNote}</p>
+          </Card>
+          <Card
+            title={f.report}
+            aside={
+              <span className="small muted">
+                {f.rowCount(latest.rows.length)}
+              </span>
+            }
+          >
+            <Table
+              caption={f.report}
+              headings={[
+                f.article,
+                ...data.months.flatMap((m, i) => [
+                  monthLabel(m.month),
+                  ...(i ? [f.deviation] : []),
+                ]),
+                f.status,
+                f.source,
+              ]}
+            >
+              {latest.rows.map((row) => (
+                <Fragment key={row.code}>
+                  <tr>
+                    <th scope="row">
+                      <Button
+                        variant="ghost"
+                        onClick={() => setInspect({ month: latest, row })}
+                      >
+                        {row.label}
+                      </Button>
+                    </th>
+                    {data.months.flatMap((month, i) => {
+                      const r = month.rows.find((r) => r.code === row.code);
+                      const d = data.row_deviations?.find(
+                        (d) => d.month === month.month && d.code === row.code,
+                      );
+                      return [
+                        <td key={month.month} className="numeric">
+                          {r && canEditMonth(month) && !r.parent_code ? (
+                            <Button
+                              variant="ghost"
+                              aria-label={`${f.edit}: ${r.label} · ${monthLabel(month.month)} · ${r.amount == null ? f.unknown : formatMoney(Number(r.amount))}`}
+                              onClick={() => setEditing({ month, row: r })}
+                            >
+                              <Value
+                                value={r.amount}
+                                reason={r.issues[0]?.title}
+                              />
+                            </Button>
+                          ) : (
+                            <Value
+                              value={r?.amount}
+                              reason={r?.issues[0]?.title}
+                            />
+                          )}
+                          {r && (
+                            <small className="p6-cell-status">
+                              {rowState(r).label}
+                            </small>
+                          )}
+                        </td>,
+                        ...(i
+                          ? [
+                              <td
+                                key={`${month.month}-delta`}
+                                className="numeric"
+                              >
+>>>>>>> platform/F2
                                 <Value
                                   value={r?.amount}
                                   reason={r?.issues[0]?.title}

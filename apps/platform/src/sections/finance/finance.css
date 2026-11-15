@@ -12,7 +12,7 @@
   border: 0;
   border-bottom: 2px solid transparent;
   border-radius: 0;
-  color: var(--muted);
+  color: var(--text);
   padding: var(--s3) var(--s2);
   font-weight: 500;
 }
@@ -143,4 +143,23 @@
   .p6-finance .toolbar .field {
     max-width: 100%;
   }
+}
+
+.f2-cost-link {
+  text-decoration: underline;
+}
+.p6-finance [data-tone="success"] {
+  color: var(--success);
+}
+.p6-finance [data-tone="danger"] {
+  color: var(--danger);
+}
+.p6-excluded {
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 16px;
+}
+.p6-excluded summary {
+  cursor: pointer;
+  font-weight: 600;
 }

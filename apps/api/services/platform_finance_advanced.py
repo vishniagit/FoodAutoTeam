@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from fastapi import HTTPException
 
-from . import money_v2, pnl, wb_finance_v2, calculation_center
+from . import money_v2, pnl, wb_finance_v2, calculation_center, platform_finance
 
 from . import xlsx_export as xl
 
@@ -16,13 +16,82 @@ MONEY_FORMAT = xl.MONEY
 
 def plan_fact(db, user, month):
     calculation_center.whole_workspace(user)
-    report = pnl.report(db, user, month)
+    report = platform_finance.source_month(db, user, month)
     for row in report['rows']:
         fact, plan = row['amount'], row['plan']
         delta = Decimal(fact)-Decimal(plan) if fact is not None and plan is not None else None
         row['plan_difference'] = pnl.money(delta)
         row['plan_difference_pct'] = pnl.money(delta/abs(Decimal(plan))*100) if delta is not None and Decimal(plan) else None
+        row['favorable'] = delta * row['sign'] >= 0 if delta is not None else None
+    for row in report['totals']:
+        fact, plan = row['amount'] if row['amount'] is not None else row['draft_amount'] if row['known_count'] else None, row.get('plan')
+        delta = Decimal(fact)-Decimal(plan) if fact is not None and plan is not None else None
+        row.update(display_amount=fact,plan_difference=pnl.money(delta), favorable=delta >= 0 if delta is not None else None)
+    report['tax_suggestion'] = tax_suggestion(report)
     return report
+
+
+def tax_suggestion(report):
+    """Arithmetic on explicitly configured rates; never books a tax automatically."""
+    settings = report['settings']
+    regime = settings['tax_regime'].casefold().replace('ё', 'е')
+    totals = {row['key']: row for row in report['totals']}
+    profit_basis = 'расход' in regime
+    supported = 'усн' in regime
+    basis = totals['before_tax' if profit_basis else 'net_revenue']
+    rate = settings.get('tax_rate')
+    effective = settings.get('tax_effective_from')
+    reason = None
+    if not supported: reason = 'Для этого режима нет шаблона расчёта; сумму указывает бухгалтер'
+    elif rate is None: reason = 'Ставка налога не задана'
+    elif effective and str(effective) > report['since']: reason = 'Настройки действуют не весь выбранный месяц'
+    elif basis['amount'] is None: reason = 'База налога не подтверждена'
+    amount = max(Decimal(basis['amount']), Decimal(0))*Decimal(str(rate))/100 if reason is None else None
+    return {'amount': pnl.money(amount), 'reason': reason, 'basis': basis['label'], 'rate': str(rate) if rate is not None else None,
+            'source_note': 'Расчёт по настройкам режима; бухгалтер проверяет базу, льготы, минимальный налог и авансы',
+            'vat_amount':pnl.money(Decimal(totals['net_revenue']['amount'])*Decimal(str(settings['vat_rate']))/(100+Decimal(str(settings['vat_rate']))))
+                if settings['vat_status']=='payer' and settings.get('vat_rate') is not None and totals['net_revenue']['amount'] is not None and (not effective or str(effective)<=report['since']) else None,
+            'requires_confirmation': True}
+
+
+def plan_fact_period(db, user, month, mode):
+    start, end = pnl.month_dates(month)
+    first = start.replace(month=((start.month-1)//3)*3+1 if mode == 'quarter' else 1)
+    if mode=='quarter':
+        from calendar import monthrange
+        last_month=first.month+2
+        end=end.replace(month=last_month,day=monthrange(end.year,last_month)[1])
+    data = pnl.period(db, user, first.strftime('%Y-%m'), end.strftime('%Y-%m'))
+    return data
+
+
+def supplier_aging(db, user):
+    from . import supplier_payments_v2
+    from .marketplace_reports import today
+    result = []
+    buckets = {code: Decimal(0) for code in ('current', '1_30', '31_60', '61_90', '91_plus', 'unknown')}
+    offset = 0
+    order_count=0
+    while True:
+        page = supplier_payments_v2.listing(db,user,offset=offset,limit=100)
+        order_count+=len(page['items'])
+        for item in page['items']:
+            if item['state'] in ('paid','cancelled'):continue
+            stages = item['plan']['stages'] if item['plan'] and item['state']=='ready' else []
+            if not stages:
+                buckets['unknown'] += Decimal(item['remaining'])
+            for stage in stages:
+                left = Decimal(stage['remaining'])
+                overdue = max(0, (today()-date.fromisoformat(stage['due_on'])).days)
+                code = 'current' if not overdue else '1_30' if overdue<=30 else '31_60' if overdue<=60 else '61_90' if overdue<=90 else '91_plus'
+                buckets[code] += left
+                if left:result.append({'supplier':item['supplier'],'order_id':item['order_id'],'due_on':stage['due_on'],
+                                       'days_overdue':overdue,'remaining':pnl.money(left),'bucket':code})
+        if not page['pagination']['has_more']:break
+        offset += 100
+    return {'items':result,'buckets':{k:pnl.money(v) for k,v in buckets.items()},'as_of':str(today()),
+            'order_count':order_count,'reason':None if order_count else 'Нет заказов поставщикам для расчёта задолженности',
+            'unknown_reason':'Остатки заказов без подтверждённого графика; срок долга неизвестен'}
 
 
 def fees(db, user, month, provider, q='', category=''):
@@ -51,7 +120,7 @@ def fees(db, user, month, provider, q='', category=''):
             rows.append({'id': item['id'], 'code': item['code'], 'name': item['name'], 'kind': code,
                          'label': money_v2.GROUPS.get(code, code), 'amount': pnl.money(Decimal(amount)),
                          'shared': bool(item.get('shared'))})
-    report = pnl.report(db, user, month)
+    report = platform_finance.source_month(db, user, month)
     cost_row = next(r for r in report['rows'] if r['code'] == 'marketplace_costs')
     channel_rows = report['channels']['rows']
     cost_channel = next((r for r in channel_rows if r['code'] == 'marketplace_costs'), {'values': {}})

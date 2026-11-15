@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { Input, Button } from "../../ui/primitives";
 import { api } from "../../api/client";
-import { response, record, text, list, type Data } from "./model";
+import { response, record, text, list, type Data, moscowDate } from "./model";
 import { a } from "./advanced-copy";
 import { Table, Value } from "./shared";
 import { date } from "../../lib/format";
 export const advancedRoot = "/v3/finance/advanced" as const;
-export const today = () => new Date().toISOString().slice(0, 10);
+export const today = () => moscowDate();
 export const key = (...parts: unknown[]) => [
   "platform",
   "finance",
