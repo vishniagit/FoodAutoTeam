@@ -1,0 +1,74 @@
+import type { components } from "../../api/schema";
+import type { Me } from "../../shell/model";
+import { numeric, record } from "../../ui/Operations";
+export type User = components["schemas"]["User"];
+export type Invitation = components["schemas"]["Invitation"];
+export type NotificationPrefs =
+  components["schemas"]["apps__api__domains__notification_settings__Settings"];
+export type SettingsTab =
+  | "profile"
+  | "users"
+  | "integrations"
+  | "notifications"
+  | "audit"
+  | "sessions"
+  | "ai"
+  | "automation";
+export function availableTabs(
+  me: Pick<Me, "permissions" | "roles">,
+): SettingsTab[] {
+  return [
+    "profile",
+    ...(me.roles.some((r) => ["head", "admin"].includes(r)) &&
+    me.permissions.includes("team.write")
+      ? ["users"]
+      : []),
+    ...(me.permissions.includes("integrations.read") ? ["integrations"] : []),
+    ...(me.permissions.includes("notifications.read")
+      ? ["notifications", "ai"]
+      : []),
+    ...(me.permissions.includes("audit.read") ? ["audit"] : []),
+    "sessions",
+    ...(me.permissions.includes("automation.write") ? ["automation"] : []),
+  ] as SettingsTab[];
+}
+export function minute(value: string) {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return null;
+  const [h, m] = value.split(":").map(Number);
+  return h * 60 + m;
+}
+export function clock(value: unknown) {
+  const n = numeric(value);
+  return n === null
+    ? ""
+    : `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+}
+export function quietValid(start: string, end: string) {
+  return (
+    (!start && !end) ||
+    (minute(start) !== null && minute(end) !== null && start !== end)
+  );
+}
+export function notificationPrefs(value: unknown): NotificationPrefs {
+  const r = record(value);
+  return {
+    version: numeric(r.version) ?? 0,
+    enabled: r.enabled !== false,
+    kinds: Array.isArray(r.kinds)
+      ? (r.kinds as NotificationPrefs["kinds"])
+      : [],
+    timezone: r.timezone === "UTC" ? "UTC" : "Europe/Moscow",
+    quiet_start: numeric(r.quiet_start),
+    quiet_end: numeric(r.quiet_end),
+  };
+}
+export function invitationUrl(path: string, origin: string) {
+  const url = new URL(path, origin);
+  if (
+    url.origin !== origin ||
+    url.pathname !== "/login" ||
+    !new URLSearchParams(url.hash.slice(1)).has("setup")
+  )
+    throw new Error("Invalid invitation path");
+  return url.href;
+}

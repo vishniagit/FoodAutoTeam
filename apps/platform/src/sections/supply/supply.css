@@ -1,0 +1,120 @@
+.p12-supply,
+.p12-settings {
+  min-width: 0;
+}
+.p12-tabs .tabs {
+  flex-wrap: wrap;
+  height: auto;
+}
+.p12-supply .toolbar,
+.p12-settings .toolbar,
+.p12-wrap {
+  flex-wrap: wrap;
+}
+.p12-supply .toolbar .field,
+.p12-settings .toolbar .field {
+  max-width: 320px;
+}
+.p12-supply .kpi-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.p12-supply .kpi > strong {
+  font-size: var(--text-lg);
+}
+.p12-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.p12-product {
+  display: flex;
+  flex-direction: column;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+  max-width: 320px;
+  min-width: 160px;
+  white-space: normal;
+}
+.p12-product:hover {
+  color: var(--accent);
+}
+.p12-product small,
+.p12-supply td small {
+  display: block;
+  color: var(--muted);
+}
+.p12-supply table td,
+.p12-table td {
+  vertical-align: top;
+  max-width: 360px;
+}
+.p12-form {
+  gap: var(--s4);
+}
+.p12-form ul {
+  max-height: 240px;
+  overflow: auto;
+  padding-left: var(--s5);
+}
+.p12-settings .profile-settings {
+  max-width: 640px;
+}
+.p12-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: var(--s3);
+}
+.p12-roles label {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.p12-invite {
+  overflow-wrap: anywhere;
+  user-select: all;
+  padding: var(--s3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+}
+.p12-settings .live-facts {
+  margin: 0;
+}
+.p12-settings .p12-table table {
+  min-width: 640px;
+}
+.p12-settings .p12-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+@media (max-width: 720px) {
+  .p12-supply .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .p12-supply .toolbar .field,
+  .p12-settings .toolbar .field {
+    max-width: 100%;
+    width: 100%;
+  }
+}
+.p12-supply .virtual-table {
+  height: 480px;
+}
+.p12-supply .virtual-table .p12-product {
+  width: 240px;
+}
+.p12-supply .virtual-table .p12-product strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

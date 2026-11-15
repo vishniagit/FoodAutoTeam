@@ -1,0 +1,57 @@
+{
+  "read_only": "on",
+  "test_users": [
+    {
+      "id": "49f4773c-5a52-4778-a809-ddc816069d69",
+      "login": "p12-1794717270531",
+      "active": false
+    },
+    {
+      "id": "e3a4e932-c362-4113-a551-f8d08d83cc1b",
+      "login": "p12-1794716636484",
+      "active": false
+    },
+    {
+      "id": "df49189a-42e8-41d1-a986-b2b45f4020f1",
+      "login": "p12-1794716886582",
+      "active": false
+    },
+    {
+      "id": "0c3c9aff-60ac-455e-be39-8df3049d38fa",
+      "login": "p12-1794717200465",
+      "active": false
+    },
+    {
+      "id": "361810a3-55ac-4911-ad0d-cb4d1d110d27",
+      "login": "p12-1794717451632",
+      "active": false
+    }
+  ],
+  "tasks": [
+    {
+      "id": "1f8b3955-2f22-45fe-9a09-7da1609b6c49",
+      "title": "Пополнение склада · 2 поз.",
+      "status": "cancelled"
+    },
+    {
+      "id": "b73fb9f1-784a-45a9-8220-ce259ecdbc94",
+      "title": "Пополнение склада · 2 поз.",
+      "status": "cancelled"
+    },
+    {
+      "id": "a049098b-ec7c-4673-98fc-b09880874213",
+      "title": "Пополнение склада · 2 поз.",
+      "status": "cancelled"
+    },
+    {
+      "id": "81b0228a-1bb9-4e24-b3c2-8a994218f108",
+      "title": "Пополнение склада · 2 поз.",
+      "status": "cancelled"
+    },
+    {
+      "id": "87e96938-ab4c-4636-96d7-ec06bc010582",
+      "title": "Пополнение склада · 2 поз.",
+      "status": "cancelled"
+    }
+  ]
+}

@@ -331,6 +331,12 @@ class SupplyScreen(BaseModel):
     reason: str | None
 
 
+class SupplyTask(Input):
+    sku_ids: list[str] = Field(min_length=1, max_length=50)
+    due_on: date
+    role: str = Field(min_length=1, max_length=40)
+
+
 class Stream(BaseModel):
     provider: str
     kind: str
@@ -338,11 +344,22 @@ class Stream(BaseModel):
     state: str
     last_success_at: datetime | None
     interval_minutes: int
+    error: str | None = None
+    next_attempt_at: datetime | None = None
 
 
 class Integrations(BaseModel):
     streams: list[Stream]
     tokens: dict[str, Literal['задан', 'не задан']]
+    sources: list[Data] = Field(default_factory=list)
+    limits_reason: str = 'Остаток квоты не передаётся источниками; показан интервал синхронизации'
+    write_access: dict[str, str] = Field(default_factory=dict)
+
+
+class RevokedSessions(BaseModel):
+    revoked_count: int
+    current_revoked: bool
+    provider_session_revoked: bool
 
 
 class Notifications(BaseModel):
@@ -376,3 +393,4 @@ class Automation(BaseModel):
     read_only: Literal[True] = True
     flags: dict[str, bool]
     live_kinds: list[str]
+    rules: list[Data] = Field(default_factory=list)

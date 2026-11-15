@@ -1558,6 +1558,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/supply/task": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Task */
+        post: operations["create_task_v3_supply_task_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/supply/stock": {
         parameters: {
             query?: never;
@@ -1774,6 +1791,23 @@ export interface paths {
         get: operations["sessions_v3_settings_sessions_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/settings/sessions/revoke-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Others */
+        post: operations["revoke_others_v3_settings_sessions_revoke_others_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5308,6 +5342,18 @@ export interface components {
             /** Reason */
             reason: string | null;
         };
+        /** SupplyTask */
+        SupplyTask: {
+            /** Sku Ids */
+            sku_ids: string[];
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Role */
+            role: string;
+        };
         /** Integrations */
         Integrations: {
             /** Streams */
@@ -5315,6 +5361,19 @@ export interface components {
             /** Tokens */
             tokens: {
                 [key: string]: "задан" | "не задан";
+            };
+            /** Sources */
+            sources?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
+            /**
+             * Limits Reason
+             * @default Остаток квоты не передаётся источниками; показан интервал синхронизации
+             */
+            limits_reason: string;
+            /** Write Access */
+            write_access?: {
+                [key: string]: string;
             };
         };
         /** Stream */
@@ -5331,6 +5390,10 @@ export interface components {
             last_success_at: string | null;
             /** Interval Minutes */
             interval_minutes: number;
+            /** Error */
+            error?: string | null;
+            /** Next Attempt At */
+            next_attempt_at?: string | null;
         };
         /** Notifications */
         Notifications: {
@@ -5397,6 +5460,15 @@ export interface components {
                 [key: string]: boolean;
             };
         };
+        /** RevokedSessions */
+        RevokedSessions: {
+            /** Revoked Count */
+            revoked_count: number;
+            /** Current Revoked */
+            current_revoked: boolean;
+            /** Provider Session Revoked */
+            provider_session_revoked: boolean;
+        };
         /** AISettings */
         AISettings: {
             /** Gateway */
@@ -5426,6 +5498,10 @@ export interface components {
             };
             /** Live Kinds */
             live_kinds: string[];
+            /** Rules */
+            rules?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
         };
         /** SearchResults */
         SearchResults: {
@@ -9070,6 +9146,39 @@ export interface operations {
             };
         };
     };
+    create_task_v3_supply_task_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyTask"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     stock_v3_supply_stock_get: {
         parameters: {
             query?: {
@@ -9432,6 +9541,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_others_v3_settings_sessions_revoke_others_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevokedSessions"];
                 };
             };
         };

@@ -1,0 +1,13 @@
+
+Running 6 tests using 1 worker
+
+(node:31) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/p12.spec.ts:84:1 › head: all supply and settings screens use live data; selected products create an audited task (8.4s)
+  ✓  2 e2e/p12.spec.ts:162:1 › head: invitation, acceptance, login, role change, password reset and disable on stand (5.8s)
+  ✓  3 e2e/p12.spec.ts:307:1 › personal notification settings roundtrip and terminate only other sessions (3.4s)
+  ✓  4 e2e/p12.spec.ts:368:3 › manager: role-safe screens and direct API denial (4.6s)
+  ✓  5 e2e/p12.spec.ts:368:3 › designer: role-safe screens and direct API denial (3.6s)
+  ✓  6 e2e/p12.spec.ts:410:1 › axe all screens × light/dark × three densities; responsive evidence and cached navigation (1.8m)
+
+  6 passed (2.2m)

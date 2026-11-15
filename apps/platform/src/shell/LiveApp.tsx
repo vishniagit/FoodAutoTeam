@@ -62,6 +62,8 @@ import {
 import { date } from "../lib/format";
 import "./shell.css";
 
+const Supply = lazy(() => import("../sections/supply/Supply"));
+const SettingsScreen = lazy(() => import("../sections/settings/Settings"));
 const Sales = lazy(() => import("../sections/sales/Sales"));
 const Day = lazy(() => import("../sections/day/Day"));
 const Tasks = lazy(() => import("../sections/tasks/Tasks"));
@@ -635,11 +637,10 @@ function Workspace({
                   select={openObject}
                   inspect={setSelected}
                 />
+              ) : section === "supply" ? (
+                <Suspense fallback={<Skeleton rows={5} />}><Supply me={me} select={openObject} /></Suspense>
               ) : section === "settings" ? (
-                <section className="panel live-settings">
-                  <h2>{s.profile}</h2>
-                  {pref}
-                </section>
+                <Suspense fallback={<Skeleton rows={5} />}><SettingsScreen me={me} profile={pref} /></Suspense>
               ) : (
                 <SectionStub section={section} />
               )}

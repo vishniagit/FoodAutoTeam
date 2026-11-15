@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from ...security import db_session, require, actor, permissions
 from ...ai_job_models import AIJob
-from ...services import settings_v2, audit_v2, ai_jobs, telegram_report_settings
+from ...services import settings_v2, audit_v2, ai_jobs, telegram_report_settings, onec_stock
 from ...domains import notification_settings, sessions as session_api, ai_gateway
 from . import ops_schemas as s
 from .ops_common import private_response
@@ -23,7 +23,29 @@ def integrations(user=Depends(require('integrations.read')), db=Depends(db_sessi
     tokens = {provider: 'задан' if all(os.getenv(k) for k in keys) else 'не задан' for provider, keys in {
         'wb': ('WB_API_TOKEN',), 'ozon': ('OZON_CLIENT_ID', 'OZON_API_KEY'), 'ym': ('YANDEX_API_TOKEN',),
     }.items()}
-    return {'streams': data['streams'], 'tokens': tokens}
+    streams = [{**row, 'error': 'Ошибка синхронизации; проверьте доступ источника' if row.get('error') else None}
+               for row in data['streams']]
+    warehouse = onec_stock.overview(db, user['tenant_id'])['snapshot']
+    from ...models import now
+    warehouse_state = 'stale' if warehouse and (now().date() - warehouse['as_of']).days > 1 else 'loaded' if warehouse else 'no_data'
+    sources = [{'provider': 'onec', 'name': 'Склад 1С', 'state': warehouse_state,
+                'last_success_at': warehouse['loaded_at'] if warehouse else None,
+                'as_of': warehouse['as_of'] if warehouse else None}]
+    # Linked documents can contain payroll. Only project metadata of visible sources.
+    from ...finance_source_models import FinancialLinkedSource
+    from ...services.cash_ledger import can_payroll
+    can_private = 'finance.read' in permissions(user) and can_payroll(db, user)
+    for source in db.scalars(select(FinancialLinkedSource).where(FinancialLinkedSource.tenant_id == user['tenant_id'])):
+        if 'finance.read' not in permissions(user) or source.configuration.get('private', True) and not can_private:
+            continue
+        sources.append({'provider': 'google_sheets', 'name': 'Google Sheets',
+                        'state': 'error' if source.last_error_code else 'ok' if source.last_success_at else 'no_data',
+                        'last_success_at': source.last_success_at, 'next_attempt_at': source.next_run_at})
+    if not any(row['provider'] == 'google_sheets' for row in sources):
+        sources.append({'provider': 'google_sheets', 'name': 'Google Sheets', 'state': 'no_data',
+                        'reason': 'Нет доступных подключённых таблиц', 'last_success_at': None})
+    return {'streams': streams, 'tokens': tokens, 'sources': jsonable_encoder(sources),
+            'write_access': {provider: 'Права на запись не проверены' for provider in tokens}}
 
 
 @router.get('/notifications', response_model=s.Notifications)
@@ -54,6 +76,12 @@ def sessions(request: Request, response: Response, scope: Literal['own', 'tenant
     return jsonable_encoder(session_api.list_sessions(request, response, scope, {**user, 'demo': user.get('demo', False)}, db))
 
 
+@router.post('/sessions/revoke-others', response_model=s.RevokedSessions)
+def revoke_others(request: Request, response: Response, user=Depends(actor), db=Depends(db_session)):
+    return session_api.revoke_own(session_api.RevokeOwn(include_current=False), request, response,
+                                  {**user, 'demo': user.get('demo', False)}, db)
+
+
 @router.get('/ai', response_model=s.AISettings)
 def ai(response: Response, user=Depends(require('notifications.read')), db=Depends(db_session)):
     query = select(AIJob).where(AIJob.tenant_id == user['tenant_id'])
@@ -67,8 +95,9 @@ def ai(response: Response, user=Depends(require('notifications.read')), db=Depen
 
 
 @router.get('/automation', response_model=s.Automation)
-def automation(user=Depends(require('automation.write'))):
+def automation(user=Depends(require('automation.write')), db=Depends(db_session)):
     flags = {name: os.getenv(name, 'false').lower() == 'true' for name in (
         'AUTOPILOT_LIVE_WRITES', 'MP_CATALOG_SYNC_ENABLED', 'TELEGRAM_REPORT_MENU_ENABLED')}
     kinds = [kind for kind in os.getenv('AUTOPILOT_LIVE_KINDS', '').split(',') if kind]
-    return {'read_only': True, 'flags': flags, 'live_kinds': kinds}
+    rules = settings_v2.overview(db, user)['rules']
+    return jsonable_encoder({'read_only': True, 'flags': flags, 'live_kinds': kinds, 'rules': rules})
