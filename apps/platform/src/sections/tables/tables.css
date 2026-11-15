@@ -331,3 +331,12 @@ body:has(.p26-fullscreen) {
     display: none;
   }
 }
+/* ContextMenu adds no wrapper: keep the measured canvas in the flex viewport. */
+.p26-viewport .p89-grid > .p24-menu-button {
+  align-self: flex-end;
+  flex-shrink: 0;
+}
+.p26-viewport > .chart-panel {
+  overflow: auto;
+  min-height: 0;
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "role": "head",
+    "summary_ms": 163.18534,
+    "status": 200
+  },
+  {
+    "role": "manager",
+    "summary_ms": 158.21913300000006,
+    "status": 200
+  },
+  {
+    "role": "designer",
+    "summary_ms": 182.83532899999955,
+    "status": 200
+  }
+]

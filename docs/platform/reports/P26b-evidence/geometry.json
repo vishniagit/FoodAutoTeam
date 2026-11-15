@@ -1,0 +1,130 @@
+[
+  {
+    "mode": "fit",
+    "width": 1280,
+    "plain": {
+      "x": 264,
+      "y": 363.59375,
+      "width": 992,
+      "height": 584
+    },
+    "inspector": {
+      "x": 264,
+      "y": 316.59375,
+      "width": 608,
+      "height": 631
+    }
+  },
+  {
+    "mode": "fit",
+    "width": 1440,
+    "plain": {
+      "x": 264,
+      "y": 363.59375,
+      "width": 1152,
+      "height": 584
+    },
+    "inspector": {
+      "x": 264,
+      "y": 363.59375,
+      "width": 768,
+      "height": 584
+    }
+  },
+  {
+    "mode": "fit",
+    "width": 1920,
+    "plain": {
+      "x": 272,
+      "y": 363.59375,
+      "width": 1616,
+      "height": 584
+    },
+    "inspector": {
+      "x": 272,
+      "y": 363.59375,
+      "width": 1240,
+      "height": 584
+    }
+  },
+  {
+    "mode": "fit",
+    "width": 390,
+    "plain": {
+      "x": 16,
+      "y": 376.59375,
+      "width": 358,
+      "height": 571
+    },
+    "inspector": {
+      "x": 16,
+      "y": 376.59375,
+      "width": 358,
+      "height": 571
+    }
+  },
+  {
+    "mode": "content",
+    "width": 1280,
+    "plain": {
+      "x": 264,
+      "y": 323.59375,
+      "width": 992,
+      "height": 624
+    },
+    "inspector": {
+      "x": 264,
+      "y": 276.59375,
+      "width": 608,
+      "height": 671
+    }
+  },
+  {
+    "mode": "content",
+    "width": 1440,
+    "plain": {
+      "x": 264,
+      "y": 323.59375,
+      "width": 1152,
+      "height": 624
+    },
+    "inspector": {
+      "x": 264,
+      "y": 323.59375,
+      "width": 768,
+      "height": 624
+    }
+  },
+  {
+    "mode": "content",
+    "width": 1920,
+    "plain": {
+      "x": 272,
+      "y": 323.59375,
+      "width": 1616,
+      "height": 624
+    },
+    "inspector": {
+      "x": 272,
+      "y": 323.59375,
+      "width": 1240,
+      "height": 624
+    }
+  },
+  {
+    "mode": "content",
+    "width": 390,
+    "plain": {
+      "x": 16,
+      "y": 336.59375,
+      "width": 358,
+      "height": 611
+    },
+    "inspector": {
+      "x": 16,
+      "y": 336.59375,
+      "width": 358,
+      "height": 611
+    }
+  }
+]

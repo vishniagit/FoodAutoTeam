@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   useInfiniteQuery,
   useQuery,
@@ -26,6 +26,8 @@ import { Kanban } from "../../ui/data";
 import { date } from "../../lib/format";
 import { t } from "./copy";
 import { charts as chartCopy } from "../../i18n/charts";
+import { BulkBar, BulkConfirm } from "../../ui/BulkBar";
+import { p24 } from "../../i18n/p24";
 import {
   canWrite,
   display,
@@ -38,13 +40,15 @@ import {
   type Filter,
   type Row,
   type Sort,
-  type View,
 } from "./model";
 import { Data, Failure, response, State, useAction } from "./shared";
 import ColumnDialog from "./ColumnDialog";
+import LayoutTools from "./LayoutTools";
+import RowCards from "./RowCards";
+import { gridEntries, orderedColumns, type Summary } from "./adaptive";
+import { useView } from "./useView";
+import { useWorkspace } from "./useWorkspace";
 const TableChart = lazy(() => import("./TableChart"));
-import { BulkBar, BulkConfirm } from "../../ui/BulkBar";
-import { p24 } from "../../i18n/p24";
 const Grid = lazy(() => import("./LiveGrid"));
 type Rows = components["schemas"]["RowsOut"];
 const roles = ["head", "marketplace_manager", "designer", "viewer"];
@@ -57,6 +61,7 @@ export default function TableScreen({
   me: Me;
   go: (path: string) => void;
 }) {
+  const workspace = useWorkspace();
   const query = useQuery({
     queryKey: [...tableKey, id, "detail"],
     queryFn: () =>
@@ -68,31 +73,76 @@ export default function TableScreen({
     staleTime: 30_000,
   });
   return (
-    <div className="stack p89-tables" data-testid="table-screen">
+    <div
+      ref={workspace.ref}
+      className={`stack p89-tables p26-screen ${workspace.fullscreen ? "p26-fullscreen" : ""}`}
+      data-testid="table-screen"
+    >
       <Toolbar>
         <Button onClick={() => go("/tables")}>{t.back}</Button>
       </Toolbar>
       <State query={query} />
-      {query.data && <Content key={id} table={query.data} me={me} />}
+      {query.data && (
+        <Content key={id} table={query.data} me={me} workspace={workspace} />
+      )}
     </div>
   );
 }
-function Content({ table, me }: { table: Detail; me: Me }) {
+function Content({
+  table,
+  me,
+  workspace,
+}: {
+  table: Detail;
+  me: Me;
+  workspace: ReturnType<typeof useWorkspace>;
+}) {
   const id = table.id,
     writable = canWrite(table, me),
     client = useQueryClient();
   const action = useAction([...tableKey, id]);
-  const [kind, setKind] = useState("grid"),
-    [viewId, setViewId] = useState(""),
-    [viewName, setViewName] = useState(table.name),
-    [filters, setFilters] = useState<Filter[]>([]),
-    [sorts, setSorts] = useState<Sort[]>([]),
-    [group, setGroup] = useState(""),
-    [photo, setPhoto] = useState("");
+  const savedView = useView(table, me.id, writable);
+  const { draft, layout, viewId } = savedView;
+  const {
+    kind = "grid",
+    name: viewName,
+    filters = [],
+    sorts = [],
+    group_by: groupValue,
+  } = draft;
+  const group = groupValue ?? "";
+  const setKind = (kind: string) =>
+    savedView.update({
+      kind: kind as typeof draft.kind,
+      ...(kind === "grid"
+        ? { layout: { ...layout, narrow_kind: "grid" } }
+        : {}),
+    });
+  const setViewName = (name: string) => savedView.update({ name });
+  const setFilters = (filters: Filter[]) => {
+    loadTarget.current = 0;
+    savedView.update({ filters });
+  };
+  const setSorts = (sorts: Sort[]) => {
+    loadTarget.current = 0;
+    savedView.update({ sorts });
+  };
+  const setGroup = (group_by: string) =>
+    savedView.update({
+      group_by: group_by || null,
+      layout: { ...layout, collapsed_groups: [] },
+    });
+  const photo = layout.photo_column ?? "";
+  const setPhoto = (photo_column: string) =>
+    savedView.updateLayout({ photo_column: photo_column || null });
+  const [autoSize, setAutoSize] = useState(0);
+  const [advanced, setAdvanced] = useState(false),
+    [extra, setExtra] = useState(false);
   const [column, setColumn] = useState<Column | null | undefined>(undefined),
     [selected, setSelected] = useState<string[]>([]),
     [aiColumn, setAiColumn] = useState("");
   const [removeOpen, setRemoveOpen] = useState(false);
+  const [mobileTools, setMobileTools] = useState(false);
   const [history, setHistory] = useState(false),
     [cell, setCell] = useState<{ row: Row; column: Column } | null>(null),
     [cellOnly, setCellOnly] = useState(false),
@@ -100,6 +150,7 @@ function Content({ table, me }: { table: Detail; me: Me }) {
   const [saving, setSaving] = useState(0),
     [writeError, setWriteError] = useState("");
   const queue = useRef<Promise<void>>(Promise.resolve());
+  const loadTarget = useRef(0);
   const rowsKey = [...tableKey, id, "rows", filters, sorts];
   const rowsQuery = useInfiniteQuery({
     queryKey: rowsKey,
@@ -125,7 +176,12 @@ function Content({ table, me }: { table: Detail; me: Me }) {
     retry: (count, error) =>
       !(error instanceof Failure && error.status === 409) && count < 1,
   });
+  useEffect(() => {
+    if (rowsQuery.error instanceof Failure && rowsQuery.error.status === 409)
+      void client.resetQueries({ queryKey: [...tableKey, id, "rows"] });
+  }, [client, id, rowsQuery.error]);
   const runs = useInfiniteQuery({
+    enabled: table.columns.some((column) => column.type === "ai"),
     queryKey: [...tableKey, id, "runs"],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
@@ -153,29 +209,92 @@ function Content({ table, me }: { table: Detail; me: Me }) {
       ),
     enabled: history,
   });
-  const rows = rowsQuery.data?.pages.flatMap((p) => p.items) ?? [],
-    runItems = runs.data?.pages.flatMap((p) => p.items) ?? [];
-  const view = table.views.find((v) => v.id === viewId),
-    hidden = new Set(view?.hidden_columns ?? []);
-  const columns = table.columns
-    .filter((c) => !c.hidden && !hidden.has(c.key))
-    .map((c) => ({ ...c, width: view?.column_widths?.[c.key] ?? c.width }));
+  const rows = useMemo(
+    () => rowsQuery.data?.pages.flatMap((p) => p.items) ?? [],
+    [rowsQuery.data],
+  );
+  const runItems = useMemo(
+    () => runs.data?.pages.flatMap((p) => p.items) ?? [],
+    [runs.data],
+  );
+  const view = table.views.find((v) => v.id === viewId);
+  const columns = useMemo(() => {
+    const hidden = new Set(
+      draft.hidden_columns ??
+        table.columns.filter((c) => c.hidden).map((c) => c.key),
+    );
+    return orderedColumns(table.columns, layout.column_order)
+      .filter((c) => !hidden.has(c.key))
+      .map((c) => ({ ...c, width: draft.column_widths?.[c.key] ?? c.width }));
+  }, [
+    table.columns,
+    draft.hidden_columns,
+    draft.column_widths,
+    layout.column_order,
+  ]);
+  const summary = useQuery<Summary>({
+    queryKey: [...tableKey, id, "summary", filters, group],
+    queryFn: () =>
+      response(
+        api.GET("/v3/tables/{identity}/summary", {
+          params: {
+            path: { identity: id },
+            query: {
+              filters: JSON.stringify(filters),
+              group_by: group || undefined,
+            },
+          },
+        }),
+      ),
+    enabled: layout.summary !== "none" || !!group,
+    staleTime: 30_000,
+  });
+  const entries = useMemo(
+    () => gridEntries(rows, group, summary.data, layout.collapsed_groups),
+    [rows, group, summary.data, layout.collapsed_groups],
+  );
+  const toggleGroup = (key: string) =>
+    savedView.updateLayout({
+      collapsed_groups: layout.collapsed_groups.includes(key)
+        ? layout.collapsed_groups.filter((v) => v !== key)
+        : [...layout.collapsed_groups, key],
+    });
   const options = table.columns.map((c) => ({ value: c.key, label: c.title }));
   const aiColumns = table.columns.filter((c) => c.type === "ai"),
     aiKey = aiColumn || aiColumns[0]?.key;
   const loadMore = () => {
-    if (rowsQuery.hasNextPage && !rowsQuery.isFetching)
-      void rowsQuery.fetchNextPage({ cancelRefetch: false });
+    if (rowsQuery.hasNextPage) {
+      loadTarget.current = Math.max(loadTarget.current, rows.length + 1);
+      if (!rowsQuery.isFetching)
+        void rowsQuery.fetchNextPage({ cancelRefetch: false });
+    }
   };
+  // A view autosave or concurrent edit can invalidate the cursor while a page
+  // is in flight. Keep the user's load intent through that reset/refetch.
+  const {
+    hasNextPage: moreRows,
+    isPending: rowsPending,
+    isFetching: rowsFetching,
+    isError: rowsFailed,
+    fetchNextPage,
+  } = rowsQuery;
+  useEffect(() => {
+    if (rows.length >= loadTarget.current || (!moreRows && !rowsPending))
+      loadTarget.current = 0;
+    else if (!rowsFetching && !rowsFailed && moreRows)
+      void fetchNextPage({ cancelRefetch: false });
+  }, [
+    rows.length,
+    moreRows,
+    rowsPending,
+    rowsFetching,
+    rowsFailed,
+    fetchNextPage,
+  ]);
   function chooseView(identity: string) {
+    loadTarget.current = 0;
     setSelected([]);
-    setViewId(identity);
-    const v = table.views.find((v) => v.id === identity);
-    setKind(v?.kind ?? "grid");
-    setFilters(v?.filters ?? []);
-    setSorts(v?.sorts ?? []);
-    setGroup(v?.group_by ?? "");
-    setViewName(v?.name ?? table.name);
+    savedView.choose(identity);
   }
   function write(edits: Edit[]) {
     if (!edits.length || !writable) return;
@@ -227,71 +346,12 @@ function Content({ table, me }: { table: Detail; me: Me }) {
       }
     });
   }
-  function saveView() {
-    const body = {
-      name: viewName,
-      kind: kind as View["kind"],
-      filters,
-      sorts,
-      group_by: group || null,
-      hidden_columns: view?.hidden_columns ?? [],
-      column_widths: view?.column_widths ?? {},
-    };
-    void action.run(
-      () =>
-        view
-          ? response(
-              api.PATCH("/v3/tables/{identity}/views/{view_id}", {
-                params: { path: { identity: id, view_id: view.id } },
-                body: { ...body, version: view.version },
-              }),
-            )
-          : response(
-              api.POST("/v3/tables/{identity}/views", {
-                params: { path: { identity: id } },
-                body,
-              }),
-            ),
-      (v) => setViewId(v.id),
-    );
-  }
+  const saveView = savedView.save;
   function resize(col: Column, width: number) {
-    if (view)
-      void action.run(() =>
-        response(
-          api.PATCH("/v3/tables/{identity}/views/{view_id}", {
-            params: { path: { identity: id, view_id: view.id } },
-            body: {
-              name: view.name,
-              kind: view.kind,
-              filters: view.filters,
-              sorts: view.sorts,
-              group_by: view.group_by,
-              hidden_columns: view.hidden_columns,
-              version: view.version,
-              column_widths: { ...view.column_widths, [col.key]: width },
-            },
-          }),
-        ),
-      );
-    else
-      void action.run(() =>
-        response(
-          api.PATCH("/v3/tables/{identity}/columns/{column_id}", {
-            params: { path: { identity: id, column_id: col.id } },
-            body: {
-              key: col.key,
-              title: col.title,
-              type: col.type,
-              config: col.config,
-              position: col.position,
-              hidden: col.hidden,
-              width,
-              version: col.version,
-            },
-          }),
-        ),
-      );
+    savedView.update({
+      column_widths: { ...draft.column_widths, [col.key]: Math.round(width) },
+      layout: { ...layout, width_mode: "manual" },
+    });
   }
   const suggestions = runItems.filter((r) => r.status === "done"),
     finished = runItems.filter(
@@ -308,28 +368,49 @@ function Content({ table, me }: { table: Detail; me: Me }) {
         );
     });
   }
+  const viewControls = (
+    <>
+      <Select
+        label={t.view}
+        value={viewId || "default"}
+        onChange={(v) => chooseView(v === "default" ? "" : v)}
+        options={[
+          { value: "default", label: t.newView },
+          ...table.views.map((v) => ({ value: v.id, label: v.name })),
+        ]}
+      />
+      <Tabs
+        value={kind}
+        onChange={setKind}
+        items={[
+          { value: "grid", label: t.grid },
+          { value: "kanban", label: t.kanban },
+          { value: "gallery", label: t.gallery },
+          { value: "chart", label: chartCopy.chartsTab },
+        ]}
+      />
+    </>
+  );
+  const layoutTools = (
+    <LayoutTools
+      columns={table.columns}
+      draft={draft}
+      layout={layout}
+      update={savedView.update}
+      change={savedView.updateLayout}
+      fullscreen={workspace.fullscreen}
+      toggle={workspace.toggle}
+      narrow={workspace.narrow}
+      autoSize={() => {
+        savedView.updateLayout({ width_mode: "content" });
+        setAutoSize((n) => n + 1);
+      }}
+    />
+  );
   return (
     <>
       <div className="toolbar p1089-table-toolbar">
-        <Select
-          label={t.view}
-          value={viewId || "default"}
-          onChange={(v) => chooseView(v === "default" ? "" : v)}
-          options={[
-            { value: "default", label: t.newView },
-            ...table.views.map((v) => ({ value: v.id, label: v.name })),
-          ]}
-        />
-        <Tabs
-          value={kind}
-          onChange={setKind}
-          items={[
-            { value: "grid", label: t.grid },
-            { value: "kanban", label: t.kanban },
-            { value: "gallery", label: t.gallery },
-            { value: "chart", label: chartCopy.chartsTab },
-          ]}
-        />
+        {!workspace.narrow && viewControls}
         <span className="grow" />
         {!writable && <Badge>{t.readonly}</Badge>}
         {writable && (
@@ -358,6 +439,15 @@ function Content({ table, me }: { table: Detail; me: Me }) {
             </Button>
           }
           items={[
+            ...(workspace.narrow
+              ? [
+                  {
+                    label: t.adapt,
+                    action: () =>
+                      requestAnimationFrame(() => setMobileTools(true)),
+                  },
+                ]
+              : []),
             {
               label: t.rename,
               action: () => requestAnimationFrame(() => setSettings(true)),
@@ -401,77 +491,116 @@ function Content({ table, me }: { table: Detail; me: Me }) {
           ]}
         />
       </div>
-      <details className="p89-view-settings">
+      {!workspace.narrow && layoutTools}
+      {mobileTools && (
+        <Dialog
+          open
+          onOpenChange={setMobileTools}
+          title={t.adapt}
+          description={t.autoSaveHint}
+        >
+          <div className="stack p26-layout-dialog">
+            {viewControls}
+            {layoutTools}
+          </div>
+        </Dialog>
+      )}
+      <details
+        className="p89-view-settings"
+        onToggle={(e) => setAdvanced(e.currentTarget.open)}
+      >
         <summary>{t.advanced}</summary>
-        <div className="p89-controls">
-          <Input
-            label={t.viewName}
-            value={viewName}
-            onChange={(e) => setViewName(e.target.value)}
-          />
-          <Select
-            label={t.group}
-            value={group || "none"}
-            onChange={(v) => setGroup(v === "none" ? "" : v)}
-            options={[{ value: "none", label: t.noGroup }, ...options]}
-          />
-          {kind === "gallery" && (
-            <Select
-              label={t.photoColumn}
-              value={photo || "none"}
-              onChange={(v) => setPhoto(v === "none" ? "" : v)}
-              options={[{ value: "none", label: t.noPhoto }, ...options]}
-            />
-          )}{" "}
-          {writable && (
-            <>
-              <Button disabled={action.busy || !viewName} onClick={saveView}>
-                {t.saveView}
-              </Button>
-              {view && (
-                <Button
-                  disabled={action.busy}
-                  onClick={() =>
-                    void action.run(
-                      () =>
-                        response(
-                          api.DELETE("/v3/tables/{identity}/views/{view_id}", {
-                            params: {
-                              path: { identity: id, view_id: view.id },
-                            },
-                            body: { version: view.version },
-                          }),
-                        ),
-                      () => chooseView(""),
-                    )
-                  }
-                >
-                  {t.deleteView}
-                </Button>
+        {advanced && (
+          <>
+            <div className="p89-controls">
+              <Input
+                label={t.viewName}
+                value={viewName}
+                onChange={(e) => setViewName(e.target.value)}
+              />
+              <Select
+                label={t.group}
+                value={group || "none"}
+                onChange={(v) => setGroup(v === "none" ? "" : v)}
+                options={[{ value: "none", label: t.noGroup }, ...options]}
+              />
+              {kind === "gallery" && (
+                <Select
+                  label={t.photoColumn}
+                  value={photo || "none"}
+                  onChange={(v) => setPhoto(v === "none" ? "" : v)}
+                  options={[{ value: "none", label: t.noPhoto }, ...options]}
+                />
+              )}{" "}
+              {writable && (
+                <>
+                  <Button
+                    disabled={action.busy || !viewName}
+                    onClick={saveView}
+                  >
+                    {t.saveView}
+                  </Button>
+                  {view && (
+                    <Button
+                      disabled={action.busy}
+                      onClick={() =>
+                        void action.run(
+                          () =>
+                            response(
+                              api.DELETE(
+                                "/v3/tables/{identity}/views/{view_id}",
+                                {
+                                  params: {
+                                    path: { identity: id, view_id: view.id },
+                                  },
+                                  body: { version: view.version },
+                                },
+                              ),
+                            ),
+                          () => chooseView(""),
+                        )
+                      }
+                    >
+                      {t.deleteView}
+                    </Button>
+                  )}
+                </>
               )}
-            </>
-          )}
-        </div>
-        <Filters
-          columns={table.columns}
-          filters={filters}
-          sorts={sorts}
-          change={(value) => {
-            setFilters(value);
-            setSelected([]);
-          }}
-          sort={(value) => {
-            setSorts(value);
-            setSelected([]);
-          }}
-        />
+            </div>
+            <Filters
+              columns={table.columns}
+              filters={filters}
+              sorts={sorts}
+              change={(value) => {
+                setFilters(value);
+                setSelected([]);
+              }}
+              sort={(value) => {
+                setSorts(value);
+                setSelected([]);
+              }}
+            />
+          </>
+        )}
       </details>
       <div className="row-between">
         <span className="muted small">
           {t.loaded}: {rows.length} · {t.selected}: {selected.length}
         </span>
-        <span role="status">{saving ? t.saving : writeError || t.saved}</span>
+        <span role="status">
+          {saving || savedView.state === "saving"
+            ? t.saving
+            : writeError ||
+              (savedView.state === "error"
+                ? t.saveFailed
+                : writable
+                  ? t.saved
+                  : t.localView)}
+        </span>
       </div>
+      {savedView.state === "error" && (
+        <Button onClick={() => chooseView(viewId)}>{t.reloadView}</Button>
+      )}
       <State query={rowsQuery} />
       {rowsQuery.error instanceof Failure && rowsQuery.error.status === 409 && (
         <Button
@@ -482,7 +611,12 @@ function Content({ table, me }: { table: Detail; me: Me }) {
           {t.retry}
         </Button>
       )}
-      <Card>
+      <div
+        className="p26-viewport"
+        data-testid="table-viewport"
+        data-group-count={group ? (summary.data?.groups?.length ?? 0) : 0}
+      >
+        {summary.error && <p role="alert">{t.summaryUnavailable}</p>}
         {kind === "chart" ? (
           <Suspense fallback={<Skeleton rows={5} />}>
             <TableChart
@@ -493,11 +627,42 @@ function Content({ table, me }: { table: Detail; me: Me }) {
               partial={!!rowsQuery.hasNextPage}
             />
           </Suspense>
+        ) : columns.length === 0 ? (
+          <EmptyState reason={t.noColumns} />
+        ) : kind === "grid" &&
+          workspace.narrow &&
+          layout.narrow_kind !== "grid" ? (
+          <RowCards
+            entries={entries}
+            columns={columns}
+            list={layout.narrow_kind === "list"}
+            writable={writable}
+            write={write}
+            more={rowsQuery.hasNextPage}
+            loadMore={loadMore}
+            toggleGroup={toggleGroup}
+            collapsed={layout.collapsed_groups}
+            select={setSelected}
+            selected={selected}
+          />
         ) : kind === "grid" ? (
           <Suspense fallback={<Skeleton rows={6} />}>
             <Grid
               columns={columns}
               rows={rows}
+              entries={entries}
+              layout={layout}
+              summary={summary.data}
+              toggleGroup={toggleGroup}
+              autoSize={autoSize}
+              widths={(column_widths) =>
+                savedView.update({
+                  column_widths: { ...draft.column_widths, ...column_widths },
+                })
+              }
+              reorder={(column_order) =>
+                savedView.updateLayout({ column_order })
+              }
               writable={writable}
               write={write}
               more={rowsQuery.hasNextPage}
@@ -599,23 +764,31 @@ function Content({ table, me }: { table: Detail; me: Me }) {
             {t.more}
           </Button>
         )}
-      </Card>
-      <Toolbar>
-        {writable && (
-          <>
-            <Button onClick={() => setColumn(null)}>{t.addColumn}</Button>
-          </>
-        )}
-        <Button
-          disabled={!cell}
-          onClick={() => {
-            setCellOnly(true);
-            setHistory(true);
-          }}
-        >
-          {t.cellHistory}
-        </Button>
-      </Toolbar>
+        {kind === "grid" &&
+          workspace.narrow &&
+          layout.narrow_kind !== "grid" &&
+          layout.summary !== "none" && (
+            <div className="p26-mobile-summary" role="status">
+              {t.allRows}: {summary.data?.count ?? "—"}
+              {columns.map(
+                (c) =>
+                  summary.data?.columns[c.key] && (
+                    <span key={c.key}>
+                      {c.title}:{" "}
+                      {layout.summary === "count"
+                        ? String(summary.data.columns[c.key].count)
+                        : display(
+                            c,
+                            summary.data.columns[c.key][
+                              layout.summary as "sum" | "avg"
+                            ],
+                          )}
+                    </span>
+                  ),
+              )}
+            </div>
+          )}
+      </div>
       {writable && (
         <BulkBar count={selected.length} clear={() => setSelected([])}>
           <Button
@@ -646,152 +819,193 @@ function Content({ table, me }: { table: Detail; me: Me }) {
           await client.invalidateQueries({ queryKey: [...tableKey, id] });
         }}
       />
-      {writable && (
-        <details>
-          <summary>{t.columns}</summary>
-          <div className="p89-column-list">
-            {table.columns.map((c) => (
-              <Button key={c.id} size="compact" onClick={() => setColumn(c)}>
-                {c.title}
-                {c.hidden ? ` · ${t.hidden}` : ""}
+      <details
+        className="p26-extra"
+        onToggle={(e) => setExtra(e.currentTarget.open)}
+      >
+        <summary>{t.extra}</summary>
+        {extra && (
+          <>
+            <Toolbar>
+              {writable && (
+                <>
+                  <Button onClick={() => setColumn(null)}>{t.addColumn}</Button>
+                </>
+              )}
+              <Button
+                disabled={!cell}
+                onClick={() => {
+                  setCellOnly(true);
+                  setHistory(true);
+                }}
+              >
+                {t.cellHistory}
               </Button>
-            ))}
-          </div>
-        </details>
-      )}
-      {aiColumns.length > 0 && (
-        <Card title={t.ai}>
-          <div className="p89-controls">
-            <Select
-              label={t.column}
-              value={aiKey}
-              onChange={setAiColumn}
-              options={aiColumns.map((c) => ({ value: c.key, label: c.title }))}
-            />
+            </Toolbar>
             {writable && (
-              <>
-                <Button
-                  disabled={action.busy}
-                  onClick={() =>
-                    void action.run(() =>
-                      response(
-                        api.POST("/v3/tables/{identity}/ai-run", {
-                          params: { path: { identity: id } },
-                          body: { column: aiKey, all_empty: true },
-                        }),
-                      ),
-                    )
-                  }
-                >
-                  {t.runEmpty}
-                </Button>
-                <Button
-                  disabled={action.busy || !selected.length}
-                  onClick={() =>
-                    void action.run(() =>
-                      response(
-                        api.POST("/v3/tables/{identity}/ai-run", {
-                          params: { path: { identity: id } },
-                          body: {
-                            column: aiKey,
-                            row_ids: selected,
-                            all_empty: false,
-                          },
-                        }),
-                      ),
-                    )
-                  }
-                >
-                  {t.runSelected}
-                </Button>
-              </>
+              <details>
+                <summary>{t.columns}</summary>
+                <div className="p89-column-list">
+                  {table.columns.map((c) => (
+                    <Button
+                      key={c.id}
+                      size="compact"
+                      onClick={() => setColumn(c)}
+                    >
+                      {c.title}
+                      {c.hidden ? ` · ${t.hidden}` : ""}
+                    </Button>
+                  ))}
+                </div>
+              </details>
             )}
-          </div>
-          <State query={runs} />
-          {!!runItems.length && (
-            <JobProgress
-              label={t.ai}
-              value={Math.round((finished / runItems.length) * 100)}
-              state={
-                finished === runItems.length
-                  ? "done"
-                  : runItems.some((r) => r.status === "running")
-                    ? "running"
-                    : "queued"
-              }
-            />
-          )}
-          <p className="small muted">
-            {runItems.filter((r) => r.status === "queued").length} {t.queued} ·{" "}
-            {runItems.filter((r) => r.status === "failed").length} {t.failedRun}
-          </p>
-          {writable && suggestions.length > 0 && (
-            <Button
-              disabled={action.busy}
-              onClick={() =>
-                decide(
-                  suggestions.map((r) => r.id),
-                  "accepted",
-                )
-              }
-            >
-              {t.acceptAll}
-            </Button>
-          )}
-          <div className="stack">
-            {runItems
-              .filter((r) => r.status === "done" || r.status === "failed")
-              .map((run) => (
-                <div className="p89-suggestion" key={run.id}>
-                  <strong>
-                    {table.columns.find((c) => c.id === run.column_id)?.title} ·{" "}
-                    {rows.findIndex((r) => r.id === run.row_id) + 1 ||
-                      run.row_id}
-                  </strong>
-                  <p>
-                    {run.error ??
-                      display(
-                        table.columns.find((c) => c.id === run.column_id) ?? {},
-                        run.output?.value,
-                      )}
-                  </p>
-                  {writable && run.status === "done" && (
+            {aiColumns.length > 0 && (
+              <Card title={t.ai}>
+                <div className="p89-controls">
+                  <Select
+                    label={t.column}
+                    value={aiKey}
+                    onChange={setAiColumn}
+                    options={aiColumns.map((c) => ({
+                      value: c.key,
+                      label: c.title,
+                    }))}
+                  />
+                  {writable && (
                     <>
                       <Button
                         disabled={action.busy}
-                        onClick={() => decide([run.id], "accepted")}
+                        onClick={() =>
+                          void action.run(() =>
+                            response(
+                              api.POST("/v3/tables/{identity}/ai-run", {
+                                params: { path: { identity: id } },
+                                body: { column: aiKey, all_empty: true },
+                              }),
+                            ),
+                          )
+                        }
                       >
-                        {t.accept}
+                        {t.runEmpty}
                       </Button>
                       <Button
-                        disabled={action.busy}
-                        onClick={() => decide([run.id], "rejected")}
+                        disabled={action.busy || !selected.length}
+                        onClick={() =>
+                          void action.run(() =>
+                            response(
+                              api.POST("/v3/tables/{identity}/ai-run", {
+                                params: { path: { identity: id } },
+                                body: {
+                                  column: aiKey,
+                                  row_ids: selected,
+                                  all_empty: false,
+                                },
+                              }),
+                            ),
+                          )
+                        }
                       >
-                        {t.reject}
+                        {t.runSelected}
                       </Button>
                     </>
                   )}
                 </div>
-              ))}
-          </div>
-          {runs.hasNextPage && (
-            <Button
-              disabled={runs.isFetchingNextPage}
-              onClick={() => void runs.fetchNextPage()}
-            >
-              {t.more}
-            </Button>
-          )}
-        </Card>
-      )}
-      {table.binding && (
-        <Card title={t.binding}>
-          <p>{t.bindingHint}</p>
-          <Button asChild>
-            <a href="/finance?tab=costs">{t.finance}</a>
-          </Button>
-        </Card>
-      )}
+                <State query={runs} />
+                {!!runItems.length && (
+                  <JobProgress
+                    label={t.ai}
+                    value={Math.round((finished / runItems.length) * 100)}
+                    state={
+                      finished === runItems.length
+                        ? "done"
+                        : runItems.some((r) => r.status === "running")
+                          ? "running"
+                          : "queued"
+                    }
+                  />
+                )}
+                <p className="small muted">
+                  {runItems.filter((r) => r.status === "queued").length}{" "}
+                  {t.queued} ·{" "}
+                  {runItems.filter((r) => r.status === "failed").length}{" "}
+                  {t.failedRun}
+                </p>
+                {writable && suggestions.length > 0 && (
+                  <Button
+                    disabled={action.busy}
+                    onClick={() =>
+                      decide(
+                        suggestions.map((r) => r.id),
+                        "accepted",
+                      )
+                    }
+                  >
+                    {t.acceptAll}
+                  </Button>
+                )}
+                <div className="stack">
+                  {runItems
+                    .filter((r) => r.status === "done" || r.status === "failed")
+                    .map((run) => (
+                      <div className="p89-suggestion" key={run.id}>
+                        <strong>
+                          {
+                            table.columns.find((c) => c.id === run.column_id)
+                              ?.title
+                          }{" "}
+                          ·{" "}
+                          {rows.findIndex((r) => r.id === run.row_id) + 1 ||
+                            run.row_id}
+                        </strong>
+                        <p>
+                          {run.error ??
+                            display(
+                              table.columns.find(
+                                (c) => c.id === run.column_id,
+                              ) ?? {},
+                              run.output?.value,
+                            )}
+                        </p>
+                        {writable && run.status === "done" && (
+                          <>
+                            <Button
+                              disabled={action.busy}
+                              onClick={() => decide([run.id], "accepted")}
+                            >
+                              {t.accept}
+                            </Button>
+                            <Button
+                              disabled={action.busy}
+                              onClick={() => decide([run.id], "rejected")}
+                            >
+                              {t.reject}
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    ))}
+                </div>
+                {runs.hasNextPage && (
+                  <Button
+                    disabled={runs.isFetchingNextPage}
+                    onClick={() => void runs.fetchNextPage()}
+                  >
+                    {t.more}
+                  </Button>
+                )}
+              </Card>
+            )}
+            {table.binding && (
+              <Card title={t.binding}>
+                <p>{t.bindingHint}</p>
+                <Button asChild>
+                  <a href="/finance?tab=costs">{t.finance}</a>
+                </Button>
+              </Card>
+            )}
+          </>
+        )}
+      </details>
       {column !== undefined && (
         <ColumnDialog
           table={table}
