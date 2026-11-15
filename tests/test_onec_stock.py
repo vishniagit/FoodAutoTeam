@@ -170,7 +170,7 @@ def test_integration_key_is_issued_in_settings_and_loads_into_its_tenant(stock_a
         assert db.scalar(select(WarehouseStockSnapshot.author)) == 'integration:onec'
         assert second not in str(db.scalars(select(IntegrationKey.key_hash)).all())
     assert client.delete('/settings/onec-stock/key').status_code == 200
-    assert client.post('/integrations/onec/stock', json=body, headers={'X-Integration-Key': second}).status_code == 404
+    assert client.post('/integrations/onec/stock', json=body, headers={'X-Integration-Key': second}).status_code == 401
 
 
 def test_receipt_heartbeat_is_separate_from_preview_and_business_date(stock_api):

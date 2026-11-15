@@ -46,6 +46,8 @@ import ProcurementOperations from "./ProcurementOperations";
 import { procurementTabs, type ProcurementTab } from "./procurement-model";
 import "./supply.css";
 import WarehouseImport from "./WarehouseImport";
+import { FreshnessBadge, StockReceipt } from "../settings/OnecStatus";
+import { p27 } from "../../i18n/p27";
 import { charts as chartCopy } from "../../i18n/charts";
 import { Skeleton } from "../../ui/primitives";
 const Chart = lazy(() => import("../../ui/Chart"));
@@ -116,7 +118,9 @@ export default function Supply({
                 ? procurementTabs[value as keyof typeof procurementTabs]
                 : t.tabs[value as Tab],
             content:
-              tab !== value ? undefined : value === "orders" ? (
+              tab !== value ? undefined : value === "warehouse" ? (
+                <Warehouse search={search} select={select} me={me} />
+              ) : value === "orders" ? (
                 <ProcurementOrders me={me} search={search} select={select} />
               ) : value === "suppliers" ? (
                 <ProcurementSuppliers me={me} search={search} />
@@ -165,6 +169,7 @@ function SupplyView({
     queryKey: [...supplyKey, tab, provider, days],
     queryFn: ({ signal }) => load(tab, provider, days, signal),
     staleTime: 60_000,
+    refetchInterval: tab === "replenishment" ? 60_000 : false,
   });
   const [selected, setSelected] = useState<string[]>([]),
     [sort, setSort] = useState("urgency"),
@@ -266,7 +271,7 @@ function SupplyView({
                 }: {
                   row: { original: Row };
                 }) => (
-                  <Checkbox
+                  <fieldset disabled={r.stock_fresh === false}><Checkbox
                     label={`${t.choose}: ${text(r.name)}`}
                     checked={selected.includes(text(r.id))}
                     onChange={(checked) =>
@@ -274,7 +279,7 @@ function SupplyView({
                         toggleSelection(old, [text(r.id)], checked),
                       )
                     }
-                  />
+                  /></fieldset>
                 ),
               },
             ]
@@ -320,9 +325,8 @@ function SupplyView({
               {Boolean(record(r.pipeline).warehouse_as_of) && (
                 <small>
                   <DateValue value={record(r.pipeline).warehouse_as_of} />
-                  {stale(record(r.pipeline).warehouse_as_of, 48) && (
-                    <Badge tone="warning">{t.stale}</Badge>
-                  )}
+                  <FreshnessBadge value={record(r.pipeline).warehouse_freshness} />
+                  <span>{p27.used}: <Value value={record(r.pipeline).own_used} /></span>
                 </small>
               )}
             </span>
@@ -541,6 +545,9 @@ function SupplyView({
             />
           </div>
           {tab === "replenishment" && (
+            <>
+            {record(data.warehouse_freshness).stock_fresh === false && <p role="alert">{p27.stalePlan} <a className="p27-link" href="/settings/onec">{p27.update}</a></p>}
+            <StockReceipt value={data.warehouse_freshness} />
             <Toolbar>
               <Select
                 label={t.sort}
@@ -554,7 +561,7 @@ function SupplyView({
               {canTask && (
                 <Button
                   variant="primary"
-                  disabled={!selected.length}
+                  disabled={!selected.length || allRows.some(r => selected.includes(text(r.id)) && r.stock_fresh === false)}
                   onClick={() => setDialog(true)}
                 >
                   {p20.copy178}
@@ -563,6 +570,7 @@ function SupplyView({
               )}
               <span className="muted">{t.maxSelection}</span>
             </Toolbar>
+            </>
           )}
           {tab === "wb" && (
             <p className="muted">
@@ -696,13 +704,15 @@ function Warehouse({
   ];
   return (
     <>
+    <StockReceipt value={data.freshness} />
+    {me.permissions.includes("integrations.read") && <a className="p27-link" href="/settings/onec">{p27.openSettings}</a>}
     <WarehouseImport me={me} data={data} />
     <Card
       title={t.warehouse}
       aside={
         <span>
           <DateValue value={snapshot.as_of} />
-          {stale(snapshot.as_of) && <Badge tone="warning">{t.stale}</Badge>}
+          <FreshnessBadge value={data.freshness} />
         </span>
       }
     >

@@ -1,0 +1,13 @@
+{
+  "local_curl": true,
+  "issued_key_hidden": true,
+  "rows": 2,
+  "matched": 1,
+  "unmatched": 1,
+  "before_quantity": 21,
+  "after_quantity": 9,
+  "own_used": 12,
+  "stale_quantity": null,
+  "revoked_status": 401,
+  "first_screen_ms": 1055.7009159999998
+}

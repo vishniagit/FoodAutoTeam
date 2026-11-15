@@ -34,11 +34,13 @@ def replenishment(user=Depends(require('procurement.read')), db=Depends(db_sessi
         data = recommendations(user, db)
         stock = stock_v2.overview(db, user)
         data['sources'] = stock['sources']
+        data['warehouse_freshness'] = freshness
         for item in data['items']:
             item['channels'] = [{key: row[key] for key in ('provider', 'available', 'stale', 'quantity_complete')}
                                 for row in stock['products'] if row['id'] == item['id']]
         return screen(data)
-    return cached(db, user, 'replenishment', build)
+    freshness = onec_stock.warehouse_freshness(db, user['tenant_id'])
+    return cached(db, user, 'replenishment', build, freshness['status'])
 
 
 @router.post('/task', response_model=TaskDetail, status_code=201, dependencies=[Depends(require('procurement.read'))])
@@ -70,7 +72,9 @@ def stock(provider: Literal['all', 'wb', 'ozon', 'ym'] = 'all', user=Depends(req
 
 @router.get('/warehouse', response_model=s.SupplyScreen)
 def warehouse(user=Depends(require('catalog.read')), db=Depends(db_session)):
-    return screen(onec_stock.overview(db, user['tenant_id']))
+    data = onec_stock.overview(db, user['tenant_id'])
+    data['freshness'] = onec_stock.warehouse_freshness(db, user['tenant_id'])
+    return screen(data)
 
 
 @router.get('/wb', response_model=s.SupplyScreen)

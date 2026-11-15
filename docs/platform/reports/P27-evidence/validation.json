@@ -1,0 +1,17 @@
+{
+  "pytest_passed": 199,
+  "vitest_files": 48,
+  "vitest_passed": 180,
+  "latest_changed_frontend_tests_passed": 6,
+  "playwright_passed": 6,
+  "axe_audits": 24,
+  "axe_violations": 0,
+  "typecheck": "passed",
+  "lint": "passed",
+  "build": "passed",
+  "ruff": "passed",
+  "postgres_private_schema_roundtrip": "passed",
+  "sqlite_roundtrip": "passed",
+  "shared_stand_readonly_alembic_check": "outdated revision d6b2a8f4c0e1; owner action documented",
+  "temporary_processes_stopped": true
+}

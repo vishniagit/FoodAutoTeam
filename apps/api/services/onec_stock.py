@@ -333,13 +333,17 @@ def overview(db, tenant):
 
 # Receipt health -------------------------------------------------------------
 
-def monitor_settings(db, tenant, *, create=False, expected_version=None):
+def integration_lock(db, tenant):
+    """Shared tenant lock for rotation, revocation, receipts and health scans."""
     from sqlalchemy import text as sql_text
-    # The integration receiver and the health scan share this lock, including
-    # first creation when there is no row yet to lock.
-    if create and db.bind.dialect.name == 'postgresql':
+    if db.bind.dialect.name == 'postgresql':
         lock = int.from_bytes(hashlib.sha256(('onec-stock:'+tenant).encode()).digest()[:8], 'big', signed=True)
         db.execute(sql_text('SELECT pg_advisory_xact_lock(:key)'), {'key': lock})
+
+
+def monitor_settings(db, tenant, *, create=False, expected_version=None):
+    if create:
+        integration_lock(db, tenant)
     query = select(OnecStockSettings).where(OnecStockSettings.tenant_id == tenant)
     row = db.scalar(query.with_for_update().execution_options(populate_existing=True) if create else query)
     if expected_version is not None and (row.version if row else 0) != expected_version:
@@ -353,7 +357,30 @@ def monitor_settings(db, tenant, *, create=False, expected_version=None):
 
 def monitor_dict(row):
     return {'version': row.version if row else 0, 'warning_hours': row.warning_hours if row else 24,
-            'task_hours': row.task_hours if row else 48}
+            'task_hours': row.task_hours if row else 48, 'notification_role': row.notification_role if row else 'buyer'}
+
+
+def warehouse_freshness(db, tenant, instant=None):
+    """Freshness of the actual stock used by planning, including file imports.
+
+    Stable evidence only: elapsed seconds would invalidate order hashes every
+    second. Revoking a receiver key does not make a physical snapshot newer.
+    """
+    from .queue_health import utc
+    snapshot = latest(db, tenant)
+    config = monitor_dict(monitor_settings(db, tenant))
+    if snapshot is None:
+        return {'status': 'no_data', 'stock_fresh': None, 'as_of': None, 'loaded_at': None,
+                'source': None, 'warning_hours': config['warning_hours'],
+                'reason': 'Нет снимка 1С; дата ручного остатка неизвестна'}
+    at = utc(instant or now())
+    age = max((at-utc(snapshot.created_at)).total_seconds(),
+              (at-datetime.combine(snapshot.as_of, time.min, tzinfo=timezone.utc)).total_seconds(), 0)
+    status = 'overdue' if age >= config['task_hours']*3600 else 'warning' if age >= config['warning_hours']*3600 else 'current'
+    return {'status': status, 'stock_fresh': status == 'current', 'as_of': snapshot.as_of.isoformat(),
+            'loaded_at': utc(snapshot.created_at).isoformat(), 'source': snapshot.source,
+            'warning_hours': config['warning_hours'],
+            'reason': None if status == 'current' else 'Обновите остатки своего склада: превышен срок свежести'}
 
 
 def received(db, tenant):
@@ -397,7 +424,7 @@ def freshness_tick(engine, instant=None):
             state = freshness(db, tenant, instant)
             if state['status'] == 'overdue':
                 exception_task(db, tenant, 'onec_stock_stale', 'onec_stock',
-                    '1С: проверьте отправку полного снимка и дату складских остатков', 'buyer')
+                    '1С: проверьте отправку полного снимка и дату складских остатков', state['settings']['notification_role'])
                 overdue += 1
             else:
                 resolve_task(db, tenant, 'onec_stock_stale', 'onec_stock')

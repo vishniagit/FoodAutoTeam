@@ -61971,6 +61971,166 @@
         }
       }
     },
+    "/v3/settings/onec-stock": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-onec"
+        ],
+        "summary": "Settings",
+        "operationId": "settings_v3_settings_onec_stock_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Settings V3 Settings Onec Stock Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/onec-stock/key": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-onec"
+        ],
+        "summary": "Issue",
+        "operationId": "issue_v3_settings_onec_stock_key_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Issue V3 Settings Onec Stock Key Post"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "platform-v3",
+          "platform-onec"
+        ],
+        "summary": "Revoke",
+        "operationId": "revoke_v3_settings_onec_stock_key_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response Revoke V3 Settings Onec Stock Key Delete"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/settings/onec-stock/freshness": {
+      "put": {
+        "tags": [
+          "platform-v3",
+          "platform-onec"
+        ],
+        "summary": "Freshness",
+        "operationId": "freshness_v3_settings_onec_stock_freshness_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__warehouse_stock__FreshnessInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Freshness V3 Settings Onec Stock Freshness Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supply/warehouse/matching-task": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-onec"
+        ],
+        "summary": "Matching Task",
+        "operationId": "matching_task_v3_supply_warehouse_matching_task_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchTask"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/settings/modules": {
       "get": {
         "tags": [
@@ -70630,7 +70790,6 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 200,
               "default": "",
               "title": "X-Integration-Key"
             }
@@ -87499,6 +87658,22 @@
           "interval_minutes"
         ],
         "title": "MarketplaceStreamSettings"
+      },
+      "MatchTask": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "MatchTask"
       },
       "Matching": {
         "properties": {
@@ -111353,6 +111528,16 @@
             "minimum": 1.0,
             "title": "Task Hours",
             "default": 48
+          },
+          "notification_role": {
+            "type": "string",
+            "enum": [
+              "buyer",
+              "head",
+              "admin"
+            ],
+            "title": "Notification Role",
+            "default": "buyer"
           }
         },
         "additionalProperties": false,

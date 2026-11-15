@@ -17,6 +17,7 @@ import PeriodPicker from "../../ui/PeriodPicker";
 import { t } from "../settings/p18-copy";
 import { fileBase64 } from "../settings/p18-model";
 import "../settings/p18.css";
+import { p27 } from "../../i18n/p27";
 
 export default function WarehouseImport({ me, data }: { me: Me; data: Row }) {
   const client = useQueryClient();
@@ -47,6 +48,7 @@ export default function WarehouseImport({ me, data }: { me: Me; data: Row }) {
       if (apply) {
         await client.invalidateQueries({ queryKey: ["platform", "supply"] });
         await client.invalidateQueries({ queryKey: ["platform", "products"] });
+        await client.invalidateQueries({ queryKey: ["platform", "onec"] });
       }
     },
     onError: () => setConfirmed(false),
@@ -192,7 +194,11 @@ export default function WarehouseImport({ me, data }: { me: Me; data: Row }) {
       {!!unmatched.length && (
         <>
           <h3>{t.unmatched}</h3>
-          <Table label={t.unmatched} headings={[t.code, t.name, t.count]}>
+          <p className="muted">{p27.matchHint}</p>
+          <Table
+            label={t.unmatched}
+            headings={[t.code, t.name, t.count, t.actions]}
+          >
             {unmatched.map((v) => (
               <tr key={text(v.code)}>
                 <th scope="row">{text(v.code)}</th>
@@ -200,11 +206,45 @@ export default function WarehouseImport({ me, data }: { me: Me; data: Row }) {
                 <td>
                   <Value value={v.total} />
                 </td>
+                <td>
+                  {me.permissions.includes("tasks.write") && (
+                    <MatchingTask code={text(v.code)} />
+                  )}
+                </td>
               </tr>
             ))}
           </Table>
         </>
       )}
     </Card>
+  );
+}
+
+function MatchingTask({ code }: { code: string }) {
+  const client = useQueryClient();
+  const task = useMutation({
+    mutationFn: () =>
+      result(
+        api.POST("/v3/supply/warehouse/matching-task", { body: { code } }),
+      ),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ["platform", "tasks"] });
+    },
+  });
+  return (
+    <>
+      <Button disabled={task.isPending} onClick={() => task.mutate()}>
+        {p27.match}
+      </Button>
+      <Failure error={task.error} />
+      {task.data && (
+        <p role="status">
+          {p27.matchCreated} ·{" "}
+          <a className="p27-link" href={`/tasks?selected=${encodeURIComponent(task.data.id)}`}>
+            {p27.taskLink}
+          </a>
+        </p>
+      )}
+    </>
   );
 }

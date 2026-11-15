@@ -46,5 +46,6 @@ class OnecStockSettings(Entity, Base):
     __table_args__ = (UniqueConstraint('tenant_id', name='uq_onec_stock_settings_tenant'),)
     warning_hours: Mapped[int] = mapped_column(Integer, default=24)
     task_hours: Mapped[int] = mapped_column(Integer, default=48)
+    notification_role: Mapped[str] = mapped_column(String(40), default='buyer', server_default='buyer')
     version: Mapped[int] = mapped_column(Integer, default=1)
     last_received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -3,6 +3,7 @@ import type { Me } from "../../shell/model";
 export type Tab =
   | "replenishment"
   | "stock"
+  | "warehouse"
   | "wb"
   | "stuck"
   | "turnover"
@@ -13,6 +14,7 @@ export type Tab =
 export const permissions: Record<Tab, string> = {
   replenishment: "procurement.read",
   stock: "catalog.read",
+  warehouse: "catalog.read",
   wb: "catalog.read",
   stuck: "catalog.read",
   turnover: "catalog.read",

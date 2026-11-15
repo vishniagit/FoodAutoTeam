@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { result } from "../../shell/model";
 import {
   Button,
+  Badge,
   Card,
   Checkbox,
   Input,
@@ -15,16 +16,18 @@ import {
   DateValue,
   Failure,
   State,
-  Status,
   Table,
   record,
   rows,
   text,
+  type Row,
 } from "../../ui/Operations";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { t } from "./p18-copy";
 import { adminKey, toggleValue } from "./p18-model";
 import "./p18.css";
+import { p27 } from "../../i18n/p27";
+import { copyPrivateText } from "./onec-model";
 type Options = components["schemas"]["ReportOptions"];
 
 export default function TelegramReport() {
@@ -45,9 +48,25 @@ export default function TelegramReport() {
     command: string;
     expires_at: string;
   }>();
+  const [copy, setCopy] = useState("");
+  const { refetch: refreshBot } = bot;
+  useEffect(() => {
+    if (!command) return;
+    const timer = window.setTimeout(
+      () => {
+        setCommand(undefined);
+        setCopy(p27.commandExpired);
+        void refreshBot();
+      },
+      Math.max(0, Date.parse(command.expires_at) - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [command, refreshBot]);
   const link = useMutation({
     gcTime: 0,
     mutationFn: async (revoke: boolean) => {
+      setCommand(undefined);
+      setCopy("");
       if (revoke) {
         await result(api.POST("/v3/settings/telegram/bot/revoke"));
         setCommand(undefined);
@@ -90,6 +109,15 @@ export default function TelegramReport() {
                 ? `${t.linked} · ${text(bot.data.linked_label)}`
                 : t.notLinked}
             </p>
+            {bot.data.linked === true && (
+              <>
+                <p>{p27.botMenu}</p>
+                <p>
+                  {p27.botExpiry}:{" "}
+                  <DateValue value={bot.data.expires_at} time />
+                </p>
+              </>
+            )}
             {!bot.data.link_ready && <p className="muted">{t.unavailable}</p>}
             <div className="p18-actions">
               <Button
@@ -101,34 +129,44 @@ export default function TelegramReport() {
               </Button>
               <Button
                 type="button"
-                disabled={!bot.data.linked || link.isPending}
+                disabled={link.isPending}
                 onClick={() => link.mutate(true)}
               >
-                {t.unlink}
+                {bot.data.linked ? t.unlink : p27.commandCancel}
               </Button>
             </div>
           </>
         )}
         <Failure error={link.error} />
-        {command && (
-          <div role="status">
+        {copy && <p role="status">{copy}</p>}
+        {command && bot.data?.linked !== true && (
+          <div role="status" data-private="telegram-command">
             <p>{t.linkHint}</p>
             <code className="p18-code">{command.command}</code>
             <p>
               {t.expires}: <DateValue value={command.expires_at} time />
             </p>
+            <Button
+              type="button"
+              onClick={() =>
+                void copyPrivateText(command.command).then(setCopy)
+              }
+            >
+              {p27.commandCopy}
+            </Button>
             <Button type="button" onClick={() => setCommand(undefined)}>
               {t.close}
             </Button>
           </div>
         )}
         {query.data && (
-          <ReportForm
-            key={text(query.data.version)}
-            initial={query.data.settings as Options}
-            version={Number(query.data.version)}
-            destinations={rows(record(query.data.connection).destinations)}
-            done={() => void query.refetch()}
+          <ReportEditor
+            current={query.data}
+            refresh={async () => {
+              const value = await query.refetch();
+              if (value.error) throw value.error;
+              return value.data!;
+            }}
           />
         )}
       </Card>
@@ -147,9 +185,31 @@ export default function TelegramReport() {
                   </th>
                   <td>{text(v.target_label)}</td>
                   <td>
-                    <Status value={v.status} />
+                    <Badge
+                      tone={
+                        v.status === "sent"
+                          ? "success"
+                          : ["failed", "unknown"].includes(text(v.status))
+                            ? "warning"
+                            : "neutral"
+                      }
+                    >
+                      {p27.deliveries[
+                        v.status as keyof typeof p27.deliveries
+                      ] ?? text(v.status)}
+                    </Badge>
+                    {v.complete === false && <p>{p27.incompleteReport}</p>}
+                    <small>
+                      <DateValue value={v.created_at} time />
+                    </small>
                   </td>
-                  <td>{text(v.error_code, "—")}</td>
+                  <td>
+                    {v.error_code
+                      ? v.status === "unknown"
+                        ? p27.unknownDelivery
+                        : p27.failedDelivery
+                      : "—"}
+                  </td>
                 </tr>
               ))}
             </Table>
@@ -157,6 +217,57 @@ export default function TelegramReport() {
             <p className="muted">{t.noDeliveries}</p>
           ))}
       </Card>
+    </>
+  );
+}
+function ReportEditor({
+  current,
+  refresh,
+}: {
+  current: Row;
+  refresh: () => Promise<Row>;
+}) {
+  const [initial, setInitial] = useState(current);
+  const [revision, setRevision] = useState(0);
+  const reload = useMutation({
+    mutationFn: refresh,
+    onSuccess: (value) => {
+      setInitial(value);
+      setRevision((v) => v + 1);
+    },
+  });
+  return (
+    <>
+      <p>
+        {record(current.connection).ready
+          ? p27.connected
+          : p27.connectionMissing}
+      </p>
+      {current.legacy_active === true && (
+        <p role="status">{p27.legacySchedule}</p>
+      )}
+      {Boolean(current.owner_problem) && (
+        <p role="status">{text(current.owner_problem)}</p>
+      )}
+      {Boolean(current.next_run_at) && (
+        <p>
+          {p27.nextRun}: <DateValue value={current.next_run_at} time />
+        </p>
+      )}
+      {initial.version !== current.version && (
+        <p role="status">{p27.changedElsewhere}</p>
+      )}
+      <Button disabled={reload.isPending} onClick={() => reload.mutate()}>
+        {p27.reloadSettings}
+      </Button>
+      <Failure error={reload.error} />
+      <ReportForm
+        key={revision}
+        initial={initial.settings as Options}
+        version={Number(initial.version)}
+        destinations={rows(record(current.connection).destinations)}
+        done={() => reload.mutate()}
+      />
     </>
   );
 }
@@ -344,9 +455,8 @@ function ReportForm({
         label={t.timezone}
         value={options.timezone ?? "Europe/Moscow"}
         options={[
-          { value: "Europe/Moscow", label: "Europe/Moscow" },
-          { value: "UTC", label: "UTC" },
-        ]}
+          ...new Set([...p27.timezones, options.timezone ?? "Europe/Moscow"]),
+        ].map((value) => ({ value, label: value }))}
         onChange={(v) => change("timezone", v)}
       />
       <Input
@@ -373,6 +483,7 @@ function ReportForm({
         />
       ))}
       <Failure error={save.error} />
+      <p className="muted">{p27.scheduleHint}</p>
       <Button type="submit" variant="primary" disabled={save.isPending}>
         {t.save}
       </Button>
@@ -393,7 +504,29 @@ function ReportForm({
       </Button>
       <Failure error={preview.error} />
       {preview.data && (
-        <output className="p18-text">{text(preview.data.text)}</output>
+        <>
+          {options.enabled !== true && <p>{p27.disabledReport}</p>}
+          {preview.data.complete === false && (
+            <p role="status">{p27.incompleteReport}</p>
+          )}
+          <p>
+            {p27.reportPeriod}: <DateValue value={preview.data.since} /> —{" "}
+            <DateValue value={preview.data.until} />
+          </p>
+          {preview.data.comparison_enabled === true && (
+            <p>
+              {p27.comparison}:{" "}
+              <DateValue value={preview.data.previous_since} /> —{" "}
+              <DateValue value={preview.data.previous_until} />
+            </p>
+          )}
+          {Boolean(preview.data.next_run_at) && (
+            <p>
+              {p27.nextRun}: <DateValue value={preview.data.next_run_at} time />
+            </p>
+          )}
+          <output className="p18-text">{text(preview.data.text)}</output>
+        </>
       )}
     </form>
   );

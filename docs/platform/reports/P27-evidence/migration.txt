@@ -1,0 +1,4 @@
+No new upgrade operations detected.
+No new upgrade operations detected.
+P27 PostgreSQL private-schema upgrade/downgrade/upgrade and alembic check passed
+P27 private schema rolled back; public database unchanged

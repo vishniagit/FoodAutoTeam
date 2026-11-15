@@ -1,0 +1,13 @@
+
+Running 6 tests using 1 worker
+
+(node:32) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/p27.spec.ts:96:1 › head: key → local curl → plan deduction → staleness → revoke (7.6s)
+  ✓  2 e2e/p27.spec.ts:219:3 › head: settings and warehouse rights (3.1s)
+  ✓  3 e2e/p27.spec.ts:219:3 › manager: settings and warehouse rights (2.3s)
+  ✓  4 e2e/p27.spec.ts:219:3 › designer: settings and warehouse rights (2.4s)
+  ✓  5 e2e/p27.spec.ts:249:1 › head: freshness CAS form, Telegram presets, preview, pending code revocation (3.4s)
+  ✓  6 e2e/p27.spec.ts:306:1 › axe themes × densities, responsive screens and cached navigation (43.0s)
+
+  6 passed (1.1m)

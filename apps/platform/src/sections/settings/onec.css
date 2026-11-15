@@ -1,0 +1,26 @@
+.p27-link {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.p27-onec code,
+.p27-onec pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.p27-body {
+  display: grid;
+  gap: var(--s4);
+  min-width: 0;
+  padding: var(--density-card);
+}
+.p27-body > p,
+.p27-body > h3 {
+  margin: 0;
+}
+.p27-receipt {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s4);
+  row-gap: var(--s2);
+  align-items: center;
+}

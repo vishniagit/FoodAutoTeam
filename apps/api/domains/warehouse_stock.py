@@ -3,7 +3,7 @@
 1C calls POST /integrations/onec/stock with the header X-Integration-Key. The key
 is issued in Settings → «1С: остатки склада»; only its SHA-256 is kept, and the
 key's organization is where the stock loads. Without an active key the
-endpoint answers 404.
+endpoint answers 404; a previously issued but revoked key answers 401.
 """
 import base64
 import binascii
@@ -11,6 +11,7 @@ import hashlib
 import secrets
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
@@ -85,11 +86,20 @@ def rows(body: RowsInput, user=Depends(require('catalog.write')), db=Depends(db_
 SYSTEM = 'onec_stock'
 
 
-def integration(key: str = Header(default='', alias='X-Integration-Key', max_length=200), db=Depends(db_session)):
+def integration(key: str = Header(default='', alias='X-Integration-Key'), db=Depends(db_session)):
     if not key: raise HTTPException(401, 'Нужен заголовок X-Integration-Key')
+    # Header validation errors must never echo an integration credential.
+    if len(key) > 200: raise HTTPException(401, 'Неверный ключ интеграции')
     row = db.scalar(select(IntegrationKey).where(IntegrationKey.key_hash == hashlib.sha256(key.encode()).hexdigest(), IntegrationKey.system == SYSTEM))
-    if not row or row.revoked_at:
+    if row and row.revoked_at:
+        raise HTTPException(401, 'Неверный ключ интеграции')
+    if not row:
         if not db.scalar(select(IntegrationKey.id).where(IntegrationKey.system == SYSTEM, IntegrationKey.revoked_at.is_(None)).limit(1)): raise HTTPException(404)
+        raise HTTPException(401, 'Неверный ключ интеграции')
+    stock.integration_lock(db, row.tenant_id)
+    # A rotation can finish while this request is waiting for the tenant lock.
+    db.refresh(row)
+    if row.revoked_at:
         raise HTTPException(401, 'Неверный ключ интеграции')
     row.last_used_at = now()
     return {'id': 'integration:onec', 'tenant_id': row.tenant_id, 'roles': [], 'demo': False}
@@ -112,6 +122,7 @@ def settings(user=Depends(require('integrations.read')), db=Depends(db_session))
 @router.post('/settings/onec-stock/key')
 def issue(user=Depends(require('integrations.write')), db=Depends(db_session)):
     """A new key, shown once; the previous one stops working."""
+    stock.integration_lock(db, user['tenant_id'])
     if old := active_key(db, user['tenant_id']): old.revoked_at = now()
     value = 'onec_' + secrets.token_urlsafe(32)
     db.add(IntegrationKey(tenant_id=user['tenant_id'], system=SYSTEM, key_hash=hashlib.sha256(value.encode()).hexdigest(), prefix=value[:10], created_by=str(user['id'])[:200]))
@@ -122,6 +133,7 @@ def issue(user=Depends(require('integrations.write')), db=Depends(db_session)):
 
 @router.delete('/settings/onec-stock/key')
 def revoke(user=Depends(require('integrations.write')), db=Depends(db_session)):
+    stock.integration_lock(db, user['tenant_id'])
     key = active_key(db, user['tenant_id'])
     if not key: raise HTTPException(404, 'Ключ не выпущен')
     key.revoked_at = now()
@@ -142,6 +154,7 @@ class FreshnessInput(BaseModel):
     version: int = Field(ge=0, strict=True)
     warning_hours: int = Field(default=24, ge=1, le=720, strict=True)
     task_hours: int = Field(default=48, ge=1, le=1440, strict=True)
+    notification_role: Literal['buyer', 'head', 'admin'] = 'buyer'
 
     @model_validator(mode='after')
     def ordered(self):
@@ -153,7 +166,17 @@ class FreshnessInput(BaseModel):
 @router.put('/settings/onec-stock/freshness')
 def save_freshness(body: FreshnessInput, user=Depends(require('integrations.write')), db=Depends(db_session)):
     row = stock.monitor_settings(db, user['tenant_id'], create=True, expected_version=body.version)
+    if row.notification_role != body.notification_role:
+        from ..models import Task
+        for task in db.scalars(select(Task).where(Task.tenant_id == user['tenant_id'],
+                Task.source == 'onec_stock_stale', Task.status.not_in(['done', 'cancelled'])).with_for_update()):
+            previous_role = task.role
+            task.role = body.notification_role
+            task.assignee_id = None
+            task.version += 1
+            log(db, user, 'integration.onec_freshness_task_rerouted', {'id': task.id, 'before': previous_role, 'after': task.role})
     row.warning_hours = body.warning_hours; row.task_hours = body.task_hours
+    row.notification_role = body.notification_role
     row.version = body.version+1
     log(db, user, 'integration.onec_freshness_updated', body.model_dump())
     db.commit()

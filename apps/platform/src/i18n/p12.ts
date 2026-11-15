@@ -6,6 +6,7 @@ export const p12 = {
   tabs: {
     replenishment: "Что заказать",
     stock: "Остатки",
+    warehouse: "Свой склад (1С)",
     wb: "WB по складам",
     stuck: "Зависшие",
     turnover: "Оборачиваемость",
@@ -18,6 +19,7 @@ export const p12 = {
     profile: "Профиль",
     users: "Пользователи и роли",
     integrations: "Интеграции",
+    onec: "1С: остатки склада",
     notifications: "Уведомления и Telegram",
     audit: "Журнал действий",
     sessions: "Сессии",
