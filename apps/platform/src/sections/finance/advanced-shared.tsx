@@ -217,7 +217,7 @@ export function useAttempt() {
     return value;
   };
 }
-export async function download(body: {
+export async function exportWorkbook(body: {
   month: string;
   provider: "wb" | "ozon";
   kind: "fees" | "products" | "reports" | "operations";
@@ -226,15 +226,12 @@ export async function download(body: {
   report?: string | null;
   account_id?: string | null;
 }) {
-  const blob = await response(
-    api.POST("/v3/finance/advanced/export", { body, parseAs: "blob" }),
-  );
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `finance-${body.provider}-${body.month}-${body.kind}.xlsx`;
-  link.click();
-  URL.revokeObjectURL(url);
+  const result = await api.POST("/v3/finance/advanced/export", {
+    body,
+    parseAs: "blob",
+  });
+  const blob = await response(Promise.resolve(result));
+  return { blob, response: result.response };
 }
 export function Pager({
   offset,

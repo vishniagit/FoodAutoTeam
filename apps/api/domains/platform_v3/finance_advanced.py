@@ -208,5 +208,4 @@ class AdvancedFinanceExport(BaseModel):
 @router.post('/export', response_class=Response, responses={200: {'content': {
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {'schema': {'type': 'string', 'format': 'binary'}}}}})
 def export(body: AdvancedFinanceExport, user=Depends(require('finance.read')), db=Depends(db_session)):
-    return Response(view.workbook(db, user, body), media_type=view.MIME,
-                    headers={'Content-Disposition': 'attachment; filename="finance.xlsx"'})
+    return view.workbook(db, user, body).response()

@@ -1,3 +1,4 @@
+from tests.xlsx_golden import golden
 """P14 offline acceptance: real ledger, CAS, payroll, source matching and XLSX."""
 import base64
 from datetime import date
@@ -211,12 +212,12 @@ def test_permissions(client, role, method, path, body):
 def test_exports_numeric_money_dates_conditions(client, kind):
     result = client.post('/v3/finance/export', json={'kind': kind, 'months': '2026-11'})
     assert result.status_code == 200, result.text[:1000]
-    book = load_workbook(BytesIO(result.content))
+    book = golden(result, client.app.state.engine, 'platform.finance.exported')
     assert 'Условия выгрузки' in book.sheetnames
     if kind == 'expenses':
         sheet = book.worksheets[0]
         assert sheet.cell(2, 1).is_date
-        assert sheet.cell(2, 5).value == 12.34
+        assert sheet.cell(2, 5).value == -12.34
         assert sheet.cell(2, 5).data_type == 'n' and '₽' in sheet.cell(2, 5).number_format
 
 
@@ -288,7 +289,7 @@ def test_cost_version_updates_unit_margin_and_snapshot(client, monkeypatch):
     sheet = load_workbook(BytesIO(exported.content)).worksheets[0]
     assert sheet.cell(2,6).value == 30.12
     assert sheet.cell(2,8).value == float(after['profit'])
-    assert sheet.cell(2,11).value == (float(after['actual']['profit']) if after['actual']['profit'] is not None else None)
+    assert sheet.cell(2,11).value == (float(after['actual']['profit']) if after['actual']['profit'] is not None else 'нет данных')
 
 
 def test_export_literal_text_and_filter_exactly_match_journal(client):
@@ -300,7 +301,8 @@ def test_export_literal_text_and_filter_exactly_match_journal(client):
     sheet=load_workbook(BytesIO(result.content)).worksheets[0]
     assert sheet.max_row-1==screen['count']==1
     assert sheet.cell(2,6).value=='=SUM(A1:A2)' and sheet.cell(2,6).data_type=='s'
-    assert Decimal(str(sheet.cell(2,5).value))==Decimal(screen['items'][0]['amount'])
+    assert Decimal(str(sheet.cell(2,5).value))==-Decimal(screen['items'][0]['amount'])
+    assert sheet.cell(2, 8).value == 'Расход' and sheet.cell(2, 9).value == 'Операционные расходы'
 
 
 @pytest.mark.parametrize('method,path,body', [
@@ -319,3 +321,23 @@ def test_export_literal_text_and_filter_exactly_match_journal(client):
 def test_write_and_detail_permissions(client,method,path,body):
     client.app.state.user['roles']=['marketplace_manager']
     assert client.request(method,path,json=body).status_code==403
+
+
+def test_journal_export_sign_direction_purpose_and_pnl_row_types(client):
+    with Session(client.app.state.engine) as db:
+        db.add(OpexEntry(id='incoming', tenant_id='p14', day=date(2026, 11, 3), period=date(2026, 11, 1),
+                         direction='in', kind='other_income', amount=Decimal('1367416.32'),
+                         category='Прочие доходы', note='=Формула', counterparty='Покупатель', created_by='owner'))
+        db.commit()
+    book = golden(client.post('/v3/finance/export', json={'kind': 'expenses', 'months': '2026-11'}),
+                  client.app.state.engine, 'platform.finance.exported')
+    rows = list(book.worksheets[0].values)
+    assert rows[0][-2:] == ('Направление', 'Назначение')
+    incoming = next(r for r in rows[1:] if r[2] == 'Покупатель')
+    assert incoming[4] == 1367416.32 and incoming[-2:] == ('Приход', 'Прочие доходы')
+    pnl = golden(client.post('/v3/finance/export', json={'kind': 'pnl', 'months': '2026-11'}),
+                 client.app.state.engine, 'platform.finance.exported')
+    values = list(pnl.worksheets[0].values)
+    assert values[0][-2:] == ('Знак', 'Тип строки')
+    assert any(r[-2:] == (-1, 'Статья') for r in values[1:])
+    assert any(r[-1] == 'Итог' for r in values[1:])

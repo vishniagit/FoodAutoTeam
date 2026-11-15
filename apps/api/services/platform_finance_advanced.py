@@ -3,14 +3,15 @@ from collections import defaultdict
 from copy import deepcopy
 from datetime import datetime, timezone, date
 from decimal import Decimal
-from io import BytesIO
 
 from fastapi import HTTPException
 
 from . import money_v2, pnl, wb_finance_v2, calculation_center
 
-MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-MONEY_FORMAT = '# ##0,00" ₽"'
+from . import xlsx_export as xl
+
+MIME = xl.MIME
+MONEY_FORMAT = xl.MONEY
 
 
 def plan_fact(db, user, month):
@@ -80,8 +81,6 @@ def filter_fees(data, q='', category=''):
 
 
 def workbook(db, user, body):
-    from openpyxl import Workbook
-    from openpyxl.styles import Font
     calculation_center.whole_workspace(user)
     since, until = pnl.month_dates(body.month)
     if body.kind == 'fees':
@@ -107,42 +106,14 @@ def workbook(db, user, body):
         columns = [('code', 'SKU'), ('name', 'Товар'), ('day', 'Дата'), ('id', 'Отчёт / операция'), ('revenue', 'Выручка, ₽'), ('payout', 'К выплате, ₽')]
         totals = data['lines']
         complete, reason = data['ready'], '; '.join(data['quality']) or 'Нет полного финансового отчёта'
-    book = Workbook()
-    sheet = book.active
-    sheet.title = 'Финансы'
-    sheet.append([title for _, title in columns])
+    book = xl.workbook()
     money_keys = {'amount', 'revenue', 'payout'}
-    for row in rows:
-        sheet.append([Decimal(str(row[key])) if key in money_keys and row.get(key) is not None else
-                      date.fromisoformat(str(row[key])[:10]) if key == 'day' and row.get(key) else row.get(key) for key, _ in columns])
-    for index, (key, _) in enumerate(columns, 1):
-        if key in money_keys:
-            for cells in sheet.iter_rows(min_row=2, min_col=index, max_col=index):
-                cells[0].number_format = MONEY_FORMAT
-        if key == 'day':
-            for cells in sheet.iter_rows(min_row=2, min_col=index, max_col=index):
-                cells[0].number_format = 'DD.MM.YYYY'
-    summary = book.create_sheet('Итоги')
-    summary.append(['Статья', 'Сумма, ₽'])
-    for row in totals:
-        summary.append([row.get('label'), Decimal(str(row['amount'])) if row.get('amount') is not None else None])
-        summary.cell(summary.max_row, 2).number_format = MONEY_FORMAT
-    conditions = book.create_sheet('Условия выгрузки')
-    for key, value in [('Период с', since), ('Период по', until), ('Площадка', body.provider), ('Вид', body.kind),
-                       ('Поиск', body.q), ('Вид удержания', body.category), ('Отчёт', body.report), ('Кабинет', body.account_id),
-                       ('Время UTC', datetime.now(timezone.utc).isoformat()), ('Автор', user['id']),
-                       ('Полные данные', 'Да' if complete else 'Нет'), ('Причина', None if complete else reason)]:
-        conditions.append([key, value])
-    for page in book:
-        page.freeze_panes = 'A2'
-        for cell in page[1]:
-            cell.font = Font(bold=True)
-        for row in page:
-            for cell in row:
-                if isinstance(cell.value, str):
-                    cell.data_type = 's'  # Imported labels must never become formulas.
-                elif isinstance(cell.value, date):
-                    cell.number_format = 'DD.MM.YYYY'
-    output = BytesIO()
-    book.save(output)
-    return output.getvalue()
+    values = ({**row, 'day': date.fromisoformat(str(row['day'])[:10]) if row.get('day') else None} for row in rows)
+    xl.sheet(book, 'Финансы', values, [key for key, _ in columns], dict(columns),
+             kinds={key: 'money' for key in money_keys})
+    xl.sheet(book, 'Итоги', totals, ['label', 'amount'], {'label': 'Статья', 'amount': 'Сумма, ₽'}, kinds={'amount': 'money'})
+    return xl.finish(db, user, book, xl.filename('финансы', xl.WORDS[body.kind], f'{since}_{until}'), [
+        ('Период с', since), ('Период по', until), ('Площадка', body.provider), ('Вид', body.kind),
+        ('Поиск', body.q), ('Вид удержания', body.category), ('Отчёт', body.report), ('Кабинет', body.account_id),
+        ('Полные данные', complete), ('Причина', None if complete else reason)],
+        action='platform.finance.advanced.exported', filters=body.model_dump(mode='json'))

@@ -15,6 +15,7 @@ from ..workspace_v2_models import WorkspaceProductDetail
 from ..domains import catalog, food_specs, marketplace_work, product_documents
 from . import core_field_provenance, sku_attributes
 from .audit import log
+from . import xlsx_export as xl
 from .operations import claim, exception_task, owned
 from .catalog_code_reservation import guard_codes, writer_lease
 
@@ -189,7 +190,11 @@ def import_history(db, user, offset=0):
 def extended_export(db, user, body):
     from .catalog_export_runtime import frozen_session
     with frozen_session(db.get_bind()) as source:
-        return _extended_export(source, user, body)
+        book, name, conditions, filters = _extended_export(source, user, body)
+    # The source snapshot is deliberately read-only. Audit through the request
+    # transaction after releasing it (also avoids a SQLite reader/writer lock).
+    return xl.finish(db, user, book, name, conditions, action='platform.catalog.exported',
+                     filters=filters, row_limit=5000)
 
 
 def _extended_export(db, user, body):
@@ -207,14 +212,20 @@ def _extended_export(db, user, body):
     if len(rows) > 500: raise HTTPException(422, 'Выберите не больше 500 товаров')
     source, original = read_sources(db.get_bind(), user, ExportInput(items=[Selection(sku_id=r.id, version=r.version) for r in rows], include_cost=body.include_cost), source_db=db)
     book = load_workbook(BytesIO(original))
-    numeric = {'Цена': '# ##0.00 "₽"', 'Себестоимость': '# ##0.00 "₽"', 'Остаток': '0', 'Количество': '0'}
+    numeric = {'Цена': xl.MONEY, 'Себестоимость': xl.MONEY, 'Остаток': '0', 'Количество': '0'}
     for sheet in book:
         headers = [c.value for c in sheet[1]]
         for row in sheet.iter_rows(min_row=2):
             for cell, header in zip(row, headers):
                 if header in numeric and cell.value not in (None, ''):
-                    cell.value = float(cell.value)
-                    cell.number_format = numeric[header]
+                    from decimal import Decimal, InvalidOperation
+                    try:
+                        numeric_value = Decimal(str(cell.value))
+                        if numeric_value.is_finite():
+                            cell.value = numeric_value
+                            cell.number_format = numeric[header]
+                    except InvalidOperation:
+                        pass
         sheet.freeze_panes = 'A2'
     selected_ids = [r.id for r in rows]
     sheet = book['Товары']
@@ -223,48 +234,20 @@ def _extended_export(db, user, body):
     for index, sku in enumerate(rows, 2):
         sheet.cell(index, channel_column, ', '.join(sku.channels)).data_type = 's'
     from ..marketplace_work_models import MarketplaceAccount as Account
-    offers = book.create_sheet('Предложения площадок')
-    offers.append(['ID товара', 'Площадка', 'Внешний артикул', 'Код продавца', 'Название', 'Штрихкоды', 'Упаковка', 'Единиц товара', 'Версия'])
-    for offer, provider in db.execute(select(Offer, Account.provider).join(Account, (Offer.account_id == Account.id) & (Offer.tenant_id == Account.tenant_id)).where(Offer.tenant_id == user['tenant_id'], Offer.sku_id.in_(selected_ids)).order_by(Offer.id).limit(5001)):
-        offers.append([offer.sku_id, provider, offer.external_sku, offer.article, offer.name, '; '.join(offer.barcodes), offer.packaging, offer.unit_factor, offer.version])
-        for cell in offers[offers.max_row]:
-            if isinstance(cell.value, str): cell.data_type = 's'
+    offers = db.execute(select(Offer, Account.provider).join(Account, (Offer.account_id == Account.id) & (Offer.tenant_id == Account.tenant_id)).where(Offer.tenant_id == user['tenant_id'], Offer.sku_id.in_(selected_ids)).order_by(Offer.id).limit(5001))
+    headings = ['ID товара', 'Площадка', 'Внешний артикул', 'Код продавца', 'Название', 'Штрихкоды', 'Упаковка', 'Единиц товара', 'Версия']
+    xl.sheet(book, 'Предложения площадок', ([o.sku_id, provider, o.external_sku, o.article, o.name, '; '.join(o.barcodes), o.packaging, o.unit_factor, o.version] for o, provider in offers), list(range(9)), dict(enumerate(headings)))
     from ..core_field_provenance_models import CoreFieldProvenance
-    origins = book.create_sheet('Происхождение')
-    origins.append(['ID товара', 'Поле', 'Источник', 'Основание', 'Дата', 'Версия SKU'])
-    for binding in db.scalars(select(CoreFieldProvenance).where(CoreFieldProvenance.tenant_id == user['tenant_id'], CoreFieldProvenance.sku_id.in_(selected_ids)).order_by(CoreFieldProvenance.sku_id, CoreFieldProvenance.field_key).limit(5001)):
-        origins.append([binding.sku_id, core_field_provenance.KEYS.get(binding.field_key, (binding.field_key,))[0], binding.source_system, binding.source_ref, binding.effective_on, binding.sku_version])
-        for cell in origins[origins.max_row]:
-            if isinstance(cell.value, str): cell.data_type = 's'
-            if cell.column == 5: cell.number_format = 'DD.MM.YYYY'
-    # Enrich with the operational fields and documents which the old writer
-    # intentionally keeps outside its product/food projection.
-    attrs = book.create_sheet('Операционные атрибуты')
-    attrs.append(['ID товара', 'Поле', 'Значение', 'Источник', 'Основание', 'Дата'])
+    origins = db.scalars(select(CoreFieldProvenance).where(CoreFieldProvenance.tenant_id == user['tenant_id'], CoreFieldProvenance.sku_id.in_(selected_ids)).order_by(CoreFieldProvenance.sku_id, CoreFieldProvenance.field_key).limit(5001))
+    headings = ['ID товара', 'Поле', 'Источник', 'Основание', 'Дата', 'Версия SKU']
+    xl.sheet(book, 'Происхождение', ([r.sku_id, core_field_provenance.KEYS.get(r.field_key, (r.field_key,))[0], r.source_system, r.source_ref, r.effective_on, r.sku_version] for r in origins), list(range(6)), dict(enumerate(headings)))
     from ..sku_attribute_models import SKUAttribute
-    for row in db.scalars(select(SKUAttribute).where(SKUAttribute.tenant_id == user['tenant_id'], SKUAttribute.sku_id.in_([r.id for r in rows])).order_by(SKUAttribute.sku_id, SKUAttribute.key).limit(5001)):
-        values = [row.sku_id, sku_attributes.KEYS.get(row.key, {}).get('label', row.key), row.value, row.source_kind, row.source_ref, row.effective_on]
-        attrs.append(values)
-        for cell in attrs[attrs.max_row]:
-            if isinstance(cell.value, str): cell.data_type = 's'
-            if cell.column == 6: cell.number_format = 'DD.MM.YYYY'
-    docs = book.create_sheet('Документы')
-    docs.append(['ID товара', 'Тип', 'Номер', 'Выдан', 'Действует до', 'Файл'])
-    for r in db.scalars(select(QualityDocument).where(QualityDocument.tenant_id == user['tenant_id'], QualityDocument.sku_id.in_([r.id for r in rows])).order_by(QualityDocument.sku_id, QualityDocument.id).limit(5001)):
-        docs.append([r.sku_id, r.kind, r.number, r.valid_from, r.valid_until, r.file_ref])
-        for cell in docs[docs.max_row]:
-            if isinstance(cell.value, str): cell.data_type = 's'
-            if cell.column in (4, 5): cell.number_format = 'DD.MM.YYYY'
-    if sum(sheet.max_row-1 for sheet in book) > 5000:
-        raise HTTPException(422, 'Общий предел источников — 5000 строк; сократите выбор')
-    conditions = book.create_sheet('Условия выгрузки')
-    for row in [('Параметр', 'Значение'), ('Период', 'Текущее состояние каталога'), ('Фильтр', 'Выбранные товары' if body.ids else 'Все товары'),
-                ('Количество', len(rows)), ('Время, UTC', now().astimezone(timezone.utc).replace(tzinfo=None)), ('Автор', user['id']), ('Снимок источников', source['source_hash'])]:
-        conditions.append(row)
-        for cell in conditions[conditions.max_row]:
-            if isinstance(cell.value, str): cell.data_type = 's'
-    conditions['B5'].number_format = 'DD.MM.YYYY HH:MM'
-    stream = BytesIO()
-    book.save(stream)
-    if stream.tell() > MAX_BYTES: raise HTTPException(422, 'Выгрузка превышает 5 МиБ; сократите выбор')
-    return {'filename': 'slimteam-catalog-extended.xlsx', 'content_base64': base64.b64encode(stream.getvalue()).decode()}
+    attrs = db.scalars(select(SKUAttribute).where(SKUAttribute.tenant_id == user['tenant_id'], SKUAttribute.sku_id.in_(selected_ids)).order_by(SKUAttribute.sku_id, SKUAttribute.key).limit(5001))
+    headings = ['ID товара', 'Поле', 'Значение', 'Источник', 'Основание', 'Дата']
+    xl.sheet(book, 'Операционные атрибуты', ([r.sku_id, sku_attributes.KEYS.get(r.key, {}).get('label', r.key), r.value, r.source_kind, r.source_ref, r.effective_on] for r in attrs), list(range(6)), dict(enumerate(headings)))
+    docs = db.scalars(select(QualityDocument).where(QualityDocument.tenant_id == user['tenant_id'], QualityDocument.sku_id.in_(selected_ids)).order_by(QualityDocument.sku_id, QualityDocument.id).limit(5001))
+    headings = ['ID товара', 'Тип', 'Номер', 'Выдан', 'Действует до', 'Файл']
+    xl.sheet(book, 'Документы', ([r.sku_id, r.kind, r.number, r.valid_from, r.valid_until, r.file_ref] for r in docs), list(range(6)), dict(enumerate(headings)))
+    return (book, xl.filename('товары', 'расширенный-каталог', xl.now().astimezone(xl.ZONE).date()),
+            [('Период', 'Текущее состояние каталога'), ('Количество товаров', len(rows)),
+             ('Снимок источников', source['source_hash'])], body.model_dump(mode='json'))

@@ -558,7 +558,7 @@ export default function Chart(props: ChartProps) {
             <Button
               variant="ghost"
               disabled={busy}
-              onClick={() => downloadCSV(data)}
+              onClick={() => downloadCSV(data, title)}
             >
               {t.csv}
             </Button>
@@ -566,7 +566,16 @@ export default function Chart(props: ChartProps) {
               variant="ghost"
               disabled={busy}
               onClick={() =>
-                void action(() => downloadXLSX(data, effective, title, basis))
+                void action(() =>
+                  downloadXLSX(data, effective, title, basis, {
+                    breakdown: breakdownChoices?.find(
+                      (b) => b.id === effective.breakdown,
+                    )?.label,
+                    series: Object.fromEntries(
+                      dataset.series.map((s) => [s.id, s.label]),
+                    ),
+                  }),
+                )
               }
             >
               {t.xlsx}

@@ -3,15 +3,12 @@
 Read facades keep the existing, bounded contracts. Mutations whose core
 service does not audit are committed here with their audit event.
 """
-from base64 import b64encode
 from datetime import date, datetime, timezone
 from functools import wraps
-from io import BytesIO
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
 from fastapi.routing import APIRoute
-from openpyxl import Workbook
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -164,48 +161,29 @@ class ShipmentWorkbook(BaseModel):
     mime_type: str = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 
-def _append(sheet, values):
-    sheet.append(values)
-    # Names and manual labels must stay text even when they start with '='.
-    for cell in sheet[sheet.max_row]:
-        if isinstance(cell.value, str):
-            cell.data_type = 's'
-        elif isinstance(cell.value, (date, datetime)):
-            cell.number_format = 'DD.MM.YYYY'
-
-
 @router.post('/shipment-plans/export', response_model=ShipmentWorkbook)
 def export_shipments(body: ShipmentExport, user=Depends(shipment_plans.reader), db=Depends(db_session)):
+    from ...services import xlsx_export as xl
     if len(body.ids) != len(set(body.ids)):
         raise HTTPException(422, 'Поставка выбрана несколько раз')
-    book = Workbook()
-    sheet = book.active
-    sheet.title = 'Поставки'
-    _append(sheet, ['План', 'Код товара', 'Товар', 'Площадка', 'Кабинет', 'Откуда', 'Куда',
-                    'Дата плана', 'План, шт.', 'Отправлено, шт.', 'Принято, шт.', 'Статус', 'Основание'])
-    dates = []
+    book = xl.workbook()
+    dates, rows = [], []
     for identity in body.ids:
         row = shipments.owned(db, user, identity)
         dates.append(row.planned_on)
         sku = shipments.sku(db, user, row.sku_id)
         status = ('Отменён' if row.cancelled else 'Приёмка завершена' if row.accepted_final
                   else 'Отправлен' if row.sent_units else 'Запланирован')
-        _append(sheet, [row.id, sku['code'], sku['name'], row.channel, row.account_label,
-                       row.origin_label, row.destination_label, row.planned_on, row.planned_units,
-                       row.sent_units, row.accepted_units, status, row.source_ref])
-    sheet.freeze_panes = 'A2'
-    sheet.auto_filter.ref = sheet.dimensions
-    meta = book.create_sheet('Условия выгрузки')
-    for values in [
-        ['Параметр', 'Значение'], ['Период', f'{min(dates):%d.%m.%Y} — {max(dates):%d.%m.%Y}'],
-        ['Фильтры', 'Выбранные планы: ' + ', '.join(body.ids)],
-        ['Время', datetime.now(timezone.utc).replace(tzinfo=None)],
-        ['Автор', user['id']], ['Назначение', 'Внутренний план поставок'],
-    ]:
-        _append(meta, values)
-    stream = BytesIO()
-    book.save(stream)
-    return ShipmentWorkbook(filename='Планы поставок.xlsx', content_base64=b64encode(stream.getvalue()).decode())
+        rows.append([row.id, sku['code'], sku['name'], xl.human(row.channel), row.account_label,
+                     row.origin_label, row.destination_label, row.planned_on, row.planned_units,
+                     row.sent_units, row.accepted_units, status, row.source_ref])
+    headings = ['План', 'Код товара', 'Товар', 'Площадка', 'Кабинет', 'Откуда', 'Куда',
+                'Дата плана', 'План, шт.', 'Отправлено, шт.', 'Принято, шт.', 'Статус', 'Основание']
+    xl.sheet(book, 'Поставки', rows, list(range(len(headings))), dict(enumerate(headings)))
+    period = f'{min(dates)}_{max(dates)}'
+    return xl.finish(db, user, book, xl.filename('склад', 'планы-поставок', period),
+                     [('Период с', min(dates)), ('Период по', max(dates)), ('Назначение', 'Внутренний план поставок')],
+                     action='platform.shipments.exported', filters={'ids': body.ids}).json()
 
 
 # Reuse exact core dependencies and request models. Wrappers only encode dates

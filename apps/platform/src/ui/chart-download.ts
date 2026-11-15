@@ -1,3 +1,4 @@
+import { downloadWorkbook, saveFile } from "./WorkbookExport";
 import { api } from "../api/client";
 import { result } from "../shell/model";
 import { charts as t } from "../i18n/charts";
@@ -9,24 +10,34 @@ import {
   type ChartSettings,
   type PreparedChart,
 } from "./chart-model";
-export function download(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob),
-    link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-export function downloadCSV(data: PreparedChart) {
-  download(
-    new Blob([csv(data)], { type: "text/csv;charset=utf-8" }),
-    "График.csv",
+export const download = saveFile;
+export function chartFilename(
+  label: string,
+  data: PreparedChart,
+  extension: string,
+) {
+  const part = (value: string) =>
+    value.replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 100);
+  return (
+    [t.fileSection, label, data.range?.join("_") ?? t.loaded]
+      .map(part)
+      .join("-") +
+    "." +
+    extension
   );
 }
+export function downloadCSV(data: PreparedChart, label: string = t.export) {
+  download(
+    new Blob([csv(data)], { type: "text/csv;charset=utf-8" }),
+    chartFilename(label, data, "csv"),
+  );
+}
+type ExportLabels = { breakdown?: string; series?: Record<string, string> };
 export function exportConditions(
   settings: ChartSettings,
   basis: string,
   label: string,
+  labels: ExportLabels = {},
 ) {
   return {
     [t.source]: basis,
@@ -36,10 +47,11 @@ export function exportConditions(
     [t.grain]: t.grains[settings.grain],
     [t.mode]: t.modes[settings.mode],
     [t.compare]: t.comparisons[settings.compare],
-    [t.breakdown]: settings.breakdown,
+    [t.breakdown]:
+      labels.breakdown ?? (settings.breakdown === "top" ? t.top : t.original),
     [t.platforms]: settings.hidden.length
-      ? `Скрыты: ${settings.hidden.join(", ")}`
-      : "Все доступные серии",
+      ? `${t.hiddenSeries}: ${settings.hidden.map((id) => labels.series?.[id] ?? ({ wb: "WB", ozon: "Ozon", ym: "Яндекс Маркет" } as Record<string, string>)[id] ?? t.seriesFallback).join(", ")}`
+      : t.allSeries,
   };
 }
 export async function downloadXLSX(
@@ -47,6 +59,7 @@ export async function downloadXLSX(
   settings: ChartSettings,
   label: string,
   basis: string,
+  labels: ExportLabels = {},
 ) {
   const rows = exportRows(data),
     dates = data.time && rows.every((row) => !!isoDate(String(row[0])));
@@ -68,28 +81,20 @@ export async function downloadXLSX(
         ],
         rows,
         conditions: {
-          ...exportConditions(settings, basis, label),
+          ...exportConditions(settings, basis, label, labels),
           [t.period]: data.range
             ? data.range
                 .map((v) => v.split("-").reverse().join("."))
                 .join(" — ")
             : settings.period,
           [t.topCount]: String(settings.top),
-          [t.zero]: String(settings.zero),
-          [t.values]: data.incomplete ? t.incomplete : t.source,
+          [t.zero]: settings.zero ? t.yes : t.no,
+          [t.values]: data.incomplete ? t.incomplete : t.exportValues,
         },
       },
     }),
   );
-  download(
-    new Blob(
-      [Uint8Array.from(atob(response.content_base64), (c) => c.charCodeAt(0))],
-      {
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      },
-    ),
-    response.filename,
-  );
+  downloadWorkbook(response);
 }
 export async function downloadPNG(
   figure: HTMLElement,
@@ -156,7 +161,7 @@ export async function downloadPNG(
         "image/png",
       ),
     );
-    download(blob, "График.png");
+    download(blob, chartFilename(label, data, "png"));
   } finally {
     URL.revokeObjectURL(url);
   }

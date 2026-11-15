@@ -130,7 +130,7 @@ def receipts(user=Depends(require('procurement.read')), db=Depends(db_session)):
 
 @router.post('/orders/{identity}/export', response_model=s.ProcurementExport)
 def export_order(identity: str, user=Depends(require('procurement.read')), db=Depends(db_session)):
-    return service.order_export(db, user, identity)
+    return service.order_export(db, user, identity).json()
 
 
 @router.get('/orders/{identity}/print', response_class=Response)

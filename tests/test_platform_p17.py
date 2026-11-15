@@ -1,3 +1,4 @@
+from tests.xlsx_golden import golden
 """P17: offline contracts, exact legacy reconciliation and real XLSX parsing."""
 import base64
 from datetime import date, datetime
@@ -81,11 +82,11 @@ def test_missing_reports_and_invalid_periods(client):
 
 
 @pytest.mark.parametrize('tab', ['overview', 'trends', 'abc', 'geo', 'funnel', 'prices', 'ads', 'signals', 'marketplaces', 'competition'])
-def test_every_sales_export_opens_and_conditions(client, sales_history, tab):
-    book = workbook(client.post('/v3/sales/export', json={'tab':tab, 'period':'2026-10', 'provider':'wb'}))
+def test_every_sales_export_opens_and_conditions(client, sales_history, tab, engine):
+    book = golden(client.post('/v3/sales/export', json={'tab':tab, 'period':'2026-10', 'provider':'wb'}), engine, 'platform.sales.exported')
     assert 'Условия выгрузки' in book.sheetnames
     conditions = dict(book['Условия выгрузки'].values)
-    assert conditions['Автор'] == 'person'
+    assert conditions['Автор'] == 'Менеджер'
     assert isinstance(conditions['Период с'], datetime)
     assert len(book.sheetnames) >= 2
     if tab == 'marketplaces':
@@ -129,17 +130,17 @@ def query_body(**changes):
     return dict(metrics=['revenue', 'units'], dimensions=['provider'], period={'since':'2026-10-01','until':'2026-10-31'}, **changes)
 
 
-def test_report_and_dashboard_all_widgets_acl_and_comparison(client, populated):
+def test_report_and_dashboard_all_widgets_acl_and_comparison(client, populated, engine):
     body = query_body(compare='previous_period')
     result = client.post('/v3/reports/query', json=body).json()
-    book = workbook(client.post('/v3/reports/export', json=body))
+    book = golden(client.post('/v3/reports/export', json=body), engine, 'platform.report.exported')
     assert book['Отчёт']['B2'].value == float(result['rows'][0]['metrics']['revenue']['value'])
     assert any('предыдущий период' in str(v) for v in next(book['Отчёт'].values))
     saved = client.post('/v3/reports', json={'name':'=SUM(A1)', 'query':body}).json()
-    book = workbook(client.post('/v3/reports/'+saved['id']+'/export'))
+    book = golden(client.post('/v3/reports/'+saved['id']+'/export'), engine, 'platform.report.exported')
     assert len(book.sheetnames) == 2
     dash = client.post('/v3/dashboards', json={'name':'Дашборд', 'widgets':[{'report_id':saved['id']}, {'report_id':saved['id']}]}).json()
-    book = workbook(client.post('/v3/dashboards/'+dash['id']+'/export'))
+    book = golden(client.post('/v3/dashboards/'+dash['id']+'/export'), engine, 'platform.dashboard.exported')
     assert len(book.sheetnames) == 3
     app.dependency_overrides[actor] = lambda: user(identity='stranger')
     assert client.post('/v3/reports/'+saved['id']+'/export').status_code == 403

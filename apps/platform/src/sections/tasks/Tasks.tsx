@@ -1,7 +1,6 @@
+import { ExportButton } from "../../ui/WorkbookExport";
 import TaskTools from "./TaskTools";
 import { tt as taskCopy } from "./tools-copy";
-import { useMutation } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { useRef, useState } from "react";
 import {
   useInfiniteQuery,
@@ -81,24 +80,22 @@ export default function Tasks({
     queryKey: [...tasksKey, "filters"],
     queryFn: readFilters,
   });
-  const download = useMutation({
-    mutationFn: async () => {
-      const response = await api.POST("/v3/tasks/tools/export", {
-        params: { query: exportTaskQuery(filters, month) },
-        parseAs: "blob",
-      });
-      if (!response.response.ok) throw new Error(taskCopy.exportFailed);
-      const blob = response.data;
-      if (!blob) throw new Error(taskCopy.exportFailed);
-      const url = URL.createObjectURL(blob),
-        a = document.createElement("a");
-      a.href = url;
-      a.download = "tasks.xlsx";
-      a.click();
-      URL.revokeObjectURL(url);
-    },
-    onError: () => toast.error(taskCopy.exportFailed),
-  });
+  const exportTasks = async () => {
+    const response = await api.POST("/v3/tasks/tools/export", {
+      params: { query: exportTaskQuery(filters, month) },
+      parseAs: "blob",
+    });
+    if (!response.response.ok || !response.data) {
+      const error = response.error as { detail?: unknown } | undefined;
+      throw new Error(
+        typeof error?.detail === "string"
+          ? error.detail
+          : taskCopy.exportFailed,
+      );
+    }
+    return { blob: response.data, response: response.response };
+  };
+
   if (toolsView)
     return (
       <div className="stack p3-tasks">
@@ -120,9 +117,7 @@ export default function Tasks({
         />
         <span className="grow" />
         <Button onClick={() => setToolsView(true)}>{taskCopy.templates}</Button>
-        <Button disabled={download.isPending} onClick={() => download.mutate()}>
-          {taskCopy.export}
-        </Button>
+        <ExportButton run={exportTasks} label={taskCopy.export} />
         {me.permissions.includes("tasks.write") && (
           <Button variant="primary" icon={<Plus size={16} />} onClick={create}>
             {t.newTask}

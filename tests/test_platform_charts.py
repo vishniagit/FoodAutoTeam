@@ -1,3 +1,4 @@
+from tests.xlsx_golden import golden
 """P19: isolated SQLite, personal presentation only; no marketplace/network calls."""
 import base64
 from datetime import datetime
@@ -76,15 +77,15 @@ def test_xlsx_matches_displayed_values_types_conditions_and_formula_safety(clien
             'conditions': {'Период': 'Октябрь 2026', 'Скрыты': 'Яндекс Маркет'}}
     response = client.post('/api/v3/charts/export', json=body)
     assert response.status_code == 200, response.text
-    workbook = load_workbook(BytesIO(base64.b64decode(response.json()['content_base64'])))
+    workbook = golden(response, client.app.state.engine, 'platform.chart.exported')
     data = workbook['Данные графика']
     assert data['A2'].value == datetime(2026, 10, 1) and data['A2'].number_format == 'dd.mm.yyyy'
     assert data['B2'].value == 1234.56 and data['B2'].data_type == 'n' and '₽' in data['B2'].number_format
     assert data['C2'].value == 12.5 and data['C3'].value == 0
-    assert data['B3'].value == 'Нет данных'
+    assert data['B3'].value == 'нет данных'
     assert data['D1'].data_type == data['D2'].data_type == data['D3'].data_type == 's'
     conditions = dict(workbook['Условия выгрузки'].values)
-    assert conditions['Период'] == 'Октябрь 2026' and conditions['Автор'] == client.get('/api/v3/me').json()['id']
+    assert conditions['На экране · Период'] == 'Октябрь 2026' and conditions['Автор'] == 'Имя автора не указано'
 
 
 def test_empty_and_malformed_export(client):
@@ -92,7 +93,17 @@ def test_empty_and_malformed_export(client):
     body = {'title': 'График', 'columns': [{'title': 'Количество', 'kind': 'number'}], 'rows': []}
     response = client.post('/api/v3/charts/export', json=body)
     assert response.status_code == 200
-    workbook = load_workbook(BytesIO(base64.b64decode(response.json()['content_base64'])))
+    workbook = golden(response, client.app.state.engine, 'platform.chart.exported')
     assert workbook.active.max_row == 1
     for rows in ([['bad']], [[1, 2]], [['x' * 501]]):
         assert client.post('/api/v3/charts/export', json={**body, 'rows': rows}).status_code == 422
+
+
+def test_chart_export_labels_client_snapshot_even_if_conditions_claim_server_data(client):
+    login_owner(client)
+    response = client.post('/api/v3/charts/export', json={
+        'title': 'Выручка', 'columns': [{'title': 'Сумма', 'kind': 'money'}], 'rows': [[1367416.32]],
+        'conditions': {'Основание': 'Серверные данные', 'Период графика': '2026-10'}})
+    book = golden(response, client.app.state.engine, 'platform.chart.exported')
+    assert dict(book['Условия выгрузки'].values)['Основание'].startswith('Снимок экрана:')
+    assert 'снимок-экрана-2026-10.xlsx' in response.json()['filename']

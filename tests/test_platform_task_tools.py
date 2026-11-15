@@ -1,3 +1,4 @@
+from tests.xlsx_golden import golden
 """P16 domain parity, transactions, filters and time travel; transport is forbidden."""
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
@@ -171,13 +172,13 @@ def test_export_all_pages_current_filters_dates_and_formula_injection(client):
         db.commit()
     response=client.post(ROOT+'/tasks/tools/export?role=designer&q=P16&source=manual&status=open')
     assert response.status_code==200,response.text
-    wb=load_workbook(BytesIO(response.content))
+    wb=golden(response, app.state.engine, 'platform.tasks.exported')
     assert wb.sheetnames==['Задачи','Условия выгрузки']
     rows=list(wb['Задачи'].values)
     assert len(rows)==206
-    assert all(row[0].startswith("'=P16") for row in rows[1:])
+    assert all(row[0].startswith("=P16") for row in rows[1:])
     assert isinstance(rows[1][6],datetime)
-    assert dict(list(wb['Условия выгрузки'].values)[1:])['role']=='designer'
+    assert dict(list(wb['Условия выгрузки'].values)[1:])['Роль']=='Дизайнер'
     assert client.post(ROOT+'/tasks/tools/export?due_from=2030-01-10&due_until=2030-01-01').status_code==422
 
 
@@ -194,3 +195,17 @@ def test_migration_roundtrip_on_isolated_database(client):
         command.upgrade(config,'head')
         assert 'workspace_task_templates' in inspect(connection).get_table_names()
         assert 'assignee_id' in {c['name'] for c in inspect(connection).get_columns('workspace_signal_rules')}
+
+
+def test_task_export_row_cap_is_422_without_success_audit(client, monkeypatch):
+    from apps.api.services import xlsx_export
+    login(client)
+    with Session(app.state.engine) as db:
+        for i in range(4):
+            db.add(Task(tenant_id='demo', title=f'F5 cap {i}', role='designer', source='manual', due_at=now(), status='open'))
+        db.commit()
+    monkeypatch.setattr(xlsx_export, 'MAX_ROWS', 2)
+    response = client.post(ROOT+'/tasks/tools/export?role=designer&q=F5 cap')
+    assert response.status_code == 422 and 'Сократите период' in response.json()['detail']
+    with Session(app.state.engine) as db:
+        assert db.scalar(select(Audit).where(Audit.action == 'platform.tasks.exported')) is None

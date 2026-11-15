@@ -6,7 +6,6 @@ from html import escape
 from io import BytesIO
 
 from fastapi import HTTPException
-from openpyxl import Workbook
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import defer
@@ -18,6 +17,7 @@ from ..security import permissions
 from ..workspace_models import PurchaseOrder, Receipt, Supplier, Quote
 from . import procurement_reads, purchase_orders_v2, supplier_directory
 from .audit import log
+from . import xlsx_export as xl
 from .operations import claim, owned
 
 def profile(db, user, identity):
@@ -142,9 +142,7 @@ def upload_receipt_document(db, user, identity, body, response):
 
 def order_export(db, user, identity):
     item = order_detail(db, user, identity)
-    wb = Workbook()
-    ws = wb.active
-    ws.title = 'Заказ поставщику'
+    wb = xl.workbook()
     monetary = 'unit_cost' in item
     headers = ['Заказ', 'Поставщик', 'Артикул', 'Товар', 'Количество, шт.', 'Ожидаем', 'Статус', 'Принято, шт.', 'Брак, шт.']
     values = [item['id'], item['supplier_name'], item['sku_code'], item['sku_name'], item['quantity'],
@@ -152,35 +150,17 @@ def order_export(db, user, identity):
     if monetary:
         headers += ['Цена за шт., ₽', 'Сумма, ₽']
         values += [Decimal(item['unit_cost']), Decimal(item['total'])]
-    ws.append(headers)
-    ws.append(values)
-    ws.cell(2, 6).number_format = 'dd.mm.yyyy'
-    if monetary:
-        for column in (10, 11): ws.cell(2, column).number_format = '# ##0,00 ₽'
-    terms = wb.create_sheet('Условия выгрузки')
-    terms.append(['Параметр', 'Значение'])
-    for label, value in [('Период', 'Один заказ'), ('Фильтр: заказ', identity),
-                         ('Сформировано (UTC)', datetime.now(timezone.utc).replace(tzinfo=None)),
-                         ('Автор', user['id']), ('Версия заказа', item['version']),
-                         ('Комментарий', item['note']), ('Основания', 'Зафиксированы при создании заказа')]:
-        terms.append([label, value])
+    columns = list(range(len(headers)))
+    xl.sheet(wb, 'Заказ поставщику', [values], columns, dict(zip(columns, headers)),
+             kinds={9: 'money', 10: 'money'} if monetary else {})
+    conditions = [('Период', 'Один заказ'), ('Фильтр: заказ', identity), ('Версия заказа', item['version']),
+                  ('Комментарий', item['note']), ('Основания', 'Зафиксированы при создании заказа')]
     basis = item['conditions_basis']
     for key, label in [('lead_days', 'Срок, дней'), ('moq', 'Минимальная партия'), ('pack_size', 'Кратность'), ('fingerprint', 'Отпечаток условий')]:
-        terms.append([label, basis.get(key) if basis.get(key) is not None else 'Нет данных: условие не зафиксировано'])
-    terms.cell(4, 2).number_format = 'dd.mm.yyyy hh:mm:ss'
-    # User-entered names/comments are strings, including strings starting with =.
-    for sheet in wb:
-        sheet.freeze_panes = 'A2'
-        for row in sheet:
-            for cell in row:
-                if isinstance(cell.value, str): cell.data_type = 's'
-        for column in sheet.columns:
-            sheet.column_dimensions[column[0].column_letter].width = min(48, max(16, max(len(str(c.value or '')) for c in column) + 2))
-    output = BytesIO()
-    wb.save(output)
-    log(db, user, 'purchase.exported', {'id': identity, 'version': item['version'], 'cost_visible': monetary})
-    db.commit()
-    return {'filename': f'Заказ-{identity}.xlsx', 'content_base64': base64.b64encode(output.getvalue()).decode()}
+        conditions.append((label, basis.get(key) if basis.get(key) is not None else 'Нет данных: условие не зафиксировано'))
+    return xl.finish(db, user, wb, xl.filename('закупки', 'заказ-' + identity, item['expected_on']), conditions,
+                     action='purchase.exported', filters={'id': identity},
+                     detail={'id': identity, 'version': item['version'], 'cost_visible': monetary})
 
 
 def order_print(db, user, identity):

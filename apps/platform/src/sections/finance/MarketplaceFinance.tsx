@@ -1,12 +1,13 @@
+import { ExportButton } from "../../ui/WorkbookExport";
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { Button, Input, Toolbar, Badge } from "../../ui/primitives";
 import { response, list, record, text } from "./model";
-import { State, NoData, Value, Failure } from "./shared";
+import { State, NoData, Value } from "./shared";
 import { a } from "./advanced-copy";
 import WbReportImport from "./WbReportImport";
-import { key, NativeSelect, Rows, download } from "./advanced-shared";
+import { key, NativeSelect, Rows, exportWorkbook } from "./advanced-shared";
 export default function MarketplaceFinance({
   month,
   me,
@@ -76,18 +77,6 @@ export default function MarketplaceFinance({
           },
         }),
       ),
-  });
-  const exporting = useMutation({
-    mutationFn: () =>
-      download({
-        month,
-        provider,
-        kind,
-        q,
-        category,
-        report: report || null,
-        account_id: account || null,
-      }),
   });
   const query =
       kind === "fees" ? fees : kind === "operations" ? operations : wb,
@@ -164,12 +153,21 @@ export default function MarketplaceFinance({
             ]}
           />
         )}
-        <Button
-          disabled={exporting.isPending || query.isPending}
-          onClick={() => exporting.mutate()}
-        >
-          {a.export}
-        </Button>
+        <ExportButton
+          disabled={query.isPending}
+          label={a.export}
+          run={() =>
+            exportWorkbook({
+              month,
+              provider,
+              kind,
+              q,
+              category,
+              report: report || null,
+              account_id: account || null,
+            })
+          }
+        />
       </Toolbar>
       {kind !== "fees" && (
         <Toolbar>
@@ -211,7 +209,6 @@ export default function MarketplaceFinance({
         me.permissions.includes("finance.write") && (
           <WbReportImport accounts={list(wbData.accounts)} month={month} />
         )}
-      <Failure error={exporting.error} />
       <State query={query} />
       {query.data && (
         <>

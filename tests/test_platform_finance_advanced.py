@@ -1,3 +1,4 @@
+from tests.xlsx_golden import golden
 """P21: offline core commands, strict role/tenant boundaries and cent parity."""
 from datetime import date
 from decimal import Decimal
@@ -212,13 +213,13 @@ def test_fee_exact_cents_shared_charges_and_export_match_screen(api,monkeypatch)
     exported=api.post(ROOT+'/export',json={'month':'2026-10','provider':'wb','kind':'fees','q':'P21-1','category':'commission'})
     assert exported.status_code==200,exported.text
     from openpyxl import load_workbook
-    book=load_workbook(BytesIO(exported.content))
+    book=golden(exported, api.app.state.engine, 'platform.finance.advanced.exported')
     assert book.sheetnames==['Финансы','Итоги','Условия выгрузки']
     assert book['Финансы']['D2'].value==10.01
     assert book['Финансы']['B2'].data_type=='s'
     assert '₽' in book['Финансы']['D2'].number_format
-    assert book['Условия выгрузки']['B1'].value.date()==date(2026,10,1)
-    assert any(row[1]=='owner' for row in book['Условия выгрузки'].values)
+    assert dict(book['Условия выгрузки'].values)['Период с'].date()==date(2026,10,1)
+    assert dict(book['Условия выгрузки'].values)['Автор'] == 'Имя автора не указано'
 
 
 def test_payout_received_reconciled_event_audit_and_readback(api,monkeypatch):
@@ -326,3 +327,30 @@ def test_fee_cache_ignores_unrelated_events_and_invalidates_finance_changes(api,
     api.app.state.user['tenant_id']='foreign'
     assert api.get(path).status_code==200
     assert len(calls)==3
+
+
+@pytest.mark.parametrize('kind', ['fees', 'products', 'reports', 'operations'])
+@pytest.mark.parametrize('empty', [False, True])
+def test_all_advanced_exports_golden_and_roles(api, monkeypatch, kind, empty):
+    from apps.api.services import wb_finance_v2
+    row = {'code': '=SKU', 'name': '-10% скидка', 'day': '2026-10-01', 'id': 'operation',
+           'account': 'WB', 'revenue': '1367416.32', 'payout': '1234567.89', 'components': {}}
+    monkeypatch.setattr(wb_finance_v2, 'report_data', lambda *a, **kw: (
+        {'since': '2026-10-01', 'until': '2026-10-31', 'ready': True, 'quality': [],
+         'products': [] if empty else [row], 'reports': [] if empty else [{**row, 'total': row}],
+         'lines': [] if empty else [{'label': '=Статья', 'amount': '1367416.32'}]}, [] if empty else [row]))
+    if kind == 'fees':
+        monkeypatch.setattr(view, 'fees', lambda *a, **kw: {
+            'items': [] if empty else [{**row, 'label': '=Удержание', 'amount': '1367416.32'}],
+            'lines': [], 'complete': True, 'reason': None})
+    body = {'month': '2026-10', 'provider': 'wb', 'kind': kind}
+    book = golden(api.post(ROOT+'/export', json=body), api.app.state.engine, 'platform.finance.advanced.exported')
+    if not empty:
+        ws = book['Финансы']
+        amount = ws['D2'] if kind == 'fees' else ws['E2']
+        assert amount.value == 1367416.32 and amount.number_format == view.MONEY_FORMAT
+    for role in ('marketplace_manager', 'designer'):
+        api.app.state.user['roles'] = [role]
+        assert api.post(ROOT+'/export', json=body).status_code == 403
+    api.app.state.user = None
+    assert api.post(ROOT+'/export', json=body).status_code == 401

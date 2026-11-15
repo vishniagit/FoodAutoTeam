@@ -1,3 +1,4 @@
+from tests.xlsx_golden import golden
 """P15 contracts: offline core commands, atomicity, CAS, roles and XLSX."""
 import base64
 from datetime import date, timedelta
@@ -315,7 +316,7 @@ def test_extended_export_literal_fields_dates_money_and_rights(client, populated
     app.dependency_overrides[actor] = lambda: user(role)
     result = client.post(ROOT+'/export', json={'ids': ['sku'], 'include_cost': role == 'head'})
     assert result.status_code == 200, result.text
-    book = load_workbook(BytesIO(base64.b64decode(result.json()['content_base64'])))
+    book = golden(result, engine, 'platform.catalog.exported')
     assert {'Товары', 'Пищевые сведения', 'Документы', 'Операционные атрибуты', 'Условия выгрузки'} <= set(book.sheetnames)
     assert all(cell.data_type != 'f' for row in book['Товары'] for cell in row)
     sheet = book['Товары']; headers = [c.value for c in sheet[1]]
@@ -337,3 +338,23 @@ def test_extended_export_literal_fields_dates_money_and_rights(client, populated
 def test_write_rights(client, populated, role, method, path, body):
     app.dependency_overrides[actor] = lambda: user(role)
     assert getattr(client, method)(ROOT+path, json=body).status_code == 403
+
+
+def test_catalog_export_audits_after_read_only_source_snapshot(client, populated, engine, monkeypatch):
+    from contextlib import contextmanager
+    from sqlalchemy import text
+    from apps.api.services import catalog_export_runtime
+    original = catalog_export_runtime.frozen_session
+    @contextmanager
+    def read_only(engine, source_db=None):
+        if source_db is not None:
+            yield source_db
+            return
+        with original(engine) as source:
+            source.execute(text('PRAGMA query_only = ON'))
+            try:
+                yield source
+            finally:
+                source.execute(text('PRAGMA query_only = OFF'))
+    monkeypatch.setattr(catalog_export_runtime, 'frozen_session', read_only)
+    golden(client.post(ROOT+'/export', json={'ids': ['sku']}), engine, 'platform.catalog.exported')

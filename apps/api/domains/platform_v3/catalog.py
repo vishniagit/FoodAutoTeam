@@ -172,4 +172,4 @@ def decide_defect(identity: str, body: import_defects.Decision, response: Respon
 
 @router.post('/export', response_model=Export)
 def export(body: s.ExtendedExport, user=Depends(require('catalog.read')), db=Depends(db_session)):
-    return service.extended_export(db, user, body)
+    return service.extended_export(db, user, body).json()

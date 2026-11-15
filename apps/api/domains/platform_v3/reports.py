@@ -13,19 +13,19 @@ router=APIRouter(tags=['platform-reports'])
 @router.post('/reports/export', response_model=Workbook)
 def export_query(body:s.Query,user=Depends(actor),db=Depends(db_session)):
     from ...services.platform_exports import report_export
-    return report_export(db,user,query=body)
+    return report_export(db,user,query=body).json()
 
 
 @router.post('/reports/{identity}/export', response_model=Workbook)
 def export_report(identity:str,user=Depends(actor),db=Depends(db_session)):
     from ...services.platform_exports import report_export
-    return report_export(db,user,identity=identity)
+    return report_export(db,user,identity=identity).json()
 
 
 @router.post('/dashboards/{identity}/export', response_model=Workbook)
 def export_dashboard(identity:str,user=Depends(actor),db=Depends(db_session)):
     from ...services.platform_exports import report_export
-    return report_export(db,user,identity=identity,dashboard=True)
+    return report_export(db,user,identity=identity,dashboard=True).json()
 
 
 @router.get('/reports/catalog',response_model=s.Catalog)

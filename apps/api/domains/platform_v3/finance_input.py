@@ -196,6 +196,8 @@ class FinanceExport(Input):
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {'schema': {'type': 'string', 'format': 'binary'}}}}})
 def export(body: FinanceExport, user=Depends(require('finance.read')), db=Depends(db_session)):
     from . import finance
+    from ...services import xlsx_export as xl
+    from decimal import Decimal
     months = body.months.split(',')
     if not 1 <= len(months) <= 12 or len(set(months)) != len(months):
         raise HTTPException(422, 'Выберите от 1 до 12 разных месяцев')
@@ -203,10 +205,10 @@ def export(body: FinanceExport, user=Depends(require('finance.read')), db=Depend
         service.pnl.month_dates(month)
     rows = []
     if body.kind == 'pnl':
-        headings, money = ['Месяц', 'Статья', 'Сумма', 'Статус'], {3}
+        headings, money = ['Месяц', 'Статья', 'Сумма', 'Статус', 'Знак', 'Тип строки'], {3}
         for m in platform_finance.screen(db, user, body.months, snapshots=True)['months']:
-            rows += [[date.fromisoformat(m['month'] + '-01'), r['label'], r['amount'], 'Подтверждено' if r['complete'] else 'Предварительно'] for r in m['rows']]
-            rows += [[date.fromisoformat(m['month'] + '-01'), r['label'], r['amount'] or (r['draft_amount'] if r['known_count'] else None), 'Подтверждено' if r['complete'] else 'Предварительно'] for r in m['totals']]
+            rows += [[date.fromisoformat(m['month'] + '-01'), r['label'], r['amount'], 'Подтверждено' if r['complete'] else 'Предварительно', r['sign'], 'Статья'] for r in m['rows']]
+            rows += [[date.fromisoformat(m['month'] + '-01'), r['label'], r['amount'] or (r['draft_amount'] if r['known_count'] else None), 'Подтверждено' if r['complete'] else 'Предварительно', None, 'Итог'] for r in m['totals']]
     elif body.kind == 'structure':
         headings, money = ['Месяц', 'Статья', 'Сумма', 'Доля выручки, %', 'Источник'], {3}
         for month in months:
@@ -218,23 +220,22 @@ def export(body: FinanceExport, user=Depends(require('finance.read')), db=Depend
                 for r in finance.unit(month, user, db)['sources']['items'] if (body.provider == 'all' or r.get('provider') == body.provider)
                 and body.q.casefold() in (str(r.get('code', '')) + ' ' + str(r.get('name', ''))).casefold()]
     elif body.kind == 'expenses':
-        headings, money = ['Дата платежа', 'Месяц начисления', 'Контрагент', 'Статья', 'Сумма', 'Комментарий', 'План'], {5}
+        headings, money = ['Дата платежа', 'Месяц начисления', 'Контрагент', 'Статья', 'Сумма', 'Комментарий', 'План', 'Направление', 'Назначение'], {5}
         for month in months:
             offset = 0
             while True:
                 result = platform_finance.expenses(db, user, month, body.category, body.review, offset, 100, body.q, body.entry_kind)
-                rows += [[date.fromisoformat(r['paid_on']), date.fromisoformat(r['period']), r['counterparty'], r['category'], r['amount'], r['note'], r['planned']] for r in result['items']]
+                rows += [[date.fromisoformat(r['paid_on']), date.fromisoformat(r['period']), r['counterparty'], r['category'], Decimal(r['amount']) * (1 if r.get('direction') == 'in' else -1), r['note'], r['planned'], 'Приход' if r.get('direction') == 'in' else 'Расход', xl.human(r.get('kind'))] for r in result['items']]
+                xl.check_rows(len(rows))
                 if not result['has_more']:
                     break
                 offset += 100
-                if len(rows) >= 20000:
-                    raise HTTPException(422, 'Сократите период выгрузки до 20 000 строк')
     else:
         headings, money = ['Месяц', 'Назначение', 'План', 'Факт'], {3, 4}
         rows = [[date.fromisoformat(r['month'] + '-01'), r['kind'], r['plan'], r['actual']] for r in service.plans(db, user, body.months)['matrix']]
     titles = {'pnl': 'P&L', 'structure': 'Структура расходов', 'unit': 'Юнит-экономика', 'expenses': 'Журнал расходов', 'calendar': 'План ДДС'}
-    content = service.workbook(titles[body.kind], headings, rows, money, {
-        'Период': body.months, 'Автор': user['id'], 'Время UTC': now().isoformat(),
-        'Фильтры': body.model_dump_json(exclude={'months', 'kind'}), 'Основание': 'Данные витрины платформы, текущие права пользователя'})
-    return Response(content, media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                    headers={'Content-Disposition': f'attachment; filename="finance-{body.kind}.xlsx"', 'Cache-Control': 'no-store'})
+    period = f'{min(months)}_{max(months)}' if len(months) > 1 else months[0]
+    content = service.workbook(db, user, titles[body.kind], headings, rows, money,
+        {'Период': body.months, 'Основание': 'Данные витрины платформы, текущие права пользователя'},
+        filename=xl.filename('финансы', titles[body.kind], period), filters=body.model_dump(mode='json'))
+    return content.response()
