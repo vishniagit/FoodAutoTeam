@@ -44,7 +44,18 @@ PostgreSQL 18 (`.tools/postgresql/runtime`), для сборки — Node/pnpm �
    Миграцию сначала проверить на стенде, затем отдельно применить к `slimteam`
    по разрешению владельца: `python -m alembic upgrade head`,
    `python -m alembic check`. P0 только добавляет две таблицы.
-   Старый API продолжает работать с добавленной схемой.
+   Старый API, worker, cron и ИИ-runner при старте требуют **точного** совпадения
+   ревизии (`require_current_schema`), поэтому миграция применяется в одном выпуске
+   с переводом `~/Foodautoteam` на тот же коммит и перезапуском его юнитов.
+   Миграцию выполняет владелец БД через сокет (`apps.api.migrate`), роль приложения
+   из `.env.database` прав на DDL не имеет.
+
+Выпуск 15.11.2026: коммит ccadeb2, схема d6b2a8f4c0e1. Факты `fact_sku_day`
+включены drop-in `slimteam-worker.service.d/platform-facts.conf`
+(`PLATFORM_FACTS_ENABLED=true`); история за год пересобрана вручную
+`facts_v3.rebuild`. `MP_CATALOG_SYNC_ENABLED` и `PLATFORM_REPORT_SCHEDULES_ENABLED`
+выключены до решения владельца. Caddy без basic_auth (вход платформы), копия
+`/etc/caddy/Caddyfile.before-platform-live-20261115`.
 
 ## Копия для разработки
 
