@@ -1,0 +1,888 @@
+import { useMemo, useRef, useState } from "react";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { MessageSquare, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { api } from "../../api/client";
+import { ApiError, result, type Me, type Prefs } from "../../shell/model";
+import { QueryState } from "../../shell/Screens";
+import {
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  EmptyState,
+  FilterChip,
+  Input,
+  PageHeader,
+  Select,
+  Toolbar,
+} from "../../ui/primitives";
+import { Dialog, Inspector, Tabs } from "../../ui/overlays";
+import { date } from "../../lib/format";
+import { f } from "./copy";
+import {
+  defaults,
+  deadlineLabel,
+  marketName,
+  queryFilters,
+  readyReplies,
+  statusName,
+  type Created,
+  type Filters,
+  type Item,
+  type Reply,
+  type Template,
+} from "./model";
+import { useDraftQueue, type QueueEntry } from "./queue";
+import Insights from "./Insights";
+import Templates from "./Templates";
+import "./feedback.css";
+
+export default function Feedback({
+  me,
+  update,
+}: {
+  me: Me;
+  update: (v: Partial<Prefs>) => void;
+}) {
+  const client = useQueryClient();
+  const filters: Filters = { ...defaults, ...me.prefs.feedback };
+  const [tab, setTab] = useState("feed");
+  const [selected, setSelected] = useState<Item[]>([]);
+  const [inspected, setInspected] = useState<Item | null>(null);
+  const [replies, setReplies] = useState<Record<string, Reply>>({});
+  const [prepared, setPrepared] = useState<Created | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const canWrite = me.permissions.includes("reviews.write");
+  const canConfirm =
+    me.permissions.includes("mp_actions.write") &&
+    me.roles.some((r) => ["head", "admin", "marketplace_manager"].includes(r));
+  const putReply = (item: Item, reply: Reply) =>
+    setReplies((old) => ({ ...old, [item.id]: reply }));
+  const queue = useDraftQueue(putReply);
+  const feed = useInfiniteQuery({
+    queryKey: ["platform", "feedback", "feed", filters],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) =>
+      result(
+        api.GET("/v3/feedback", {
+          params: {
+            query: { ...queryFilters(filters), limit: 100, cursor: pageParam },
+          },
+          signal,
+        }),
+      ),
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
+    staleTime: 30_000,
+  });
+  const rows = useMemo(
+    () => feed.data?.pages.flatMap((p) => p.items) ?? [],
+    [feed.data],
+  );
+  const templates = useQuery({
+    queryKey: ["platform", "feedback", "templates"],
+    queryFn: () => result(api.GET("/v3/feedback/templates")),
+  });
+  function change(v: Partial<Filters>) {
+    setSelected([]);
+    setInspected(null);
+    update({ feedback: { ...filters, ...v } });
+  }
+  const prepare = useMutation({
+    mutationFn: async (items: Item[]) => {
+      if (!readyReplies(items, replies)) throw new Error(f.staleDraft);
+      const created = await result(
+        api.POST("/v3/feedback/send", {
+          body: {
+            items: items.map((item) => ({
+              id: item.id,
+              version: item.version,
+              text: replies[item.id].text.trim(),
+              confirmed: true as const,
+            })),
+          },
+        }),
+      );
+      setPrepared(created);
+      setInspected(null);
+      setPreviewOpen(true);
+      await client.invalidateQueries({
+        queryKey: ["platform", "feedback", "actions"],
+      });
+    },
+    onError: (e) =>
+      toast.error(
+        e instanceof ApiError && e.status === 409 ? f.conflict : f.failed,
+      ),
+  });
+  const selectedReady = readyReplies(selected, replies);
+  return (
+    <div className="stack p11-feedback">
+      <PageHeader title={f.title} subtitle={f.subtitle} />
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        label={f.view}
+        items={[
+          { value: "feed", label: f.feed },
+          { value: "insights", label: f.insights },
+          { value: "templates", label: f.templates },
+        ]}
+      />
+      {tab === "insights" ? (
+        <Insights me={me} />
+      ) : tab === "templates" ? (
+        <Templates canWrite={canWrite} />
+      ) : (
+        <>
+          <Toolbar>
+            <Select
+              label={f.market}
+              value={filters.provider}
+              onChange={(provider) =>
+                change({ provider: provider as Filters["provider"] })
+              }
+              options={f.markets}
+            />
+            <Select
+              label={f.kind}
+              value={filters.kind}
+              onChange={(kind) => change({ kind: kind as Filters["kind"] })}
+              options={[
+                { value: "all", label: f.all },
+                { value: "review", label: f.review },
+                { value: "question", label: f.question },
+              ]}
+            />
+            <Select
+              label={f.rating}
+              value={filters.rating}
+              onChange={(rating) =>
+                change({ rating: rating as Filters["rating"] })
+              }
+              options={[
+                { value: "all", label: f.rating },
+                ...[5, 4, 3, 2, 1].map((v) => ({
+                  value: String(v),
+                  label: `${v} ★`,
+                })),
+              ]}
+            />
+            <FilterChip
+              active={filters.unanswered}
+              onClick={() => change({ unanswered: !filters.unanswered })}
+            >
+              {f.unanswered}
+            </FilterChip>
+            <Select
+              label={f.deadline}
+              value={filters.deadline}
+              onChange={(deadline) =>
+                change({ deadline: deadline as Filters["deadline"] })
+              }
+              options={[
+                { value: "all", label: f.deadline },
+                { value: "overdue", label: f.overdue },
+                { value: "pending", label: f.pending },
+              ]}
+            />
+          </Toolbar>
+          <Toolbar>
+            <Input
+              label={f.product}
+              maxLength={128}
+              value={filters.product}
+              onChange={(e) => change({ product: e.target.value })}
+            />
+            <Input
+              label={f.since}
+              type="date"
+              value={filters.since ?? ""}
+              max={filters.until ?? undefined}
+              onChange={(e) => change({ since: e.target.value || null })}
+            />
+            <Input
+              label={f.until}
+              type="date"
+              value={filters.until ?? ""}
+              min={filters.since ?? undefined}
+              onChange={(e) => change({ until: e.target.value || null })}
+            />
+          </Toolbar>
+          {!canWrite && <p className="section-note">{f.readonly}</p>}
+          {canWrite && (
+            <Toolbar>
+              <Checkbox
+                label={f.selectAll}
+                checked={
+                  rows.some((r) => !r.answered) &&
+                  rows
+                    .filter((r) => !r.answered)
+                    .every((r) => selected.some((s) => s.id === r.id))
+                }
+                onChange={(v) =>
+                  setSelected(
+                    v ? rows.filter((r) => !r.answered).slice(0, 100) : [],
+                  )
+                }
+              />
+              <span role="status">
+                {f.selected}: {selected.length} / 100
+              </span>
+              <Button
+                variant="ghost"
+                disabled={!selected.length}
+                onClick={() => setSelected([])}
+              >
+                {f.clear}
+              </Button>
+              <Button
+                icon={<Sparkles size={16} />}
+                disabled={!selected.length || queue.running}
+                onClick={() => void queue.start(selected)}
+              >
+                {f.aiBatch}
+              </Button>
+              <Button
+                disabled={!canConfirm || !selectedReady || prepare.isPending}
+                onClick={() => prepare.mutate(selected)}
+              >
+                {f.prepareBatch}
+              </Button>
+              {!selectedReady && selected.length > 0 && (
+                <small className="muted">{f.reviewFirst}</small>
+              )}
+            </Toolbar>
+          )}
+          {queue.entries.length > 0 && (
+            <Card
+              title={f.queue}
+              aside={
+                queue.running && (
+                  <Button variant="ghost" onClick={queue.stop}>
+                    {f.stop}
+                  </Button>
+                )
+              }
+            >
+              <p className="muted small">{f.queueHint}</p>
+              <ul className="live-list">
+                {queue.entries.map((e) => (
+                  <li key={e.item.id}>
+                    <button onClick={() => setInspected(e.item)}>
+                      {e.item.name}
+                    </button>
+                    <span role="status">{statusName(e.status)}</span>
+                    {e.error && <small role="alert">{e.error}</small>}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+          <QueryState
+            pending={feed.isPending}
+            error={feed.error}
+            retry={() => void feed.refetch()}
+          />
+          {!feed.isPending &&
+            !feed.isError &&
+            (rows.length ? (
+              <Feed
+                rows={rows}
+                selected={selected}
+                canWrite={canWrite}
+                toggle={(item, v) =>
+                  setSelected((old) =>
+                    v
+                      ? [...old.filter((r) => r.id !== item.id), item].slice(
+                          0,
+                          100,
+                        )
+                      : old.filter((r) => r.id !== item.id),
+                  )
+                }
+                open={setInspected}
+              />
+            ) : (
+              <EmptyState
+                title={f.empty}
+                reason={feed.data?.pages[0]?.reason ?? f.emptyHint}
+              />
+            ))}
+          {feed.hasNextPage && (
+            <Button
+              disabled={feed.isFetchingNextPage}
+              onClick={() => void feed.fetchNextPage()}
+            >
+              {f.more}
+            </Button>
+          )}
+          {canConfirm && (
+            <Actions
+              preview={(created) => {
+                setPrepared(created);
+                setPreviewOpen(true);
+              }}
+            />
+          )}
+        </>
+      )}
+      <Inspector
+        open={Boolean(inspected)}
+        onOpenChange={(v) => {
+          if (!v) setInspected(null);
+        }}
+        title={
+          inspected
+            ? `${inspected.kind === "review" ? f.review : f.question} · ${marketName(inspected.provider)}`
+            : f.open
+        }
+      >
+        {inspected && (
+          <ReplyEditor
+            key={inspected.id}
+            item={inspected}
+            reply={replies[inspected.id]}
+            templates={templates.data?.items ?? []}
+            canWrite={canWrite}
+            canSend={canConfirm}
+            progress={queue.entries.find((e) => e.item.id === inspected.id)}
+            busy={queue.running || prepare.isPending}
+            edit={(v) => putReply(inspected, v)}
+            generate={() => void queue.start([inspected])}
+            send={() => prepare.mutate([inspected])}
+          />
+        )}
+      </Inspector>
+      {prepared && (
+        <ActionPreview
+          key={`${prepared.items[0]?.id}:${prepared.items[0]?.version}`}
+          created={prepared}
+          open={previewOpen}
+          close={() => setPreviewOpen(false)}
+          canConfirm={canConfirm}
+        />
+      )}
+    </div>
+  );
+}
+
+function Feed({
+  rows,
+  selected,
+  toggle,
+  open,
+  canWrite,
+}: {
+  rows: Item[];
+  selected: Item[];
+  toggle: (item: Item, v: boolean) => void;
+  open: (item: Item) => void;
+  canWrite: boolean;
+}) {
+  const scroll = useRef<HTMLDivElement>(null);
+  const virtual = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scroll.current,
+    estimateSize: () => 148,
+    overscan: 4,
+    getItemKey: (i) => rows[i].id,
+  });
+  return (
+    <div
+      ref={scroll}
+      className="p11-feed"
+      role="region"
+      aria-label={f.feed}
+      tabIndex={0}
+    >
+      <div
+        className="p11-virtual"
+        role="list"
+        style={{ height: virtual.getTotalSize() }}
+      >
+        {virtual.getVirtualItems().map((v) => {
+          const item = rows[v.index];
+          return (
+            <article
+              role="listitem"
+              className="p11-row"
+              data-index={v.index}
+              ref={virtual.measureElement}
+              key={item.id}
+              style={{ transform: `translateY(${v.start}px)` }}
+            >
+              <div className="p11-row-top">
+                {canWrite && !item.answered && (
+                  <Checkbox
+                    label={`${f.select}: ${item.name}`}
+                    checked={selected.some((s) => s.id === item.id)}
+                    onChange={(checked) => toggle(item, checked)}
+                  />
+                )}
+                <Badge>{marketName(item.provider)}</Badge>
+                <span className="small">
+                  {item.kind === "review" ? f.review : f.question}
+                </span>
+                <span
+                  title={
+                    item.rating == null
+                      ? f.noRating
+                      : `${f.rating}: ${item.rating}`
+                  }
+                  className="p11-rating"
+                >
+                  {item.rating == null
+                    ? f.unknown
+                    : `${"★".repeat(item.rating)}${"☆".repeat(5 - item.rating)}`}
+                </span>
+                <time className="muted small" dateTime={item.created_at}>
+                  {date(item.created_at)}
+                </time>
+                <Badge tone={item.answered ? "success" : "neutral"}>
+                  {item.answered ? f.statuses.answered : f.unanswered}
+                </Badge>
+              </div>
+              <div className="p11-row-content">
+                <Photo item={item} />
+                <div className="p11-row-body">
+                  <button className="p11-product" onClick={() => open(item)}>
+                    {item.name}
+                  </button>
+                  <p
+                    className="p11-excerpt"
+                    title={!item.text ? f.noText : undefined}
+                  >
+                    {item.text || f.unknown}
+                  </p>
+                  <div className="row-between">
+                    <Button
+                      variant="ghost"
+                      size="compact"
+                      onClick={() => open(item)}
+                    >
+                      {f.open}
+                    </Button>
+                    {!item.answered && (
+                      <small
+                        title={
+                          item.deadline
+                            ? date(item.deadline)
+                            : f.deadlineMissing
+                        }
+                      >
+                        {f.deadline}: {deadlineLabel(item)}
+                      </small>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+function Photo({ item }: { item: Item }) {
+  const [failed, setFailed] = useState(false);
+  return item.photo_url && !failed ? (
+    <img
+      className="p11-photo"
+      src={item.photo_url}
+      alt=""
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+    />
+  ) : (
+    <span className="p11-photo p11-photo-empty" title={f.photoMissing}>
+      <MessageSquare size={20} aria-hidden="true" />
+    </span>
+  );
+}
+function ReplyEditor({
+  item,
+  reply,
+  edit,
+  templates,
+  canWrite,
+  canSend,
+  generate,
+  send,
+  busy,
+  progress,
+}: {
+  item: Item;
+  reply?: Reply;
+  edit: (v: Reply) => void;
+  templates: Template[];
+  canWrite: boolean;
+  canSend: boolean;
+  generate: () => void;
+  send: () => void;
+  busy: boolean;
+  progress?: QueueEntry;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [template, setTemplate] = useState("none");
+  const latest = useQuery({
+    queryKey: ["platform", "feedback", "latest", item.id],
+    enabled: canWrite,
+    queryFn: () =>
+      result(
+        api.GET("/v3/feedback/{identity}/draft", {
+          params: { path: { identity: item.id } },
+        }),
+      ),
+  });
+  const value: Reply = reply ?? {
+    text: "",
+    reviewed: false,
+    version: item.version,
+    missing: [],
+  };
+  const previous = latest.data?.job;
+  return (
+    <div className="stack p11-reply">
+      <strong>{item.name}</strong>
+      <small className="muted">
+        {date(item.created_at)} · {item.rating ?? f.unknown} ★
+      </small>
+      <p className={expanded ? "p11-full-text" : "p11-inspector-excerpt"}>
+        {item.text || f.noText}
+      </p>
+      {item.text.length > 180 && (
+        <Button variant="ghost" onClick={() => setExpanded(!expanded)}>
+          {expanded ? f.collapse : f.expand}
+        </Button>
+      )}
+      {item.answer && (
+        <Card title={f.answer}>
+          <p>{item.answer}</p>
+        </Card>
+      )}
+      {canWrite && !item.answered ? (
+        <>
+          <Button
+            icon={<Sparkles size={16} />}
+            disabled={busy}
+            onClick={generate}
+          >
+            {f.ai}
+          </Button>
+          {progress && (
+            <p role="status">
+              {f.ai}: {statusName(progress.status)}
+              {progress.error && <span> · {progress.error}</span>}
+            </p>
+          )}
+          {previous && (
+            <div className="small">
+              <span>
+                {f.ai}: {statusName(previous.status)}
+              </span>
+              {previous.error && <p role="alert">{previous.error}</p>}
+              {previous.status === "done" &&
+                typeof previous.result?.text === "string" && (
+                  <Button
+                    variant="ghost"
+                    onClick={() =>
+                      edit({
+                        ...value,
+                        text: String(previous.result!.text),
+                        reviewed: false,
+                        missing: Array.isArray(previous.result?.missing)
+                          ? previous.result.missing.filter(
+                              (v): v is string => typeof v === "string",
+                            )
+                          : [],
+                      })
+                    }
+                  >
+                    {f.ready}
+                  </Button>
+                )}
+            </div>
+          )}
+          <Select
+            label={f.insert}
+            value={template}
+            onChange={(code) => {
+              setTemplate(code);
+              const entry = templates.find((t) => t.code === code);
+              if (entry)
+                edit({
+                  ...value,
+                  text: entry.text,
+                  reviewed: false,
+                  missing: [],
+                });
+            }}
+            options={[
+              { value: "none", label: f.noTemplate },
+              ...templates
+                .filter((t) => t.active)
+                .map((t) => ({ value: t.code, label: t.title })),
+            ]}
+          />
+          <small className="muted">{f.replace}</small>
+          <label className="field">
+            <span>{f.reply}</span>
+            <textarea
+              aria-label={f.reply}
+              rows={7}
+              maxLength={5000}
+              value={value.text}
+              onChange={(e) =>
+                edit({ ...value, text: e.target.value, reviewed: false })
+              }
+            />
+          </label>
+          {value.missing.length > 0 && (
+            <p role="status">
+              {f.missing}: {value.missing.join("; ")}
+            </p>
+          )}
+          <p className="muted small">{f.human}</p>
+          <label className="p11-check">
+            <Checkbox
+              label={f.reviewed}
+              checked={value.reviewed}
+              onChange={(reviewed) => edit({ ...value, reviewed })}
+            />
+            {f.reviewed}
+          </label>
+          <Button
+            disabled={
+              !canSend || busy || !readyReplies([item], { [item.id]: value })
+            }
+            onClick={send}
+          >
+            {f.prepare}
+          </Button>
+        </>
+      ) : (
+        <p className="muted">
+          {item.answered ? f.statuses.answered : f.readonly}
+        </p>
+      )}
+    </div>
+  );
+}
+function ActionPreview({
+  created,
+  open,
+  close,
+  canConfirm,
+}: {
+  created: Created;
+  open: boolean;
+  close: () => void;
+  canConfirm: boolean;
+}) {
+  const client = useQueryClient();
+  const [confirmed, setConfirmed] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
+  const mutation = useMutation({
+    mutationFn: async (cancel: boolean) => {
+      if (cancel) {
+        for (const a of created.items)
+          await result(
+            api.POST("/v3/actions/{identity}/cancel", {
+              params: { path: { identity: a.id } },
+              body: { version: a.version },
+            }),
+          );
+        setCancelled(true);
+      } else {
+        if (created.batch_id)
+          await result(
+            api.POST("/v3/actions/batches/{batch_id}/confirm", {
+              params: { path: { batch_id: created.batch_id } },
+              body: {
+                versions: Object.fromEntries(
+                  created.items.map((a) => [a.id, a.version]),
+                ),
+              },
+            }),
+          );
+        else {
+          const a = created.items[0];
+          await result(
+            api.POST("/v3/actions/{identity}/confirm", {
+              params: { path: { identity: a.id } },
+              body: { version: a.version },
+            }),
+          );
+        }
+        setConfirmed(true);
+      }
+      await client.invalidateQueries({
+        queryKey: ["platform", "feedback", "actions"],
+      });
+    },
+    onError: (e) =>
+      toast.error(
+        e instanceof ApiError && e.status === 409 ? f.conflict : f.failed,
+      ),
+  });
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        if (!v) close();
+      }}
+      title={created.batch_id ? f.previewBatch : f.preview}
+      description={f.previewHint}
+    >
+      <div
+        className="stack p11-preview"
+        tabIndex={0}
+        role="region"
+        aria-label={f.preview}
+      >
+        {created.items.map((a) => (
+          <Card key={a.id} title={`${marketName(a.provider)} · ${a.subject}`}>
+            <dl>
+              <dt>{f.before}</dt>
+              <dd>
+                {String(
+                  (a.payload.before as { text?: string } | undefined)?.text ||
+                    f.noAnswer,
+                )}
+              </dd>
+              <dt>{f.after}</dt>
+              <dd>{String(a.payload.text ?? f.noData)}</dd>
+            </dl>
+          </Card>
+        ))}
+      </div>
+      {mutation.error && <p role="alert">{f.conflict}</p>}
+      {confirmed ? (
+        <p role="status">{f.statuses.confirmed}</p>
+      ) : cancelled ? (
+        <p role="status">{f.statuses.cancelled}</p>
+      ) : (
+        <Toolbar>
+          <Button
+            disabled={!canConfirm || mutation.isPending}
+            onClick={() => mutation.mutate(false)}
+          >
+            {created.batch_id ? f.confirmBatch : f.confirm}
+          </Button>
+          <Button
+            variant="ghost"
+            disabled={mutation.isPending}
+            onClick={() => mutation.mutate(true)}
+          >
+            {f.cancel}
+          </Button>
+        </Toolbar>
+      )}
+    </Dialog>
+  );
+}
+function Actions({ preview }: { preview: (created: Created) => void }) {
+  const resume = useMutation({
+    mutationFn: async (action: Created["items"][number]) => {
+      if (action.batch_id) {
+        const page = await result(
+          api.GET("/v3/actions", {
+            params: { query: { batch_id: action.batch_id, limit: 100 } },
+          }),
+        );
+        preview({ items: page.items, batch_id: action.batch_id });
+      } else
+        preview({
+          items: [
+            await result(
+              api.GET("/v3/actions/{identity}", {
+                params: { path: { identity: action.id } },
+              }),
+            ),
+          ],
+          batch_id: null,
+        });
+    },
+    onError: () => toast.error(f.failed),
+  });
+  const actions = useQuery({
+    queryKey: ["platform", "feedback", "actions"],
+    queryFn: async () => {
+      const pages = await Promise.all(
+        ["review_reply", "question_answer"].map((kind) =>
+          result(
+            api.GET("/v3/actions", {
+              params: {
+                query: {
+                  kind: kind as "review_reply" | "question_answer",
+                  limit: 20,
+                },
+              },
+            }),
+          ),
+        ),
+      );
+      return pages
+        .flatMap((p) => p.items)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    refetchInterval: (q) =>
+      q.state.data?.some((a) => ["confirmed", "running"].includes(a.status))
+        ? 2000
+        : false,
+  });
+  return (
+    <Card
+      title={f.actionJournal}
+      aside={
+        <Button variant="ghost" onClick={() => void actions.refetch()}>
+          {f.refreshActions}
+        </Button>
+      }
+    >
+      <QueryState
+        pending={actions.isPending}
+        error={actions.error}
+        retry={() => void actions.refetch()}
+      />
+      {actions.data?.length ? (
+        <ul className="live-list">
+          {actions.data.map((a) => (
+            <li key={a.id}>
+              <span>
+                {marketName(a.provider)} · {a.subject}
+                <small>{date(a.created_at)}</small>
+              </span>
+              {a.status === "draft" && (
+                <Button
+                  variant="ghost"
+                  disabled={resume.isPending}
+                  onClick={() => resume.mutate(a)}
+                >
+                  {f.preview}
+                </Button>
+              )}
+              <span role="status">
+                {a.status === "dry_run_ok" ? f.dryRun : statusName(a.status)}
+                {a.error && <small>{a.error}</small>}
+                {["failed", "verify_failed"].includes(a.status) && (
+                  <small>{f.failedAction}</small>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        !actions.isPending && <p className="muted">{f.noData}</p>
+      )}
+    </Card>
+  );
+}

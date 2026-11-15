@@ -1,0 +1,124 @@
+{
+  "events": [
+    {
+      "method": "GET",
+      "status": 401,
+      "at": 1794717807837
+    },
+    {
+      "method": "GET",
+      "status": 200,
+      "feedback": {
+        "provider": "all",
+        "kind": "all",
+        "rating": "all",
+        "product": "",
+        "unanswered": true,
+        "deadline": "all",
+        "since": null,
+        "until": null
+      },
+      "at": 1794717808029
+    },
+    {
+      "method": "GET",
+      "status": 200,
+      "feedback": {
+        "provider": "all",
+        "kind": "all",
+        "rating": "all",
+        "product": "",
+        "unanswered": false,
+        "deadline": "all",
+        "since": null,
+        "until": null
+      },
+      "at": 1794717808478
+    },
+    {
+      "method": "PUT",
+      "status": 200,
+      "feedback": {
+        "provider": "all",
+        "kind": "all",
+        "rating": "all",
+        "product": "",
+        "unanswered": true,
+        "deadline": "all",
+        "since": null,
+        "until": null
+      },
+      "at": 1794717810484
+    },
+    {
+      "method": "GET",
+      "status": 200,
+      "feedback": {
+        "provider": "all",
+        "kind": "all",
+        "rating": "all",
+        "product": "",
+        "unanswered": true,
+        "deadline": "all",
+        "since": null,
+        "until": null
+      },
+      "at": 1794717810983
+    },
+    {
+      "method": "PUT",
+      "status": 200,
+      "feedback": {
+        "provider": "all",
+        "kind": "all",
+        "rating": "all",
+        "product": "",
+        "unanswered": true,
+        "deadline": "all",
+        "since": "2026-10-01",
+        "until": null
+      },
+      "at": 1794717811544
+    },
+    {
+      "method": "PUT",
+      "status": 200,
+      "feedback": {
+        "provider": "all",
+        "kind": "all",
+        "rating": "all",
+        "product": "",
+        "unanswered": true,
+        "deadline": "all",
+        "since": "2026-10-01",
+        "until": "2026-11-15"
+      },
+      "at": 1794717811575
+    },
+    {
+      "method": "GET",
+      "status": 200,
+      "feedback": {
+        "provider": "all",
+        "kind": "all",
+        "rating": "all",
+        "product": "",
+        "unanswered": true,
+        "deadline": "all",
+        "since": "2026-10-01",
+        "until": "2026-11-15"
+      },
+      "at": 1794717812042
+    }
+  ],
+  "persisted": {
+    "provider": "all",
+    "kind": "all",
+    "rating": "all",
+    "product": "",
+    "unanswered": true,
+    "deadline": "all",
+    "since": "2026-10-01",
+    "until": "2026-11-15"
+  }
+}

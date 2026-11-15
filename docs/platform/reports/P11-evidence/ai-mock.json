@@ -1,0 +1,7 @@
+{
+  "mode": "mocked jobs; no Codex runner invoked",
+  "maximum_concurrent_jobs": 1,
+  "started": 2,
+  "prepared": 2,
+  "confirmed": 2
+}

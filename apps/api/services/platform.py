@@ -11,6 +11,7 @@ from .audit import log
 PLATFORM_ROLES = ('head', 'marketplace_manager', 'designer', 'admin', 'viewer')
 SECTION_PERMISSIONS = {
     'home': 'tasks.read', 'tasks': 'tasks.read', 'products': 'catalog.read', 'sales': 'sales.read',
+    'feedback': 'reviews.read',
     'supply': 'procurement.read', 'finance': 'finance.read', 'settings': 'integrations.read',
     'new-products': 'ideas.read', 'team': 'team.read', 'autopilot': 'autopilot.read',
 }
@@ -30,7 +31,7 @@ def me(db, user):
 def save_prefs(db, user, prefs):
     from .team_assignment import lock_team
     lock_team(db, user['tenant_id'])
-    value = prefs.model_dump()
+    value = prefs.model_dump(mode='json')
     row = db.get(PlatformUserPrefs, (user['tenant_id'], user['id']))
     if row is None:
         row = PlatformUserPrefs(tenant_id=user['tenant_id'], subject=user['id'])

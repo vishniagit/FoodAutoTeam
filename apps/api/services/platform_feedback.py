@@ -12,6 +12,7 @@ from ..models import SKU, now
 from ..marketplace_work_models import MarketplaceAccount as Account, MarketplaceFact as Fact, MarketplaceOffer as Offer
 from ..workspace_models import Review
 from ..workspace_v2_models import WorkspaceReplyTemplate as Template
+from ..workspace_v2_models import WorkspaceProductDetail
 from ..security import permissions
 from . import pagination, review_insights_v2
 from .audit import log
@@ -38,6 +39,7 @@ def fact_version(row):
 
 
 def normalized(row, provider, sku=None, sku_id=None, account=None, review=None):
+    raw = {} if isinstance(row, Review) else row.raw or {}
     if isinstance(row, Review):
         created = pagination.utc(row.created_at)
         sort_at = created
@@ -69,13 +71,18 @@ def normalized(row, provider, sku=None, sku_id=None, account=None, review=None):
         identity, source_id, external_sku, version = 'fact:' + row.id, row.source_id, row.external_sku, fact_version(row)
         if review:
             version = int(sha256(f'{version}:{review.version}:{review.status}:{review.draft}'.encode()).hexdigest()[:12], 16) + 1
-    deadline = created + timedelta(hours=24)
+    # A marketplace deadline must be present in its snapshot. A uniform 24h
+    # rule was an invented SLA and must not be presented as a provider rule.
+    try:
+        deadline = pagination.utc(datetime.fromisoformat(str(raw.get('answerDeadline')).replace('Z', '+00:00')))
+    except ValueError:
+        deadline = None
     return {'id': identity, 'source_id': source_id, 'account_id': account, 'provider': provider,
         'kind': 'review' if isinstance(row, Review) or row.kind == 'reviews' else 'question',
         'sku_id': sku_id or (row.sku_id if isinstance(row, Review) else None), 'external_sku': external_sku,
         'name': sku.name if sku else 'Товар не связан', 'text': text, 'rating': rating,
         'answer': answer or None, 'answered': answered, 'status': status, 'created_at': created,
-        'deadline': deadline, 'overdue': not answered and status in OPEN and deadline < now(), 'version': version,
+        'deadline': deadline, 'overdue': bool(deadline and not answered and status in OPEN and deadline < now()), 'version': version,
         '_sort_at': sort_at}
 
 
@@ -161,15 +168,17 @@ def listing(db, user, *, provider=None, kind=None, rating=None, product=None, un
             fq = fq.where(Fact.day >= day if after else Fact.day <= day)
             lq = lq.where(legacy_day >= stamp(day) if after else legacy_day < stamp(day + timedelta(days=1)))
     if overdue is not None:
-        cutoff = now() - timedelta(hours=24)
-        is_late = and_(Review.status.in_(OPEN), Review.created_at < cutoff)
-        source_time = func.coalesce(Fact.raw['createdDate'].as_string(), Fact.raw['createdAt'].as_string())
+        source_time = Fact.raw['answerDeadline'].as_string()
         if db.get_bind().dialect.name == 'sqlite':
-            before_cutoff = func.julianday(source_time) < func.julianday(cutoff.isoformat())
+            deadline_value = func.julianday(source_time)
+            cutoff = func.julianday(now().isoformat())
         else:
-            before_cutoff = cast(source_time, DateTime(timezone=True)) < cutoff
-        fact_late = and_(fact_waiting, or_(before_cutoff, and_(source_time.is_(None), Fact.day <= cutoff.date())))
-        fq, lq = fq.where(fact_late if overdue else ~fact_late), lq.where(is_late if overdue else ~is_late)
+            # ISO timestamps with a timezone, as stored by the connector.
+            valid = func.pg_input_is_valid(source_time, 'timestamp with time zone') & source_time.op('~')(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$')
+            deadline_value = cast(case((valid, source_time), else_=None), DateTime(timezone=True))
+            cutoff = now()
+        fq = fq.where(fact_waiting, deadline_value.is_not(None), deadline_value < cutoff if overdue else deadline_value >= cutoff)
+        lq = lq.where(False)  # Legacy reviews contain no marketplace deadline.
     if bookmark:
         day, identity = bookmark.created_at.date(), bookmark.identity
         fq = fq.where(or_(Fact.day < day, and_(Fact.day == day, 'fact:' + Fact.id < identity)))
@@ -184,6 +193,10 @@ def listing(db, user, *, provider=None, kind=None, rating=None, product=None, un
         lq.order_by(Review.created_at.desc(), Review.id.desc()).limit(limit + 1))]
     rows = sorted(facts + legacy, key=lambda i: (i['_sort_at'], i['id']), reverse=True)
     page = rows[:limit]
+    photos = dict(db.execute(select(WorkspaceProductDetail.sku_id, WorkspaceProductDetail.photo_url).where(
+        WorkspaceProductDetail.tenant_id == user['tenant_id'], WorkspaceProductDetail.sku_id.in_([r['sku_id'] for r in page if r['sku_id']]))).all())
+    for item in page:
+        item['photo_url'] = photos.get(item['sku_id'])
     token = pagination.encode(pagination.Cursor(page[-1]['_sort_at'], page[-1]['id'], as_of, proof)) if len(rows) > limit else None
     return {'items': page, 'next_cursor': token, 'reason': None if page else 'Нет загруженных отзывов и вопросов по выбранным фильтрам'}
 
@@ -302,9 +315,12 @@ def insights(db, user, days):
         if not cursor:
             break
     by_product, totals, trend = {}, Counter(), defaultdict(list)
+    provider_rows = {p: [] for p in ('wb', 'ozon', 'ym')}
     for item in rows:
+        provider_rows[item['provider']].append(item)
         key = item['sku_id'] or item['provider'] + ':' + (item['external_sku'] or item['id'])
-        product = by_product.setdefault(key, {'sku_id': item['sku_id'], 'name': item['name'], 'ratings': [], 'themes': Counter()})
+        product = by_product.setdefault(key, {'sku_id': item['sku_id'], 'name': item['name'], 'ratings': [], 'count': 0, 'themes': Counter()})
+        product['count'] += 1
         if item['rating'] is not None:
             product['ratings'].append(item['rating'])
             trend[item['created_at'].date().isoformat()].append(item['rating'])
@@ -312,8 +328,20 @@ def insights(db, user, days):
             product['themes'][code] += 1
             totals[code] += 1
     average = lambda values: format(sum(values) / len(values), '.2f') if values else None
-    return {'days': days, 'products': [{'sku_id': p['sku_id'], 'name': p['name'], 'count': len(p['ratings']),
+    providers = []
+    for provider, items in provider_rows.items():
+        daily = defaultdict(list)
+        for item in items:
+            if item['rating'] is not None:
+                daily[item['created_at'].date().isoformat()].append(item['rating'])
+        unanswered = sum(not i['answered'] and i['status'] in OPEN for i in items)
+        providers.append({'provider': provider, 'count': len(items), 'unanswered': unanswered,
+            'unanswered_share': format(unanswered * 100 / len(items), '.2f') if items else None,
+            'average': average([i['rating'] for i in items if i['rating'] is not None]),
+            'rating_trend': [{'day': d, 'average': average(v), 'count': len(v)} for d, v in sorted(daily.items())]})
+    return {'days': days, 'products': [{'sku_id': p['sku_id'], 'name': p['name'], 'count': p['count'],
             'average': average(p['ratings']), 'themes': dict(p['themes'])} for p in by_product.values()],
         'themes': [{'code': code, 'count': count} for code, count in totals.most_common()],
         'rating_trend': [{'day': day, 'average': average(values), 'count': len(values)} for day, values in sorted(trend.items())],
+        'providers': providers,
         'reason': 'История ограничена 10 000 отзывами' if cursor else None if rows else 'Нет загруженных отзывов за период'}

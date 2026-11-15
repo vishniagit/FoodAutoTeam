@@ -1,0 +1,16 @@
+[
+  {
+    "provider": "wb",
+    "action_id": "47dbeb18-88b9-4903-9606-4ce2eb897ce4",
+    "status": "dry_run_ok",
+    "external_requests": 0
+  },
+  {
+    "provider": "ozon",
+    "reason": "Нет обращений без ответа"
+  },
+  {
+    "provider": "ym",
+    "reason": "Нет обращений без ответа"
+  }
+]

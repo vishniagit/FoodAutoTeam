@@ -1,0 +1,49 @@
+{
+  "events": [
+    {
+      "method": "GET",
+      "status": 401,
+      "at": 1794717813101
+    },
+    {
+      "method": "GET",
+      "status": 200,
+      "feedback": {
+        "provider": "all",
+        "kind": "all",
+        "rating": "all",
+        "product": "",
+        "unanswered": false,
+        "deadline": "all",
+        "since": null,
+        "until": null
+      },
+      "at": 1794717813777
+    },
+    {
+      "method": "GET",
+      "status": 200,
+      "feedback": {
+        "provider": "all",
+        "kind": "all",
+        "rating": "all",
+        "product": "",
+        "unanswered": false,
+        "deadline": "all",
+        "since": null,
+        "until": null
+      },
+      "at": 1794717814340
+    }
+  ],
+  "persisted": {
+    "provider": "all",
+    "kind": "all",
+    "rating": "all",
+    "product": "",
+    "unanswered": false,
+    "deadline": "all",
+    "since": null,
+    "until": null
+  }
+}

@@ -1,0 +1,140 @@
+[
+  {
+    "theme": "light",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "Аналитика",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "Шаблоны",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "compact",
+    "screen": "inspector",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "Аналитика",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "Шаблоны",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "comfort",
+    "screen": "inspector",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "Аналитика",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "Шаблоны",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "density": "spacious",
+    "screen": "inspector",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "Аналитика",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "Шаблоны",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "compact",
+    "screen": "inspector",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "Аналитика",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "Шаблоны",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "comfort",
+    "screen": "inspector",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "Аналитика",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "Шаблоны",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "density": "spacious",
+    "screen": "inspector",
+    "violations": []
+  }
+]

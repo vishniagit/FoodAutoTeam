@@ -3,9 +3,10 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 from .product_schemas import ProductPrefs
 from .sales_schemas import SalesPrefs
+from .feedback_schemas import FeedbackPrefs
 
 PlatformRole = Literal['head', 'marketplace_manager', 'designer', 'admin', 'viewer']
-Section = Literal['home', 'tasks', 'products', 'sales', 'supply', 'finance', 'settings', 'new-products', 'team', 'autopilot']
+Section = Literal['home', 'tasks', 'products', 'sales', 'feedback', 'supply', 'finance', 'settings', 'new-products', 'team', 'autopilot']
 
 
 class ObjectTab(BaseModel):
@@ -40,6 +41,7 @@ class Prefs(BaseModel):
     tasks: TaskPreferences = Field(default_factory=TaskPreferences)
     products: ProductPrefs = Field(default_factory=ProductPrefs)
     sales: SalesPrefs = Field(default_factory=SalesPrefs)
+    feedback: FeedbackPrefs = Field(default_factory=FeedbackPrefs)
 
     @field_validator('density', mode='before')
     @classmethod

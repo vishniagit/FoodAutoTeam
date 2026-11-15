@@ -1,0 +1,181 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import { result } from "../../shell/model";
+import { QueryState } from "../../shell/Screens";
+import { Card, EmptyState, Kpi, Select, Toolbar } from "../../ui/primitives";
+import Chart from "../../ui/Chart";
+import { Context } from "../../lab/context";
+import type { Me } from "../../shell/model";
+import { date } from "../../lib/format";
+import { f } from "./copy";
+import { marketName, ratingSeries } from "./model";
+export default function Insights({ me }: { me: Me }) {
+  return (
+    <Context.Provider
+      value={{
+        ...me.prefs,
+        theme: document.documentElement.dataset.theme || "light",
+        role: me.roles[0],
+        chartPatterns: false,
+        preference: () => {},
+        productId: "",
+        navigate: () => {},
+        openProduct: () => {},
+        inspect: () => {},
+      }}
+    >
+      <InsightBody />
+    </Context.Provider>
+  );
+}
+function InsightBody() {
+  const [days, setDays] = useState("90");
+  const query = useQuery({
+    queryKey: ["platform", "feedback", "insights", days],
+    queryFn: () =>
+      result(
+        api.GET("/v3/feedback/insights", {
+          params: { query: { days: Number(days) } },
+        }),
+      ),
+    staleTime: 30_000,
+  });
+  const data = query.data;
+  const { days: dates, series } = ratingSeries(data?.providers ?? []);
+  return (
+    <div className="stack p11-insights">
+      <Toolbar>
+        <Select
+          label={f.period}
+          value={days}
+          onChange={setDays}
+          options={[
+            { value: "30", label: f.days30 },
+            { value: "90", label: f.days90 },
+            { value: "365", label: f.days365 },
+          ]}
+        />
+        <small className="muted">{f.analyticsHint}</small>
+      </Toolbar>
+      <QueryState
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+      {data && (
+        <>
+          <div className="kpi-grid">
+            {data.providers.map((p) => (
+              <Kpi
+                key={p.provider}
+                label={`${marketName(p.provider)} · ${f.average}`}
+                value={
+                  p.average == null ? (
+                    <span title={data.reason ?? f.analyticsHint}>
+                      {f.unknown}
+                    </span>
+                  ) : (
+                    p.average.replace(".", ",")
+                  )
+                }
+                hint={`${f.count}: ${p.count} · ${f.unanswered}: ${p.unanswered}`}
+                values={p.rating_trend.map((v) =>
+                  v.average == null ? null : Number(v.average),
+                )}
+                trendLabels={p.rating_trend.map((v) => date(v.day))}
+                unit={f.ratingUnit}
+              />
+            ))}
+          </div>
+          <Card title={f.ratingTrend}>
+            {dates.length ? (
+              <Chart
+                label={f.ratingTrend}
+                values={series[0]?.values ?? []}
+                labels={dates.map(date)}
+                series={series}
+                unit={f.ratingUnit}
+              />
+            ) : (
+              <EmptyState
+                title={f.noData}
+                reason={data.reason ?? f.analyticsHint}
+              />
+            )}
+          </Card>
+          <Card title={f.share}>
+            {data.providers.some((p) => p.count > 0) ? (
+              <Chart
+                label={f.share}
+                type="bar"
+                values={data.providers.map((p) =>
+                  p.unanswered_share == null
+                    ? null
+                    : Number(p.unanswered_share),
+                )}
+                labels={data.providers.map((p) => marketName(p.provider))}
+                categoryIds={data.providers.map((p) => p.provider)}
+                unit="%"
+              />
+            ) : (
+              <EmptyState
+                title={f.noData}
+                reason={data.reason ?? f.analyticsHint}
+              />
+            )}
+          </Card>
+          <Card title={f.complaints}>
+            {data.products.length ? (
+              <div
+                className="table-scroll"
+                tabIndex={0}
+                role="region"
+                aria-label={f.complaints}
+              >
+                <table>
+                  <caption className="sr-only">{f.complaints}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{f.product}</th>
+                      <th scope="col">{f.count}</th>
+                      <th scope="col">{f.themes}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.products.map((p, i) => (
+                      <tr key={String(p.sku_id ?? i)}>
+                        <th scope="row">{String(p.name ?? f.noData)}</th>
+                        <td className="numeric">
+                          {String(p.count ?? f.unknown)}
+                        </td>
+                        <td>
+                          {p.themes &&
+                          typeof p.themes === "object" &&
+                          !Array.isArray(p.themes)
+                            ? Object.entries(p.themes)
+                                .map(
+                                  ([k, v]) =>
+                                    `${f.themeNames[k] ?? k}: ${String(v)}`,
+                                )
+                                .join(" · ") || f.unknown
+                            : f.unknown}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <EmptyState
+                title={f.noData}
+                reason={data.reason ?? f.analyticsHint}
+              />
+            )}
+          </Card>
+          {data.reason && <p className="section-note">{data.reason}</p>}
+        </>
+      )}
+    </div>
+  );
+}

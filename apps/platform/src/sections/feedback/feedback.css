@@ -1,0 +1,136 @@
+.p11-feedback {
+  min-width: 0;
+}
+.p11-feedback .toolbar {
+  flex-wrap: wrap;
+}
+.p11-feedback .toolbar .field {
+  min-width: 0;
+  max-width: 280px;
+}
+.p11-feed {
+  height: min(64vh, 760px);
+  min-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  background: var(--surface);
+}
+.p11-virtual {
+  position: relative;
+  width: 100%;
+}
+.p11-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+  padding: 16px;
+}
+.p11-row-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.p11-rating {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.p11-row-content {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.p11-photo {
+  width: 48px;
+  height: 56px;
+  object-fit: contain;
+  border-radius: var(--r2);
+  flex-shrink: 0;
+  background: var(--surface-hover);
+}
+.p11-photo-empty {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.p11-row-body {
+  flex: 1;
+  min-width: 0;
+}
+.p11-product {
+  color: var(--text);
+  text-align: left;
+  font-weight: 600;
+}
+.p11-excerpt,
+.p11-inspector-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: 4px 0;
+}
+.p11-full-text,
+.p11-reply p,
+.p11-preview dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.p11-reply textarea,
+.p11-templates textarea {
+  width: 100%;
+  resize: vertical;
+  height: auto;
+  min-height: calc(var(--control) * 4);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--r2);
+  padding: 12px;
+  font: inherit;
+}
+.p11-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.p11-preview {
+  max-height: 56vh;
+  overflow: auto;
+}
+.p11-preview dd {
+  margin: 4px 0 16px;
+}
+.p11-insights table {
+  width: 100%;
+}
+.p11-insights th,
+.p11-insights td {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+@media (max-width: 640px) {
+  .p11-row {
+    padding: 12px;
+  }
+  .p11-row-content {
+    gap: 8px;
+  }
+  .p11-photo {
+    width: 32px;
+    height: 40px;
+  }
+  .p11-feedback .toolbar .field {
+    max-width: 100%;
+  }
+  .p11-feedback .row-between {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
