@@ -1,0 +1,29 @@
+{
+  "cached_navigation_ms": 13.400000095367432,
+  "discovery": {
+    "path": "http://127.0.0.1:13096/products/discovery",
+    "status": 500,
+    "loaded": false
+  },
+  "packaging": {
+    "path": "http://127.0.0.1:13096/products/design",
+    "status": 500,
+    "loaded": false
+  },
+  "tasks": {
+    "path": "http://127.0.0.1:13096/tasks",
+    "status": 200,
+    "loaded": false,
+    "reason": "HTTP 200, пустой экран на снимке; визуальная сверка недоступна"
+  },
+  "chats": {
+    "path": "http://127.0.0.1:13096/chats",
+    "status": 500,
+    "loaded": false
+  },
+  "competition": {
+    "path": "http://127.0.0.1:13096/sales/prices/competition",
+    "status": 500,
+    "loaded": false
+  }
+}

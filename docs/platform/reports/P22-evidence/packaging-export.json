@@ -1,0 +1,19 @@
+{
+  "project_id": "bc8cc3a8-5cf6-4b8d-8163-b2e680bfe5c0",
+  "title": "Гранола с ягодами · упаковка · вариант 1",
+  "version": 3,
+  "status": "approved",
+  "sku_id": "p22-sku",
+  "layout": {
+    "deliverable": "mockup",
+    "width_mm": 120,
+    "height_mm": 200
+  },
+  "image": {
+    "file": "design.png",
+    "width_px": 1200,
+    "height_px": 1500,
+    "sha256": "febd8cb917f03ac45ec61479e70159069f5f8e68922c3ce19e4a3f6e3d62cdf7"
+  },
+  "print_ready": false
+}

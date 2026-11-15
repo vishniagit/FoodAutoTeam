@@ -212,6 +212,7 @@ def saved_action(identity: str, body: SavedAction, user=Depends(require('ideas.w
     if body.weekly and not employee: raise HTTPException(409, 'Владелец поиска не связан с активным сотрудником')
     claim(db, row, body.version); row.weekly = body.weekly
     row.next_run_at = now() + timedelta(days=7) if body.weekly else None
+    log(db, user, 'discovery.saved_configured', {'id': row.id, 'weekly': row.weekly})
     commit(db); return saved_present(row)
 
 

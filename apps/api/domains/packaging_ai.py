@@ -254,6 +254,8 @@ def codex_request(body: GenerationInput, user=Depends(require('design.write')), 
         'fingerprint': fingerprint(body), 'prompt': prompt,
         'references': [{'id': a.id, 'name': a.name,
                         'image_url': '/api/design/assets/' + a.id + '/image'} for a in assets]})
+    log(db, user, 'design.packaging_codex_requested', {'request_id': str(body.request_id), 'sku_id': body.sku_id})
+    db.commit()
     autorun(db, user, value)
     return codex_view(db, user, value)
 

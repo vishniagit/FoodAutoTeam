@@ -1,3 +1,4 @@
+import Attachments from "../../ui/Attachments";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -199,6 +200,7 @@ export default function TaskDetails({
             )}
           </section>
           <section>
+            <Attachments objectType="task" objectId={task.id} onChanged={() => { void query.refetch(); }} />
             <h3>{t.comments}</h3>
             <ul className="p3-timeline" aria-label={t.comments}>
               {task.comments.map((row) => (

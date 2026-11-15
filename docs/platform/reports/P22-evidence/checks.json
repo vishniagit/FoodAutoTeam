@@ -1,0 +1,112 @@
+{
+  "backend_regression": {
+    "passed": 233
+  },
+  "backend_final_attachments_p22_openapi": {
+    "passed": 44
+  },
+  "frontend_vitest": {
+    "passed": 122
+  },
+  "frontend_attachment_final": {
+    "passed": 4
+  },
+  "typecheck": "passed",
+  "lint": "passed",
+  "vite_pwa_clean_build": "passed",
+  "alembic_read_only": "No new upgrade operations detected.",
+  "playwright_fixture": {
+    "passed": 5
+  },
+  "playwright_stand_and_legacy_probe": {
+    "passed": 2,
+    "legacy_comparison": "blocked: four HTTP 500 pages; tasks HTTP 200 with blank screen"
+  },
+  "axe": {
+    "axe-fixture-research.json": {
+      "light-compact": [],
+      "light-comfort": [],
+      "light-spacious": [],
+      "dark-compact": [],
+      "dark-comfort": [],
+      "dark-spacious": []
+    },
+    "axe-stand-research.json": {
+      "light-compact": [],
+      "light-comfort": [],
+      "light-spacious": [],
+      "dark-compact": [],
+      "dark-comfort": [],
+      "dark-spacious": []
+    },
+    "axe-fixture-chat-files.json": {
+      "light-compact": [],
+      "light-comfort": [],
+      "light-spacious": [],
+      "dark-compact": [],
+      "dark-comfort": [],
+      "dark-spacious": []
+    },
+    "axe-fixture-packaging.json": {
+      "light-compact": [],
+      "light-comfort": [],
+      "light-spacious": [],
+      "dark-compact": [],
+      "dark-comfort": [],
+      "dark-spacious": []
+    },
+    "axe-fixture-task-files.json": {
+      "light-compact": [],
+      "light-comfort": [],
+      "light-spacious": [],
+      "dark-compact": [],
+      "dark-comfort": [],
+      "dark-spacious": []
+    }
+  },
+  "stand_roles": {
+    "head": {
+      "discovery_status": 200,
+      "ms": 24.632068000000004
+    },
+    "manager": {
+      "discovery_status": 403,
+      "ms": 16.59245600000031
+    },
+    "designer": {
+      "discovery_status": 403,
+      "ms": 19.47200299999986
+    }
+  },
+  "cached_navigation_ms": 13.400000095367432,
+  "screenshots": [
+    "fixture-chat-files-1440-light.png",
+    "fixture-chat-files-1920-dark.png",
+    "fixture-chat-files-390-light.png",
+    "fixture-image-preview-1440.png",
+    "fixture-packaging-1440-light.png",
+    "fixture-packaging-1920-dark.png",
+    "fixture-packaging-390-light.png",
+    "fixture-pdf-preview-1440.png",
+    "fixture-research-1440-light.png",
+    "fixture-research-1920-dark.png",
+    "fixture-research-390-light.png",
+    "fixture-task-files-1440-light.png",
+    "fixture-task-files-1920-dark.png",
+    "fixture-task-files-390-light.png",
+    "legacy-tasks-blank-1440.png",
+    "legacy-unavailable-1440.png",
+    "stand-research-1440-light.png",
+    "stand-research-1920-dark.png",
+    "stand-research-390-light.png"
+  ],
+  "outbound_providers": "mocked; no live provider or marketplace calls",
+  "cleanup": {
+    "ports_13130_13131": "free",
+    "temporary_process_exit_codes": [
+      0,
+      0
+    ],
+    "remaining_p22_tmp": []
+  }
+}

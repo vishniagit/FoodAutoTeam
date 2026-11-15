@@ -59,6 +59,8 @@ def upload(db, user, chat, employee, body):
     row = File(tenant_id=user['tenant_id'], chat_id=chat.id, actor=user['id'], file_name=body.file_name, mime_type=body.mime_type,
         data=data, size=len(data), sha256=digest, request_key=str(body.request_key), request_hash=fingerprint)
     db.add(row); db.flush()
+    from .audit import log
+    log(db, user, 'chat.file_uploaded', {'id': row.id, 'chat_id': chat.id, 'sha256': row.sha256, 'size': row.size})
     return metadata(row)
 
 

@@ -1,3 +1,6 @@
+import Research from "./Research";
+import Packaging from "./Packaging";
+import { p22 } from "../../i18n/p22";
 import { mobileCopy } from "../../i18n/mobile";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -189,7 +192,9 @@ export default function NewProducts({
                       onClick={() => setSelected(item)}
                     >
                       <strong>{item.title}</strong>
-                      <span className="muted">{item.owner || mobileCopy.noOwner}</span>
+                      <span className="muted">
+                        {item.owner || mobileCopy.noOwner}
+                      </span>
                       {item.due_on && <span>{dateValue(item.due_on)}</span>}
                       <small>
                         {item.kind === "idea" ? t.concept : t.dossierLabel}
@@ -250,7 +255,14 @@ export default function NewProducts({
             value: "research",
             label: t.research,
             content:
-              tab === "research" ? <Research open={setSelected} /> : undefined,
+              tab === "research" ? (
+                <Research me={me} open={setSelected} />
+              ) : undefined,
+          },
+          {
+            value: "packaging",
+            label: p22.packaging,
+            content: tab === "packaging" ? <Packaging me={me} /> : undefined,
           },
           {
             value: "samples",
@@ -291,13 +303,6 @@ export default function NewProducts({
       </Inspector>
       {form && <Forms mode={form} close={() => setForm(null)} />}
     </div>
-  );
-}
-function Missing({ value }: { value: unknown }) {
-  return value == null || value === "" ? (
-    <span title={t.noData}>{t.missing}</span>
-  ) : (
-    <>{str(value)}</>
   );
 }
 function Details({
@@ -452,6 +457,11 @@ function Details({
             </form>
           )}
           {item.kind === "idea" && <AI detail={d} />}
+          {item.kind === "dossier" &&
+            d.item.sku_id &&
+            me.permissions.includes("design.read") && (
+              <Packaging me={me} skuId={d.item.sku_id} />
+            )}
           <Card title={t.history}>
             {d.history.length ? (
               <ol className="np-history">
@@ -727,117 +737,11 @@ function AI({ detail }: { detail: Detail }) {
     </Card>
   );
 }
-function Research({ open }: { open: (item: Item) => void }) {
-  const [offset, setOffset] = useState(0);
-  const query = useQuery({
-    queryKey: [...key, "research", offset],
-    queryFn: () =>
-      result(
-        api.GET("/v3/new-products/research", {
-          params: { query: { offset, limit: 50 } },
-        }),
-      ),
-    staleTime: 60_000,
-  });
-  const d = query.data;
-  return (
-    <div className="stack dashboard-gap">
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
-      {d && (
-        <>
-          <p className="muted">{d.source}</p>
-          {d.reason && <EmptyState title={t.noData} reason={d.reason} />}
-          <Card title={t.radar}>
-            {d.radar.map((r) => (
-              <div className="np-record" key={str(r.id)}>
-                <button
-                  className="np-name"
-                  onClick={() =>
-                    open({
-                      id: str(r.id),
-                      kind: "idea",
-                      title: str(r.title),
-                      stage: str(r.status),
-                      version: Number(r.idea_version),
-                      updated_at: new Date().toISOString(),
-                    })
-                  }
-                >
-                  {str(r.title)}
-                </button>
-                <span>
-                  {t.score}: <Missing value={r.score} />
-                </span>
-                <small>{t.sourceReason}</small>
-              </div>
-            ))}
-          </Card>
-          <Card title={t.candidates}>
-            {d.candidates.map((r) => (
-              <div className="np-record" key={str(r.id)}>
-                <strong>
-                  {str(r.name)} · {status(r.status)}
-                </strong>
-                <p>{str(r.summary)}</p>
-                {safeLink(r.source_url) && (
-                  <a
-                    href={safeLink(r.source_url)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {t.source}
-                  </a>
-                )}
-                <small>{str(r.notes)}</small>
-              </div>
-            ))}
-            {d.searches.map((r) => (
-              <div className="np-record" key={str(r.id)}>
-                {str(record(r.brief).query ?? record(r.brief).category)} ·{" "}
-                {status(r.status)} · {dateValue(r.created_at)}
-                <p>{str(r.progress)}</p>
-              </div>
-            ))}
-          </Card>
-          <Card title={t.competitors}>
-            {d.competitors.map((r) => (
-              <div className="np-record" key={str(r.id)}>
-                <strong>{str(r.seller)}</strong>
-                <span>
-                  {str(r.provider)} · {str(r.region)}
-                </span>
-                <span>
-                  {record(r.latest).price
-                    ? money(Number(record(r.latest).price))
-                    : t.missing}{" "}
-                  · {dateValue(record(r.latest).observed_at)}
-                </span>
-                <small>
-                  {r.fresh === true ? t.sourceDate : t.sourceReason}
-                </small>
-              </div>
-            ))}
-          </Card>
-          <div className="row">
-            <Button
-              disabled={!offset}
-              onClick={() => setOffset(Math.max(0, offset - 50))}
-            >
-              {t.previous}
-            </Button>
-            <Button
-              disabled={!d.has_more}
-              onClick={() => setOffset(offset + 50)}
-            >
-              {t.next}
-            </Button>
-          </div>
-        </>
-      )}
-    </div>
+
+function Missing({ value }: { value: unknown }) {
+  return value == null || value === "" ? (
+    <span title={t.noData}>{t.missing}</span>
+  ) : (
+    <>{str(value)}</>
   );
 }
