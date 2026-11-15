@@ -1,0 +1,154 @@
+import { lazy, Suspense, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import type { Me, SearchItem } from "../../shell/model";
+import { Context } from "../../lab/context";
+import { defaults } from "../../lib/preferences";
+import {
+  Button,
+  Card,
+  Skeleton,
+  Toolbar,
+  EmptyState,
+} from "../../ui/primitives";
+import { Tabs } from "../../ui/overlays";
+import { State, response, useAction } from "../tables/shared";
+import { canEdit, reportKey } from "./model";
+import { r } from "./copy";
+import "./reports.css";
+const Builder = lazy(() => import("./Builder"));
+const Dashboards = lazy(() => import("./Dashboards"));
+export default function Reports({
+  me,
+  id,
+  select,
+  go,
+}: {
+  me: Me;
+  id?: string;
+  select: (item: SearchItem) => void;
+  go: (path: string) => void;
+}) {
+  const [tab, setTab] = useState("saved");
+  const reports = useQuery({
+    queryKey: [...reportKey, "list"],
+    queryFn: () => response(api.GET("/v3/reports")),
+    staleTime: 30_000,
+  });
+  const action = useAction(reportKey);
+  const open = (doc: { id: string; name: string }) =>
+    select({ id: doc.id, kind: "report", title: doc.name });
+  return (
+    <Context.Provider
+      value={{
+        ...defaults,
+        ...me.prefs,
+        role: me.roles[0],
+        theme: document.documentElement.dataset.theme ?? "light",
+        chartPatterns: false,
+        preference: () => {},
+        productId: "",
+        navigate: () => {},
+        openProduct: () => {},
+        inspect: () => {},
+      }}
+    >
+      <div className="stack p89-reports" data-testid="reports-screen">
+        <Toolbar>
+          {id ? (
+            <Button onClick={() => go("/reports")}>{r.back}</Button>
+          ) : (
+            <Tabs
+              value={tab}
+              onChange={setTab}
+              items={[
+                { value: "saved", label: r.saved },
+                { value: "builder", label: r.builder },
+                { value: "dashboards", label: r.dashboards },
+              ]}
+            />
+          )}
+          <span className="grow" />
+          {!id && (
+            <Button variant="primary" onClick={() => setTab("builder")}>
+              {r.new}
+            </Button>
+          )}
+        </Toolbar>
+        <Suspense fallback={<Skeleton rows={5} />}>
+          {id || tab === "builder" ? (
+            <Builder key={id ?? "new"} me={me} id={id} open={open} />
+          ) : tab === "dashboards" ? (
+            <Dashboards me={me} reports={reports.data?.items ?? []} />
+          ) : (
+            <>
+              <State query={reports} />
+              {reports.data?.items.length === 0 && (
+                <EmptyState reason={r.noReports} />
+              )}
+              <div className="p89-report-list">
+                {reports.data?.items.map((doc) => (
+                  <Card key={doc.id}>
+                    <button
+                      className="p89-report-open"
+                      onClick={() => open(doc)}
+                    >
+                      <strong>{doc.name}</strong>
+                      <span className="small muted">
+                        {r.kinds[doc.kind as keyof typeof r.kinds] ?? doc.kind}
+                      </span>
+                    </button>
+                    <Toolbar>
+                      {me.permissions.includes("reports.write") && (
+                        <Button
+                          disabled={action.busy || !doc.query}
+                          onClick={() =>
+                            void action.run(
+                              () =>
+                                response(
+                                  api.POST("/v3/reports", {
+                                    body: {
+                                      name: `${doc.name} · ${r.copy}`,
+                                      query: doc.query!,
+                                      kind: doc.kind as keyof typeof r.kinds,
+                                      acl: { read: [], write: [] },
+                                    },
+                                  }),
+                                ),
+                              open,
+                            )
+                          }
+                        >
+                          {r.duplicate}
+                        </Button>
+                      )}
+                      {canEdit(doc, me) && (
+                        <Button
+                          variant="danger"
+                          disabled={action.busy}
+                          onClick={() => {
+                            if (window.confirm(r.confirm))
+                              void action.run(() =>
+                                response(
+                                  api.DELETE("/v3/reports/{identity}", {
+                                    params: { path: { identity: doc.id } },
+                                    body: { version: doc.version },
+                                  }),
+                                ),
+                              );
+                          }}
+                        >
+                          {r.remove}
+                        </Button>
+                      )}
+                    </Toolbar>
+                  </Card>
+                ))}
+              </div>
+            </>
+          )}
+        </Suspense>
+      </div>
+    </Context.Provider>
+  );
+}

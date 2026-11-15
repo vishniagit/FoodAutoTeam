@@ -694,6 +694,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/reports/schedule-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Schedule Options */
+        get: operations["schedule_options_v3_reports_schedule_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/reports": {
         parameters: {
             query?: never;
@@ -742,6 +759,23 @@ export interface paths {
         put?: never;
         /** Summary */
         post: operations["summary_v3_reports__identity__summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/reports/{identity}/summary/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary Status */
+        get: operations["summary_status_v3_reports__identity__summary__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3275,6 +3309,20 @@ export interface components {
             complete: boolean;
             /** Reason */
             reason: string | null;
+        };
+        /** ScheduleOptions */
+        ScheduleOptions: {
+            /** Ready */
+            ready: boolean;
+            /** Destinations */
+            destinations: components["schemas"]["ScheduleDestination"][];
+        };
+        /** ScheduleDestination */
+        ScheduleDestination: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /** Documents */
         Documents: {
@@ -7214,6 +7262,26 @@ export interface operations {
             };
         };
     };
+    schedule_options_v3_reports_schedule_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleOptions"];
+                };
+            };
+        };
+    };
     list_reports_v3_reports_get: {
         parameters: {
             query?: never;
@@ -7385,6 +7453,38 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_status_v3_reports__identity__summary__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

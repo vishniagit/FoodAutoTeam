@@ -193,6 +193,7 @@ def test_dashboards_crud_checks_report_access_and_versions(client):
 OPERATIONS=[('GET','/reports/catalog',None),('POST','/reports/query',body()),('GET','/reports',None),
  ('POST','/reports',{'name':'R','query':body()}),('GET','/reports/x',None),
  ('PUT','/reports/x',{'name':'R','query':body(),'version':1}),('DELETE','/reports/x',{'version':1}),
+ ('GET','/reports/schedule-options',None),('GET','/reports/x/summary/job',None),
  ('POST','/reports/x/summary',{'request_key':str(uuid4())}),('GET','/reports/x/schedule',None),
  ('PUT','/reports/x/schedule',{'version':1}),('GET','/dashboards',None),('POST','/dashboards',{'name':'D'}),
  ('GET','/dashboards/x',None),('PUT','/dashboards/x',{'name':'D','version':1}),('DELETE','/dashboards/x',{'version':1})]
@@ -352,6 +353,9 @@ def test_report_summary_taskspec_queue_gateway_mock_and_current_acl(client,engin
     r=client.post('/v3/reports/'+report['id']+'/summary',json={'request_key':str(uuid4())})
     assert r.status_code==202,r.text
     identity=r.json()['id']
+    status_path=f'/v3/reports/{report["id"]}/summary/{identity}'
+    assert client.get(status_path).json()['status']=='queued'
+    assert client.get(f'/v3/reports/{report["id"]}/summary/missing').status_code==404
     class MockProvider:
         name='mock'; region='local'
         async def invoke(self,request,model):
@@ -360,11 +364,30 @@ def test_report_summary_taskspec_queue_gateway_mock_and_current_acl(client,engin
     factory=sessionmaker(engine)
     with factory() as db: assert ai_jobs.claim(db)==identity
     asyncio.run(ai_jobs.run(factory,{'mock':MockProvider()},identity))
+    result=client.get(status_path)
+    assert result.status_code==200,result.text
+    assert result.json()['result']['headline']=='Выручка за период'
+    other=client.post('/v3/reports',json={'name':'Other','query':body()}).json()
+    assert client.get(f'/v3/reports/{other["id"]}/summary/{identity}').status_code==404
     with factory() as db:
         job=ai_jobs.visible(db,user(),identity)
         assert job.status=='done',job.error
         obj=db.get(SavedReport,report['id']); obj.acl={}; obj.owner='different'; db.commit()
         with pytest.raises(HTTPException): ai_jobs.visible(db,user(),identity)
+    assert client.get(status_path).status_code==403
+
+
+def test_schedule_options_acl_empty_and_masked_targets(client,monkeypatch):
+    monkeypatch.setattr(schedules.config,'connection',lambda tenant:{'ready':False,'destinations':[],'token':'never expose'})
+    assert client.get('/v3/reports/schedule-options').json()=={'ready':False,'destinations':[]}
+    monkeypatch.setattr(schedules.config,'connection',lambda tenant:{'ready':True,'destinations':[{'key':'a'*64,'label':'Группа …0123'}],'token':'never expose'})
+    result=client.get('/v3/reports/schedule-options')
+    assert result.status_code==200
+    assert result.json()=={'ready':True,'destinations':[{'key':'a'*64,'label':'Группа …0123'}]}
+    app.dependency_overrides[actor]=lambda:user(role='marketplace_manager')
+    assert client.get('/v3/reports/schedule-options').status_code==403
+    app.dependency_overrides.pop(actor)
+    assert client.get('/v3/reports/schedule-options').status_code==401
 
 
 def test_audit_failure_rolls_back_document(engine,monkeypatch):
@@ -441,7 +464,7 @@ def test_report_types_cover_every_endpoint_and_response():
     from scripts.export_openapi import platform_schema
     schema=platform_schema(app.openapi()); types=Path('apps/platform/src/api/schema.d.ts').read_text()
     routes={k:v for k,v in schema['paths'].items() if k.startswith(('/v3/reports','/v3/dashboards'))}
-    assert len(routes)==8
+    assert len(routes)==10
     for path,route in routes.items():
         assert json.dumps(path)+': {' in types
         for method,operation in route.items():

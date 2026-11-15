@@ -24,7 +24,7 @@ const Payouts = lazy(() =>
 const Costs = lazy(() => import("./Costs"));
 export type Tab = keyof typeof f.tabs;
 export default function Finance({ me }: { me: Me }) {
-  const [tab, setTab] = useState<Tab>("pnl");
+  const [tab, setTab] = useState<Tab>(() => new URLSearchParams(location.search).get("tab") === "costs" ? "costs" : "pnl");
   const [fresh, setFresh] = useState(false);
   const [months, setMonths] = useState(() => previousMonths(lastMonth(), 2));
   const client = useQueryClient();

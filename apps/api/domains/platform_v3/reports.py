@@ -19,6 +19,14 @@ def query(body:s.Query,user=Depends(actor),db=Depends(db_session)):
     return reports.execute(db,user,body)
 
 
+@router.get('/reports/schedule-options',response_model=s.ScheduleOptions)
+def schedule_options(user=Depends(actor)):
+    reports.authorize(user)
+    report_schedules.config.authorize(user)
+    connection=report_schedules.config.connection(user['tenant_id'])
+    return {key:connection[key] for key in ('ready','destinations')}
+
+
 @router.get('/reports',response_model=s.Documents)
 def list_reports(user=Depends(actor),db=Depends(db_session)):
     return reports.listing(db,user,SavedReport)
@@ -50,6 +58,19 @@ def summary(identity:str,body:s.SummaryRequest,user=Depends(actor),db=Depends(db
     job=ai_jobs.enqueue(db,user,'report_summary',identity+':'+str(obj.version),'report:'+ai_jobs.user_key(user['id'])+':'+str(body.request_key))
     log(db,user,'ai.job_requested',{'job_id':job.id,'task_code':job.task_code,'report_id':identity})
     db.commit(); return ai_jobs.present(job)
+
+
+@router.get('/reports/{identity}/summary/{job_id}',response_model=s.SummaryResult)
+def summary_status(identity:str,job_id:str,user=Depends(actor),db=Depends(db_session)):
+    reports.document(db,user,SavedReport,identity)
+    job=ai_jobs.visible(db,user,job_id)
+    if job.task_code!='report_summary' or job.subject_id.rsplit(':',1)[0]!=identity:
+        from fastapi import HTTPException
+        raise HTTPException(404,'ИИ-вывод не найден')
+    # Recheck the current report source/ACL, including financial and payroll fields.
+    obj=reports.document(db,user,SavedReport,identity)
+    reports.validate(db,user,s.Query.model_validate(obj.query))
+    return ai_jobs.present(job)
 
 
 @router.get('/reports/{identity}/schedule',response_model=s.ScheduleResult)

@@ -71,6 +71,8 @@ const Sales = lazy(() => import("../sections/sales/Sales"));
 const Day = lazy(() => import("../sections/day/Day"));
 const Tasks = lazy(() => import("../sections/tasks/Tasks"));
 const TaskDetails = lazy(() => import("../sections/tasks/TaskDetails"));
+const Tables = lazy(() => import("../sections/tables/Tables"));
+const Reports = lazy(() => import("../sections/reports/Reports"));
 
 const icons = {
   home: House,
@@ -595,6 +597,10 @@ function Workspace({
               )}
               {!permitted ? (
                 <EmptyState title={s.unavailable} reason={s.forbidden} />
+              ) : section === "tables" ? (
+                <Suspense fallback={<Skeleton rows={5} />}><Tables me={me} id={activeObject?.id} select={openObject} go={go} /></Suspense>
+              ) : section === "reports" ? (
+                <Suspense fallback={<Skeleton rows={5} />}><Reports me={me} id={activeObject?.id} select={openObject} go={go} /></Suspense>
               ) : activeObject ? (
                 <section className="panel">
                   <Suspense fallback={<Skeleton rows={5} />}>

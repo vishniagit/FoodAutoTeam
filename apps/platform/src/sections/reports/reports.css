@@ -1,0 +1,111 @@
+.p89-reports {
+  min-width: 0;
+}
+.p89-reports .report-layout {
+  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
+  align-items: start;
+}
+.p89-reports .report-layout > .card {
+  min-width: 0;
+}
+.p89-options {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  max-height: 240px;
+  overflow: auto;
+}
+.p89-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.p89-option > small {
+  width: 100%;
+  color: var(--muted);
+}
+.p89-report-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+.p89-report-open {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+.p89-dashboard {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+  grid-auto-rows: 100px;
+}
+.p89-widget {
+  min-width: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  background: var(--surface);
+}
+.p89-widget .card {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.p89-widget-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.p89-widget-fields .field {
+  width: 80px;
+}
+.p89-summary {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.p89-reports .toolbar,
+.p89-tables .toolbar {
+  flex-wrap: wrap;
+}
+.p89-reports .toolbar > div,
+.p89-tables .toolbar > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.p89-reports .chart-readout {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.p89-reports .tabs,
+.p89-tables .tabs {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.p89-reports .table-scroll,
+.p89-tables .table-scroll {
+  max-width: 100%;
+}
+@media (max-width: 900px) {
+  .p89-reports .report-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p89-widget {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+    max-height: 640px;
+  }
+}

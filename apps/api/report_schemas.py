@@ -188,6 +188,16 @@ class SummaryResult(Strict):
     created_at: datetime
     finished_at: datetime | None
 
+
+class ScheduleDestination(Strict):
+    key: str
+    label: str
+
+
+class ScheduleOptions(Strict):
+    ready: bool
+    destinations: list[ScheduleDestination]
+
 # Short internal aliases; OpenAPI names remain specific to this domain.
 Period = ReportPeriod
 Sort = ReportSort
