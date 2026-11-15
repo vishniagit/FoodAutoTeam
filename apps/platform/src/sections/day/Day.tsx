@@ -1,11 +1,18 @@
 import { lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, ArrowRight, TriangleAlert } from "lucide-react";
 import { api } from "../../api/client";
 import { p3 as t } from "../../i18n/p3";
 import { result, type Me, type SearchItem } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
-import { Badge, Button, Card, Kpi, Skeleton } from "../../ui/primitives";
+import {
+  Badge,
+  Button,
+  Card,
+  Kpi,
+  Skeleton,
+  Sparkline,
+} from "../../ui/primitives";
 import { date, money } from "../../lib/format";
 import { TaskRow } from "../tasks/TaskRow";
 import {
@@ -18,13 +25,15 @@ import Actions from "./Actions";
 import { ProductThumb } from "./ProductThumb";
 import "./day.css";
 import "../tasks/tasks.css";
-const Chart = lazy(() => import("./Chart"));
+const Chart = lazy(() => import("../../ui/LiveChart"));
 function Amount({
   measure,
   currency = false,
+  compact = false,
 }: {
   measure: Measure | undefined;
   currency?: boolean;
+  compact?: boolean;
 }) {
   const value = number(measure?.value);
   return (
@@ -32,7 +41,14 @@ function Amount({
       {value == null
         ? t.noData
         : currency
-          ? money(value)
+          ? compact
+            ? new Intl.NumberFormat("ru-RU", {
+                style: "currency",
+                currency: "RUB",
+                notation: "compact",
+                maximumFractionDigits: 2,
+              }).format(value)
+            : money(value)
           : new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(
               value,
             )}
@@ -61,8 +77,19 @@ export default function Day({
     day?.visible_blocks.includes(block);
   const financial = allowed("finance");
   const metric = financial ? "revenue" : "units";
-  const trend = day && chartSeries(day.revenue_60d, metric);
+  const trend = day?.revenue_60d_total;
   const providers = day && chartSeries(day.sales.daily, metric);
+  const labels =
+    day?.sales.daily
+      .filter((p) => p.provider === "wb")
+      .map((p) => date(p.day)) ?? [];
+  const daily = (key: string) =>
+    day?.revenue_60d_total
+      ?.slice(-30)
+      .map((p) => number(p.metrics[key]?.value));
+  const period = day
+    ? `${date(day.sales.period.since).slice(0, 5)}–${date(day.sales.period.until).slice(0, 5)}`
+    : "";
   const profit = day?.pnl.totals.find((row) => row.key === "before_tax");
   return (
     <div className="stack dashboard-gap p3-day">
@@ -94,23 +121,26 @@ export default function Day({
                   <Kpi
                     label={t.revenue}
                     value={
-                      <Amount measure={day.sales.current.revenue} currency />
+                      <Amount
+                        measure={day.sales.current.revenue}
+                        currency
+                        compact
+                      />
                     }
                     change={number(day.sales.delta_pct.revenue?.value)}
-                    hint={
-                      day.sales.current.revenue?.reason ||
-                      `${date(day.sales.period.since)} — ${date(day.sales.period.until)}`
-                    }
+                    values={daily("revenue")}
+                    trendLabels={labels}
+                    hint={day.sales.current.revenue?.reason || period}
                   />
                 )}
                 <Kpi
                   label={t.units}
                   value={<Amount measure={day.sales.current.units} />}
                   change={number(day.sales.delta_pct.units?.value)}
-                  hint={
-                    day.sales.current.units?.reason ||
-                    `${date(day.sales.period.since)} — ${date(day.sales.period.until)}`
-                  }
+                  values={daily("units")}
+                  trendLabels={labels}
+                  unit={t.units}
+                  hint={day.sales.current.units?.reason || period}
                 />
                 {financial && (
                   <Kpi
@@ -122,36 +152,49 @@ export default function Day({
                       />
                     }
                     change={number(day.sales.delta_pct.average_price?.value)}
-                    hint={day.sales.current.average_price?.reason || t.period}
+                    hint={day.sales.current.average_price?.reason || period}
+                  />
+                )}
+                {allowed("tasks") && (
+                  <Kpi
+                    label={t.overdue}
+                    value={day.task_counts.overdue}
+                    hint={
+                      <button
+                        className="text-link"
+                        onClick={() => go("/tasks")}
+                      >
+                        {t.totalTasks}: {day.task_counts.total}
+                      </button>
+                    }
                   />
                 )}
                 <Kpi
                   label={t.returns}
                   value={<Amount measure={day.sales.current.returns} />}
                   change={number(day.sales.delta_pct.returns?.value)}
-                  hint={day.sales.current.returns?.reason || t.period}
+                  hint={day.sales.current.returns?.reason || period}
                 />
               </>
-            )}
-            {allowed("tasks") && (
-              <Kpi
-                label={t.overdue}
-                value={day.task_counts.overdue}
-                hint={
-                  <button className="text-link" onClick={() => go("/tasks")}>
-                    {t.totalTasks}: {day.task_counts.total}
-                  </button>
-                }
-              />
             )}
             {financial && (
               <Kpi
                 label={t.profit}
                 value={
                   profit?.amount != null
-                    ? money(Number(profit.amount))
+                    ? new Intl.NumberFormat("ru-RU", {
+                        style: "currency",
+                        currency: "RUB",
+                        notation: "compact",
+                        maximumFractionDigits: 2,
+                      }).format(Number(profit.amount))
                     : profit?.draft_amount != null
-                      ? money(Number(profit.draft_amount))
+                      ? new Intl.NumberFormat("ru-RU", {
+                          style: "currency",
+                          currency: "RUB",
+                          notation: "compact",
+                          maximumFractionDigits: 2,
+                        }).format(Number(profit.draft_amount))
                       : t.noData
                 }
                 hint={
@@ -170,6 +213,13 @@ export default function Day({
                 hint={day.role_data_reason || t.content}
               />
             )}
+            {allowed("tasks") && !allowed("sales") && (
+              <Kpi
+                label={t.overdue}
+                value={day.task_counts.overdue}
+                hint={t.totalTasks + ": " + day.task_counts.total}
+              />
+            )}
             {allowed("reviews") && (
               <Kpi
                 label={t.reviews}
@@ -185,50 +235,72 @@ export default function Day({
                   <Suspense fallback={<Skeleton rows={5} />}>
                     <Chart
                       label={financial ? t.revenue60 : t.units}
-                      labels={trend.days.map(date)}
-                      series={trend.series}
-                      unit={financial ? t.rubles : t.units}
+                      labels={trend.map((p) => date(p.day))}
+                      values={trend.map((p) => {
+                        const value = number(p.metrics[metric]?.value);
+                        return value === null
+                          ? null
+                          : value / (financial ? 1000 : 1);
+                      })}
+                      unit={financial ? t.thousand : t.units}
                     />
                   </Suspense>
                 </Card>
                 {financial ? (
                   <Card title={t.movers}>
-                    {(["growing", "falling"] as const).map((direction) => (
-                      <div key={direction} className="p3-movers">
-                        <h3>{t[direction]}</h3>
-                        {day.movers[direction].slice(0, 5).map((row) => (
-                          <button
-                            key={row.id}
-                            className="p3-mover"
-                            onClick={() =>
-                              select({
-                                kind: "product",
-                                id: row.id,
-                                title: row.name,
-                              })
-                            }
-                          >
-                            <ProductThumb
-                              photo={row.photo_url}
-                              name={row.name}
+                    <div className="movers">
+                      {[...day.movers.growing, ...day.movers.falling]
+                        .sort(
+                          (a, b) =>
+                            Math.abs(number(b.delta.value) ?? 0) -
+                            Math.abs(number(a.delta.value) ?? 0),
+                        )
+                        .slice(0, 5)
+                        .map((row) => (
+                          <div key={row.id} className="mover">
+                            <button
+                              className="product-cell"
+                              onClick={() =>
+                                select({
+                                  kind: "product",
+                                  id: row.id,
+                                  title: row.name,
+                                })
+                              }
+                            >
+                              <ProductThumb
+                                photo={row.photo_url}
+                                name={row.name}
+                              />
+                              <strong title={row.name}>{row.name}</strong>
+                            </button>
+                            <div className="mover-change">
+                              <span
+                                className={`delta ${(number(row.delta.value) ?? 0) >= 0 ? "positive" : "negative"}`}
+                              >
+                                <Amount measure={row.delta} currency />
+                              </span>
+                              <small>{t.eightWeeks}</small>
+                            </div>
+                            <Sparkline
+                              compact
+                              values={
+                                row.sparkline?.map((p) =>
+                                  number(p.metrics.revenue?.value),
+                                ) ?? []
+                              }
+                              labels={row.sparkline?.map((p) => date(p.day))}
+                              unit={t.rubles}
                             />
-                            <span>
-                              {row.name}
-                              <small className="muted">{row.code}</small>
-                            </span>
-                            <strong>
-                              <Amount measure={row.delta} currency />
-                            </strong>
-                          </button>
+                          </div>
                         ))}
-                      </div>
-                    ))}
+                    </div>
                     {day.movers.reason && (
                       <p className="muted">{day.movers.reason}</p>
                     )}
                   </Card>
                 ) : (
-                  <Attention day={day} />
+                  <Attention day={day} go={go} />
                 )}
               </div>
               <div className="dashboard-main">
@@ -236,13 +308,19 @@ export default function Day({
                   <Suspense fallback={<Skeleton rows={5} />}>
                     <Chart
                       label={t.providers}
+                      values={providers.series[0].values}
                       labels={providers.days.map(date)}
-                      series={providers.series}
-                      unit={financial ? t.rubles : t.units}
+                      series={providers.series.map((s) => ({
+                        ...s,
+                        values: s.values.map((v) =>
+                          v === null ? null : v / (financial ? 1000 : 1),
+                        ),
+                      }))}
+                      unit={financial ? t.thousand : t.units}
                     />
                   </Suspense>
                 </Card>
-                {financial && <MiniPnl month={day.pnl.month} />}
+                {financial && <MiniPnl data={day.pnl} />}
               </div>
             </>
           )}
@@ -310,7 +388,7 @@ export default function Day({
           {allowed("decisions") && (
             <Actions me={me} decisions={day.decisions} />
           )}
-          {allowed("attention") && financial && <Attention day={day} />}
+          {allowed("attention") && financial && <Attention day={day} go={go} />}
         </>
       )}
       <div className="p3-sync muted small" aria-label={t.sync}>
@@ -325,14 +403,22 @@ export default function Day({
     </div>
   );
 }
-function Attention({ day }: { day: DayData }) {
+function Attention({ day, go }: { day: DayData; go: (path: string) => void }) {
   return (
     <Card title={t.attention}>
       <ul className="live-list">
         {day.attention.map((row) => (
           <li key={row.key}>
-            <span>{row.label}</span>
+            <TriangleAlert size={18} aria-hidden="true" />
+            <span className="grow">{row.label}</span>
             <Badge>{row.count}</Badge>
+            <Button
+              variant="ghost"
+              aria-label={`${t.openSignals}: ${row.label}`}
+              onClick={() => go("/products?attention=true")}
+            >
+              <ArrowRight size={16} />
+            </Button>
           </li>
         ))}
       </ul>
@@ -340,67 +426,36 @@ function Attention({ day }: { day: DayData }) {
     </Card>
   );
 }
-function MiniPnl({ month }: { month: string }) {
-  const query = useQuery({
-    queryKey: ["platform", "finance", "p3-mini", month],
-    queryFn: () =>
-      result(api.GET("/v3/pnl", { params: { query: { months: month } } })),
-  });
-  const data = query.data?.months[0];
-  const total = data?.totals.find((row) => row.key === "before_tax");
-  const rows = data?.waterfall.filter((row) => row.amount != null) || [];
-  const complete = rows.length > 0 && total?.draft_amount != null;
+function MiniPnl({ data }: { data: DayData["pnl"] }) {
+  const rows = data.groups ?? [];
   return (
     <Card
       title={t.pnl}
       className="mini-waterfall"
       aside={
         <Badge tone="warning">
-          {t.preliminary} · {month}
+          {t.preliminary} · {data.month}
         </Badge>
       }
     >
-      <QueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-      />
-      {data && complete && (
+      {rows.some((row) => row.known_value !== null) ? (
         <Suspense fallback={<Skeleton rows={4} />}>
           <Chart
             label={t.pnl}
-            waterfall
-            labels={[...rows.map((row) => row.label), t.profit]}
-            series={[
-              {
-                id: "wb",
-                label: t.pnl,
-                values: [
-                  ...rows.map((row) => number(row.amount)),
-                  number(total?.draft_amount),
-                ],
-              },
-            ]}
+            type="waterfall"
+            labels={[...t.pnlGroups]}
+            axisLabels={[...t.pnlGroups]}
+            unit={t.million}
+            values={rows.map((row) => {
+              const v = number(row.known_value);
+              return v === null ? null : v / 1e6;
+            })}
           />
         </Suspense>
+      ) : (
+        <p className="section-note">{data.reason || t.noPnl}</p>
       )}
-      {data && !complete && <p className="muted">{t.noPnl}</p>}
-      {data && (
-        <dl className="live-facts">
-          {data.totals
-            .filter((row) => ["net_revenue", "before_tax"].includes(row.key))
-            .map((row) => (
-              <div key={row.key}>
-                <dt>{row.label}</dt>
-                <dd>
-                  {row.amount == null
-                    ? `${t.known}: ${row.draft_amount == null ? t.noData : money(Number(row.draft_amount))}`
-                    : money(Number(row.amount))}
-                </dd>
-              </div>
-            ))}
-        </dl>
-      )}
+      <p className="small muted waterfall-note">{t.pnlNote}</p>
     </Card>
   );
 }

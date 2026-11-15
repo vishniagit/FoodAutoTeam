@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Info, Package } from "lucide-react";
+import { Package } from "lucide-react";
 import { toast } from "sonner";
-import { money } from "../../lib/format";
+import { date, money } from "../../lib/format";
 import { p } from "./copy";
 import { number, providerName, type Measure, type Product } from "./model";
 const nf = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
@@ -16,8 +16,7 @@ function Missing({ reason }: { reason?: string | null }) {
       title={text}
       onClick={() => toast.info(text)}
     >
-      {p.noData}
-      <Info size={12} />
+      —
     </button>
   );
 }
@@ -26,18 +25,31 @@ export function Value({
   value,
   currency = false,
   percent = false,
+  snapshotAt,
 }: {
   value?: Measure;
   currency?: boolean;
   percent?: boolean;
+  snapshotAt?: string | null;
 }) {
-  const n = number(value);
+  const n =
+    snapshotAt && value?.value == null && value?.known_value != null
+      ? Number(value.known_value)
+      : number(value);
   if (n === null) return <Missing reason={value?.reason} />;
   return (
     <span
-      title={value?.reason ?? undefined}
+      title={
+        [
+          snapshotAt ? `${p.stockSnapshot} ${date(snapshotAt)}` : null,
+          value?.reason,
+        ]
+          .filter(Boolean)
+          .join(" · ") || undefined
+      }
       className={n == null ? "muted" : undefined}
     >
+      {snapshotAt && !value?.complete ? "≥ " : ""}
       {currency ? money(n) : `${nf.format(n)}${percent ? "%" : ""}`}
     </span>
   );

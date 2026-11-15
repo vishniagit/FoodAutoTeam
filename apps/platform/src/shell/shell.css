@@ -39,7 +39,7 @@
 .live-shell .panel {
   padding: var(--density-card);
 }
-.live-shell h2 {
+.live-shell .panel > h2 {
   font-size: var(--density-title);
   line-height: 1.4;
   margin-bottom: 16px;

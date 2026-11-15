@@ -5,7 +5,14 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { LayoutGrid, List, ArrowUpRight } from "lucide-react";
+import {
+  LayoutGrid,
+  List,
+  ArrowUpRight,
+  SlidersHorizontal,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../api/client";
 import { result, type Me, type SearchItem } from "../../shell/model";
@@ -20,6 +27,7 @@ import {
   Input,
   Select,
   Toolbar,
+  PageHeader,
 } from "../../ui/primitives";
 import { Dialog, Popover, Tabs } from "../../ui/overlays";
 import { ProductTable } from "./ProductTable";
@@ -54,7 +62,13 @@ export default function Products({
   const { update } = usePrefs(me);
   const prefs = registryPrefs(me.prefs.products);
   const finance = me.permissions.includes("finance.read");
-  const filters = filtersFor(prefs.current, finance);
+  const [linkedAttention, setLinkedAttention] = useState(
+    () => new URLSearchParams(location.search).get("attention") === "true",
+  );
+  const filters = {
+    ...filtersFor(prefs.current, finance),
+    ...(linkedAttention ? { attention: true } : {}),
+  };
   const [mode, setMode] = useState("registry");
   const [query, setQuery] = useState(filters.q);
   const [selected, setSelected] = useState<string[]>([]);
@@ -62,6 +76,7 @@ export default function Products({
     [viewName, setViewName] = useState("");
   const [tasks, setTasks] = useState(false);
   function change(patch: Partial<Filters>) {
+    if (patch.attention !== undefined) setLinkedAttention(false);
     setSelected([]);
     update({
       products: {
@@ -102,86 +117,111 @@ export default function Products({
     [pages],
   );
   const chosenColumns = prefs.current.columns ?? defaultView.columns!;
-  const columns = useMemo<ColumnDef<Product>[]>(
-    () => [
-      {
-        id: "select",
-        header: () => (
-          <Checkbox
-            label={p.selectAll}
-            checked={
-              rows.length > 0 && rows.every((r) => selected.includes(r.id))
-            }
-            onChange={(v) => setSelected(v ? rows.map((r) => r.id) : [])}
-          />
-        ),
-        cell: ({ row: { original: r } }) => (
-          <Checkbox
-            label={`${p.select} ${r.name}`}
-            checked={selected.includes(r.id)}
-            onChange={(v) =>
-              setSelected((old) => toggleSelection(old, r.id, v))
-            }
-          />
-        ),
-      },
-      {
-        id: "name",
-        header: p.title,
-        cell: ({ row: { original: r } }) => (
-          <div className="p4-product-cell">
-            <button
-              className="product-cell"
-              onClick={() => inspect(productRef(r))}
-              title={`${p.inspect}: ${r.name}`}
-            >
-              <Photo product={r} />
-              <span>
-                <strong>{r.name}</strong>
-                <small>{r.code}</small>
-              </span>
-            </button>
-            <Button
-              size="compact"
-              variant="ghost"
-              onClick={() => select(productRef(r))}
-              aria-label={`${p.open}: ${r.name}`}
-            >
-              <ArrowUpRight size={16} />
-            </Button>
-          </div>
-        ),
-      },
-      ...chosenColumns
-        .filter(
-          (c) => finance || !["revenue", "change", "channels"].includes(c),
-        )
-        .map((id): ColumnDef<Product> => ({
-          id,
-          header:
-            id === "revenue"
-              ? () => <span title={p.revenueBasis}>{columnNames[id]}</span>
-              : columnNames[id],
-          cell: ({ row: { original: r } }) =>
-            id === "revenue" ? (
-              <Value value={r.revenue} currency />
-            ) : id === "change" ? (
-              <Value value={r.change_pct} percent />
-            ) : id === "trend" ? (
-              <Trend product={r} />
-            ) : id === "channels" ? (
-              <Channels product={r} />
-            ) : id === "stock" ? (
-              <Value value={r.stock} />
-            ) : (
-              <Badge tone={r.status === "active" ? "success" : "warning"}>
-                {p.statuses[r.status as keyof typeof p.statuses] ?? r.status}
-              </Badge>
-            ),
-        })),
-    ],
-    [rows, selected, chosenColumns, finance, inspect, select],
-  );
+  const activeFilters = [
+    filters.status !== "active",
+    !!filters.category,
+    !!filters.abc,
+    filters.stock_level !== "all",
+    filters.has_cost !== null,
+  ].filter(Boolean).length;
+  function sortHeader(id: Filters["sort"], label: string) {
+    return (
+      <button
+        type="button"
+        className="p4-sort"
+        title={id === "revenue" ? p.revenueBasis : undefined}
+        onClick={() =>
+          change({
+            sort: id,
+            direction:
+              filters.sort === id && filters.direction === "asc"
+                ? "desc"
+                : "asc",
+          })
+        }
+      >
+        {label}
+        {filters.sort === id &&
+          (filters.direction === "asc" ? (
+            <ArrowUp size={14} />
+          ) : (
+            <ArrowDown size={14} />
+          ))}
+      </button>
+    );
+  }
+  const columns: ColumnDef<Product>[] = [
+    {
+      id: "select",
+      header: () => (
+        <Checkbox
+          label={p.selectAll}
+          checked={
+            rows.length > 0 && rows.every((r) => selected.includes(r.id))
+          }
+          onChange={(v) => setSelected(v ? rows.map((r) => r.id) : [])}
+        />
+      ),
+      cell: ({ row: { original: r } }) => (
+        <Checkbox
+          label={`${p.select} ${r.name}`}
+          checked={selected.includes(r.id)}
+          onChange={(v) => setSelected((old) => toggleSelection(old, r.id, v))}
+        />
+      ),
+    },
+    {
+      id: "name",
+      header: () => sortHeader("name", p.title),
+      cell: ({ row: { original: r } }) => (
+        <div className="p4-product-cell">
+          <button
+            className="product-cell"
+            onClick={() => inspect(productRef(r))}
+            title={`${p.inspect}: ${r.name}`}
+          >
+            <Photo product={r} />
+            <span>
+              <strong title={r.name}>{r.name}</strong>
+              <small>{r.code}</small>
+            </span>
+          </button>
+          <Button
+            size="compact"
+            variant="ghost"
+            onClick={() => select(productRef(r))}
+            aria-label={`${p.open}: ${r.name}`}
+          >
+            <ArrowUpRight size={16} />
+          </Button>
+        </div>
+      ),
+    },
+    ...chosenColumns
+      .filter((c) => finance || !["revenue", "change", "channels"].includes(c))
+      .map((id): ColumnDef<Product> => ({
+        id,
+        header: ["revenue", "stock"].includes(id)
+          ? () => sortHeader(id as Filters["sort"], columnNames[id])
+          : columnNames[id],
+        cell: ({ row: { original: r } }) =>
+          id === "revenue" ? (
+            <Value value={r.revenue} currency />
+          ) : id === "change" ? (
+            <Value value={r.change_pct} percent />
+          ) : id === "trend" ? (
+            <Trend product={r} />
+          ) : id === "channels" ? (
+            <Channels product={r} />
+          ) : id === "stock" ? (
+            <Value value={r.stock} snapshotAt={r.stock_as_of} />
+          ) : (
+            <Badge tone={r.status === "active" ? "success" : "warning"}>
+              {p.statuses[r.status as keyof typeof p.statuses] ?? r.status}
+            </Badge>
+          ),
+      })),
+  ];
   const download = useMutation({
     mutationFn: async () => {
       const file = await result(
@@ -208,6 +248,14 @@ export default function Products({
   }
   return (
     <div className="stack products-page p4-products">
+      <PageHeader
+        title={p.title}
+        subtitle={
+          pages?.[0]
+            ? `${p.countProducts(pages[0].total)} · ${date(pages[0].period.since).slice(0, 5)}–${date(pages[0].period.until).slice(0, 5)}`
+            : p.loading
+        }
+      />
       <Tabs
         value={mode}
         onChange={setMode}
@@ -221,18 +269,6 @@ export default function Products({
         <Matching me={me} open={select} />
       ) : (
         <>
-          <div className="catalog-summary">
-            <div>
-              <span className="eyebrow">SLIMTEAM</span>
-              <strong>
-                {p.title} · {pages?.[0].total ?? p.noData}
-              </strong>
-            </div>
-            <span className="small muted">
-              {pages?.[0] &&
-                `${date(pages[0].period.since)}–${date(pages[0].period.until)}`}
-            </span>
-          </div>
           <Toolbar>
             <Input
               label={p.search}
@@ -257,6 +293,7 @@ export default function Products({
             </FilterChip>
             <span className="grow" />
             <Button
+              size="compact"
               icon={<List size={16} />}
               variant={prefs.layout === "table" ? "secondary" : "ghost"}
               onClick={() =>
@@ -266,6 +303,7 @@ export default function Products({
               {p.table}
             </Button>
             <Button
+              size="compact"
               icon={<LayoutGrid size={16} />}
               variant={prefs.layout === "tiles" ? "secondary" : "ghost"}
               onClick={() =>
@@ -274,144 +312,173 @@ export default function Products({
             >
               {p.tiles}
             </Button>
-          </Toolbar>
-          <Toolbar>
-            <Select
-              label={p.status}
-              value={filters.status || "all"}
-              onChange={(status) =>
-                change({
-                  status: status === "all" ? "" : (status as Filters["status"]),
-                })
+            <Popover
+              title={p.filters}
+              trigger={
+                <Button
+                  size="compact"
+                  variant="ghost"
+                  icon={<SlidersHorizontal size={16} />}
+                >
+                  {p.filters}
+                  {activeFilters > 0 && <Badge>{activeFilters}</Badge>}
+                </Button>
               }
-              options={[
-                { value: "all", label: p.allStatuses },
-                ...Object.entries(p.statuses).map(([value, label]) => ({
-                  value,
-                  label,
-                })),
-              ]}
-            />
-            <Select
-              label={p.category}
-              value={filters.category || "all"}
-              onChange={(category) =>
-                change({ category: category === "all" ? "" : category })
-              }
-              options={[
-                { value: "all", label: p.allCategories },
-                ...[
-                  ...new Set([
-                    filters.category,
-                    ...(pages?.[0].categories ?? []),
-                  ]),
-                ]
-                  .filter(Boolean)
-                  .map((value) => ({ value, label: value })),
-              ]}
-            />
-            {finance && (
-              <Select
-                label={p.abc}
-                value={filters.abc || "all"}
-                onChange={(abc) =>
-                  change({ abc: abc === "all" ? "" : (abc as Filters["abc"]) })
-                }
-                options={[
-                  { value: "all", label: p.anyAbc },
-                  ...["A", "B", "C"].map((value) => ({ value, label: value })),
-                ]}
-              />
-            )}
-            <Select
-              label={p.stock}
-              value={filters.stock_level}
-              onChange={(stock_level) =>
-                change({ stock_level: stock_level as Filters["stock_level"] })
-              }
-              options={p.stockOptions}
-            />
-            {finance && (
-              <Select
-                label={p.cost}
-                value={
-                  filters.has_cost === null
-                    ? "all"
-                    : filters.has_cost
-                      ? "yes"
-                      : "no"
-                }
-                onChange={(value) =>
-                  change({ has_cost: value === "all" ? null : value === "yes" })
-                }
-                options={p.costOptions}
-              />
-            )}
-            <Select
-              label={p.sort}
-              value={filters.sort}
-              onChange={(sort) => change({ sort: sort as Filters["sort"] })}
-              options={p.sortOptions.filter(
-                (s) => finance || s.value === "name" || s.value === "stock",
-              )}
-            />
-            <Select
-              label={p.direction}
-              value={filters.direction}
-              onChange={(direction) =>
-                change({ direction: direction as Filters["direction"] })
-              }
-              options={p.directions}
-            />
-          </Toolbar>
-          <Toolbar>
-            <Select
-              label={p.view}
-              value={
-                prefs.views.some((v) => v.name === prefs.current.name)
-                  ? prefs.current.name
-                  : "__all"
-              }
-              onChange={(name) =>
-                applyView(
-                  prefs.views.find((v) => v.name === name) ?? defaultView,
-                )
-              }
-              options={[
-                { value: "__all", label: p.all },
-                ...prefs.views.map((v) => ({ value: v.name, label: v.name })),
-              ]}
-            />
-            <Button
-              onClick={() => {
-                setViewName(
-                  prefs.current.name === p.all ? "" : prefs.current.name,
-                );
-                setSave(true);
-              }}
             >
-              {p.saveView}
-            </Button>
-            {prefs.views.some((v) => v.name === prefs.current.name) && (
-              <Button
-                onClick={() => {
-                  setQuery("");
-                  setSelected([]);
-                  update({
-                    products: {
-                      ...prefs,
-                      current: defaultView,
-                      views: prefs.views.filter(
-                        (v) => v.name !== prefs.current.name,
-                      ),
-                    },
-                  });
-                }}
-              >
-                {p.deleteView}
-              </Button>
-            )}
-            <Popover title={p.columns} trigger={<Button>{p.columns}</Button>}>
+              <div className="stack p4-filter-popover">
+                <Select
+                  label={p.status}
+                  value={filters.status || "all"}
+                  onChange={(status) =>
+                    change({
+                      status:
+                        status === "all" ? "" : (status as Filters["status"]),
+                    })
+                  }
+                  options={[
+                    { value: "all", label: p.allStatuses },
+                    ...Object.entries(p.statuses).map(([value, label]) => ({
+                      value,
+                      label,
+                    })),
+                  ]}
+                />
+                <Select
+                  label={p.category}
+                  value={filters.category || "all"}
+                  onChange={(category) =>
+                    change({ category: category === "all" ? "" : category })
+                  }
+                  options={[
+                    { value: "all", label: p.allCategories },
+                    ...[
+                      ...new Set([
+                        filters.category,
+                        ...(pages?.[0].categories ?? []),
+                      ]),
+                    ]
+                      .filter(Boolean)
+                      .map((value) => ({ value, label: value })),
+                  ]}
+                />
+                {finance && (
+                  <Select
+                    label={p.abc}
+                    value={filters.abc || "all"}
+                    onChange={(abc) =>
+                      change({
+                        abc: abc === "all" ? "" : (abc as Filters["abc"]),
+                      })
+                    }
+                    options={[
+                      { value: "all", label: p.anyAbc },
+                      ...["A", "B", "C"].map((value) => ({
+                        value,
+                        label: value,
+                      })),
+                    ]}
+                  />
+                )}
+                <Select
+                  label={p.stock}
+                  value={filters.stock_level}
+                  onChange={(stock_level) =>
+                    change({
+                      stock_level: stock_level as Filters["stock_level"],
+                    })
+                  }
+                  options={p.stockOptions}
+                />
+                {finance && (
+                  <Select
+                    label={p.cost}
+                    value={
+                      filters.has_cost === null
+                        ? "all"
+                        : filters.has_cost
+                          ? "yes"
+                          : "no"
+                    }
+                    onChange={(value) =>
+                      change({
+                        has_cost: value === "all" ? null : value === "yes",
+                      })
+                    }
+                    options={p.costOptions}
+                  />
+                )}
+              </div>
+            </Popover>
+            <Popover
+              title={p.view}
+              trigger={
+                <Button size="compact" variant="ghost">
+                  {p.saveView}
+                </Button>
+              }
+            >
+              <div className="stack">
+                <Select
+                  label={p.view}
+                  value={
+                    prefs.views.some((v) => v.name === prefs.current.name)
+                      ? prefs.current.name
+                      : "__all"
+                  }
+                  onChange={(name) =>
+                    applyView(
+                      prefs.views.find((v) => v.name === name) ?? defaultView,
+                    )
+                  }
+                  options={[
+                    { value: "__all", label: p.all },
+                    ...prefs.views.map((v) => ({
+                      value: v.name,
+                      label: v.name,
+                    })),
+                  ]}
+                />
+                <Button
+                  size="compact"
+                  variant="ghost"
+                  onClick={() => {
+                    setViewName(
+                      prefs.current.name === p.all ? "" : prefs.current.name,
+                    );
+                    setSave(true);
+                  }}
+                >
+                  {p.saveView}
+                </Button>
+                {prefs.views.some((v) => v.name === prefs.current.name) && (
+                  <Button
+                    onClick={() => {
+                      setQuery("");
+                      setSelected([]);
+                      update({
+                        products: {
+                          ...prefs,
+                          current: defaultView,
+                          views: prefs.views.filter(
+                            (v) => v.name !== prefs.current.name,
+                          ),
+                        },
+                      });
+                    }}
+                  >
+                    {p.deleteView}
+                  </Button>
+                )}
+              </div>
+            </Popover>
+            <Popover
+              title={p.columns}
+              trigger={
+                <Button size="compact" variant="ghost">
+                  {p.columns}
+                </Button>
+              }
+            >
               <div className="stack">
                 {Object.entries(columnNames).map(([id, label]) => (
                   <Checkbox
@@ -474,12 +541,13 @@ export default function Products({
                 <ProductTable
                   data={rows}
                   columns={columns}
+                  sorting={{ id: filters.sort, direction: filters.direction }}
                   onOpen={(r) => select(productRef(r))}
                 />
               ) : (
                 <div className="p4-tiles">
                   {rows.map((r) => (
-                    <article className="panel p4-tile" key={r.id}>
+                    <article className="card p4-tile" key={r.id}>
                       <Checkbox
                         label={`${p.select} ${r.name}`}
                         checked={selected.includes(r.id)}
@@ -493,13 +561,14 @@ export default function Products({
                       >
                         <Photo product={r} large />
                       </button>
-                      <strong>{r.name}</strong>
+                      <strong title={r.name}>{r.name}</strong>
                       <small>{r.code}</small>
                       <Value value={r.revenue} currency />
                       <Trend product={r} />
                       <Channels product={r} />
                       <span>
-                        {p.stock}: <Value value={r.stock} />
+                        {p.stock}:{" "}
+                        <Value value={r.stock} snapshotAt={r.stock_as_of} />
                       </span>
                       <Badge>
                         {p.statuses[r.status as keyof typeof p.statuses] ??

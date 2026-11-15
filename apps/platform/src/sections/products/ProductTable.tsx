@@ -24,10 +24,12 @@ export function ProductTable({
   data,
   columns,
   onOpen,
+  sorting,
 }: {
   data: Product[];
   columns: ColumnDef<Product>[];
   onOpen: (row: Product) => void;
+  sorting: { id: string; direction: "asc" | "desc" };
 }) {
   const scroll = useRef<HTMLDivElement>(null);
   const height = () =>
@@ -79,7 +81,17 @@ export function ProductTable({
           {table.getHeaderGroups().map((g) => (
             <tr key={g.id}>
               {g.headers.map((h) => (
-                <th key={h.id} scope="col">
+                <th
+                  key={h.id}
+                  scope="col"
+                  aria-sort={
+                    h.column.id === sorting.id
+                      ? sorting.direction === "asc"
+                        ? "ascending"
+                        : "descending"
+                      : undefined
+                  }
+                >
                   {flexRender(h.column.columnDef.header, h.getContext())}
                 </th>
               ))}

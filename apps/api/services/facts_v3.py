@@ -38,6 +38,11 @@ def rebuild(db, tenant, since, until):
     sku_ids = set(db.scalars(select(SKU.id).where(SKU.tenant_id == tenant)))
     output = []
     for start, end in months(since,until):
+        # Keep a calendar-month source choice, including when replacing a slice
+        # of a month. WB can use finance for a closed month and sales for the
+        # next one: comparing a mixed window to one finance() call switches its
+        # source and is not a rounding comparison. Preserve source Decimals;
+        # never round each day/offer to cents or distribute a residual to SKUs.
         finance = money_v2.finance(db,user,start,end,include_daily=True,by_offer=True)
         sales = money_v2.sales(db,user,start,end,include_daily=True,by_offer=True)
         financial = {p['account_id']:p for p in finance['providers']}
@@ -66,6 +71,8 @@ def rebuild(db, tenant, since, until):
                 rows[key] = dict(id=str(uuid4()),tenant_id=tenant,day=day,account_id=account_id,provider=account.provider,
                     sku_id=offer.sku_id if offer and offer.sku_id in sku_ids else None,offer=external,grain='offer' if external else 'provider',
                     source={'finance':fp['source'],'basis':'calendar_month','month':str(start),
+                            'finance_window': {'since': str(start), 'until': str(end)},
+                            'revenue_operational': 'money_v2.sales: net_after_returns',
                             'units':'money_v2.sales: sold_marketplace_units_before_returns'},
                     completeness=flags,**values,created_at=now(),updated_at=now())
             return rows[key]

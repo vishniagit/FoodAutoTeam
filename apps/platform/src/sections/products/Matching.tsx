@@ -18,7 +18,7 @@ export function Matching({
     staleTime: 60_000,
   });
   return (
-    <div className="stack">
+    <div className="stack p4-matching">
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -28,7 +28,7 @@ export function Matching({
         <>
           {query.data.reason && <p>{query.data.reason}</p>}
           <Card title={`${p.missing} · ${query.data.missing.length}`}>
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0}>
               <table>
                 <thead>
                   <tr>
@@ -58,7 +58,7 @@ export function Matching({
             </div>
           </Card>
           <Card title={`${p.unlinked} · ${query.data.unlinked.length}`}>
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0}>
               <table>
                 <thead>
                   <tr>
@@ -84,7 +84,7 @@ export function Matching({
           </Card>
           <Card title={`${p.aliases} · ${query.data.aliases.length}`}>
             <p className="muted">{p.aliasHint}</p>
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0}>
               <table>
                 <thead>
                   <tr>

@@ -197,6 +197,8 @@ class ProductItem(ProductRef):
     sparkline: list[SeriesPoint]
     channels: list[ProductChannel]
     stock: Measure
+    stock_as_of: datetime | None = None
+    stock_stale: bool = False
     price: Measure
     price_max: Measure
     price_basis: str
@@ -279,6 +281,7 @@ class Mover(ProductRef):
     delta: Measure
     delta_pct: Measure
     small_base: bool
+    sparkline: list[SeriesPoint] = Field(default_factory=list)
 
 
 class Trends(BaseModel):
@@ -391,6 +394,7 @@ class MiniPnl(BaseModel):
     month: str
     totals: list[MiniPnlTotal]
     reason: str | None
+    groups: list[Measure] = Field(default_factory=list)
 
 
 class Attention(BaseModel):
@@ -408,6 +412,7 @@ class MyDay(SnapshotState):
     generated_at: datetime
     sales: SalesOverview
     revenue_60d: list[SeriesPoint]
+    revenue_60d_total: list[SeriesPoint] = Field(default_factory=list)
     movers: Trends
     pnl: MiniPnl
     tasks: TaskPage

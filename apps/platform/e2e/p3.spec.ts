@@ -6,8 +6,9 @@ import { shell as s } from "../src/i18n/shell";
 import { p3 as t } from "../src/i18n/p3";
 import type { components } from "../src/api/schema";
 type Prefs = components["schemas"]["Prefs"];
-const origin = "http://127.0.0.1:13114";
-const evidence = "/tmp/codex-P3-work/evidence";
+const origin = process.env.PLATFORM_BROWSER_ORIGIN ?? "http://127.0.0.1:13114";
+const evidence =
+  process.env.PLATFORM_EVIDENCE_DIR ?? "/tmp/codex-P3-work/evidence";
 mkdirSync(evidence, { recursive: true });
 const accounts = Object.fromEntries(
   readFileSync("/home/vishnia/Foodautoteam-stand/accounts.env", "utf8")
@@ -478,12 +479,12 @@ test("action preview and confirmation reach dry_run_ok without external requests
       .click();
     await expect(page.getByRole("dialog")).toContainText(t.confirmed);
     execFileSync(
-      "/home/vishnia/Foodautoteam-wt/P3/.venv/bin/python",
+      new URL("../../../.venv/bin/python", import.meta.url).pathname,
       ["e2e/p3-stand.py", "--dry-run", id],
       {
         env: {
           ...process.env,
-          TMPDIR: "/tmp/codex-P3-work",
+          TMPDIR: process.env.TMPDIR ?? "/tmp/codex-P3-work",
           PYTHONDONTWRITEBYTECODE: "1",
         },
         stdio: "pipe",

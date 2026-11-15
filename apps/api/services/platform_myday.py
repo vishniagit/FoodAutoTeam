@@ -1,5 +1,6 @@
 """Role home composition. The requested layout never changes actor authority."""
 from datetime import timedelta
+from decimal import Decimal
 from fastapi import HTTPException
 from sqlalchemy import func, select
 from ..models import now
@@ -9,6 +10,24 @@ from ..marketplace_work_models import MarketplaceStream
 from ..security import permissions
 from . import platform_core as core, platform_sales, platform_tasks, platform_products
 from . import attention_v2, content_v2, platform_finance, platform_snapshots, tasks_v2
+
+
+def pnl_groups(result):
+    """Five P1 bars from exactly the rows contributing to before-tax profit."""
+    total = next((r for r in result['totals'] if r['key'] == 'before_tax'), None)
+    if not total or total['draft_amount'] is None: return []
+    codes = set(total.get('row_codes', []))
+    rows = [r for r in result['rows'] if r.get('contributing', True) and (not codes or r['code'] in codes)]
+    if not any(r['amount'] is not None for r in rows): return []
+    groups = [{'revenue'}, {'goods'}, {'marketplace', 'promotion'}, {'company', 'depreciation', 'financing'}]
+    values = []
+    for groupset in groups:
+        selected = [r for r in rows if r['group'] in groupset]
+        known = [r for r in selected if r['amount'] is not None]
+        value = sum((Decimal(r['amount'])*r['sign'] for r in known), Decimal(0)) if known else None
+        values.append(core.measure(value, bool(selected) and all(r['complete'] for r in selected)))
+    values.append(core.measure(Decimal(total['draft_amount']), total['complete']))
+    return values
 
 
 def live_state(db, user, role):
@@ -34,6 +53,14 @@ def myday(db, user, role=None):
     long_window = ReportPeriod(since=window.until-timedelta(days=59), until=window.until)
     rows, _ = core.aggregate(db, user, long_window, ['day', 'provider'], metrics=['revenue_operational', 'units'])
     for row in rows: row['metrics']['revenue'] = row['metrics'].pop('revenue_operational')
+    daily_totals, _ = core.aggregate(db, user, long_window, ['day'], metrics=['revenue_operational', 'units'])
+    total_map = {r['dimensions']['day']: r['metrics'] for r in daily_totals}
+    total_points = []
+    for i in range(60):
+        day = long_window.since+timedelta(days=i)
+        metrics = total_map.get(str(day), {'revenue_operational': core.redact(user, core.measure()), 'units': core.measure()})
+        total_points.append({'day': day, 'provider': 'all',
+            'metrics': {'revenue': metrics['revenue_operational'], 'units': metrics['units']}})
     last_month = (window.until.replace(day=1)-timedelta(days=1)).strftime('%Y-%m')
     mini = {'month': last_month, 'totals': [], 'reason': core.REDACTED}
     if 'finance.read' in permissions(user):
@@ -41,7 +68,8 @@ def myday(db, user, role=None):
         # recalculate P&L that the finance screen/worker has already published.
         result = platform_snapshots.read(db, user, 'pnl_month', {'month': last_month},
                                          lambda: platform_finance.monthly(db, user, last_month))
-        mini = {'month': last_month, 'reason': None, 'totals': [{**r, 'preliminary': not r['complete'] or result['status'] != 'closed'} for r in result['totals']]}
+        mini = {'month': last_month, 'reason': None, 'groups': pnl_groups(result),
+            'totals': [{**r, 'preliminary': not r['complete'] or result['status'] != 'closed'} for r in result['totals']]}
     decisions = []
     if 'mp_actions.write' in permissions(user) and set(user['roles']) & {'head', 'admin', 'marketplace_manager'}:
         actions = db.scalars(select(MPAction).where(MPAction.tenant_id == user['tenant_id'], MPAction.status == 'draft')
@@ -76,6 +104,7 @@ def myday(db, user, role=None):
                 reviews_reason = None
     return {'role': role, 'generated_at': now(), 'sales': sales,
             'revenue_60d': [{'day': r['dimensions']['day'], 'provider': r['dimensions']['provider'], 'metrics': r['metrics']} for r in rows],
+            'revenue_60d_total': total_points,
             'movers': platform_sales.trends(db, user, window, revenue_metric='revenue_operational'), 'pnl': mini,
             'tasks': platform_tasks.listing(db, user, scope='mine', limit=20), 'decisions': decisions,
             'attention': counts['kinds'], 'content_queue': queue, 'photos': photos,

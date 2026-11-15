@@ -1,0 +1,110 @@
+[
+  {
+    "screen": "day",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "overflow": false,
+    "overlays": 0,
+    "product_headers": 0
+  },
+  {
+    "screen": "day",
+    "theme": "dark",
+    "density": "comfort",
+    "width": 1440,
+    "overflow": false,
+    "overlays": 0,
+    "product_headers": 0
+  },
+  {
+    "screen": "products",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "overflow": false,
+    "overlays": 0,
+    "product_headers": 1
+  },
+  {
+    "screen": "products",
+    "theme": "light",
+    "density": "compact",
+    "width": 1440,
+    "overflow": false,
+    "overlays": 0,
+    "product_headers": 1
+  },
+  {
+    "screen": "product",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "overflow": false,
+    "overlays": 0,
+    "product_headers": 1
+  },
+  {
+    "screen": "product-sales",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1440,
+    "overflow": false,
+    "overlays": 0,
+    "product_headers": 1
+  },
+  {
+    "screen": "day",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "overflow": false,
+    "overlays": 0,
+    "product_headers": 0
+  },
+  {
+    "screen": "products",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "overflow": false,
+    "overlays": 0,
+    "product_headers": 1
+  },
+  {
+    "screen": "product",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "overflow": false,
+    "overlays": 0,
+    "product_headers": 1
+  },
+  {
+    "screen": "product-sales",
+    "theme": "light",
+    "density": "comfort",
+    "width": 390,
+    "overflow": false,
+    "overlays": 0,
+    "product_headers": 1
+  },
+  {
+    "screen": "day",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1920,
+    "overflow": false,
+    "overlays": 0,
+    "product_headers": 0
+  },
+  {
+    "screen": "products",
+    "theme": "light",
+    "density": "comfort",
+    "width": 1920,
+    "overflow": false,
+    "overlays": 0,
+    "product_headers": 1
+  }
+]

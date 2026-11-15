@@ -1,16 +1,23 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { getMe, result, sessionKey } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
-import { Badge, Card, Kpi, MarketplaceTag } from "../../ui/primitives";
+import {
+  Badge,
+  Card,
+  Kpi,
+  MarketplaceTag,
+  Skeleton,
+} from "../../ui/primitives";
 import { Tabs } from "../../ui/overlays";
 import { date } from "../../lib/format";
 import { p } from "./copy";
 import { number, providerName } from "./model";
 import { Photo, Trend, Value } from "./shared";
 import "./products.css";
+const Chart = lazy(() => import("../../ui/LiveChart"));
 type Detail = components["schemas"]["ProductDetail"];
 type Point = components["schemas"]["SeriesPoint"];
 
@@ -105,20 +112,34 @@ export default function ProductScreen({ id }: { id: string }) {
                 <Kpi
                   label={p.revenue}
                   value={<Value value={d.product.revenue} currency />}
-                  hint={p.period}
+                  hint={d.product.revenue.reason || p.revenueHint}
                 />
                 <Kpi
                   label={p.units}
                   value={<Value value={d.product.units} />}
+                  hint={d.product.units.reason || p.period}
                 />
                 <Kpi
                   label={p.price}
                   value={<Value value={d.product.price} currency />}
-                  hint={d.product.price_basis}
+                  hint={d.product.price.reason || d.product.price_basis}
                 />
                 <Kpi
                   label={p.stock}
-                  value={<Value value={d.product.stock} />}
+                  value={
+                    <Value
+                      value={d.product.stock}
+                      snapshotAt={d.product.stock_as_of}
+                    />
+                  }
+                  hint={[
+                    d.product.stock_as_of
+                      ? `${p.stockSnapshot} ${date(d.product.stock_as_of)}`
+                      : null,
+                    d.product.stock.reason,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 />
               </div>
               <Card title={p.offers}>
@@ -239,8 +260,8 @@ export default function ProductScreen({ id }: { id: string }) {
               <p className="muted">
                 {date(d.sales_period.since)}–{date(d.sales_period.until)}
               </p>
-              <SalesChart points={d.daily} />
-              <div className="table-scroll">
+              <SalesChart points={d.daily} finance={!!finance} />
+              <div className="table-scroll" tabIndex={0}>
                 <table>
                   <thead>
                     <tr>
@@ -272,7 +293,7 @@ export default function ProductScreen({ id }: { id: string }) {
           {tab === "stocks" && (
             <Card title={p.stocks}>
               {d.stock_reason && <p>{d.stock_reason}</p>}
-              <div className="table-scroll">
+              <div className="table-scroll" tabIndex={0}>
                 <table>
                   <thead>
                     <tr>
@@ -291,7 +312,10 @@ export default function ProductScreen({ id }: { id: string }) {
                             : s.warehouse}
                         </td>
                         <td>
-                          <Value value={s.quantity} />
+                          <Value
+                            value={s.quantity}
+                            snapshotAt={d.product.stock_as_of}
+                          />
                         </td>
                       </tr>
                     ))}
@@ -306,7 +330,7 @@ export default function ProductScreen({ id }: { id: string }) {
             <>
               <Card title={p.documents}>
                 {d.quality.reason && <p>{d.quality.reason}</p>}
-                <div className="table-scroll">
+                <div className="table-scroll" tabIndex={0}>
                   <table>
                     <thead>
                       <tr>
@@ -410,7 +434,7 @@ function Economics({ data: d }: { data: Detail }) {
       </Card>
       <Card title={p.costHistory}>
         {d.cost_reason && <p>{d.cost_reason}</p>}
-        <div className="table-scroll">
+        <div className="table-scroll" tabIndex={0}>
           <table>
             <thead>
               <tr>
@@ -437,7 +461,7 @@ function Economics({ data: d }: { data: Detail }) {
       </Card>
       <Card title={p.unitEconomics}>
         {!d.offer_economics.length && <p>{p.noEconomics}</p>}
-        <div className="table-scroll">
+        <div className="table-scroll" tabIndex={0}>
           <table>
             <thead>
               <tr>
@@ -480,7 +504,13 @@ function Economics({ data: d }: { data: Detail }) {
   );
 }
 
-function SalesChart({ points }: { points: Point[] }) {
+function SalesChart({
+  points,
+  finance,
+}: {
+  points: Point[];
+  finance: boolean;
+}) {
   const [metric, setMetric] = useState("units");
   const days = [...new Set(points.map((v) => v.day))].sort();
   const series = (["wb", "ozon", "ym"] as const).map((provider) => {
@@ -489,13 +519,12 @@ function SalesChart({ points }: { points: Point[] }) {
         .filter((v) => v.provider === provider)
         .map((v) => [v.day, number(v.metrics[metric])]),
     );
-    return { provider, values: days.map((day) => map.get(day) ?? null) };
+    return {
+      id: provider,
+      label: providerName(provider),
+      values: days.map((day) => map.get(day) ?? null),
+    };
   });
-  const known = series
-    .flatMap((s) => s.values)
-    .filter((n): n is number => n !== null);
-  const min = Math.min(0, ...known),
-    max = Math.max(1, ...known);
   return (
     <div className="stack">
       <Tabs
@@ -504,45 +533,22 @@ function SalesChart({ points }: { points: Point[] }) {
         label={p.sales90}
         items={[
           { value: "units", label: p.units },
-          { value: "revenue", label: p.revenue },
+          ...(finance ? [{ value: "revenue", label: p.revenue }] : []),
         ]}
       />
-      {known.length ? (
-        <svg
-          className="p4-sales-chart"
-          viewBox="0 0 900 240"
-          role="img"
-          aria-label={`${p.sales90}: ${metric === "units" ? p.units : p.revenue}`}
-        >
-          <title>{p.sales90}</title>
-          {series.map((s) => {
-            const segments: string[] = [];
-            let line = "";
-            s.values.forEach((value, i) => {
-              if (value === null) {
-                if (line) segments.push(line);
-                line = "";
-              } else
-                line += `${line ? " L" : "M"}${20 + (i * 860) / Math.max(1, days.length - 1)},${220 - ((value - min) * 200) / (max - min)} `;
-            });
-            if (line) segments.push(line);
-            return (
-              <g key={s.provider} className={`p4-series p4-${s.provider}`}>
-                {segments.map((d, i) => (
-                  <path key={i} d={d} />
-                ))}
-              </g>
-            );
-          })}
-        </svg>
+      {series.some((s) => s.values.some((v) => v !== null)) ? (
+        <Suspense fallback={<Skeleton rows={5} />}>
+          <Chart
+            label={p.sales90}
+            labels={days.map(date)}
+            values={series[0].values}
+            series={series}
+            unit={metric === "units" ? p.units : p.rubles}
+          />
+        </Suspense>
       ) : (
         <p>{p.noSales}</p>
       )}
-      <div className="inline">
-        {series.map((s) => (
-          <MarketplaceTag key={s.provider} market={s.provider} />
-        ))}
-      </div>
     </div>
   );
 }

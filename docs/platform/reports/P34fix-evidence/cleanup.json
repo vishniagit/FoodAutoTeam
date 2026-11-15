@@ -1,0 +1,21 @@
+{
+  "checked_at": "2026-11-15T03:35:14.699801+00:00",
+  "own_api_stopped": true,
+  "own_preview_stopped": true,
+  "playwright_completed_and_closed": true,
+  "ports_free": {
+    "13114": true,
+    "13115": true
+  },
+  "removed_temporary_paths": [
+    "codex-P34fix-browser",
+    "codex-P34fix-dist",
+    "codex-P34fix-pytest-edge",
+    "codex-P34fix-pytest-final",
+    "codex-P34fix-work"
+  ],
+  "remaining_temporary_paths": [],
+  "production_modified": false,
+  "marketplace_api_requests": 0,
+  "git_commits_created": 0
+}

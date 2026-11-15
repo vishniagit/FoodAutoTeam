@@ -48,6 +48,8 @@ def test_filters_cursor_and_synthetic_exclusion(client, populated, engine, monke
         rows = original(*args, **kw)
         for identity, row in rows.items():
             row.update(stock=0 if identity == 'empty' else 5, stock_complete=True)
+            for channel in row['account_channels'].values():
+                channel.update(stock=0, stock_fresh=True)
         return rows
     monkeypatch.setattr(workspace_v2, 'metrics', stocks)
     with Session(engine) as db:

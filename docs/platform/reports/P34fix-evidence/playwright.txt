@@ -1,0 +1,21 @@
+
+Running 14 tests using 1 worker
+
+(node:32) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/p3.spec.ts:106:3 › head: live day, task views, persisted filters and object inspector (6.2s)
+  ✓   2 e2e/p3.spec.ts:106:3 › manager: live day, task views, persisted filters and object inspector (6.9s)
+  ✓   3 e2e/p3.spec.ts:106:3 › designer: live day, task views, persisted filters and object inspector (5.1s)
+  ✓   4 e2e/p3.spec.ts:183:1 › task creation from section and Ctrl+K, checklist, comments, drag and rejected move (6.3s)
+  ✓   5 e2e/p3.spec.ts:307:1 › task SSE updates another user in under five seconds (7.2s)
+  ✓   6 e2e/p3.spec.ts:353:1 › axe light/dark × three densities, screenshots and cached navigation (27.9s)
+  ✓   7 e2e/p3.spec.ts:445:1 › action preview and confirmation reach dry_run_ok without external requests (4.1s)
+  ✓   8 e2e/p34fix.spec.ts:31:1 › P1 and live: matched theme, density, product and viewport (39.7s)
+  ✓   9 e2e/products.spec.ts:73:3 › head: live registry, inspector and seven detail sections (8.1s)
+  ✓  10 e2e/products.spec.ts:73:3 › manager: live registry, inspector and seven detail sections (4.6s)
+  ✓  11 e2e/products.spec.ts:73:3 › designer: live registry, inspector and seven detail sections (5.6s)
+  ✓  12 e2e/products.spec.ts:181:1 › saved view, filters, selected XLSX export and bulk tasks (6.7s)
+  ✓  13 e2e/products.spec.ts:284:1 › axe light/dark × three densities; responsive screens and cached transition (1.3m)
+  ✓  14 e2e/products.spec.ts:445:1 › 1000 rows: bounded DOM and frame timings (synthetic performance dataset) (3.8s)
+
+  14 passed (3.6m)

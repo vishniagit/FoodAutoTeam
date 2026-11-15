@@ -14,8 +14,8 @@ export const defaultFilters: Filters = {
   stock_level: "all",
   has_cost: null,
   attention: false,
-  sort: "name",
-  direction: "asc",
+  sort: "revenue",
+  direction: "desc",
 };
 export const columnNames = {
   revenue: p.revenue,
@@ -50,6 +50,10 @@ export function filtersFor(view: View, finance: boolean): Filters {
             view.filters?.sort === "stock"
               ? ("stock" as const)
               : ("name" as const),
+          direction:
+            view.filters?.sort === "stock"
+              ? (view.filters.direction ?? "asc")
+              : "asc",
         }
       : {}),
   };

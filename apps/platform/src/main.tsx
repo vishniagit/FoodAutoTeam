@@ -120,8 +120,9 @@ const router = createRouter({
     setup,
   ]),
   defaultPreload: "intent",
-  defaultViewTransition: !matchMedia("(prefers-reduced-motion: reduce)")
-    .matches,
+  // A route commits before its async queries settle. Capturing the whole root
+  // cross-fades stale headers and tabs over the loaded product screen.
+  defaultViewTransition: false,
 });
 declare module "@tanstack/react-router" {
   interface Register {

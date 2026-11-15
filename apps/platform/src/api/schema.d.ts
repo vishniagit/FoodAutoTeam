@@ -3350,6 +3350,8 @@ export interface components {
             sales: components["schemas"]["SalesOverview"];
             /** Revenue 60D */
             revenue_60d: components["schemas"]["SeriesPoint"][];
+            /** Revenue 60D Total */
+            revenue_60d_total?: components["schemas"]["SeriesPoint"][];
             movers: components["schemas"]["Trends"];
             pnl: components["schemas"]["MiniPnl"];
             tasks: components["schemas"]["TaskPage"];
@@ -3497,6 +3499,8 @@ export interface components {
             delta_pct: components["schemas"]["Measure"];
             /** Small Base */
             small_base: boolean;
+            /** Sparkline */
+            sparkline?: components["schemas"]["SeriesPoint"][];
         };
         /** MiniPnl */
         MiniPnl: {
@@ -3506,6 +3510,8 @@ export interface components {
             totals: components["schemas"]["MiniPnlTotal"][];
             /** Reason */
             reason: string | null;
+            /** Groups */
+            groups?: components["schemas"]["Measure"][];
         };
         /** MiniPnlTotal */
         MiniPnlTotal: {
@@ -3920,6 +3926,13 @@ export interface components {
             /** Channels */
             channels: components["schemas"]["ProductChannel"][];
             stock: components["schemas"]["Measure"];
+            /** Stock As Of */
+            stock_as_of?: string | null;
+            /**
+             * Stock Stale
+             * @default false
+             */
+            stock_stale: boolean;
             price: components["schemas"]["Measure"];
             price_max: components["schemas"]["Measure"];
             /** Price Basis */

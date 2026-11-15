@@ -1,0 +1,172 @@
+{
+  "playwright": {
+    "startTime": "2026-11-15T03:30:22.077Z",
+    "duration": 213802.22900000002,
+    "expected": 14,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "axe": {
+    "products_scans": 60,
+    "day_tasks_scans": 12,
+    "violations": 0
+  },
+  "login_ms": [
+    {
+      "role": "head",
+      "ready_ms": 780
+    },
+    {
+      "role": "manager",
+      "ready_ms": 989
+    },
+    {
+      "role": "designer",
+      "ready_ms": 880
+    }
+  ],
+  "cached_day_ms": 38.299999952316284,
+  "cached_products_ms": 20.59999990463257,
+  "synthetic_1000_rows": {
+    "p95_frame_ms": 19.299999952316284,
+    "max_frame_ms": 24.40000009536743,
+    "max_dom_rows": 27,
+    "count": 1000
+  },
+  "sse": {
+    "elapsed_ms": 1816
+  },
+  "screenshots": [
+    {
+      "file": "day-dark-comfort-1440-live.png",
+      "bytes": 242289,
+      "sha256": "5738b2a083cecadb5da6b67e97985d1761c8fa4bd16f5232161bc6410c455980"
+    },
+    {
+      "file": "day-dark-comfort-1440-p1.png",
+      "bytes": 307042,
+      "sha256": "d9bab4ad2134c01a32a65f1b59dc73e606956986039e3a68dd06be98a0564a73"
+    },
+    {
+      "file": "day-light-comfort-1440-live.png",
+      "bytes": 239907,
+      "sha256": "4954f7b69e1bf14c75cba5a87c343aa069c06c29f81e47f61b499ea78cb3150f"
+    },
+    {
+      "file": "day-light-comfort-1440-p1.png",
+      "bytes": 305027,
+      "sha256": "85ee51e25cd85bbebfa11072ff1a51ac656754415d80b25dcd13716a4f03d49f"
+    },
+    {
+      "file": "day-light-comfort-1920-live.png",
+      "bytes": 259589,
+      "sha256": "484ec41fc13896d43b3526a5794a9cbf24a48527029983b390aa40b43362fde0"
+    },
+    {
+      "file": "day-light-comfort-1920-p1.png",
+      "bytes": 326781,
+      "sha256": "080628c9d797be06d062be7937b002627c2b57cd55863ffd60da3afe2d0b4763"
+    },
+    {
+      "file": "day-light-comfort-390-live.png",
+      "bytes": 184968,
+      "sha256": "b9c9e572cd589632ea9489ca328c9b88ed75201bfe1a735522f57b3915dc630b"
+    },
+    {
+      "file": "day-light-comfort-390-p1.png",
+      "bytes": 241034,
+      "sha256": "639196fe78ff220c843c044f6695f3812ca78d29a9bfa96440f3fe34dcab27c7"
+    },
+    {
+      "file": "matching-live-1440.png",
+      "bytes": 357560,
+      "sha256": "38f5e91614255f98a28a9c673891915fe1e94cda1c784308ebc560f39ccb05ce"
+    },
+    {
+      "file": "product-light-comfort-1440-live.png",
+      "bytes": 125961,
+      "sha256": "2f053c97dfa287ee289973262841b69f4d667e04b53507b0974bb6e921dd703a"
+    },
+    {
+      "file": "product-light-comfort-1440-p1.png",
+      "bytes": 244256,
+      "sha256": "a8bb0a17e5e2f809555ec3e45ede6d194d145cbe0bf997544729d67037bc80fb"
+    },
+    {
+      "file": "product-light-comfort-390-live.png",
+      "bytes": 91244,
+      "sha256": "c1a4f9161c76ca72dbca882c35cbc2dc8b837bdc08b9efc2275584f5a039523f"
+    },
+    {
+      "file": "product-light-comfort-390-p1.png",
+      "bytes": 197865,
+      "sha256": "4f1f75e6401dbf42b95d52c717324375cb87e6b74cf7afb3b6ac8c232d3db846"
+    },
+    {
+      "file": "product-sales-light-comfort-1440-live.png",
+      "bytes": 214295,
+      "sha256": "5a1f10be7b69c0128465cb98f3786bb326311726401ae7ed5e794eaf9e9ae44d"
+    },
+    {
+      "file": "product-sales-light-comfort-1440-p1.png",
+      "bytes": 244256,
+      "sha256": "a8bb0a17e5e2f809555ec3e45ede6d194d145cbe0bf997544729d67037bc80fb"
+    },
+    {
+      "file": "product-sales-light-comfort-390-live.png",
+      "bytes": 126384,
+      "sha256": "02e044d4c4eb4247dd97b809f50586237f0b67fc66cb1f42c694fbb5cd7f417c"
+    },
+    {
+      "file": "product-sales-light-comfort-390-p1.png",
+      "bytes": 197865,
+      "sha256": "4f1f75e6401dbf42b95d52c717324375cb87e6b74cf7afb3b6ac8c232d3db846"
+    },
+    {
+      "file": "products-light-comfort-1440-live.png",
+      "bytes": 157087,
+      "sha256": "d85461f965d87a118743a2b90f673467ae73c0e76c2d9fc51fdb16045fce0442"
+    },
+    {
+      "file": "products-light-comfort-1440-p1.png",
+      "bytes": 662532,
+      "sha256": "c3e914b8f89d12f0a2c384d19e340d059e712e8ffb7b2c016bb2f9a0f5414d56"
+    },
+    {
+      "file": "products-light-comfort-1920-live.png",
+      "bytes": 164009,
+      "sha256": "bab2fbc019fff0b4e583545fe6c1258e8adecbad55d00679381325ff9525354b"
+    },
+    {
+      "file": "products-light-comfort-1920-p1.png",
+      "bytes": 709560,
+      "sha256": "21af7235cd7ae190fd3dd6c08e5df53e78a6a03af569080a2a65bb4b49f9e9d6"
+    },
+    {
+      "file": "products-light-comfort-390-live.png",
+      "bytes": 77704,
+      "sha256": "680e19c0aa4b8e0e41dd2c89f692ca7a6c3f3e7a8a622cf4d51ea89c6ebbce6e"
+    },
+    {
+      "file": "products-light-comfort-390-p1.png",
+      "bytes": 350664,
+      "sha256": "96c873bd360514b6ff99edd82334e45bdeed37c37cdb946697d7403cd5a957f7"
+    },
+    {
+      "file": "products-light-compact-1440-live.png",
+      "bytes": 171049,
+      "sha256": "56e557801cd7fcb876d81cb27e51b0ee5c519ffa9e700b3bc46701f35b679a26"
+    },
+    {
+      "file": "products-light-compact-1440-p1.png",
+      "bytes": 519793,
+      "sha256": "db5318aa56f183d5275c0059f84d84aec8d55b228fa676bfe1b2675d0d3417f6"
+    },
+    {
+      "file": "tiles-live-1440.png",
+      "bytes": 803926,
+      "sha256": "7d6532970dd7d423a690a0333b5e67213370a2ba9e87223246f0fb1d2ab7dd15"
+    }
+  ]
+}

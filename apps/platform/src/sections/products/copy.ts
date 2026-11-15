@@ -37,6 +37,11 @@ export const p = {
   table: "Таблица",
   tiles: "Плитки",
   columns: "Колонки",
+  filters: "Фильтры",
+  countProducts: (count: number) =>
+    `${count} ${{ one: "товар", few: "товара", many: "товаров", other: "товара", zero: "товаров", two: "товара" }[new Intl.PluralRules("ru").select(count)]}`,
+  stockSnapshot: "Сохранённый остаток на",
+  partialStock: "Известная часть остатка; другие кабинеты не загружены",
   sort: "Сортировка",
   direction: "Порядок",
   sortOptions: [
@@ -85,8 +90,10 @@ export const p = {
   emptyReason: "Измените фильтры или проверьте загрузку каталога.",
   noPhoto: "нет данных: фото не загружено",
   revenue: "Выручка",
+  revenueHint: "Продажи после возвратов · 30 дней",
+  rubles: "₽",
   revenueBasis:
-    "Выручка по начислениям площадок. Оперативная выручка старого реестра имеет другое основание.",
+    "Оперативные продажи после возвратов: money_v2.sales / revenue_operational. Начисления — в финансах.",
   units: "Продано, шт",
   change: "Изменение",
   trend: "8 недель",

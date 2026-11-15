@@ -36,6 +36,7 @@ import {
   PageHeader,
   EmptyState,
   Skeleton,
+  Avatar,
 } from "../ui/primitives";
 import { Dialog, Inspector, Popover } from "../ui/overlays";
 import { Auth } from "./Auth";
@@ -465,10 +466,14 @@ function Workspace({
                         : `${me.name || me.available_roles[me.roles[0]] || s.profile}: ${s.profile}`
                     }
                   >
-                    {me.prefs.collapsed ? (
-                      <Settings size={20} />
-                    ) : (
-                      me.name || me.available_roles[me.roles[0]] || s.profile
+                    <Avatar name={me.name || s.profile} />
+                    {!me.prefs.collapsed && (
+                      <span>
+                        <strong>{me.name || s.profile}</strong>
+                        <small>
+                          {me.available_roles[me.roles[0]] || s.profile}
+                        </small>
+                      </span>
                     )}
                   </Button>
                 }
@@ -565,19 +570,21 @@ function Workspace({
           )}
           <div className="content-with-dock">
             <main id="content" tabIndex={-1}>
-              <PageHeader
-                title={title}
-                subtitle={section === "home" ? "" : s.welcome}
-                action={
-                  activeObject ? (
-                    <Button
-                      onClick={() => setSelected({ ...activeObject, title })}
-                    >
-                      {s.inspect}
-                    </Button>
-                  ) : undefined
-                }
-              />
+              {(section !== "products" || activeObject) && (
+                <PageHeader
+                  title={title}
+                  subtitle=""
+                  action={
+                    activeObject ? (
+                      <Button
+                        onClick={() => setSelected({ ...activeObject, title })}
+                      >
+                        {s.inspect}
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              )}
               {!permitted ? (
                 <EmptyState title={s.unavailable} reason={s.forbidden} />
               ) : activeObject ? (

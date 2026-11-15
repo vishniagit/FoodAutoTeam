@@ -1,0 +1,380 @@
+{
+  "read_only": true,
+  "period": {
+    "since": "2026-10-15",
+    "until": "2026-11-13"
+  },
+  "old_count": 92,
+  "new_count": 92,
+  "known_revenues_match": 61,
+  "missing_ids": [],
+  "sample": [
+    {
+      "code": "1201010205",
+      "legacy": "0",
+      "platform": null,
+      "difference": null,
+      "reason": "нет данных: общие суммы площадки не распределены по SKU",
+      "legacy_units": 0,
+      "platform_units": null
+    },
+    {
+      "code": "1201010231",
+      "legacy": "0",
+      "platform": "0.000000",
+      "difference": "0.000000",
+      "reason": null,
+      "legacy_units": 0,
+      "platform_units": "0.000000"
+    },
+    {
+      "code": "1206010221",
+      "legacy": "0",
+      "platform": null,
+      "difference": null,
+      "reason": "нет данных: общие суммы площадки не распределены по SKU",
+      "legacy_units": 0,
+      "platform_units": null
+    },
+    {
+      "code": "1201010204",
+      "legacy": "5100.12",
+      "platform": "5100.120000",
+      "difference": "0.000000",
+      "reason": null,
+      "legacy_units": 6,
+      "platform_units": "6.000000"
+    },
+    {
+      "code": "1205010212",
+      "legacy": "45284.00",
+      "platform": "45284.000000",
+      "difference": "0.000000",
+      "reason": null,
+      "legacy_units": 29,
+      "platform_units": "29.000000"
+    },
+    {
+      "code": "1201010230",
+      "legacy": "238662.60",
+      "platform": "238662.600000",
+      "difference": "0.000000",
+      "reason": null,
+      "legacy_units": 206,
+      "platform_units": "206.000000"
+    },
+    {
+      "code": "1201003132",
+      "legacy": "75656.00",
+      "platform": "75656.000000",
+      "difference": "0.000000",
+      "reason": null,
+      "legacy_units": 76,
+      "platform_units": "76.000000"
+    },
+    {
+      "code": "1206010226",
+      "legacy": "50438.00",
+      "platform": "50438.000000",
+      "difference": "0.000000",
+      "reason": null,
+      "legacy_units": 28,
+      "platform_units": "28.000000"
+    },
+    {
+      "code": "1206010211",
+      "legacy": "37045.07",
+      "platform": "37045.070000",
+      "difference": "0.000000",
+      "reason": null,
+      "legacy_units": 32,
+      "platform_units": "32.000000"
+    },
+    {
+      "code": "1201010228",
+      "legacy": "1026449.47",
+      "platform": "1026449.470000",
+      "difference": "0.000000",
+      "reason": null,
+      "legacy_units": 754,
+      "platform_units": "754.000000"
+    }
+  ],
+  "p9_monthly": [
+    {
+      "tenant": "demo",
+      "month": "2026-09",
+      "provider": "wb",
+      "metric": "revenue",
+      "money_v2": "5955980.41",
+      "fact_sku_day": "5955980.41",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-09",
+      "provider": "wb",
+      "metric": "units",
+      "money_v2": "5141.00",
+      "fact_sku_day": "5141.00",
+      "difference": "0.00",
+      "basis": "money_v2.sales: sold_marketplace_units_before_returns",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-09",
+      "provider": "wb",
+      "metric": "commission",
+      "money_v2": "1798131.64",
+      "fact_sku_day": "1798131.64",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-09",
+      "provider": "ozon",
+      "metric": "revenue",
+      "money_v2": "6378281.00",
+      "fact_sku_day": "6378281.00",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-09",
+      "provider": "ozon",
+      "metric": "units",
+      "money_v2": "5011.00",
+      "fact_sku_day": "5011.00",
+      "difference": "0.00",
+      "basis": "money_v2.sales: sold_marketplace_units_before_returns",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-09",
+      "provider": "ozon",
+      "metric": "commission",
+      "money_v2": "2523774.65",
+      "fact_sku_day": "2523774.65",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-09",
+      "provider": "ym",
+      "metric": "revenue",
+      "money_v2": "198942.00",
+      "fact_sku_day": "198942.00",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-09",
+      "provider": "ym",
+      "metric": "units",
+      "money_v2": "176.00",
+      "fact_sku_day": "176.00",
+      "difference": "0.00",
+      "basis": "money_v2.sales: sold_marketplace_units_before_returns",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-09",
+      "provider": "ym",
+      "metric": "commission",
+      "money_v2": "16410.55",
+      "fact_sku_day": "16410.55",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "wb",
+      "metric": "revenue",
+      "money_v2": "4585541.29",
+      "fact_sku_day": "4585541.29",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "wb",
+      "metric": "units",
+      "money_v2": "3795.00",
+      "fact_sku_day": "3795.00",
+      "difference": "0.00",
+      "basis": "money_v2.sales: sold_marketplace_units_before_returns",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "wb",
+      "metric": "commission",
+      "money_v2": "1367416.32",
+      "fact_sku_day": "1367416.32",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "ozon",
+      "metric": "revenue",
+      "money_v2": "4562870.71",
+      "fact_sku_day": "4562870.71",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "ozon",
+      "metric": "units",
+      "money_v2": "3465.00",
+      "fact_sku_day": "3465.00",
+      "difference": "0.00",
+      "basis": "money_v2.sales: sold_marketplace_units_before_returns",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "ozon",
+      "metric": "commission",
+      "money_v2": "1788842.18",
+      "fact_sku_day": "1788842.18",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "ym",
+      "metric": "revenue",
+      "money_v2": "357443.01",
+      "fact_sku_day": "357443.01",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "ym",
+      "metric": "units",
+      "money_v2": "293.00",
+      "fact_sku_day": "293.00",
+      "difference": "0.00",
+      "basis": "money_v2.sales: sold_marketplace_units_before_returns",
+      "matched": true
+    },
+    {
+      "tenant": "demo",
+      "month": "2026-10",
+      "provider": "ym",
+      "metric": "commission",
+      "money_v2": "12581.40",
+      "fact_sku_day": "12581.40",
+      "difference": "0.00",
+      "basis": "money_v2.finance",
+      "matched": true
+    }
+  ],
+  "basis_differences": [
+    {
+      "code": "1201010228",
+      "calendar_month_basis": "1019099.40",
+      "one_mixed_window": "1019099.47",
+      "difference": "-0.07"
+    },
+    {
+      "code": "1206010211",
+      "calendar_month_basis": "37045.06",
+      "one_mixed_window": "37045.07",
+      "difference": "-0.01"
+    }
+  ],
+  "monthly_sources": [
+    {
+      "month": "2026-10",
+      "sources": {
+        "ozon": "начисления по операциям",
+        "wb": "финансовый отчёт WB",
+        "ym": "отчёт реализации Яндекс Маркета; услуги загружены отдельно"
+      }
+    },
+    {
+      "month": "2026-11",
+      "sources": {
+        "ozon": "начисления по операциям",
+        "wb": "продажи (к перечислению) и расход на рекламу",
+        "ym": "отчёт реализации Яндекс Маркета; услуги загружены отдельно"
+      }
+    }
+  ],
+  "mixed_window_sources": {
+    "ozon": "начисления по операциям",
+    "wb": "продажи (к перечислению) и расход на рекламу",
+    "ym": "отчёт реализации Яндекс Маркета; услуги загружены отдельно"
+  },
+  "stock": {
+    "loaded": 66,
+    "complete_snapshot": 49,
+    "stale": 66,
+    "examples": [
+      {
+        "code": "1203005106",
+        "stock": {
+          "value": "179",
+          "known_value": "179",
+          "complete": true,
+          "reason": "Сохранённый снимок остатков устарел; требуется синхронизация"
+        },
+        "stock_as_of": "2026-11-14 01:26:03.886733+00:00",
+        "stock_stale": true
+      },
+      {
+        "code": "1201010228",
+        "stock": {
+          "value": "21",
+          "known_value": "21",
+          "complete": true,
+          "reason": "Сохранённый снимок остатков устарел; требуется синхронизация"
+        },
+        "stock_as_of": "2026-11-14 01:26:07.237382+00:00",
+        "stock_stale": true
+      },
+      {
+        "code": "1206010216",
+        "stock": {
+          "value": "17",
+          "known_value": "17",
+          "complete": true,
+          "reason": "Сохранённый снимок остатков устарел; требуется синхронизация"
+        },
+        "stock_as_of": "2026-11-14 01:26:05.850610+00:00",
+        "stock_stale": true
+      }
+    ]
+  }
+}

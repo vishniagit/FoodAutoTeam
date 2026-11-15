@@ -6,11 +6,11 @@ import { p } from "../src/sections/products/copy";
 import { defaultView } from "../src/sections/products/model";
 import type { components } from "../src/api/schema";
 type Prefs = components["schemas"]["Prefs"];
-const origin = "http://127.0.0.1:13116";
-const evidence = new URL(
-  "../../../docs/platform/reports/P4-evidence/",
-  import.meta.url,
-).pathname;
+const origin = process.env.PLATFORM_BROWSER_ORIGIN ?? "http://127.0.0.1:13116";
+const evidence =
+  process.env.PLATFORM_EVIDENCE_DIR ??
+  new URL("../../../docs/platform/reports/P4-evidence/", import.meta.url)
+    .pathname;
 mkdirSync(evidence, { recursive: true });
 const accounts = Object.fromEntries(
   readFileSync("/home/vishnia/Foodautoteam-stand/accounts.env", "utf8")
@@ -202,18 +202,22 @@ test("saved view, filters, selected XLSX export and bulk tasks", async ({
     });
     await page.reload();
     await registry(page);
-    await page.getByRole("combobox", { name: p.sort, exact: true }).click();
-    await page.getByRole("option", { name: p.stock, exact: true }).click();
     await page
-      .getByRole("combobox", { name: p.direction, exact: true })
+      .getByRole("columnheader", { name: p.stock, exact: true })
+      .getByRole("button")
       .click();
     await page
-      .getByRole("option", { name: p.directions[1].label, exact: true })
+      .getByRole("columnheader", { name: p.stock, exact: true })
+      .getByRole("button")
       .click();
     await page.getByRole("button", { name: p.columns, exact: true }).click();
     await page.getByRole("checkbox", { name: p.change, exact: true }).click();
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: p.saveView, exact: true }).click();
+    await page
+      .getByRole("dialog", { name: p.view })
+      .getByRole("button", { name: p.saveView, exact: true })
+      .click();
     await page.getByLabel(p.viewName, { exact: true }).fill("P4 проверка");
     await page
       .getByRole("dialog")
@@ -227,15 +231,14 @@ test("saved view, filters, selected XLSX export and bulk tasks", async ({
       )
       .toBe(1);
     await page.reload();
+    await page.getByRole("button", { name: p.saveView, exact: true }).click();
     await expect(
       page.getByRole("combobox", { name: p.view, exact: true }),
     ).toContainText("P4 проверка");
+    await page.keyboard.press("Escape");
     await expect(
-      page.getByRole("combobox", { name: p.sort, exact: true }),
-    ).toContainText(p.stock);
-    await expect(
-      page.getByRole("combobox", { name: p.direction, exact: true }),
-    ).toContainText(p.directions[1].label);
+      page.getByRole("columnheader", { name: p.stock, exact: true }),
+    ).toHaveAttribute("aria-sort", "descending");
     await expect(
       page.getByRole("columnheader", { name: p.change, exact: true }),
     ).toHaveCount(0);
