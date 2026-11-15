@@ -1,7 +1,7 @@
 """Own warehouse stock from 1C: file upload, rows over the API and a key for 1C itself.
 
 1C calls POST /integrations/onec/stock with the header X-Integration-Key. The key
-is issued in Settings → «1С: остатки склада»; only its SHA-256 is kept, and the
+is issued in Settings → «Фулфилмент: остатки»; only its SHA-256 is kept, and the
 key's organization is where the stock loads. Without an active key the
 endpoint answers 404; a previously issued but revoked key answers 401.
 """

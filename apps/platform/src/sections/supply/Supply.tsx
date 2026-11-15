@@ -1,6 +1,8 @@
 import { f1 } from "./f1-copy";
 import { dailyDemand } from "./model";
 import OnecMatching from "./OnecMatching";
+import Fulfillment from "./Fulfillment";
+import { ff } from "./fulfillment-copy";
 import PlanBreakdown from "./PlanBreakdown";
 import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
 import { useScreenState, useScreenParams } from "../../experience/Navigation";
@@ -94,7 +96,7 @@ export default function Supply({
       {!allowed.includes("replenishment") && (
         <p className="muted">{t.noSupply}</p>
       )}
-      <Toolbar>
+      {tab !== "fulfillment" && <Toolbar>
         <Input
           label={t.search}
           value={search}
@@ -119,7 +121,7 @@ export default function Supply({
             onChange={setDays}
           />
         )}
-      </Toolbar>
+      </Toolbar>}
       <Select label={t.supply} value={groupOf(tab)} options={Object.entries(f1.groups).filter(([key]) => allTabs.some(value => groupOf(value) === key)).map(([value,label]) => ({value,label}))} onChange={group => { const next = allTabs.find(value => groupOf(value) === group); if (next) { setTab(next); setFocus(""); } }} />
       <div className="p12-tabs">
         <Tabs
@@ -136,7 +138,9 @@ export default function Supply({
                 ? procurementTabs[value as keyof typeof procurementTabs]
                 : t.tabs[value as Tab],
             content:
-              tab !== value ? undefined : value === "warehouse" ? (
+              tab !== value ? undefined : value === "fulfillment" ? (
+                <Fulfillment me={me} />
+              ) : value === "warehouse" ? (
                 <Warehouse search={search} select={select} me={me} />
               ) : value === "orders" ? (
                 <ProcurementOrders me={me} search={search} select={select} />
@@ -767,6 +771,7 @@ function Warehouse({
         </a>
       )}
       {me.permissions.includes("procurement.read") && <OnecMatching me={me} warehouse={data} />}
+      {me.permissions.includes("procurement.read") && <a className="p27-link" href="/supply?tab=fulfillment">{ff.open}</a>}
       <WarehouseImport me={me} data={data} />
       <Card
         title={t.warehouse}

@@ -1,0 +1,449 @@
+{
+  "result": {
+    "dry_run": false,
+    "articles": 28,
+    "components_or_links": 27,
+    "kits": 40,
+    "items": [
+      {
+        "kind": "article",
+        "code": "1201003134",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201003133",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201007116",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201003131",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201015143",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201012123",
+        "status": "confirmed_claude",
+        "operation": "link"
+      },
+      {
+        "kind": "article",
+        "code": "1201012124",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201003129",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201012137",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201007134",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201007135",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1202014102",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1206001101",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1206001102",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201003128",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201003114",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201001101",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201002105",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201001110",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201001111",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201002112",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1204013103",
+        "status": "pending",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1204013104",
+        "status": "pending",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1204013102",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201001106",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1201001107",
+        "status": "confirmed_claude",
+        "operation": "create_component"
+      },
+      {
+        "kind": "article",
+        "code": "1206011105",
+        "status": "confirmed_claude",
+        "operation": "link"
+      },
+      {
+        "kind": "article",
+        "code": "1201019135",
+        "status": "pending",
+        "operation": "needs_decision"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010228",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010227",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010229",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1205010212",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1205010213",
+        "status": "pending",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1204010201",
+        "status": "pending",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1205010201",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1201010214",
+        "status": "pending",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1201010215",
+        "status": "pending",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010218",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1201010230",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1201010210",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1201010211",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010216",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1201010228",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1204010211",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010207",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010208",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010211",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010203",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010202",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010201",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010212",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1201010233",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1201010212",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1201010229",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010215",
+        "status": "pending",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010213",
+        "status": "pending",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010214",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010204",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010205",
+        "status": "pending",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010206",
+        "status": "pending",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010224",
+        "status": "pending",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010223",
+        "status": "pending",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010225",
+        "status": "pending",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1206010226",
+        "status": "confirmed_claude",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1201010206",
+        "status": "pending",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1201010209",
+        "status": "pending",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1201010218",
+        "status": "pending",
+        "operation": "recipe"
+      },
+      {
+        "kind": "kit",
+        "code": "1201010202",
+        "status": "pending",
+        "operation": "recipe"
+      }
+    ]
+  },
+  "replay_unchanged": true,
+  "passionfruit_kit": {
+    "id": "856447fc-a474-4a83-9863-1eb852af8bbb",
+    "kind": "kit",
+    "code": "1206010228",
+    "name": "Лимонад маракуйя-яблоко-грейпфрут 4 банки",
+    "status": "confirmed_claude",
+    "confidence": "high",
+    "explanation": "подтверждено Claude: совпадают продукт, вкус, вес/объём и количество",
+    "source": "Claude по поручению владельца, 15.11.2026; Снимок остатков фулфилмента от 29.10.2026 (склад «ОТВЕТСТВЕННОЕ ХРАНЕНИЕ», 69 артикулов, 78 897 шт.); каталог стенда (копия прода)",
+    "version": 1,
+    "decided_by": "Claude по поручению владельца",
+    "proposal": {
+      "sku_id": "f0105524-c594-477b-8104-5889b7b45dc0",
+      "factor": "1",
+      "components": [
+        {
+          "sku_id": "114a143e-4654-4b33-884e-0b193f1c3175",
+          "quantity": 4
+        }
+      ],
+      "new_code": null,
+      "new_name": null,
+      "new_is_component": true
+    },
+    "quantity": null,
+    "ready": 0,
+    "can_assemble": 2911,
+    "available": 2911
+  },
+  "pending": 18
+}

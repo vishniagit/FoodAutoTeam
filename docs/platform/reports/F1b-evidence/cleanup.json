@@ -1,0 +1,20 @@
+{
+  "rolled_back": true,
+  "schema_absent": true,
+  "public_revision_unchanged": true,
+  "ports_free": [
+    13160,
+    13161
+  ],
+  "preview_stopped": true,
+  "browser_tests_finished": true,
+  "temporary_paths_removed": [
+    "/tmp/codex-F1b-pytest",
+    "/tmp/codex-F1b-pytest-extra",
+    "/tmp/codex-F1b-pytest-final",
+    "/tmp/codex-F1b-pytest-final-check",
+    "/tmp/codex-F1b-pytest-migration",
+    "/tmp/codex-F1b-work"
+  ],
+  "temporary_paths_remaining": []
+}

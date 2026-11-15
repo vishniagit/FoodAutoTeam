@@ -1,0 +1,36 @@
+{
+  "pytest": {
+    "passed": 214,
+    "skipped": 2
+  },
+  "vitest": {
+    "files": 63,
+    "passed": 226
+  },
+  "vitest_final_supply": {
+    "files": 3,
+    "passed": 15
+  },
+  "typecheck": "passed",
+  "lint": "passed",
+  "build": "passed",
+  "clean_pwa_resources": 195,
+  "playwright": {
+    "passed": 4
+  },
+  "axe": {
+    "violations": 0,
+    "role_theme_density_checks": 18,
+    "dialogs": 2
+  },
+  "cached_tab_ms": 98.90000009536743,
+  "file_counts": {
+    "created_components": 25,
+    "links": 2,
+    "needs_decision": 1,
+    "kits": 40,
+    "pending_decisions": 18
+  },
+  "production_changed": false,
+  "commits": false
+}

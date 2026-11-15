@@ -4,6 +4,7 @@ export type Tab =
   | "replenishment"
   | "stock"
   | "warehouse"
+  | "fulfillment"
   | "wb"
   | "stuck"
   | "turnover"
@@ -15,6 +16,7 @@ export const permissions: Record<Tab, string> = {
   replenishment: "procurement.read",
   stock: "catalog.read",
   warehouse: "catalog.read",
+  fulfillment: "procurement.read",
   wb: "catalog.read",
   stuck: "catalog.read",
   turnover: "catalog.read",

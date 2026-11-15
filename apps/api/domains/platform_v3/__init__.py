@@ -84,5 +84,7 @@ from .charts import router as charts_router
 router.include_router(charts_router)
 from .onec import router as onec_router
 router.include_router(onec_router)
+from .fulfillment import router as fulfillment_router
+router.include_router(fulfillment_router)
 from .interaction import router as interaction_router
 router.include_router(interaction_router)

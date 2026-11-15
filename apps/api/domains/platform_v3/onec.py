@@ -34,7 +34,9 @@ def matching(q: str = '', user=Depends(require('procurement.read')), db=Depends(
     products = [{'id': s.id, 'code': s.code, 'name': s.name,
         'components': [{'component_id': c.component_id, 'quantity': c.quantity} for c in components if c.bundle_id == s.id]}
         for s in catalog]
-    articles = view['products']
+    from ...services.fulfillment import decisions
+    reviewed = {r.code for r in decisions(db, user['tenant_id']) if r.kind == 'article'}
+    articles = [a for a in view['products'] if a['code'] not in reviewed]
     for article in articles:
         name = article['name_1c'].lower()
         ranked = sorted(products, key=lambda p: (-max(SequenceMatcher(None, name, p['name'].lower()).ratio(),
@@ -69,7 +71,7 @@ def save_matching(body: MatchInput, user=Depends(require('procurement.write')), 
         raise HTTPException(409, 'Снимок или сопоставление изменились; обновите предложения')
     articles = {p['code'] for p in view['items']}
     if len({r.code for r in body.items}) != len(body.items):
-        raise HTTPException(422, 'Повтор артикула 1С')
+        raise HTTPException(422, 'Повтор артикула фулфилмента')
     skus = {p['id'] for p in view['products']}
     for item in body.items:
         if item.code not in articles or item.sku_id not in skus:
@@ -88,6 +90,15 @@ def save_matching(body: MatchInput, user=Depends(require('procurement.write')), 
         link.sku_id, link.unit_factor, link.status, link.confirmed_by = item.sku_id, item.factor, 'confirmed', user['id']
         log(db, user, 'warehouse.link_confirmed', {'code': item.code, 'before': before,
             'sku_id': item.sku_id, 'factor': str(item.factor)})
+        from ...warehouse_stock_models import FulfillmentDecision
+        from ...services.fulfillment import record_change
+        decision = FulfillmentDecision(tenant_id=user['tenant_id'], kind='article', code=item.code,
+            name=next(a['name_1c'] for a in view['items'] if a['code'] == item.code), confidence='low',
+            status='confirmed_human', explanation='Сопоставлено человеком из новых артикулов',
+            source='Ручное сопоставление фулфилмента', decided_by=user['id'],
+            proposal={'sku_id': item.sku_id, 'factor': str(item.factor), 'components': []})
+        db.add(decision)
+        record_change(db, user, decision, None)
     db.flush()
     # Reapply the immutable raw snapshot under the new confirmed mappings.
     snapshot = onec_stock.latest(db, user['tenant_id'])
@@ -193,7 +204,7 @@ def account_movement(identity: str, body: RollbackInput, user=Depends(require('p
         return {'id': identity, 'accounted_snapshot_id': row.accounted_snapshot_id, 'unchanged': True}
     snapshot = onec_stock.latest(db, user['tenant_id'])
     if not snapshot or snapshot.id != body.snapshot_id or snapshot.id == row.snapshot_id:
-        raise HTTPException(409, 'Выберите новый текущий снимок 1С, содержащий документ')
+        raise HTTPException(409, 'Выберите новый текущий снимок фулфилмента, содержащий документ')
     from ...services.queue_health import utc
     if utc(snapshot.created_at) < utc(row.created_at):
         raise HTTPException(409, 'Снимок получен до складского документа')
@@ -245,7 +256,7 @@ def matching_task(body: MatchTask, user=Depends(require('tasks.write')), db=Depe
     writer_lease(db)
     row = next((row for row in onec_stock.overview(db, user['tenant_id'])['products'] if row['code'] == body.code), None)
     if row is None:
-        raise HTTPException(404, 'Артикул отсутствует в последнем снимке 1С')
+        raise HTTPException(404, 'Артикул отсутствует в последнем снимке фулфилмента')
     if row['sku']:
         raise HTTPException(409, 'Артикул уже сопоставлен с товаром')
     ref = 'onec:' + body.code
@@ -254,7 +265,7 @@ def matching_task(body: MatchTask, user=Depends(require('tasks.write')), db=Depe
         Task.source == 'manual', Task.role == role, Task.status.not_in(['done', 'cancelled'])))
     if existing:
         return platform_tasks.detail(db, user, platform_tasks.get(db, user, existing.id))
-    value = platform_tasks.create(db, user, TaskCreate(title='Сопоставить артикул 1С: ' + body.code,
+    value = platform_tasks.create(db, user, TaskCreate(title='Сопоставить артикул фулфилмента: ' + body.code,
         role=role, due_on=now().date()+timedelta(days=1)))
     task = platform_tasks.get(db, user, value['id'])
     task.object_ref = ref

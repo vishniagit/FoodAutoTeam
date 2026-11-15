@@ -19,6 +19,22 @@ class WarehouseStockSnapshot(Entity, Base):
     summary: Mapped[dict] = mapped_column(JSON, default=dict)
 
 
+class FulfillmentDecision(Entity, Base):
+    """Reviewable article links and kit recipes; only accepted decisions are effective."""
+    __tablename__ = 'fulfillment_decisions'
+    __table_args__ = (UniqueConstraint('tenant_id', 'kind', 'code', name='uq_ff_decision'),)
+    kind: Mapped[str] = mapped_column(String(20))
+    code: Mapped[str] = mapped_column(String(64))
+    name: Mapped[str] = mapped_column(String(500))
+    confidence: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(30))
+    explanation: Mapped[str] = mapped_column(String(4000), default='')
+    source: Mapped[str] = mapped_column(String(2000))
+    proposal: Mapped[dict] = mapped_column(JSON)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    decided_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
 class WarehouseStockRow(Entity, Base):
     __tablename__ = 'warehouse_stock_rows'
     snapshot_id: Mapped[str] = mapped_column(String, index=True)

@@ -185,6 +185,7 @@ class ProductChannel(BaseModel):
 
 
 class ProductItem(ProductRef):
+    is_component: bool = False
     category: str
     brand: str
     status: str
@@ -415,6 +416,7 @@ class NewProductDecisions(BaseModel):
 
 class MyDay(SnapshotState):
     new_products: NewProductDecisions | None = None
+    fulfillment_pending: int = 0
     role: str
     generated_at: datetime
     sales: SalesOverview

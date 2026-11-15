@@ -15,6 +15,7 @@ import {
 } from "../../ui/Operations";
 import { supplyKey } from "./queries";
 import { f1 as t } from "./f1-copy";
+import { ff } from "./fulfillment-copy";
 
 type Selection = Record<string, { sku_id: string; factor: string }>;
 export default function OnecMatching({
@@ -36,16 +37,14 @@ export default function OnecMatching({
       result(api.GET("/v3/supply/warehouse/movements", { signal })),
   });
   const [search, setSearch] = useState("");
-  const [showMatched, setShowMatched] = useState(false);
   const [selected, setSelected] = useState<Selection>({});
   const [confirmed, setConfirmed] = useState(false);
   const [reason, setReason] = useState("");
-  const [excluded, setExcluded] = useState<string[] | null>(null);
   const canWrite = me.permissions.includes("procurement.write");
   const view = record(query.data),
     articles = rows(view.items),
     products = rows(view.products);
-  const shown = articles.filter((a) => showMatched || !record(a.sku).id);
+  const shown = articles.filter((a) => !record(a.sku).id);
   const filtered = products.filter((p) =>
     `${text(p.code)} ${text(p.name)}`
       .toLocaleLowerCase("ru")
@@ -54,7 +53,6 @@ export default function OnecMatching({
   const refresh = async () => {
     setSelected({});
     setConfirmed(false);
-    setExcluded(null);
     await Promise.all([
       client.invalidateQueries({ queryKey: supplyKey }),
       client.invalidateQueries({ queryKey: ["platform", "products"] }),
@@ -79,16 +77,9 @@ export default function OnecMatching({
       ),
     onSuccess: refresh,
   });
-  const policy = useMutation({
-    mutationFn: () =>
-      result(
-        api.PUT("/v3/supply/warehouse/policy", {
-          body: {
-            version: Number(warehouse.settings_version ?? 0),
-            excluded_warehouses: excluded ?? [],
-          },
-        }),
-      ),
+  const prepare = useMutation({
+    mutationFn: (code: string) =>
+      result(api.POST("/v3/supply/fulfillment/articles", { body: { code } })),
     onSuccess: refresh,
   });
   const rollback = useMutation({
@@ -150,11 +141,6 @@ export default function OnecMatching({
               {t.propose}
             </Button>
           )}
-          <Choice
-            label={t.showMatched}
-            checked={showMatched}
-            onChange={setShowMatched}
-          />
           {!articles.length ? (
             <p>{t.empty}</p>
           ) : !shown.length ? (
@@ -208,6 +194,14 @@ export default function OnecMatching({
                       <Value value={a.total} />
                     </td>
                     <td>
+                      {canWrite && (
+                        <Button
+                          disabled={prepare.isPending}
+                          onClick={() => prepare.mutate(code)}
+                        >
+                          {ff.prepare}
+                        </Button>
+                      )}
                       {canWrite ? (
                         <Select
                           label={`${t.product}: ${code}`}
@@ -296,46 +290,15 @@ export default function OnecMatching({
             </>
           )}
           <Failure error={save.error} />
+          <Failure error={prepare.error} />
+          {prepare.isSuccess && (
+            <p role="status">
+              {ff.prepared} <a href="/supply?tab=fulfillment">{ff.open}</a>
+            </p>
+          )}
           {save.isSuccess && <p role="status">{t.done}</p>}
         </>
       )}
-      <h3>{t.warehouses}</h3>
-      {rows(warehouse.warehouses).map((w) => (
-        <fieldset key={text(w.name)} disabled={!canWrite || policy.isPending}>
-          <Choice
-            label={text(w.name)}
-            checked={
-              !(
-                excluded ??
-                rows(warehouse.warehouses)
-                  .filter((v) => v.included === false)
-                  .map((v) => text(v.name))
-              ).includes(text(w.name))
-            }
-            onChange={(checked) =>
-              setExcluded((old) => {
-                const list =
-                  old ??
-                  rows(warehouse.warehouses)
-                    .filter((v) => v.included === false)
-                    .map((v) => text(v.name));
-                return checked
-                  ? list.filter((v) => v !== w.name)
-                  : [...list, text(w.name)];
-              })
-            }
-          />
-        </fieldset>
-      ))}
-      {canWrite && (
-        <Button
-          disabled={excluded === null || policy.isPending}
-          onClick={() => policy.mutate()}
-        >
-          {t.applyWarehouses}
-        </Button>
-      )}
-      <Failure error={policy.error} />
       <h3>{t.pending}</h3>
       <Failure error={movements.error} />
       {canWrite && (

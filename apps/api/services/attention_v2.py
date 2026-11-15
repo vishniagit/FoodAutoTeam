@@ -46,7 +46,7 @@ def flags(db, user):
 
 def counts(db, user, status):
     found = flags(db, user)
-    query = select(SKU.id).where(SKU.tenant_id == user['tenant_id'], SKU.id.in_(list(found)))
+    query = select(SKU.id).where(SKU.tenant_id == user['tenant_id'], SKU.id.in_(list(found)), SKU.is_component.is_(False))
     if status: query = query.where(SKU.status == status)
     ids = set(db.scalars(query))
     # Missing data is a to-do list of its own, not a reason a product «needs attention».

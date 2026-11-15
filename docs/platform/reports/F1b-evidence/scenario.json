@@ -1,0 +1,38 @@
+{
+  "confirmed": [
+    "1201003134",
+    "1204013103",
+    "1204013104"
+  ],
+  "edited": {
+    "id": "856447fc-a474-4a83-9863-1eb852af8bbb",
+    "kind": "kit",
+    "code": "1206010228",
+    "name": "Лимонад маракуйя-яблоко-грейпфрут 4 банки",
+    "status": "confirmed_human",
+    "confidence": "high",
+    "explanation": "подтверждено Claude: совпадают продукт, вкус, вес/объём и количество",
+    "source": "Claude по поручению владельца, 15.11.2026; Снимок остатков фулфилмента от 29.10.2026 (склад «ОТВЕТСТВЕННОЕ ХРАНЕНИЕ», 69 артикулов, 78 897 шт.); каталог стенда (копия прода)",
+    "version": 2,
+    "decided_by": "local:bbccfe2f-7c8c-466e-ab42-bad5f027a364",
+    "proposal": {
+      "sku_id": "f0105524-c594-477b-8104-5889b7b45dc0",
+      "factor": "1",
+      "components": [
+        {
+          "sku_id": "114a143e-4654-4b33-884e-0b193f1c3175",
+          "quantity": 5
+        }
+      ],
+      "new_code": null,
+      "new_name": null,
+      "new_is_component": true
+    },
+    "quantity": null,
+    "ready": 0,
+    "can_assemble": 2329,
+    "available": 2329
+  },
+  "rejected": "1201010218",
+  "history_visible": true
+}

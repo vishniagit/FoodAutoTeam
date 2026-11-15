@@ -137,13 +137,16 @@ def test_file_freshness_checks_business_date_receipt_and_zero_stock(engine):
         snapshot.created_at = at
         db.commit()
         fresh = onec_stock.warehouse_freshness(db, 'pa1', at)
-        stale = onec_stock.warehouse_freshness(db, 'pa1', at+timedelta(hours=13))
+        warning = onec_stock.warehouse_freshness(db, 'pa1', at+timedelta(hours=25))
+        stale = onec_stock.warehouse_freshness(db, 'pa1', at+timedelta(hours=49))
         assert fresh['stock_fresh'] is True and fresh['source'] == 'file'
+        # F1: business age starts at Moscow end of day; only overdue blocks.
+        assert warning['status'] == 'warning' and warning['stock_fresh'] is True
         assert stale['stock_fresh'] is False
         # Replaying old business data with a fresh receive timestamp stays stale.
-        snapshot.created_at = at+timedelta(days=2)
+        snapshot.created_at = at+timedelta(days=3)
         db.commit()
-        assert onec_stock.warehouse_freshness(db, 'pa1', at+timedelta(days=2))['stock_fresh'] is False
+        assert onec_stock.warehouse_freshness(db, 'pa1', at+timedelta(days=3))['stock_fresh'] is False
     line, item, evidence = source()
     evidence['own'].update(physical=0, available=0, free=0)
     evidence['warehouse_freshness'] = stale

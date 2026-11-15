@@ -33183,7 +33183,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Review"
+                "$ref": "#/components/schemas/apps__api__domains__development__Review"
               }
             }
           }
@@ -39023,6 +39023,7 @@
                 "active",
                 "draft",
                 "archived",
+                "component",
                 ""
               ],
               "type": "string",
@@ -62746,6 +62747,223 @@
         }
       }
     },
+    "/v3/supply/fulfillment/articles": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-fulfillment"
+        ],
+        "summary": "Prepare Article",
+        "operationId": "prepare_article_v3_supply_fulfillment_articles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewArticle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Prepare Article V3 Supply Fulfillment Articles Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supply/fulfillment": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-fulfillment"
+        ],
+        "summary": "Listing",
+        "operationId": "listing_v3_supply_fulfillment_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "",
+                "article",
+                "kit"
+              ],
+              "type": "string",
+              "default": "",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "",
+                "pending",
+                "confirmed_claude",
+                "confirmed_human",
+                "rejected"
+              ],
+              "type": "string",
+              "default": "",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "confidence",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "",
+                "high",
+                "medium",
+                "low"
+              ],
+              "type": "string",
+              "default": "",
+              "title": "Confidence"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Listing V3 Supply Fulfillment Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supply/fulfillment/review": {
+      "post": {
+        "tags": [
+          "platform-v3",
+          "platform-fulfillment"
+        ],
+        "summary": "Review",
+        "operationId": "review_v3_supply_fulfillment_review_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/apps__api__domains__platform_v3__fulfillment__Review"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Review V3 Supply Fulfillment Review Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v3/supply/fulfillment/{identity}/history": {
+      "get": {
+        "tags": [
+          "platform-v3",
+          "platform-fulfillment"
+        ],
+        "summary": "History",
+        "operationId": "history_v3_supply_fulfillment__identity__history_get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response History V3 Supply Fulfillment  Identity  History Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v3/interaction/feedback/{identity}": {
       "get": {
         "tags": [
@@ -78770,6 +78988,45 @@
         ],
         "title": "CellsEdit"
       },
+      "Change": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "confirm",
+              "reject"
+            ],
+            "title": "Action"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "action"
+        ],
+        "title": "Change"
+      },
       "ChangeInput": {
         "properties": {
           "title": {
@@ -80052,6 +80309,27 @@
           "signals"
         ],
         "title": "CompetitionItem"
+      },
+      "Component": {
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "title": "Sku Id"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Quantity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku_id",
+          "quantity"
+        ],
+        "title": "Component"
       },
       "ComponentInput": {
         "properties": {
@@ -89977,6 +90255,11 @@
               }
             ]
           },
+          "fulfillment_pending": {
+            "type": "integer",
+            "title": "Fulfillment Pending",
+            "default": 0
+          },
           "role": {
             "type": "string",
             "title": "Role"
@@ -90171,6 +90454,22 @@
           "template_id"
         ],
         "title": "NewApproval"
+      },
+      "NewArticle": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "NewArticle"
       },
       "NewChange": {
         "properties": {
@@ -94832,6 +95131,7 @@
               "active",
               "draft",
               "archived",
+              "component",
               ""
             ],
             "title": "Status",
@@ -95014,6 +95314,11 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "is_component": {
+            "type": "boolean",
+            "title": "Is Component",
+            "default": false
           },
           "category": {
             "type": "string",
@@ -96103,6 +96408,78 @@
           "conditions_source"
         ],
         "title": "PromoteInput"
+      },
+      "Proposal": {
+        "properties": {
+          "sku_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku Id"
+          },
+          "factor": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Factor",
+            "default": "1"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/Component"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Components"
+          },
+          "new_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Code"
+          },
+          "new_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Name"
+          },
+          "new_is_component": {
+            "type": "boolean",
+            "title": "New Is Component",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Proposal"
       },
       "ProtocolCheck": {
         "properties": {
@@ -98299,48 +98676,6 @@
           "source_note"
         ],
         "title": "Reverse"
-      },
-      "Review": {
-        "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Version"
-          },
-          "days": {
-            "type": "integer",
-            "enum": [
-              30,
-              60,
-              90
-            ],
-            "title": "Days"
-          },
-          "decision": {
-            "type": "string",
-            "enum": [
-              "scale",
-              "improve",
-              "stop"
-            ],
-            "title": "Decision"
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 2000,
-            "minLength": 3,
-            "title": "Note"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "version",
-          "days",
-          "decision",
-          "note"
-        ],
-        "title": "Review"
       },
       "ReviewAnswered": {
         "properties": {
@@ -108283,6 +108618,48 @@
         ],
         "title": "Edit"
       },
+      "apps__api__domains__development__Review": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "days": {
+            "type": "integer",
+            "enum": [
+              30,
+              60,
+              90
+            ],
+            "title": "Days"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "scale",
+              "improve",
+              "stop"
+            ],
+            "title": "Decision"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "days",
+          "decision",
+          "note"
+        ],
+        "title": "Review"
+      },
       "apps__api__domains__digests__PolicyInput": {
         "properties": {
           "version": {
@@ -111230,6 +111607,25 @@
           "amount"
         ],
         "title": "PlanInput"
+      },
+      "apps__api__domains__platform_v3__fulfillment__Review": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "Review"
       },
       "apps__api__domains__platform_v3__ops_schemas__Cost": {
         "properties": {

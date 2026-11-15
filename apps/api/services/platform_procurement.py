@@ -78,7 +78,7 @@ def order_detail(db, user, identity):
     item = rows[0]
     sku = owned(db, SKU, item['sku_id'], user['tenant_id'])
     item['registered_stock'] = sku.stock
-    item['stock_basis'] = 'Внутренний учёт; остатки 1С и площадок сверяются отдельно'
+    item['stock_basis'] = 'Внутренний учёт; остатки фулфилмента и площадок сверяются отдельно'
     from . import order_payments
     if order_payments.read_right(user):
         from ..domains.order_payments import context
