@@ -51,3 +51,5 @@ router.include_router(feedback_router)
 router.include_router(supply_router)
 router.include_router(settings_router)
 router.include_router(search_router)
+from .editor import router as editor_router
+router.include_router(editor_router)

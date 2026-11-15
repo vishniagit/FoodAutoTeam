@@ -1,0 +1,11 @@
+Own API/Vite stopped. Ports 13116/13117 verified free.
+All /tmp/codex-P10b-* removed:
+codex-P10b-pytest-pg
+codex-P10b-browser
+codex-P10b-build-final
+codex-P10b-pytest-final
+codex-P10b-pytest-3
+codex-P10b-pytest-2
+codex-P10b-pytest
+codex-P10b-work
+Credentials scan of evidence: clean.

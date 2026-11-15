@@ -62,7 +62,7 @@ export const objectPath = (item: Pick<ObjectTab, "kind" | "id">) =>
   `/${objectSection[item.kind]}/${encodeURIComponent(item.id)}`;
 export function safeReturn(path: unknown) {
   return typeof path === "string" &&
-    /^\/(?:home|tasks|products|sales|feedback|supply|finance|settings|new-products|team|autopilot|tables|reports)(?:\/[A-Za-z0-9_%:-]+)?$/.test(
+    /^\/(?:home|tasks|products|sales|feedback|supply|finance|settings|new-products|team|autopilot|tables|reports|editor)(?:\/[A-Za-z0-9_%:-]+)?$/.test(
       path,
     )
     ? path
@@ -75,7 +75,7 @@ export function addTab(tabs: ObjectTab[], item: ObjectTab): ObjectTab[] {
   ].slice(-20);
 }
 export const eventKeys = {
-  ai_job: ["health", "ai", "myday", "feedback"],
+  ai_job: ["health", "ai", "myday", "feedback", "editor"],
   mp_action: ["health", "actions", "myday", "notifications", "feedback"],
   notification: ["notifications", "myday"],
   sync_completed: [

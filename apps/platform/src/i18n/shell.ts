@@ -53,6 +53,7 @@ export const shell = {
     autopilot: "Автопилот",
     tables: "ИИ-таблицы",
     reports: "Отчёты",
+    editor: "Редактор",
   },
   navigation: "Разделы платформы",
   search: "Поиск и команды",

@@ -156,6 +156,7 @@ class ProjectEdit(ProjectInput):
 def project_edit(project_id: str,body: ProjectEdit,user=Depends(require('design.write')),db=Depends(db_session)):
     serialize_design_write(db,user)
     row=owned(db,DesignProject,project_id,user['tenant_id'])
+    if 'editor' in (row.settings or {}): raise HTTPException(409,'Этот проект редактируется в новом редакторе платформы')
     if row.sku_id!=body.sku_id: raise HTTPException(422,'Создайте отдельный проект для другого SKU')
     lock_observed_sources(db,row)
     capture_observed_current(db,row)

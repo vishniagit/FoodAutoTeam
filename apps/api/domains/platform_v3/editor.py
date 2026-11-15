@@ -1,0 +1,111 @@
+from fastapi import APIRouter, Depends, Response
+from ...security import actor, db_session, require
+from ...workspace_models import DesignAsset
+from ...services import platform_editor as service
+from ...services.operations import owned
+from ...services.audit import log
+from . import editor_schemas as s
+
+router = APIRouter(prefix='/editor', tags=['platform-editor'])
+
+
+def reader(user=Depends(actor)):
+    service.reader(user)
+    return user
+
+
+@router.get('/workspace/{sku_id}', response_model=s.EditorWorkspace)
+def workspace(sku_id: str, user=Depends(reader), db=Depends(db_session)):
+    return service.workspace(db, user, sku_id)
+
+
+@router.post('/assets', response_model=s.AssetView, status_code=201)
+def upload(body: s.AssetUpload, user=Depends(require('design.write')), db=Depends(db_session)):
+    from ...models import SKU
+    owned(db, SKU, body.sku_id, user['tenant_id'])
+    row, size, _ = service.make_asset(db, user, body.sku_id, body.name, body.rights, body.image)
+    log(db, user, 'editor.asset_created', {'asset_id': row.id, 'sku_id': row.sku_id, 'sha256': row.sha256})
+    db.commit()
+    return service.asset_view(row, size)
+
+
+@router.get('/assets/{asset_id}/image', responses={200: {'content': {'image/png': {}, 'image/jpeg': {}}}})
+def image(asset_id: str, user=Depends(reader), db=Depends(db_session)):
+    row = owned(db, DesignAsset, asset_id, user['tenant_id'])
+    mime = 'image/png' if row.data.startswith(b'\x89PNG') else 'image/jpeg'
+    return Response(row.data, media_type=mime, headers={'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'})
+
+
+@router.get('/media/{sku_id}', response_model=list[s.AssetView])
+def media(sku_id: str, user=Depends(reader), db=Depends(db_session)):
+    return service.assets(db, user, sku_id, media=True)
+
+
+@router.post('/projects', response_model=s.ProjectView, status_code=201)
+def create(body: s.SaveProject, user=Depends(require('design.write')), db=Depends(db_session)):
+    return service.save(db, user, body)
+
+
+@router.get('/projects/{project_id}', response_model=s.ProjectView)
+def detail(project_id: str, user=Depends(reader), db=Depends(db_session)):
+    return service.view(db, service.project(db, user, project_id))
+
+
+@router.put('/projects/{project_id}', response_model=s.ProjectView)
+def save(project_id: str, body: s.SaveProject, user=Depends(require('design.write')), db=Depends(db_session)):
+    return service.save(db, user, body, project_id)
+
+
+@router.get('/projects/{project_id}/versions/{revision_id}', response_model=s.ProjectView)
+def version(project_id: str, revision_id: str, user=Depends(reader), db=Depends(db_session)):
+    row = service.project(db, user, project_id)
+    rev = service.revision(db, row, revision_id)
+    snapshot = rev.snapshot
+    return service.view(db, row).model_copy(update={'document': s.EditorDocument.model_validate(snapshot['editor']),
+        'title': snapshot['project']['title'], 'brief': snapshot['project']['brief'],
+        'preview_url': service.asset_url(snapshot['render_asset']['id'])})
+
+
+@router.post('/projects/{project_id}/restore', response_model=s.ProjectView)
+def restore(project_id: str, body: s.Restore, user=Depends(require('design.write')), db=Depends(db_session)):
+    return service.restore(db, user, project_id, body)
+
+
+@router.post('/projects/{project_id}/comments', response_model=list[s.CommentView], status_code=201)
+def comment(project_id: str, body: s.EditorCommentInput, user=Depends(reader), db=Depends(db_session)):
+    row = service.project(db, user, project_id)
+    log(db, user, 'editor.comment', {'project_id': row.id, 'text': body.text})
+    db.commit()
+    return service.view(db, row).comments
+
+
+@router.post('/projects/{project_id}/export', response_model=s.AssetView, status_code=201)
+def export(project_id: str, body: s.ExportImage, user=Depends(require('design.write')), db=Depends(db_session)):
+    return service.export(db, user, project_id, body)
+
+
+@router.post('/projects/{project_id}/images', response_model=s.ImageJob, status_code=202)
+def request_image(project_id: str, body: s.ImageRequest, user=Depends(require('content.write')), db=Depends(db_session)):
+    from ...services import card_images, ai_jobs
+    row = service.project(db, user, project_id)
+    if row.version != body.version:
+        from fastapi import HTTPException
+        raise HTTPException(409, 'Сохраните актуальную версию проекта')
+    rev = service.history.latest(db, row)
+    if rev is None:
+        from fastapi import HTTPException
+        raise HTTPException(409, 'Сначала сохраните новую версию редактора')
+    job = ai_jobs.enqueue(db, user, 'card_images', rev.id, body.idempotency_key)
+    log(db, user, 'editor.image_requested', {'job_id': job.id, 'project_id': row.id})
+    db.commit()
+    return card_images.present(db, job)
+
+
+@router.get('/images/{job_id}', response_model=s.ImageJob)
+def image_status(job_id: str, user=Depends(require('content.write')), db=Depends(db_session)):
+    from ...services import card_images, ai_jobs
+    job = ai_jobs.visible(db, user, job_id)
+    if job.task_code != 'card_images':
+        from fastapi import HTTPException
+        raise HTTPException(404, 'Задача изображений не найдена')
+    return card_images.present(db, job)
