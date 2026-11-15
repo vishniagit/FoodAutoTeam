@@ -1,4 +1,5 @@
 export const p23 = {
+  skipToContent: "К содержимому",
   sourceDetails: "Источник статьи",
   sourceArticle: "Статья / объект",
   sourceAmount: "Сумма",
@@ -67,6 +68,7 @@ export const p23 = {
     "Выберите карточку и перенесите её в нужную колонку. Переход проверяется по правилам раздела.",
   blockTitles: {
     summary: "Показатели",
+    additionalSummary: "Дополнительные показатели",
     trend: "Динамика",
     providers: "Площадки",
     movers: "Изменения товаров",

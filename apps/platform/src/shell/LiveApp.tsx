@@ -404,7 +404,7 @@ function Workspace({
   return (
     <ExperienceProvider me={me} address={address} go={go} inspect={setSelected} open={openObject} dismiss={() => setSelected(null)}>
       <a className="skip-link" href="#content">
-        {s.open}
+        {p23.skipToContent}
       </a>
       <div
         className={`app-shell live-shell ${me.prefs.collapsed ? "collapsed" : ""} ${mobile ? "mobile-nav-open" : ""}`}

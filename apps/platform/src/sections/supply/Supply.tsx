@@ -1,3 +1,6 @@
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { useScreenState, useScreenParams } from "../../experience/Navigation";
+import { p23 as motionCopy } from "../../i18n/p23";
 import { p20 } from "../../i18n/p20";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -65,7 +68,7 @@ export default function Supply({
   select: (item: SearchItem) => void;
 }) {
   const allowed = availableTabs(me);
-  const params = new URLSearchParams(location.search);
+  const params = useScreenParams();
   const [focus, setFocus] = useState(params.get("selected") ?? "");
   const extra = me.permissions.includes("procurement.read")
     ? (Object.keys(procurementTabs) as (keyof typeof procurementTabs)[])
@@ -74,8 +77,11 @@ export default function Supply({
       ? ["conditions" as const]
       : [];
   const allTabs = [...allowed, ...extra];
-  const [tab, setTab] = useState<Tab | ProcurementTab>(() => { const requested = params.get("tab") as Tab | ProcurementTab; return allTabs.includes(requested) ? requested : allowed[0] ?? "stock"; });
-  const [search, setSearch] = useState(""),
+  const [tab, setTab] = useState<Tab | ProcurementTab>(() => {
+    const requested = params.get("tab") as Tab | ProcurementTab;
+    return allTabs.includes(requested) ? requested : (allowed[0] ?? "stock");
+  });
+  const [search, setSearch] = useScreenState("search", ""),
     [provider, setProvider] = useState<"all" | "wb" | "ozon" | "ym">("all"),
     [days, setDays] = useState("28");
   return (
@@ -87,7 +93,10 @@ export default function Supply({
         <Input
           label={t.search}
           value={search}
-          onChange={(e) => { setSearch(e.target.value); setFocus(""); }}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setFocus("");
+          }}
         />
         {tab === "stock" && (
           <Select
@@ -110,7 +119,10 @@ export default function Supply({
         <Tabs
           label={t.supply}
           value={tab}
-          onChange={(v) => { setTab(v as Tab | ProcurementTab); setFocus(""); }}
+          onChange={(v) => {
+            setTab(v as Tab | ProcurementTab);
+            setFocus("");
+          }}
           items={allTabs.map((value) => ({
             value,
             label:
@@ -178,7 +190,10 @@ function SupplyView({
     sourceRows = rows(data.sources);
   const allRows = rows(data.items ?? data.products);
   const display = tab === "regions" ? regionRows(allRows) : allRows;
-  const filtered = filterRows(focus ? display.filter((row) => row.id === focus) : display, search);
+  const filtered = filterRows(
+    focus ? display.filter((row) => row.id === focus) : display,
+    search,
+  );
   const visible = tab === "replenishment" ? urgent(filtered, sort) : filtered;
   const canTask =
     tab === "replenishment" &&
@@ -271,15 +286,17 @@ function SupplyView({
                 }: {
                   row: { original: Row };
                 }) => (
-                  <fieldset disabled={r.stock_fresh === false}><Checkbox
-                    label={`${t.choose}: ${text(r.name)}`}
-                    checked={selected.includes(text(r.id))}
-                    onChange={(checked) =>
-                      setSelected((old) =>
-                        toggleSelection(old, [text(r.id)], checked),
-                      )
-                    }
-                  /></fieldset>
+                  <fieldset disabled={r.stock_fresh === false}>
+                    <Checkbox
+                      label={`${t.choose}: ${text(r.name)}`}
+                      checked={selected.includes(text(r.id))}
+                      onChange={(checked) =>
+                        setSelected((old) =>
+                          toggleSelection(old, [text(r.id)], checked),
+                        )
+                      }
+                    />
+                  </fieldset>
                 ),
               },
             ]
@@ -325,8 +342,12 @@ function SupplyView({
               {Boolean(record(r.pipeline).warehouse_as_of) && (
                 <small>
                   <DateValue value={record(r.pipeline).warehouse_as_of} />
-                  <FreshnessBadge value={record(r.pipeline).warehouse_freshness} />
-                  <span>{p27.used}: <Value value={record(r.pipeline).own_used} /></span>
+                  <FreshnessBadge
+                    value={record(r.pipeline).warehouse_freshness}
+                  />
+                  <span>
+                    {p27.used}: <Value value={record(r.pipeline).own_used} />
+                  </span>
                 </small>
               )}
             </span>
@@ -479,7 +500,11 @@ function SupplyView({
     ];
   }, [tab, canTask, visible, selected, select, data.kinds]);
   return (
-    <div className="stack dashboard-gap" data-p12-tab={tab}>
+    <ScreenLayout
+      page={`supply-${tab}`}
+      data-p12-tab={tab}
+      className="stack dashboard-gap"
+    >
       <State query={query} />
       {query.data && (
         <>
@@ -516,60 +541,76 @@ function SupplyView({
               ))}
             </div>
           )}
-          <div className="kpi-grid">
-            <Kpi
-              hint={t.sourceDate}
-              label={t.count}
-              value={<Value value={allRows.length} />}
-            />
-            <Kpi
-              hint={t.snapshot}
-              label={tab === "replenishment" ? t.needsCheck : t.stock}
-              value={
-                <Value
-                  value={
-                    tab === "replenishment"
-                      ? allRows.filter((r) => r.quantity == null || r.reason)
-                          .length
-                      : (data.units ??
-                        record(data.totals).stock ??
-                        record(data.summary).ok)
-                  }
-                />
-              }
-            />
-            <Kpi
-              hint={t.maxSelection}
-              label={t.selected}
-              value={<Value value={selected.length} />}
-            />
-          </div>
+          <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}>
+            <div className="kpi-grid">
+              <Kpi
+                hint={t.sourceDate}
+                label={t.count}
+                value={<Value value={allRows.length} />}
+              />
+              <Kpi
+                hint={t.snapshot}
+                label={tab === "replenishment" ? t.needsCheck : t.stock}
+                value={
+                  <Value
+                    value={
+                      tab === "replenishment"
+                        ? allRows.filter((r) => r.quantity == null || r.reason)
+                            .length
+                        : (data.units ??
+                          record(data.totals).stock ??
+                          record(data.summary).ok)
+                    }
+                  />
+                }
+              />
+              <Kpi
+                hint={t.maxSelection}
+                label={t.selected}
+                value={<Value value={selected.length} />}
+              />
+            </div>
+          </ScreenBlock>
           {tab === "replenishment" && (
             <>
-            {record(data.warehouse_freshness).stock_fresh === false && <p role="alert">{p27.stalePlan} <a className="p27-link" href="/settings/onec">{p27.update}</a></p>}
-            <StockReceipt value={data.warehouse_freshness} />
-            <Toolbar>
-              <Select
-                label={t.sort}
-                value={sort}
-                onChange={setSort}
-                options={[
-                  { value: "urgency", label: t.urgency },
-                  { value: "name", label: t.byName },
-                ]}
-              />
-              {canTask && (
-                <Button
-                  variant="primary"
-                  disabled={!selected.length || allRows.some(r => selected.includes(text(r.id)) && r.stock_fresh === false)}
-                  onClick={() => setDialog(true)}
-                >
-                  {p20.copy178}
-                  {selected.length}
-                </Button>
+              {record(data.warehouse_freshness).stock_fresh === false && (
+                <p role="alert">
+                  {p27.stalePlan}{" "}
+                  <a className="p27-link" href="/settings/onec">
+                    {p27.update}
+                  </a>
+                </p>
               )}
-              <span className="muted">{t.maxSelection}</span>
-            </Toolbar>
+              <StockReceipt value={data.warehouse_freshness} />
+              <Toolbar>
+                <Select
+                  label={t.sort}
+                  value={sort}
+                  onChange={setSort}
+                  options={[
+                    { value: "urgency", label: t.urgency },
+                    { value: "name", label: t.byName },
+                  ]}
+                />
+                {canTask && (
+                  <Button
+                    variant="primary"
+                    disabled={
+                      !selected.length ||
+                      allRows.some(
+                        (r) =>
+                          selected.includes(text(r.id)) &&
+                          r.stock_fresh === false,
+                      )
+                    }
+                    onClick={() => setDialog(true)}
+                  >
+                    {p20.copy178}
+                    {selected.length}
+                  </Button>
+                )}
+                <span className="muted">{t.maxSelection}</span>
+              </Toolbar>
             </>
           )}
           {tab === "wb" && (
@@ -583,41 +624,52 @@ function SupplyView({
           )}
           {data.has_more === true && <p role="status">{t.partialList}</p>}
           {["stock", "wb", "regions", "turnover"].includes(tab) && (
-            <Suspense fallback={<Skeleton rows={5} />}>
-              <Chart
-                id={`supply.${tab}`}
-                type="bar"
-                label={chartCopy.stock}
-                labels={visible.map((r, i) =>
-                  text(r.name ?? r.sku_name ?? r.code, String(i + 1)),
-                )}
-                values={visible.map((r) =>
-                  numeric(r.available ?? r.stock ?? r.quantity),
-                )}
-                unit={chartCopy.units}
-                basis={chartCopy.stockBasis}
-                partial={data.has_more === true}
-              />
-            </Suspense>
+            <ScreenBlock id="chart" title={chartCopy.stock}>
+              <Suspense fallback={<Skeleton rows={5} />}>
+                <Chart
+                  id={`supply.${tab}`}
+                  type="bar"
+                  label={chartCopy.stock}
+                  labels={visible.map((r, i) =>
+                    text(r.name ?? r.sku_name ?? r.code, String(i + 1)),
+                  )}
+                  values={visible.map((r) =>
+                    numeric(r.available ?? r.stock ?? r.quantity),
+                  )}
+                  unit={chartCopy.units}
+                  basis={chartCopy.stockBasis}
+                  partial={data.has_more === true}
+                />
+              </Suspense>
+            </ScreenBlock>
           )}
-          <Card title={t.tabs[tab]}>
-            {visible.length ? (
-              <DataTable
-                caption={t.tabs[tab]}
-                data={visible}
-                columns={columns}
-                virtual={visible.length > 40}
-              />
-            ) : (
-              <EmptyState
-                title={t.empty}
-                reason={
-                  search ? t.noMatches : (query.data.reason ?? t.emptyReason)
-                }
-              />
-            )}
-          </Card>
-          {tab === "stock" && <Warehouse search={search} select={select} me={me} />}
+          <ScreenBlock id="registry" title={t.tabs[tab]}>
+            <Card title={t.tabs[tab]}>
+              {visible.length ? (
+                <DataTable
+                  caption={t.tabs[tab]}
+                  data={visible}
+                  columns={columns}
+                  virtual={visible.length > 40}
+                />
+              ) : (
+                <EmptyState
+                  title={t.empty}
+                  reason={
+                    search ? t.noMatches : (query.data.reason ?? t.emptyReason)
+                  }
+                />
+              )}
+            </Card>
+          </ScreenBlock>
+          {tab === "stock" && (
+            <ScreenBlock
+              id="warehouse"
+              title={motionCopy.blockTitles.warehouse}
+            >
+              <Warehouse search={search} select={select} me={me} />
+            </ScreenBlock>
+          )}
         </>
       )}
       <Dialog
@@ -636,7 +688,7 @@ function SupplyView({
           />
         )}
       </Dialog>
-    </div>
+    </ScreenLayout>
   );
 }
 function Warehouse({
@@ -704,34 +756,40 @@ function Warehouse({
   ];
   return (
     <>
-    <StockReceipt value={data.freshness} />
-    {me.permissions.includes("integrations.read") && <a className="p27-link" href="/settings/onec">{p27.openSettings}</a>}
-    <WarehouseImport me={me} data={data} />
-    <Card
-      title={t.warehouse}
-      aside={
-        <span>
-          <DateValue value={snapshot.as_of} />
-          <FreshnessBadge value={data.freshness} />
-        </span>
-      }
-    >
-      <State query={query} />
-      {query.data &&
-        (products.length ? (
-          <DataTable
-            caption={t.warehouse}
-            data={products}
-            columns={columns}
-            virtual={products.length > 40}
-          />
-        ) : (
-          <EmptyState
-            title={t.empty}
-            reason={search ? t.noMatches : (query.data.reason ?? t.emptyReason)}
-          />
-        ))}
-    </Card>
+      <StockReceipt value={data.freshness} />
+      {me.permissions.includes("integrations.read") && (
+        <a className="p27-link" href="/settings/onec">
+          {p27.openSettings}
+        </a>
+      )}
+      <WarehouseImport me={me} data={data} />
+      <Card
+        title={t.warehouse}
+        aside={
+          <span>
+            <DateValue value={snapshot.as_of} />
+            <FreshnessBadge value={data.freshness} />
+          </span>
+        }
+      >
+        <State query={query} />
+        {query.data &&
+          (products.length ? (
+            <DataTable
+              caption={t.warehouse}
+              data={products}
+              columns={columns}
+              virtual={products.length > 40}
+            />
+          ) : (
+            <EmptyState
+              title={t.empty}
+              reason={
+                search ? t.noMatches : (query.data.reason ?? t.emptyReason)
+              }
+            />
+          ))}
+      </Card>
     </>
   );
 }

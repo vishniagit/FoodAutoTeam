@@ -1,0 +1,31 @@
+
+Running 7 tests using 1 worker
+
+(node:28) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/p19.spec.ts:63:3 › head: personal chart settings, reload and existing rights (17.4s)
+  ✓  2 e2e/p19.spec.ts:63:3 › manager: personal chart settings, reload and existing rights (19.4s)
+  ✓  3 e2e/p19.spec.ts:63:3 › designer: personal chart settings, reload and existing rights (1.3s)
+  ✓  4 e2e/p19.spec.ts:171:1 › CSV, XLSX, tooltip, keyboard, PNG, fullscreen and report handoff (16.1s)
+P19 screen: home
+P19 screen: sales
+P19 screen: trends
+P19 screen: abc
+P19 screen: geo
+P19 screen: funnel
+P19 screen: prices
+P19 screen: ads
+P19 screen: pnl
+P19 screen: structure
+P19 screen: unit
+P19 screen: supply
+P19 screen: feedback
+P19 screen: report-builder
+P19 screen: product-sales
+P19 screen: product-stock
+P19 screen: table
+  ✓  5 e2e/p19.spec.ts:339:1 › screens: chart inventory, themes, densities, mobile settings and axe (3.0m)
+  ✓  6 e2e/p19.spec.ts:557:1 › saved report and dashboard use the common chart, original UI comparison (22.0s)
+  ✓  7 e2e/p19.spec.ts:700:1 › mini charts preserve marketplace colors and do not sum ratings (7.9s)
+
+  7 passed (4.5m)

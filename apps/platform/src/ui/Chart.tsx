@@ -27,6 +27,8 @@ import {
 import { chartOptions } from "./chart-options";
 import { downloadCSV, downloadPNG, downloadXLSX } from "./chart-download";
 import { useChartSettings } from "./use-chart-settings";
+import { chartPoint, type ChartPoint } from "./chart-point";
+import { p23 } from "../i18n/p23";
 import "./charts.css";
 register([LineChart, BarChart, GridComponent, TooltipComponent, SVGRenderer]);
 export type { ChartSeries } from "./chart-model";
@@ -46,6 +48,8 @@ export type ChartProps = {
   unit?: string;
   series?: ChartSeries[];
   categoryIds?: string[];
+  pointIds?: string[];
+  onPointClick?: (point: ChartPoint) => void;
   valueLabels?: "all" | "maximum";
   basis?: string;
   reason?: string;
@@ -111,6 +115,7 @@ export default function Chart(props: ChartProps) {
       unit,
       dates: props.dates,
       categoryIds: props.categoryIds,
+      pointIds: props.pointIds,
       partial: props.partial,
       reason: props.reason,
       aggregation: props.aggregation,
@@ -123,6 +128,7 @@ export default function Chart(props: ChartProps) {
       props.series,
       props.dates,
       props.categoryIds,
+      props.pointIds,
       props.partial,
       props.reason,
       props.aggregation,
@@ -183,6 +189,15 @@ export default function Chart(props: ChartProps) {
     figure = useRef<HTMLElement>(null),
     plot = useRef<HTMLDivElement>(null),
     instance = useRef<EChartsType | null>(null);
+  const onPointClick = useRef(props.onPointClick);
+  useEffect(() => {
+    onPointClick.current = props.onPointClick;
+  }, [props.onPointClick]);
+  const activate = (index: number, seriesIndex: number) => {
+    const point = chartPoint(data, index, seriesIndex);
+    if (point)
+      props.onPointClick?.({ ...point, breakdown: effective.breakdown });
+  };
   const titleId = useId(),
     descriptionId = useId();
   const [active, setActive] = useState(0),
@@ -211,6 +226,24 @@ export default function Chart(props: ChartProps) {
     chart.on("updateAxisPointer", (raw: unknown) => {
       const event = raw as { axesInfo?: { value: number }[] };
       if (event.axesInfo?.[0]) setActive(Number(event.axesInfo[0].value));
+    });
+    chart.on("click", (raw: unknown) => {
+      const event = raw as {
+        componentType?: string;
+        seriesIndex?: number;
+        dataIndex?: number;
+      };
+      if (
+        event.componentType !== "series" ||
+        event.dataIndex === undefined ||
+        event.seriesIndex === undefined
+      )
+        return;
+      // The first waterfall series is an invisible positioning helper.
+      const index = event.seriesIndex - (view === "waterfall" ? 1 : 0);
+      const point = chartPoint(data, event.dataIndex, index);
+      if (point)
+        onPointClick.current?.({ ...point, breakdown: effective.breakdown });
     });
     const resize = new ResizeObserver(() => {
       chart.resize();
@@ -678,6 +711,10 @@ export default function Chart(props: ChartProps) {
             tabIndex={0}
             aria-label={`${label}. ${t.helpText}`}
             onKeyDown={(event) => {
+              if (event.key === "Enter" && props.onPointClick) {
+                event.preventDefault();
+                activate(selected, 0);
+              }
               if (["ArrowLeft", "ArrowRight"].includes(event.key)) {
                 event.preventDefault();
                 const next =
@@ -713,9 +750,20 @@ export default function Chart(props: ChartProps) {
               {data.labels.map((name, i) => (
                 <tr key={`${name}:${i}`}>
                   <th scope="row">{name}</th>
-                  {data.details.map((s) => (
+                  {data.details.map((s, seriesIndex) => (
                     <td key={s.id} className="numeric">
-                      {number(s.values[i])}
+                      {props.onPointClick &&
+                      chartPoint(data, i, seriesIndex) ? (
+                        <button
+                          className="text-link"
+                          aria-label={`${p23.open}: ${name} · ${s.label}`}
+                          onClick={() => activate(i, seriesIndex)}
+                        >
+                          {number(s.values[i])}
+                        </button>
+                      ) : (
+                        number(s.values[i])
+                      )}
                     </td>
                   ))}
                 </tr>

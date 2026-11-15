@@ -7,7 +7,7 @@ from datetime import timedelta
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 base = Path(os.environ['TMPDIR']).resolve()
-assert str(base).startswith('/tmp/codex-P24-')
+assert str(base).startswith(('/tmp/codex-P24-', '/tmp/codex-P23b-'))
 os.environ.update(AUTO_MIGRATE='false', DEMO_MODE='false', AUTOPILOT_LIVE_WRITES='false', AUTOPILOT_LIVE_KINDS='', TELEGRAM_REPORT_MENU_ENABLED='false')
 def blocked(*_args, **_kwargs):
     raise AssertionError('P24 fixture forbids outbound connections')
@@ -63,7 +63,9 @@ app.include_router(router)
 import threading
 import time
 import uvicorn
-server = uvicorn.Server(uvicorn.Config(app, host='127.0.0.1', port=13135, access_log=False, timeout_graceful_shutdown=3))
+host = os.environ.get('P24_API_HOST', '127.0.0.1')
+assert host in ('127.0.0.1', '127.0.0.2')
+server = uvicorn.Server(uvicorn.Config(app, host=host, port=int(os.environ.get("P24_API_PORT", "13135")), access_log=False, timeout_graceful_shutdown=3))
 def stop():
     while not (base / 'stop-api').exists():
         time.sleep(.2)

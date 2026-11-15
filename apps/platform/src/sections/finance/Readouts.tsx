@@ -1,4 +1,4 @@
-import { DrillLink } from "../../experience/Navigation";
+import { DrillLink, useDrillDown } from "../../experience/Navigation";
 import { lazy, Suspense, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -19,6 +19,7 @@ import { financeKey, NoData, State, Table, Value } from "./shared";
 import { ExportButton } from "./InputShared";
 const Chart = lazy(() => import("../../ui/Chart"));
 export function Structure({ months }: { months: string[] }) {
+  const drill = useDrillDown();
   const queries = useQueries({
     queries: months.map((month) => ({
       queryKey: [...financeKey, "structure", month],
@@ -56,6 +57,13 @@ export function Structure({ months }: { months: string[] }) {
                   <Chart
                     type="bar"
                     id="finance.structure"
+                    pointIds={latest.rows.map((r) => text(r.key))}
+                    onPointClick={(point) => {
+                      if (point.pointId)
+                        drill(
+                          `/finance?tab=source&month=${months.at(-1)}&structure=${encodeURIComponent(point.pointId)}`,
+                        );
+                    }}
                     label={f.tabs.structure}
                     unit={f.rubles}
                     values={latest.rows.map((r) => number(r.amount))}
@@ -73,7 +81,12 @@ export function Structure({ months }: { months: string[] }) {
                 >
                   {latest.rows.map((row, i) => (
                     <tr key={text(row.key, String(i))}>
-                      <th scope="row"><DrillLink href={`/finance?tab=source&month=${months.at(-1)}&structure=${encodeURIComponent(text(row.key))}`} title={text(row.label)}/></th>
+                      <th scope="row">
+                        <DrillLink
+                          href={`/finance?tab=source&month=${months.at(-1)}&structure=${encodeURIComponent(text(row.key))}`}
+                          title={text(row.label)}
+                        />
+                      </th>
                       {queries.map((q, j) => {
                         const r = q.data?.rows.find((r) => r.key === row.key);
                         return (
@@ -118,6 +131,7 @@ export function Structure({ months }: { months: string[] }) {
   );
 }
 export function Unit({ month }: { month: string }) {
+  const drill = useDrillDown();
   const query = useQuery({
     queryKey: [...financeKey, "unit", month],
     queryFn: () =>
@@ -168,6 +182,17 @@ export function Unit({ month }: { month: string }) {
           <Suspense fallback={<Skeleton rows={5} />}>
             <Chart
               id="finance.unit"
+              pointIds={rows.map((_row, index) => String(index))}
+              onPointClick={(point) => {
+                const row =
+                  point.pointId === undefined
+                    ? undefined
+                    : rows[Number(point.pointId)];
+                if (row?.sku_id)
+                  drill(
+                    `/products/${encodeURIComponent(text(row.sku_id))}?tab=economics&period=${month}&provider=${text(row.provider, provider)}`,
+                  );
+              }}
               label={chartCopy.unitEconomics}
               type="bar"
               labels={rows.map((r) => text(r.code))}
@@ -200,7 +225,21 @@ export function Unit({ month }: { month: string }) {
                     .join("; ") || f.missingReason;
                 return (
                   <tr key={text(r.offer_id, String(i))}>
-                    <th scope="row">{r.sku_id ? <DrillLink href={`/products/${encodeURIComponent(text(r.sku_id))}?tab=economics`} title={text(r.code)} object={{kind: "product", id: text(r.sku_id), title: text(r.name)}}/> : text(r.code)}</th>
+                    <th scope="row">
+                      {r.sku_id ? (
+                        <DrillLink
+                          href={`/products/${encodeURIComponent(text(r.sku_id))}?tab=economics`}
+                          title={text(r.code)}
+                          object={{
+                            kind: "product",
+                            id: text(r.sku_id),
+                            title: text(r.name),
+                          }}
+                        />
+                      ) : (
+                        text(r.code)
+                      )}
+                    </th>
                     <td>{text(r.name)}</td>
                     <td>
                       {f.providers[r.provider as keyof typeof f.providers] ||

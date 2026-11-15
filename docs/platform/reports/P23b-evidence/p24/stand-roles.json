@@ -1,0 +1,13 @@
+{
+  "head": {
+    "total": 52,
+    "can_update": true
+  },
+  "manager": {
+    "total": 23,
+    "can_update": true
+  },
+  "designer": {
+    "total": 0
+  }
+}

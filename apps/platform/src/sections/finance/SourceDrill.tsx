@@ -14,7 +14,8 @@ import { expenseCategory, sourceDestination } from "./source-model";
 export default function SourceDrill({ month }: { month: string }) {
   const params = useScreenParams(),
     code = params.get("source") ?? "",
-    structure = params.get("structure");
+    structure = params.get("structure"),
+    group = params.get("group");
   const [selected, select] = useState<Data | null>(null);
   const pnl = useQuery({
     queryKey: [...financeKey, "source", month],
@@ -39,6 +40,23 @@ export default function SourceDrill({ month }: { month: string }) {
   const row = structure
     ? costs.data?.rows.find((row) => row.key === structure)
     : pnl.data?.months[0]?.rows.find((row) => row.code === code);
+  const monthData = pnl.data?.months[0];
+  const waterfall = monthData?.waterfall_groups?.find(
+    (item) => item.code === group,
+  );
+  const beforeTax = monthData?.totals.find((item) => item.key === "before_tax");
+  const kinds: Record<string, string[]> = {
+    revenue: ["revenue"],
+    costs: ["goods"],
+    marketplaces: ["marketplace", "promotion"],
+    company: ["company", "depreciation", "financing"],
+  };
+  const groupRows = monthData?.rows.filter(
+    (item) =>
+      beforeTax?.row_codes.includes(item.code) &&
+      item.contributing &&
+      (group === "result" || kinds[group ?? ""]?.includes(item.group)),
+  );
   const source = record(record(row).auto);
   const parts = structure
     ? Object.entries(record(record(row).by_provider)).map(
@@ -68,6 +86,30 @@ export default function SourceDrill({ month }: { month: string }) {
   return (
     <div className="stack">
       <State query={structure ? costs : pnl} />
+      {waterfall && (
+        <Card title={`${waterfall.label} · ${monthLabel(month)}`}>
+          <Value value={waterfall.amount} />
+          <Table
+            caption={t.sourceDetails}
+            headings={[t.sourceArticle, t.sourceAmount]}
+          >
+            {groupRows?.map((item) => (
+              <tr key={item.code}>
+                <th scope="row">
+                  <DrillLink
+                    href={`/finance?tab=source&month=${month}&source=${encodeURIComponent(item.code)}`}
+                    title={item.label}
+                  />
+                </th>
+                <td className="numeric">
+                  <Value value={item.amount} />
+                </td>
+              </tr>
+            ))}
+          </Table>
+          {!groupRows?.length && <NoData reason={t.noBreakdown} />}
+        </Card>
+      )}
       {row && (
         <>
           <Card
@@ -132,7 +174,7 @@ export default function SourceDrill({ month }: { month: string }) {
           )}
         </>
       )}
-      {!row && !(structure ? costs.isPending : pnl.isPending) && (
+      {!row && !waterfall && !(structure ? costs.isPending : pnl.isPending) && (
         <NoData reason={t.noBreakdown} />
       )}
       <Inspector

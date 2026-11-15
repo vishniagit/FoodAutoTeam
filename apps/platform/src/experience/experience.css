@@ -55,6 +55,13 @@
   border: 1px solid var(--border);
   border-radius: var(--r2);
 }
+.p23-layout-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-inline-end: var(--s2);
+  font-size: var(--text-sm);
+}
 .p23-layout-settings > p {
   flex-basis: 100%;
 }

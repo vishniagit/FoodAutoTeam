@@ -110,7 +110,7 @@ kbd {
   padding: 12px;
   background: var(--surface);
 }
-.skip-link:focus {
+.skip-link:focus-visible {
   top: 8px;
 }
 .grow {

@@ -1,3 +1,4 @@
+import { useScreenParams } from "../../experience/Navigation";
 import { procurementStatus, procurementText } from "../../i18n/procurement";
 import { p20 } from "../../i18n/p20";
 import { useState } from "react";
@@ -69,10 +70,9 @@ export function ProcurementSuppliers({
         record,
       ),
   });
+  const params = useScreenParams();
   const [focus, setFocus] = useState<string | null>(() =>
-      new URLSearchParams(location.search).get("tab") === "suppliers"
-        ? new URLSearchParams(location.search).get("selected")
-        : null,
+      params.get("tab") === "suppliers" ? params.get("selected") : null,
     ),
     [create, setCreate] = useState(false);
   const data = query.data ?? {},

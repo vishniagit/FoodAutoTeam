@@ -1,0 +1,89 @@
+{
+  "pytest": {
+    "passed": 54,
+    "warnings": 1,
+    "basetemp": "/tmp/codex-P23b-pytest"
+  },
+  "vitest": {
+    "files": 61,
+    "passed": 218
+  },
+  "typecheck": "passed (exit 0)",
+  "lint": "passed (exit 0)",
+  "build": "passed (exit 0)",
+  "alembic": "No new upgrade operations detected; READ ONLY, slimteam_stand",
+  "browser": {
+    "p19": {
+      "startTime": "2026-11-15T20:12:16.965Z",
+      "duration": 267987.02900000004,
+      "expected": 7,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "p23": {
+      "startTime": "2026-11-15T20:20:42.261Z",
+      "duration": 89633.303,
+      "expected": 10,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "p24": {
+      "startTime": "2026-11-15T20:28:08.514Z",
+      "duration": 86911.216,
+      "expected": 9,
+      "skipped": 1,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "p24-stand": {
+      "startTime": "2026-11-15T20:09:20.370Z",
+      "duration": 28995.606,
+      "expected": 1,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "stand": {
+      "startTime": "2026-11-15T20:18:50.490Z",
+      "duration": 12567.185,
+      "expected": 3,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    }
+  },
+  "axe": {
+    "p19": {
+      "audits": 104,
+      "violations": 0
+    },
+    "p23": {
+      "audits": 30,
+      "violations": 0
+    },
+    "p24": {
+      "audits": 60,
+      "violations": 0
+    },
+    "p24-stand": {
+      "audits": 18,
+      "violations": 0
+    }
+  },
+  "temporary_api_requiring_owner": "127.0.0.1:13145; /tmp/codex-P23b-work/stand.py; host PID unavailable",
+  "stopped": [
+    "Vite/preview 127.0.0.1:13144",
+    "P23/P24 fixture API 127.0.0.2:13145"
+  ],
+  "png_count": 24,
+  "cleanup": {
+    "removed": [
+      "/tmp/codex-P23b-work",
+      "/tmp/codex-P23b-pytest"
+    ],
+    "stand_preferences": "restored from private backup before shutdown attempt",
+    "remaining_process": "127.0.0.1:13145, owner action documented"
+  }
+}

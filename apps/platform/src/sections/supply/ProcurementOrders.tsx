@@ -461,7 +461,7 @@ export function ProcurementOrders({
     }
   }
   return (
-    <ScreenLayout page="supply-orders" className="stack dashboard-gap">
+    <ScreenLayout page="supply-orders" data-p20-tab="orders" className="stack dashboard-gap">
       <State query={query} />
       {query.data && (
         <>

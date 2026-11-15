@@ -12,7 +12,7 @@ from hashlib import sha256
 ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 base = Path(os.environ['TMPDIR']).resolve()
-assert str(base).startswith('/tmp/codex-P23-')
+assert str(base).startswith(('/tmp/codex-P23-', '/tmp/codex-P23b-'))
 os.environ.update(DATABASE_URL='sqlite:///' + str(base / 'fixture.db'), DEMO_MODE='false',
                   AUTOPILOT_LIVE_WRITES='false', AUTOPILOT_LIVE_KINDS='',
                   TELEGRAM_REPORT_MENU_ENABLED='false', COOKIE_SECURE='false')
@@ -111,7 +111,9 @@ def summary():
 app.include_router(router)
 
 import uvicorn
-server = uvicorn.Server(uvicorn.Config(app, host='127.0.0.1', port=13133, access_log=False, timeout_graceful_shutdown=3))
+host = os.environ.get('P23_API_HOST', '127.0.0.1')
+assert host in ('127.0.0.1', '127.0.0.2')
+server = uvicorn.Server(uvicorn.Config(app, host=host, port=int(os.environ.get("P23_API_PORT", "13133")), access_log=False, timeout_graceful_shutdown=3))
 
 def watch():
     while not (base/'stop-api').exists():

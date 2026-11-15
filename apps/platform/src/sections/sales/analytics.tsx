@@ -1,4 +1,5 @@
-import { DrillLink } from "../../experience/Navigation";
+import { chartDestination } from "../../experience/chart-destination";
+import { DrillLink, useDrillDown } from "../../experience/Navigation";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
@@ -19,6 +20,7 @@ export function Trends({
   filters: Filters;
   select: SelectProduct;
 }) {
+  const drill = useDrillDown();
   const query = useTrends(filters),
     data = query.data;
   return (
@@ -42,6 +44,21 @@ export function Trends({
               <Card key={key} title={t[key]}>
                 <Chart
                   id={`sales.trends.${key}`}
+                  pointIds={dim === "category" ? chart.labels : undefined}
+                  onPointClick={(point) =>
+                    drill(
+                      chartDestination(
+                        "/products",
+                        {
+                          ...point,
+                          breakdown:
+                            dim === "category" ? "categories" : point.breakdown,
+                        },
+                        [data.period.since, data.period.until],
+                        filters.provider,
+                      ),
+                    )
+                  }
                   grain={
                     key === "weekly"
                       ? "week"
@@ -58,7 +75,17 @@ export function Trends({
                   type={key === "categories" ? "bar" : "line"}
                   unit={t.rubles}
                 />
-                {key === "categories" && <div className="p23-inline-actions">{(data.categories ?? []).map((row, i) => <DrillLink key={i} href={`/products?category=${encodeURIComponent(row.dimensions.category ?? "")}&provider=${filters.provider}&period=${data.period.since}:${data.period.until}`} title={row.dimensions.category ?? t.noData}/>)}</div>}
+                {key === "categories" && (
+                  <div className="p23-inline-actions">
+                    {(data.categories ?? []).map((row, i) => (
+                      <DrillLink
+                        key={i}
+                        href={`/products?category=${encodeURIComponent(row.dimensions.category ?? "")}&provider=${filters.provider}&period=${data.period.since}:${data.period.until}`}
+                        title={row.dimensions.category ?? t.noData}
+                      />
+                    ))}
+                  </div>
+                )}
               </Card>
             );
           })}
@@ -66,19 +93,14 @@ export function Trends({
             <p className="muted">{data.seasonality_reason}</p>
           </Card>
           <Card title={t.movers}>
-            <Movers data={data} select={select} filters={filters}/>
+            <Movers data={data} select={select} filters={filters} />
           </Card>
         </>
       )}
     </div>
   );
 }
-export function ABC({
-  filters,
-}: {
-  filters: Filters;
-  select: SelectProduct;
-}) {
+export function ABC({ filters }: { filters: Filters; select: SelectProduct }) {
   const query = useQuery({
     queryKey: ["platform", "sales", "abc", filters],
     queryFn: ({ signal }) =>
@@ -112,7 +134,15 @@ export function ABC({
                   accessorKey: "name",
                   header: t.product,
                   cell: ({ row }) => (
-                    <DrillLink href={`/products/${encodeURIComponent(row.original.id)}?tab=sales&period=${data.period.since}:${data.period.until}&provider=${filters.provider}`} title={row.original.name} object={{ kind: "product", id: row.original.id, title: row.original.name }}>
+                    <DrillLink
+                      href={`/products/${encodeURIComponent(row.original.id)}?tab=sales&period=${data.period.since}:${data.period.until}&provider=${filters.provider}`}
+                      title={row.original.name}
+                      object={{
+                        kind: "product",
+                        id: row.original.id,
+                        title: row.original.name,
+                      }}
+                    >
                       {row.original.name}
                       <small>{row.original.code}</small>
                     </DrillLink>
