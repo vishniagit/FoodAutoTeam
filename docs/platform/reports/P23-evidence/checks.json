@@ -1,0 +1,131 @@
+{
+  "package": "P23",
+  "date": "2026-11-15",
+  "branch": "platform/P23",
+  "pytest": {
+    "passed": 52,
+    "failed": 0,
+    "duration_s": 53.47,
+    "warning": "Existing Starlette/httpx deprecation",
+    "basetemp": "/tmp/codex-P23-final-regression"
+  },
+  "vitest": {
+    "files": 48,
+    "passed": 171,
+    "failed": 0
+  },
+  "typecheck": {
+    "status": "passed",
+    "command": "pnpm --dir apps/platform typecheck (also included in build)"
+  },
+  "lint": {
+    "status": "passed",
+    "checks": [
+      "ESLint --max-warnings 0",
+      "lint-tokens.mjs"
+    ]
+  },
+  "build": {
+    "status": "passed",
+    "command": "pnpm --dir apps/platform build --emptyOutDir",
+    "output": "temporary P2_DIST_DIR",
+    "pwa_precache_entries": 185
+  },
+  "playwright": {
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0,
+    "duration_ms": 84270.53199999999,
+    "details": "browser-tests.json",
+    "database": "isolated SQLite synthetic fixture, actual domain services",
+    "outbound_network": "blocked"
+  },
+  "axe": [
+    {
+      "file": "axe-finance-source.json",
+      "variants": 6,
+      "violations": 0
+    },
+    {
+      "file": "axe-help-center.json",
+      "variants": 6,
+      "violations": 0
+    },
+    {
+      "file": "axe-layout.json",
+      "variants": 6,
+      "violations": 0
+    },
+    {
+      "file": "axe-section-help.json",
+      "variants": 6,
+      "violations": 0
+    },
+    {
+      "file": "axe-tour.json",
+      "variants": 6,
+      "violations": 0
+    }
+  ],
+  "performance": {
+    "p95_ms": 16.800000000000182,
+    "max_ms": 33.29999999999973,
+    "cls": 0,
+    "samples": 119,
+    "shifts": [],
+    "cache_ms": 1.9000000953674316
+  },
+  "screenshots": [
+    "dashboard-1440-light.png",
+    "drill-product-1440-light.png",
+    "drill-products-1440-light.png",
+    "drill-sales-1440-light.png",
+    "finance-source-1440-light.png",
+    "help-center-1920-dark.png",
+    "help-center-390-light.png",
+    "help-search-1440-light.png",
+    "home-start-1440-light.png",
+    "layout-1440-light.png",
+    "layout-1920-dark.png",
+    "layout-390-light.png",
+    "live-day-reference-1440-light.png",
+    "orders-board-1440-light.png",
+    "p1-day-reference-1440-light.png",
+    "section-help-1440-light.png",
+    "task-kanban-1440-light.png",
+    "tour-1440-light.png"
+  ],
+  "real_stand_acceptance": {
+    "status": "blocked",
+    "reason": "stand revision f3c4d5e6a7b8 is absent from code head f1a2b3c4d5e6; schema startup gate retained",
+    "details": "stand-status.json",
+    "next_action": "Claude aligns integrated code and stand revisions, then repeats real PostgreSQL 3-role acceptance"
+  },
+  "protected_files": {
+    "Chart.tsx": "unchanged",
+    "LiveChart.tsx": "unchanged",
+    "marketplace_colors": "unchanged",
+    "export_print_files": "unchanged",
+    "apps_web": "generated API types only"
+  },
+  "git": {
+    "committed": false,
+    "staged": false
+  },
+  "cleanup": {
+    "status": "complete",
+    "removed": [
+      "/tmp/codex-P23-final",
+      "/tmp/codex-P23-final-regression",
+      "/tmp/codex-P23-work"
+    ],
+    "remaining_tmp_prefix_files": 0,
+    "api_process_exit_code": 0,
+    "preview_process_exit_code": 143,
+    "ports_13132_13133": "no listeners after both processes ended",
+    "repo_build_output": "absent",
+    "repo_vite_cache": "absent",
+    "git_diff_check": "passed",
+    "report_links": "all resolve"
+  }
+}

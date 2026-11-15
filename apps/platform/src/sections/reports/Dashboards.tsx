@@ -1,3 +1,6 @@
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { DrillLink } from "../../experience/Navigation";
+import { p23 } from "../../i18n/p23";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -304,6 +307,16 @@ function Dashboard({
                     r.report}
                 </strong>
               </Toolbar>
+      <ScreenLayout page={`dashboard:${document.id}`} defaultGrid={{className: "p89-dashboard", onDragOver: event => { if (writable) event.preventDefault(); }, onDrop: event => { if (!writable) return; event.preventDefault(); const raw = event.dataTransfer.getData("application/slimteam-widget"); if (!raw) return; const index = Number(raw); if (!Number.isInteger(index) || !widgets[index]) return; const rect = event.currentTarget.getBoundingClientRect(); update(index, moveWidget(widgets[index], ((event.clientX - rect.left) / rect.width) * 12, (event.clientY - rect.top) / 116)); }}}>        {widgets.map((widget, i) => (
+          <ScreenBlock id={`widget:${widget.report_id}:${i}`} title={reports.find(doc => doc.id === widget.report_id)?.name ?? r.report} defaultWidth={(widget.width ?? 6) >= 12 ? "full" : (widget.width ?? 6) >= 6 ? "half" : "third"}><article
+            className="p89-widget stack"
+            key={`${widget.report_id}:${i}`}
+            style={{
+              gridColumn: `${(widget.x ?? 0) + 1} / span ${widget.width ?? 6}`,
+              gridRow: `${(widget.y ?? 0) + 1} / span ${widget.height ?? 4}`,
+            }}
+          >
+            <Toolbar>
               {writable && (
                 <div className="p89-widget-fields">
                   {(["x", "y", "width", "height"] as const).map((key) => (
@@ -356,6 +369,19 @@ function Dashboard({
           ))}
         </div>
       </PrintArea>
+                  />
+                ))}
+                <Button
+                  onClick={() => setWidgets((v) => v.filter((_, n) => n !== i))}
+                >
+                  {r.removeWidget}
+                </Button>
+              </div>
+            )}
+            <DrillLink href={`/reports/${encodeURIComponent(widget.report_id)}`} title={p23.open} object={{kind: "report", id: widget.report_id, title: reports.find(doc => doc.id === widget.report_id)?.name ?? r.report}}/><WidgetResult id={widget.report_id} />
+          </article></ScreenBlock>
+        ))}
+      </ScreenLayout>
     </div>
   );
 }

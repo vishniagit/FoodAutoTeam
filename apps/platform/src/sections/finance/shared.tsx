@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../../ui/AnimatedNumber";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -65,9 +66,7 @@ export function Value({
     >
       {n === null
         ? f.unknown
-        : percent
-          ? `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(n)}%`
-          : money(n)}
+        : <AnimatedNumber scope="kpi" value={n} format={v => percent ? `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(v)}%` : money(v)}/>}
     </span>
   );
 }

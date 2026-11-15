@@ -1,3 +1,4 @@
+import { DrillLink, useScreenState, useScreenParams } from "../../experience/Navigation";
 import PeriodPicker from "../../ui/PeriodPicker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -80,15 +81,18 @@ export default function Products({
   const { update } = usePrefs(me);
   const prefs = registryPrefs(me.prefs.products);
   const finance = me.permissions.includes("finance.read");
-  const [linkedAttention, setLinkedAttention] = useState(
-    () => new URLSearchParams(location.search).get("attention") === "true",
+  const [linkedAttention, setLinkedAttention] = useScreenState("attention",
+    (params) => params.get("attention") === "true",
   );
+  const [linkedFilters, setLinkedFilters] = useScreenState<Partial<Filters>>("drill-filters", (params) => { return { ...(params.has("category") ? { category: params.get("category")! } : {}), ...(["all", "wb", "ozon", "ym"].includes(params.get("provider") ?? "") ? { provider: params.get("provider") as Filters["provider"] } : {}) }; });
+  const drillPeriod = useScreenParams().get("period") ?? undefined;
   const filters = {
     ...filtersFor(prefs.current, finance),
+    ...linkedFilters,
     ...(linkedAttention ? { attention: true } : {}),
   };
   const [mode, setMode] = useState("registry");
-  const [query, setQuery] = useState(filters.q);
+  const [query, setQuery] = useScreenState("search", filters.q);
   const [selected, setSelected] = useState<string[]>([]);
   const [includeCost, setIncludeCost] = useState(false);
   const [save, setSave] = useState(false),
@@ -102,6 +106,7 @@ export default function Products({
   const keyboard = useListKeyboard(root);
   const [selecting, setSelecting] = useState(false);
   function change(patch: Partial<Filters>) {
+    setLinkedFilters({ ...linkedFilters, ...patch });
     if (patch.attention !== undefined) setLinkedAttention(false);
     setSelected([]);
     update({
@@ -125,12 +130,12 @@ export default function Products({
     return () => clearTimeout(timer);
   });
   const listing = useInfiniteQuery({
-    queryKey: ["platform", "products", "registry", me.id, filters],
+    queryKey: ["platform", "products", "registry", me.id, drillPeriod, filters],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) =>
       result(
         api.GET("/v3/products", {
-          params: { query: { ...filters, cursor: pageParam, limit: 200 } },
+          params: { query: { ...filters, period: drillPeriod, cursor: pageParam, limit: 200 } },
           signal,
         }),
       ),
@@ -249,6 +254,7 @@ export default function Products({
               <small>{r.code}</small>
             </span>
           </button>
+          <DrillLink href={`/products/${encodeURIComponent(r.id)}${drillPeriod ? `?tab=sales&period=${encodeURIComponent(drillPeriod)}&provider=${filters.provider}` : ""}`} title={p.open} object={productRef(r)}/>
           <Button
             data-action="open"
             size="compact"

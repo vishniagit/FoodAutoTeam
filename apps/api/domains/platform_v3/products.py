@@ -10,7 +10,7 @@ router = APIRouter(prefix='/products', tags=['platform-products'])
 
 @router.get('', response_model=p.ProductPage)
 def listing(q: str = Query('', max_length=120), status: Literal['active', 'draft', 'archived', ''] = 'active',
-            provider: s.Provider = 'all', no_sales: bool | None = None, has_cost: bool | None = None,
+            period: str | None = Query(None, max_length=32), provider: s.Provider = 'all', no_sales: bool | None = None, has_cost: bool | None = None,
             abc: Literal['', 'A', 'B', 'C'] = '', sort: Literal['name', 'revenue', 'stock', 'price'] = 'name',
             category: str = Query('', max_length=100), stock_level: Literal['all', 'none', 'low', 'available'] = 'all',
             attention: bool = False, direction: Literal['asc', 'desc'] | None = None,
@@ -18,7 +18,7 @@ def listing(q: str = Query('', max_length=120), status: Literal['active', 'draft
             user=Depends(require('catalog.read')), db=Depends(db_session)):
     return service.listing(db, user, q=q, status=status, provider=provider, no_sales=no_sales, has_cost=has_cost,
                            abc=abc, sort=sort, cursor=cursor, limit=limit, category=category,
-                           stock_level=stock_level, attention=attention, direction=direction)
+                           stock_level=stock_level, attention=attention, direction=direction, period=period)
 
 
 @router.get('/matching', response_model=p.Matching)
@@ -39,5 +39,6 @@ def timeline(sku: str, user=Depends(require('catalog.read')), db=Depends(db_sess
 
 
 @router.get('/{sku}', response_model=p.ProductDetail)
-def detail(sku: str, user=Depends(require('catalog.read')), db=Depends(db_session)):
-    return service.detail(db, user, sku)
+def detail(sku: str, period: str | None = Query(None, max_length=32), provider: s.Provider = 'all',
+           user=Depends(require('catalog.read')), db=Depends(db_session)):
+    return service.detail(db, user, sku, period=period, provider=provider)

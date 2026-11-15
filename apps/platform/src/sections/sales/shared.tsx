@@ -1,3 +1,4 @@
+import { AnimatedNumber } from "../../ui/AnimatedNumber";
 import { Info } from "lucide-react";
 import { toast } from "sonner";
 import { money } from "../../lib/format";
@@ -36,6 +37,6 @@ export function Value({
   return n === null ? (
     <Missing reason={value?.reason} />
   ) : (
-    <span>{currency ? money(n) : `${nf.format(n)}${percent ? " %" : ""}`}</span>
+    <AnimatedNumber scope="kpi" value={n} format={v => currency ? money(v) : `${nf.format(v)}${percent ? " %" : ""}`}/>
   );
 }

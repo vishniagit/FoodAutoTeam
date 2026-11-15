@@ -1,0 +1,112 @@
+{
+  "stats": {
+    "startTime": "2026-11-15T19:42:27.505Z",
+    "duration": 84270.53199999999,
+    "expected": 10,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "cases": [
+    {
+      "title": "first login: skip, persist, repeat the shell and section tours",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration_ms": 12410
+        }
+      ]
+    },
+    {
+      "title": "layout: pointer drag, keyboard, collapse, width, hide, reload and reset",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration_ms": 14550
+        }
+      ]
+    },
+    {
+      "title": "drill: revenue → sales → scoped products → product sales → Back; inspector and object tabs",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration_ms": 3818
+        }
+      ]
+    },
+    {
+      "title": "help center: each permitted section has factual steps; search, roles and Ctrl+K",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration_ms": 19858
+        }
+      ]
+    },
+    {
+      "title": "three roles and personal reduced motion, including OS preference",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration_ms": 7619
+        }
+      ]
+    },
+    {
+      "title": "overview layouts, dashboard and kanbans with forbidden transitions",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration_ms": 9027
+        }
+      ]
+    },
+    {
+      "title": "scroll and cache transitions: frame p95, CLS and exact Back restoration",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration_ms": 4968
+        }
+      ]
+    },
+    {
+      "title": "task kanban: pointer move follows allowed core transitions",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration_ms": 1809
+        }
+      ]
+    },
+    {
+      "title": "P1 reference and live My day retain the same visual language",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration_ms": 2241
+        }
+      ]
+    },
+    {
+      "title": "finance source: P&L category → actual source → correctly filtered journal",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "duration_ms": 6838
+        }
+      ]
+    }
+  ]
+}

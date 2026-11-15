@@ -1,3 +1,5 @@
+import { useScreenState } from "../../experience/Navigation";
+import { p23 } from "../../i18n/p23";
 import TaskTools from "./TaskTools";
 import { tt as taskCopy } from "./tools-copy";
 import { useMutation } from "@tanstack/react-query";
@@ -74,9 +76,9 @@ export default function Tasks({
   const [month, setMonth] = useState(() =>
     moscowDate(new Date().toISOString()).slice(0, 7),
   );
-  const filters: Filters = { ...defaultFilters, ...me.prefs.tasks };
+  const [filters, setFilters] = useScreenState<Filters>("filters", (params) => { return { ...defaultFilters, ...me.prefs.tasks, ...(params.has("overdue") ? { overdue: params.get("overdue") === "true", status: "active" as const, scope: "team" as const } : {}), ...(params.get("assignee_id") ? { assignee_id: params.get("assignee_id")!, scope: "team" as const } : {}) }; });
   const set = (patch: Partial<Filters>) =>
-    update({ tasks: { ...filters, ...patch } });
+    { const next = { ...filters, ...patch }; setFilters(next); update({ tasks: next }); };
   const options = useQuery({
     queryKey: [...tasksKey, "filters"],
     queryFn: readFilters,
@@ -413,8 +415,8 @@ function TaskBoard({
   const [loading, setLoading] = useState(false);
   const [pageError, setPageError] = useState(false);
   function move(task: Task, status: TaskStatus) {
-    if (mutation.isPending || !task.allowed_transitions?.includes(status))
-      return;
+    if (mutation.isPending) return;
+    if (!task.allowed_transitions?.includes(status)) { toast.info(p23.unavailable); return; }
     mutation.mutate({ id: task.id, body: { version: task.version, status } });
   }
   async function load(status: TaskStatus, cursor: string) {
@@ -470,8 +472,7 @@ function TaskBoard({
             aria-label={t.statuses[column.status]}
             data-status={column.status}
             onDragOver={(event) => {
-              if (dragged?.allowed_transitions?.includes(column.status))
-                event.preventDefault();
+              if (dragged) event.preventDefault();
             }}
             onDrop={(event) => {
               event.preventDefault();

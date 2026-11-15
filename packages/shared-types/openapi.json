@@ -39031,6 +39031,23 @@
             }
           },
           {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
+            }
+          },
+          {
             "name": "provider",
             "in": "query",
             "required": false,
@@ -39344,6 +39361,39 @@
             "schema": {
               "type": "string",
               "title": "Sku"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "wb",
+                "ozon",
+                "ym"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Provider"
             }
           }
         ],
@@ -92972,6 +93022,58 @@
           },
           "feedback": {
             "$ref": "#/components/schemas/FeedbackPrefs"
+          },
+          "reduced_motion": {
+            "type": "boolean",
+            "title": "Reduced Motion",
+            "default": false
+          },
+          "screen_layouts": {
+            "patternProperties": {
+              "^[a-zA-Z0-9_:-]+$": {
+                "$ref": "#/components/schemas/ScreenLayout"
+              }
+            },
+            "propertyNames": {
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "type": "object",
+            "maxProperties": 80,
+            "title": "Screen Layouts"
+          },
+          "help_progress": {
+            "patternProperties": {
+              "^[a-zA-Z0-9_:-]+$": {
+                "type": "string",
+                "enum": [
+                  "done",
+                  "skipped"
+                ]
+              }
+            },
+            "propertyNames": {
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "type": "object",
+            "maxProperties": 40,
+            "title": "Help Progress"
+          },
+          "object_paths": {
+            "patternProperties": {
+              "^[a-zA-Z0-9_:-]+$": {
+                "type": "string",
+                "maxLength": 400
+              }
+            },
+            "propertyNames": {
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "title": "Object Paths"
           }
         },
         "additionalProperties": {
@@ -99480,6 +99582,58 @@
           "mode"
         ],
         "title": "Scope"
+      },
+      "ScreenBlock": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_:-]+$",
+            "title": "Id"
+          },
+          "width": {
+            "type": "string",
+            "enum": [
+              "full",
+              "half",
+              "third"
+            ],
+            "title": "Width",
+            "default": "full"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "collapsed": {
+            "type": "boolean",
+            "title": "Collapsed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "ScreenBlock"
+      },
+      "ScreenLayout": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/ScreenBlock"
+            },
+            "type": "array",
+            "maxItems": 80,
+            "title": "Blocks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ScreenLayout"
       },
       "SearchInput": {
         "properties": {

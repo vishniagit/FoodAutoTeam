@@ -1,3 +1,5 @@
+import { p23 } from "../../i18n/p23";
+import { useScreenState } from "../../experience/Navigation";
 import { lazy, Suspense, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Skeleton, Toolbar, EmptyState } from "../../ui/primitives";
@@ -35,17 +37,18 @@ const SupplierPaymentsAdvanced = lazy(
 const LotFinance = lazy(() => import("./LotFinance"));
 const BudgetPlan = lazy(() => import("./BudgetPlan"));
 const CalculationHub = lazy(() => import("./CalculationHub"));
-const tabs = { ...f.tabs, ...a.tabs };
+const SourceDrill = lazy(() => import("./SourceDrill"));
+const tabs = { ...f.tabs, ...a.tabs, source: p23.sourceDetails };
 export type Tab = keyof typeof tabs;
 export default function Finance({ me }: { me: Me }) {
-  const [tab, setTab] = useState<Tab>(() => {
-    const requested = new URLSearchParams(location.search).get("tab");
+  const [tab, setTab] = useScreenState<Tab>("tab", (params) => {
+    const requested = params.get("tab");
     return requested && Object.hasOwn(tabs, requested)
       ? (requested as Tab)
       : "pnl";
   });
   const [fresh, setFresh] = useState(false);
-  const [months, setMonths] = useState(() => previousMonths(lastMonth(), 2));
+  const [months, setMonths] = useScreenState("months", (params) => { const month = params.get("month"); return month && validMonths([month]) ? [month] : previousMonths(lastMonth(), 2); });
   const client = useQueryClient();
   if (!me.permissions.includes("finance.read"))
     return <EmptyState title={f.denied} reason={f.readonly} />;
@@ -157,7 +160,7 @@ export default function Finance({ me }: { me: Me }) {
         >
           {valid && (
             <Suspense fallback={<Skeleton rows={6} />}>
-              {tab === "pnl" ? (
+              {tab === "source" ? <SourceDrill month={month}/> : tab === "pnl" ? (
                 <Pnl
                   months={months}
                   fresh={fresh}

@@ -34,6 +34,7 @@ it("accepts the fragment invitation under StrictMode, removes it from history an
         density: "comfort",
         direction: "a",
         collapsed: false,
+        reduced_motion: false,
       },
     },
     response: new Response("{}", { status: 200 }),

@@ -2,6 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { result } from "../../shell/model";
 import { useState } from "react";
+import { useMemo } from "react";
+import { FieldHelp } from "../../help/Help";
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { DrillLink, useScreenState } from "../../experience/Navigation";
+import { p23 as motionCopy } from "../../i18n/p23";
 import type { Me, Prefs, SearchItem } from "../../shell/model";
 import { QueryState } from "../../shell/Screens";
 import {
@@ -52,8 +57,10 @@ export default function Sales({
   const [tab, setTab] = useState(
     () => new URLSearchParams(location.search).get("tab") ?? "overview",
   );
+  const [filters, setFilters] = useScreenState("filters", (params) => { return readFilters({ ...me.prefs.sales, ...(params.get("period") ? { period: params.get("period")! } : {}), ...(["all", "wb", "ozon", "ym"].includes(params.get("provider") ?? "") ? { provider: params.get("provider") as Filters["provider"] } : {}) }); });
+  const [tab, setTab] = useScreenState("tab", (params) => params.get("tab") || "overview");
   const change = (patch: Partial<Filters>) =>
-    update({ sales: { ...filters, ...patch } });
+    { const next = { ...filters, ...patch }; setFilters(next); update({ sales: next }); };
   return (
     <div className="p5-sales stack dashboard-gap">
       <Toolbar>
@@ -72,6 +79,7 @@ export default function Sales({
               change({ provider: provider as Filters["provider"] })
             }
           />
+          <FieldHelp title={t.compare} text={motionCopy.compareHelp} example={motionCopy.compareExample}/>
           <Select
             label={t.compare}
             value={filters.compare}
@@ -151,8 +159,11 @@ function Overview({
     staleTime: 60_000,
   });
   const daily = data ? seriesFor(data.daily) : null;
+  const points = data?.daily;
+  const daily = useMemo(() => points ? seriesFor(points) : null, [points]);
+  const dailyLabels = useMemo(() => daily?.labels.map(date) ?? [], [daily]);
   return (
-    <div className="stack dashboard-gap p5-overview">
+    <ScreenLayout page="sales" className="stack dashboard-gap p5-overview">
       <QueryState
         pending={query.isPending}
         error={query.error}
@@ -164,7 +175,7 @@ function Overview({
             ["revenue", "units", "average_price", "returns"],
             ["orders", "buyout_rate", "drr"],
           ].map((keys, index) => (
-            <div
+            <ScreenBlock key={index} id={`summary-${index}`} title={motionCopy.blockTitles.summary}><div
               className={`kpi-grid ${index ? "p5-secondary-kpis" : "p5-primary-kpis"}`}
               key={index}
             >
@@ -204,12 +215,12 @@ function Overview({
                   }
                 />
               ))}
-            </div>
+            </div></ScreenBlock>
           ))}
-          <Card
+          <ScreenBlock id="trend" title={motionCopy.blockTitles.trend}><Card
             title={t.daily}
             aside={
-              <Badge tone="info">
+              <Badge tone="info"><DrillLink href={`/products?period=${data.period.since}:${data.period.until}&provider=${filters.provider}`} title={motionCopy.open}/>
                 {date(data.period.since)} — {date(data.period.until)}
               </Badge>
             }
@@ -295,14 +306,14 @@ function Overview({
                   },
                 )}
                 label={t.daily}
-                labels={daily.labels.map(date)}
+                labels={dailyLabels}
                 values={daily.series[0]?.values ?? []}
                 series={daily.series}
                 unit={t.rubles}
               />
             )}
-          </Card>
-          <section className="p5-channels" aria-label={t.shares}>
+          </Card></ScreenBlock>
+          <ScreenBlock id="providers" title={motionCopy.blockTitles.providers}><section className="p5-channels" aria-label={t.shares}>
             <div className="market-cards">
               {data.providers.map((p) => (
                 <Card
@@ -313,7 +324,7 @@ function Overview({
                     <span
                       className={`series-dot series-${["wb", "ozon", "ym"].indexOf(p.provider) + 1}`}
                     />
-                    {providerName(p.provider)}
+                    <DrillLink href={`/products?provider=${p.provider}&period=${data.period.since}:${data.period.until}`} title={providerName(p.provider)}/>
                   </span>
                   <Kpi
                     label={t.revenue}
@@ -357,25 +368,26 @@ function Overview({
                 />
               </p>
             )}
-          </section>
-          <Card title={t.signals}>
+          </section></ScreenBlock>
+          <ScreenBlock id="movers" title={motionCopy.blockTitles.movers}><Card title={t.signals}>
             <QueryState
               pending={trends.isPending}
               error={trends.error}
               retry={() => void trends.refetch()}
             />
-            {trends.data && <Movers data={trends.data} select={select} />}
-          </Card>
+            {trends.data && <Movers data={trends.data} select={select} filters={filters}/>}
+          </Card></ScreenBlock>
         </>
       )}
-    </div>
+    </ScreenLayout>
   );
 }
 export function Movers({
   data,
-  select,
+  filters,
 }: {
   data: NonNullable<ReturnType<typeof useTrends>["data"]>;
+  filters?: Filters;
   select: SelectProduct;
 }) {
   return (
@@ -386,18 +398,13 @@ export function Movers({
           <ul className="p5-mover-list">
             {data[key].map((row) => (
               <li key={row.id} className="mover">
-                <button
-                  className="product-cell"
-                  onClick={() =>
-                    select({ kind: "product", id: row.id, title: row.name })
-                  }
-                >
+                <DrillLink className="product-cell" href={`/products/${encodeURIComponent(row.id)}?tab=sales&period=${data.period.since}:${data.period.until}&provider=${filters?.provider ?? "all"}`} title={row.name} object={{kind: "product", id: row.id, title: row.name}}>
                   <ProductThumb photo={row.photo_url} name={row.name} />
                   <span>
                     <strong title={row.name}>{row.name}</strong>
                     <small className="muted">{row.code}</small>
                   </span>
-                </button>
+                </DrillLink>
                 <div className="p5-mover-change">
                   <span
                     className={`delta ${(numeric(row.delta) ?? 0) >= 0 ? "positive" : "negative"}`}

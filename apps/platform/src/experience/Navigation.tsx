@@ -1,0 +1,227 @@
+import { useScreenAddress } from "./address";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter, useRouterState } from "@tanstack/react-router";
+import { ExternalLink, PanelRightOpen } from "lucide-react";
+import { addTab, type SearchItem } from "../shell/model";
+import { Button, IconButton } from "../ui/primitives";
+import { p23 as t } from "../i18n/p23";
+import { useExperience } from "./context";
+import { internalPath } from "./model";
+type Crumb = { path: string; title: string };
+const EMPTY_TRAIL: Crumb[] = [];
+export function DrillLink({
+  href,
+  title,
+  object,
+  children,
+  className = "",
+}: {
+  href: string;
+  title: string;
+  object?: SearchItem;
+  children?: ReactNode;
+  className?: string;
+}) {
+  const context = useExperience(),
+    router = useRouter();
+  const path = internalPath(href);
+  const trail =
+    (router.history.location.state as { p23Trail?: Crumb[] }).p23Trail ??
+    EMPTY_TRAIL;
+  const remember = () => {
+    const source = router.history.location.href;
+    const heading =
+      document.querySelector(".p23-route:not([hidden]) h1")?.textContent ||
+      document.title;
+    return [...trail, { path: source, title: heading }].slice(-8);
+  };
+  return (
+    <span className={`p23-drill ${className}`}>
+      <a
+        href={path}
+        title={title}
+        aria-label={title}
+        onClick={(e) => {
+          if (object && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            context?.open(object, path);
+            return;
+          }
+          if (e.button !== 0 || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          if (
+            object &&
+            ["product", "task", "table", "report", "knowledge"].includes(
+              object.kind,
+            )
+          )
+            context?.update({
+              open_tabs: addTab(
+                context.me.prefs.open_tabs,
+                object as Parameters<typeof addTab>[1],
+              ),
+              object_paths: Object.fromEntries(
+                [
+                  ...Object.entries(context.me.prefs.object_paths ?? {}).filter(
+                    ([key]) => key !== `${object.kind}:${object.id}`,
+                  ),
+                  [`${object.kind}:${object.id}`, path],
+                ].slice(-20),
+              ),
+            });
+          context?.dismiss();
+          router.history.push(path, { p23Trail: remember() });
+        }}
+        onAuxClick={(e) => {
+          if (object && e.button === 1) {
+            e.preventDefault();
+            context?.open(object, path);
+          }
+        }}
+      >
+        {children ?? title}
+      </a>
+      {object && (
+        <IconButton
+          label={`${t.quick}: ${object.title}`}
+          onClick={() => context?.inspect(object)}
+        >
+          <PanelRightOpen size={13} />
+        </IconButton>
+      )}
+      {object && (
+        <IconButton
+          label={`${t.newTab}: ${object.title}`}
+          onClick={() => context?.open(object, path)}
+        >
+          <ExternalLink size={13} />
+        </IconButton>
+      )}
+    </span>
+  );
+}
+export function Breadcrumbs() {
+  const router = useRouter();
+  const trail = useRouterState({
+    select: (state) =>
+      (state.location.state as { p23Trail?: Crumb[] }).p23Trail ?? EMPTY_TRAIL,
+  });
+  if (!trail.length) return null;
+  return (
+    <nav className="p23-breadcrumbs" aria-label={t.breadcrumbs}>
+      <Button
+        variant="ghost"
+        onClick={() => {
+          if (router.history.canGoBack()) router.history.back();
+          else router.history.replace(internalPath(trail.at(-1)!.path));
+        }}
+      >
+        {t.back}
+      </Button>
+      {trail.map((c, i) => (
+        <a
+          key={i}
+          href={internalPath(c.path)}
+          onClick={(e) => {
+            if (e.ctrlKey || e.metaKey || e.button) return;
+            e.preventDefault();
+            router.history.push(internalPath(c.path), {
+              p23Trail: trail.slice(0, i),
+            });
+          }}
+        >
+          {c.title}
+        </a>
+      ))}
+    </nav>
+  );
+}
+/** Restore the viewport and any internal scroller after lazy content settles. */
+export function ScrollMemory() {
+  const key = useRouterState({
+    select: (state) => state.location.state.__TSR_key,
+  });
+  const positions = useRef(
+    new Map<string, { viewport: number; main: number }>(),
+  );
+  useLayoutEffect(() => {
+    const previous = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    return () => {
+      history.scrollRestoration = previous;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const node = document.querySelector<HTMLElement>("main#content");
+    if (!node || !key) return;
+    const cache = positions.current;
+    const target = cache.get(key) ?? { viewport: 0, main: 0 };
+    let restored = false;
+    const restore = () => {
+      if (restored) return;
+      window.scrollTo({ top: target.viewport, behavior: "instant" });
+      node.scrollTop = target.main;
+      restored =
+        document.documentElement.scrollHeight >=
+          target.viewport + innerHeight && node.scrollTop === target.main;
+    };
+    restore();
+    const observer = new ResizeObserver(restore);
+    const content = node.querySelector(".p23-route:not([hidden])");
+    if (content) observer.observe(content);
+    const cancel = () => {
+      restored = true;
+    };
+    const remember = () => {
+      if (restored)
+        cache.set(key, { viewport: window.scrollY, main: node.scrollTop });
+    };
+    window.addEventListener("scroll", remember, { passive: true });
+    node.addEventListener("scroll", remember, { passive: true });
+    window.addEventListener("wheel", cancel, { passive: true });
+    window.addEventListener("touchstart", cancel, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", remember);
+      node.removeEventListener("scroll", remember);
+      window.removeEventListener("wheel", cancel);
+      window.removeEventListener("touchstart", cancel);
+    };
+  }, [key]);
+  return null;
+}
+export function useScreenParams() {
+  const address = useScreenAddress();
+  return new URL(address, "https://platform.invalid").searchParams;
+}
+
+export function useScreenState<T>(
+  name: string,
+  initial: T | ((params: URLSearchParams) => T),
+) {
+  const context = useExperience();
+  const address = useScreenAddress();
+  const params = useScreenParams();
+  const key = `slimteam:p23:${context?.me.tenant_id ?? "lab"}:${context?.me.id ?? "lab"}:${address}:${name}`;
+  const [value, set] = useState<T>(() => {
+    try {
+      const saved = sessionStorage.getItem(key);
+      if (saved !== null) return JSON.parse(saved) as T;
+    } catch {
+      /* Storage may be disabled. */
+    }
+    return initial instanceof Function ? initial(params) : initial;
+  });
+  const update = (next: T | ((prev: T) => T)) => {
+    set((prev) => {
+      const v = next instanceof Function ? next(prev) : next;
+      try {
+        sessionStorage.setItem(key, JSON.stringify(v));
+      } catch {
+        /* In-memory navigation still works. */
+      }
+      return v;
+    });
+  };
+  return [value, update] as const;
+}

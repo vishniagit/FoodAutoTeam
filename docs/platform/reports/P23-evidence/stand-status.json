@@ -1,0 +1,10 @@
+{
+  "database": "127.0.0.1:5441/slimteam_stand",
+  "transaction": "READ ONLY",
+  "stand_revision": "f3c4d5e6a7b8",
+  "code_revision": "f1a2b3c4d5e6",
+  "api_start": "blocked: require_current_schema",
+  "alembic_check": "alembic.util.exc.CommandError: Can't locate revision identified by 'f3c4d5e6a7b8'",
+  "migrations_applied": false,
+  "permissions_bypassed": false
+}

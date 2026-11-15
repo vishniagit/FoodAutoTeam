@@ -1,3 +1,6 @@
+import { ScreenLayout, ScreenBlock } from "../../experience/ScreenLayout";
+import { DrillLink, useScreenState } from "../../experience/Navigation";
+import { p23 as motionCopy } from "../../i18n/p23";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -38,7 +41,7 @@ export default function Team({
   select: (item: SearchItem) => void;
   go: (path: string) => void;
 }) {
-  const [tab, setTab] = useState<Tab>("people");
+  const [tab, setTab] = useScreenState<Tab>("tab", (params) => (params.get("tab") || "people") as Tab);
   const active = id ? "knowledge" : tab;
   return (
     <div className="stack dashboard-gap p13b-team" data-p13b-team={active}>
@@ -172,7 +175,7 @@ function People({
     },
   ];
   return (
-    <>
+    <ScreenLayout page="team">
       <Toolbar>
         <Input
           label={t.search}
@@ -195,7 +198,7 @@ function People({
       <State query={query} />
       {query.data && (
         <>
-          <div className="p13b-kpis">
+          <ScreenBlock id="summary" title={motionCopy.blockTitles.summary}><div className="p13b-kpis">
             <Kpi
               label={t.active}
               hint={t.team}
@@ -216,8 +219,8 @@ function People({
               value={query.data.unassigned}
               hint={t.visible}
             />
-          </div>
-          <Card title={workload ? t.tabs.workload : t.tabs.people}>
+          </div></ScreenBlock>
+          <ScreenBlock id="people" title={motionCopy.blockTitles.people}><Card title={workload ? t.tabs.workload : t.tabs.people}>
             <p className="small muted">{t.visible}</p>
             {query.data.items.length ? (
               <DataTable
@@ -228,7 +231,7 @@ function People({
             ) : (
               <EmptyState title={t.noData} reason={t.noPeople} />
             )}
-          </Card>
+          </Card></ScreenBlock>
           {workload && (
             <TaskList me={me} select={select} people={query.data.items} />
           )}
@@ -244,7 +247,7 @@ function People({
         {person && (
           <div className="stack">
             <Badge>{person.active ? t.active : t.inactive}</Badge>
-            <p>{person.role_names.join(", ")}</p>
+            <p>{person.role_names.join(", ")}</p><DrillLink href={`/tasks?assignee_id=${encodeURIComponent(person.id)}`} title={`${t.open}: ${person.name}`}/>
             <p>{person.responsibilities.join(", ") || t.noArea}</p>
             <TaskList
               key={person.id}
@@ -256,7 +259,7 @@ function People({
           </div>
         )}
       </Inspector>
-    </>
+    </ScreenLayout>
   );
 }
 

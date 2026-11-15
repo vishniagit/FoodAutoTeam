@@ -1,3 +1,4 @@
+import { useScreenActive } from "../experience/address";
 import {
   useEffect,
   useState,
@@ -41,11 +42,12 @@ export function SidePanel({
   className?: string;
   style?: CSSProperties;
 }) {
+  const visible = useScreenActive();
   const phone = usePhone();
   const previous = useRef<HTMLElement | null>(null);
   return (
     <Modal.Root
-      open={open}
+      open={open && visible}
       onOpenChange={(value) => {
         if (!value) close();
       }}
@@ -54,6 +56,7 @@ export function SidePanel({
       <Modal.Portal>
         {phone && <Modal.Overlay className="overlay" />}
         <Modal.Content
+          data-screen-active={visible}
           className={`shell-side-panel ${className}`}
           style={style}
           onInteractOutside={(event) => {

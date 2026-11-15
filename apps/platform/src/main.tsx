@@ -120,6 +120,8 @@ const router = createRouter({
     setup,
   ]),
   defaultPreload: "intent",
+  // P23 restores the viewport after cached or lazy screen content settles.
+  scrollRestoration: () => false,
   // A route commits before its async queries settle. Capturing the whole root
   // cross-fades stale headers and tabs over the loaded product screen.
   defaultViewTransition: false,
