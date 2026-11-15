@@ -246,14 +246,7 @@ class AdvancedFinanceExport(BaseModel):
 @router.post('/export', response_class=Response, responses={200: {'content': {
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {'schema': {'type': 'string', 'format': 'binary'}}}}})
 def export(body: AdvancedFinanceExport, user=Depends(require('finance.read')), db=Depends(db_session)):
-<<<<<<< HEAD
     return view.workbook(db, user, body).response()
-||||||| 241cff4
-    return Response(view.workbook(db, user, body), media_type=view.MIME,
-                    headers={'Content-Disposition': 'attachment; filename="finance.xlsx"'})
-=======
-    return Response(view.workbook(db, user, body), media_type=view.MIME,
-                    headers={'Content-Disposition': 'attachment; filename="finance.xlsx"'})
 
 
 from ...services.payout_register_v2 import Match
@@ -263,4 +256,3 @@ from ...services.payout_register_v2 import Match
 def match_payout(provider: str, since: str, body: Match, user=Depends(require('finance.write')), db=Depends(db_session)):
     from ...services.payout_register_v2 import match
     return expense_requests.commit(db,lambda: match(db,user,provider,since,body))
->>>>>>> platform/F2

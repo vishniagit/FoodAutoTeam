@@ -329,7 +329,7 @@ def test_journal_export_sign_direction_purpose_and_pnl_row_types(client):
                          direction='in', kind='other_income', amount=Decimal('1367416.32'),
                          category='Прочие доходы', note='=Формула', counterparty='Покупатель', created_by='owner'))
         db.commit()
-    book = golden(client.post('/v3/finance/export', json={'kind': 'expenses', 'months': '2026-11'}),
+    book = golden(client.post('/v3/finance/export', json={'kind': 'expenses', 'months': '2026-11', 'direction': ''}),
                   client.app.state.engine, 'platform.finance.exported')
     rows = list(book.worksheets[0].values)
     assert rows[0][-2:] == ('Направление', 'Назначение')

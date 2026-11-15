@@ -180,18 +180,26 @@ def list_projection(query):
     return query.options(*(defer(getattr(MPAction, f)) for f in ('payload', 'preview', 'request', 'response'))).add_columns(
         MPAction.payload['autopilot'], MPAction.preview['validation_errors'],
         case((feedback, MPAction.payload['text']), else_=None),
-        case((feedback, MPAction.payload['before']), else_=None))
+        case((feedback, MPAction.payload['before']), else_=None),
+        MPAction.payload['sku_id'], MPAction.payload['external_sku'], MPAction.payload['offer_id'])
 
 
-def list_output(result):
-    row, autopilot, errors, text, before = result
+def list_output(result, db=None):
+    row, autopilot, errors, text, before, *ids = result
+    keys = {k: v for k, v in zip(('sku_id', 'external_sku', 'offer_id'), ids) if v not in (None, '')}
     fields = ('id', 'tenant_id', 'provider', 'kind', 'subject', 'status', 'error', 'batch_id',
               'created_by', 'confirmed_by', 'created_at', 'updated_at', 'confirmed_at', 'finished_at', 'version')
     payload = {'autopilot': autopilot} if autopilot else {}
     if text is not None:
         payload.update(text=text, before=before)
+    preview = {'validation_errors': errors or []}
+    if db is not None:
+        # Lean list rows still carry the readable product and people names (F3) without heavy blobs (F4).
+        preview.update(product=safety.display_product(db, row.tenant_id, row.subject, {**payload, **keys}, row.provider),
+                       created_by_name=safety.actor_name(db, row.tenant_id, row.created_by),
+                       confirmed_by_name=safety.actor_name(db, row.tenant_id, row.confirmed_by))
     return {**{k: getattr(row, k) for k in fields}, 'payload': payload,
-            'preview': {'validation_errors': errors or []}, 'request': {}, 'response': {}}
+            'preview': preview, 'request': {}, 'response': {}}
 
 
 def listing(db, user, *, limit=50, cursor=None, **filters):
@@ -213,13 +221,5 @@ def listing(db, user, *, limit=50, cursor=None, **filters):
     rows = list(db.execute(query.where(MPAction.created_at <= at).order_by(MPAction.created_at.desc(), MPAction.id.desc()).limit(limit + 1)))
     more = len(rows) > limit
     rows = rows[:limit]
-<<<<<<< HEAD
-    next_cursor = pagination.encode(pagination.Cursor(rows[-1].created_at, rows[-1].id, at, digest)) if more else None
-    return {'items': [output(row, db) for row in rows], 'next_cursor': next_cursor}
-||||||| 241cff4
-    next_cursor = pagination.encode(pagination.Cursor(rows[-1].created_at, rows[-1].id, at, digest)) if more else None
-    return {'items': [output(row) for row in rows], 'next_cursor': next_cursor}
-=======
     next_cursor = pagination.encode(pagination.Cursor(rows[-1][0].created_at, rows[-1][0].id, at, digest)) if more else None
-    return {'items': [list_output(row) for row in rows], 'next_cursor': next_cursor}
->>>>>>> platform/F4
+    return {'items': [list_output(row, db) for row in rows], 'next_cursor': next_cursor}

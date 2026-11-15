@@ -39,15 +39,8 @@ def timeline(sku: str, user=Depends(require('catalog.read')), db=Depends(db_sess
 
 
 @router.get('/{sku}', response_model=p.ProductDetail)
-<<<<<<< HEAD
 def detail(sku: str, period: str | None = Query(None, max_length=32), provider: s.Provider = 'all',
            user=Depends(require('catalog.read')), db=Depends(db_session)):
-    return service.detail(db, user, sku, period=period, provider=provider)
-||||||| 241cff4
-def detail(sku: str, user=Depends(require('catalog.read')), db=Depends(db_session)):
-    return service.detail(db, user, sku)
-=======
-def detail(sku: str, user=Depends(require('catalog.read')), db=Depends(db_session)):
     from ...services.platform_ops_cache import cached
-    return cached(db, user, 'product-detail', lambda: service.detail(db, user, sku), sku)
->>>>>>> platform/F4
+    return cached(db, user, 'product-detail', lambda: service.detail(db, user, sku, period=period, provider=provider),
+                  sku, period or '', provider)

@@ -281,16 +281,8 @@ def decisions(db, user, *, provider=None, kind=None, rule_id=None, status=None, 
             and_(MPAction.created_at == bookmark.created_at, MPAction.id < bookmark.identity)))
     rows = list(db.execute(query.where(MPAction.created_at <= at).order_by(MPAction.created_at.desc(), MPAction.id.desc()).limit(limit+1)))
     more, rows = len(rows) > limit, rows[:limit]
-<<<<<<< HEAD
-    token = pagination.encode(pagination.Cursor(rows[-1].created_at, rows[-1].id, at, fingerprint)) if more else None
-    return {'items': [mp_actions.output(row, db) for row in rows], 'next_cursor': token}
-||||||| 241cff4
-    token = pagination.encode(pagination.Cursor(rows[-1].created_at, rows[-1].id, at, fingerprint)) if more else None
-    return {'items': [mp_actions.output(row) for row in rows], 'next_cursor': token}
-=======
     token = pagination.encode(pagination.Cursor(rows[-1][0].created_at, rows[-1][0].id, at, fingerprint)) if more else None
-    return {'items': [mp_actions.list_output(row) for row in rows], 'next_cursor': token}
->>>>>>> platform/F4
+    return {'items': [mp_actions.list_output(row, db) for row in rows], 'next_cursor': token}
 
 
 def journal(db, user, identity):

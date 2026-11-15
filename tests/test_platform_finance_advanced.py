@@ -99,9 +99,15 @@ def test_request_approval_payment_journal_idempotency_and_cas(api):
     assert submitted.status_code==200,submitted.text
     row=submitted.json()
     approval=api.get(path+'/approval').json()
+    # F3 separation of duties: the requester may not decide on their own request.
+    own=api.post(path+'/decision',json={'version':approval['version'],'decision':'approve','comment':'Сам себе'})
+    assert own.status_code==403 and 'Автор не может' in own.text
+    requester=api.app.state.user
+    api.app.state.user={**requester,'id':'second-head'}
     decision=api.post(path+'/decision',json={'version':approval['version'],'decision':'approve','comment':'Документ проверен'})
     assert decision.status_code==200,decision.text
     assert api.post(path+'/decision',json={'version':approval['version'],'decision':'approve'}).status_code==409
+    api.app.state.user=requester
     row=api.get(path).json()
     confirmed=api.post(path+'/confirm',json={'version':row['version'],'reason':'Факт по акту','request_key':str(uuid4())})
     assert confirmed.status_code==200,confirmed.text

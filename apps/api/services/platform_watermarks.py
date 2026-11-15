@@ -35,8 +35,8 @@ def version(db, tenant, *, domain='all', prefixes=()):
     if prefixes:
         audit = audit.where(or_(*(Audit.action.startswith(p, autoescape=True) for p in prefixes)))
     newest = db.execute(audit.order_by(Audit.created_at.desc(), Audit.id.desc()).limit(1)).first()
-    generation = db.scalar(select(PlatformDataVersion.version).where(
-        PlatformDataVersion.tenant_id == tenant, PlatformDataVersion.domain == domain)) or 0
+    generation = (db.scalar(select(PlatformDataVersion.version).where(
+        PlatformDataVersion.tenant_id == tenant, PlatformDataVersion.domain == domain)) or 0) if _has_versions(db) else 0
     marks = [generation, tuple(newest) if newest else None]
     for model in SOURCES[domain]:
         query = select(func.max(model.updated_at)).where(model.tenant_id == tenant)
@@ -57,9 +57,25 @@ def request_version(db, tenant, *, domain='all', prefixes=()):
     return db.info[key]
 
 
+_VERSION_TABLE = {}
+
+
+def _has_versions(db):
+    """The counter must never break an audited write on a schema/fixture without the table."""
+    bind = db.get_bind()
+    key = id(getattr(bind, 'engine', bind))
+    if key not in _VERSION_TABLE:
+        from sqlalchemy import inspect
+        # Inspect through the session's own connection: a fresh checkout would end its transaction on StaticPool.
+        _VERSION_TABLE[key] = inspect(db.connection()).has_table(PlatformDataVersion.__tablename__)
+    return _VERSION_TABLE[key]
+
+
 def advance(db, tenant, action):
     """Monotonic versions commit/roll back with their audited business write."""
     if action.startswith(('platform.snapshot', 'auth.', 'platform.prefs.')):
+        return
+    if not _has_versions(db):
         return
     domains = ['all'] + [domain for domain, prefixes in (
         ('finance', FINANCE), ('sales', SALES), ('products', PRODUCTS)) if action.startswith(prefixes)]

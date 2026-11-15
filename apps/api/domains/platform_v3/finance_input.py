@@ -233,17 +233,9 @@ def export(body: FinanceExport, user=Depends(require('finance.read')), db=Depend
         for month in months:
             offset = 0
             while True:
-<<<<<<< HEAD
-                result = platform_finance.expenses(db, user, month, body.category, body.review, offset, 100, body.q, body.entry_kind)
+                result = platform_finance.expenses(db, user, month, body.category, body.review, offset, 100, body.q, body.entry_kind, body.direction)
                 rows += [[date.fromisoformat(r['paid_on']), date.fromisoformat(r['period']), r['counterparty'], r['category'], Decimal(r['amount']) * (1 if r.get('direction') == 'in' else -1), r['note'], r['planned'], 'Приход' if r.get('direction') == 'in' else 'Расход', xl.human(r.get('kind'))] for r in result['items']]
                 xl.check_rows(len(rows))
-||||||| 241cff4
-                result = platform_finance.expenses(db, user, month, body.category, body.review, offset, 100, body.q, body.entry_kind)
-                rows += [[date.fromisoformat(r['paid_on']), date.fromisoformat(r['period']), r['counterparty'], r['category'], r['amount'], r['note'], r['planned']] for r in result['items']]
-=======
-                result = platform_finance.expenses(db, user, month, body.category, body.review, offset, 100, body.q, body.entry_kind, body.direction)
-                rows += [[date.fromisoformat(r['paid_on']), date.fromisoformat(r['period']), r['counterparty'], r['category'], r['amount'], r['note'], r['planned']] for r in result['items']]
->>>>>>> platform/F2
                 if not result['has_more']:
                     break
                 offset += 100
