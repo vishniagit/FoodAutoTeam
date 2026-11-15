@@ -1,0 +1,173 @@
+import { p20 } from "../../i18n/p20";
+import { useState, type ReactNode } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  Button,
+  Checkbox,
+  Input,
+  Select,
+  type Option,
+} from "../../ui/primitives";
+import PeriodPicker from "../../ui/PeriodPicker";
+import { Failure } from "../../ui/Operations";
+import type { Draft } from "./procurement-model";
+import { supplyKey } from "./queries";
+export type Field = {
+  key: string;
+  label: string;
+  type?: "number" | "date" | "checkbox" | "textarea";
+  options?: Option[];
+  required?: boolean;
+  min?: number;
+  max?: number;
+  step?: string;
+  hint?: string;
+  maxLength?: number;
+};
+export function Fields({
+  fields,
+  value,
+  set,
+}: {
+  fields: Field[];
+  value: Draft;
+  set: (value: Draft) => void;
+}) {
+  return (
+    <>
+      {fields.map((f) => {
+        const v = value[f.key] ?? "",
+          change = (next: string) => set({ ...value, [f.key]: next });
+        if (f.options)
+          return (
+            <Select
+              key={f.key}
+              label={f.label}
+              value={v}
+              onChange={change}
+              options={f.options}
+            />
+          );
+        if (f.type === "date")
+          return (
+            <PeriodPicker
+              key={f.key}
+              mode="date"
+              label={f.label}
+              value={v}
+              onChange={change}
+              required={f.required ?? true}
+            />
+          );
+        if (f.type === "checkbox")
+          return (
+            <Checkbox
+              key={f.key}
+              label={f.label}
+              checked={v === "true"}
+              onChange={(checked) => change(String(checked))}
+            />
+          );
+        if (f.type === "textarea")
+          return (
+            <label key={f.key} className="field">
+              <span>{f.label}</span>
+              <textarea
+                value={v}
+                onChange={(e) => change(e.target.value)}
+                required={f.required}
+                maxLength={f.maxLength ?? 4000}
+                rows={3}
+              />
+            </label>
+          );
+        return (
+          <Input
+            key={f.key}
+            label={f.label}
+            type={f.type ?? "text"}
+            value={v}
+            onChange={(e) => change(e.target.value)}
+            required={f.required ?? true}
+            min={f.min}
+            max={f.max}
+            step={f.step ?? (f.type === "number" ? "1" : undefined)}
+            hint={f.hint}
+          />
+        );
+      })}
+    </>
+  );
+}
+export function ProcurementForm({
+  fields,
+  initial,
+  submit,
+  done,
+  label = p20.copy001,
+  validate,
+  children,
+}: {
+  fields: Field[];
+  initial: Draft;
+  submit: (value: Draft, key: string) => Promise<unknown>;
+  done: () => void;
+  label?: string;
+  validate?: (value: Draft) => string;
+  children?: ReactNode;
+}) {
+  const [value, setValue] = useState(initial),
+    [key, setKey] = useState(() => crypto.randomUUID());
+  const client = useQueryClient();
+  const problem = validate?.(value);
+  const mutation = useMutation({
+    mutationFn: () => submit(value, key),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: supplyKey }),
+        client.invalidateQueries({ queryKey: ["platform", "products"] }),
+        client.invalidateQueries({ queryKey: ["platform", "tasks"] }),
+        client.invalidateQueries({ queryKey: ["platform", "myday"] }),
+        client.invalidateQueries({ queryKey: ["platform", "finance"] }),
+      ]);
+      toast.success(p20.copy002);
+      done();
+    },
+  });
+  return (
+    <form
+      className="stack p20-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!mutation.isPending && !problem) mutation.mutate();
+      }}
+    >
+      <fieldset disabled={mutation.isPending} className="p20-fields">
+        <Fields
+          fields={fields}
+          value={value}
+          set={(next) => {
+            setValue(next);
+            setKey(crypto.randomUUID());
+            mutation.reset();
+          }}
+        />
+        {children}
+      </fieldset>
+      {problem && (
+        <p role="status" className="muted">
+          {problem}
+        </p>
+      )}
+      <Failure error={mutation.error} />
+      <Button
+        variant="primary"
+        type="submit"
+        disabled={mutation.isPending || !!problem}
+      >
+        {label}
+      </Button>
+    </form>
+  );
+}

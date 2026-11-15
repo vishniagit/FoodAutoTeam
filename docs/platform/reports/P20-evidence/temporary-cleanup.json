@@ -1,0 +1,10 @@
+{
+  "removed": [
+    "codex-P20-browser",
+    "codex-P20-dist",
+    "codex-P20-vite",
+    "codex-P20-work",
+    "codex-P20-python"
+  ],
+  "remaining": []
+}

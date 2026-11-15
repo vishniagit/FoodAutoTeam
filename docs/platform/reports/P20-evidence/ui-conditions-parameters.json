@@ -1,0 +1,12 @@
+{
+  "sku_id": "8464634c-1796-449e-a117-9203b015fae1",
+  "quote_id": "dd4c66cf-f2c4-4ae5-ab96-4be4316b84fb",
+  "binding_id": "8d965505-4cf8-4dbd-9c2c-159508e46c9f",
+  "conditions_version": 2,
+  "source_current": true,
+  "parameter_version": 1,
+  "unit_price": "0.500000",
+  "moq": 10,
+  "pack_units": 5,
+  "all_mutations_via_forms": true
+}

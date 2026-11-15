@@ -1,0 +1,10 @@
+{
+  "order_id": "2c661c9f-73f5-4573-ac99-0c0ec06f3653",
+  "evidence_id": "6cac00d4-cc10-4c60-a461-9bab97f56d4e",
+  "state": "insufficient_data",
+  "expected_on_before": "2026-11-15",
+  "scenario_expected_on": "2026-11-22",
+  "expected_on_after": "2026-11-15",
+  "preview_hash": "62e196855ad588a10157dac41ced93ecd54e83772d910586595961cfeb35714f",
+  "all_mutations_via_forms": true
+}

@@ -43,11 +43,13 @@ def actions(o, user):
     return found+['reschedule', 'cancel']
 
 
-def listing(db, user, by_supplier=None, by_sku=None):
+def listing(db, user, by_supplier=None, by_sku=None, order_id=None):
     tenant = user['tenant_id']
     perms = permissions(user)
     cost = 'finance.read' in perms or 'buyer' in user['roles']
-    orders = list(db.scalars(select(Order).where(Order.tenant_id == tenant).order_by(Order.expected_on.desc(), Order.created_at.desc()).limit(500)))
+    query = select(Order).where(Order.tenant_id == tenant)
+    if order_id is not None: query = query.where(Order.id == order_id)
+    orders = list(db.scalars(query.order_by(Order.expected_on.desc(), Order.created_at.desc()).limit(500)))
     ids = [o.id for o in orders]
     suppliers = {s.id: s for s in db.scalars(select(Supplier).where(Supplier.tenant_id == tenant))}
     skus = {s.id: s for s in db.scalars(select(SKU).where(SKU.tenant_id == tenant))}

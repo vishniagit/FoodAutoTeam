@@ -18,7 +18,7 @@ it("accepts the fragment invitation under StrictMode, removes it from history an
     data: { ok: true },
     response: new Response("{}", { status: 200 }),
   });
-  vi.mocked(api.GET).mockResolvedValue({
+  vi.mocked(api.GET<"/v3/me", undefined>).mockResolvedValue({
     data: {
       id: "person",
       tenant_id: "test",

@@ -1,0 +1,19 @@
+{
+  "receipt_id": "8dc848c3-8def-4222-a0b8-2956b9302090",
+  "disposal_id": "66983a59-b7fe-4675-bd09-129d7649c218",
+  "issue_id": "4f43a254-3020-43fa-bb93-89399d900175",
+  "stock_before": 32,
+  "stock_after": 29,
+  "disposed_units": 2,
+  "issued_units": 1,
+  "allocations": [
+    {
+      "receipt_id": "8dc848c3-8def-4222-a0b8-2956b9302090",
+      "lot": "P20-LOT-ACCEPTANCE",
+      "expires_on": "2027-12-31",
+      "quantity": 1
+    }
+  ],
+  "quarantine_released": true,
+  "all_mutations_via_forms": true
+}
