@@ -499,11 +499,7 @@ function Workspace({
                 trigger={
                   <Button
                     className="sidebar-profile"
-                    aria-label={
-                      me.prefs.collapsed
-                        ? s.profile
-                        : `${me.name || me.available_roles[me.roles[0]] || s.profile}: ${s.profile}`
-                    }
+                    aria-label={me.prefs.collapsed ? s.profile : undefined}
                   >
                     <Avatar name={me.name || s.profile} />
                     {!me.prefs.collapsed && (
@@ -531,7 +527,7 @@ function Workspace({
             >
               <PanelLeftOpen size={18} />
             </IconButton>
-            <button className="global-search" aria-label={s.search} onClick={() => setCommand(true)}>
+            <button className="global-search" title={s.search} onClick={() => setCommand(true)}>
               <Search size={16} />
               <span>{s.search}</span>
               <kbd>Ctrl K</kbd>

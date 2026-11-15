@@ -3030,6 +3030,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/editor/assets/{asset_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish */
+        post: operations["publish_v3_editor_assets__asset_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/editor/publications/{publication_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke */
+        post: operations["revoke_v3_editor_publications__publication_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/editor/projects": {
         parameters: {
             query?: never;
@@ -8534,6 +8568,30 @@ export interface components {
             format?: ("wb" | "ozon_square" | "ozon_portrait" | "ym") | null;
             /** Encoding */
             encoding?: ("png" | "jpeg") | null;
+            publication?: components["schemas"]["PublicationView"] | null;
+            /**
+             * Publication Enabled
+             * @default false
+             */
+            publication_enabled: boolean;
+        };
+        /** PublicationView */
+        PublicationView: {
+            /** Id */
+            id: string;
+            /** Url */
+            url: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "published" | "revoked";
+            /** Sha256 */
+            sha256: string;
+            /** Published At */
+            published_at: string;
+            /** Revoked At */
+            revoked_at: string | null;
         };
         /** AssetUpload */
         AssetUpload: {
@@ -8545,6 +8603,14 @@ export interface components {
             rights: string;
             /** Image */
             image: string;
+        };
+        /** PublicationConsent */
+        PublicationConsent: {
+            /**
+             * Confirmed
+             * @constant
+             */
+            confirmed: true;
         };
         /** SaveProject */
         SaveProject: {
@@ -15229,6 +15295,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssetView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_v3_editor_assets__asset_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicationConsent"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_v3_editor_publications__publication_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicationConsent"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationView"];
                 };
             };
             /** @description Validation Error */

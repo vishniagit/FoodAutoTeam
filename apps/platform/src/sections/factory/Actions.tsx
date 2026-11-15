@@ -154,6 +154,29 @@ export function ActionDetail({
       {a && (
         <div className="stack">
           <Badge>{statusName(a.status)}</Badge>
+          {Array.isArray(a.preview.media_links) &&
+            a.preview.media_links.length > 0 && (
+              <section aria-label={f.publicLinks}>
+                <h3>{f.publicLinks}</h3>
+                <ul>
+                  {a.preview.media_links.map(
+                    (link: unknown) =>
+                      typeof link === "string" && (
+                        <li key={link}>
+                          <a
+                            href={link}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{ overflowWrap: "anywhere" }}
+                          >
+                            {link}
+                          </a>
+                        </li>
+                      ),
+                  )}
+                </ul>
+              </section>
+            )}
           <div className="p10-diff">
             <section>
               <h3>{f.before}</h3>
@@ -197,7 +220,8 @@ export function ActionDetail({
                 disabled={
                   !canConfirm ||
                   change.isPending ||
-                  Boolean((a.preview.validation_errors as unknown[])?.length)
+                  Boolean((a.preview.validation_errors as unknown[])?.length) ||
+                  a.preview.publication_blocked === true
                 }
                 onClick={() => change.mutate(false)}
               >

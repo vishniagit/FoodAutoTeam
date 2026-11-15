@@ -248,6 +248,12 @@
 .p10b-bottom .stack {
   padding: 16px;
 }
+.p10c-exports a {
+  overflow-wrap: anywhere;
+}
+.p10c-exports li > div {
+  min-width: 0;
+}
 .p10b-version-preview {
   max-width: 100%;
   height: 180px;

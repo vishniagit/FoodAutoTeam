@@ -52,6 +52,7 @@ import {
 } from "./model";
 import Canvas, { type CanvasHandle } from "./Canvas";
 import TemplatePreview from "./TemplatePreview";
+import Publications from "./Publications";
 import "./editor.css";
 
 export default function Editor({ me }: { me: Me }) {
@@ -759,43 +760,45 @@ function Workspace({
                   setSelected("");
                 }}
               />
-              <div
-                className="p10b-templates"
-                role="group"
-                aria-label={e.templates}
-              >
-                {Object.entries(e.templateNames).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={doc.template === key}
-                    onClick={() => {
-                      const next = resize(
-                        template(
-                          key as NonNullable<Document["template"]>,
-                          name,
-                        ),
-                        doc.format,
-                      );
-                      change({
-                        ...next,
-                        layers: [
-                          ...next.layers,
-                          ...doc.layers.filter((l) => l.kind === "photo"),
-                        ],
-                      });
-                      setSelected("");
-                    }}
-                  >
-                    <TemplatePreview
-                      name={key as NonNullable<Document["template"]>}
-                      title={name}
-                      photo={initialPhoto}
-                    />
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </div>
+              {!readonly && (
+                <div
+                  className="p10b-templates"
+                  role="group"
+                  aria-label={e.templates}
+                >
+                  {Object.entries(e.templateNames).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={doc.template === key}
+                      onClick={() => {
+                        const next = resize(
+                          template(
+                            key as NonNullable<Document["template"]>,
+                            name,
+                          ),
+                          doc.format,
+                        );
+                        change({
+                          ...next,
+                          layers: [
+                            ...next.layers,
+                            ...doc.layers.filter((l) => l.kind === "photo"),
+                          ],
+                        });
+                        setSelected("");
+                      }}
+                    >
+                      <TemplatePreview
+                        name={key as NonNullable<Document["template"]>}
+                        title={name}
+                        photo={initialPhoto}
+                      />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               <Select
                 label={e.format}
                 value={doc.format}
@@ -1037,6 +1040,12 @@ function Workspace({
               </Button>
             </fieldset>
             <p className="small muted">{e.limit}</p>
+            <Publications
+              sku={sku}
+              canRevoke={me.roles.some(
+                (role) => role === "head" || role === "admin",
+              )}
+            />
           </div>
         </Card>
         <Card title={e.generate}>

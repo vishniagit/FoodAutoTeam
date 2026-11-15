@@ -66,6 +66,19 @@ class AssetUpload(Strict):
     image: str = Field(max_length=13_400_000)
 
 
+class PublicationView(Strict):
+    id: str
+    url: str | None
+    status: Literal['published', 'revoked']
+    sha256: str
+    published_at: str
+    revoked_at: str | None
+
+
+class PublicationConsent(Strict):
+    confirmed: Literal[True]
+
+
 class AssetView(Strict):
     id: str
     name: str
@@ -77,6 +90,8 @@ class AssetView(Strict):
     created_at: str | None = None
     format: Format | None = None
     encoding: Literal['png', 'jpeg'] | None = None
+    publication: PublicationView | None = None
+    publication_enabled: bool = False
 
 
 class VersionView(Strict):

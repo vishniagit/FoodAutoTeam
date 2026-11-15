@@ -8,6 +8,7 @@ from ..mp_action_models import MPAction
 from ..security import DOMAIN_ROLES, permissions
 from .audit import log
 from . import pagination
+from . import published_media
 
 
 def access(user, *, kind=None, confirm=False):
@@ -61,8 +62,14 @@ def create(db, user, bodies, *, commit=True):
         payload = clean(body.payload)
         request = adapter.build_request().dump() if not errors else {}
         preview = {'before': payload.get('before'), 'after': clean(adapter.desired()) if not errors else None,
-                   'validation_errors': errors, 'validation_warnings': adapter.warnings() + ([EDITOR_PUBLICATION_NOTICE] if has_editor_media(payload) else []), 'source': 'local_snapshot',
+                   'validation_errors': errors, 'validation_warnings': adapter.warnings(), 'source': 'local_snapshot',
                    'notice': 'Снимок из локальных данных. Перед живой записью площадка читается повторно.'}
+        if has_editor_media(payload):
+            plan = published_media.prepare_action(db, user, payload) if not errors else {}
+            preview.update(media_plan=plan, media_links=list(dict.fromkeys(p['url'] for p in plan.values())),
+                           publication_blocked=not bool(published_media.base_url()))
+            preview['after'] = published_media.replace_refs(preview['after'], {ref: p['url'] for ref, p in plan.items()})
+            preview['validation_warnings'].append(published_media.PENDING if published_media.base_url() else EDITOR_PUBLICATION_NOTICE)
         row = MPAction(id=str(uuid4()), tenant_id=user['tenant_id'], provider=body.provider, kind=body.kind,
             subject=body.subject, payload=payload, preview=preview, request=request, status='draft',
             created_by=user['id'], response={}, version=1, batch_id=batch)
@@ -111,6 +118,7 @@ def mutate(db, user, row, version, target):
     row.version -= 1
     row.status = previous
     if target == 'confirmed':
+        published_media.publish_action(db, user, row)
         row.confirmed_by, row.confirmed_at = user['id'], now()
     transition(db, row, target, user['id'])
     return row

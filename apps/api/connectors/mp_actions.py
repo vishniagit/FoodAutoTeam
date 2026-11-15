@@ -61,7 +61,16 @@ def money(value):
 def media_url(value):
     try:
         parsed = urlsplit(value) if isinstance(value, str) else None
-        return parsed is not None and parsed.scheme == 'https' and bool(parsed.netloc) and not parsed.username
+        if parsed is None or not parsed.netloc or parsed.username:
+            return False
+        if parsed.scheme == 'https':
+            return True
+        # HTTP is permitted only for this process's explicit loopback media base.
+        from ..services.published_media import base_url
+        base = base_url()
+        import re
+        return bool(base and base.startswith('http://') and value.startswith(base + '/media/') and
+                    re.fullmatch(r'[A-Za-z0-9_-]{32,64}\.(png|jpg)', value[len(base + '/media/'):]))
     except ValueError:
         return False
 

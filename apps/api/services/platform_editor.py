@@ -28,10 +28,12 @@ def asset_url(identity):
 
 
 def asset_view(row, size, metadata=None):
+    from .published_media import base_url
     metadata = metadata or {}
     return s.AssetView(id=row.id, name=row.name, kind=row.kind, width=row.width, height=row.height,
                        bytes=size, image_url=asset_url(row.id), created_at=row.created_at.isoformat(),
-                       format=metadata.get('format'), encoding=metadata.get('encoding'))
+                       format=metadata.get('format'), encoding=metadata.get('encoding'), publication=metadata.get('publication'),
+                       publication_enabled=bool(base_url()))
 
 
 def decode_image(value):
@@ -78,7 +80,9 @@ def assets(db, user, sku_id, *, media=False):
     metadata = {a.detail['asset_id']: a.detail for a in db.scalars(select(Audit).where(
         Audit.tenant_id == user['tenant_id'], Audit.action == 'editor.exported',
         Audit.detail['asset_id'].as_string().in_([row.id for row, _ in rows])))} if rows else {}
-    return [asset_view(row, size, metadata.get(row.id)) for row, size in rows]
+    from .published_media import asset_publications
+    publications = asset_publications(db, user['tenant_id'], [row for row, _ in rows])
+    return [asset_view(row, size, {**metadata.get(row.id, {}), 'publication': publications.get(row.id)}) for row, size in rows]
 
 
 def workspace(db, user, sku_id):

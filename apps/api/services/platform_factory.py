@@ -214,7 +214,9 @@ def validate(db, user, identity, form):
                 error('photos', 'Экспорт редактора не найден у этого товара')
                 continue
             photo.width, photo.height, photo.bytes = asset.width, asset.height, asset.bytes
-            if EDITOR_PUBLICATION_NOTICE not in warnings: warnings.append(EDITOR_PUBLICATION_NOTICE)
+            from .published_media import base_url, PENDING
+            notice = PENDING if base_url() else EDITOR_PUBLICATION_NOTICE
+            if notice not in warnings: warnings.append(notice)
         elif not media_url(photo.url): error('photos', 'Для площадки нужна HTTPS-ссылка на фото')
         if photo.width and photo.width < minimum_w or photo.height and photo.height < minimum_h:
             error('photos', f'Фото {i+1}: минимум {minimum_w} × {minimum_h} px')
